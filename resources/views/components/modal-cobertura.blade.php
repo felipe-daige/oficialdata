@@ -135,16 +135,37 @@
      chamada nova que precise de um bloco fora do esqueleto; o normal é usar os nomeados.
      ═══════════════════════════════════════════════════════════════════════════════════════════ --}}
 @if($denso)
+@php
+    // Por justiça, na ordem em que o cliente procura. A sigla decide (a busca por documento também
+    // passa por aqui e nem toda linha traz o segmento J.TR).
+    $ordemGrupos = ['Justiça Estadual', 'Justiça Federal', 'Justiça do Trabalho', 'Outros tribunais'];
+    $grupos = $cobertos->groupBy(fn (array $item) => match (true) {
+        str_starts_with(strtoupper((string) $item['sigla']), 'TRT') => 'Justiça do Trabalho',
+        str_starts_with(strtoupper((string) $item['sigla']), 'TRF') => 'Justiça Federal',
+        str_starts_with(strtoupper((string) $item['sigla']), 'TJ') => 'Justiça Estadual',
+        default => 'Outros tribunais',
+    })->sortBy(fn ($itens, string $grupo) => array_search($grupo, $ordemGrupos, true));
+    // Filtro por sistema: quantas linhas cada sistema alcança, na ordem de `orgaos.sistemas`.
+    $porSistema = [];
+    foreach ($cobertos as $item) {
+        foreach (collect($item['sistemas'] ?? [])->pluck('codigo')->unique() as $codigo) {
+            $porSistema[$codigo] = ($porSistema[$codigo] ?? 0) + 1;
+        }
+    }
+    $ordemSistemas = array_flip(array_keys((array) config('orgaos.sistemas', [])));
+    uksort($porSistema, fn ($a, $b) => ($ordemSistemas[$a] ?? 99) <=> ($ordemSistemas[$b] ?? 99));
+    $rotuloValor = $rotuloColuna ?? ($temPreco ? 'Valor' : '');
+@endphp
 @once
 <style>
-    .cobertura-painel { width: min(960px, 100%); max-height: 94dvh; display: flex; flex-direction: column; overflow: hidden; border-radius: 12px; background: var(--ui-surface); color: var(--ui-text); box-shadow: 0 24px 64px #0f172a40; }
+    .cobertura-painel { --cob-colunas: minmax(0, 1fr) minmax(0, 1.3fr) 130px; width: min(1040px, 100%); max-height: 94dvh; display: flex; flex-direction: column; overflow: hidden; border-radius: 12px; background: var(--ui-surface); color: var(--ui-text); box-shadow: 0 24px 64px #0f172a40; }
     /* Faixa nos números do cabeçalho canônico (`x-modal-cabecalho`): 18/20px, X 44px, cantos 12/16. */
     .cobertura-topo { padding: 18px 24px; display: flex; align-items: flex-start; gap: 24px; background: var(--ui-action-solido); color: white; }
     .cobertura-topo h2 { font-size: 20px; line-height: 1.3; font-weight: 700; }
     .cobertura-topo p { margin-top: 4px; font-size: 14px; line-height: 1.5; color: #bfd4ec; }
     .cobertura-fechar { margin-left: auto; width: 44px; height: 44px; display: grid; place-items: center; flex-shrink: 0; border: 1px solid rgba(255,255,255,.3); border-radius: 8px; }
     .cobertura-fechar:hover { background: rgba(255,255,255,.1); }
-    .cobertura-layout { min-height: 0; display: grid; grid-template-columns: 240px minmax(0, 1fr); overflow-y: auto; }
+    .cobertura-layout { min-height: 0; display: grid; grid-template-columns: 250px minmax(0, 1fr); overflow-y: auto; }
     .cobertura-contexto { padding: 18px 22px; background: var(--ui-surface-muted); border-right: 1px solid var(--ui-border); }
     .cobertura-total { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; color: var(--ui-action); }
     .cobertura-total strong { font-size: 36px; line-height: 1; font-weight: 700; letter-spacing: -2px; }
@@ -154,27 +175,41 @@
     .cobertura-aviso { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--ui-tint-amber-border); }
     .cobertura-aviso h3 { color: var(--ui-tint-amber-text); }
     .cobertura-aviso p + p { margin-top: 8px; }
-    .cobertura-catalogo { padding: 24px; min-width: 0; }
+    .cobertura-catalogo { padding: 20px 24px 24px; min-width: 0; }
     .cobertura-busca { display: flex; align-items: center; gap: 10px; padding: 0 14px; border: 1px solid var(--ui-border); border-radius: 6px; background: var(--ui-surface); }
     .cobertura-busca:focus-within { outline: 2px solid var(--ui-action); outline-offset: 2px; }
     .cobertura-busca input { width: 100%; min-width: 0; height: 46px; border: 0; outline: 0; box-shadow: none; background: transparent; color: var(--ui-text); font-size: 16px; }
     .cobertura-busca input:focus { outline: none !important; box-shadow: none !important; }
     .cobertura-cobranca { padding: 12px 14px; margin-bottom: 16px; border: 1px solid var(--ui-border); border-radius: 6px; background: var(--ui-surface-muted); color: var(--ui-text-soft); font-size: 14px; line-height: 1.5; }
-    .cobertura-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin: 18px 0 12px; color: var(--ui-text-soft); font-size: 14px; line-height: 1.5; }
+    /* Filtro por sistema: o mesmo logo que aparece na linha, para o olho ligar um ao outro. */
+    .cobertura-filtros { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .cobertura-filtro { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 3px 12px 3px 3px; border: 1px solid var(--ui-border); border-radius: 999px; background: var(--ui-surface); color: var(--ui-text); font-size: 14px; font-weight: 600; white-space: nowrap; }
+    .cobertura-filtro--texto { padding-left: 12px; }
+    .cobertura-filtro:hover { border-color: var(--ui-action); }
+    .cobertura-filtro[aria-pressed="true"] { border-color: var(--ui-action); background: var(--ui-tint-action-bg); color: var(--ui-action); }
+    .cobertura-filtro__logo { display: inline-flex; align-items: center; height: 28px; padding: 3px 7px; border-radius: 999px; background: var(--logo-fundo); }
+    .cobertura-filtro__logo img { display: block; height: 20px; width: auto; }
+    .cobertura-filtro__n { color: var(--ui-text-soft); font-weight: 500; }
+    .cobertura-filtro[aria-pressed="true"] .cobertura-filtro__n { color: inherit; }
+    .cobertura-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin: 14px 0 0; color: var(--ui-text-soft); font-size: 14px; line-height: 1.5; }
+    .cobertura-grupo { margin-top: 4px; }
+    .cobertura-grupo[hidden] { display: none; }
+    /* Cabeçalho do grupo é também o das colunas, e gruda no topo da rolagem do catálogo. */
+    .cobertura-grupo__topo { position: sticky; top: 0; z-index: 1; display: grid; grid-template-columns: var(--cob-colunas); gap: 16px; align-items: end; padding: 14px 0 8px; border-bottom: 1px solid var(--ui-border); background: var(--ui-surface); color: var(--ui-text-soft); font-size: 14px; font-weight: 600; }
+    .cobertura-grupo__topo > span:last-child { text-align: right; }
+    .cobertura-grupo__titulo { display: flex; align-items: baseline; gap: 8px; color: var(--ui-text); font-size: 16px; font-weight: 700; }
+    .cobertura-grupo__titulo span { color: var(--ui-text-soft); font-size: 14px; font-weight: 500; }
     .cobertura-lista { display: block; margin: 0; padding: 0; list-style: none; }
-    .cobertura-colunas, .cobertura-tribunal { display: grid; grid-template-columns: minmax(0, 1fr) 110px 130px; gap: 12px; align-items: center; }
-    .cobertura-colunas { padding: 10px 0; border-bottom: 1px solid var(--ui-border); color: var(--ui-text-soft); font-size: 14px; font-weight: 600; }
-    .cobertura-colunas span:last-child { text-align: right; }
-    .cobertura-instancias { font-size: 14px; line-height: 1.5; color: var(--ui-text-soft); }
-    .cobertura-ordem { margin: 0 0 12px; font-size: 14px; color: var(--ui-text-soft); }
-    .cobertura-tribunal { padding: 12px 0; border-bottom: 1px solid var(--ui-border); }
+    .cobertura-tribunal { display: grid; grid-template-columns: var(--cob-colunas); gap: 8px 16px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--ui-border-soft, var(--ui-border)); }
     .cobertura-tribunal > div { min-width: 0; }
     .cobertura-tribunal[hidden] { display: none; }
     .cobertura-identidade { display: flex; align-items: center; gap: 8px; }
     .cobertura-identidade > div { min-width: 0; }
-    .cobertura-sigla { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 600; }
-    .cobertura-sigla svg { color: var(--ui-action); flex-shrink: 0; }
-    .cobertura-descricao { font-size: 14px; color: var(--ui-text-soft); line-height: 1.5; margin-top: 2px; overflow-wrap: anywhere; }
+    .cobertura-sigla { font-size: 16px; font-weight: 600; }
+    .cobertura-descricao { font-size: 14px; color: var(--ui-text-soft); line-height: 1.45; margin-top: 2px; overflow-wrap: anywhere; }
+    .cobertura-sistemas { display: flex; flex-wrap: wrap; gap: 6px; }
+    .cobertura-instancias { font-size: 14px; line-height: 1.5; color: var(--ui-text-soft); }
+    .cobertura-sistemas .cobertura-instancias { flex-basis: 100%; }
     .cobertura-preco { font-size: 14px; font-weight: 600; color: var(--ui-action); display: flex; flex-direction: column; gap: 4px; text-align: right; }
     .cobertura-rodape { flex-shrink: 0; border-top: 1px solid var(--ui-border); padding: 12px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; font-size: 14px; color: var(--ui-text-soft); }
     .cobertura-rodape button { padding: 10px 18px; border: 1px solid var(--ui-border); border-radius: 6px; color: var(--ui-text); font-weight: 600; }
@@ -185,15 +220,14 @@
         .cobertura-contexto { overflow-y: auto; overscroll-behavior-y: contain; }
         .cobertura-catalogo { min-height: 0; overflow-y: auto; overscroll-behavior-y: contain; scrollbar-gutter: stable; }
     }
+    /* Abaixo de 900px a linha vira cartão: tribunal e valor no topo, selos dos sistemas embaixo. */
     @media (max-width: 899px) {
-        .cobertura-colunas { display: none; }
-        .cobertura-tribunal { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; }
-        .cobertura-instancias { grid-column: 1; }
-        .cobertura-preco { grid-column: 2; grid-row: 1 / 3; max-width: 130px; }
-    }
-    @media (min-width: 640px) and (max-width: 899px) {
-        .cobertura-layout { grid-template-columns: 240px minmax(0, 1fr); }
-        .cobertura-lista { grid-template-columns: minmax(0, 1fr); }
+        .cobertura-grupo__topo { grid-template-columns: minmax(0, 1fr); }
+        .cobertura-grupo__topo > span:not(.cobertura-grupo__titulo) { display: none; }
+        .cobertura-tribunal { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "id valor" "sis sis"; }
+        .cobertura-identidade { grid-area: id; }
+        .cobertura-sistemas { grid-area: sis; padding-left: 48px; }
+        .cobertura-preco { grid-area: valor; max-width: 130px; }
         .cobertura-catalogo { padding: 16px; }
     }
     @media (min-width: 640px) and (max-height: 740px) {
@@ -209,22 +243,41 @@
         .cobertura-topo { padding: 16px; gap: 12px; }
         .cobertura-topo h2 { font-size: 18px; }
         .cobertura-layout { display: flex; flex-direction: column; }
-        .cobertura-catalogo { padding: 20px; order: 0; }
-        .cobertura-contexto { padding: 20px; order: 1; border-right: 0; border-top: 1px solid var(--ui-border); }
+        .cobertura-catalogo { padding: 16px; order: 0; }
+        .cobertura-contexto { padding: 20px 16px; order: 1; border-right: 0; border-top: 1px solid var(--ui-border); }
         .cobertura-total { margin-bottom: 20px; }
-        .cobertura-lista { grid-template-columns: minmax(0, 1fr); }
-        .cobertura-rodape { padding: 12px 20px; }
+        /* Filtros numa faixa só, com rolagem lateral própria: quatro linhas de pílulas empurravam a lista. */
+        .cobertura-filtros { flex-wrap: nowrap; overflow-x: auto; margin-inline: -16px; padding: 0 16px 4px; scrollbar-width: none; }
+        .cobertura-filtros::-webkit-scrollbar { display: none; }
+        .cobertura-filtro { flex-shrink: 0; }
+        .cobertura-sistemas { padding-left: 0; }
+        .cobertura-rodape { padding: 12px 16px; }
     }
 </style>
 <script>
-    window.filtrarCobertura = function (campo) {
-        const modal = campo.closest('[data-cobertura-modal]');
-        const normalizar = valor => valor.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR');
-        const termos = normalizar(campo.value).trim().split(/\s+/).filter(Boolean);
+    /** Busca por texto e filtro por sistema juntos; grupo sem linha visível some com o título. */
+    window.filtrarCobertura = function (origem) {
+        const modal = origem.closest('[data-cobertura-modal]');
+        if (origem.dataset.filtroSistema !== undefined) {
+            modal.dataset.sistema = origem.dataset.filtroSistema;
+            modal.querySelectorAll('[data-filtro-sistema]').forEach(b => b.setAttribute('aria-pressed', String(b === origem)));
+        }
+        const normalizar = valor => valor.normalize('NFD').replace(/[̀-ͯ]/g, '').toLocaleLowerCase('pt-BR');
+        const campo = modal.querySelector('input[type="search"]');
+        const termos = normalizar(campo ? campo.value : '').trim().split(/\s+/).filter(Boolean);
+        const sistema = modal.dataset.sistema || '';
         let total = 0;
-        modal.querySelectorAll('[data-tribunal]').forEach(item => {
-            item.hidden = !termos.every(termo => normalizar(item.dataset.tribunal).includes(termo));
-            if (!item.hidden) total++;
+        modal.querySelectorAll('[data-cobertura-grupo]').forEach(grupo => {
+            let doGrupo = 0;
+            grupo.querySelectorAll('[data-tribunal]').forEach(item => {
+                const ok = termos.every(termo => normalizar(item.dataset.tribunal).includes(termo))
+                    && (sistema === '' || (item.dataset.sistemas || '').split(' ').includes(sistema));
+                item.hidden = !ok;
+                if (ok) doGrupo++;
+            });
+            grupo.hidden = doGrupo === 0;
+            grupo.querySelector('[data-grupo-total]').textContent = doGrupo;
+            total += doGrupo;
         });
         modal.querySelector('[data-cobertura-resultados]').textContent = total + ' ' + (total === 1 ? modal.dataset.itemSingular : modal.dataset.itemPlural);
         modal.querySelector('[data-cobertura-vazio]').hidden = total !== 0;
@@ -232,7 +285,7 @@
 </script>
 @endonce
 <div id="{{ $id }}" data-cobertura-modal @if($externo) data-cobertura-externo @endif
-     data-item-singular="{{ $itemSingular }}" data-item-plural="{{ $itemPlural }}"
+     data-item-singular="{{ $itemSingular }}" data-item-plural="{{ $itemPlural }}" data-sistema=""
      class="hidden fixed inset-0 justify-center items-end sm:items-center sm:p-4"
      style="z-index: {{ (int) $z }}; background-color: rgba(17, 24, 39, 0.55)"
      onclick="if (event.target === event.currentTarget) { {{ $fecharJs }} }"
@@ -241,7 +294,7 @@
         <header class="cobertura-topo">
             <div>
                 <h2 id="{{ $id }}-titulo">{{ $titulo }}</h2>
-                <p>{{ $subtitulo ?: 'Encontre seu tribunal e confira o alcance do serviço.' }}</p>
+                <p>{{ $subtitulo ?: 'Encontre seu tribunal e veja em qual sistema ele é consultado.' }}</p>
             </div>
             <button type="button" class="cobertura-fechar" onclick="{{ $fecharJs }}" aria-label="Fechar cobertura">
                 <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" d="m6 6 12 12M18 6 6 18"/></svg>
@@ -266,45 +319,87 @@
                 @isset($cobranca)<div class="cobertura-cobranca">{{ $cobranca }}</div>@endisset
                 <label class="cobertura-busca">
                     <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path stroke-linecap="round" d="m16 16 4 4"/></svg>
-                    <input type="search" placeholder="Buscar tribunal ou estado" aria-label="Buscar tribunal ou estado" oninput="filtrarCobertura(this)">
+                    <input type="search" placeholder="Buscar tribunal, estado ou sistema" aria-label="Buscar tribunal, estado ou sistema" oninput="filtrarCobertura(this)">
                 </label>
+                @if(count($porSistema) > 1)
+                    <div class="cobertura-filtros" role="group" aria-label="Filtrar por sistema do tribunal">
+                        <button type="button" class="cobertura-filtro cobertura-filtro--texto" data-filtro-sistema="" aria-pressed="true" onclick="filtrarCobertura(this)">
+                            Todos <span class="cobertura-filtro__n">{{ $cobertos->count() }}</span>
+                        </button>
+                        @foreach($porSistema as $codigo => $quantos)
+                            @php $sistema = \App\Support\Monitoramento\SistemaProcessual::info($codigo); @endphp
+                            @continue(! $sistema)
+                            <button type="button" @class(['cobertura-filtro', 'cobertura-filtro--texto' => ! $sistema['logo']])
+                                    data-filtro-sistema="{{ $codigo }}" aria-pressed="false" onclick="filtrarCobertura(this)"
+                                    title="{{ $sistema['nome'] }}">
+                                @if($sistema['logo'])
+                                    <span class="cobertura-filtro__logo" data-logo-sistema aria-hidden="true" style="--logo-fundo: {{ $sistema['fundo'] }}"><img src="{{ asset($sistema['logo']) }}" alt="" height="20" @if($sistema['largura']) width="{{ $sistema['largura'] }}" @endif decoding="async"></span>
+                                @endif
+                                {{ $sistema['rotulo'] }} <span class="cobertura-filtro__n">{{ $quantos }}</span>
+                            </button>
+                        @endforeach
+                    </div>
+                @endif
                 <div class="cobertura-meta">
                     <span data-cobertura-resultados role="status" aria-live="polite">{{ $cobertos->count() }} {{ $cobertos->count() === 1 ? $itemSingular : $itemPlural }}</span>
                     @if($temPreco)<span>Por {{ $unidadePreco }}@if($plano) · Plano {{ $plano }}@endif</span>@endif
                 </div>
-                <p class="cobertura-ordem">Ordem por sigla · regiões em ordem numérica</p>
-                <div class="cobertura-colunas" aria-hidden="true"><span>Tribunal</span><span>Instâncias</span><span>{{ $rotuloColuna ?? ($temPreco ? 'Valor' : '') }}</span></div>
-                <ul class="cobertura-lista">
-                    @foreach($cobertos as $item)
-                        @php
-                            $instancias = \App\Support\Monitoramento\TribunalCnj::instancias($item['graus'] ?? []);
-                            $precos = $item['precos'] ?? [];
-                            $distintos = array_values(array_unique(array_map(fn ($p) => round((float) $p, 2), $precos)));
-                        @endphp
-                        <li class="cobertura-tribunal" data-tribunal="{{ $item['sigla'].' '.$item['descricao'] }}">
-                            <div class="cobertura-identidade">
-                                <x-logo-tribunal :sigla="$item['sigla']" />
-                                <div>
-                                    <div class="cobertura-sigla">{{ $item['sigla'] }}</div>
-                                    <div class="cobertura-descricao">{{ $item['descricao'] }}</div>
-                                </div>
-                            </div>
-                            <div class="cobertura-instancias">{{ $instancias }}</div>
-                            @if(isset($item['classificacao']))
-                                <div class="cobertura-preco">{{ $item['classificacao'] }}</div>
-                            @elseif($precos !== [])
-                                <div class="cobertura-preco">
-                                    @if(count($distintos) === 1)
-                                        <span>{{ $distintos[0] <= 0 ? 'Incluído' : \App\Support\Dinheiro::brl($distintos[0]) }}</span>
-                                    @else
-                                        @foreach($precos as $grau => $preco)<span>{{ $grau }}ª {{ $preco <= 0 ? 'incluída' : \App\Support\Dinheiro::brl($preco) }}</span>@endforeach
-                                    @endif
-                                </div>
-                            @endif
-                        </li>
-                    @endforeach
-                </ul>
-                <p data-cobertura-vazio @if($cobertos->isNotEmpty()) hidden @endif class="cobertura-explicacao" style="padding: 24px 0">Nenhum tribunal encontrado. Tente outra sigla ou nome de estado.</p>
+                @foreach($grupos as $grupo => $itens)
+                    <section class="cobertura-grupo" data-cobertura-grupo aria-label="{{ $grupo }}">
+                        <div class="cobertura-grupo__topo">
+                            <span class="cobertura-grupo__titulo">{{ $grupo }} <span data-grupo-total>{{ $itens->count() }}</span></span>
+                            <span aria-hidden="true">Sistema e instâncias</span>
+                            <span aria-hidden="true">{{ $rotuloValor }}</span>
+                        </div>
+                        <ul class="cobertura-lista">
+                            @foreach($itens as $item)
+                                @php
+                                    $sistemasDoItem = collect($item['sistemas'] ?? [])
+                                        ->filter(fn ($s) => \App\Support\Monitoramento\SistemaProcessual::info($s['codigo']) !== null)->values();
+                                    $precos = $item['precos'] ?? [];
+                                    $distintos = array_values(array_unique(array_map(fn ($p) => round((float) $p, 2), $precos)));
+                                    $busca = $item['sigla'].' '.$item['descricao'].' '.$sistemasDoItem
+                                        ->map(fn ($s) => \App\Support\Monitoramento\SistemaProcessual::rotulo($s['codigo']))->implode(' ')
+                                        .' '.implode(' ', $item['outras'] ?? []);
+                                @endphp
+                                <li class="cobertura-tribunal" data-tribunal="{{ $busca }}" data-sistemas="{{ $sistemasDoItem->pluck('codigo')->unique()->implode(' ') }}">
+                                    <div class="cobertura-identidade">
+                                        <x-logo-tribunal :sigla="$item['sigla']" />
+                                        <div>
+                                            <div class="cobertura-sigla">{{ $item['sigla'] }}</div>
+                                            <div class="cobertura-descricao">{{ $item['descricao'] }}</div>
+                                        </div>
+                                    </div>
+                                    <div class="cobertura-sistemas">
+                                        @foreach($sistemasDoItem as $s)
+                                            <x-sistema-processual :codigo="$s['codigo']"
+                                                :detalhe="collect([\App\Support\Monitoramento\TribunalCnj::instancias($s['graus']), $s['nota'] ?? null])->filter()->implode(' · ')" />
+                                        @endforeach
+                                        {{-- Fonte sem sistema processual (ex.: descoberta por certidão) ou lista sem sistema. --}}
+                                        @foreach($item['outras'] ?? [] as $outra)
+                                            <span class="cobertura-instancias">{{ $outra }}</span>
+                                        @endforeach
+                                        @if($sistemasDoItem->isEmpty() && empty($item['outras']))
+                                            <span class="cobertura-instancias">{{ \App\Support\Monitoramento\TribunalCnj::instancias($item['graus'] ?? []) }}</span>
+                                        @endif
+                                    </div>
+                                    <div class="cobertura-preco">
+                                        @if(isset($item['classificacao']))
+                                            {{ $item['classificacao'] }}
+                                        @elseif($precos !== [])
+                                            @if(count($distintos) === 1)
+                                                <span>{{ $distintos[0] <= 0 ? 'Incluído' : \App\Support\Dinheiro::brl($distintos[0]) }}</span>
+                                            @else
+                                                @foreach($precos as $grau => $preco)<span>{{ $grau }}ª {{ $preco <= 0 ? 'incluída' : \App\Support\Dinheiro::brl($preco) }}</span>@endforeach
+                                            @endif
+                                        @endif
+                                    </div>
+                                </li>
+                            @endforeach
+                        </ul>
+                    </section>
+                @endforeach
+                <p data-cobertura-vazio @if($cobertos->isNotEmpty()) hidden @endif class="cobertura-explicacao" style="padding: 24px 0">Nada encontrado. Tente outra sigla, estado ou sistema.</p>
                 {{ $slot }}
             </section>
         </div>

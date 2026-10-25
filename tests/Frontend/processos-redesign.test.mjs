@@ -42,7 +42,7 @@ for(const width of (process.env.PROCESSOS_LARGURAS?.split(',').map(Number)||[144
  assert.equal(await coverage.locator('input[type=search]').evaluate(e=>e===document.activeElement),true);
  await coverage.getByRole('button',{name:'Fechar cobertura',exact:true}).focus();await page.keyboard.press('Shift+Tab');assert.equal(await coverage.getByRole('button',{name:'Entendi',exact:true}).evaluate(e=>e===document.activeElement),true);
  await coverage.locator('input[type=search]').fill('São Paulo');assert.equal(await coverage.locator('[data-tribunal]:visible').count()>0,true);
- await coverage.locator('input[type=search]').fill('sem coincidencia');assert.equal(await coverage.locator('[data-cobertura-resultados]').innerText(),'0 fontes');
+ await coverage.locator('input[type=search]').fill('sem coincidencia');assert.equal(await coverage.locator('[data-cobertura-resultados]').innerText(),'0 tribunais');
  await coverage.locator('input[type=search]').fill('');await page.screenshot({path:`${out}/cobertura-busca-${width}-${theme}.png`});
  await coverage.getByRole('button',{name:'Ver cobertura e valores do monitoramento'}).click();const monitor=page.locator('#modal-cobertura-processos');await monitor.waitFor({state:'visible'});assert.ok((await monitor.innerText()).includes('acompanhamento por processo'));await page.screenshot({path:`${out}/cobertura-monitoramento-${width}-${theme}.png`});
  await page.keyboard.press('Escape');await trigger.click();await page.keyboard.press('Escape');assert.equal(await trigger.evaluate(e=>e===document.activeElement),true);

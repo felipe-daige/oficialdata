@@ -34,7 +34,9 @@ test('partes do PJe aparecem no acervo e na ficha com o tribunal e o sistema cor
     $this->get('/app/processos/'.$processo->id)->assertOk()
         ->assertSee('Empresa Aurora')->assertSee('Empresa Horizonte')->assertSee('Ana Pereira')
         ->assertSee('data-processo-localizacao', false)->assertSee('data-logo-tribunal="'.$sigla.'"', false)
-        ->assertSee('Sistema: PJe')->assertSee($grau.'º grau')->assertSee('Comarca de teste')
+        // Sistema como selo com logo (2026-10-25), não mais texto corrido.
+        ->assertSee('data-sistema="pje"', false)->assertSee('images/orgaos/sistemas/pje.png', false)
+        ->assertSee($grau.'º grau')->assertSee('Comarca de teste')
         ->assertSee('Vara Cível')->assertSee($portal, false)->assertSee('Abrir no tribunal');
     Http::assertNothingSent();
 })->with([

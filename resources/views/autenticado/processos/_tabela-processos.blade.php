@@ -142,6 +142,8 @@
 
             <div class="acervo-linha__trib" role="cell">
                 <strong>{{ $p->tribunal ? \App\Support\Monitoramento\TribunalCnj::sigla($p->tribunal) : '—' }}@if($p->grau)<span> · {{ (int) $p->grau }}º</span>@endif</strong>
+                {{-- Sistema do tribunal onde o processo é lido. Some no celular com os demais `span`. --}}
+                <x-sistema-processual :codigo="\App\Support\Monitoramento\SistemaProcessual::doProcesso($p)" compacto />
                 @if($comarca !== '')<span class="acervo-trunc" title="{{ trim(collect([$p->foro, $p->vara])->filter()->implode(' · ')) }}">{{ $comarca }}</span>@endif
                 @if($mostrarArea && $p->area)<span class="acervo-trunc" title="{{ $p->area }}">{{ $p->area }}</span>@endif
             </div>

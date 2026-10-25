@@ -2259,6 +2259,10 @@ class ProcessosController extends Controller
                 'sigla' => TribunalCnj::sigla($fonte->tribunaisAtendidos()[0] ?? ''),
                 'localidade' => TribunalCnj::descricao($fonte->tribunaisAtendidos()[0] ?? ''),
                 'graus' => $fonte->grausAtendidos(),
+                'segmento' => (string) ($fonte->tribunaisAtendidos()[0] ?? ''),
+                // Sistema do tribunal para o selo do modal de cobertura, nunca o fornecedor.
+                'sistema' => $fonte instanceof \App\Services\Consultas\Contracts\Fonte
+                    ? \App\Support\Monitoramento\SistemaProcessual::daFonte($fonte) : null,
                 'ordinaria' => \App\Support\Planos\EscadaPlanos::ordinaria($chave),
             ];
         }

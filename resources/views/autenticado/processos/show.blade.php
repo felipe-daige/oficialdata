@@ -189,10 +189,16 @@
                 <x-logo-tribunal :sigla="$localizacao['sigla']" />
                 <div class="min-w-0 flex-1">
                     <p class="text-base font-semibold text-gray-900">{{ $localizacao['sigla'] }} · {{ $localizacao['descricao'] }}</p>
-                    <p class="text-sm text-gray-700 mt-0.5">
-                        Sistema: {{ $localizacao['sistema'] ?? 'Não informado' }}
-                        @if($processo->grau)<span> · {{ (int) $processo->grau }}º grau</span>@endif
-                    </p>
+                    {{-- Sistema do tribunal com o logo dele (2026-10-25): é a "fonte" que o cliente
+                         reconhece. Nunca o fornecedor por trás. --}}
+                    <div class="flex items-center flex-wrap gap-x-2 gap-y-1 mt-1 text-sm text-gray-700" data-processo-sistema>
+                        <span>Sistema:</span>
+                        @if(\App\Support\Monitoramento\SistemaProcessual::info($localizacao['sistema_codigo'] ?? null))
+                            <x-sistema-processual :codigo="$localizacao['sistema_codigo']" :detalhe="$processo->grau ? (int) $processo->grau.'º grau' : null" />
+                        @else
+                            <span>{{ $localizacao['sistema'] ?? 'Não informado' }}</span>@if($processo->grau)<span> · {{ (int) $processo->grau }}º grau</span>@endif
+                        @endif
+                    </div>
                     <p class="text-sm text-gray-700 mt-1 break-words">Comarca / foro: {{ $processo->foro ?: 'Não informado' }}</p>
                     <p class="text-sm text-gray-700 mt-0.5 break-words">Vara / órgão julgador: {{ $processo->vara ?: 'Não informado' }}</p>
                     @if($localizacao['portal'])
@@ -467,6 +473,38 @@
                                 · pago até {{ $processo->cobrado_ate->format('d/m/Y') }}
                             @endif
                         </p>
+
+                        {{-- Onde a verificação lê este processo, sem chamar origem nenhuma: o mesmo
+                             roteamento da varredura (`FontesDoProcesso`). Migrado fica de fora: o
+                             selo do cabeçalho já diz que esse sistema ainda não é lido. --}}
+                        @php $fontesDoProcesso = app(\App\Services\Monitoramento\FontesDoProcesso::class)->para($processo); @endphp
+                        @if($fontesDoProcesso['principal'] && $processo->monitoramento_pausado_motivo !== 'migrado')
+                            @php
+                                $principal = $fontesDoProcesso['principal'];
+                                $rotuloPrincipal = \App\Support\Monitoramento\SistemaProcessual::rotulo($principal['codigo']);
+                                $grausLidos = $principal['graus'];
+                                $textoGraus = $grausLidos === [] ? null : implode(' e ', array_map(fn (int $g) => $g.'º', $grausLidos)).' grau';
+                            @endphp
+                            <div class="mt-3 pt-3 border-t border-gray-200" data-processo-fontes>
+                                <p class="text-sm font-semibold text-gray-700">Fonte oficial consultada</p>
+                                <div class="flex flex-wrap gap-1.5 mt-1.5">
+                                    <x-sistema-processual :codigo="$principal['codigo']" :detalhe="$textoGraus" />
+                                </div>
+                                @if($principal['outro_grau'])
+                                    <p class="text-sm text-gray-500 mt-1.5 leading-relaxed">
+                                        Também verificamos o {{ in_array(2, $grausLidos, true) ? 1 : 2 }}º grau no {{ $rotuloPrincipal }} quando há remessa ou recurso.
+                                    </p>
+                                @endif
+                                @if($fontesDoProcesso['alternativos'] !== [])
+                                    <p class="text-sm text-gray-500 mt-1.5 leading-relaxed">Se o processo não for localizado no {{ $rotuloPrincipal }}, procuramos também em:</p>
+                                    <div class="flex flex-wrap gap-1.5 mt-1.5">
+                                        @foreach($fontesDoProcesso['alternativos'] as $alternativo)
+                                            <x-sistema-processual :codigo="$alternativo" />
+                                        @endforeach
+                                    </div>
+                                @endif
+                            </div>
+                        @endif
                     </div>
                 </details>
             @endif

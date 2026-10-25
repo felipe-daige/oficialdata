@@ -3,8 +3,6 @@
 namespace App\Support\Monitoramento;
 
 use App\Models\Processo;
-use App\Services\Consultas\Contracts\FonteReconheceNumero;
-use App\Services\Consultas\FonteRegistry;
 
 /** Alternativa assistida quando a integração está indisponível; não promete monitoramento. */
 class PortalProcessualOficial
@@ -14,20 +12,9 @@ class PortalProcessualOficial
     {
         $segmento = Processo::tribunalDoNumero($processo->numero_cnj) ?? $processo->tribunal ?? '';
         $sigla = TribunalCnj::sigla($segmento);
-        $fonte = app(FonteRegistry::class)->get((string) $processo->fonte_chave);
-        $provider = $fonte?->provider() ?? '';
-        $sistema = $processo->extras['migrado_para'] ?? null;
-        $sistema ??= $fonte instanceof FonteReconheceNumero ? $fonte->sistema() : null;
-        $sistema ??= match (true) {
-            str_contains($provider, 'pje') => 'pje',
-            in_array($provider, ['eproc', 'esaj', 'projudi'], true) => $provider,
-            default => $processo->extras['sistema_origem'] ?? null,
-        };
-        $rotulo = match ($sistema) {
-            'pje' => 'PJe', 'eproc' => 'eproc', 'esaj' => 'e-SAJ', 'projudi' => 'Projudi',
-            'seeu' => 'SEEU', 'dcp' => 'DCP', 'sproc' => 'SPROC',
-            default => null,
-        };
+        // Mesma regra da ficha e do modal de cobertura: sistema do tribunal, nunca o fornecedor.
+        $sistema = SistemaProcessual::doProcesso($processo);
+        $rotulo = SistemaProcessual::rotulo($sistema);
         $grau = $processo->grau === 2 ? 2 : 1;
         $tribunal = strtolower($sigla);
         $portal = null;
@@ -56,6 +43,7 @@ class PortalProcessualOficial
             'sigla' => $sigla,
             'descricao' => TribunalCnj::descricao($segmento),
             'sistema' => $rotulo,
+            'sistema_codigo' => $sistema,
             'portal' => $portal ?? self::url($processo->numero_cnj, $grau),
         ];
     }

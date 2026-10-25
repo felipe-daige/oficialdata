@@ -5,6 +5,16 @@ owner: Felipe
 tags: [produtos, monitoramento-processos]
 ---
 
+## Sistemas dos tribunais na ficha e na cobertura — 25/10/2026
+
+Para o cliente, a "fonte" de um processo é o **sistema do tribunal** (PJe, eproc, e-SAJ, Projudi, DCP, Apolo, SPROC, SEEU), com o logo dele. 🔴 Nunca o fornecedor: a gêmea paga do TJSP aparece como e-SAJ, igual à direta (decisão do Felipe, 25/10/2026).
+
+- [x] Regra única fonte → sistema em `App\Support\Monitoramento\SistemaProcessual` (provider, chave das revendidas, `FonteReconheceNumero::sistema()` e o `sistema_origem` gravado no processo; TJMT declara PJe, Apolo e Projudi). Rótulo, logo, placa e procedência em `config('orgaos.sistemas')`; logos recortados dos portais oficiais em `public/images/orgaos/sistemas/`. `PortalProcessualOficial` passou a usar a mesma regra. Teste-guarda: toda fonte processual com movimentações nasce com sistema conhecido.
+- [x] Ficha: selo do sistema na localização e bloco **Fonte oficial consultada** dentro de Verificação (monitorado, exceto migrado): sistema principal com os graus lidos, o outro grau quando existe (`outroGrau`) e os sistemas procurados quando o principal não localiza (`outrosSistemas`), via `App\Services\Monitoramento\FontesDoProcesso`, sem chamar origem. Listagem do painel/acervo: selo compacto na coluna Tribunal (some no celular, como a comarca).
+- [x] Modal de cobertura (`x-modal-cobertura`, variante densa, usada por painel, acervo e vigilância): grupos Justiça Estadual/Federal/Trabalho com cabeçalho fixo na rolagem, selos sistema × instâncias por tribunal (`coberturaDetalhada()[].sistemas`), filtro por sistema com logo e contagem, busca também pelo nome do sistema. Celular: linha vira cartão (tribunal e valor no topo, selos embaixo) e filtros numa faixa com rolagem lateral. Busca por CPF/CNPJ agrupada por tribunal (43 linhas → 19): quando a classificação muda entre sistemas, ela vai no selo ("PJe 1ª instância · À parte").
+
+Log 25/10/2026 — `SistemaProcessualTest` (35 testes) + `CoberturaTribunaisTest`, `PartesPjeLegadoTest` e `ProcessosTelaTest`: 77 passando. Suíte de Monitoramento tem 26 falhas de preço/vigilância que se repetem com a mudança desfeita (contraprova por patch reverso), fora do escopo. Chrome headless com HTML real do admin: painel, acervo, ficha (TJBA: PJe + Projudi/eproc) e vigilância, 1440/390, claro/escuro; evidências em `assets-privados/sistemas-tribunais-20261025/`. `config:cache` em app/workers/scheduler e workers reciclados (PIDs novos conferidos).
+
 ## Retomada de coletas e alertas — 25/10/2026
 
 - [x] Checkpoint e continuação por fonte/alvo, sem repetir cobrança da mesma execução; alcance e provas por tribunal ficam na [ficha TJMT](../../provedores/tjmt/README.md#pendências-do-monitoramento--auditoria-de-25102026).
@@ -1699,6 +1709,7 @@ Teste da conta u583 (19/10): 11 de 24 processos terminaram em "o tribunal não r
 
 ## Log de progresso
 
+- 2026-10-25 — Sistema do tribunal (PJe, eproc, e-SAJ, Projudi...) com logo na ficha, na listagem e no modal de cobertura, que passa a agrupar por justiça e filtrar por sistema; regra única em `SistemaProcessual`. Testes em `SistemaProcessualTest`.
 - 2026-10-24 — TJCE: o `3…` passa a ser lido no PJe por número, 1º e 2º grau (`tjce_pje_*`), com o recurso acompanhado na mesma passada; o `0…` migrado sai do e-SAJ pela frase "Migrado para o PJe" e deixa de pausar. Base comum com o TJMG (`PjeLegadoPorNumeroProvider`). Contrato em `docs/provedores/tjce/pje.md`; testes em `TjcePjeEsajTest` e `TjcePjeProviderTest`.
 - 2026-10-23 — TJRJ: o `0…` anterior ao eproc passa a ser lido no sistema antigo (DCP) por número (`tjrj_dcp_processos`), pela API pública da Consulta Processual; a `ordem` do ato separa atos iguais no mesmo dia. Contrato em `docs/provedores/tjrj/dcp.md`; testes em `TjrjDcpEprocTest` e `TjrjDcpProviderTest`.
 - 2026-10-23 — TJMG: o `5…` que não migrou para o eproc passa a ser lido no PJe por número (`tjmg_pje_processos`); migrado detectado pela frase do PJe e roteado ao eproc. Contrato em `docs/provedores/tjmg/pje.md`; testes em `TjmgPjeEprocTest` e `TjmgPjeProviderTest`.

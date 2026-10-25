@@ -513,18 +513,44 @@
 {{-- A busca por documento tem cobertura e regra próprias: a lista é a mesma do seletor.
      Classificação vem da EscadaPlanos; não reservar nem simular saldo/cota ao abrir a cobertura. --}}
 @php
-    $coberturaDaBusca = array_map(static fn (array $f) => [
-        'sigla' => $f['sigla'] ?? $f['nome'],
-        'descricao' => ($f['localidade'] ?? '').' · '.$f['nome'].' · '.implode(' / ', array_map(static fn ($tipo) => $tipo === 'PF' ? 'CPF' : 'CNPJ', $f['tipos_pessoa'])),
-        'graus' => $f['graus'] ?? [],
-        'classificacao' => ($f['ordinaria'] ?? false) ? 'Ordinária' : ($f['preco'] <= 0 ? 'Sem débito' : 'À parte'),
-    ], $fontesBusca ?? []);
+    // Uma linha por TRIBUNAL, como no monitoramento: os selos dizem sistema e instâncias. Quando a
+    // classificação muda entre os sistemas do mesmo tribunal, ela vai no próprio selo ("e-SAJ 2ª
+    // instância · À parte"). Fonte sem sistema (descoberta por certidão no TJBA) entra como texto.
+    // Gêmeas que leem o mesmo sistema (TJSP direto e revendido) somem na união dos graus.
+    $classeDaBusca = static fn (array $f) => ($f['ordinaria'] ?? false) ? 'Ordinária' : (($f['preco'] ?? 0) <= 0 ? 'Sem débito' : 'À parte');
+    $coberturaDaBusca = collect($fontesBusca ?? [])->groupBy(static fn (array $f) => $f['sigla'] ?? $f['nome'])
+        ->map(static function ($fontes, string $sigla) use ($classeDaBusca) {
+            $mista = $fontes->map($classeDaBusca)->unique()->count() > 1;
+            $graus = static fn ($grupo) => $grupo->flatMap(static fn (array $f) => $f['graus'] ?? [])->map(static fn ($g) => (int) $g)->unique()->sort()->values()->all();
+
+            return [
+                'segmento' => $fontes->first()['segmento'] ?? '',
+                'sigla' => $sigla,
+                'descricao' => collect([
+                    $fontes->first()['localidade'] ?? '',
+                    $fontes->flatMap(static fn (array $f) => $f['tipos_pessoa'] ?? [])->unique()->sort()
+                        ->map(static fn ($tipo) => $tipo === 'PF' ? 'CPF' : 'CNPJ')->implode(' / '),
+                ])->filter()->implode(' · '),
+                'graus' => $graus($fontes),
+                'sistemas' => $fontes->filter(static fn (array $f) => ! empty($f['sistema']))
+                    ->groupBy(static fn (array $f) => $f['sistema'].($mista ? '|'.$classeDaBusca($f) : ''))
+                    ->map(static fn ($grupo) => [
+                        'codigo' => $grupo->first()['sistema'],
+                        'graus' => $graus($grupo),
+                        'nota' => $mista ? $classeDaBusca($grupo->first()) : null,
+                    ])->values()->all(),
+                'outras' => $fontes->filter(static fn (array $f) => empty($f['sistema']))
+                    ->map(static fn (array $f) => preg_replace('/^[^—]*—\s*/u', '', (string) $f['nome']).($mista ? ' · '.$classeDaBusca($f) : ''))
+                    ->unique()->values()->all(),
+                'classificacao' => $mista ? 'Varia por sistema' : $classeDaBusca($fontes->first()),
+            ];
+        })->values()->all();
     $usaOrdinarias = \App\Support\Planos\EscadaPlanos::ativa(auth()->user());
     $cotaDaBusca = $usaOrdinarias ? \App\Support\Consultas\FranquiaConsumo::paraUsuario(auth()->id())['consultas'] : null;
 @endphp
 <x-modal-cobertura id="modal-cobertura-busca-processos" :tribunais="$coberturaDaBusca"
                    titulo="Cobertura da busca" subtitulo="Fontes por CPF/CNPJ e uso da cota do plano."
-                   item-singular="fonte" item-plural="fontes" rotulo-coluna="Na busca"
+                   item-singular="tribunal" item-plural="tribunais" rotulo-coluna="Na busca"
                    variante="denso" :z="60">
     <x-slot:resumo>
         <p>As fontes <strong>ordinárias</strong> usam a cota mensal do seu plano, enquanto houver unidades disponíveis: uma por fonte e documento.</p>

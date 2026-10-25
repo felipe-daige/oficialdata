@@ -9,6 +9,7 @@ use App\Services\Consultas\Contracts\FonteProcessual;
 use App\Services\Consultas\Contracts\FonteReconheceNumero;
 use App\Services\Consultas\Contracts\FonteSemMovimentacoes;
 use App\Services\Consultas\FonteRegistry;
+use App\Support\Monitoramento\SistemaProcessual;
 use App\Support\Monitoramento\TribunalCnj;
 
 /**
@@ -404,16 +405,22 @@ class TribunalRouter
 
     /**
      * @param  list<FonteProcessual>  $fontes
-     * @return list<array{segmento: string, sigla: string, descricao: string, graus: list<int>}>
+     * @return list<array{segmento: string, sigla: string, descricao: string, graus: list<int>, sistemas: list<array{codigo: string, graus: list<int>}>}>
      */
     private function agruparPorTribunal(array $fontes): array
     {
         $porTribunal = [];
+        // Sistema do tribunal × graus, para o modal mostrar "e-SAJ 1ª e 2ª · eproc 1ª" no TJMS.
+        // Fonte revendida entra pelo sistema que ela lê, nunca pelo fornecedor.
+        $sistemas = [];
 
         foreach ($fontes as $fonte) {
             foreach ($fonte->tribunaisAtendidos() as $segmento) {
                 foreach ($fonte->grausAtendidos() as $grau) {
                     $porTribunal[(string) $segmento][(int) $grau] = true;
+                    foreach ($fonte instanceof Fonte ? SistemaProcessual::sistemasDaFonte($fonte) : [] as $sistema) {
+                        $sistemas[(string) $segmento][$sistema][(int) $grau] = true;
+                    }
                 }
             }
         }
@@ -432,10 +439,32 @@ class TribunalRouter
                 'sigla' => TribunalCnj::sigla($segmento),
                 'descricao' => TribunalCnj::descricao($segmento),
                 'graus' => $graus,
+                'sistemas' => $this->ordenarSistemas($sistemas[$segmento] ?? []),
             ];
         }
 
         return $linhas;
+    }
+
+    /**
+     * Quem cobre mais graus primeiro; empate na ordem de `config('orgaos.sistemas')`.
+     *
+     * @param  array<string, array<int, true>>  $porSistema
+     * @return list<array{codigo: string, graus: list<int>}>
+     */
+    private function ordenarSistemas(array $porSistema): array
+    {
+        $ordem = array_flip(array_keys((array) config('orgaos.sistemas', [])));
+        $lista = [];
+        foreach ($porSistema as $codigo => $graus) {
+            $graus = array_map('intval', array_keys($graus));
+            sort($graus);
+            $lista[] = ['codigo' => (string) $codigo, 'graus' => $graus];
+        }
+        usort($lista, fn (array $a, array $b) => [count($b['graus']), $ordem[$a['codigo']] ?? 99]
+            <=> [count($a['graus']), $ordem[$b['codigo']] ?? 99]);
+
+        return $lista;
     }
 
     /**
