@@ -26,8 +26,8 @@ for(const width of [1440,1024,390,320])for(const theme of ['light','dark']){
  assert.equal(calls.filter(([,p])=>p==='/app/processos/grupo').length,0);
  assert.equal(await page.locator('[data-acervo-resumo]').isVisible(),true);
  await page.screenshot({path:`${out}/acervo-${width}-${theme}.png`,fullPage:true});
- if(width>1100)await page.locator('.acervo-clientes__nav [data-abrir-grupo]').first().click();else await page.locator('[data-carteira-seletor]').selectOption('cliente:'+fixture.cliente);
- await page.locator('[data-grupo-slot] .processo-previa').waitFor();assert.equal(await page.locator('[data-acervo-resumo]').isVisible(),false);
+ await page.locator('[data-acervo-resumo] [data-abrir-grupo="cliente:'+fixture.cliente+'"]').click();
+ await page.locator('[data-grupo-slot] .acervo-linha').waitFor();assert.equal(await page.locator('[data-acervo-resumo]').isVisible(),false);
  await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:`${out}/parte-${width}-${theme}.png`,fullPage:true});
  await page.locator('[data-monitorar-parte]').first().click();const box=page.locator('[data-acervo-cadastro]');
  await box.locator('input[name=acervo-parte]').first().waitFor();await box.locator('input[name=acervo-parte]').first().check();

@@ -23,6 +23,33 @@ Log 20/10/2026 — Processo novo da carteira da OAB herda a pasta do principal (
 
 Log 16/10/2026 — Carteira persistente e cadastro inline entregues; leia a seção vigente acima para a navegação atual.
 
+## Por cliente em tabela — 25/10/2026
+
+Segunda etapa aprovada pelo Felipe sobre os mockups "Por cliente ideal" (mesmo canvas da lista).
+
+- [x] **Carteira em tabela** (`_grupos-clientes`, sem cliente aberto): uma linha por cliente com
+  processos e tribunais, quantos mexeram em 30 dias e a última movimentação (etiqueta, quando,
+  texto e de qual processo). Ordem: quem mexeu por último; "Sem cliente vinculado" e carteiras de
+  OAB no fim, com "Vincular em lote" logo abaixo. A lista lateral some nesse estado (repetia a
+  mesma lista); parado há mais de 6 meses fica um tom abaixo, sem transparência.
+- [x] `AcervoAgrupado::paginar` traz `ultima_data`, `recentes`, `tribunais` e `ultima` (uma query
+  DISTINCT ON + uma de movimentações para a página, nunca uma por grupo). Medido: 65–370 ms nas
+  duas maiores contas.
+- [x] **Cliente aberto:** lateral curta (nome, processos, "mexeu há…"/"parado há…", novidades);
+  cabeçalho com processos, monitoramento e tribunais; filtros numa linha; faixas de recência do
+  cliente (links `data-grupo-pagina`, contadas sem a própria faixa); processos na mesma tabela.
+  A coluna Partes vira **Contra** (`PolosProcesso::ladoDoCliente`: casa o nome do cliente com os
+  polos e devolve a outra parte e "o cliente é executado"/"está no polo ativo"); sem casamento
+  seguro mostra as duas partes, e sem polos não repete o próprio cliente.
+- [x] A tabela responde à própria largura (container query): no cliente aberto ela divide a linha
+  com a lateral. Copiar virou ícone (o rótulo para leitor de tela muda para "Copiado").
+- [x] Texto: nomes de parte sem caixa alta (`TextoProcessual::nome`, "S A" → "S/A"), siglas sem
+  vogal e conhecidas preservadas (STF, CTN, INSS, ICMS), assunto sem " -" final.
+- Log: 2026-10-25 — Por cliente em tabela. 50 testes da tabela/texto e AcervoPorClienteTest
+  (39 verdes, 3 falhas anteriores do painel/expansão); teste de navegador do híbrido em
+  1440/1024/390/320 claro/escuro (overflow só da topbar a 320, anterior). Incidente: ~1 min de
+  500 em "Por cliente" (05:19–05:20) por `monitoramento@endif` colado; corrigido na hora.
+
 ## Lista em tabela — 25/10/2026
 
 Pedido do Felipe sobre `?modo=lista` (gaveta de 41): "tem muito texto e muita coisa da mesma cor".

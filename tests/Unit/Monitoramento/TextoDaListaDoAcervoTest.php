@@ -95,3 +95,17 @@ test('há quanto tempo, no dia de São Paulo', function () {
     $madrugada = CarbonImmutable::parse('2026-10-25 01:00', 'UTC');
     expect(RecenciaMovimentacao::relativo(CarbonImmutable::parse('2026-10-24'), $madrugada))->toBe('hoje');
 });
+
+test('nome de parte sai da caixa alta e mantém siglas', function () {
+    expect(TextoProcessual::nome('ESTADO DE MINAS GERAIS'))->toBe('Estado de Minas Gerais')
+        ->and(TextoProcessual::nome('INSTITUTO NACIONAL DO SEGURO SOCIAL - INSS'))->toBe('Instituto Nacional do Seguro Social - INSS')
+        ->and(TextoProcessual::nome('BUNGE ALIMENTOS S A'))->toBe('Bunge Alimentos S/A')
+        ->and(TextoProcessual::nome('Atacadão S/A'))->toBe('Atacadão S/A')
+        ->and(TextoProcessual::nome(null))->toBe('');
+});
+
+test('assunto sem ponta solta e siglas sem vogal preservadas', function () {
+    expect(TextoProcessual::assunto('DIREITO TRIBUTÁRIO (14) - Impostos (5916) - ICMS / Incidência Sobre o Ativo Fixo (10531 -'))
+        ->toBe('ICMS / Incidência Sobre o Ativo Fixo')
+        ->and(TextoProcessual::assunto('CF 1988; CTN; SUM 589 STF'))->toBe('CF 1988; CTN; Sum 589 STF');
+});

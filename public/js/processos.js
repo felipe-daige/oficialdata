@@ -439,15 +439,19 @@
             var copiar = e.target.closest('[data-copiar-cnj]');
             if (copiar) {
                 e.preventDefault();
+                // Botão de ícone (tabela do acervo) troca só o rótulo e marca `data-copiado`, que o
+                // CSS usa para trocar o ícone; o botão de texto (cartão) troca o próprio texto.
+                var rotulo = copiar.querySelector('[data-copiar-rotulo]') || copiar;
                 if (!navigator.clipboard?.writeText) {
-                    copiar.textContent = 'Selecione o número para copiar';
+                    rotulo.textContent = 'Selecione o número para copiar';
                     return;
                 }
                 navigator.clipboard.writeText(copiar.dataset.copiarCnj).then(function () {
-                    copiar.textContent = 'Copiado';
-                    setTimeout(function () { copiar.textContent = 'Copiar'; }, 2000);
+                    rotulo.textContent = 'Copiado';
+                    copiar.dataset.copiado = '1';
+                    setTimeout(function () { rotulo.textContent = 'Copiar'; delete copiar.dataset.copiado; }, 2000);
                 }).catch(function () {
-                    copiar.textContent = 'Selecione o número para copiar';
+                    rotulo.textContent = 'Selecione o número para copiar';
                 });
                 return;
             }

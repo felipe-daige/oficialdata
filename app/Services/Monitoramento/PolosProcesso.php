@@ -62,6 +62,67 @@ class PolosProcesso
         return $this->primeiro($processo, self::PASSIVO);
     }
 
+    /** Papel que o tribunal publicou → como ele aparece na frase "o cliente é …". */
+    private const PAPEL_LEGIVEL = [
+        'poloativo' => 'polo ativo', 'autor' => 'autor', 'reqte' => 'requerente', 'requerente' => 'requerente',
+        'exeqte' => 'exequente', 'exequente' => 'exequente', 'embargte' => 'embargante', 'embargante' => 'embargante',
+        'apelante' => 'apelante', 'agravante' => 'agravante', 'impetrante' => 'impetrante', 'credor' => 'credor',
+        'promovente' => 'promovente', 'reclamante' => 'reclamante', 'recorrente' => 'recorrente',
+        'querelante' => 'querelante', 'suscitante' => 'suscitante', 'inventariante' => 'inventariante',
+        'polopassivo' => 'polo passivo', 'reu' => 'réu', 'reqdo' => 'requerido', 'requerido' => 'requerido',
+        'exectdo' => 'executado', 'executado' => 'executado', 'embargdo' => 'embargado', 'embargado' => 'embargado',
+        'apelado' => 'apelado', 'agravado' => 'agravado', 'impetrado' => 'impetrado', 'devedor' => 'devedor',
+        'promovido' => 'promovido', 'reclamado' => 'reclamado', 'recorrido' => 'recorrido', 'querelado' => 'querelado',
+        'suscitado' => 'suscitado', 'indiciado' => 'indiciado', 'denunciado' => 'denunciado',
+    ];
+
+    /**
+     * De que lado o CLIENTE está, e quem está do outro (coluna "Contra" do acervo por cliente).
+     *
+     * Casa pelo nome comparável (sem acento, pontuação e sufixo societário), igual ou contido no
+     * outro quando o menor tem ao menos duas palavras. Sem casamento seguro devolve null e a tela
+     * mostra as duas partes, como na lista: chutar o lado erraria o papel do cliente.
+     *
+     * @return array{papel: string, frase: string, contra: ?string, outros: int}|null
+     */
+    public function ladoDoCliente(Processo $processo, string $nomeCliente): ?array
+    {
+        $alvo = $this->comparavel($nomeCliente);
+        if ($alvo === '') {
+            return null;
+        }
+
+        $itens = array_values(array_filter($this->legiveis($processo), fn ($i) => $i['polo'] !== null));
+        $doCliente = null;
+
+        foreach ($itens as $item) {
+            $nome = $this->comparavel($item['nome']);
+            $menor = strlen($nome) <= strlen($alvo) ? $nome : $alvo;
+            $casa = $nome === $alvo
+                || (str_word_count($menor) >= 2 && (str_contains($nome, $alvo) || str_contains($alvo, $nome)));
+
+            if ($nome !== '' && $casa) {
+                $doCliente = $item;
+                break;
+            }
+        }
+
+        if ($doCliente === null) {
+            return null;
+        }
+
+        $outroLado = array_values(array_filter($itens, fn ($i) => $i['polo'] !== $doCliente['polo']));
+        $papel = self::PAPEL_LEGIVEL[$this->normalizar($doCliente['papel'])] ?? mb_strtolower($doCliente['papel']);
+
+        return [
+            'papel' => $papel,
+            // O PJe só diz o polo, não o papel: "está no polo ativo" em vez de "é polo ativo".
+            'frase' => str_starts_with($papel, 'polo ') ? 'o cliente está no '.$papel : 'o cliente é '.$papel,
+            'contra' => $outroLado[0]['nome'] ?? null,
+            'outros' => max(0, count($outroLado) - 1),
+        ];
+    }
+
     /**
      * Polos legíveis: papel, nome da parte e advogados separados.
      *

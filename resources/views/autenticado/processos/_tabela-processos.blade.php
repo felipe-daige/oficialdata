@@ -27,19 +27,31 @@
     // Área só com o filtro de área ativo: o filtro fica conferível na linha sem virar coluna morta.
     $mostrarArea = trim((string) ($area ?? '')) !== '';
     $janelaPrazo = now()->subDays(\App\Services\Monitoramento\AgendaPrazos::DIAS_ATRAS)->startOfDay();
+    // Dentro do grupo de um cliente (acervo por cliente): "Partes" vira "Contra", a outra parte e
+    // o papel do cliente; a linha "Pasta" sairia igual em todas e some. Com 1º e 2º grau no mesmo
+    // cliente, cada instância ganha um subtítulo, como no cartão.
+    $dentroDeGrupo = $dentroDeGrupo ?? false;
+    $parteDoGrupo = $dentroDeGrupo ? trim((string) ($parteDoGrupo ?? '')) : '';
+    $blocos = $dentroDeGrupo && collect($processos)->pluck('grau')->filter()->unique()->count() > 1
+        ? collect($processos)->groupBy(fn ($p) => (int) ($p->grau ?: 0))->sortKeys()
+        : collect([0 => collect($processos)]);
 @endphp
 
 <div class="acervo-tabela {{ $comSelecao ? '' : 'acervo-tabela--sem-selecao' }}" style="--acervo-col-acoes: {{ $colunaAcoes }}" role="table" aria-label="Processos do acervo">
     <div class="acervo-tabela__cabecalho" role="row">
         @if($comSelecao)<span role="columnheader"><span class="acervo-sr">Seleção</span></span>@endif
         <span role="columnheader">Processo</span>
-        <span role="columnheader">Partes</span>
+        <span role="columnheader">{{ $parteDoGrupo !== '' ? 'Contra' : 'Partes' }}</span>
         <span role="columnheader">Tribunal</span>
         <span role="columnheader">Última movimentação</span>
         <span role="columnheader"><span class="acervo-sr">Ações</span></span>
     </div>
 
-    @foreach($processos as $p)
+    @foreach($blocos as $grauDoBloco => $doGrau)
+    @if($grauDoBloco > 0 && $blocos->count() > 1)
+        <div class="acervo-tabela__bloco" role="row"><span role="cell">{{ $grauDoBloco }}º grau <span>{{ count($doGrau) }} {{ count($doGrau) === 1 ? 'processo' : 'processos' }}</span></span></div>
+    @endif
+    @foreach($doGrau as $p)
         @php
             $ultima = $ultimas[$p->id] ?? null;
             $prazo = $prazos[$p->id] ?? null;
@@ -82,7 +94,11 @@
                 </a>
                 <div class="acervo-linha__cnj">
                     <span class="acervo-mono">{{ $numero }}</span>
-                    <button type="button" class="acervo-copiar" data-copiar-cnj="{{ $numero }}" aria-label="Copiar número do processo" title="Copiar número">Copiar</button>
+                    <button type="button" class="acervo-copiar" data-copiar-cnj="{{ $numero }}" title="Copiar número">
+                        <svg class="acervo-copiar__icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg>
+                        <svg class="acervo-copiar__ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg>
+                        <span class="acervo-sr" data-copiar-rotulo aria-live="polite">Copiar</span>
+                    </button>
                     @if($p->monitoramento_pausado_motivo === 'saldo')
                         <span class="acervo-selo" style="background-color: #b45309">Pausado — sem saldo</span>
                     @elseif($p->monitoramento_pausado_motivo === 'cobertura')
@@ -94,16 +110,26 @@
                 </div>
             </div>
 
-            <div class="acervo-linha__partes {{ ($autora || $re || $nomeParte !== '' || $cadastro) ? '' : 'acervo-linha__partes--vazio' }}" role="cell">
-                @if($autora || $re)
-                    @if($autora)<span class="acervo-trunc" title="{{ $autora }}">{{ $autora }}</span>@endif
-                    @if($re)<span class="acervo-trunc" title="{{ $re }}">@if($autora)<span class="acervo-versus" aria-label="contra">×</span> @endif{{ $re }}</span>@endif
-                @elseif($nomeParte !== '')
+            @php
+                $lado = $parteDoGrupo !== '' ? $polos->ladoDoCliente($p, $parteDoGrupo) : null;
+                $autoraTela = \App\Support\Monitoramento\TextoProcessual::nome($autora);
+                $reTela = \App\Support\Monitoramento\TextoProcessual::nome($re);
+            @endphp
+            {{-- No grupo o nome da parte é o próprio cliente: sem polos, nada a mostrar. --}}
+            <div class="acervo-linha__partes {{ ($autora || $re || (! $dentroDeGrupo && ($nomeParte !== '' || $cadastro))) ? '' : 'acervo-linha__partes--vazio' }}" role="cell">
+                @if($lado && $lado['contra'])
+                    @php $contraTela = \App\Support\Monitoramento\TextoProcessual::nome($lado['contra']).($lado['outros'] > 0 ? ' e mais '.$lado['outros'] : ''); @endphp
+                    <span class="acervo-trunc" title="{{ $contraTela }}"><span class="acervo-sr">Contra </span>{{ $contraTela }}</span>
+                    <span class="acervo-trunc acervo-linha__pasta">{{ $lado['frase'] }}</span>
+                @elseif($autora || $re)
+                    @if($autora)<span class="acervo-trunc" title="{{ $autoraTela }}">{{ $autoraTela }}</span>@endif
+                    @if($re)<span class="acervo-trunc" title="{{ $reTela }}">@if($autora)<span class="acervo-versus" aria-label="contra">×</span> @endif{{ $reTela }}</span>@endif
+                @elseif($nomeParte !== '' && ! $dentroDeGrupo)
                     <span class="acervo-trunc" title="{{ $nomeParte }}">{{ $nomeParte }}</span>
                 @else
                     <span class="acervo-apagado">Partes não informadas</span>
                 @endif
-                @if($cadastro)
+                @if($cadastro && ! $dentroDeGrupo)
                     <span class="acervo-trunc acervo-linha__pasta" title="Pasta: {{ $nomeCadastro }}">Pasta: {{ $nomeCadastro ?: 'Cadastro #'.$cadastro->id }}</span>
                 @endif
             </div>
@@ -168,5 +194,6 @@
                 </a>
             </div>
         </article>
+    @endforeach
     @endforeach
 </div>

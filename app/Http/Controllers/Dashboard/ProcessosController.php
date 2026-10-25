@@ -523,9 +523,17 @@ class ProcessosController extends Controller
             $this->restringirAoGrupoSemCliente($query, $semCliente);
         }
 
+        // Faixas de recência do cliente, contadas sem a própria faixa (mesma regra da lista).
+        $semFaixa = $this->listagemFiltrada($request->duplicate($request->except('recencia')), $userId, $alvo);
+        if ($semCliente !== null) {
+            $this->restringirAoGrupoSemCliente($semFaixa, $semCliente);
+        }
+
         // Carteiras grandes precisam de páginas navegáveis, sem o antigo corte silencioso em 200.
         $perPage = 15;
         $total = (clone $query)->count();
+        $resumoRecencia = $this->resumoRecencia($semFaixa);
+        $totalSemFaixa = (clone $semFaixa)->count();
         $totalPages = max(1, (int) ceil($total / $perPage));
         $page = min($totalPages, max(1, (int) $request->get('page', 1)));
         $processos = $this->pagina($query, $page, $perPage, $this->ordemDaRequest($request));
@@ -550,7 +558,14 @@ class ProcessosController extends Controller
                 'total' => $total, 'page' => $page, 'per_page' => $perPage,
                 'total_pages' => $totalPages,
             ],
-            'grupoFiltros' => $request->only(['alvo', 'grupo', 'busca', 'filtro', 'area', 'grau', 'tribunal', 'gaveta', 'ordem', 'densidade']),
+            'grupoFiltros' => $request->only(['alvo', 'grupo', 'busca', 'filtro', 'area', 'grau', 'tribunal', 'gaveta', 'ordem', 'densidade', 'recencia']),
+            'resumoRecencia' => $resumoRecencia,
+            'totalSemFaixa' => $totalSemFaixa,
+            'recencia' => array_key_exists((string) $request->get('recencia'), RecenciaMovimentacao::FAIXAS)
+                ? (string) $request->get('recencia') : '',
+            // A parte do grupo: a tabela troca "Partes" por "Contra" (quem está do outro lado e o
+            // papel do cliente). Grupo sem cliente não tem parte e mantém as duas partes.
+            'parteDoGrupo' => $alvo['nome'] ?? null,
             // Grupo sem cliente oferece vincular o recorte inteiro: é como 700 processos de uma
             // OAB viram trabalho de minutos (busca "Azul" no grupo → vincular os 12 à Azul).
             'grupoSemCliente' => $semCliente !== null ? (string) $request->get('grupo') : null,

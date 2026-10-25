@@ -8,6 +8,10 @@ use App\Models\OabMonitorada;
 use App\Models\Participante;
 use App\Models\ProcessoMovimentacao;
 use App\Services\Consultas\ExpansaoPaginasService;
+use App\Support\Monitoramento\RecenciaMovimentacao;
+use App\Support\Monitoramento\TextoProcessual;
+use App\Support\Monitoramento\TipoMovimentacao;
+use App\Support\Monitoramento\TribunalCnj;
 use App\Support\TitularesOab;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -52,6 +56,11 @@ class AcervoAgrupado
         // grupo único ("Sem cliente vinculado") — diferente da contagem de partes do painel, onde
         // cada avulso é uma parte própria.
         $chaveSql = self::chaveParteSql('coalesce('.self::chaveOabSql().", '')");
+        // Data da movimentação que a linha do processo mostra (`RecenciaMovimentacao`). O corte
+        // vem do PHP, no dia de SP, e entra interpolado pelo mesmo motivo do tier abaixo: é data
+        // calculada aqui (Y-m-d), nunca valor de request.
+        $ultimaSql = RecenciaMovimentacao::sqlUltimaData();
+        $corteRecente = RecenciaMovimentacao::cortes()['recente'];
 
         // `toBase()` derruba os eager loads do Eloquent e mantém os WHERE: isto é agregação, não
         // hidratação de modelo, e um `with()` aqui carregaria relação de linha que não existe.
@@ -106,13 +115,12 @@ class AcervoAgrupado
                 .') then 1 else 0 end), 0) as travados',
             )
             ->selectRaw('max(ultima_verificacao_em) as verificado_em')
-            ->groupByRaw($chaveSql)
-            // Mesma ordem de utilidade da lista plana: quem tem novidade primeiro, depois quem já
-            // é pago, e só então o resto. Ordem alfabética seria catálogo, não fila de trabalho.
-            ->orderByDesc('nao_vistas')
-            ->orderByDesc('alteracoes_novas')
-            ->orderByDesc('monitorados')
-            ->orderByDesc('total');
+            // Carteira em tabela (2026-10-25): quando o cliente mexeu, quantos processos mexeram
+            // em 30 dias e em que tribunais ele está.
+            ->selectRaw("max({$ultimaSql}) as ultima_data")
+            ->selectRaw("sum(case when {$ultimaSql} >= '{$corteRecente}' then 1 else 0 end) as recentes")
+            ->selectRaw('string_agg(distinct tribunal, \',\') as tribunais')
+            ->groupByRaw($chaveSql);
 
         // Contar grupos não exige calcular suas movimentações/alterações. Reusar o SELECT
         // completo fazia o PostgreSQL repetir todas as subconsultas apenas para a paginação.
@@ -123,12 +131,19 @@ class AcervoAgrupado
         $totalPaginas = max(1, (int) ceil($total / $perPage));
         $page = max(1, min($page, $totalPaginas));
 
-        $linhas = $agregado
+        // Quem mexeu por último primeiro; sem cliente (e as carteiras de OAB) no fim, porque é
+        // conserto, não cliente. A ordem mora fora do agregado para usar os apelidos.
+        $linhas = DB::query()->fromSub($agregado, 'g')
+            ->orderByRaw("case when grupo_chave = '' or grupo_chave like 'oab:%' then 1 else 0 end")
+            ->orderByRaw('ultima_data desc nulls last')
+            ->orderByDesc('nao_vistas')
+            ->orderByDesc('total')
+            ->orderBy('grupo_chave')
             ->offset(($page - 1) * $perPage)
             ->limit($perPage)
             ->get();
 
-        $grupos = $this->comNomes($linhas, $userId);
+        $grupos = $this->comUltimaMovimentacao($this->comNomes($linhas, $userId), $base, $chaveSql);
 
         return [
             'grupos' => $this->comExpansao($grupos, $userId),
@@ -238,6 +253,9 @@ class AcervoAgrupado
                 'tipo' => $tipo,
                 'id' => $id,
                 'chave' => $tipo === null ? '' : "{$tipo}:{$id}",
+                // A chave como o SQL a produziu (inclusive '' de sem vínculo): é ela que casa
+                // com a consulta da última movimentação.
+                'chave_sql' => (string) $linha->grupo_chave,
                 // Grupo de conserto: não é parte, não se monitora como parte, abre pela sentinela
                 // `grupo=` e oferece vincular em lote.
                 'sem_cliente' => $tipo === null || $tipo === 'oab',
@@ -252,7 +270,73 @@ class AcervoAgrupado
                 'alteracoes_novas' => (int) $linha->alteracoes_novas,
                 'travados' => (int) $linha->travados,
                 'verificado_em' => $linha->verificado_em,
+                'recentes' => (int) ($linha->recentes ?? 0),
+                'ultima_data' => $linha->ultima_data ?? null,
+                'tribunais' => collect(explode(',', (string) ($linha->tribunais ?? '')))
+                    ->filter()->map(fn ($t) => TribunalCnj::sigla($t))->unique()->sort()->values()->all(),
+                'ultima' => null,
                 'expansao' => null,
+            ];
+        }
+
+        return $grupos;
+    }
+
+    /**
+     * A movimentação mais recente de cada grupo da página, com o processo dela: é o "o que mexeu
+     * por último" da carteira. Uma query para achar o processo de cada grupo (DISTINCT ON) e uma
+     * para as movimentações desses processos — nunca uma por grupo.
+     *
+     * @param  list<array<string, mixed>>  $grupos
+     * @param  Builder<\App\Models\Processo>  $base
+     * @return list<array<string, mixed>>
+     */
+    private function comUltimaMovimentacao(array $grupos, Builder $base, string $chaveSql): array
+    {
+        $chaves = array_values(array_unique(array_map(fn ($g) => $g['chave_sql'] ?? $g['chave'], $grupos)));
+        if ($chaves === []) {
+            return $grupos;
+        }
+
+        $porProcesso = (clone $base)->toBase()->reorder()
+            ->selectRaw("{$chaveSql} as grupo_chave")
+            ->selectRaw('processos.id as processo_id')
+            ->selectRaw(RecenciaMovimentacao::sqlUltimaData().' as ultima_data');
+
+        $maisRecentes = DB::query()->fromSub($porProcesso, 'p')
+            ->select(DB::raw('distinct on (grupo_chave) grupo_chave, processo_id'))
+            ->whereIn('grupo_chave', $chaves)
+            ->whereNotNull('ultima_data')
+            ->orderBy('grupo_chave')
+            ->orderByDesc('ultima_data')
+            ->orderByDesc('processo_id')
+            ->pluck('processo_id', 'grupo_chave');
+
+        if ($maisRecentes->isEmpty()) {
+            return $grupos;
+        }
+
+        $processos = \App\Models\Processo::query()->whereIn('id', $maisRecentes->values())
+            ->get(['id', 'classe', 'tribunal', 'grau'])->keyBy('id');
+        // Mesma regra da linha do processo: a mais recente fora do ruído, senão a mais recente.
+        $movimentos = ProcessoMovimentacao::query()->whereIn('processo_id', $maisRecentes->values())
+            ->orderByDesc('data')->orderByDesc('id')->get()->groupBy('processo_id')
+            ->map(fn ($m) => $m->firstWhere('tier', '!=', ProcessoMovimentacao::TIER_RUIDO) ?? $m->first());
+
+        foreach ($grupos as $i => $g) {
+            $id = $maisRecentes->get($g['chave_sql'] ?? $g['chave']);
+            $mov = $id ? $movimentos->get($id) : null;
+            $processo = $id ? $processos->get($id) : null;
+            if ($mov === null || $processo === null) {
+                continue;
+            }
+
+            $grupos[$i]['ultima'] = [
+                'data' => $mov->data,
+                'texto' => (string) $mov->texto,
+                'tipo' => TipoMovimentacao::de($mov->texto),
+                'classe' => TextoProcessual::classe($processo->classe),
+                'tribunal' => $processo->tribunal ? TribunalCnj::sigla($processo->tribunal) : '',
             ];
         }
 

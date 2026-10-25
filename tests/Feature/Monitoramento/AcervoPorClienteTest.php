@@ -169,9 +169,9 @@ test('modo=clientes agrupa por parte e conta total, monitorados e nao vistas', f
         ->assertOk()
         ->assertSee('Acme Comércio')
         ->assertSee('3 processos')
-        ->assertSee('1 monitorado')
-        ->assertSee('2 novas')
-        ->assertSee('2 processos ainda não monitorados')
+        // Carteira em tabela (2026-10-25): novidades e "sem monitoramento" por cliente.
+        ->assertSee('2 novidades')
+        ->assertSee('2 sem monitoramento')
         // O grupo é uma linha fechada: os processos só chegam quando ele é aberto.
         ->assertDontSee('0041913-62.2006.8.26.0224');
 });
@@ -641,7 +641,7 @@ test('o grupo do cliente conta quantos processos dele estao sem acompanhamento',
         ->assertOk()
         // PROCESSOS, não movimentações: a assinatura é por processo, e contar movimentação faria o
         // usuário esperar um número de cobranças que não é o que vai acontecer.
-        ->assertSee('2 processos sem monitoramento', false);
+        ->assertSee('2 sem monitoramento', false);
 });
 
 // ── Reforma da linha: prazo no cabeçalho, ordenação, densidade ──────────────────
@@ -738,38 +738,20 @@ test('ordem forjada degrada para o padrao em vez de estourar', function () {
         ->assertSee('value="utilidade" selected', false);
 });
 
-test('a densidade escolhida e LEMBRADA sem sujar as URLs seguintes', function () {
-    // Desde 2026-10-25 a lista plana é tabela e não tem densidade; a preferência da sessão segue
-    // valendo no grupo por cliente, que ainda usa o cartão. Por isso o marcador é lido no grupo.
+test('lista e grupo do acervo nao dependem mais da densidade', function () {
+    // Desde 2026-10-25 a lista plana e o grupo por cliente são tabela: uma linha por processo,
+    // sem Detalhado/Compacto. `?densidade=` ainda é aceito (a sessão o guarda para as telas que
+    // seguem no cartão), mas não muda nada aqui.
     $p = acervoProcesso($this->user, '00419136220068260224', ['foro' => 'Foro de Santos']);
     acervoMovimentacao($p, 'Documento juntado pela parte');
-    $grupo = '/app/processos/grupo?grupo=sem-vinculo';
 
-    // O marcador é a linha de CONTEXTO com `title=`: em detalhado ela é um parágrafo próprio (e o
-    // atributo existe para o nome truncado poder ser lido inteiro); em compacto o contexto é
-    // fundido na linha da classe, sem `title`. O rótulo "Última movimentação" não serve mais de
-    // marcador — a faixa cinza saiu dos DOIS modos, porque fazia cada processo parecer dois itens.
-    $marcador = 'title="Foro de Santos"';
-
-    // Escolhe compacto uma vez…
-    $this->actingAs($this->user)->get('/app/processos/acervo?modo=lista&densidade=compacto')->assertOk();
-    $this->actingAs($this->user)->get($grupo)
-        ->assertOk()
-        ->assertDontSee($marcador, false);
-
-    // …e a próxima visita, SEM o parâmetro, continua compacta. Sessão e não query string: carregar
-    // `densidade=` em todo link sujaria paginação e histórico do SPA, e bastaria um link sem o
-    // parâmetro para a lista voltar sozinha ao outro modo.
-    $this->actingAs($this->user)->get('/app/processos/acervo?modo=lista')->assertOk();
-    $this->actingAs($this->user)->get($grupo)
-        ->assertOk()
-        ->assertDontSee($marcador, false);
-
-    // E volta quando ele pede.
-    $this->actingAs($this->user)->get('/app/processos/acervo?modo=lista&densidade=detalhado')->assertOk();
-    $this->actingAs($this->user)->get($grupo)
-        ->assertOk()
-        ->assertSee($marcador, false);
+    foreach (['compacto', 'detalhado'] as $densidade) {
+        $this->actingAs($this->user)->get('/app/processos/acervo?modo=lista&densidade='.$densidade)
+            ->assertOk()->assertSee('class="acervo-tabela', false);
+        $this->actingAs($this->user)->get('/app/processos/grupo?grupo=sem-vinculo')
+            ->assertOk()->assertSee('class="acervo-tabela', false)
+            ->assertDontSee('processo-previa', false);
+    }
 });
 
 test('prazo antigo NAO vira badge vermelho — alarme sobre prazo morto queima o canal', function () {
@@ -906,7 +888,7 @@ test('historico inicial nao vira novidade nem trava mesmo quando a captura atras
         ->and($mov->foraDaCobertura($processo))->toBeFalse();
     $resposta = $this->actingAs($this->user)->get('/app/processos/acervo')->assertOk();
     expect($resposta->viewData('grupos')[0])->toMatchArray(['nao_vistas' => 0, 'travados' => 0]);
-    $resposta->assertSee('1 processo sem monitoramento')->assertDontSee('nova movimentação');
+    $resposta->assertSee('1 sem monitoramento')->assertDontSee('acervo-cliente__meta--novas', false);
     $this->get('/app/processos/acervo?modo=lista&filtro=movimentados')
         ->assertOk()->assertDontSee($processo->numero_formatado);
     $this->get('/app/processos/acervo?modo=lista&filtro=travados')

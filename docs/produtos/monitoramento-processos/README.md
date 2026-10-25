@@ -11,6 +11,7 @@ tags: [produtos, monitoramento-processos]
   movimentação, faixas de recência e avisos ditos uma vez. [acervo-por-cliente.md](acervo-por-cliente.md#lista-em-tabela--25102026).
 
 Log 25/10/2026 — Acervo em tabela (`?modo=lista`); 46 testes novos, visual claro/escuro 1440/1024/390/320.
+Log 25/10/2026 — Por cliente em tabela: carteira por quem mexeu, cliente aberto com coluna "Contra" e faixas de recência. [acervo-por-cliente.md](acervo-por-cliente.md#por-cliente-em-tabela--25102026).
 
 ## Colar vários números CNJ — 21/10/2026
 

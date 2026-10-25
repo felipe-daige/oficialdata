@@ -162,3 +162,60 @@ test('modo por cliente continua sem a tabela', function () {
         ->assertDontSee('class="acervo-tabela', false)
         ->assertDontSee('acervo-faixas', false);
 });
+
+// ── Por cliente (2026-10-25) ─────────────────────────────────────────────────
+
+function tabelaAcervoCliente(User $user, string $nome, string $documento): Cliente
+{
+    return Cliente::create(['user_id' => $user->id, 'tipo_pessoa' => 'PJ', 'documento' => $documento, 'razao_social' => $nome]);
+}
+
+test('carteira ordena por quem mexeu por ultimo, com sem cliente no fim', function () {
+    $antigo = tabelaAcervoCliente($this->user, 'Antiga Comércio Ltda', '02558157000162');
+    $recente = tabelaAcervoCliente($this->user, 'Recente Indústria S/A', '11222333000181');
+    $p1 = tabelaAcervoProcesso($this->user, '10083157920198260019', ['cliente_id' => $antigo->id]);
+    tabelaAcervoMov($p1, 'Juntada de petição', 300);
+    $p2 = tabelaAcervoProcesso($this->user, '50012345620208130024', ['cliente_id' => $recente->id, 'tribunal' => '8.13']);
+    tabelaAcervoMov($p2, 'Conclusos para decisão', 3);
+    $orfao = tabelaAcervoProcesso($this->user, '00012345620208260100');
+    tabelaAcervoMov($orfao, 'Publicação expedida', 1);
+
+    $grupos = $this->actingAs($this->user)->get('/app/processos/acervo')->assertOk()->viewData('grupos');
+
+    expect(array_column($grupos, 'nome'))->toBe(['Recente Indústria S/A', 'Antiga Comércio Ltda', 'Sem cliente vinculado'])
+        ->and($grupos[0])->toMatchArray(['recentes' => 1, 'tribunais' => ['TJMG']])
+        ->and($grupos[0]['ultima']['tipo']['rotulo'])->toBe('Aguardando decisão')
+        ->and($grupos[1]['recentes'])->toBe(0);
+
+    $this->actingAs($this->user)->get('/app/processos/acervo')
+        ->assertSee('class="acervo-carteira__linha', false)
+        ->assertSee('parado há 10 meses')
+        ->assertSee('data-vincular-recorte', false);
+});
+
+test('grupo do cliente mostra a outra parte e o papel do cliente', function () {
+    $cliente = tabelaAcervoCliente($this->user, 'Bunge Alimentos S.A.', '84046101000193');
+    $p = tabelaAcervoProcesso($this->user, '10083157920198260019', [
+        'cliente_id' => $cliente->id,
+        'polos' => ['exeqte' => 'ESTADO DE MATO GROSSO DO SUL', 'exectdo' => 'BUNGE ALIMENTOS S/A Advogado: Fulano de Tal'],
+    ]);
+    tabelaAcervoMov($p, 'Conclusos para decisão', 3);
+    $semPolos = tabelaAcervoProcesso($this->user, '50012345620208130024', ['cliente_id' => $cliente->id]);
+    tabelaAcervoMov($semPolos, 'Juntada de petição', 400);
+
+    $this->actingAs($this->user)->get('/app/processos/grupo?alvo=cliente:'.$cliente->id)
+        ->assertOk()
+        ->assertSee('>Contra<', false)
+        ->assertSee('Estado de Mato Grosso do Sul')
+        ->assertSee('o cliente é executado')
+        ->assertDontSee('Fulano de Tal')
+        // Sem polos não repete o próprio cliente na coluna.
+        ->assertDontSee('>Bunge Alimentos S.A.</span>', false)
+        ->assertSee('Mexeram em 30 dias <strong>1</strong>', false)
+        ->assertSee('Parados há mais de 6 meses <strong>1</strong>', false);
+
+    $this->actingAs($this->user)->get('/app/processos/grupo?alvo=cliente:'.$cliente->id.'&recencia=parado')
+        ->assertOk()
+        ->assertSee($semPolos->numero_formatado)
+        ->assertDontSee($p->numero_formatado);
+});

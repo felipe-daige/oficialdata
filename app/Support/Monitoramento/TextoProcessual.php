@@ -17,6 +17,14 @@ namespace App\Support\Monitoramento;
 final class TextoProcessual
 {
     /** Palavras que ficam minúsculas no meio do título ("Embargos à Execução Fiscal"). */
+    /** Siglas com vogal que a regra "sem vogal é sigla" não pega. */
+    private const SIGLAS = [
+        'INSS', 'ICMS', 'IPTU', 'IPVA', 'IPI', 'IOF', 'IR', 'IRPF', 'IRPJ', 'PIS', 'ITBI', 'ITCMD',
+        'COFINS', 'CSLL', 'OAB', 'SUS', 'CEF', 'DETRAN', 'IBAMA', 'INPI', 'ANATEL', 'ANVISA', 'IE',
+        'CDA', 'CEP', 'DOU', 'DJE', 'DJEN', 'TJ', 'TRT', 'TRF', 'II', 'III', 'IV', 'VI', 'VII', 'VIII',
+        'IX', 'XI', 'XII',
+    ];
+
     private const MINUSCULAS = [
         'a', 'à', 'ao', 'aos', 'as', 'às', 'com', 'contra', 'da', 'das', 'de', 'do', 'dos',
         'e', 'em', 'na', 'nas', 'no', 'nos', 'o', 'os', 'ou', 'para', 'pela', 'pelo', 'por', 'sem',
@@ -40,7 +48,7 @@ final class TextoProcessual
      */
     public static function assunto(?string $assunto): string
     {
-        $texto = trim(rtrim(trim((string) $assunto), '…'));
+        $texto = self::semPontaSolta(rtrim(trim((string) $assunto), '…'));
         if ($texto === '') {
             return '';
         }
@@ -51,7 +59,7 @@ final class TextoProcessual
         $texto = $cadeias[0];
 
         if (str_contains($texto, ' - ')) {
-            $partes = array_values(array_filter(array_map('trim', explode(' - ', self::semCodigos($texto)))));
+            $partes = array_values(array_filter(array_map('trim', explode(' - ', self::semPontaSolta(self::semCodigos($texto))))));
             $folha = end($partes) ?: '';
         } elseif (str_contains($texto, ', ')) {
             $partes = array_values(array_filter(array_map('trim', explode(', ', self::semCodigos($texto)))));
@@ -66,7 +74,19 @@ final class TextoProcessual
             return $m[1];
         }
 
-        return self::semCaixaAlta(trim($folha));
+        return self::semCaixaAlta(self::semPontaSolta($folha));
+    }
+
+    /**
+     * Nome de parte sem caixa alta: "ESTADO DE MINAS GERAIS" → "Estado de Minas Gerais",
+     * "INSTITUTO NACIONAL DO SEGURO SOCIAL - INSS" → "… Social - INSS". Nome já em caixa mista
+     * fica como o tribunal publicou.
+     */
+    public static function nome(?string $nome): string
+    {
+        $texto = trim((string) preg_replace('/\s+/u', ' ', (string) $nome));
+
+        return trim((string) preg_replace('/\bS(?: ?\/ ?| )a\b/u', 'S/A', self::semCaixaAlta($texto)));
     }
 
     /**
@@ -106,19 +126,40 @@ final class TextoProcessual
         return mb_strlen($maiusculas) / mb_strlen($letras) > 0.7;
     }
 
+    /** Tira o " -" que sobra quando o tribunal corta o texto no meio do separador. */
+    private static function semPontaSolta(string $texto): string
+    {
+        return trim($texto, " \t\n\r\0\x0B-–,;");
+    }
+
+    /**
+     * Palavra a palavra: conectivo em minúscula (fora a primeira), sigla mantida (sem vogal, como
+     * STF e CTN, ou conhecida, como INSS e ICMS), o resto com inicial maiúscula.
+     */
     private static function semCaixaAlta(string $texto): string
     {
         if (! self::caixaAlta($texto)) {
             return $texto;
         }
 
-        $palavras = explode(' ', mb_convert_case(mb_strtolower($texto), MB_CASE_TITLE));
-        foreach ($palavras as $i => $palavra) {
-            if ($i > 0 && in_array(mb_strtolower($palavra), self::MINUSCULAS, true)) {
-                $palavras[$i] = mb_strtolower($palavra);
-            }
-        }
+        $primeira = true;
 
-        return implode(' ', $palavras);
+        return (string) preg_replace_callback('/\p{L}+/u', function (array $m) use (&$primeira) {
+            $palavra = $m[0];
+            $minuscula = mb_strtolower($palavra);
+            $eraPrimeira = $primeira;
+            $primeira = false;
+
+            if (in_array(mb_strtoupper($palavra), self::SIGLAS, true)
+                || (mb_strlen($palavra) >= 2 && preg_match('/[aeiouáàâãéêíóôõú]/u', $minuscula) !== 1)) {
+                return mb_strtoupper($palavra);
+            }
+
+            if (! $eraPrimeira && in_array($minuscula, self::MINUSCULAS, true)) {
+                return $minuscula;
+            }
+
+            return mb_convert_case($minuscula, MB_CASE_TITLE);
+        }, $texto);
     }
 }
