@@ -47,7 +47,7 @@
 .acervo-linha__classe { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; font-size:15px; font-weight:600; line-height:1.35; color:var(--ui-text); text-decoration:none; overflow-wrap:anywhere; }
 .acervo-linha__classe:hover { text-decoration:underline; }
 .acervo-linha__assunto { font-weight:400; color:var(--ui-text-muted); }
-.acervo-linha__cnj { display:flex; flex-wrap:wrap; align-items:center; gap:4px 10px; margin-top:3px; font-size:13px; color:var(--ui-text-muted); }
+.acervo-linha__cnj { display:flex; flex-wrap:wrap; align-items:center; gap:4px 6px; margin-top:3px; font-size:13px; color:var(--ui-text-muted); }
 .acervo-mono { font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-variant-numeric:tabular-nums; }
 #processos-page .acervo-copiar { display:inline-flex; align-items:center; justify-content:center; min-width:28px; min-height:28px; padding:0; border-radius:6px; color:var(--ui-text-muted); cursor:pointer; }
 #processos-page .acervo-copiar:hover { background:var(--ui-surface-strong); color:var(--ui-text); }
@@ -215,3 +215,6 @@
  .acervo-carteira__linha .acervo-sr { position:static; width:auto; height:auto; margin:0; overflow:visible; clip:auto; white-space:normal; font-weight:400; color:var(--ui-text-muted); }
  .acervo-carteira__topo, .acervo-carteira__vincular { padding-left:14px; padding-right:14px; }
 }
+
+/* Busca (2026-10-25): processo que entrou no acervo por esta busca. Contorno neutro — informa, não alarma. */
+.acervo-novo { display:inline-block; margin-right:4px; padding:0 6px; border:1px solid var(--ui-border-strong); border-radius:6px; font-size:12px; font-weight:600; line-height:1.5; color:var(--ui-text-soft); vertical-align:1px; }

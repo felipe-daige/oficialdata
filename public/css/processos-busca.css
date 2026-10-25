@@ -1,0 +1,12 @@
+/*
+ * Resultados da busca de processos, redesenho de 2026-10-25. Cabeçalho alinhado à esquerda; o
+ * progresso é o acompanhamento padrão (`x-processos.acompanhamento`) e a relação usa a tabela do
+ * acervo (`acervo-tabela.css`).
+ */
+#processos-page.processos-resultado > .busca-topo { display:flex; flex-direction:column; gap:6px; padding:4px 0 16px; text-align:left; }
+.busca-topo__links { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:4px 16px; }
+#processos-page.processos-resultado > .busca-topo a { display:inline-flex; align-items:center; min-height:32px; margin:0; font-size:14px; font-weight:500; color:var(--ui-action); }
+#processos-page.processos-resultado > .busca-topo h1 { margin:4px 0 0; font-size:26px; line-height:1.2; font-weight:700; letter-spacing:-.01em; color:var(--ui-text); }
+#processos-page.processos-resultado > .busca-topo p { margin:0; font-size:15px; color:var(--ui-text-muted); overflow-wrap:anywhere; }
+
+.processos-parciais > h2 { margin:16px 0 10px; font-size:18px; }

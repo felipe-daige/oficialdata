@@ -98,7 +98,8 @@ test('o acervo lista numero, classe, foro e parte na linha', function () {
         // Lista em tabela (2026-10-25): comarca curta na coluna do tribunal, foro inteiro no title.
         ->assertSee('title="Foro de Santos"', false)
         ->assertSee('>Santos</span>', false)
-        ->assertSee('Pasta: Acme Comércio')
+        // "Pasta" virou o nome das antigas gavetas (f49d79d2): a linha diz "Cliente:".
+        ->assertSee('Cliente: Acme Comércio')
         // Sem contagem avulsa de movimentações.
         ->assertDontSee('Movimentações');
 });

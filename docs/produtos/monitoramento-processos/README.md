@@ -26,6 +26,26 @@ Log 25/10/2026 — Acompanhamento processual unificado após aprovação da pré
 Log 25/10/2026 — Limpeza após a integração: removidos o mockup público/privado e as cópias temporárias da sessão; componente, testes, logos e evidências finais preservados.
 
 
+## Resultados da busca em tabela — 25/10/2026
+
+Mockup "Resultados da busca ideal" aprovado pelo Felipe (mesmo canvas do painel).
+
+- [x] Relação na tabela do acervo (`_tabela-processos`): a parte buscada vira a coluna "Contra";
+  relatório em PDF virou ícone por linha; monitorar com preço na linha e a barra de seleção embaixo
+  (agora com `flex-wrap`, que faltava a 390 px).
+- [x] **Novo no acervo** = processo com `primeira_vez_em` depois que o lote abriu: selo "Novo" e
+  vem primeiro. Pílulas `?recorte=novos|nao_monitorados|monitorados` contadas sobre a relação
+  inteira; o poll do fragmento herda o recorte da URL.
+- [x] Cabeçalho à esquerda ("← Processos", comprovante, parte e quando encerrou); as etapas só
+  enquanto a busca roda.
+- [ ] Etiquetas compactas de fonte com a busca encerrada (mockup): **não aplicadas**. Outra sessão
+  padronizou o progresso no acompanhamento "Rede Oficial" (`x-processos.acompanhamento`, cbb5e822)
+  e reescreveu `_progresso-busca`; a decisão entre os dois fica com o Felipe.
+- Log: 2026-10-25 — Busca em tabela. RedesignProcessosTest/EsperaForaDoModalTest/AcervoPorClienteTest
+  verdes salvo as falhas anteriores; teste de navegador do redesenho não roda hoje porque o banco
+  `oficialdata_test` não tem `processo_pastas` (migration de outra sessão); validação por Chrome
+  headless 1440/1024/390 claro/escuro com busca de exemplo em transação revertida.
+
 ## Painel em tabela — 25/10/2026
 
 Mockup "Painel ideal" aprovado pelo Felipe (canvas https://claude.ai/artifact/PMiSJEC3LrqnSAGxim3ndZ).
@@ -51,6 +71,7 @@ Mockup "Painel ideal" aprovado pelo Felipe (canvas https://claude.ai/artifact/PM
   movimentação, faixas de recência e avisos ditos uma vez. [acervo-por-cliente.md](acervo-por-cliente.md#lista-em-tabela--25102026).
 
 Log 25/10/2026 — Acervo em tabela (`?modo=lista`); 46 testes novos, visual claro/escuro 1440/1024/390/320.
+Log 25/10/2026 — Busca em tabela: novos no acervo primeiro, recortes por monitoramento, coluna "Contra" e PDF por linha.
 Log 25/10/2026 — Painel redesenhado: busca inline, números do que pede ação, "Precisa de você" com o processo e carteira em tabela.
 Log 25/10/2026 — Por cliente em tabela: carteira por quem mexeu, cliente aberto com coluna "Contra" e faixas de recência. [acervo-por-cliente.md](acervo-por-cliente.md#por-cliente-em-tabela--25102026).
 

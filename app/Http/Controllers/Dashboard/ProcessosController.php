@@ -407,6 +407,28 @@ class ProcessosController extends Controller
             $this->recortarBusca($query, $lote, $snapshot);
         }
 
+        // Resultado em tabela (2026-10-25): "Novo" é o processo que entrou no acervo por ESTA
+        // busca (primeira vez visto depois que o lote abriu). Os novos vêm primeiro, e as pílulas
+        // recortam Novos / Não monitorados / Já monitorados sobre a relação inteira.
+        $novosDesde = $lote->created_at;
+        $recorteBusca = in_array((string) $request->get('recorte'), ['novos', 'nao_monitorados', 'monitorados'], true)
+            ? (string) $request->get('recorte') : '';
+        $contagemRecorte = $query === null ? [] : [
+            'todos' => (clone $query)->count(),
+            'novos' => (clone $query)->where('primeira_vez_em', '>=', $novosDesde)->count(),
+            'nao_monitorados' => (clone $query)->where('monitorado', false)->count(),
+            'monitorados' => (clone $query)->where('monitorado', true)->count(),
+        ];
+        if ($query !== null) {
+            match ($recorteBusca) {
+                'novos' => $query->where('primeira_vez_em', '>=', $novosDesde),
+                'nao_monitorados' => $query->where('monitorado', false),
+                'monitorados' => $query->where('monitorado', true),
+                default => null,
+            };
+            $query->orderByRaw('case when processos.primeira_vez_em >= ? then 0 else 1 end', [$novosDesde]);
+        }
+
         $total = $query === null ? 0 : (clone $query)->count();
         $processos = $query === null
             ? collect()
@@ -433,7 +455,12 @@ class ProcessosController extends Controller
             'ofertasExpansao' => $this->ofertasExpansao($lote, $expansao),
             // Quantos processos desta parte o acervo já tinha e a busca NÃO tocou. É o que impede
             // a tela de parecer o acervo inteiro — e o que dá ao usuário o caminho para o resto.
-            'jaNoAcervo' => max(0, $totalDaParte - $total),
+            'jaNoAcervo' => max(0, $totalDaParte - ($contagemRecorte['todos'] ?? $total)),
+            'recorteBusca' => $recorteBusca,
+            'contagemRecorte' => $contagemRecorte,
+            'novosDesde' => $novosDesde,
+            // A parte buscada: a tabela troca "Partes" por "Contra".
+            'parteDoGrupo' => $alvo['nome'] ?? null,
             'processos' => $processos,
             'ultimas' => $this->ultimasMovimentacoes($ids),
             'prazos' => $this->prazosPorProcesso($ids),

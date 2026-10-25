@@ -111,14 +111,16 @@ test('painel prioriza monitoramentos e permite retomar buscas depois da carteira
     expect($html)->toContain('CPF, CNPJ, CNJ ou OAB');
 });
 
-test('cartao da busca destaca classe sem duplicar a pasta e preserva acoes e vinculo', function () {
+test('a busca lista em tabela e preserva monitorar, relatorio e partes', function () {
     $numero = '10007440420268260022';
     $p = processoRedesign($this->user, $this->cliente, $numero);
     $p->update(['classe' => 'Ação de cobrança', 'polos' => ['reqte' => 'Empresa Autora', 'reqdo' => 'Empresa Ré'], 'foro' => 'Foro central']);
     $this->row->update(['resultado_dados' => respostaRedesign($numero)]);
     $html = $this->actingAs($this->user)->getJson('/app/processos/busca/'.$this->lote->id.'?fragmento=processos')->assertOk()->json('html');
-    expect($html)->toContain('processo-previa--foco', 'Ação de cobrança', 'Empresa Autora × Empresa Ré', 'Dados do acervo', 'Pasta: Alvo da busca', 'Foro central', 'data-monitorar="'.$numero.'"', 'Gerar relatório (PDF)')
-        ->not->toContain('Cliente vinculado', '>Monitorado<');
+    // Busca em tabela (2026-10-25): a parte buscada vira "Contra"; sem casar com os polos, a linha
+    // mostra as duas partes. Monitorar e o relatório em PDF continuam na linha.
+    expect($html)->toContain('class="acervo-tabela', '>Contra<', 'Ação de cobrança', 'Empresa Autora', 'Empresa Ré', 'Foro central', 'data-monitorar="'.$numero.'"', 'Gerar relatório (PDF)')
+        ->not->toContain('processo-previa', 'Cliente vinculado', 'Cliente: Alvo da busca');
 });
 
 test('acompanhamento canonico conserva estados e falhas de cada fonte', function () {
@@ -130,4 +132,28 @@ test('acompanhamento canonico conserva estados e falhas de cada fonte', function
         ->assertSee('data-processos-acompanhamento', false)
         ->assertSee('tjsp_segundo_grau')->assertSee('tjmg_eproc_primeiro_grau')
         ->assertSee('1 sem resposta');
+});
+
+test('a busca poe os novos no acervo primeiro e recorta por monitoramento', function () {
+    $novoNumero = '10007440420268260022';
+    $antigoNumero = '00419136220068260224';
+    $novo = processoRedesign($this->user, $this->cliente, $novoNumero);
+    $antigo = processoRedesign($this->user, $this->cliente, $antigoNumero);
+    // "Novo" = entrou no acervo por esta busca (primeira vez visto depois que o lote abriu).
+    $novo->update(['primeira_vez_em' => now()->addSecond()]);
+    $antigo->update(['primeira_vez_em' => now()->subYear(), 'monitorado' => true]);
+    $dados = respostaRedesign($novoNumero);
+    $dados['tjsp_segundo_grau']['registros'][] = ['processo' => $antigoNumero];
+    $dados['tjsp_segundo_grau']['total_registros'] = 2;
+    $this->row->update(['resultado_dados' => $dados]);
+
+    $html = $this->actingAs($this->user)->getJson('/app/processos/busca/'.$this->lote->id.'?fragmento=processos')->assertOk()->json('html');
+    expect($html)->toContain('Novos no acervo <strong>1</strong>', 'Não monitorados <strong>1</strong>', 'Já monitorados <strong>1</strong>', 'class="acervo-novo"')
+        ->and(strpos($html, $novo->numero_formatado))->toBeLessThan(strpos($html, $antigo->numero_formatado))
+        ->and(substr_count($html, 'class="acervo-novo"'))->toBe(1);
+
+    $recorte = $this->actingAs($this->user)->getJson('/app/processos/busca/'.$this->lote->id.'?fragmento=processos&recorte=monitorados')->assertOk()->json('html');
+    expect($recorte)->toContain($antigo->numero_formatado)->not->toContain($novo->numero_formatado)
+        // As pílulas seguem contando a relação inteira.
+        ->toContain('Novos no acervo <strong>1</strong>');
 });

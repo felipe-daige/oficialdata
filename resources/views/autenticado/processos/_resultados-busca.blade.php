@@ -1,8 +1,13 @@
 @php
     $mostrarRelatorioBusca = true;
     $leituraFoco = true;
-    $queryBusca = array_filter(['alvo' => $alvoSelecionado['chave'] ?? '', 'tab' => $tabBusca ?? '']);
+    $queryBusca = array_filter(['alvo' => $alvoSelecionado['chave'] ?? '', 'tab' => $tabBusca ?? '', 'recorte' => $recorteBusca ?? '']);
+    // Pílulas da relação (2026-10-25): contadas sobre a relação inteira, sem o próprio recorte.
+    $contagemRecorte = $contagemRecorte ?? [];
+    $recorteAtual = $recorteBusca ?? '';
+    $linkRecorte = fn (string $r) => route('app.processos.busca', array_filter(array_merge($queryBusca, ['loteId' => $lote->id, 'recorte' => $r])));
 @endphp
+<link rel="stylesheet" href="{{ asset('css/acervo-tabela.css') }}?v={{ filemtime(public_path('css/acervo-tabela.css')) }}">
 @if(! ($vinculoExato ?? false))
     <p class="text-sm text-gray-600 mb-3">Relação pela janela desta consulta e de suas expansões. Buscas simultâneas podem compartilhar processos neste recorte.</p>
 @endif
@@ -40,22 +45,27 @@
             </div>
         @endforeach
 
-        <div class="border border-gray-300 rounded overflow-hidden">
-            <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex items-center justify-between gap-2 flex-wrap">
-                <div class="flex items-center gap-3 flex-wrap">
-                    <span class="text-base font-semibold text-gray-900">Processos encontrados</span>
-
-                    @if($processos->contains(fn ($p) => ! $p->monitorado))
-                        <label class="flex items-center gap-1.5 text-sm text-gray-500 cursor-pointer">
-                            <input type="checkbox" id="check-todos-processos" class="cursor-pointer">
-                            Selecionar os não monitorados
-                        </label>
-                    @endif
-                </div>
-
-                <span class="text-sm font-semibold text-gray-500 px-2 py-0.5 rounded" style="background-color: var(--ui-surface-strong)">
-                    {{ $paginacao['total'] }}
+        <div class="border border-gray-300 rounded overflow-hidden" style="background-color: var(--ui-surface)">
+            @if(($contagemRecorte['todos'] ?? 0) > 0)
+                <nav class="acervo-faixas" aria-label="Recortar os processos encontrados">
+                    @foreach(['' => 'Todos', 'novos' => 'Novos no acervo', 'nao_monitorados' => 'Não monitorados', 'monitorados' => 'Já monitorados'] as $chaveRecorte => $rotuloRecorte)
+                        @php $nRecorte = $contagemRecorte[$chaveRecorte === '' ? 'todos' : $chaveRecorte] ?? 0; @endphp
+                        @if($chaveRecorte === '' || $nRecorte > 0 || $recorteAtual === $chaveRecorte)
+                            <a href="{{ $linkRecorte($chaveRecorte) }}" data-link data-no-active class="acervo-faixa" aria-current="{{ $recorteAtual === $chaveRecorte ? 'true' : 'false' }}">{{ $rotuloRecorte }} <strong>{{ $nRecorte }}</strong></a>
+                        @endif
+                    @endforeach
+                </nav>
+            @endif
+            <div class="acervo-resumo">
+                <span>
+                    {{ $paginacao['total'] }} {{ $paginacao['total'] === 1 ? 'processo' : 'processos' }}@if(($contagemRecorte['novos'] ?? 0) > 0 && $recorteAtual === '') · {{ $contagemRecorte['novos'] }} {{ $contagemRecorte['novos'] === 1 ? 'novo' : 'novos' }} no seu acervo, primeiro na lista @endif
                 </span>
+                @if($processos->contains(fn ($p) => ! $p->monitorado))
+                    <label>
+                        <input type="checkbox" id="check-todos-processos" class="cursor-pointer">
+                        Selecionar os não monitorados
+                    </label>
+                @endif
             </div>
 
             {{-- O resto da parte, que esta busca NÃO tocou. Sem esta linha o usuário conclui que a
@@ -90,10 +100,10 @@
                     </p>
                 </div>
             @else
-                @include('autenticado.processos._lista-processos', [
+                @include('autenticado.processos._tabela-processos', [
                     'processos' => $processos,
                     'ultimas' => $ultimas,
-                    'dentroDeGrupo' => false,
+                    'mostrarRelatorioBusca' => true,
                 ])
             @endif
 

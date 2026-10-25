@@ -32,17 +32,22 @@
 <div class="min-h-screen bg-gray-100">
 <div id="processos-page" class="processos-resultado w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8" data-filtro="">
 
-    <header>
+    <link rel="stylesheet" href="{{ asset('css/processos-busca.css') }}?v={{ filemtime(public_path('css/processos-busca.css')) }}">
+    {{-- Cabeçalho enxuto (2026-10-25): voltar e comprovante numa linha, título e a parte. As etapas
+         só aparecem enquanto a busca roda — encerrada, "3 Resultados" não diz nada novo. --}}
+    <header class="busca-topo">
+        <div class="busca-topo__links">
+            <a href="{{ route('app.processos.index') }}" data-link data-no-active>← Processos</a>
+            <a href="{{ route('app.consulta.lote.show', $lote->id) }}" data-link data-no-active>Comprovante e opções da consulta</a>
+        </div>
         <h1>{{ $concluido ? 'Resultados da busca' : 'Buscando seus processos' }}</h1>
-        <p>{{ $alvoSelecionado['nome'] ?? 'Busca em fontes judiciais' }}
-            @if($alvoSelecionado) · {{ \App\Support\Documento::formatar($alvoSelecionado['documento']) }} @endif
-        </p>
-        <a href="{{ route('app.processos.index') }}" data-link>← Voltar para Processos</a>
-        <a href="{{ route('app.consulta.lote.show', $lote->id) }}" data-link>Comprovante e opções da consulta</a>
+        <p>{{ $alvoSelecionado['nome'] ?? 'Busca em fontes judiciais' }}@if($alvoSelecionado) · {{ \App\Support\Documento::formatar($alvoSelecionado['documento']) }} @endif @if($concluido && $lote->processado_em) · encerrada em {{ $lote->processado_em->format('d/m/Y H:i') }} @endif</p>
     </header>
-    <nav class="processos-trilha" aria-label="Etapas da busca">
-        <span><b aria-hidden="true">✓</b> Busca</span><span><b aria-hidden="true">✓</b> Revisão</span><span aria-current="step"><b>3</b> Resultados</span>
-    </nav>
+    @unless($concluido)
+        <nav class="processos-trilha" aria-label="Etapas da busca">
+            <span><b aria-hidden="true">✓</b> Busca</span><span><b aria-hidden="true">✓</b> Revisão</span><span aria-current="step"><b>3</b> Resultados</span>
+        </nav>
+    @endunless
     @include('autenticado.processos._progresso-busca')
     <section id="processos-resultados" class="processos-parciais" aria-labelledby="processos-lista-titulo">
         <h2 id="processos-lista-titulo">{{ $concluido ? 'Processos encontrados' : 'Resultados disponíveis' }}</h2>
@@ -67,7 +72,8 @@
                 <p class="text-sm text-gray-500 mt-0.5" id="barra-lote-detalhe"></p>
             </div>
 
-            <div class="flex items-center gap-2">
+            {{-- `flex-wrap`: a 390 px o botão de confirmar saía da tela (igual ao acervo em 20/10). --}}
+            <div class="flex items-center gap-2 flex-wrap">
                 <select id="barra-lote-periodo"
                         class="text-sm border border-gray-300 rounded py-2 px-3 bg-white focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
                     <option value="">Automático</option>

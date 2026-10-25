@@ -23,7 +23,11 @@
     $comSelecao = collect($processos)->contains(fn ($p) => ! $p->monitorado);
     // Coluna de ações do tamanho do que ela carrega: o botão de monitorar traz o preço. O
     // "Vincular" não ocupa coluna — aparece por cima do fim da linha ao passar o mouse.
-    $colunaAcoes = $comSelecao ? '196px' : '40px';
+    // Busca: relatório em PDF por linha (ícone), como o cartão oferecia.
+    $mostrarRelatorioBusca = $mostrarRelatorioBusca ?? false;
+    $colunaAcoes = ($comSelecao ? 196 : 40) + ($mostrarRelatorioBusca ? 40 : 0).'px';
+    // "Novo" = entrou no acervo por esta busca (`primeira_vez_em` depois que o lote abriu).
+    $novosDesde = $novosDesde ?? null;
     // Área só com o filtro de área ativo: o filtro fica conferível na linha sem virar coluna morta.
     $mostrarArea = trim((string) ($area ?? '')) !== '';
     $janelaPrazo = now()->subDays(\App\Services\Monitoramento\AgendaPrazos::DIAS_ATRAS)->startOfDay();
@@ -31,7 +35,9 @@
     // o papel do cliente; a linha "Pasta" sairia igual em todas e some. Com 1º e 2º grau no mesmo
     // cliente, cada instância ganha um subtítulo, como no cartão.
     $dentroDeGrupo = $dentroDeGrupo ?? false;
-    $parteDoGrupo = $dentroDeGrupo ? trim((string) ($parteDoGrupo ?? '')) : '';
+    // A parte do recorte (grupo do cliente ou parte buscada): "Partes" vira "Contra".
+    $parteDoGrupo = trim((string) ($parteDoGrupo ?? ''));
+    $modoParte = $dentroDeGrupo || $parteDoGrupo !== '';
     $blocos = $dentroDeGrupo && collect($processos)->pluck('grau')->filter()->unique()->count() > 1
         ? collect($processos)->groupBy(fn ($p) => (int) ($p->grau ?: 0))->sortKeys()
         : collect([0 => collect($processos)]);
@@ -90,7 +96,7 @@
             <div class="acervo-linha__proc" role="cell">
                 <a href="{{ route('app.processos.show', $p->id) }}" data-link data-no-active class="acervo-linha__classe"
                    title="{{ trim(($p->classe ?: '').($p->assunto ? ' · '.$p->assunto : '')) }}">
-                    {{ $classe }}@if($assunto !== '' && mb_strtolower($assunto) !== mb_strtolower($classe))<span class="acervo-linha__assunto"> · {{ $assunto }}</span>@endif
+                    @if($novosDesde && $p->primeira_vez_em?->gte($novosDesde))<span class="acervo-novo" title="Entrou no acervo por esta busca">Novo</span> @endif{{ $classe }}@if($assunto !== '' && mb_strtolower($assunto) !== mb_strtolower($classe))<span class="acervo-linha__assunto"> · {{ $assunto }}</span>@endif
                 </a>
                 <div class="acervo-linha__cnj">
                     <span class="acervo-mono">{{ $numero }}</span>
@@ -115,8 +121,8 @@
                 $autoraTela = \App\Support\Monitoramento\TextoProcessual::nome($autora);
                 $reTela = \App\Support\Monitoramento\TextoProcessual::nome($re);
             @endphp
-            {{-- No grupo o nome da parte é o próprio cliente: sem polos, nada a mostrar. --}}
-            <div class="acervo-linha__partes {{ ($autora || $re || (! $dentroDeGrupo && ($nomeParte !== '' || $cadastro))) ? '' : 'acervo-linha__partes--vazio' }}" role="cell">
+            {{-- No grupo (ou na busca de uma parte) o nome da parte é ela mesma: sem polos, nada a mostrar. --}}
+            <div class="acervo-linha__partes {{ ($autora || $re || (! $modoParte && ($nomeParte !== '' || $cadastro))) ? '' : 'acervo-linha__partes--vazio' }}" role="cell">
                 @if($lado && $lado['contra'])
                     @php $contraTela = \App\Support\Monitoramento\TextoProcessual::nome($lado['contra']).($lado['outros'] > 0 ? ' e mais '.$lado['outros'] : ''); @endphp
                     <span class="acervo-trunc" title="{{ $contraTela }}"><span class="acervo-sr">Contra </span>{{ $contraTela }}</span>
@@ -124,12 +130,12 @@
                 @elseif($autora || $re)
                     @if($autora)<span class="acervo-trunc" title="{{ $autoraTela }}">{{ $autoraTela }}</span>@endif
                     @if($re)<span class="acervo-trunc" title="{{ $reTela }}">@if($autora)<span class="acervo-versus" aria-label="contra">×</span> @endif{{ $reTela }}</span>@endif
-                @elseif($nomeParte !== '' && ! $dentroDeGrupo)
+                @elseif($nomeParte !== '' && ! $modoParte)
                     <span class="acervo-trunc" title="{{ $nomeParte }}">{{ $nomeParte }}</span>
                 @else
                     <span class="acervo-apagado">Partes não informadas</span>
                 @endif
-                @if($cadastro && ! $dentroDeGrupo)
+                @if($cadastro && ! $modoParte)
                     <span class="acervo-trunc acervo-linha__pasta" title="{{ $p->cliente ? 'Cliente' : 'Participante' }}: {{ $nomeCadastro }}">{{ $p->cliente ? 'Cliente' : 'Participante' }}: {{ $nomeCadastro ?: 'Cadastro #'.$cadastro->id }}</span>
                 @endif
             </div>
@@ -188,6 +194,11 @@
                 @endif
                 @if(! $p->monitorado)
                     <x-processos.botao-monitorar :numero="$p->numero_cnj" :grau="$p->grau" :curto="true" />
+                @endif
+                @if($mostrarRelatorioBusca)
+                    <a href="{{ route('app.processos.relatorio', ['id' => $p->id]) }}" class="acervo-seta" title="Gerar relatório (PDF)" aria-label="Gerar relatório (PDF) de {{ $numero }}">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>
+                    </a>
                 @endif
                 <a href="{{ route('app.processos.show', $p->id) }}" data-link data-no-active class="acervo-seta" aria-label="Abrir processo {{ $numero }}">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
