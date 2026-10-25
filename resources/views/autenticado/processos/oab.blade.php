@@ -43,9 +43,7 @@
 
     <header class="oab-cabecalho">
         <div>
-            <p class="text-sm font-semibold mb-2" style="color: var(--ui-action)">Diário de Justiça Eletrônico Nacional</p>
-            <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Monitoramento por OAB</h1>
-            <p class="text-base text-gray-600 mt-2 max-w-3xl">As publicações do seu escritório, reunidas por inscrição. Acompanhe o DJEN e descubra os processos vinculados às suas OABs.</p>
+            <p class="text-sm font-semibold" style="color: var(--ui-action)">Diário de Justiça Eletrônico Nacional</p>
         </div>
         <a href="/app/processos" data-link class="oab-acao-secundaria">Ver monitoramento processual <span aria-hidden="true">↗</span></a>
     </header>
@@ -342,7 +340,7 @@
 <style>
     .oab-tribunal { display: flex; align-items: center; gap: 12px; }
     .oab-tribunal > div { min-width: 0; overflow-wrap: anywhere; }
-    .oab-cabecalho { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; flex-wrap: wrap; margin-bottom: 24px; }
+    .oab-cabecalho { display: flex; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap; margin-bottom: 24px; }
     .oab-acao-secundaria { display: inline-flex; align-items: center; justify-content: center; gap: 12px; min-height: 44px; padding: 10px 14px; border: 1px solid var(--ui-border-soft); border-radius: 4px; background: var(--ui-surface); color: var(--ui-action); font-size: 14px; font-weight: 600; }
     .oab-resumo { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 20px; background: var(--ui-surface); border: 1px solid var(--ui-border-soft); border-radius: 4px; }
     .oab-resumo > div { display: flex; flex-direction: column; gap: 4px; padding: 18px 24px; }

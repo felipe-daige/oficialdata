@@ -11,6 +11,8 @@ tags: [produtos, monitoramento-processos, djen, oab, prazos, alerta]
 
 Log 25/10/2026 — OAB integrada ao acompanhamento compartilhado; validação de navegador nos dois temas em 320–1440 px, sem varredura real.
 
+Log 25/10/2026 — `/app/oab` perde título "Monitoramento por OAB" e subtítulo; cabeçalho fica só com o selo do DJEN e "Ver monitoramento processual", centralizados. Validado claro/escuro em 390 e 1440 px.
+
 
 # DJEN — monitoramento por OAB e detecção de prazo
 
