@@ -15,6 +15,9 @@ tags: [produtos, monitoramento-processos]
 Log 25/10/2026 — Acompanhamento processual unificado após aprovação da prévia; fontes e motores preservados. A regressão ampliada também encontrou três expectativas anteriores incompatíveis com a tabela atual/atributos `data-lote` do modal de vinculação (`RedesignProcessosTest` e `EsperaForaDoModalTest`); não são usadas para afirmar aprovação integral dessas duas suítes.
 
 
+Log 25/10/2026 — Limpeza após a integração: removidos o mockup público/privado e as cópias temporárias da sessão; componente, testes, logos e evidências finais preservados.
+
+
 ## Painel em tabela — 25/10/2026
 
 Mockup "Painel ideal" aprovado pelo Felipe (canvas https://claude.ai/artifact/PMiSJEC3LrqnSAGxim3ndZ).

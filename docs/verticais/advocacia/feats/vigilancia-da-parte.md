@@ -1,9 +1,16 @@
 ---
 status: concluido
-atualizado: 2026-10-18
+atualizado: 2026-10-25
 owner: Felipe
 tags: [verticais, advocacia, feats, vigilancia-da-parte]
 ---
+
+## Acompanhamento visual — 25/10/2026
+
+- [x] Resultado da ativação monta o mesmo acompanhamento da Rede Oficial de documento, CNJ, colagem e OAB. Centro identifica as partes; as fontes selecionadas aparecem com ressalva de andamento agregado, sem deduzir resposta por origem. Mantidos contratação, token, recibo e contador da rodada. Erro/ausência de andamento não anunciam sucesso. [Contrato](../../../plataforma/design-system/progresso-card.md#processos--rede-oficial-canônica-25102026).
+
+Log 25/10/2026 — Primeira busca integrada à casca canônica; revisão desktop/celular claro/escuro, sem contratação real.
+
 
 ## Regra comercial por verificação — 18/10/2026
 
