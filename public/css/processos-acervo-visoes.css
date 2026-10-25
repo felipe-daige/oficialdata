@@ -1,0 +1,11 @@
+/* Contrato único do seletor do acervo: independente da visão e da sidebar. */
+.acervo-navegacao {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:12px 16px;border-bottom:1px solid var(--ui-border);background:var(--ui-surface-muted);color:var(--ui-text);font-family:var(--font-sans)}
+.acervo-navegacao__opcoes {display:flex;align-items:center;flex-wrap:wrap;gap:12px;min-width:0;max-width:100%}
+.acervo-navegacao__titulo {font-size:16px;font-weight:600}
+.acervo-navegacao .acervo-visoes {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));max-width:100%;border:1px solid var(--ui-border);border-radius:6px;background:var(--ui-surface)}
+.acervo-navegacao .acervo-visao {display:flex;align-items:center;justify-content:center;min-width:0;min-height:44px;padding:8px 12px;border-radius:4px;color:var(--ui-text-soft);font-size:14px;font-weight:600;line-height:1.4;text-align:center;text-decoration:none}
+.acervo-navegacao .acervo-visao:hover {background:var(--ui-surface-muted);color:var(--ui-text)}
+.acervo-navegacao .acervo-visao[aria-current=true] {background:var(--ui-action-solido,var(--ui-action));color:#fff}
+.acervo-navegacao .acervo-visao:focus-visible {position:relative;z-index:1;outline:2px solid var(--ui-action);outline-offset:3px}
+.acervo-navegacao__total {padding:3px 8px;border:1px solid var(--ui-border);border-radius:4px;background:var(--ui-surface);color:var(--ui-text-soft);font-size:14px;font-weight:600}
+@media(max-width:600px){.acervo-navegacao__opcoes{width:100%}.acervo-navegacao .acervo-visoes{width:100%}.acervo-navegacao .acervo-visao{padding:8px}}

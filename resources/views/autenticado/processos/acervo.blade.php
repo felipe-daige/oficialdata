@@ -1,4 +1,5 @@
 <x-abas-produto familia="processos" atual="acervo" />
+<link rel="stylesheet" href="{{ asset('css/processos-acervo.css') }}?v={{ filemtime(public_path('css/processos-acervo.css')) }}">
 <link rel="stylesheet" href="{{ asset('css/acervo-hibrido.css') }}?v={{ filemtime(public_path('css/acervo-hibrido.css')) }}">
 @php
     /**
@@ -62,6 +63,7 @@
      lista desmarcada justamente na vez em que o usuário clicou nele. O servidor sabe qual recorte
      ele entregou; a URL é só como ele foi pedido. --}}
 <div class="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8 acervo-hibrido" id="processos-page"
+     data-spa-init="initAcervoHibrido"
      data-acervo-usuario="{{ auth()->id() }}" data-acervo-alvo="{{ $alvoSelecionado['chave'] ?? ($grupoInicial ?? '') }}"
      data-filtro="{{ $filtro ?? '' }}" data-acervo-filtros="{{ json_encode($queryFiltros) }}">
 
@@ -400,50 +402,8 @@
 
     {{-- ═══ Acervo ═══ --}}
     <div class="border border-gray-300 rounded overflow-hidden">
-        <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex items-center justify-between gap-2 flex-wrap">
-            <div class="flex items-center gap-3 flex-wrap">
-                <span class="text-base font-semibold text-gray-900">Acervo</span>
-
-                {{-- As três leituras preservam o alvo e o recorte global. --}}
-                    <div class="acervo-visoes inline-flex rounded border border-gray-300 overflow-hidden" role="group"
-                         aria-label="Como listar o acervo">
-                        @foreach([
-                            ['modo' => 'pastas', 'rotulo' => 'Por pasta', 'ativo' => $modo === 'pastas'],
-                            ['modo' => '', 'rotulo' => 'Por cliente', 'ativo' => $modo === 'clientes'],
-                            ['modo' => 'lista', 'rotulo' => 'Por processo', 'ativo' => $modo === 'lista'],
-                        ] as $opcao)
-                            <a href="{{ route('app.processos.acervo', array_filter([
-                                   'modo' => $opcao['modo'],
-                                   'area' => $queryFiltros['area'],
-                                   'busca' => $queryFiltros['busca'],
-                                   'filtro' => $queryFiltros['filtro'],
-                                   'grau' => $queryFiltros['grau'],
-                                   'tribunal' => $queryFiltros['tribunal'],
-                                   'alvo' => $queryFiltros['alvo'],
-                                   'pasta' => $queryFiltros['pasta'],
-                                   'ordem' => $queryFiltros['ordem'],
-                                   'recencia' => $queryFiltros['recencia'],
-                               ])) }}"
-                               data-link aria-current="{{ $opcao['ativo'] ? 'true' : 'false' }}"
-                               {{-- Cor do estado ativo inline: badge com classe Tailwind de fundo
-                                    compila para oklch() e não renderiza em todos os browsers. --}}
-                               class="acervo-visao text-sm font-semibold {{ $opcao['ativo'] ? 'text-white' : 'text-gray-600 hover:bg-gray-100' }}"
-                               style="{{ $opcao['ativo'] ? 'background-color:var(--ui-action)' : '' }}">
-                                {{ $opcao['rotulo'] }}
-                            </a>
-                        @endforeach
-                    </div>
-
-            </div>
-
-            {{-- A densidade (Detalhado/Compacto) saiu em 2026-10-25: a lista virou tabela de uma
-                 linha por processo. A preferência da sessão segue valendo no grupo por cliente. --}}
-            <div class="flex items-center gap-3">
-                <span class="text-sm font-semibold text-gray-500 bg-gray-200 px-2 py-0.5 rounded">
-                    {{ $paginacao['total'] }} {{ $listarPastas ? 'pastas' : ($modo === 'clientes' ? 'partes' : 'processos') }}
-                </span>
-            </div>
-        </div>
+        <x-processos.acervo-visoes :modo="$modo" :filtros="$queryFiltros"
+            :total="$paginacao['total']" :unidade="$listarPastas ? 'pastas' : ($modo === 'clientes' ? 'partes' : 'processos')" />
 
         {{-- Lista: faixas de recência clicáveis, uma linha de resumo e o aviso único de vínculo.
              O que se repetia em toda linha (varredura, "Monitorado", "Sem cliente vinculado") é

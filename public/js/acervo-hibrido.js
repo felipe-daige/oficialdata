@@ -24,11 +24,11 @@
         const storage = 'acervo:rascunho:' + page.dataset.acervoUsuario;
         const on = (el, event, fn) => el?.addEventListener(event, fn, {signal:lifetime.signal});
         const observer = new MutationObserver(() => { if (!page.isConnected) dispose(); });
-        function dispose() { lifetime.abort(); clearTimeout(timer); observer.disconnect(); }
+        function dispose() { lifetime.abort(); version++; clearTimeout(timer); observer.disconnect(); }
         observer.observe(document.body, {childList:true,subtree:true});
         window._cleanupFunctions = window._cleanupFunctions || {};
         window._cleanupFunctions.acervoHibrido = dispose;
-        function notice(text, error = false) { message.textContent = text; message.setAttribute('role', error ? 'alert' : 'status'); }
+        function notice(text, error = false) { if (lifetime.signal.aborted || !page.isConnected) return; message.textContent = text; message.setAttribute('role', error ? 'alert' : 'status'); }
         async function api(url, payload) {
             const response = await fetch(url, {method:payload ? 'POST':'GET', credentials:'same-origin',signal:AbortSignal.any([lifetime.signal, AbortSignal.timeout(30000)]),
                 headers:{Accept:'application/json','X-Requested-With':'XMLHttpRequest','Content-Type':'application/json','X-CSRF-TOKEN':document.querySelector('meta[name=csrf-token]')?.content || ''},
@@ -39,10 +39,11 @@
         }
         function draft() { try { sessionStorage.setItem(storage, JSON.stringify({selected,destinations,days,pending:uncertain ? quote?.token : null})); } catch (_) {} }
         function clearDraft() { try { sessionStorage.removeItem(storage); } catch (_) {} }
-        function urlState(value, replace = false) { if(restoring)return;const u = new URL(location.href); const before=u.href; if (value) u.searchParams.set('cadastro',value); else u.searchParams.delete('cadastro'); if(u.href!==before)history[replace?'replaceState':'pushState'](history.state,'',u); }
+        function urlState(value, replace = false) { if(restoring || lifetime.signal.aborted || !page.isConnected)return;const u = new URL(location.href); const before=u.href; if (value) u.searchParams.set('cadastro',value); else u.searchParams.delete('cadastro'); if(u.href!==before)history[replace?'replaceState':'pushState'](history.state,'',u); }
         function payload() { return {alvos:[selected],destinos:destinations,frequencia_dias:Number(days)}; }
         function identity() { const p = options?.partes.find(p => p.chave === selected); return p ? `<div class="acervo-cadastro__identidade"><strong>${esc(p.nome)}</strong><p>${esc(p.tipo)} · ${esc(p.documento_formatado)}</p></div>` : ''; }
         function render() {
+            if (lifetime.signal.aborted || !page.isConnected) return;
             draft(); urlState(step === 'resultado' ? 'resultado' : step);
             next.disabled = busy; back.disabled = busy || uncertain;
             box.querySelector('[data-cadastro-sair]').disabled = busy || uncertain;
@@ -119,10 +120,14 @@
         page.addEventListener('click',e=>{const launch=e.target.closest('[data-monitorar-parte]');if(launch){e.preventDefault();start(launch.dataset.monitorarParte||page.dataset.acervoAlvo);return;}if(e.target.closest('[data-abrir-grupo],[data-voltar-clientes]')){if(!box.hidden&&!close()){e.stopImmediatePropagation();e.preventDefault();return;}const all=!!e.target.closest('[data-voltar-clientes]');page.querySelector('[data-acervo-resumo]')?.toggleAttribute('hidden',!all);const key=e.target.closest('[data-abrir-grupo]')?.dataset.abrirGrupo||'';page.dataset.acervoAlvo=key;const select=page.querySelector('[data-carteira-seletor]');if(select)select.value=key;}},{capture:true,signal:lifetime.signal});
         on(page.querySelector('[data-carteira-busca]'),'input',e=>{const q=e.target.value.toLocaleLowerCase();page.querySelectorAll('.acervo-clientes__nav [data-abrir-grupo]').forEach(b=>b.hidden=!b.textContent.toLocaleLowerCase().includes(q));});
         on(page.querySelector('[data-carteira-seletor]'),'change',e=>{const b=[...page.querySelectorAll('.acervo-clientes__nav [data-abrir-grupo]')].find(b=>b.dataset.abrirGrupo===e.target.value);(b||page.querySelector('[data-voltar-clientes]'))?.click();});
-        on(page,'click',e=>{if(!e.target.closest('[data-abrir-grupo],[data-voltar-clientes]')||!box.hidden)return;const u=new URL(location.href);const key=page.dataset.acervoAlvo;if(key&&key!=='sem-vinculo')u.searchParams.set('alvo',key);else u.searchParams.delete('alvo');history.replaceState(history.state,'',u);});
+        on(page,'click',e=>{if(!e.target.closest('[data-abrir-grupo],[data-voltar-clientes]')||!box.hidden)return;const u=new URL(location.href);const key=page.dataset.acervoAlvo;if(key&&key!=='sem-vinculo')u.searchParams.set('alvo',key);else u.searchParams.delete('alvo');history.replaceState(history.state,'',u);
+            // A parte é escolhida localmente: os links do servidor precisam acompanhar a escolha.
+            page.querySelectorAll('[data-acervo-visoes] a').forEach(link=>{const destination=new URL(link.href);if(key&&key!=='sem-vinculo')destination.searchParams.set('alvo',key);else destination.searchParams.delete('alvo');link.href=destination.href;});
+        });
         const target=page.dataset.acervoAlvo;
         if(target)[...page.querySelectorAll('.acervo-clientes__nav [data-abrir-grupo]')].find(b=>b.dataset.abrirGrupo===target)?.click();
         if(new URL(location.href).searchParams.has('cadastro'))start(target,true);
     };
     if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',window.initAcervoHibrido);else window.initAcervoHibrido();
+    document.addEventListener('spa:navegou', window.initAcervoHibrido);
 })();

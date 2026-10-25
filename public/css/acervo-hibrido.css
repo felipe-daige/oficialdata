@@ -29,8 +29,6 @@
 .acervo-hibrido button {min-height:44px}
 .acervo-hibrido button:disabled {opacity:.55;cursor:not-allowed}
 .acervo-hibrido [hidden],.acervo-hibrido .acervo-carteira-mobile {display:none!important}
-.acervo-visoes {max-width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
-.acervo-hibrido .acervo-visao {display:flex;align-items:center;justify-content:center;min-height:44px;padding:8px 10px;text-align:center;line-height:1.3;min-width:0}
 .acervo-pastas {background:var(--ui-surface);padding:8px 16px}
 .acervo-pasta {display:grid;grid-template-columns:28px minmax(0,1fr) auto auto;align-items:center;gap:16px;padding:18px 8px;border-bottom:1px solid var(--ui-border);color:var(--ui-text);font-size:16px;min-width:0}
 .acervo-pasta:last-child {border-bottom:0}
@@ -67,7 +65,7 @@
 .acervo-hibrido .acervo-pasta-atual__sair:hover {filter:brightness(1.1)}
 .acervo-pasta-atual__sair svg {width:20px;height:20px;flex-shrink:0}
 @media(max-width:600px){.acervo-pasta-atual{align-items:stretch;flex-direction:column;gap:12px}.acervo-pasta-atual__sair{width:100%}}
-@media(max-width:600px){.acervo-pasta{grid-template-columns:28px minmax(0,1fr);gap:8px 12px}.acervo-pasta>span{grid-column:2}.acervo-visoes{width:100%}.acervo-hibrido .acervo-visao{padding:8px}}
+@media(max-width:600px){.acervo-pasta{grid-template-columns:28px minmax(0,1fr);gap:8px 12px}.acervo-pasta>span{grid-column:2}}
 .acervo-resumo,.acervo-cadastro {padding:24px;min-width:0;background:var(--ui-surface);color:var(--ui-text)}
 .acervo-resumo h2,.acervo-cadastro h2 {font-size:22px;font-weight:700;margin:16px 0 8px;line-height:1.4}
 .acervo-resumo p,.acervo-cadastro p {font-size:16px;line-height:1.6;overflow-wrap:anywhere}

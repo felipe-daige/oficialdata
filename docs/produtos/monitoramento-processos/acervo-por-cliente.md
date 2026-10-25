@@ -7,6 +7,18 @@ tags: [produtos, monitoramento-processos, acervo-por-cliente]
 
 # Acervo por cliente
 
+## Seletor canônico e retorno SPA — 25/10/2026
+
+- [x] `resources/views/components/processos/acervo-visoes.blade.php` reúne título, três opções e total; `public/css/processos-acervo-visoes.css` define a apresentação única, sem depender do modo. Links usam `data-link` e `data-no-active`: o estado pertence ao componente. Cores vêm dos tokens claro/escuro, com texto branco sobre `--ui-action-solido`, foco visível e alvos de pelo menos 44 px. O CSS base do acervo é carregado na entrada, inclusive por pasta e por processo.
+- [x] Trocar visão preserva pasta, parte e filtros, reiniciando paginação. Quando a carteira escolhe uma parte localmente, os links recebem o mesmo `alvo`; retornar a todas as partes remove esse recorte. Reproduzida antes da correção a perda da parte na troca de visão.
+- [x] A raiz declara `data-spa-init="initAcervoHibrido"`; o módulo também ouve `spa:navegou`, com guarda por nó. Snapshots atualizados sem scripts religam carteira/cadastro; respostas de uma visita abandonada não gravam rascunho nem alteram URL/histórico da tela seguinte.
+- [x] Regressões PHP de pastas: **20 testes/106 asserções aprovados** no banco exclusivo `oficialdata_test_acervo_canonico_20261025`. A primeira rodada no banco compartilhado sofreu colisão com recriação de schema por outra sessão; foi substituída pela rodada isolada. Suíte Node de ciclo SPA das pastas aprovada.
+- [x] Chromium com HTML Blade e assets reais, rede interceptada e fixture sintético em transação revertida: `tests/Frontend/acervo-canonico.test.mjs` e `acervo-visoes.test.mjs`, em 1440/1024/390/320 px × claro/escuro. Troca de visões, parte/pasta, Back/Forward, snapshot sem scripts, cadastro, respostas abandonadas, entrada direta, vazio, ações da pasta, foco/hover, tema e ausência de erros JS. Evidências e revisão visual em `assets-privados/acervo-canonico-20261025/` e `regressao/`.
+
+Limites: navegador headless, sem consulta ou contratação real. Em 320 px, o fixture do shell apresenta transbordamento de 24 px no perfil da topbar, fora do Acervo; a verificação de largura desta entrega cobre o conteúdo do Acervo. Nenhuma alteração na topbar compartilhada integra esta tarefa.
+
+Log 25/10/2026 — Componente canônico aplicado às três visões; estilos comuns, preservação da parte e ciclo SPA corrigidos e validados.
+
 ## Pastas e visões — 25/10/2026
 
 - [x] Ações transferidas dos atalhos para a faixa da pasta aberta: **Ver última busca** leva à colagem mais recente, **Renomear** edita o nome visível, **Mais ações** abriga **Excluir pasta** e explica que processos/monitoramento permanecem. Menu nativo com Esc/clique externo, foco devolvido e controles de pelo menos 44 px; edição bloqueia reenvio durante o salvamento e permite corrigir erro 422. Chromium em 1440/1024/390/320 px, claro/escuro, com revisão visual desktop/celular, tema e SPA; 20 testes PHP/106 asserções, suíte Node e Pint aprovados. Evidências em `assets-privados/acervo-acoes-20261025/`; dados sintéticos/rede interceptada, sem consulta ou exclusão real; limite: headless.
