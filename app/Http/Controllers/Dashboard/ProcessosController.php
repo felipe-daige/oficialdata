@@ -110,8 +110,11 @@ class ProcessosController extends Controller
                 ]),
             1,
             self::MONITORADOS_NO_PAINEL,
+            // Painel em tabela (2026-10-25): quem mexeu por último primeiro.
+            'movimentacao',
         );
         $ids = $monitorados->pluck('id')->all();
+        $agenda = $this->agendaDoPainel($userId);
 
         $data = $this->dadosComuns($userId) + [
             'totalAcervo' => Processo::where('user_id', $userId)->count(),
@@ -124,7 +127,13 @@ class ProcessosController extends Controller
             'prazos' => $this->prazosPorProcesso($ids),
             'verificadoRef' => $monitorados->max('ultima_verificacao_em'),
             'densidade' => $this->densidadeDaRequest($request),
-            'agenda' => $this->agendaDoPainel($userId),
+            'agenda' => $agenda,
+            // Classe, assunto e tribunal dos prazos do "Precisa de você": a agenda só traz parte e
+            // número, e a linha nova diz QUAL processo é.
+            'processosDaAgenda' => Processo::where('user_id', $userId)
+                ->whereIn('id', collect($agenda['itens'])->pluck('processo_id')->all())
+                ->get(['id', 'classe', 'assunto', 'tribunal', 'grau', 'foro'])
+                ->keyBy('id'),
             'naoVistas' => $this->movimentacoesNaoVistas($userId),
             'gruposTravados' => $this->agrupado->paginar(
                 $this->queryTravados($userId),
@@ -850,10 +859,8 @@ class ProcessosController extends Controller
                 '(select max(m.prazo_inicio_em) from processo_movimentacoes m'
                 .' where m.processo_id = processos.id) desc nulls last',
             ),
-            'movimentacao' => $query->orderByRaw(
-                '(select max(m.data) from processo_movimentacoes m'
-                .' where m.processo_id = processos.id) desc nulls last',
-            ),
+            // A data que a linha MOSTRA (fora do ruído quando há), não a de qualquer ato.
+            'movimentacao' => $query->orderByRaw(RecenciaMovimentacao::sqlUltimaData().' desc nulls last'),
             'valor' => $query->orderByRaw('processos.valor_acao desc nulls last'),
             default => $query
                 ->orderByDesc('nao_vistas_count')
@@ -1062,7 +1069,7 @@ class ProcessosController extends Controller
                 ->where(fn ($p) => $p->whereNull('processos.visto_em')
                     ->orWhereColumn('processo_movimentacoes.detectada_em', '>', 'processos.visto_em')))
             ->with([
-                'processo:id,numero_cnj,numero_formatado,classe,participante_id,cliente_id',
+                'processo:id,numero_cnj,numero_formatado,classe,assunto,tribunal,grau,foro,participante_id,cliente_id',
                 'processo.participante:id,razao_social',
                 'processo.cliente:id,tipo_pessoa,nome,razao_social,nome_fantasia',
             ])

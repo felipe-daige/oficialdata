@@ -29,10 +29,13 @@ function respostaRedesign(string $numero): array
     return ['tjsp_segundo_grau' => ['status' => 'Positiva', 'total_registros' => 1, 'registros' => [['processo' => $numero]]], '_fontes_meta' => ['tjsp_segundo_grau' => ['status' => 'sucesso', 'em' => now()->toIso8601String()]]];
 }
 
-test('a entrada oferece busca inline e atalhos sem modal intermediario', function () {
+test('a entrada oferece busca inline e o que pede acao, sem modal intermediario', function () {
+    // Painel de 2026-10-25: os 4 atalhos saíram (as abas de cima já levam ao acervo, prazos e
+    // vigilância); no lugar, os números do que pede ação e a busca inline no topo.
     $this->actingAs($this->user)->get('/app/processos')->assertOk()
-        ->assertSee('Qual processo você quer encontrar?')->assertSee('Meu acervo')
-        ->assertSee('Monitoramentos')->assertSee('Buscas recentes')->assertSee('/app/prazos')
+        ->assertSee('Precisa de você')->assertSee('Prazos em aberto')
+        ->assertSee('Novidades que você não viu')->assertSee('Buscas recentes')->assertSee('/app/prazos')
+        ->assertDontSee('processos-atalhos', false)
         ->assertDontSee('id="modal-buscar-processos"', false)->assertSee('id="input-buscar-processos"', false);
 });
 

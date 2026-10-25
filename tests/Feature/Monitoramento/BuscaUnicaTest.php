@@ -20,7 +20,8 @@ test('a busca usa entrada inline no painel e preserva modal unico no acervo', fu
     $html = $this->actingAs($this->user)->get($url)->assertOk()->getContent();
 
     if ($url === '/app/processos') {
-        expect($html)->toContain('Qual processo você quer encontrar?')->not->toContain('id="modal-buscar-processos"');
+        // Painel de 2026-10-25: busca inline no topo, ao lado do título.
+        expect($html)->toContain('id="input-buscar-processos"')->not->toContain('id="modal-buscar-processos"');
     } else {
         expect($html)->toContain('id="btn-buscar-processos"')->toContain('id="modal-buscar-processos"');
     }

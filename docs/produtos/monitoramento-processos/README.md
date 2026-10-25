@@ -5,12 +5,32 @@ owner: Felipe
 tags: [produtos, monitoramento-processos]
 ---
 
+## Painel em tabela — 25/10/2026
+
+Mockup "Painel ideal" aprovado pelo Felipe (canvas https://claude.ai/artifact/PMiSJEC3LrqnSAGxim3ndZ).
+
+- [x] Topo: "Processos" + monitorados/última varredura à esquerda, busca inline à direita (mesmos
+  ids do `busca-processos.js`), "Colar vários números" e "Tribunais e cobertura" como links. Os
+  quatro atalhos saíram: as abas de cima já levam ao acervo, prazos e vigilância.
+- [x] Avisos de pausa (vermelho) e de saldo (âmbar) em faixa com ação; três números clicáveis:
+  prazos em aberto, novidades não vistas, movimentaram sem acompanhamento.
+- [x] "Precisa de você" diz QUAL processo: etiqueta, distância do prazo (cor por token, legível no
+  escuro), classe · assunto, número, tribunal/comarca (`processosDaAgenda` no controller).
+  Novidades não lidas no mesmo cartão, com a etiqueta do tipo; "Nada exige sua atenção agora" vazio.
+- [x] "Em monitoramento" na tabela do acervo (`_tabela-processos`), quem mexeu por último primeiro
+  (ordem `movimentacao`, agora pela data que a linha mostra); buscas recentes e custos lado a lado.
+- Log: 2026-10-25 — Painel redesenhado. 27 testes do painel/busca verdes (inclui o "Precisa de
+  você", que falhava antes); teste de navegador do painel em 1440/1024/390 claro/escuro, salvo a
+  asserção do cliente pré-selecionado no modal de CNJ, que falha desde 1619c03f (21/10, "Sem
+  cliente" passou a ser o padrão).
+
 ## Acervo em tabela — 25/10/2026
 
 - [x] Lista plana do acervo vira tabela de uma linha por processo, com cor só na etiqueta do tipo da
   movimentação, faixas de recência e avisos ditos uma vez. [acervo-por-cliente.md](acervo-por-cliente.md#lista-em-tabela--25102026).
 
 Log 25/10/2026 — Acervo em tabela (`?modo=lista`); 46 testes novos, visual claro/escuro 1440/1024/390/320.
+Log 25/10/2026 — Painel redesenhado: busca inline, números do que pede ação, "Precisa de você" com o processo e carteira em tabela.
 Log 25/10/2026 — Por cliente em tabela: carteira por quem mexeu, cliente aberto com coluna "Contra" e faixas de recência. [acervo-por-cliente.md](acervo-por-cliente.md#por-cliente-em-tabela--25102026).
 
 ## Colar vários números CNJ — 21/10/2026
@@ -272,6 +292,10 @@ Original preservado em `/root/.codex/generated_images/01a14124-df16-75a0-94d2-24
 O ativo privado não é versionado; o caminho no workspace é a cópia para continuidade local.
 
 ### Direção de interface e limites da imagem
+
+> **Substituída em 25/10/2026** pelo [painel em tabela](#painel-em-tabela--25102026): título
+> "Processos" com a busca inline ao lado, sem os quatro atalhos. Os ids da busca e o modal único
+> continuam os descritos abaixo.
 
 - **Entrada:** busca grande e central, imediatamente acessível, título “Qual processo você quer
   encontrar?”, campo único “CPF, CNPJ ou número CNJ”, botão “Continuar”, identificação automática

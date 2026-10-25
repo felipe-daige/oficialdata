@@ -32,7 +32,7 @@ for(const width of (process.env.PROCESSOS_LARGURAS?.split(',').map(Number)||[144
  const {page,errors,calls}=await open(width,theme);
  assert.equal(await page.locator('#input-buscar-processos').count(),1);assert.equal(await page.locator('#modal-buscar-processos').count(),0);
  assert.equal(await page.evaluate(()=>document.activeElement.id),'');
- assert.equal(await page.locator('.processos-atalhos a').count(),4);
+ assert.equal(await page.locator('.painel-numero').count(),3);
  assert.ok(await page.locator('#processos-monitoramentos').evaluate(e=>!!(e.compareDocumentPosition(document.getElementById('processos-recentes'))&Node.DOCUMENT_POSITION_FOLLOWING)));
  const mask=page.locator('#input-buscar-processos');await mask.pressSequentially('10007440420268260022');assert.equal(await mask.inputValue(),'1000744-04.2026.8.26.0022');await mask.fill('12abc34501de35');assert.equal(await mask.inputValue(),'12.ABC.345/01DE-35');await mask.fill('OAB/SP 0017177');assert.equal(await mask.inputValue(),'SP 0017177');await mask.fill('');
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
