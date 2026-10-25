@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-16
+atualizado: 2026-10-25
 owner: OficialData
 tags: [judicial, tribunal, trf1, pje]
 ---
@@ -61,6 +61,7 @@ e aprova pelo que chegou. Até `cdcd2acc` isso virava `INDEFINIDO` falso (16/10,
 
 ## Log
 
+- [x] 2026-10-25 — Leitor compartilhado reconhece `ativo/passivo` do PJe e separa advogados/documentos; ficha destaca logo, localização e portal do grau salvo. Contrato em [pje-consulta-publica.md](pje-consulta-publica.md); conferência local no [ledger](smokes.md), sem reconsulta.
 - 2026-10-07 — Memória separada por tribunal; inventário de código/runtime e referências consolidados, sem nova consulta externa.
 - 2026-10-16 — S4: provider/fonte do PJe 1.x registrados (núcleo RichFaces compartilhado com o TJBA), contrato e prova técnica R$ 0.
 - 2026-10-16 — Janela de admin, prova pelo produto (lote #986) e abertura ao cliente com OK do Felipe.

@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-24
+atualizado: 2026-10-25
 owner: OficialData
 tags: [provedor, evidencias, tjce]
 ---
@@ -42,3 +42,10 @@ privada, resultado, custo de origem/solver e limitações. Nunca salvar segredo 
   como histórico (os 89 da ficha menos atos de texto igual no mesmo dia); o 2º grau caiu na proteção e
   fica para a varredura agendada (28/10).
 - **Limites:** busca por documento não medida; lote grande na mesma hora não medido.
+
+## 2026-10-25 — conferência local das partes e da localização (sem consulta externa)
+
+- Leitura dos 6 processos TJCE ativos no banco: todos tinham polos; 2 com `ativo/passivo` não eram reconhecidos na lista. Após a correção de `PolosProcesso`, os 6 têm parte ativa/passiva reconhecida. Sem regravação ou reconsulta.
+- Ficha com logo TJCE, sistema, grau, foro/vara e portal público do grau salvo. Testes de PJe nos dois graus integram as 16 regressões aprovadas/212 asserções de partes/localização e tabela.
+- Chromium com HTML sintético/rede interceptada: TJCE em 1440/390/320, claro/escuro, foco/hover/alternância e sem overflow/erro JS; evidências em `assets-privados/partes-localizacao-20261025/`.
+- Custo de origem/solver/cliente: R$ 0. Esta conferência não amplia a homologação judicial.

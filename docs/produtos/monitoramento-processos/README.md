@@ -5,6 +5,14 @@ owner: Felipe
 tags: [produtos, monitoramento-processos]
 ---
 
+## Partes e localização na ficha — 25/10/2026
+
+- [x] Leitor compartilhado de polos reconhece `ativo/passivo`, separa nomes de documentos/advogados do PJe 1.x e restaura a coluna de partes/contra e o preenchimento dos cálculos com os dados salvos. Provas e limites por tribunal nas fichas [TJMG](../../provedores/tjmg/README.md), [TJCE](../../provedores/tjce/README.md) e [TRF1](../../provedores/trf1/README.md).
+- [x] Bloco junto ao cabeçalho mostra logo, tribunal, sistema, grau, comarca/foro, vara/órgão e acesso ao portal público conhecido. Origem vem da fonte salva/migração declarada, sem depender do gate comercial; sistema desconhecido é explícito. Link abre em outra aba, sem navegação SPA ou consulta automática.
+- [x] 16 testes/212 asserções, Pint e build aprovados. Chromium em 24 cenários (quatro origens × 1440/390/320 × claro/escuro), revisão visual, foco/hover/alternância, contraste mínimo 8,16:1 no bloco novo, sem overflow/erro JS. HTML sintético, banco exclusivo e rede interceptada; evidências em `assets-privados/partes-localizacao-20261025/`.
+
+Log 25/10/2026 — Partes do PJe corrigidas e localização destacada na ficha. Suíte ampliada de partes/vigilância: 19 falhas fora do escopo, também reproduzidas com o leitor anterior (preços/cadências); a contraprova teve ainda seis falhas transitórias de render durante edição concorrente de CSS da ficha. Sem chamada externa, débito ou regravação de processo.
+
 ## Pastas e três visões do acervo — 25/10/2026
 
 - [x] Cabeçalho **Acervo · Por pasta · Por cliente · Por processo** canônico em `x-processos.acervo-visoes`, com CSS próprio, estado ativo protegido da sidebar e estilos comuns carregados nas três visões. Seleção local de cliente acompanha os links; retorno SPA de snapshot sem scripts religa o cadastro e respostas abandonadas não alteram o histórico. [Contrato e provas](acervo-por-cliente.md#seletor-canônico-e-retorno-spa--25102026).

@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-23
+atualizado: 2026-10-25
 owner: OficialData
 tags: [judicial, tjmg, pje, contrato]
 ---
@@ -77,6 +77,7 @@ sem nenhum andamento lido; no PJe, as três estavam com atos de outubro.
 
 ## Ficha
 
+- **Apresentação (25/10/2026):** os polos persistidos são `ativo`/`passivo`. `PolosProcesso` reconhece essas chaves e separa nome, documento mascarado e advogados intercalados (`… (REQUERENTE), … (ADVOGADO)`). A ficha mostra logo TJMG, sistema, grau, foro/vara e consulta pública; migração declarada para eproc vence a fonte anterior. A correção usa dados salvos, sem nova consulta ou alteração de cobertura.
 - Cabeçalho em `div.propertyView` (Número, Distribuição, Classe, Assunto, Jurisdição) e `Órgão Julgador`.
 - Partes: `…processoPartesPoloAtivoResumidoList` e `…processoPartesPoloPassivoResumidoList` (ids do
   TJBA, não os `…TableBinding` do TRF1), 10 por página. Advogados vêm entre as partes; documentos

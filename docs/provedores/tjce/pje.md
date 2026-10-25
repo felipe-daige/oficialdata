@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-24
+atualizado: 2026-10-25
 owner: OficialData
 tags: [judicial, tjce, pje, contrato]
 ---
@@ -51,6 +51,7 @@ Censo no DJEN de 20–21/10/2026 (300 publicações):
 
 ## Transporte
 
+- **Apresentação (25/10/2026):** `PolosProcesso` reconhece `ativo`/`passivo` já persistidos e separa nome, documento mascarado e advogados intercalados. A ficha mostra logo TJCE, sistema, grau, foro/vara e consulta pública do PJe no grau salvo (`pje1grau`/`pje2grau`), ou e-SAJ conforme a origem/migração declarada. Sem nova consulta ou alteração de cobertura.
 - `https://pje-consulta.tjce.jus.br`; 1º grau sob `/pje1grau`, 2º grau sob `/pje2grau`.
   `pje.tjce.jus.br/pje{1,2}grau/ConsultaPublica/…` responde `302` para esse host.
 - Formulário `fPP` igual ao do TJMG; botão de `executarPesquisa` = `fPP:j_id244` nos dois graus em

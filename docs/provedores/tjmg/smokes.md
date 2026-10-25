@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-07
+atualizado: 2026-10-25
 owner: OficialData
 tags: [provedor, evidencias, tjmg]
 ---
@@ -53,3 +53,10 @@ privada, resultado, custo de origem/solver e limitações. Nunca salvar segredo 
 - **Limite observado:** a ficha do `5001651-15.2026` tem 43 atos e ficaram 35: a gravação guarda só a
   data e junta atos de texto igual no mesmo dia (5 "Expedição de carta via correio" de 21/07). Vale
   para toda a família PJe 1.x; segundo ato igual no mesmo dia não vira alerta.
+
+## 2026-10-25 — conferência local das partes e da localização (sem consulta externa)
+
+- Leitura dos 18 processos TJMG ativos no banco: todos tinham polos; 8 com `ativo/passivo` não eram reconhecidos na lista. Após a correção de `PolosProcesso`, os 18 têm parte ativa/passiva reconhecida. Sem regravação ou reconsulta.
+- Ficha com logo TJMG, PJe/eproc, grau, foro/vara e portal do sistema; migração declarada para eproc tem precedência.
+- Testes focados de partes/localização e tabela: 16 aprovados/212 asserções em banco exclusivo. Chromium: 24 cenários (TJMG PJe/eproc, TJCE e TRF1 × 1440/390/320 × claro/escuro), contraste mínimo 8,16:1 no bloco novo, foco/hover/alternância, sem overflow/erro JS. HTML sintético e rede interceptada, sem navegação ao tribunal; evidências em `assets-privados/partes-localizacao-20261025/`.
+- Custo de origem/solver/cliente: R$ 0. Esta conferência não amplia a homologação judicial.

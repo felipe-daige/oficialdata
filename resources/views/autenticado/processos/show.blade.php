@@ -14,6 +14,7 @@
     $novasNaTrilha = $linhaDoTempo->where('nova', true)->count();
     // Partes já vêm parseadas do controller (nome separado dos advogados + link do cadastro).
     $partes = $partes ?? [];
+    $localizacao = \App\Support\Monitoramento\PortalProcessualOficial::localizacao($processo);
 @endphp
 
 {{-- `id="processos-page"` é requisito do initProcessosPage (ele sai cedo sem esse nó, e é nele que
@@ -39,9 +40,7 @@
              style="background-color: var(--ui-action)">
             <div class="flex items-center gap-1.5 flex-wrap">
                 <span class="text-base font-semibold" style="color: #bfd4ec">Processo</span>
-                @if($processo->tribunal)
-                    <span class="text-sm font-mono" style="color: #8fb0d4">{{ $processo->tribunal }}</span>
-                @endif
+                <span class="text-sm font-semibold" style="color: #dbeafe">{{ $localizacao['sigla'] }}</span>
             </div>
 
             <div class="flex items-center gap-2 flex-wrap sm:ml-auto">
@@ -184,13 +183,25 @@
             </div>
         @endif
 
-        @if($portalOficial = \App\Support\Monitoramento\PortalProcessualOficial::url($processo->numero_cnj, $processo->grau ?? 1))
-            <div class="px-4 py-3 border-t border-gray-200 text-sm">
-                <a href="{{ $portalOficial }}" target="_blank" rel="noopener noreferrer"
-                   class="font-semibold underline" style="color: var(--ui-action)">Consultar no portal oficial</a>
-                <p class="text-gray-600 mt-1">Use o número do processo para conferir a origem, inclusive quando a atualização automática estiver indisponível.</p>
+        <section class="px-4 py-3 border-t border-gray-200" aria-label="Localização do processo" data-processo-localizacao>
+            <div class="flex items-start gap-3">
+                <x-logo-tribunal :sigla="$localizacao['sigla']" />
+                <div class="min-w-0 flex-1">
+                    <p class="text-base font-semibold text-gray-900">{{ $localizacao['sigla'] }} · {{ $localizacao['descricao'] }}</p>
+                    <p class="text-sm text-gray-700 mt-0.5">
+                        Sistema: {{ $localizacao['sistema'] ?? 'Não informado' }}
+                        @if($processo->grau)<span> · {{ (int) $processo->grau }}º grau</span>@endif
+                    </p>
+                    <p class="text-sm text-gray-700 mt-1 break-words">Comarca / foro: {{ $processo->foro ?: 'Não informado' }}</p>
+                    <p class="text-sm text-gray-700 mt-0.5 break-words">Vara / órgão julgador: {{ $processo->vara ?: 'Não informado' }}</p>
+                    @if($localizacao['portal'])
+                        <a href="{{ $localizacao['portal'] }}" target="_blank" rel="noopener noreferrer"
+                           class="inline-flex items-center min-h-11 text-sm font-semibold underline mt-1" style="color: var(--ui-action)">Abrir no tribunal ↗</a>
+                        <p class="text-sm text-gray-600">Use o número acima na consulta pública do tribunal.</p>
+                    @endif
+                </div>
             </div>
-        @endif
+        </section>
 
         @if(!empty($processo->extras['ressalva_origem']))
             <p class="px-4 py-3 border-t border-gray-200 text-sm text-gray-600">{{ $processo->extras['ressalva_origem'] }}</p>

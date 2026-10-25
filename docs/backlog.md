@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 2026-10-25 — Partes do PJe reconhecidas no acervo/ficha e localização com logo, sistema, grau, foro/vara e portal; regressão e revisão nos dois temas. [Registro](produtos/monitoramento-processos/README.md#partes-e-localização-na-ficha--25102026).
+
 - [x] 2026-10-25 — Acervo com seletor canônico nas três visões, parte preservada e cadastro funcional no retorno SPA; revisão desktop/celular claro/escuro. [Contrato e provas](produtos/monitoramento-processos/acervo-por-cliente.md#seletor-canônico-e-retorno-spa--25102026).
 
 - [x] 2026-10-25 — Ações da pasta junto ao nome, renomeação no lugar e exclusão em “Mais ações”; revisão desktop/celular claro/escuro. [Registro](produtos/monitoramento-processos/acervo-por-cliente.md#pastas-e-visões--25102026).

@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-24
+atualizado: 2026-10-25
 owner: OficialData
 tags: [judicial, tribunal, tjce]
 ---
@@ -39,5 +39,6 @@ Há fontes específicas no inventário abaixo. Revisar contrato, fixture e ledge
 
 ## Log
 
+- [x] 2026-10-25 — Leitor compartilhado reconhece `ativo/passivo` do PJe e separa advogados/documentos; ficha destaca logo, localização e portal do grau/sistema salvo. Contrato em [pje.md](pje.md); conferência local no [ledger](smokes.md), sem reconsulta.
 - 2026-10-07 — Memória separada por tribunal; inventário de código/runtime e referências consolidados, sem nova consulta externa.
 - 2026-10-24 — PJe por número, 1º e 2º grau (`tjce_pje_*`): o `3036376-49.2024`, monitorado desde 21/09 e "não localizado" no e-SAJ, passa a ser lido no PJe com a apelação no 2º grau. Medição gratuita no [ledger](smokes.md).

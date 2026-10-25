@@ -36,7 +36,7 @@ class PolosProcesso
     /** Prefixos do polo ATIVO. Comparados contra a chave normalizada (sem acento, minúscula). */
     private const ATIVO = [
         // `poloativo` é a chave do PJe/TRT (`polo_ativo`), normalizada sem underscore.
-        'poloativo',
+        'poloativo', 'ativo',
         'autor', 'reqte', 'requerente', 'exeqte', 'exequente', 'embargte', 'embargante',
         'apelante', 'agravante', 'impetrante', 'credor', 'promovente', 'reclamante',
         'recorrente', 'querelante', 'suscitante', 'inventariante',
@@ -44,7 +44,7 @@ class PolosProcesso
 
     /** Prefixos do polo PASSIVO. */
     private const PASSIVO = [
-        'polopassivo',
+        'polopassivo', 'passivo',
         'reu', 'reqdo', 'requerido', 'exectdo', 'executado', 'embargdo', 'embargado',
         'apelado', 'agravado', 'impetrado', 'devedor', 'promovido', 'reclamado',
         'recorrido', 'querelado', 'suscitado', 'indiciado', 'denunciado',
@@ -64,12 +64,12 @@ class PolosProcesso
 
     /** Papel que o tribunal publicou → como ele aparece na frase "o cliente é …". */
     private const PAPEL_LEGIVEL = [
-        'poloativo' => 'polo ativo', 'autor' => 'autor', 'reqte' => 'requerente', 'requerente' => 'requerente',
+        'ativo' => 'polo ativo', 'poloativo' => 'polo ativo', 'autor' => 'autor', 'reqte' => 'requerente', 'requerente' => 'requerente',
         'exeqte' => 'exequente', 'exequente' => 'exequente', 'embargte' => 'embargante', 'embargante' => 'embargante',
         'apelante' => 'apelante', 'agravante' => 'agravante', 'impetrante' => 'impetrante', 'credor' => 'credor',
         'promovente' => 'promovente', 'reclamante' => 'reclamante', 'recorrente' => 'recorrente',
         'querelante' => 'querelante', 'suscitante' => 'suscitante', 'inventariante' => 'inventariante',
-        'polopassivo' => 'polo passivo', 'reu' => 'réu', 'reqdo' => 'requerido', 'requerido' => 'requerido',
+        'passivo' => 'polo passivo', 'polopassivo' => 'polo passivo', 'reu' => 'réu', 'reqdo' => 'requerido', 'requerido' => 'requerido',
         'exectdo' => 'executado', 'executado' => 'executado', 'embargdo' => 'embargado', 'embargado' => 'embargado',
         'apelado' => 'apelado', 'agravado' => 'agravado', 'impetrado' => 'impetrado', 'devedor' => 'devedor',
         'promovido' => 'promovido', 'reclamado' => 'reclamado', 'recorrido' => 'recorrido', 'querelado' => 'querelado',
@@ -172,7 +172,13 @@ class PolosProcesso
     private function normalizarValor(mixed $valor): array
     {
         if (is_string($valor)) {
-            return trim($valor) === '' ? [] : [$valor];
+            // O PJe 1.x (TJMG/TJCE/TRF1) publica documento e papel depois do nome, com
+            // advogados intercalados: "Empresa - CNPJ: … (AUTOR), Ana - OAB … (ADVOGADO)".
+            if (preg_match('/\s-\s(?:CPF|CNPJ):/u', $valor)) {
+                return $this->linhasPjeLegado($valor);
+            }
+
+            return array_values(array_filter(array_map('trim', explode('|', $valor)), fn ($v) => $v !== ''));
         }
 
         if (! is_array($valor)) {
@@ -212,6 +218,27 @@ class PolosProcesso
                 if ($texto !== '') {
                     $linhas[] = $texto;
                 }
+            }
+        }
+
+        return $linhas;
+    }
+
+    /** @return list<string> */
+    private function linhasPjeLegado(string $valor): array
+    {
+        $linhas = [];
+        foreach (preg_split('/(?<=\))\s*,\s*/u', $valor) ?: [] as $item) {
+            $nome = trim(preg_replace('/\s+-\s+(?:CPF|CNPJ|OAB)\b.*$/u', '', $item));
+            if ($nome === '') {
+                continue;
+            }
+            if (preg_match('/\(ADVOGAD[OA]\)/iu', $item)) {
+                if ($linhas !== []) {
+                    $linhas[array_key_last($linhas)] .= ' Advogado: '.$nome;
+                }
+            } else {
+                $linhas[] = $nome;
             }
         }
 

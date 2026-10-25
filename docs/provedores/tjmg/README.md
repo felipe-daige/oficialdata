@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-23
+atualizado: 2026-10-25
 owner: OficialData
 tags: [judicial, tribunal, tjmg]
 ---
@@ -40,5 +40,6 @@ Eproc 1º/2º e certidões RUPE têm caminhos distintos. Documentos antigos que 
 
 ## Log
 
+- [x] 2026-10-25 — Leitor compartilhado reconhece `ativo/passivo` do PJe e separa advogados/documentos; partes recuperadas na apresentação sem reconsulta. Ficha destaca logo/localização e distingue PJe/eproc, inclusive migração. Contrato em [pje.md](pje.md); conferência local no [ledger](smokes.md).
 - 2026-10-07 — Memória separada por tribunal; inventário de código/runtime e referências consolidados, sem nova consulta externa.
 - 2026-10-23 — PJe do TJMG volta só por número (`tjmg_pje_processos`): três `5…` monitorados desde 21/09 nunca liam andamento pelo eproc. Frase de migração do PJe reconhecida; medição gratuita no [ledger](smokes.md).

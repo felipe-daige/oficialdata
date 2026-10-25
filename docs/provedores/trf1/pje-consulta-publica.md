@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-16
+atualizado: 2026-10-25
 owner: OficialData
 tags: [judicial, trf1, pje, contrato]
 ---
@@ -85,6 +85,7 @@ processo não derruba o que veio.
 
 ## Ficha
 
+- **Apresentação (25/10/2026):** `PolosProcesso` reconhece `ativo`/`passivo` já persistidos e separa nome, documento mascarado e advogados intercalados. A ficha mostra logo TRF1, sistema PJe, grau, foro/vara e consulta pública do grau salvo, sob `/consultapublica`. Sem nova consulta ou alteração de cobertura.
 - Página em ISO-8859-1 (convertida). Cabeçalho em `div.propertyView` (Número, Distribuição, Classe,
   Assunto, Jurisdição) e `<b>Órgão Julgador`.
 - Partes: `…processoPartesPoloAtivoResumidoTableBinding`, `…PoloPassivoResumidoTableBinding` e

@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-16
+atualizado: 2026-10-25
 owner: OficialData
 tags: [judicial, trf1, pje, smokes]
 ---
@@ -139,3 +139,10 @@ pendente). A sonda crua da madrugada de 16/10 (janela inicial 1980, sem o provid
 Veredito do motor correto (parcial declarado, nunca ausência). Limite declarado na ficha segue
 valendo também de madrugada. Fonte já aberta desde 16/10. Este registro não muda gate, oferta nem
 preço.
+
+## 2026-10-25 — conferência local das partes e da localização (sem consulta externa)
+
+- Leitura dos 8 processos TRF1 ativos no banco: todos tinham `ativo/passivo`; nenhum era reconhecido na lista. Após a correção de `PolosProcesso`, os 8 têm parte ativa/passiva reconhecida. Sem regravação ou reconsulta.
+- Ficha com logo TRF1, PJe, grau, foro/vara e consulta pública no host do grau salvo sob `/consultapublica`. Testes dos dois graus integram as 16 regressões aprovadas/212 asserções de partes/localização e tabela.
+- Chromium com HTML sintético/rede interceptada: TRF1 em 1440/390/320, claro/escuro, foco/hover/alternância e sem overflow/erro JS; evidências em `assets-privados/partes-localizacao-20261025/`.
+- Custo de origem/solver/cliente: R$ 0. Esta conferência não amplia a homologação judicial.
