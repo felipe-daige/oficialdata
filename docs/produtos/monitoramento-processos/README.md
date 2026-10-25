@@ -13,6 +13,13 @@ tags: [produtos, monitoramento-processos]
 
 Log 25/10/2026 — Partes do PJe corrigidas e localização destacada na ficha. Suíte ampliada de partes/vigilância: 19 falhas fora do escopo, também reproduzidas com o leitor anterior (preços/cadências); a contraprova teve ainda seis falhas transitórias de render durante edição concorrente de CSS da ficha. Sem chamada externa, débito ou regravação de processo.
 
+## Ficha lateral compacta — 25/10/2026
+
+- [x] Detalhe de qualquer processo com seções nativas expansíveis, uma aberta por vez; verificação aberta inicialmente quando monitorado e total de partes/processos ligados/cálculos no título. Apensos sem monitoramento conservam aviso visível com a seção fechada.
+- [x] Desktop: lateral acompanha a linha do tempo abaixo da topbar, limitada à altura disponível; listas extensas rolam dentro da seção e telas baixas têm rolagem de segurança na própria lateral. Celular: seções compactas antes da trilha, seguindo a rolagem normal. Dados, preços, links e confirmações preservados.
+
+Log 25/10/2026 — Lateral compactada em `show.blade.php` e `processo-ficha.css`; 22 cenários Chromium com Blade real, dados sintéticos em transação revertida e rede interceptada, incluindo 26 partes, 45 movimentos, apensos, cálculo, histórico truncado e processo sem monitoramento. Claro/escuro em 1440/1024/390/320 px (também desktop de 640 px de altura), teclado, foco, hover, alternância de tema, rolagem e ausência de overflow/erros JS aprovados; Pint passou. Evidências em `assets-privados/processo-ficha-20261025/`; limite: navegador headless, sem aparelho físico ou consulta real.
+
 ## Pastas e três visões do acervo — 25/10/2026
 
 - [x] Cabeçalho **Acervo · Por pasta · Por cliente · Por processo** canônico em `x-processos.acervo-visoes`, com CSS próprio, estado ativo protegido da sidebar e estilos comuns carregados nas três visões. Seleção local de cliente acompanha os links; retorno SPA de snapshot sem scripts religa o cadastro e respostas abandonadas não alteram o histórico. [Contrato e provas](acervo-por-cliente.md#seletor-canônico-e-retorno-spa--25102026).

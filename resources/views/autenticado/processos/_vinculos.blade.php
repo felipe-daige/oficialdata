@@ -13,13 +13,15 @@
 @endphp
 
 @if($vinculos->isNotEmpty())
-    <div class="bg-white rounded border border-gray-300 overflow-hidden">
-        <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex items-center justify-between gap-2">
-            <span class="text-base font-semibold text-gray-900">Processos ligados</span>
-            <span class="text-sm font-semibold text-gray-500 bg-gray-200 px-2 py-0.5 rounded">
-                {{ $vinculos->count() }}
-            </span>
-        </div>
+    <div @class(['bg-white rounded overflow-hidden', 'border border-gray-300' => ! ($fichaCompacta ?? false)])>
+        @unless($fichaCompacta ?? false)
+            <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex items-center justify-between gap-2">
+                <span class="text-base font-semibold text-gray-900">Processos ligados</span>
+                <span class="text-sm font-semibold text-gray-500 bg-gray-200 px-2 py-0.5 rounded">
+                    {{ $vinculos->count() }}
+                </span>
+            </div>
+        @endunless
 
         {{-- O aviso vem ANTES da lista: é a informação acionável, e enterrá-la embaixo dos cards
              faria dela nota de rodapé de um risco que custa prazo. --}}

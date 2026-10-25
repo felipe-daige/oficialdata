@@ -21,6 +21,7 @@
      a delegação de clique/change é ligada). Sem o wrapper e sem o script abaixo, o seletor de
      período e o "Parar de monitorar" desta tela não faziam nada — nem em navegação SPA nem em
      carga direta. --}}
+<link rel="stylesheet" href="{{ asset('css/processo-ficha.css') }}?v={{ filemtime(public_path('css/processo-ficha.css')) }}">
 <div class="min-h-screen bg-gray-100" id="processos-page">
 {{-- Largura total do shell, o container canônico do design system. A tela nasceu em `max-w-4xl`
      (leitura de documento) e ficava com metade do monitor vazia enquanto o teor dos atos quebrava
@@ -437,13 +438,11 @@
         </div>
 
         {{-- ═══ Coluna lateral: ficha e vigilância ═══ --}}
-        <aside class="lg:col-span-1 order-1 lg:order-2 lg:sticky lg:top-4 space-y-4">
+        <aside class="processo-ficha lg:col-span-1 order-1 lg:order-2" aria-label="Ficha e ações do processo">
 
             @if($processo->monitorado)
-                <div class="bg-white rounded border border-gray-300 overflow-hidden">
-                    <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-                        <span class="text-base font-semibold" style="color: var(--ui-action)">Verificação</span>
-                    </div>
+                <details class="processo-ficha__secao" name="processo-ficha" open>
+                    <summary>Verificação</summary>
                     <div class="px-4 py-3">
                         <select data-periodo-processo="{{ $processo->id }}"
                                 class="w-full text-sm border border-gray-300 rounded py-2.5 px-3 bg-white focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
@@ -469,7 +468,7 @@
                             @endif
                         </p>
                     </div>
-                </div>
+                </details>
             @endif
 
             {{-- ── CHAVE DO EPROC ────────────────────────────────────────────────────────────
@@ -478,12 +477,11 @@
                  credencial para comprar nada. --}}
             @if($processo->historicoTruncado() && (str_contains($processo->fonte_chave ?? '', 'eproc') || str_contains($processo->fonte_chave ?? '', 'esaj')))
                 @php $contagemEventos = $processo->extras['eventos_janela'] ?? null; @endphp
-                <div class="bg-white rounded border border-gray-300 overflow-hidden">
-                    <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex items-center justify-between gap-2">
-                        <span class="text-base font-semibold" style="color: var(--ui-action)">Histórico completo</span>
+                <details class="processo-ficha__secao" name="processo-ficha">
+                    <summary>Histórico completo
                         <span class="text-sm font-semibold px-2 py-0.5 rounded"
                               style="background-color: var(--ui-tint-action-bg); color: var(--ui-tint-action-text); border: 1px solid var(--ui-tint-action-border)">Beta</span>
-                    </div>
+                    </summary>
                     <div class="px-4 py-3">
                         <p class="text-sm text-gray-600 leading-relaxed">
                             @if(is_array($contagemEventos) && ($contagemEventos['total'] ?? 0) > ($contagemEventos['visiveis'] ?? 0))
@@ -508,19 +506,27 @@
                             <p class="text-sm text-gray-500 mt-1.5">Chave guardada para este processo.</p>
                         @endif
                     </div>
-                </div>
+                </details>
             @endif
 
-            @include('autenticado.processos._vinculos')
+            @if($processo->vinculos->isNotEmpty())
+                <details class="processo-ficha__secao" name="processo-ficha">
+                    <summary>Processos ligados <span class="processo-ficha__contagem">{{ $processo->vinculos->count() }}</span>
+                        @if($semMonitoramento = $processo->apensosDescobertos()->count())
+                            <span class="processo-ficha__alerta">{{ $semMonitoramento }} sem monitoramento</span>
+                        @endif
+                    </summary>
+                    <div class="processo-ficha__lista">
+                        @include('autenticado.processos._vinculos', ['fichaCompacta' => true])
+                    </div>
+                </details>
+            @endif
 
             {{-- Cálculos que apontam para este processo. O vínculo é por NÚMERO (dígitos), não por
                  FK: cálculo avulso, sem processo no acervo, continua existindo. --}}
             @if($calculosDoProcesso->isNotEmpty())
-                <div class="bg-white rounded border border-gray-300 overflow-hidden">
-                    <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex items-center justify-between gap-2">
-                        <span class="text-base font-semibold" style="color: var(--ui-action)">Cálculos deste processo</span>
-                        <span class="text-sm font-semibold text-gray-500 bg-gray-200 px-2 py-0.5 rounded">{{ $calculosDoProcesso->count() }}</span>
-                    </div>
+                <details class="processo-ficha__secao" name="processo-ficha">
+                    <summary>Cálculos deste processo <span class="processo-ficha__contagem">{{ $calculosDoProcesso->count() }}</span></summary>
                     <ul class="divide-y divide-gray-100">
                         @foreach($calculosDoProcesso as $calc)
                             <li class="px-4 py-2.5">
@@ -537,16 +543,14 @@
                             </li>
                         @endforeach
                     </ul>
-                </div>
+                </details>
             @endif
 
             {{-- Calculadoras que já existem no produto e não conheciam o acervo. O link de
                  atualização só aparece aqui quando NÃO houve prévia no cabeçalho — senão seriam
                  dois botões para a mesma tela na mesma página. --}}
-            <div class="bg-white rounded border border-gray-300 overflow-hidden">
-                <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-                    <span class="text-base font-semibold" style="color: var(--ui-action)">Calculadoras</span>
-                </div>
+            <details class="processo-ficha__secao" name="processo-ficha">
+                <summary>Calculadoras</summary>
                 <div class="px-4 py-3 space-y-1.5">
                     @unless($previaValor)
                         <a href="{{ route('app.atualizacao-judicial.create', ['processo' => $processo->id]) }}" data-link
@@ -561,16 +565,14 @@
                         Estimar o custo deste processo
                     </a>
                 </div>
-            </div>
+            </details>
 
             {{-- Relatório PDF: o entregável que o escritório repassa ao cliente final.
                  Três links em vez de menu com JS — o recorte é navegação, não interação de estado,
                  e link puro funciona no SPA e com o bundle de JS em cache.
                  Ver docs/verticais/advocacia/feats/relatorio-pdf-do-processo.md --}}
-            <div class="bg-white rounded border border-gray-300 overflow-hidden">
-                <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-                    <span class="text-base font-semibold" style="color: var(--ui-action)">Relatório</span>
-                </div>
+            <details class="processo-ficha__secao" name="processo-ficha">
+                <summary>Relatório</summary>
                 <div class="px-4 py-3 space-y-1.5">
                     @foreach([
                         ['rotulo' => 'Trilha completa', 'params' => []],
@@ -602,12 +604,10 @@
                         </a>
                     @endif
                 </div>
-            </div>
+            </details>
 
-            <div class="bg-white rounded border border-gray-300 overflow-hidden">
-                <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-                    <span class="text-base font-semibold" style="color: var(--ui-action)">Onde tramita</span>
-                </div>
+            <details class="processo-ficha__secao" name="processo-ficha">
+                <summary>Onde tramita</summary>
                 <dl class="divide-y divide-gray-100">
                     @php
                         // Os quatro primeiros aparecem SEMPRE, com "—" quando faltam: vazio ali é
@@ -644,7 +644,7 @@
                         </div>
                     @endforeach
                 </dl>
-            </div>
+            </details>
 
             {{-- Polos: o e-SAJ nomeia o campo conforme a classe processual (autor/reqte/reqdo/
                  exectdo…) e manda null nos não aplicáveis, então a lista é variável por processo —
@@ -653,10 +653,8 @@
                  quando bate com exatamente UM cadastro do usuário.
                  Ver docs/verticais/advocacia/feats/partes-do-processo.md --}}
             @if(!empty($partes))
-                <div class="bg-white rounded border border-gray-300 overflow-hidden">
-                    <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-                        <span class="text-base font-semibold" style="color: var(--ui-action)">Partes</span>
-                    </div>
+                <details class="processo-ficha__secao" name="processo-ficha">
+                    <summary>Partes <span class="processo-ficha__contagem">{{ count($partes) }}</span></summary>
                     <dl class="divide-y divide-gray-100">
                         @foreach($partes as $parte)
                             <div class="px-4 py-2.5">
@@ -705,14 +703,12 @@
                             </div>
                         @endforeach
                     </dl>
-                </div>
+                </details>
             @endif
 
             @if($processo->cliente || $processo->participante)
-                <div class="bg-white rounded border border-gray-300 overflow-hidden">
-                    <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-                        <span class="text-base font-semibold" style="color: var(--ui-action)">No seu cadastro</span>
-                    </div>
+                <details class="processo-ficha__secao" name="processo-ficha">
+                    <summary>No seu cadastro</summary>
                     <div class="px-4 py-2.5">
                         {{-- Era texto morto: mostrava o nome do cliente e não levava à ficha dele. --}}
                         <a href="{{ $processo->cliente
@@ -725,18 +721,14 @@
                             {{ $processo->cliente ? 'Cliente' : 'Participante' }}
                         </p>
                     </div>
-                </div>
+                </details>
             @else
                 {{-- Processo sem pasta é legado: a porta que os criava fechou em 2026-09-16. O que
                      sobra é o conserto, e ele custa dinheiro enquanto não é feito — sem parte, a
                      `Processo::chaveDeVarredura()` manda o processo para `avulso{id}` e ele é
                      consultado sozinho, numa cobrança só dele. --}}
-                <div class="bg-white rounded border overflow-hidden"
-                     style="border-color: var(--ui-tint-amber-border)">
-                    <div class="px-4 py-2 border-b"
-                         style="background-color: var(--ui-tint-amber-bg); border-color: var(--ui-tint-amber-border)">
-                        <span class="text-base font-semibold" style="color: var(--ui-tint-amber-text)">Sem pasta</span>
-                    </div>
+                <details class="processo-ficha__secao processo-ficha__secao--aviso" name="processo-ficha">
+                    <summary>Sem pasta</summary>
                     <div class="px-4 py-2.5">
                         <p class="text-sm text-gray-600 leading-relaxed">
                             Este processo não está em nenhuma pasta, então é consultado sozinho —
@@ -748,13 +740,16 @@
                             Vincular a uma pasta
                         </button>
                     </div>
-                </div>
+                </details>
             @endif
 
-            <p class="text-sm text-gray-500 leading-relaxed">
-                Serviço auxiliar de acompanhamento. Não substitui a consulta ao Diário de Justiça nem
-                ao sistema do tribunal, e não constitui aviso oficial de prazo.
-            </p>
+            <details class="processo-ficha__secao" name="processo-ficha">
+                <summary>Sobre o acompanhamento</summary>
+                <p class="px-4 py-3 text-sm text-gray-600 leading-relaxed">
+                    Serviço auxiliar de acompanhamento. Não substitui a consulta ao Diário de Justiça nem
+                    ao sistema do tribunal, e não constitui aviso oficial de prazo.
+                </p>
+            </details>
 
             {{-- Ação de saída no pé da coluna, longe dos botões do dia a dia. Confirma no
                  `_modal-excluir-processos`; processo já excluído não mostra o botão. --}}
