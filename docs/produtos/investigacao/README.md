@@ -1,11 +1,18 @@
 ---
 status: em-andamento
-atualizado: 2026-10-16
+atualizado: 2026-10-24
 owner: OficialData
 tags: [produtos, investigacao, busca-de-bens, advocacia]
 ---
 
 # Canvas de investigação — a rede de um CPF/CNPJ
+
+## Carro da placa entra em Bens — 24/10/2026
+
+- [x] A investigação aberta por placa encontra o dono e grava o carro como bem dele (`veiculo`, fonte `confirmacao_veicular`, `REGISTRO_OFICIAL`). `/app/bens` passa a listar a pessoa e o carro; a busca acha por nome ou placa. Antes a resposta paga ficava só no cache de 10 min e o acervo não sabia de nada (investigação #99).
+- [x] `VeiculoDaSemente` guarda o bloco da fonte na resolução (24 h) e grava na promoção — automática ou escolha manual. Só o alvo escolhido ganha a linha; possuidor escolhido vira `detentor`, nunca "ex-proprietário". No quadro, o ponto de partida passa a ser o card do veículo.
+
+Log: 24/10/2026 — 3 testes novos em `AlvoPorSementeTest` (33 no arquivo, verdes); a investigação #99 recebeu o carro a partir da resposta já paga (cota, R$ 0), sem nova chamada ao bot.
 
 ## Titularidade a partir do telefone — 16/10/2026
 
@@ -177,8 +184,9 @@ pessoa, como em §1.1/§1.2:
 | e-mail | `idInformacao('email')` | `cadastro_no_email`, tracejada | `INDICIO` |
 
 O nó nunca entra numa pasta (`Telefones · 10`) e o drawer abre com "Ponto de partida" e a ressalva.
-⚠️ O que a resolução devolveu junto (modelo do carro, endereço da linha) **não** é persistido — jsonb
-não guarda fato — e por isso não aparece no quadro depois.
+⚠️ O endereço da linha que a resolução de telefone devolve **não** é persistido — jsonb não guarda
+fato — e por isso não aparece no quadro depois. O carro da placa, sim: desde 2026-10-24 ele vira
+bem do dono promovido (`VeiculoDaSemente`) e o ponto de partida é o card do veículo.
 
 ⚠️ **O bot não publica data do cadastro da linha.** Não há como mostrar "desde quando"; a ressalva
 de número portado/reaproveitado vai escrita no modal, no painel do canvas e na linha do quadro.

@@ -304,6 +304,7 @@ class InvestigacaoController extends Controller
         private DescobrirIdentidadePorCpf $identidadePorCpf,
         private DossiePedidoService $dossiePedidos,
         private ResolverAlvoPorSemente $resolverSemente,
+        private \App\Services\Investigacao\VeiculoDaSemente $veiculoDaSemente,
     ) {}
 
     /**
@@ -2197,6 +2198,17 @@ class InvestigacaoController extends Controller
         ])->save();
 
         $guarda = $this->guardarRaiz->execute($user, $investigacao, $nome, $nascimento);
+
+        // O carro que a placa revelou entra no acervo do dono escolhido — sem isto a busca paga
+        // achava a pessoa e `/app/bens` não sabia do carro nem dela (investigação #99). Falha aqui
+        // não desfaz a promoção: o alvo já está gravado e o quadro segue de pé.
+        if ($eraSemente && $investigacao->tipoDaSemente() === Investigacao::ALVO_PLACA) {
+            try {
+                $this->veiculoDaSemente->registrar($user, $investigacao);
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
 
         return [
             'documento' => $documento,

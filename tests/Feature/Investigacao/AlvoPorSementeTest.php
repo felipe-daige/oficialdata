@@ -1,10 +1,12 @@
 <?php
 
+use App\Models\BemEncontrado;
 use App\Models\Cliente;
 use App\Models\Investigacao;
 use App\Models\User;
 use App\Services\Advocacia\CatalogoFontesAvulsas;
 use App\Services\Telegram\SkynetService;
+use App\Support\Bem;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Mockery\MockInterface;
@@ -271,6 +273,111 @@ it('placa com proprietário diferente do possuidor devolve dois candidatos e nã
 });
 
 /**
+ * 🔴 O carro que a placa revelou é PATRIMÔNIO do dono, e a busca já foi paga.
+ *
+ * Até 2026-10-24 a resolução guardava a resposta só no cache de idempotência (10 min) e o veículo
+ * nunca virava `BemEncontrado`: a investigação #99 achou o dono da placa e `/app/bens` não sabia
+ * do carro nem da pessoa. Buscar pelo nome ou pela placa no acervo não achava nada.
+ */
+it('placa promovida grava o carro no acervo de bens do dono', function () {
+    $user = usuarioSemente();
+    $investigacao = abrirPorSemente($user, Investigacao::ALVO_PLACA, 'OOU3291');
+    fakeSkynet('placa.txt');
+
+    $this->actingAs($user)
+        ->postJson('/app/investigacao/'.$investigacao->id.'/alvo/resolver', ['idempotency_key' => str_repeat('p', 20)])
+        ->assertOk()
+        ->assertJsonPath('definido.documento', '08502818813');
+
+    $investigacao->refresh();
+    $bens = BemEncontrado::where('alvo_documento', '08502818813')->get();
+
+    expect($bens)->toHaveCount(1);
+
+    $bem = $bens->first();
+
+    expect($bem->user_id)->toBe($user->id)
+        ->and($bem->alvo_tipo)->toBe(BemEncontrado::ALVO_CLIENTE)
+        ->and($bem->cliente_id)->toBe($investigacao->alvo_cliente_id)
+        ->and($bem->tipo)->toBe(Bem::TIPO_VEICULO)
+        ->and($bem->identificador)->toBe('OOU3291')
+        ->and($bem->vinculo)->toBe(Bem::VINCULO_PROPRIETARIO)
+        ->and($bem->confianca)->toBe(Bem::CONFIANCA_REGISTRO_OFICIAL)
+        ->and($bem->fonte)->toBe('confirmacao_veicular')
+        ->and($bem->consultado_em)->not->toBeNull()
+        // Tudo o que a origem devolveu sobre o carro, não só o resumo que a tela da resolução mostra.
+        ->and($bem->detalhes['chassi'] ?? null)->toBe('WDDWF4AW8GR102466')
+        ->and($bem->detalhes['ano_fabricacao'] ?? null)->toBe('2015')
+        ->and($bem->detalhes['proprietario_documento'] ?? null)->toBe('08502818813');
+
+    $this->actingAs($user)
+        ->get('/app/bens')
+        ->assertOk()
+        ->assertSee('HELENA MIEKO UKA RENNO FERREIRA')
+        ->assertSee('OOU3291');
+});
+
+/**
+ * Leasing e alienação fiduciária: o usuário escolhe o POSSUIDOR. Ele não é dono nem ex-dono — é
+ * quem está com o carro, que o vocabulário de veículo da casa chama de detentor (o mesmo da
+ * associação manual de placa e do canvas). O proprietário que não foi escolhido não ganha linha.
+ */
+it('escolha manual do possuidor grava o carro como detentor e só no alvo escolhido', function () {
+    $user = usuarioSemente();
+    $investigacao = abrirPorSemente($user, Investigacao::ALVO_PLACA, 'OOU3291');
+
+    $texto = str_replace(
+        "• POSSUIDOR\n\n• CPF/CNPJ: 08502818813\n• NOME: HELENA MIEKO UKA RENNO FERREIRA",
+        "• POSSUIDOR\n\n• CPF/CNPJ: 11144477735\n• NOME: PESSOA TESTE TELEFONE",
+        fixtureSkynet('placa.txt'),
+    );
+
+    app()->instance(SkynetService::class, Mockery::mock(SkynetService::class, function (MockInterface $mock) use ($texto) {
+        $mock->shouldReceive('consultar')->once()->andReturn([
+            'comando' => 'placa', 'argumento' => 'OOU3291', 'respondeu' => true,
+            'texto' => $texto, 'respostas' => [],
+        ]);
+    }));
+
+    $this->actingAs($user)
+        ->postJson('/app/investigacao/'.$investigacao->id.'/alvo/resolver', ['idempotency_key' => str_repeat('q', 20)])
+        ->assertOk()
+        ->assertJsonPath('definido', null);
+
+    expect(BemEncontrado::count())->toBe(0);
+
+    $this->actingAs($user)
+        ->postJson('/app/investigacao/'.$investigacao->id.'/alvo/definir', [
+            'documento' => '11144477735',
+            'nome' => 'PESSOA TESTE TELEFONE',
+        ])
+        ->assertOk();
+
+    $bens = BemEncontrado::all();
+
+    expect($bens)->toHaveCount(1)
+        ->and($bens->first()->alvo_documento)->toBe('11144477735')
+        ->and($bens->first()->identificador)->toBe('OOU3291')
+        ->and($bens->first()->vinculo)->toBe(Bem::VINCULO_DETENTOR)
+        ->and($bens->first()->confianca)->toBe(Bem::CONFIANCA_REGISTRO_OFICIAL);
+});
+
+/** Semente sem resolução guardada (escolha manual direta) não inventa carro. */
+it('definir alvo de placa sem resolução não grava bem', function () {
+    $user = usuarioSemente();
+    $investigacao = abrirPorSemente($user, Investigacao::ALVO_PLACA, 'OOU3291');
+
+    $this->actingAs($user)
+        ->postJson('/app/investigacao/'.$investigacao->id.'/alvo/definir', [
+            'documento' => '11144477735',
+            'nome' => 'PESSOA TESTE TELEFONE',
+        ])
+        ->assertOk();
+
+    expect(BemEncontrado::count())->toBe(0);
+});
+
+/**
  * 🔴 `DOC. FATURADO` é o CNPJ da concessionária que emitiu a nota — no fixture, uma revenda de
  * Dourados. Oferecê-lo como alvo abriria diligência contra a loja que vendeu o carro.
  */
@@ -505,9 +612,13 @@ it('mantém a placa no quadro como ponto de partida depois da promoção', funct
     $grafo = $this->actingAs($user)->getJson('/app/investigacao/'.$investigacao->id.'/grafo')->assertOk();
 
     $partida = collect($grafo->json('nos'))->first(fn ($no) => ! empty($no['ponto_de_partida']));
+    // Desde 2026-10-24 a promoção grava o carro como bem do dono, então o ponto de partida é o
+    // CARD do veículo (placa no título, modelo no subtítulo), não um nó "Placa" sem dados.
     expect($partida)->not->toBeNull()
         ->and($partida['ponto_de_partida']['tipo'])->toBe('placa')
-        ->and($partida['sub'])->toBe('OOU-3291');
+        ->and($partida['bem']['placa'] ?? null)->toBe('OOU-3291')
+        ->and($partida['rotulo'])->toBe('OOU-3291')
+        ->and($partida['sub'])->toBe('I/M.BENZ C180 · 2016');
 
     $aresta = collect($grafo->json('arestas'))->first(fn ($a) => $a['de'] === $partida['id']);
     expect($aresta)->not->toBeNull()

@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-13
+atualizado: 2026-10-24
 owner: OficialData
 tags: [produtos, busca-de-bens, estado-atual]
 ---
@@ -1162,6 +1162,8 @@ lida por `GrafoService` hoje), e não há alerta quando um cruzamento acende.
 Testes: `tests/Feature/Investigacao/CruzamentoContatoTest.php` (7).
 
 ## Log de progresso
+
+- 2026-10-24 — Investigação aberta por placa grava o carro como bem do dono promovido (`VeiculoDaSemente` → `PatrimonioService::persistirNoCadastro`); antes a busca paga não chegava ao acervo. `deConfirmacaoVeicular` passou a gravar o possuidor como `detentor` em vez de "ex-proprietário". Lista de `/app/bens` segue ordenada pelo alvo com achado mais recente.
 
 - 2026-10-07 — Detalhes próprios preservam identidade da parcela, matrícula limpa, CNS, SNCR e máscaras; PDF adotado pelo job e patrimônio mantém detentor/registro oficial, sem titularidade confirmada. Estado da homologação e gate no contrato INCRA.
 

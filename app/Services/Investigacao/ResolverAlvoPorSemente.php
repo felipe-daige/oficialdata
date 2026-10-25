@@ -68,6 +68,7 @@ class ResolverAlvoPorSemente
         private readonly CatalogoFontesAvulsas $catalogo,
         private readonly PrivCpfDataService $identidadesPf,
         private readonly \App\Services\Consultas\CotaNaInvestigacao $cota,
+        private readonly VeiculoDaSemente $veiculos,
     ) {}
 
     /** O comando do bot que resolve cada semente. */
@@ -246,6 +247,17 @@ class ResolverAlvoPorSemente
             // promoção não pode deixar o usuário sem resultado, sem estorno (correto — o bot
             // respondeu) e sem cache, com o próximo clique cobrando a mesma pergunta de novo.
             Cache::put($chave, $resultado, now()->addMinutes(10));
+
+            // O carro que a placa revelou é patrimônio do dono, e já foi pago: fica guardado para
+            // a promoção gravá-lo no acervo (`/app/bens`) — ver `VeiculoDaSemente`. Falhar aqui
+            // não pode custar a resposta que o usuário comprou.
+            if ($tipo === Investigacao::ALVO_PLACA && $resultado['candidatos'] !== []) {
+                try {
+                    $this->veiculos->guardar($investigacao, (string) $resposta['texto']);
+                } catch (Throwable $e) {
+                    report($e);
+                }
+            }
 
             // A identidade que veio junto de graça é guardada mesmo quando o usuário ainda vai
             // escolher: nome e nascimento são exatamente o que `cadastro_pf` e a CND Federal

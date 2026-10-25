@@ -149,17 +149,63 @@ class PatrimonioService
             return 0;
         }
 
+        return $this->gravar(
+            $alvo,
+            $resultado->participante_id ? BemEncontrado::ALVO_PARTICIPANTE : BemEncontrado::ALVO_CLIENTE,
+            $resultado->cliente_id,
+            $resultado->participante_id,
+            (array) $resultado->resultado_dados,
+            $resultado->consulta_lote_id,
+            $resultado->consultado_em,
+        );
+    }
+
+    /**
+     * Persiste bens de um `resultado_dados` pago FORA de lote, direto no cadastro do alvo.
+     *
+     * Existe para a resolução de semente da investigação (`ResolverAlvoPorSemente`): ela cobra e
+     * pergunta ao bot antes de o alvo existir, então não há `consulta_resultados` para projetar.
+     * O formato é o mesmo `{fonte: bloco}` do lote, e o extrator e as travas (promover sim,
+     * rebaixar nunca; nulo não apaga dado pago) são os mesmos do `persistir()`.
+     *
+     * @param  array<string, mixed>  $resultadoDados
+     * @return int quantidade de bens gravados/atualizados
+     */
+    public function persistirNoCadastro(
+        \App\Models\Cliente|\App\Models\Participante $alvo,
+        array $resultadoDados,
+        mixed $consultadoEm = null,
+    ): int {
+        $ehParticipante = $alvo instanceof \App\Models\Participante;
+
+        return $this->gravar(
+            $alvo,
+            $ehParticipante ? BemEncontrado::ALVO_PARTICIPANTE : BemEncontrado::ALVO_CLIENTE,
+            $ehParticipante ? null : $alvo->id,
+            $ehParticipante ? $alvo->id : null,
+            $resultadoDados,
+            null,
+            $consultadoEm,
+        );
+    }
+
+    /** @param  array<string, mixed>  $resultadoDados */
+    private function gravar(
+        \App\Models\Cliente|\App\Models\Participante $alvo,
+        string $alvoTipo,
+        ?int $clienteId,
+        ?int $participanteId,
+        array $resultadoDados,
+        ?int $consultaLoteId,
+        mixed $consultadoEm,
+    ): int {
         $documento = Documento::normalizar((string) ($alvo->documento ?? '')) ?? '';
         $userId = (int) ($alvo->user_id ?? 0);
         if ($documento === '' || $userId === 0) {
             return 0;
         }
 
-        $alvoTipo = $resultado->participante_id
-            ? BemEncontrado::ALVO_PARTICIPANTE
-            : BemEncontrado::ALVO_CLIENTE;
-
-        $bens = $this->extrair((array) $resultado->resultado_dados, $documento);
+        $bens = $this->extrair($resultadoDados, $documento);
         if ($bens === []) {
             return 0;
         }
@@ -184,15 +230,15 @@ class PatrimonioService
                 && Bem::forca($bem['confianca']) < Bem::forca($existente->confianca);
 
             $valores = [
-                'participante_id' => $resultado->participante_id,
-                'cliente_id' => $resultado->cliente_id,
+                'participante_id' => $participanteId,
+                'cliente_id' => $clienteId,
                 'descricao' => $bem['descricao'],
                 'uf' => $bem['uf'],
                 'municipio' => $bem['municipio'],
                 'medida_tipo' => $bem['medida_tipo'],
                 'medida_valor' => $bem['medida_valor'],
-                'consulta_lote_id' => $resultado->consulta_lote_id,
-                'consultado_em' => $bem['consultado_em'] ?: $resultado->consultado_em,
+                'consulta_lote_id' => $consultaLoteId,
+                'consultado_em' => $bem['consultado_em'] ?: $consultadoEm,
                 'detalhes' => $bem['detalhes'],
             ];
 
@@ -1230,10 +1276,16 @@ class PatrimonioService
 
         $doAlvo = $this->digitos($documentoAlvo);
         $doDono = $this->digitos($this->texto($bloco['proprietario_documento'] ?? null));
+        $doPossuidor = $this->digitos($this->texto($bloco['possuidor_documento'] ?? null));
 
+        // 🔴 Possuidor não é ex-dono. Leasing e alienação fiduciária põem o banco como
+        // proprietário e quem está com o carro como possuidor; sem este braço o alvo possuidor
+        // caía no `default` e a tela afirmava que ele JÁ FOI dono. É o `detentor` que a
+        // associação manual de placa e o canvas já usam para o mesmo papel.
         [$vinculo, $confianca] = match (true) {
             $doAlvo === null || $doDono === null => [Bem::VINCULO_INDETERMINADO, Bem::CONFIANCA_INDICIO],
             $doAlvo === $doDono => [Bem::VINCULO_PROPRIETARIO, Bem::CONFIANCA_REGISTRO_OFICIAL],
+            $doAlvo === $doPossuidor => [Bem::VINCULO_DETENTOR, Bem::CONFIANCA_REGISTRO_OFICIAL],
             default => [Bem::VINCULO_EX_PROPRIETARIO, Bem::CONFIANCA_REGISTRO_OFICIAL],
         };
 

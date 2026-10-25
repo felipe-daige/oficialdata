@@ -489,8 +489,9 @@ class GrafoService
      * agregador privado (`INDICIO`), e-mail é associação sem método (`INDICIO` tracejado).
      *
      * ⚠️ Não é FATO guardado em jsonb: o nó sai de `alvo_semente`, a proveniência da própria linha
-     * da investigação. Detalhes que a resolução devolveu (modelo do carro, endereço da linha) não
-     * são persistidos e não aparecem aqui.
+     * da investigação. O endereço da linha que a resolução devolve não é persistido. O carro da
+     * placa é (2026-10-24, `VeiculoDaSemente`): vira bem do dono, e aí o ponto de partida é o card
+     * do veículo, marcado abaixo pelo `idBem`.
      *
      * @param  array{raiz: string, nos: list<array<string,mixed>>, arestas: list<array<string,mixed>>, truncado: bool}  $derivado
      * @return array{raiz: string, nos: list<array<string,mixed>>, arestas: list<array<string,mixed>>, truncado: bool}
