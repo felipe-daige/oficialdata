@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-16
+atualizado: 2026-10-25
 owner: OficialData
 tags: [provedor, contrato, tjmt, processos]
 ---
@@ -64,10 +64,11 @@ cada um com `codigoProcesso` e trilha próprios.
 - Ficha não aberta (teto `max_fichas` ou falha) = item raso, trilha "não servida".
 - Segredo de justiça: fora da relação, contado em `resultados_restritos`.
 - OAB sem UF na origem: outra UF escrita é descartada; homônimo de número medido em `oab_cpfs_distintos`.
+- Carteira OAB no produto: `CarteiraTribunalOab::daFonte()` usa teto genérico de 40 páginas, embora o provider aceite 166. Ao atingir o teto, encerra sem checkpoint e `cobertura()` ainda declara MT "completa"; correção/validação além do corte pendentes (auditoria 25/10/2026).
 - Mesmo CNJ em várias instâncias: a persistência grava uma linha por número; o provider põe por último a de movimentação mais recente (é a que vence). As movimentações das instâncias se somam na linha do tempo.
 - Vigilância de parte grande: a ordem é por evento recente, não por distribuição — processo novo de parte com muito volume pode não cair na página 1. Parâmetro de ordenação/data não foi encontrado no bundle do SPA (2026-10-15).
 - Fora do escopo: documentos dos autos (`/pje/consulta-publica/*`, `DocumentosProcessosJudiciais`).
 
 ## Sessão e vigilância — 16/10/2026
 
-HTTP público sem cookie/token de login: sessão/manutenção não se aplicam. Saúde observada no uso pelo resolver, com alerta e recuperação comuns; infraestrutura pelo watchdog do host. Ausência de uso não prova queda nem funcionamento. Canário periódico específico ainda pendente. Revalidação local do registry/última chamada, sem nova consulta à origem, na [matriz](../origens.md#inclusões-revalidadas-no-registry--16102026) e no ledger do TJMT.
+HTTP público sem cookie/token de login: sessão/manutenção não se aplicam. Saúde observada no uso pelo resolver, com alerta e recuperação comuns; infraestrutura pelo watchdog do host. Ausência de uso não prova queda nem funcionamento. Desde 20/10 há canário `http_tjmt_processos` em `CanariosHttpPublicos`, pelo comando `rpa:canario-publico` agendado a cada dez minutos (cadência de cada alvo controlada pelo comando). Mede busca por número zerado e contrato vazio, não ficha positiva. Cache VIVO conferido em 25/10 às 12:40:20 UTC; consultas positivas e histórico recorrente no [ledger](smokes.md).

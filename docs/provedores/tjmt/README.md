@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-16
+atualizado: 2026-10-25
 owner: OficialData
 tags: [judicial, tribunal, tjmt]
 ---
@@ -20,7 +20,9 @@ Ramo: **Estadual / Distrito Federal**. Recorte territorial para organizar o trab
 **Processos — S1 (2026-10-15):** `tjmt_processos` pela [Consulta Processual unificada](consulta-processual.md)
 — PJe 1º/2º grau, Apolo e Projudi numa busca, JSON público sem captcha. Pesquisa por CPF/CNPJ,
 monitoramento por número (`8.11`) e carteira por OAB (três grafias da origem). **À venda desde
-2026-10-15**, com a busca por OAB ligada (carteira MT "completa"). Provas em [smokes](smokes.md).
+2026-10-15**, com a busca por OAB ligada. O produto rotula MT como "completa", mas o coletor
+para em 40 páginas sem continuação; corrigir esse limite e a declaração de completude.
+Monitoramento recorrente provado em 16/10 e execuções reais conferidas em 25/10. Provas em [smokes](smokes.md).
 
 **Certidões online — S2a (2026-10-15):** seis certidões PF pelo [SEC](certidoes-sec.md) —
 cível e criminal de 1º e 2º grau e as duas para fins eleitorais —, grátis na origem, emitidas por nós
@@ -34,7 +36,15 @@ sai agora. Volta quando o pagamento da guia (boleto BB/FUNAJURIS) estiver automa
 PJ 1º e PJ 2º grau. Fluxo, custas reais medidas pelo simulador e gratuidade PF em
 [certidoes-sec.md](certidoes-sec.md#pedidos-pagos-s2b--medido-estacionado).
 
-**Próximo — S3:** TRT23 (Justiça do Trabalho MT).
+**Continuação da frente MT:** TRT23 e demais ramos têm estado próprio no [índice por estado](../tribunais/estados.md).
+
+## Pendências do monitoramento — auditoria de 25/10/2026
+
+- [x] Consulta por número, persistência entre sistemas/graus e linha de base recorrente implementadas; seis acompanhamentos de três CNJs em produção, sem pausa, com próximas verificações em 26/10. Dois CNJs positivos relidos sem gravação; um segue não localizado na consulta pública.
+- [x] Canário HTTP `http_tjmt_processos` instalado e agendado; cache VIVO em 25/10 às 12:40:20 UTC. Prova a porta/contrato vazio, não uma ficha positiva nem a entrega de alertas.
+- [ ] Carteira OAB: substituir o corte genérico de 40 páginas por continuação com limites explícitos, sem marcar carteira truncada como completa; validar a integração acima desse corte. Sem OAB/MT cadastrada no inventário atual.
+- [ ] Descoberta de processos novos por CPF/CNPJ: continua amostragem por página, ordenada pela movimentação; não garante descoberta integral de partes volumosas. Sem vigilância TJMT cadastrada no inventário atual.
+- [ ] Esclarecer o CNJ não localizado e validar entrega de novidade real ao destinatário na cadência contratada; ausência na consulta pública não permite concluir inexistência ou sigilo.
 
 ## Documentos neste diretório
 
@@ -50,11 +60,13 @@ PJ 1º e PJ 2º grau. Fluxo, custas reais medidas pelo simulador e gratuidade PF
 ## Critério para encerrar a frente
 
 - [x] Conferir todos os sistemas e graus relevantes, inclusive legado e migrações (PJe 1º/2º, Apolo, Projudi — mesmo CNJ em várias instâncias).
-- [x] Homologar as buscas necessárias (número, CPF, CNPJ, OAB/nome), com limites e identidade — número, CNPJ, OAB e CPF provados em 2026-10-15, CPF com controle positivo (58 processos). Busca por nome não é oferecida; monitoramento por número aceito pelo roteador, sem prova recorrente.
+- [x] Homologar as buscas necessárias (número, CPF, CNPJ, OAB/nome), com limites e identidade — número, CNPJ, OAB e CPF provados em 2026-10-15, CPF com controle positivo (58 processos). Busca por nome não é oferecida; prova recorrente por número em 16/10, limites adicionais da carteira e descoberta registrados acima.
 - [ ] Homologar as certidões necessárias por tipo/grau/PF/PJ, com PDF, prazo e custo — seis online PF à venda (S2a); pagas e PJ no S2b, estacionado até haver pagamento automatizado.
 - [ ] Registrar lacunas e próximo passo; não chamar inventário documental de cobertura integral.
 
 ## Log
+
+- 2026-10-25 — Auditoria somente leitura: seis acompanhamentos/três CNJs, duas consultas positivas e uma não localizada; 54 testes/189 asserções aprovados. Corrigidas pendências documentais de recorrência/canário e registrado corte silencioso da carteira OAB em 40 páginas; sem alterar código, gates, cobrança ou monitoramentos.
 
 - 2026-10-16 — Auditoria de saúde: sete fontes presentes no registry, sessão processual não se aplica; SEC usa jar e token por operação. Observador/telemetria comuns conferidos sem consulta nova, canário periódico ainda pendente; [matriz por fonte](../origens.md#inclusões-revalidadas-no-registry--16102026) e ledger atualizados.
 

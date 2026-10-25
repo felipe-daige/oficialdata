@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-16
+atualizado: 2026-10-25
 owner: OficialData
 tags: [provedor, evidencias, tjmt]
 ---
@@ -164,3 +164,26 @@ Alertas compartilhados receberam retry de lote/fila e lembretes para fonte autom
 novo) detectou 1 e avisou 1. 🔴 Achado e consertado: a 1ª varredura disparava **378 alertas** de atos
 antigos — as instâncias seguintes do mesmo número não herdavam a linha de base (commit `36d84c7d`).
 Depois do conserto, 1ª varredura com 0 alertas.
+
+## 2026-10-25 — auditoria do monitoramento e releitura pública (R$ 0)
+
+Banco de produção consultado em conexão somente leitura: seis acompanhamentos ativos de três
+CNJs em duas contas, todos sem pausa e com próxima verificação em 26/10. Execuções positivas e
+não localizadas registradas em 21/10 e 24/10; nenhuma OAB/MT ou vigilância de parte TJMT cadastrada.
+
+Provider próprio chamado diretamente, sem persistência, resolver observado, débito ou notificação:
+
+| Número | Status | Escopo da resposta atual |
+|---|---|---|
+| `1000701-32.2023.8.11.0041` | `sucesso`, HTTP 200 | PJe 1º, 50 movimentos, último evento em 06/10/2025 |
+| `1047686-59.2023.8.11.0041` | `sucesso`, HTTP 200 | PJe 1º, 71 movimentos, último evento em 17/10/2026 |
+| `1009473-81.2023.8.11.0041` | `nao_encontrado`, HTTP 200 | Nenhum registro público; causa não determinada |
+
+Canário já existente: `http_tjmt_processos`, cache VIVO em 25/10 às 12:40:20 UTC. Contrato usa
+número zerado e só confirma acesso/envelope vazio. Não foi disparado manualmente nesta auditoria.
+
+Código e testes conferidos: provider/mapeador/fonte, 54 testes/189 asserções aprovados com HTTP
+simulado. Limite encontrado em `CarteiraTribunalOab`: 40 páginas sem continuação, enquanto MT
+permanece rotulada "completa"; não executada carteira extensa real. Descoberta por documento
+permanece amostragem. Entrega real de nova movimentação ao destinatário não exercitada nesta rodada.
+Custo novo R$ 0; configuração e monitoramentos preservados.
