@@ -1060,6 +1060,156 @@
     .invl-abrir > .invl-portas { justify-content: flex-start; }
     .invl-abrir > .invl-ajuda { text-align: left; }
 }
+/* ── Comece por (2026-10-25) ───────────────────────────────────────────
+   Seletor de entrada no padrão de "Outras formas de consultar" (Consultas), com ícone e preço
+   em cada opção. A opção marcada é `aria-checked` (radiogroup com setas), não `.is-ativa`. */
+.invl-comece { max-width: 960px; margin: 0 auto 14px; }
+.invl-comece-cabecalho { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 4px 12px; margin-bottom: 8px; }
+.invl-comece-rotulo { color: var(--ui-text-muted); font-size: 14px; font-weight: 650; }
+.invl-comece-deslize { display: none; color: var(--ui-text-faint); font-size: 14px; }
+.invl-abrir .invl-comece .invl-portas { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 0; padding: 0; border: 0; }
+.invl-abrir .invl-comece .invl-porta {
+    display: inline-flex; align-items: center; gap: 10px; min-height: 52px; padding: 7px 14px 7px 8px;
+    text-align: left; color: var(--ui-text); background: var(--ui-surface);
+    border: 1px solid var(--ui-border); border-radius: 10px; cursor: pointer;
+    transition: border-color .15s, background-color .15s, box-shadow .15s;
+}
+.invl-porta-icone {
+    display: inline-flex; align-items: center; justify-content: center; flex: 0 0 34px; width: 34px; height: 34px;
+    border-radius: 8px; color: var(--ui-text-muted); background: var(--ui-surface-muted);
+    transition: background-color .15s, color .15s;
+}
+.invl-porta-icone svg { width: 18px; height: 18px; }
+.invl-porta-texto { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.invl-abrir .invl-comece .invl-porta-rotulo { font-size: 14px; font-weight: 650; white-space: nowrap; }
+.invl-abrir .invl-comece .invl-porta-preco { color: var(--ui-text-muted); font-size: 14px; white-space: nowrap; }
+.invl-abrir .invl-comece .invl-porta-preco .line-through { font-size: 14px; }
+.invl-abrir .invl-comece .invl-porta:hover { border-color: var(--ui-tint-action-text); }
+.invl-abrir .invl-comece .invl-porta[aria-checked="true"] {
+    background: var(--ui-tint-action-bg); border-color: var(--ui-tint-action-text);
+    box-shadow: inset 0 0 0 1px var(--ui-tint-action-text);
+}
+.invl-abrir .invl-comece .invl-porta[aria-checked="true"] .invl-porta-icone { color: var(--ui-surface); background: var(--ui-tint-action-text); }
+.invl-abrir .invl-comece .invl-porta[data-bloqueada] { border-style: dashed; cursor: help; }
+.invl-abrir .invl-comece .invl-porta[data-bloqueada]:hover { border-color: var(--ui-border-strong); }
+.invl-abrir .invl-comece .invl-porta[data-bloqueada] .invl-porta-rotulo { color: var(--ui-text-muted); }
+
+/* Selo "lido como" dentro do campo, à esquerda do ×. */
+.invl-lido {
+    position: absolute; top: 50%; right: 54px; transform: translateY(-50%);
+    padding: 3px 10px; border-radius: 999px; pointer-events: none;
+    color: var(--ui-tint-action-text); background: var(--ui-tint-action-bg); border: 1px solid var(--ui-tint-action-border);
+    font-size: 14px; font-weight: 650; white-space: nowrap;
+}
+.invl-lido[hidden] { display: none; }
+#inv-documento.tem-lido { padding-right: 190px; }
+
+/* Status: o que acontece com o que foi digitado, e quanto custa. Altura mínima de duas linhas
+   no estreito para a troca de texto não empurrar a página. */
+.invl-status {
+    display: flex; align-items: flex-start; gap: 10px; max-width: 960px; min-height: 26px; margin: 10px auto 0;
+    color: var(--ui-text-muted); font-size: 15px; line-height: 1.5;
+}
+.invl-status::before {
+    content: ""; flex: 0 0 8px; width: 8px; height: 8px; margin-top: .55em; border-radius: 999px;
+    background: var(--ui-border-strong);
+}
+.invl-status[data-tom="ok"] { color: var(--ui-tint-green-text); }
+.invl-status[data-tom="ok"]::before { background: var(--ui-tint-green-text); }
+.invl-status[data-tom="info"] { color: var(--ui-text); }
+.invl-status[data-tom="info"]::before { background: var(--ui-tint-action-text); }
+.invl-status[data-tom="pago"] { color: var(--ui-tint-amber-text); }
+.invl-status[data-tom="pago"]::before { background: var(--ui-tint-amber-text); }
+.invl-status[data-tom="alerta"] { color: var(--ui-tint-red-text); }
+.invl-status[data-tom="alerta"]::before { background: var(--ui-tint-red-text); }
+.invl-status strong { font-weight: 700; }
+
+/* ── Novidades nos seus casos ── */
+.invl-novidades { margin: 0 0 8px; background: var(--ui-surface); border: 1px solid var(--ui-border-soft); border-radius: 8px; }
+.invl-novidades-topo {
+    display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px;
+    padding: 12px 16px; border-bottom: 1px solid var(--ui-border-soft);
+}
+.invl-novidades-topo h2 { margin: 0; color: var(--ui-text); font-size: 16px; font-weight: 700; }
+.invl-novidades-conta { color: var(--ui-text-muted); font-size: 14px; }
+.invl-novidades-lista { margin: 0; padding: 0; list-style: none; }
+.invl-novidade { display: flex; align-items: flex-start; gap: 12px; padding: 12px 16px; }
+.invl-novidade + .invl-novidade { border-top: 1px solid var(--ui-border-soft); }
+.invl-novidade-icone {
+    display: inline-flex; align-items: center; justify-content: center; flex: 0 0 36px; width: 36px; height: 36px;
+    border: 1px solid; border-radius: 8px;
+}
+.invl-novidade-icone svg { width: 18px; height: 18px; }
+.invl-novidade-texto { flex: 1 1 auto; min-width: 0; }
+.invl-novidade-titulo { margin: 0; color: var(--ui-text); font-size: 15px; font-weight: 650; line-height: 1.45; overflow-wrap: anywhere; }
+.invl-novidade-selo { display: inline-block; margin-right: 6px; padding: 0 8px; border-radius: 999px; font-size: 14px; font-weight: 700; line-height: 1.6; }
+.invl-novidade-detalhe { margin: 2px 0 0; color: var(--ui-text-muted); font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+.invl-novidade-detalhe strong { color: var(--ui-text); font-weight: 600; }
+.invl-novidade-abrir {
+    display: inline-flex; align-items: center; flex: 0 0 auto; align-self: center; min-height: 44px; padding: 0 14px;
+    color: var(--ui-action); border: 1px solid var(--ui-border); border-radius: 7px;
+    font-size: 14px; font-weight: 650; text-decoration: none; white-space: nowrap;
+}
+.invl-novidade-abrir:hover { border-color: var(--ui-action); background: var(--ui-tint-action-bg); }
+
+/* ── Continue de onde parou ── */
+.invl-secao-titulo { margin: 24px 0 12px; color: var(--ui-text); font-size: 18px; font-weight: 700; }
+.invl-casos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.invl-caso {
+    display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 14px 16px;
+    color: var(--ui-text); background: var(--ui-surface); border: 1px solid var(--ui-border-soft); border-radius: 8px;
+    text-decoration: none; transition: border-color .15s, box-shadow .15s;
+}
+.invl-caso:hover { border-color: var(--ui-tint-action-text); box-shadow: 0 4px 14px rgba(15,23,42,.06); }
+.invl-caso-topo { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 26px; }
+.invl-caso-novidade { padding: 0 8px; border-radius: 999px; font-size: 14px; font-weight: 650; line-height: 1.6; white-space: nowrap; }
+.invl-caso-rede { display: block; width: 100%; height: 68px; }
+.invl-caso-aresta { stroke: var(--ui-border); stroke-width: 1.5; }
+.invl-caso-empresa { fill: var(--ui-tint-action-bg); stroke: var(--ui-tint-action-text); stroke-width: 1.5; }
+.invl-caso-bem { fill: var(--ui-tint-green-bg); stroke: var(--ui-tint-green-text); stroke-width: 1.5; }
+.invl-caso-raiz { fill: var(--ui-tint-action-text); }
+.invl-caso-vazio { fill: none; stroke: var(--ui-border-strong); stroke-dasharray: 3 4; }
+.invl-caso-nome { overflow: hidden; font-size: 16px; font-weight: 700; white-space: nowrap; text-overflow: ellipsis; }
+.invl-caso-doc { margin-top: -4px; color: var(--ui-text-muted); font-size: 14px; }
+.invl-caso-numeros { display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--ui-text-muted); font-size: 14px; }
+.invl-caso-numeros strong { color: var(--ui-text); font-weight: 700; }
+.invl-caso-rodape {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px;
+    margin-top: 4px; padding-top: 10px; border-top: 1px solid var(--ui-border-soft); color: var(--ui-text-muted); font-size: 14px;
+}
+.invl-caso-abrir { color: var(--ui-action); font-weight: 650; }
+.invl-caso:focus-visible { outline: 2px solid var(--ui-tint-action-text); outline-offset: 2px; }
+
+@media (max-width: 900px) {
+    .invl-casos {
+        grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(260px, 78%);
+        overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; padding-bottom: 2px;
+    }
+    .invl-casos::-webkit-scrollbar { display: none; }
+    .invl-caso { scroll-snap-align: start; }
+    .invl-status { min-height: 46px; }
+}
+@media (max-width: 620px) {
+    .invl-comece-cabecalho { justify-content: space-between; }
+    .invl-comece-deslize { display: inline; }
+    .invl-abrir .invl-comece .invl-portas {
+        flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; overscroll-behavior-x: contain;
+        scrollbar-width: none; margin-inline: -14px; padding: 2px 14px;
+    }
+    .invl-abrir .invl-comece .invl-porta { flex: 0 0 auto; }
+    .invl-lido { display: none; }
+    #inv-documento.tem-lido { padding-right: 52px; }
+    .invl-status { font-size: 14px; }
+    .invl-novidades-topo, .invl-novidade { padding-inline: 12px; }
+    /* No estreito o selo já diz o tipo: sem o ícone, o texto não cai para a linha de baixo. */
+    .invl-novidade { flex-wrap: wrap; gap: 10px; }
+    .invl-novidade-icone { display: none; }
+    .invl-novidade-texto { flex: 1 1 100%; }
+    .invl-novidade-abrir { justify-content: center; width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .invl-abrir .invl-comece .invl-porta, .invl-porta-icone, .invl-caso { transition: none; }
+}
 </style>
 
 <div class="min-h-screen bg-gray-100">
@@ -1071,6 +1221,72 @@
     <div class="invl-abrir">
         <h1 class="invl-busca-titulo"><label for="inv-documento">Quem você quer investigar?</label></h1>
 
+        {{-- ═══ Comece por ═══
+             Seletor de ENTRADA, no padrão de "Outras formas de consultar" em Consultas: escolher
+             uma opção troca o campo ali mesmo (exemplo, teclado, máscara, ajuda e botão com o
+             preço), sem modal no meio. Até 2026-10-25 as portas pagas abriam um modal com campo
+             próprio e as grátis só trocavam o exemplo — dois comportamentos para a mesma fileira.
+
+             A opção sugere, o FORMATO decide (§1.3): colar `ABC1D23` com "CPF ou CNPJ" marcado
+             muda a seleção para Placa. Opção com a origem fora do ar continua visível, trancada,
+             e diz por quê — sumir com ela escondia que a entrada existe. --}}
+        @php
+            $portas = [
+                ['documento', 'CPF ou CNPJ', '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M6 16c.6-1.3 1.7-2 3-2s2.4.7 3 2M14 10h4M14 13h3"/>'],
+                ['nome', 'Nome', '<circle cx="12" cy="8" r="3.5"/><path d="M5 20c1.2-3.4 3.8-5 7-5s5.8 1.6 7 5"/>'],
+                ['mascara', 'CPF mascarado', '<path d="M12 4v16M5 8l14 8M19 8 5 16"/>'],
+                ['telefone', 'Telefone', '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1z"/>'],
+                ['placa', 'Placa', '<rect x="2.5" y="7" width="19" height="10" rx="2"/><path d="M6 12h3M11 12h2M15 12h3"/>'],
+                ['email', 'E-mail', '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>'],
+            ];
+        @endphp
+        <div class="invl-comece">
+            <div class="invl-comece-cabecalho">
+                <span class="invl-comece-rotulo" id="inv-comece-rotulo">Comece por</span>
+                <span class="invl-comece-deslize" aria-hidden="true">Deslize para ver mais →</span>
+            </div>
+            <div id="inv-combo-ajuda" class="invl-portas" role="radiogroup" aria-labelledby="inv-comece-rotulo">
+                @foreach($portas as [$chave, $rotulo, $icone])
+                    @php
+                        $porta = $sementes[$chave] ?? null;
+                        $trancada = $porta !== null && ! ($porta['disponivel'] ?? false);
+                        $inicial = $chave === 'documento';
+                    @endphp
+                    <button type="button" class="invl-porta" role="radio" data-inv-porta="{{ $chave }}"
+                            aria-checked="{{ $inicial ? 'true' : 'false' }}" tabindex="{{ $inicial ? '0' : '-1' }}"
+                            @if($trancada) data-bloqueada="1" aria-disabled="true" @endif>
+                        <span class="invl-porta-icone" aria-hidden="true">
+                            @if($trancada)
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 1 1 8 0v3"/></svg>
+                            @else
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">{!! $icone !!}</svg>
+                            @endif
+                        </span>
+                        <span class="invl-porta-texto">
+                            <span class="invl-porta-rotulo">{{ $rotulo }}</span>
+                            {{-- Só o preço EFETIVO: com a tabela riscada em cada opção a fileira
+                                 quebrava em duas e deixava o E-mail sozinho. A tabela aparece no
+                                 status, por extenso, quando a opção é escolhida. --}}
+                            @php
+                                $precoPorta = $porta ?? ($chave === 'nome' ? ($buscaCpfPorNome ?? []) : null);
+                            @endphp
+                            <span class="invl-porta-preco">
+                                @if($trancada)
+                                    Indisponível agora
+                                @elseif($precoPorta === null)
+                                    <strong style="color: var(--ui-tint-green-text)">Grátis</strong>
+                                @elseif((float) ($precoPorta['preco'] ?? 0) <= 0)
+                                    <strong style="color: var(--ui-tint-green-text)">Incluso</strong>
+                                @else
+                                    <strong>{{ \App\Support\Dinheiro::brl((float) $precoPorta['preco']) }}</strong>
+                                @endif
+                            </span>
+                        </span>
+                    </button>
+                @endforeach
+            </div>
+        </div>
+
         <div class="invl-busca-linha">
             <div class="invl-combo" id="inv-combo">
                 <svg class="invl-combo-lupa" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
@@ -1078,9 +1294,12 @@
                 </svg>
                 <input id="inv-documento" type="text" inputmode="text" autocomplete="off"
                        role="combobox" aria-expanded="false" aria-autocomplete="list"
-                       aria-controls="inv-sugestoes" aria-describedby="inv-combo-ajuda"
-                       placeholder="Nome, CPF ou CNPJ"
+                       aria-controls="inv-sugestoes" aria-describedby="inv-status"
+                       placeholder="CPF, CNPJ ou nome na sua carteira"
                        class="invl-combo-campo">
+                {{-- O que o campo entendeu, enquanto a pessoa digita: `ABC1D23` lido como placa,
+                     não como nome. Texto pelo JS (`atualizarStatus`). --}}
+                <span id="inv-lido" class="invl-lido" aria-hidden="true" hidden></span>
                 <button type="button" id="inv-limpar" class="invl-combo-limpar" aria-label="Limpar busca" hidden>&times;</button>
                 <div id="inv-sugestoes" class="invl-sugestoes" role="listbox" aria-label="Alvos encontrados na sua conta" hidden></div>
             </div>
@@ -1095,6 +1314,14 @@
             <button id="inv-abrir" type="button" class="invl-botao-primario">Abrir investigação</button>
         </div>
 
+        {{-- ═══ Status ═══
+             UMA linha que diz o que vai acontecer com o que foi digitado e quanto custa — antes do
+             clique. Substitui três peças que apareciam e sumiam (a ajuda fixa, a regra da máscara
+             e o convite "abrir só com o nome"); altura mínima fixa para nada pular embaixo. --}}
+        <p id="inv-status" class="invl-status" data-tom="neutro" aria-live="polite">
+            Abre direto e sem custo. Também procura pelo nome entre seus clientes e investigados.
+        </p>
+
         <div class="invl-busca-apoio">
             <button type="button" id="inv-todos" class="invl-carteira-botao"
                     aria-label="Ver todos os seus clientes e investigados" aria-controls="inv-sugestoes" aria-expanded="false">
@@ -1106,82 +1333,7 @@
             <span class="invl-abrir-dica">Abrir o quadro não cobra.</span>
         </div>
 
-        {{-- A frase antiga terminava em "ou cole um documento novo" e listava a regra da máscara
-             inteira — três linhas de exceção acima da porta principal. Hoje há um terceiro caminho
-             (abrir só com o nome), e a regra da máscara só interessa a quem digitou uma. --}}
-        {{-- ═══ Por onde começar ═══
-             Todas as portas, com o preço de cada uma, à vista ANTES de digitar. Até 2026-09-25 o
-             campo dizia só "Nome, CPF, CNPJ ou ***123456**": a abertura por telefone, placa e
-             e-mail existia no servidor e nenhuma investigação foi aberta por ela — quem não sabe
-             que a porta existe não a procura. Clicar numa porta só troca o exemplo do campo e dá
-             foco; quem decide o caminho continua sendo o formato do que for digitado. --}}
-        <div id="inv-combo-ajuda" class="invl-portas" role="group" aria-label="Por onde começar">
-            <span class="invl-portas-rotulo">Comece por</span>
-            @php
-                $portas = [
-                    ['nome', 'Nome', 'Maria Souza Lima', 'Busca o CPF'],
-                    ['documento', 'CPF ou CNPJ', '000.000.000-00', 'Abre direto'],
-                    ['mascara', 'CPF mascarado', '***123456**', 'Como publica a Receita'],
-                    ['telefone', 'Telefone', '(67) 99999-9999', 'Descobre o titular'],
-                    ['placa', 'Placa', 'ABC1D23', 'Descobre o dono'],
-                    ['email', 'E-mail', 'nome@provedor.com.br', 'Indício fraco'],
-                ];
-            @endphp
-            @foreach($portas as [$chave, $rotulo, $exemplo, $explica])
-                @php $porta = $sementes[$chave] ?? null; @endphp
-                @if($porta === null || ($porta['disponivel'] ?? false))
-                    <button type="button" class="invl-porta" data-inv-porta="{{ $chave }}"
-                            data-inv-porta-exemplo="{{ $exemplo }}"
-                            title="{{ $explica }}">
-                        <span class="invl-porta-rotulo">{{ $rotulo }}</span>
-                        @if($porta !== null)
-                            <span class="invl-porta-preco">{!! $precoPlanoLabel($porta) !!}</span>
-                        @elseif($chave === 'nome')
-                            <span class="invl-porta-preco">{!! $precoPlanoLabel($buscaCpfPorNome ?? []) !!}</span>
-                        @else
-                            <span class="invl-porta-preco"><strong style="color: var(--ui-tint-green-text)">Grátis</strong></span>
-                        @endif
-                    </button>
-                @endif
-            @endforeach
-        </div>
-        <p class="invl-ajuda">Busque na sua carteira ou informe um novo alvo. Descobertas pagas têm preço antes da confirmação.</p>
-        {{-- Só aparece quando o campo tem uma máscara: é exceção, não instrução de partida. --}}
-        <p id="inv-ajuda-mascara" class="invl-ajuda" hidden>
-            Com CPF mascarado (<span class="invl-mono">***123456**</span>) o nome civil é
-            obrigatório e os vínculos aparecem como <strong>indício</strong> — a máscara nunca é
-            salva como participante.
-        </p>
-
         <p id="inv-erro" class="invl-erro invl-erro-abertura" role="alert" aria-live="assertive" hidden></p>
-
-        {{-- ═══ Começar só pelo nome ═══
-             UMA linha, e ela não cresce.
-             🔴 A versão anterior era um bloco de ~150 px que aparecia e sumia a cada tecla que
-             cruzava o limiar de duas palavras, e crescia de novo ao escolher "pessoa" (abre a
-             finalidade) — empurrando prévia e lista para baixo no meio da digitação. É o mesmo
-             defeito que já obrigou o esqueleto da prévia a nascer com 140 ms de atraso e o menu
-             do usuário a virar popover. A escolha mudou-se para o modal; aqui fica só o convite,
-             de altura fixa. --}}
-        <div id="inv-por-nome" class="invl-por-nome" hidden>
-            <span class="invl-por-nome-icone" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                    <circle cx="11" cy="11" r="7" stroke-width="2"/>
-                    <path d="m20 20-3.5-3.5" stroke-width="2" stroke-linecap="round"/>
-                </svg>
-            </span>
-            <span class="invl-por-nome-texto">
-                Nada na sua conta casa com <strong data-por-nome-eco></strong>.
-            </span>
-            {{-- Contorno, não cor cheia: a ação principal da faixa é "Abrir canvas", e dois botões
-                 preenchidos lado a lado disputariam o olho. O preenchimento vem no hover. --}}
-            <button type="button" class="invl-por-nome-botao" data-por-nome-abrir-modal>
-                <span data-por-nome-acao>Abrir diligência só com o nome</span>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
-                    <path d="M5 12h14m-6-6 6 6-6 6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
-            </button>
-        </div>
 
         {{-- ═══ Identificação do alvo ═══
              O alvo passou a virar Cliente na abertura (docs §8.1), e cadastro precisa de nome.
@@ -1372,9 +1524,122 @@
         </div>
     </div>
 
+    {{-- ═══ Novidades nos seus casos ═══
+         A faixa "Desde sua última visita" da proposta B: em qual caso mexer agora, antes de abrir
+         quadro nenhum. Cruzamento, documento entregue, pedido parado na origem e achado que chegou
+         depois da última alteração do quadro — tudo lido do banco, nada consultado
+         (`NovidadesDosCasos`). Sem novidade, a faixa não existe: caixa vazia ensina a pular. --}}
+    @php
+        $novidades = $novidades ?? ['itens' => [], 'total' => 0, 'por_caso' => []];
+        $tiposNovidade = [
+            'cruzamento' => ['Cruzamento', 'purple', '<circle cx="6" cy="12" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><path d="m8.6 10.6 6.8-3.2M8.6 13.4l6.8 3.2"/>'],
+            'entregue' => ['Entregue', 'green', '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 14l2 2 4-4"/>'],
+            'origem' => ['Na origem', 'amber', '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>'],
+            'achados' => ['Novo', 'action', '<path d="M12 4v16M4 12h16"/>'],
+        ];
+    @endphp
+    @if(($novidades['total'] ?? 0) > 0)
+        <section class="invl-novidades" aria-labelledby="inv-novidades-titulo">
+            <div class="invl-novidades-topo">
+                <h2 id="inv-novidades-titulo">Novidades nos seus casos</h2>
+                <span class="invl-novidades-conta">
+                    {{ $novidades['total'] }} {{ $novidades['total'] === 1 ? 'novidade' : 'novidades' }}@if($novidades['total'] > count($novidades['itens'])) · mostrando as {{ count($novidades['itens']) }} mais importantes @endif
+                </span>
+            </div>
+            <ul class="invl-novidades-lista">
+                @foreach($novidades['itens'] as $n)
+                    @php [$tipoRotulo, $tom, $tipoIcone] = $tiposNovidade[$n['tipo']] ?? $tiposNovidade['achados']; @endphp
+                    <li class="invl-novidade">
+                        <span class="invl-novidade-icone" aria-hidden="true"
+                              style="background-color: var(--ui-tint-{{ $tom }}-bg); color: var(--ui-tint-{{ $tom }}-text); border-color: var(--ui-tint-{{ $tom }}-border);">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">{!! $tipoIcone !!}</svg>
+                        </span>
+                        <div class="invl-novidade-texto">
+                            <p class="invl-novidade-titulo">
+                                <span class="invl-novidade-selo" style="background-color: var(--ui-tint-{{ $tom }}-bg); color: var(--ui-tint-{{ $tom }}-text);">{{ $tipoRotulo }}</span>
+                                {{ $n['titulo'] }}
+                            </p>
+                            <p class="invl-novidade-detalhe">
+                                <strong>{{ $n['caso'] }}</strong> · {{ $n['detalhe'] }}
+                                @if($n['quando_rotulo'])<span class="invl-novidade-quando"> · {{ $n['quando_rotulo'] }}</span>@endif
+                            </p>
+                        </div>
+                        <a href="/app/investigacao/{{ $n['investigacao_id'] }}" data-link class="invl-novidade-abrir">Abrir quadro</a>
+                    </li>
+                @endforeach
+            </ul>
+        </section>
+    @endif
+
+    {{-- ═══ Continue de onde parou ═══
+         Os três quadros mexidos por último, em cartão: é a volta mais comum à tela, e na tabela
+         ela custava achar a linha. A miniatura é ESQUEMA (um ponto por empresa e por bem, até
+         cinco de cada), não o arranjo salvo — o jsonb guarda posição, o acervo é que é fato. --}}
+    @if(count($investigacoes) >= 2)
+        <section class="invl-continuar" aria-labelledby="inv-continuar-titulo">
+            <h2 id="inv-continuar-titulo" class="invl-secao-titulo">Continue de onde parou</h2>
+            <div class="invl-casos">
+                @foreach(array_slice($investigacoes, 0, 3) as $inv)
+                    @php
+                        $nEmp = min(5, (int) $inv['empresas']);
+                        $nBem = min(5, (int) $inv['bens']);
+                        $pontos = [];
+                        $totalPontos = $nEmp + $nBem;
+                        for ($k = 0; $k < $totalPontos; $k++) {
+                            $ang = -M_PI / 2 + (2 * M_PI * $k / max(1, $totalPontos));
+                            $pontos[] = [
+                                'x' => round(110 + 78 * cos($ang), 1),
+                                'y' => round(34 + 22 * sin($ang), 1),
+                                'empresa' => $k < $nEmp,
+                            ];
+                        }
+                        $novasDoCaso = (int) ($novidades['por_caso'][$inv['id']] ?? 0);
+                        $tipoCaso = $inv['mascarado'] ? 'hipotese' : strtolower($inv['tipo_pessoa']);
+                    @endphp
+                    <a href="/app/investigacao/{{ $inv['id'] }}" data-link class="invl-caso">
+                        <span class="invl-caso-topo">
+                            <span class="invl-tipo invl-tipo-{{ $tipoCaso }}">{{ $inv['mascarado'] ? 'Hipótese' : ($inv['tipo_pessoa'] === 'PF' ? 'Pessoa' : 'Empresa') }}</span>
+                            @if($novasDoCaso > 0)
+                                <span class="invl-caso-novidade" style="background-color: var(--ui-tint-amber-bg); color: var(--ui-tint-amber-text);">{{ $novasDoCaso }} {{ $novasDoCaso === 1 ? 'novidade' : 'novidades' }}</span>
+                            @endif
+                        </span>
+                        <svg class="invl-caso-rede" viewBox="0 0 220 68" aria-hidden="true">
+                            @foreach($pontos as $pt)
+                                <line x1="110" y1="34" x2="{{ $pt['x'] }}" y2="{{ $pt['y'] }}" class="invl-caso-aresta"/>
+                            @endforeach
+                            @foreach($pontos as $pt)
+                                @if($pt['empresa'])
+                                    <rect x="{{ $pt['x'] - 5 }}" y="{{ $pt['y'] - 5 }}" width="10" height="10" rx="2" class="invl-caso-empresa"/>
+                                @else
+                                    <circle cx="{{ $pt['x'] }}" cy="{{ $pt['y'] }}" r="5" class="invl-caso-bem"/>
+                                @endif
+                            @endforeach
+                            @if($totalPontos === 0)
+                                <circle cx="110" cy="34" r="20" class="invl-caso-vazio"/>
+                            @endif
+                            <circle cx="110" cy="34" r="9" class="invl-caso-raiz"/>
+                        </svg>
+                        <span class="invl-caso-nome" title="{{ $inv['nome'] }}">{{ $inv['nome'] }}</span>
+                        <span class="invl-caso-doc invl-mono">{{ $inv['documento'] ?: 'sem documento ainda' }}</span>
+                        <span class="invl-caso-numeros">
+                            <span><strong>{{ $inv['empresas'] }}</strong> {{ $inv['empresas'] === 1 ? 'empresa' : 'empresas' }}</span>
+                            <span><strong>{{ $inv['bens'] }}</strong> {{ $inv['bens'] === 1 ? 'bem' : 'bens' }}</span>
+                            <span><strong>{{ $inv['consultas'] }}</strong> {{ $inv['consultas'] === 1 ? 'consulta' : 'consultas' }}</span>
+                        </span>
+                        <span class="invl-caso-rodape">
+                            @php $mexido = \App\Services\Investigacao\NovidadesDosCasos::quandoRotulo($inv['atualizada_em']); @endphp
+                            <span>Mexido {{ $mexido === null ? '—' : (ctype_digit($mexido[0]) ? 'em '.$mexido : $mexido) }}</span>
+                            <span class="invl-caso-abrir">Abrir quadro <span aria-hidden="true">→</span></span>
+                        </span>
+                    </a>
+                @endforeach
+            </div>
+        </section>
+    @endif
+
     {{-- ═══ Salvas ═══ --}}
     <div class="invl-salvas-topo">
-        <h2>Suas investigações</h2>
+        <h2>{{ count($investigacoes) >= 2 ? 'Todas as investigações' : 'Suas investigações' }}</h2>
         @if(count($investigacoes) > 0)
             {{-- `id` para o JS reescrever a contagem quando uma investigação é excluída sem F5. --}}
             <span id="inv-total" class="text-sm text-gray-500">{{ count($investigacoes) }} {{ count($investigacoes) === 1 ? 'investigação salva' : 'investigações salvas' }}</span>

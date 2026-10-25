@@ -657,20 +657,31 @@ it('mostra na abertura todas as portas de entrada, com o preço das pagas', func
 
     $this->actingAs($user)->get('/app/investigacao')
         ->assertOk()
-        ->assertSee('Nome, CPF ou CNPJ', false)
+        ->assertSee('CPF, CNPJ ou nome na sua carteira', false)
+        ->assertSee('role="radiogroup"', false)
+        ->assertSee('data-inv-porta="documento"', false)
+        ->assertSee('data-inv-porta="nome"', false)
         ->assertSee('data-inv-porta="telefone"', false)
         ->assertSee('data-inv-porta="placa"', false)
         ->assertSee('data-inv-porta="email"', false)
         ->assertSee('data-inv-porta="mascara"', false);
 });
 
-it('esconde a porta da semente cuja busca está desligada', function () {
+/**
+ * Desde 2026-10-25 a porta desligada TRANCA em vez de sumir (padrão de Consultas): some, e quem
+ * procura a entrada não sabe que ela existe nem por que não está ali.
+ */
+it('tranca, sem esconder, a porta da semente cuja busca está desligada', function () {
     config()->set('telegram.skynet.comandos.placa', false);
 
-    $this->actingAs(usuarioSemente())->get('/app/investigacao')
+    $html = $this->actingAs(usuarioSemente())->get('/app/investigacao')
         ->assertOk()
-        ->assertDontSee('data-inv-porta="placa"', false)
-        ->assertSee('data-inv-porta="telefone"', false);
+        ->getContent();
+
+    expect($html)
+        ->toMatch('/data-inv-porta="placa"\s+aria-checked="false" tabindex="-1"\s+data-bloqueada="1" aria-disabled="true"/')
+        ->toContain('Indisponível agora')
+        ->not->toMatch('/data-inv-porta="telefone"\s+aria-checked="false" tabindex="-1"\s+data-bloqueada/');
 });
 
 /**
@@ -687,9 +698,16 @@ it('a tela abre a semente pelo campo certo e resolve pela rota da semente', func
         ->toContain("(no.semente ? '/alvo/resolver' : '/alvo/buscar')")
         // "Abrir canvas" reconhece a semente antes do teste de documento.
         ->toContain('if (!mascarado && detectarSemente(entrada)) {')
-        // Porta do "Comece por": nome e sementes abrem o modal com entrada própria.
-        ->toContain('if (PORTAS_MODAL[chavePorta]) {')
-        ->toContain('abrirModalNome(chavePorta);');
+        // "Comece por" troca a entrada do campo ali mesmo (padrão de Consultas); pagar continua
+        // exigindo o botão, que abre a confirmação com preço e finalidade.
+        ->toContain('function escolherPorta(porta) {')
+        ->toContain('selecionarModo(chave, false);')
+        ->not->toContain('abrirModalNome(chavePorta);')
+        // O formato decide (§1.3): a seleção acompanha o que foi reconhecido.
+        ->toContain('if (tipo && tipo !== modo) {')
+        ->toContain('selecionarModo(tipo, true);')
+        // E o botão diz o preço quando o clique leva a cobrar.
+        ->toContain("var verbo = { telefone: 'Descobrir titular', placa: 'Descobrir dono', email: 'Buscar pelo e-mail' }[tipo];");
 });
 
 it('o modal tem entrada própria para quem começa por uma porta', function () {

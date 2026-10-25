@@ -305,6 +305,7 @@ class InvestigacaoController extends Controller
         private DossiePedidoService $dossiePedidos,
         private ResolverAlvoPorSemente $resolverSemente,
         private \App\Services\Investigacao\VeiculoDaSemente $veiculoDaSemente,
+        private \App\Services\Investigacao\NovidadesDosCasos $novidades,
     ) {}
 
     /**
@@ -514,6 +515,9 @@ class InvestigacaoController extends Controller
             // seis números para escrever o rótulo do botão sem mentir.
             'sementes' => $this->sementesParaATela(),
             'finalidadeMin' => (int) config('advocacia.sensivel.finalidade_min', 10),
+            // Faixa "Novidades nos seus casos": cruzamento, documento entregue, pedido parado na
+            // origem e achado que chegou depois da última alteração do quadro. Só leitura.
+            'novidades' => $this->novidades->para($user->id, $investigacoes),
         ];
 
         if ($this->isAjaxRequest($request)) {

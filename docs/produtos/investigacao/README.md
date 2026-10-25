@@ -1,11 +1,23 @@
 ---
 status: em-andamento
-atualizado: 2026-10-24
+atualizado: 2026-10-25
 owner: OficialData
 tags: [produtos, investigacao, busca-de-bens, advocacia]
 ---
 
 # Canvas de investigação — a rede de um CPF/CNPJ
+
+## Entrada redesenhada: Comece por, novidades e continue de onde parou — 25/10/2026
+
+Proposta A (busca no centro) com a faixa de novidades da proposta B, escolhidas pelo Felipe entre
+três propostas desenhadas no mesmo dia.
+
+- [x] **Comece por** virou seletor de entrada no padrão de "Outras formas de consultar" (Consultas): radiogroup com ícone e preço efetivo (CPF ou CNPJ · Nome · CPF mascarado · Telefone · Placa · E-mail). Escolher troca o campo ali mesmo (exemplo, teclado, máscara de telefone, placa em maiúsculas, ajuda e botão) — as portas pagas não abrem mais modal com campo próprio. O formato continua decidindo (§1.3): `ABC1D23` na entrada padrão muda a seleção para Placa. Porta com a origem fora do ar fica **trancada e visível** ("Indisponível agora"), não some.
+- [x] Selo **"Lido como …"** dentro do campo e **linha de status** abaixo dele: diz o que acontece e quanto custa antes do clique (tabela riscada por extenso quando há desconto), e substitui a ajuda fixa, a regra da máscara e o convite "abrir só com o nome". O botão fala o caminho: `Descobrir dono · R$ 1,00`, `Descobrir titular · Incluso`, `Buscar pelo nome`. Campo vazio ou formato inválido erram na língua da entrada escolhida. Carteira não abre sozinha em telefone/placa/e-mail/máscara (no celular cobria o botão).
+- [x] Faixa **Novidades nos seus casos** (`App\Services\Investigacao\NovidadesDosCasos`, só leitura, ~14 ms com 50 casos): cruzamento ativo dos últimos 30 dias que cita o alvo de um caso (e diz quando liga dois casos), certidão baixada nos últimos 7 dias, pedido aberto na origem (`certidao_pedidos` + `pesquisa_previa_pedidos`) e bem/empresa gravado depois da última alteração do quadro (margem de 10 min, janela de 14 dias). Máximo de quatro, cruzamento primeiro; sem novidade a faixa não existe. ⚠️ Não há "última visita" gravada: o marco é o `updated_at` do quadro.
+- [x] **Continue de onde parou**: os três quadros mexidos por último em cartão (esquema da rede — um ponto por empresa/bem, até cinco de cada —, números, selo de novidades e "Mexido há…"), a partir de dois casos; no estreito viram faixa rolável. A tabela passa a se chamar "Todas as investigações".
+
+Log: 25/10/2026 — 6 testes novos em `NovidadesDosCasosTest` e asserções de `AlvoPorSementeTest`/`AlvoPorNomeTest` atualizadas para o seletor e o status (verdes; seguem vermelhas, sem relação, as asserções antigas de preço 1,00 × 9,90 e de vitrine para não-admin). Chrome headless com o Blade real (render interno como admin, XHR simulados, nada consultado nem cobrado) em 1440 e 390 px, claro e escuro: placa reconhecida e maiúscula, máscara de telefone, nome sem carteira, setas no radiogroup, erro de campo vazio, sem rolagem horizontal nem erro de JS.
 
 ## Carro da placa entra em Bens — 24/10/2026
 
@@ -159,8 +171,8 @@ O que a tela faz agora:
 
 | Onde | Comportamento |
 |---|---|
-| Campo | placeholder curto `Nome, CPF ou CNPJ`; faixa **Comece por** com Nome · CPF/CNPJ · CPF mascarado · Telefone · Placa · E-mail, cada uma com o preço (`sementesParaATela()`); porta de semente desligada não aparece. A porta que o formato digitado casa acende (`marcarPortaAtiva`) |
-| Porta clicada | **Nome, Telefone, Placa e E-mail abrem o modal** com entrada própria (`PORTAS_MODAL`: rótulo, exemplo, dica de formato e alerta de formato inválido). A porta sugere, o formato decide: clicou em Placa e colou telefone, o card vira telefone. O valor é espelhado no campo principal (é de lá que `abrirPorNome` lê e para lá que a recusa devolve). **CPF/CNPJ e máscara** só trocam o exemplo do campo e dão foco — são grátis e a prévia da rede aparece ali mesmo |
+| Campo | ⚠️ revisto em 25/10/2026 (topo deste README): seletor **Comece por** acima do campo, radiogroup com CPF ou CNPJ · Nome · CPF mascarado · Telefone · Placa · E-mail e o preço efetivo de cada (`sementesParaATela()`); porta de semente desligada fica trancada e visível. O formato digitado move a seleção (`marcarPortaAtiva` → `selecionarModo`) |
+| Porta clicada | ⚠️ revisto em 25/10/2026: **troca a entrada do próprio campo** (exemplo, teclado, máscara, status e botão com preço), sem modal. O modal continua sendo a confirmação paga — abre pelo botão, lendo o campo principal. `PORTAS_MODAL` segue fornecendo dica e alerta de formato de cada entrada |
 | Abrir canvas / Enter | `detectarSemente()` roda ANTES do teste de documento e abre o modal |
 | Modal | finalidade visível; botão `Abrir e descobrir o dono · R$ 1,00` (ou `o titular`); `POST /app/investigacao {alvo_tipo, semente, finalidade}` → `POST /{id}/alvo/resolver` |
 | Resultado | um dono → entra no quadro; vários ou confirmação pendente → lista no modal com papel (Proprietário/Possuidor), selo Empresa e o contexto (modelo/cor do carro, endereço da linha) |

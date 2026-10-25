@@ -429,6 +429,261 @@
         // que foi digitado é um nome.
         var sementeAtual = null;
 
+        // ── Comece por ────────────────────────────────────────────────────
+        //
+        // A entrada escolhida no seletor (`[data-inv-porta]`, radiogroup) decide exemplo, teclado,
+        // máscara e a ajuda do campo — no padrão de "Outras formas de consultar" em Consultas, sem
+        // modal no meio. O FORMATO do que for digitado continua decidindo o caminho (§1.3): por
+        // isso a seleção acompanha a digitação quando o formato é inequívoco (`ABC1D23` → Placa).
+        var modo = 'documento';
+        var statusEl = document.getElementById('inv-status');
+        var lidoEl = document.getElementById('inv-lido');
+        // Quantos alvos da carteira a busca achou para `termoAchados`; `null` = ainda não voltou.
+        var achadosNaConta = null;
+        var termoAchados = '';
+
+        function precoDe(tipo) {
+            return tipo === 'nome' ? precoBuscaNome : (sementes[tipo] || {});
+        }
+
+        /** "R$ 1,00" ou "incluso no plano" — o número que sai do saldo, nunca o da tabela. */
+        function precoFrase(tipo) {
+            var item = precoDe(tipo);
+
+            return Number(item.preco || 0) <= 0 ? 'incluso no plano' : precoPlanoTexto(item);
+        }
+
+        /**
+         * O custo dito por extenso no status: o preço que sai do saldo e, quando o plano dá
+         * desconto, a tabela entre parênteses. É aqui que o preço riscado aparece — nas opções do
+         * seletor ele ocupava espaço demais e quebrava a fileira em duas.
+         */
+        function custoFrase(tipo) {
+            var item = precoDe(tipo);
+            var preco = Number(item.preco || 0);
+            var cheio = Number(item.preco_cheio === undefined ? preco : item.preco_cheio);
+            var tabela = cheio > preco
+                ? ' (tabela ' + cheio.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) + ')'
+                : '';
+
+            return preco <= 0
+                ? 'Incluso no seu plano' + tabela + '; você confirma antes.'
+                : 'Custa ' + precoPlanoTexto(item) + tabela + ', confirmado antes de cobrar.';
+        }
+
+        var MODOS = {
+            documento: {
+                exemplo: 'CPF, CNPJ ou nome na sua carteira',
+                teclado: 'text',
+                ajuda: function () { return 'Abre direto e sem custo. Também procura pelo nome entre seus clientes e investigados.'; },
+                vazio: 'Digite um CPF, um CNPJ ou o nome de alguém da sua carteira.',
+            },
+            nome: {
+                exemplo: 'Nome completo ou razão social',
+                teclado: 'text',
+                ajuda: function () {
+                    return 'Para pessoa, descobrimos o CPF pelo nome (' + precoFrase('nome') + '); '
+                        + 'para empresa, o CNPJ sai grátis da base da Receita. Você confirma antes.';
+                },
+                vazio: 'Digite nome e sobrenome, como no documento.',
+            },
+            mascara: {
+                exemplo: '***123456**',
+                teclado: 'text',
+                ajuda: function () { return 'O CPF como a Receita publica no quadro de sócios. Pede o nome civil completo; os vínculos entram como indício.'; },
+                vazio: 'Digite a máscara como a Receita publica: ***123456**.',
+            },
+            telefone: {
+                exemplo: '(67) 99999-9999',
+                teclado: 'tel',
+                ajuda: function () {
+                    return 'Descobre o titular da linha (' + precoFrase('telefone') + ', confirmado antes). '
+                        + 'Número portado ou reaproveitado pode apontar outra pessoa.';
+                },
+                vazio: 'Digite o telefone com DDD.',
+            },
+            placa: {
+                exemplo: 'ABC1D23',
+                teclado: 'text',
+                ajuda: function () { return 'Descobre o dono e grava o veículo como bem dele (' + precoFrase('placa') + ', confirmado antes).'; },
+                vazio: 'Digite a placa, como ABC1D23.',
+            },
+            email: {
+                exemplo: 'nome@provedor.com.br',
+                teclado: 'email',
+                ajuda: function () { return 'Mostra quem a base liga ao e-mail (' + precoFrase('email') + '). Indício fraco: você escolhe entre os resultados.'; },
+                vazio: 'Digite o e-mail completo.',
+            },
+        };
+
+        /** Porta trancada = semente com a origem fora do ar. Documento, máscara e nome nunca trancam. */
+        function portaTrancada(tipo) {
+            return ehTipoSemente(tipo) && !sementeDisponivel(tipo);
+        }
+
+        /**
+         * Marca a opção no seletor e ajusta o campo. `porDigitacao` vem do formato reconhecido:
+         * aí só a seleção acompanha, sem mexer no que a pessoa está escrevendo.
+         */
+        function selecionarModo(novo, porDigitacao) {
+            if (!MODOS[novo]) { return; }
+            modo = novo;
+
+            document.querySelectorAll('[data-inv-porta]').forEach(function (b) {
+                var marcada = b.getAttribute('data-inv-porta') === novo;
+                b.setAttribute('aria-checked', marcada ? 'true' : 'false');
+                b.setAttribute('tabindex', marcada ? '0' : '-1');
+            });
+
+            campo.setAttribute('placeholder', MODOS[novo].exemplo);
+            campo.setAttribute('inputmode', MODOS[novo].teclado);
+            // Placa e e-mail não querem a primeira letra maiúscula do teclado do celular.
+            campo.setAttribute('autocapitalize', novo === 'nome' ? 'words' : 'off');
+
+            if (!porDigitacao) { atualizarStatus(); }
+        }
+
+        /** O que o formato do texto diz que ele é — a mesma régua do botão "Abrir". */
+        function tipoDetectado(valor) {
+            if (!valor) { return null; }
+            if (ehMascara()) { return 'mascara'; }
+
+            var semente = detectarSemente(valor);
+            if (semente) { return semente.tipo; }
+
+            var qtd = digitos(valor).length;
+            if (pareceDocumento(valor) && (qtd === 11 || qtd === 14)) { return 'documento'; }
+            if (podeAbrirPorNome(valor)) { return 'nome'; }
+
+            return null;
+        }
+
+        function formatarTelefone(valor) {
+            var d = digitos(valor);
+            if (d.length > 11 && d.indexOf('55') === 0) { d = d.slice(2); }
+            d = d.slice(0, 11);
+
+            if (d.length === 0) { return ''; }
+            if (d.length <= 2) { return '(' + d; }
+            if (d.length <= 6) { return '(' + d.slice(0, 2) + ') ' + d.slice(2); }
+            if (d.length <= 10) { return '(' + d.slice(0, 2) + ') ' + d.slice(2, 6) + '-' + d.slice(6); }
+
+            return '(' + d.slice(0, 2) + ') ' + d.slice(2, 7) + '-' + d.slice(7);
+        }
+
+        /**
+         * Máscara do modo, só quando o texto cabe nela. Telefone colado com letras, ou um e-mail
+         * no modo placa, passa intacto: o formato reconhecido troca a seleção logo depois.
+         */
+        function formatarPeloModo(valor) {
+            if (modo === 'telefone' && /^[\d\s()+\-]*$/.test(valor)) {
+                return formatarTelefone(valor);
+            }
+
+            if (modo === 'placa' && /^[A-Za-z0-9\-]*$/.test(valor)) {
+                return valor.toUpperCase().slice(0, 8);
+            }
+
+            if ((modo === 'documento' || modo === 'mascara') && pareceDocumento(valor) && valor.indexOf('*') === -1) {
+                return formatarDocumento(valor);
+            }
+
+            return valor;
+        }
+
+        /** Texto do botão para o caminho em jogo: o preço vai escrito quando o clique leva a cobrar. */
+        function rotuloBotaoAbrir(tipo) {
+            if (ehTipoSemente(tipo) && sementeDisponivel(tipo)) {
+                var verbo = { telefone: 'Descobrir titular', placa: 'Descobrir dono', email: 'Buscar pelo e-mail' }[tipo];
+                var preco = precoDe(tipo);
+
+                return verbo + ' · ' + (Number(preco.preco || 0) <= 0 ? 'Incluso' : precoPlanoTexto(preco));
+            }
+
+            if (tipo === 'nome') { return 'Buscar pelo nome'; }
+
+            return 'Abrir investigação';
+        }
+
+        /**
+         * Linha de status + selo "lido como" + texto do botão — o que vai acontecer com o que foi
+         * digitado e quanto custa, antes de qualquer clique.
+         */
+        function atualizarStatus() {
+            if (!statusEl) { return; }
+
+            var valor = String(campo.value || '').trim();
+            var tipo = tipoDetectado(valor);
+            var semente = detectarSemente(valor);
+            var tom = 'neutro';
+            var texto = MODOS[modo].ajuda();
+            var lido = '';
+
+            if (!valor) {
+                tom = portaTrancada(modo) ? 'alerta' : 'neutro';
+            } else if (tipo === 'documento') {
+                lido = digitos(valor).length === 11 ? 'CPF' : 'CNPJ';
+                tom = 'ok';
+                texto = lido + ' completo. Abrir não cobra: a prévia da rede aparece logo abaixo.';
+            } else if (tipo === 'mascara') {
+                lido = 'CPF mascarado';
+                tom = 'info';
+                texto = 'Máscara da Receita. Informe o nome civil completo ao lado: os vínculos entram como indício e a máscara nunca vira participante.';
+            } else if (semente) {
+                lido = { placa: 'Placa', telefone: 'Telefone', email: 'E-mail' }[semente.tipo];
+
+                if (!sementeDisponivel(semente.tipo)) {
+                    tom = 'alerta';
+                    texto = 'A busca por ' + lido.toLowerCase() + ' está fora do ar agora. O quadro abre do mesmo jeito, e a busca fica lá dentro.';
+                } else {
+                    tom = 'pago';
+                    texto = {
+                        placa: 'Placa ' + sementeFormatada(semente) + '. Descobre o dono e grava o veículo como bem dele. ',
+                        telefone: 'Telefone ' + sementeFormatada(semente) + '. Descobre o titular da linha. ',
+                        email: 'E-mail reconhecido. Mostra quem a base liga a ele, como indício fraco. ',
+                    }[semente.tipo] + custoFrase(semente.tipo);
+                }
+            } else if (tipo === 'nome') {
+                lido = 'Nome';
+                var achados = termoAchados === valor ? achadosNaConta : null;
+
+                if (achados === null) {
+                    texto = 'Procurando na sua carteira…';
+                } else if (achados > 0) {
+                    tom = 'ok';
+                    texto = (achados === 1 ? 'Encontramos 1 alvo' : 'Encontramos ' + achados + ' alvos')
+                        + ' com esse nome na sua carteira. Escolha na lista para abrir sem custo.';
+                } else {
+                    tom = 'pago';
+                    texto = 'Ninguém com esse nome na sua carteira. Para pessoa, descobrimos o CPF pelo nome ('
+                        + precoFrase('nome') + '); para empresa, o CNPJ sai grátis da base da Receita. Você confirma antes.';
+                }
+            } else if (pareceDocumento(valor)) {
+                texto = modo === 'telefone'
+                    ? 'Continue digitando: DDD + número.'
+                    : 'Continue digitando: CPF tem 11 dígitos, CNPJ tem 14.';
+            } else if (ehTipoSemente(modo) && PORTAS_MODAL[modo]) {
+                texto = PORTAS_MODAL[modo].dica;
+            } else if (modo === 'documento' || modo === 'nome') {
+                texto = 'Digite nome e sobrenome para procurar, ou um CPF/CNPJ.';
+            }
+
+            statusEl.textContent = texto;
+            statusEl.setAttribute('data-tom', tom);
+
+            if (lidoEl) {
+                lidoEl.textContent = lido ? 'Lido como ' + lido.toLowerCase().replace('cpf', 'CPF').replace('cnpj', 'CNPJ') : '';
+                lidoEl.hidden = !lido;
+                campo.classList.toggle('tem-lido', !!lido);
+            }
+
+            if (!botao.disabled) {
+                // Formato ainda incompleto fala pela entrada escolhida: `ABC1` na Placa já é
+                // "Descobrir dono", e o botão não pisca de volta para "Abrir investigação".
+                botao.textContent = rotuloBotaoAbrir(tipo || modo);
+            }
+        }
+
         var sugestoes = [];
         var ativo = -1;
         var timerBusca = null;
@@ -484,19 +739,26 @@
          * só que enquanto a pessoa ainda digita.
          */
         function marcarPortaAtiva() {
-            var valor = String(campo.value || '').trim();
-            var semente = detectarSemente(valor);
-            var qtd = digitos(valor).length;
-            var tipo = !valor ? null
-                : ehMascara() ? 'mascara'
-                : semente ? semente.tipo
-                : (pareceDocumento(valor) && (qtd === 11 || qtd === 14)) ? 'documento'
-                : podeAbrirPorNome(valor) ? 'nome'
-                : null;
+            var tipo = tipoDetectado(String(campo.value || '').trim());
 
-            document.querySelectorAll('[data-inv-porta]').forEach(function (b) {
-                b.classList.toggle('is-ativa', b.getAttribute('data-inv-porta') === tipo);
-            });
+            // Nome cabe na entrada padrão (ela procura na carteira); fora dela e de "Nome", um
+            // nome digitado volta para a padrão, que é onde a carteira responde. Formato ainda
+            // incompleto não mexe na seleção: `(67` é o começo de um telefone.
+            if (tipo === 'nome') {
+                tipo = modo === 'nome' ? 'nome' : 'documento';
+            }
+
+            if (tipo && tipo !== modo) {
+                selecionarModo(tipo, true);
+
+                // `abc1d23` digitado na entrada padrão vira `ABC1D23` no instante em que é lido
+                // como placa, sem esperar a próxima tecla.
+                var valor = String(campo.value || '');
+                var formatado = formatarPeloModo(valor);
+                if (formatado !== valor && campo.selectionStart === valor.length) { campo.value = formatado; }
+            }
+
+            atualizarStatus();
         }
 
         // ── Identificação do alvo ─────────────────────────────────────────
@@ -625,6 +887,10 @@
         }
 
         function atualizarPorNome(termo, achadosNaConta) {
+            // O status é quem conta o que a carteira achou (o convite antigo saiu da tela).
+            termoAchados = String(termo || '').trim();
+            achadosNaContaAtual(achadosNaConta);
+
             if (!porNome) { return; }
 
             var texto = String(termo || '').trim();
@@ -650,6 +916,11 @@
                     ? 'Descobrir de quem é ' + estaSemente(semente.tipo)
                     : 'Abrir diligência só com o nome';
             }
+        }
+
+        function achadosNaContaAtual(total) {
+            achadosNaConta = termoAchados === '' ? null : Number(total || 0);
+            atualizarStatus();
         }
 
         /** `esta placa` / `este telefone` / `este e-mail` — o rótulo do bot não carrega gênero. */
@@ -2362,6 +2633,12 @@
                 return;
             }
 
+            if (entrada === '') {
+                mostrarErro(MODOS[modo].vazio);
+                campo.focus();
+                return;
+            }
+
             // 🔴 Semente ANTES do teste de documento. `(67) 99999-9999` tem 11 dígitos e caía como
             // CPF inválido; `ABC1D23` tem quatro dígitos e caía no "informe o nome completo". O
             // `detectarSemente` já devolve `null` para 11 dígitos sem separador (CPF colado),
@@ -2392,6 +2669,13 @@
                 if (podeAbrirPorNome(entrada)) {
                     mostrarErro('');
                     abrirModalNome();
+                    return;
+                }
+
+                // Na entrada de telefone, placa ou e-mail, o erro fala do formato DELA.
+                if (ehTipoSemente(modo) && PORTAS_MODAL[modo]) {
+                    mostrarErro(PORTAS_MODAL[modo].invalido);
+                    campo.focus();
                     return;
                 }
 
@@ -2436,7 +2720,7 @@
                     marcarErroCampo(e.campo === 'finalidade' ? identFinalidade : identNome);
                 }
                 botao.disabled = false;
-                botao.textContent = 'Abrir investigação';
+                atualizarStatus();
             }
         }
 
@@ -2515,13 +2799,12 @@
         campo.addEventListener('input', function () {
             var valor = String(campo.value || '');
 
-            // Formatação progressiva só quando a entrada é claramente documento: aplicá-la a um
-            // nome transformaria "Ana" em nada e travaria a digitação.
-            if (pareceDocumento(valor) && valor.indexOf('*') === -1) {
-                var cursorNoFim = campo.selectionStart === valor.length;
-                var formatado = formatarDocumento(valor);
-                if (formatado !== valor && cursorNoFim) { campo.value = formatado; }
-            }
+            // Formatação progressiva conforme a entrada escolhida, e só com o cursor no fim:
+            // documento no padrão, telefone e placa nos seus modos. Num nome não se aplica nada —
+            // "Ana" viraria nada e travaria a digitação.
+            var cursorNoFim = campo.selectionStart === valor.length;
+            var formatado = formatarPeloModo(valor);
+            if (formatado !== valor && cursorNoFim) { campo.value = formatado; }
 
             atualizarTipoEntrada();
             mostrarErro('');
@@ -2535,7 +2818,11 @@
             if (termo === '') {
                 esconderPrevia();
                 atualizarPorNome('', 0);
-                timerBusca = setTimeout(function () { buscar(''); }, 120);
+                if (ehTipoSemente(modo) || modo === 'mascara') {
+                    fecharSugestoes();
+                } else {
+                    timerBusca = setTimeout(function () { buscar(''); }, 120);
+                }
                 return;
             }
 
@@ -2548,7 +2835,9 @@
             // Máscara não tem o que sugerir: ela não casa com cadastro nenhum (a conta guarda CPF
             // inteiro), e a lista respondia "nada casa com ***233629**" — um erro aparente para
             // uma entrada perfeitamente válida. O caminho dela é o campo de nome ao lado.
-            if (ehMascara()) {
+            // Telefone, placa e e-mail também: a carteira guarda nome e documento, e a lista
+            // responderia "nada casa" para uma entrada válida.
+            if (ehMascara() || detectarSemente(termo) || ehTipoSemente(modo)) {
                 fecharSugestoes();
             } else {
                 timerBusca = setTimeout(function () { buscar(termo); }, 180);
@@ -2578,39 +2867,67 @@
             }, { signal: sinal });
         }
 
-        // Porta clicada: troca o EXEMPLO do campo e dá foco. Não escreve nada no campo nem
-        // declara tipo — quem decide o caminho é o formato do que a pessoa digitar.
+        // Opção do "Comece por": troca a entrada do campo ali mesmo e dá foco. O que já estava
+        // escrito fica quando cabe na nova entrada; senão o campo recomeça — como Consultas, onde
+        // cada entrada tem campo próprio. Pagar continua exigindo o clique no botão, que abre a
+        // confirmação com preço e finalidade.
         var portas = document.getElementById('inv-combo-ajuda');
-        var placeholderOriginal = campo.getAttribute('placeholder') || '';
+
+        function escolherPorta(porta) {
+            var chave = porta.getAttribute('data-inv-porta');
+
+            if (portaTrancada(chave)) {
+                // Trancada explica em vez de sumir — e não troca a entrada.
+                if (statusEl) {
+                    statusEl.textContent = 'A busca por ' + rotuloSemente(chave).toLowerCase()
+                        + ' está fora do ar agora. Tente de novo mais tarde ou comece por outra entrada.';
+                    statusEl.setAttribute('data-tom', 'alerta');
+                }
+                return;
+            }
+
+            var atual = String(campo.value || '').trim();
+            var detectado = tipoDetectado(atual);
+            var cabe = !atual || detectado === chave || (detectado === 'nome' && chave === 'documento');
+
+            mostrarErro('');
+            campo.classList.remove('invl-campo-erro');
+            selecionarModo(chave, false);
+            if (ehTipoSemente(chave) || chave === 'mascara') { fecharSugestoes(); }
+
+            if (!cabe) {
+                campo.value = '';
+                fecharSugestoes();
+                esconderPrevia();
+                atualizarTipoEntrada();
+            }
+
+            campo.focus();
+        }
 
         if (portas) {
             portas.addEventListener('click', function (ev) {
                 var porta = ev.target.closest('[data-inv-porta]');
-                if (!porta) { return; }
-
-                // Nome, telefone, placa e e-mail têm busca paga e decisão (finalidade, pessoa ou
-                // empresa, qual dono): o modal junta digitar, ver o preço, confirmar e escolher.
-                // CPF/CNPJ e máscara abrem de graça e mostram a prévia no próprio campo.
-                var chavePorta = porta.getAttribute('data-inv-porta');
-                if (PORTAS_MODAL[chavePorta]) {
-                    mostrarErro('');
-                    abrirModalNome(chavePorta);
-                    return;
-                }
-
-                campo.setAttribute('placeholder', porta.getAttribute('data-inv-porta-exemplo') || placeholderOriginal);
-                if (String(campo.value || '').trim() === '') {
-                    document.querySelectorAll('[data-inv-porta]').forEach(function (b) {
-                        b.classList.toggle('is-ativa', b === porta);
-                    });
-                }
-                campo.focus();
+                if (porta) { escolherPorta(porta); }
             }, { signal: sinal });
 
-            campo.addEventListener('blur', function () {
-                if (String(campo.value || '').trim() === '') {
-                    campo.setAttribute('placeholder', placeholderOriginal);
-                    marcarPortaAtiva();
+            // Radiogroup: setas andam entre as opções (e escolhem), Home/End vão às pontas.
+            portas.addEventListener('keydown', function (ev) {
+                var lista = Array.prototype.slice.call(portas.querySelectorAll('[data-inv-porta]'));
+                var i = lista.indexOf(document.activeElement);
+                if (i === -1) { return; }
+
+                var alvo = null;
+                if (ev.key === 'ArrowRight' || ev.key === 'ArrowDown') { alvo = lista[(i + 1) % lista.length]; }
+                if (ev.key === 'ArrowLeft' || ev.key === 'ArrowUp') { alvo = lista[(i - 1 + lista.length) % lista.length]; }
+                if (ev.key === 'Home') { alvo = lista[0]; }
+                if (ev.key === 'End') { alvo = lista[lista.length - 1]; }
+                if (!alvo) { return; }
+
+                ev.preventDefault();
+                alvo.focus();
+                if (!portaTrancada(alvo.getAttribute('data-inv-porta'))) {
+                    selecionarModo(alvo.getAttribute('data-inv-porta'), false);
                 }
             }, { signal: sinal });
         }
@@ -2718,6 +3035,9 @@
         campo.addEventListener('focus', function () {
             var termo = String(campo.value || '').trim();
             if (ehMascara() || sugestoes.length) { return; }
+            // Telefone, placa, e-mail e máscara não casam com a carteira — e no celular a lista
+            // aberta cobria o botão logo abaixo do campo. "Ver minha carteira" continua abrindo.
+            if (ehTipoSemente(modo) || modo === 'mascara') { return; }
             // Campo vazio abre a carteira: é a diferença entre um formulário e um ponto de partida.
             if (termo === '' || termo.length >= 2) { buscar(termo); }
         }, { signal: sinal });
@@ -2760,6 +3080,9 @@
         }
 
         botao.addEventListener('click', abrir, { signal: sinal });
+        // Estado inicial do seletor, do status e do botão (o campo pode voltar preenchido pelo
+        // navegador ao restaurar a aba).
+        marcarPortaAtiva();
 
         if (painel) {
             painel.querySelector('[data-previa-abrir]').addEventListener('click', abrir, { signal: sinal });

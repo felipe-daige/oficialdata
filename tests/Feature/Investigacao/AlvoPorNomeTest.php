@@ -513,12 +513,11 @@ it('convida numa linha e leva a escolha para o modal', function () {
         ->getContent();
 
     expect($html)
-        // A faixa é de altura fixa e só convida. Virou `<div>` com o convite em botão de contorno:
-        // como `<p>` em `display:flex` ela dependia de `[hidden]{display:none}` explícito, e o
-        // link sublinhado no meio da frase não era alvo de dedo em celular nenhum.
-        ->toContain('<div id="inv-por-nome" class="invl-por-nome" hidden>')
-        ->toContain('.invl-por-nome[hidden] { display: none; }')
-        ->toContain('class="invl-por-nome-botao" data-por-nome-abrir-modal')
+        // Desde 2026-10-25 o convite virou a LINHA DE STATUS sob o campo: altura mínima fixa,
+        // diz o que acontece e quanto custa, e não abre nada sozinha.
+        ->toContain('<p id="inv-status" class="invl-status" data-tom="neutro" aria-live="polite">')
+        ->toContain('aria-describedby="inv-status"')
+        ->not->toContain('<div id="inv-por-nome"')
         // A decisão inteira mudou-se para o modal.
         ->toContain('id="modal-alvo-por-nome"')
         ->toContain('data-alvo-nome-tipo="nome"')
@@ -544,16 +543,17 @@ it('convida numa linha e leva a escolha para o modal', function () {
         // Onde os homônimos aparecem — dentro do modal, sem entrar no quadro para decidir.
         ->toContain('data-alvo-nome-candidatos');
 
-    // A regra da máscara é exceção e fica escondida até alguém digitar uma: impressa sempre, ela
-    // ocupava três linhas de aviso acima da porta principal.
-    expect($html)->toContain('<p id="inv-ajuda-mascara" class="invl-ajuda" hidden>');
+    // A regra da máscara é exceção: só aparece no status quando alguém digita uma.
+    expect($html)->not->toContain('<p id="inv-ajuda-mascara"');
 
     $js = file_get_contents(public_path('js/investigacao.js'));
 
     expect($js)
+        ->toContain('Máscara da Receita. Informe o nome civil completo ao lado')
         // 🔴 O modal abre por CLIQUE. Abrir sozinho enquanto a pessoa digita interromperia alguém
-        // que ainda não pediu nada — por isso `atualizarPorNome` só mostra a linha.
-        ->toContain("if (ev.target.closest('[data-por-nome-abrir-modal]')) { abrirModalNome(); }")
+        // que ainda não pediu nada — a busca na carteira só reescreve o status.
+        ->toContain('achadosNaContaAtual(achadosNaConta);')
+        ->toContain('Ninguém com esse nome na sua carteira. Buscar pelo nome: pessoa ')
         ->not->toContain('atualizarPorNome(termo, achadosNaConta); abrirModalNome();')
         // Escape registrado uma vez, no sinal do SPA, e guardado pela visibilidade — não num
         // ciclo de abre/fecha, que vaza quando a navegação troca a tela com o modal aberto.
