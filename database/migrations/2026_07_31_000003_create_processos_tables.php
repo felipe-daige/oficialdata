@@ -300,6 +300,7 @@ return new class extends Migration
             $table->boolean('inclusa_plano')->default(false);
             // Contratos anteriores conservam a mensalidade; novos pagam cada consulta avulsa.
             $table->boolean('cobranca_por_verificacao')->default(false);
+            $table->jsonb('tjmt_coleta')->nullable();
             $table->string('status', 16)->default('ativa');   // ativa | pausada | cancelada
             $table->unsignedSmallInteger('frequencia_dias')->default(1);
             // Teto de páginas por varredura. Página extra é chamada PAGA (R$ 0,50) e a relação
@@ -346,6 +347,7 @@ return new class extends Migration
             $table->timestamp('ultima_varredura_em')->nullable();
             $table->timestamp('carteira_buscada_em')->nullable();
             $table->jsonb('carteira_tjgo')->nullable();
+            $table->jsonb('carteira_tjmt')->nullable();
             $table->timestamps();
             $table->unique(['user_id', 'numero', 'uf', 'complemento'], 'oabs_monitoradas_inscricao_unique');
         });
@@ -765,6 +767,16 @@ return new class extends Migration
     {
         if (! Schema::hasColumn('vigilancias_parte', 'cobranca_por_verificacao')) {
             Schema::table('vigilancias_parte', fn (Blueprint $table) => $table->boolean('cobranca_por_verificacao')->default(false));
+        }
+    }
+
+    /** Checkpoints do TJMT; delta aditivo independente dos demais motores. */
+    public function prepararColetasTjmt(): void
+    {
+        foreach (['oabs_monitoradas' => 'carteira_tjmt', 'vigilancias_parte' => 'tjmt_coleta'] as $tabela => $coluna) {
+            if (! Schema::hasColumn($tabela, $coluna)) {
+                Schema::table($tabela, fn (Blueprint $table) => $table->jsonb($coluna)->nullable());
+            }
         }
     }
 

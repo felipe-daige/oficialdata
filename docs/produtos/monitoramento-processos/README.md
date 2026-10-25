@@ -5,6 +5,13 @@ owner: Felipe
 tags: [produtos, monitoramento-processos]
 ---
 
+## Retomada de coletas e alertas — 25/10/2026
+
+- [x] Checkpoint e continuação por fonte/alvo, sem repetir cobrança da mesma execução; alcance e provas por tribunal ficam na [ficha TJMT](../../provedores/tjmt/README.md#pendências-do-monitoramento--auditoria-de-25102026).
+- [x] Notificador distingue cada rodada de movimentações na chave de deduplicação: a segunda novidade do mesmo processo gera novo alerta, enquanto reler os mesmos atos continua idempotente. Cadências imediata/diária preservadas.
+
+Log25/10/2026 — Retomada, cancelamento e isolamento do desfecho corrigidos; cadeia HTTP→persistência→alerta validada em banco exclusivo com canais interceptados, sem envio externo por pedido do usuário. Tela OAB revista em1440/390/320, claro/escuro e alternância, sem overflow/erro JS; evidências em `assets-privados/tjmt-monitoramento-20261025/`.
+
 ## Partes e localização na ficha — 25/10/2026
 
 - [x] Leitor compartilhado de polos reconhece `ativo/passivo`, separa nomes de documentos/advogados do PJe 1.x e restaura a coluna de partes/contra e o preenchimento dos cálculos com os dados salvos. Provas e limites por tribunal nas fichas [TJMG](../../provedores/tjmg/README.md), [TJCE](../../provedores/tjce/README.md) e [TRF1](../../provedores/trf1/README.md).

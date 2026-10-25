@@ -26,6 +26,8 @@ class BuscarCarteiraOabJob implements ShouldBeUniqueUntilProcessing, ShouldQueue
 
     public int $uniqueFor = 3600;
 
+    public array $fontesPendentes = [];
+
     public function __construct(public int $oabId) {}
 
     public function uniqueId(): string
@@ -47,9 +49,12 @@ class BuscarCarteiraOabJob implements ShouldBeUniqueUntilProcessing, ShouldQueue
             if ($dono !== null && app(\App\Services\Entitlements\EntitlementService::class)->oabSomenteAlertas($dono)) {
                 return;
             }
-            $resultado = $carteira->buscar($oab);
+            $resultado = $this->fontesPendentes === [] ? $carteira->buscar($oab)
+                : $carteira->buscar($oab, $this->fontesPendentes);
             if ($resultado['continuar'] ?? false) {
-                self::dispatch($this->oabId)->delay(now()->addSeconds(5));
+                $proximo = new self($this->oabId);
+                $proximo->fontesPendentes = $resultado['fontes_pendentes'] ?? [];
+                dispatch($proximo)->delay(now()->addSeconds(5));
             }
         }
     }

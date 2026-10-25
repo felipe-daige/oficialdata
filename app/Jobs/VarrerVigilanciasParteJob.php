@@ -22,6 +22,8 @@ class VarrerVigilanciasParteJob implements ShouldQueue
 
     public array $pendentesTjsp = [];
 
+    public array $pendentesTjmt = [];
+
     /**
      * @param  list<int>  $vigilanciaIds
      * @param  int|null  $userId  Dono da espera. Junto com o `tabId` forma a chave do cache de
@@ -83,7 +85,17 @@ class VarrerVigilanciasParteJob implements ShouldQueue
                 $pendentes += (int) ($desta['pendentes'] ?? 0);
                 $interrompidas += (int) ($desta['canceladas'] ?? 0);
                 if (($desta['pendentes'] ?? 0) > 0) {
-                    $this->pendentesTjsp[$vigilancia->id] = $vigilancia->id;
+                    if ($vigilancia->tribunal === '8.11') {
+                        $this->pendentesTjmt[$vigilancia->id] = $vigilancia->id;
+                        if ($this->userId && $this->tabId) {
+                            Cache::put('vigilancia:espera:tjmt:'.$vigilancia->id, [
+                                'user' => $this->userId, 'tab' => $this->tabId,
+                                'execucao' => $vigilancia->fresh()->tjmt_coleta['id'] ?? null,
+                            ], 7200);
+                        }
+                    } else {
+                        $this->pendentesTjsp[$vigilancia->id] = $vigilancia->id;
+                    }
                 }
                 if (($desta['adiadas'] ?? 0) > 0) {
                     RetomarVigilanciaTjspJob::dispatch($vigilancia->id, $vigilancia->documento(),
@@ -134,6 +146,7 @@ class VarrerVigilanciasParteJob implements ShouldQueue
             // máquina atrasada.
             'iniciado_em' => $iniciadoEm,
             'pendentes_tjsp' => array_values($this->pendentesTjsp),
+            'pendentes_tjmt' => array_values($this->pendentesTjmt),
         ], $status === 'processando' ? 7200 : 600);
     }
 }

@@ -75,7 +75,9 @@ class NotificadorMovimentacoes
             // justamente o caso que a varredura otimiza (25 processos do mesmo CNPJ numa chamada),
             // então processos irmãos movimentando no mesmo dia é o cenário comum — sem esta chave
             // todos colidiriam num alerta só e apenas o primeiro geraria e-mail.
-            'dedup_extra' => 'processo:'.$processo->id,
+            // Nova rodada de atos é outra ocorrência. Uma chave só por processo reutilizava
+            // `notificado_em` do primeiro aviso e silenciava as movimentações seguintes.
+            'dedup_extra' => 'processo:'.$processo->id.':mov:'.$pendentes->max('id'),
         ]);
 
         $this->marcarNotificadas($pendentes);

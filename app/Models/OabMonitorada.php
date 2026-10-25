@@ -20,10 +20,10 @@ class OabMonitorada extends Model
     protected $table = 'oabs_monitoradas';
 
     protected $fillable = ['user_id', 'numero', 'uf', 'complemento', 'titular_nome', 'estados', 'estados_sugeridos', 'status',
-        'backfill_concluido_em', 'ultima_varredura_em', 'carteira_buscada_em', 'carteira_tjgo'];
+        'backfill_concluido_em', 'ultima_varredura_em', 'carteira_buscada_em', 'carteira_tjgo', 'carteira_tjmt'];
 
     protected $casts = ['estados' => 'array', 'estados_sugeridos' => 'array', 'backfill_concluido_em' => 'datetime',
-        'ultima_varredura_em' => 'datetime', 'carteira_buscada_em' => 'datetime', 'carteira_tjgo' => 'array'];
+        'ultima_varredura_em' => 'datetime', 'carteira_buscada_em' => 'datetime', 'carteira_tjgo' => 'array', 'carteira_tjmt' => 'array'];
 
     public function oab(): Oab
     {

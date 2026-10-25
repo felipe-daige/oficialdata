@@ -132,7 +132,10 @@ class VarreduraProcessos
      */
     private function agrupar(Collection $processos): Collection
     {
-        return $processos->groupBy(fn (Processo $p) => $p->chaveDeVarredura());
+        // A consulta TJMT é gratuita por número. Isolar cada CNJ também impede que a resposta
+        // de um irmão esconda o "não localizado" de outro processo do mesmo cliente.
+        return $processos->groupBy(fn (Processo $p) => $p->tribunal === '8.11'
+            ? $p->user_id.'|tjmt|'.$p->numero_cnj : $p->chaveDeVarredura());
     }
 
     /**
@@ -186,7 +189,8 @@ class VarreduraProcessos
         $relogio = hrtime(true);
         $this->progresso->consultando($grupo, $this->rotuloTribunal($primeiro));
 
-        $porDocumento = $this->documentoDoGrupo($grupo, $fonte);
+        $porDocumento = $fonte instanceof Fonte && $fonte->chave() === 'tjmt_processos'
+            ? null : $this->documentoDoGrupo($grupo, $fonte);
 
         // Uma chamada por documento cobre até 25 processos; sem documento, é uma por número.
         $alvos = $porDocumento !== null

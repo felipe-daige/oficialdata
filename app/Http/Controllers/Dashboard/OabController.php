@@ -280,7 +280,7 @@ class OabController extends Controller
             ], 422);
         }
         $ufs = array_values(array_intersect(array_map('strtoupper', (array) $request->input('estados', [])), VarreduraOab::UFS_TJ));
-        $registro->update(['estados' => $ufs ?: [$registro->uf], 'carteira_tjgo' => null]);
+        $registro->update(['estados' => $ufs ?: [$registro->uf], 'carteira_tjgo' => null, 'carteira_tjmt' => null]);
         $this->progresso->carteiraPendente($registro);
         BuscarCarteiraOabJob::dispatch($registro->id);
 

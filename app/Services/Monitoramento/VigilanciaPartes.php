@@ -507,6 +507,7 @@ class VigilanciaPartes
                 [
                     'status' => VigilanciaParte::STATUS_ATIVA,
                     'frequencia_dias' => $frequenciaDias,
+                    ...($tribunal === '8.11' ? ['tjmt_coleta' => null] : []),
                     'paginas_por_varredura' => $this->paginasPorVarredura(),
                     // Preço da CADÊNCIA escolhida NO PLANO deste usuário, cravado na linha: é o que a
                     // cobrança debita, e mudar a tabela depois não remarca quem já assinou. Trocar de
@@ -601,6 +602,7 @@ class VigilanciaPartes
         $vigilancia->update([
             'status' => VigilanciaParte::STATUS_CANCELADA,
             'proxima_varredura_em' => null,
+            ...($vigilancia->tribunal === '8.11' ? ['tjmt_coleta' => null] : []),
         ]);
         // A linha não guarda a hora do cancelamento; a trilha admin lê o fim daqui.
         if (! $jaCancelada) {
@@ -636,6 +638,10 @@ class VigilanciaPartes
                     // Tempo e custo da verificação para a trilha admin; sem chamada à origem, nenhum dos dois.
                     $relogio = hrtime(true);
                     [$desta, $custo] = app(RegistroCustoProvedor::class)->medir(fn () => $this->varrerUma($vigilancia));
+                    if ($vigilancia->tribunal === '8.11') {
+                        ProgressoVigilanciaTjmt::atualizar($vigilancia->id,
+                            $vigilancia->fresh()?->tjmt_coleta['id'] ?? '', $desta);
+                    }
                     $chamou = (int) ($desta['chamadas'] ?? 0) > 0;
                     $fonte = $chamou
                         ? $this->fonteDe($vigilancia->tribunal, (int) $vigilancia->grau, $vigilancia->documento())
@@ -643,7 +649,9 @@ class VigilanciaPartes
                     $this->execucoes->parte($vigilancia, $desta, $fonte instanceof Fonte ? $fonte->chave() : null,
                         $chamou ? ['duracao_ms' => RegistroExecucaoMonitoramento::decorridoMs($relogio), 'custo' => $custo] : null);
                     foreach ($desta as $k => $v) {
-                        $parcial[$k] = ($parcial[$k] ?? 0) + $v;
+                        if (is_numeric($v)) {
+                            $parcial[$k] = ($parcial[$k] ?? 0) + $v;
+                        }
                     }
 
                     $feitos++;
@@ -675,6 +683,9 @@ class VigilanciaPartes
      */
     private function varrerUma(VigilanciaParte $vigilancia): array
     {
+        if ($vigilancia->tribunal === '8.11') {
+            return app(VigilanciaTjmt::class)->executar($vigilancia);
+        }
         if ($vigilancia->tribunal === '8.26' && config('monitoramento_processos.vigilancia_parte.tjsp.habilitado', false)) {
             return app(VigilanciaTjsp::class)->executar($vigilancia);
         }

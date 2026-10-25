@@ -7,6 +7,7 @@ use App\Models\Processo;
 use App\Services\Consultas\FonteRegistry;
 use App\Services\Consultas\Fontes\Advocacia\EsajProcessosFonteBase;
 use App\Services\Consultas\ProviderResolver;
+use App\Services\Consultas\Tjmt\ColetaPaginada;
 use App\Services\Monitoramento\ParteDoProcesso;
 
 /** Carteira da OAB pela busca do PRÓPRIO tribunal, nos estados marcados — só onde foi medida. */
@@ -32,17 +33,20 @@ class CarteiraTribunalOab
     {
         $comBusca = array_map(fn ($f) => VarreduraOab::UFS_TJ[$f->tribunaisAtendidos()[0]], $this->fontesDe(array_values(VarreduraOab::UFS_TJ), $oab));
 
-        return collect($ufs)->mapWithKeys(fn ($uf) => [$uf => in_array($uf, ['BA', 'GO'], true) && (in_array($uf, $comBusca, true) || ($uf === 'BA' && ($oab === null || ($oab->complemento ?? '') === '') && config('monitoramento_oab.tjba_militancia')))
+        return collect($ufs)->mapWithKeys(fn ($uf) => [$uf => in_array($uf, ['BA', 'GO', 'MT'], true) && (in_array($uf, $comBusca, true) || ($uf === 'BA' && ($oab === null || ($oab->complemento ?? '') === '') && config('monitoramento_oab.tjba_militancia')))
             ? 'parcial' : (in_array($uf, $comBusca, true) ? 'completa' : 'intimacoes')])->all();
     }
 
     /** @return array{fontes: int, processos: int} */
-    public function buscar(OabMonitorada $oab): array
+    public function buscar(OabMonitorada $oab, array $fontesPendentes = []): array
     {
         $fontes = $this->fontesDe($oab->estados ?? [$oab->uf], $oab);
+        if ($fontesPendentes !== []) {
+            $fontes = array_values(array_filter($fontes, fn ($f) => in_array($f->chave(), $fontesPendentes, true)));
+        }
         $total = 0;
         $unidades = array_map(fn ($f) => ['sigla' => $f->siglaCurta(), 'nome' => $this->nomeDe($f)], $fontes);
-        $militancia = ($oab->complemento ?? '') === '' && config('monitoramento_oab.tjba_militancia') && in_array('BA', $oab->estados ?? [$oab->uf], true);
+        $militancia = $fontesPendentes === [] && ($oab->complemento ?? '') === '' && config('monitoramento_oab.tjba_militancia') && in_array('BA', $oab->estados ?? [$oab->uf], true);
         if ($militancia) {
             array_unshift($unidades, ['sigla' => 'TJBA', 'nome' => 'TJBA — Militância']);
         }
@@ -74,6 +78,7 @@ class CarteiraTribunalOab
 
         $falhaTjba = null;
         $continuar = false;
+        $pendentes = [];
         foreach ($fontes as $i => $fonte) {
             try {
                 $total += $this->daFonte($oab, $fonte);
@@ -84,8 +89,14 @@ class CarteiraTribunalOab
                     $falhaTjba = $e;
                 }
             }
-            if ($fonte->chave() === 'tjgo_projudi_processos' && isset($oab->carteira_tjgo['concluida']) && ! $oab->carteira_tjgo['concluida']) {
+            $checkpoint = match ($fonte->chave()) {
+                'tjgo_projudi_processos' => $oab->carteira_tjgo,
+                'tjmt_processos' => $oab->carteira_tjmt,
+                default => null,
+            };
+            if (isset($checkpoint['concluida']) && ! $checkpoint['concluida']) {
                 $continuar = true;
+                $pendentes[] = $fonte->chave();
                 $this->progresso->carteiraFonte($oab, $i + ($militancia ? 1 : 0), $this->nomeDe($fonte));
 
                 continue;
@@ -98,7 +109,7 @@ class CarteiraTribunalOab
             throw new \RuntimeException('A busca da carteira no tribunal não foi concluída; os vínculos já encontrados foram preservados.', 0, $falhaTjba);
         }
         if ($continuar) {
-            return ['fontes' => count($unidades), 'processos' => $total, 'continuar' => true];
+            return ['fontes' => count($unidades), 'processos' => $total, 'continuar' => true, 'fontes_pendentes' => $pendentes];
         }
         $oab->update(['carteira_buscada_em' => now()]);
         $this->progresso->carteiraFim($oab);
@@ -122,6 +133,9 @@ class CarteiraTribunalOab
 
     private function daFonte(OabMonitorada $oab, EsajProcessosFonteBase $fonte): int
     {
+        if ($fonte->chave() === 'tjmt_processos') {
+            return $this->daFonteTjmt($oab, $fonte);
+        }
         if ($fonte->chave() === 'tjgo_projudi_processos') {
             return config('monitoramento_oab.tjgo_incluir_arquivados', true)
                 ? $this->daFonteTjgoComArquivados($oab, $fonte)
@@ -158,6 +172,47 @@ class CarteiraTribunalOab
             $relacaoIntegral = ($dados['relacao_truncada'] ?? null) === false
                 && count($dados['processos'] ?? []) >= (int) ($dados['total_encontrado'] ?? PHP_INT_MAX);
             if ($relacaoIntegral || $pagina >= (int) ($dados['paginas'] ?? 1)) {
+                break;
+            }
+        }
+
+        return $total;
+    }
+
+    private function daFonteTjmt(OabMonitorada $oab, EsajProcessosFonteBase $fonte): int
+    {
+        $inscricao = $oab->oab()->paraDjen();
+        $estado = $oab->carteira_tjmt ?? [];
+        if (! ColetaPaginada::corresponde($estado, $inscricao) || ($estado['concluida'] ?? false)) {
+            $estado = ColetaPaginada::iniciar($inscricao);
+        }
+        $provider = $this->providers->resolver($fonte->provider());
+        $total = 0;
+        for ($etapa = 0; $etapa < ColetaPaginada::PAGINAS_POR_LOTE; $etapa++) {
+            $r = $provider->consultar($fonte->slug(), $fonte->params(['oab' => $inscricao,
+                'pagina' => $estado['proxima_pagina']]) + ['somente_relacao' => true]);
+            if (! in_array($r->status, ['sucesso', 'nao_encontrado'], true)) {
+                throw new \RuntimeException('O TJMT não confirmou a consulta da carteira OAB.');
+            }
+            $dados = $r->raw['data'][0] ?? [];
+            $anterior = $oab->carteira_tjmt;
+            $estado = ColetaPaginada::avancar($estado, $dados, $fonte->paginaMaximaConsultavel());
+            $total += \Illuminate\Support\Facades\DB::transaction(function () use ($dados, $oab, $fonte, $estado, $anterior) {
+                $atual = OabMonitorada::lockForUpdate()->find($oab->id);
+                if (! $atual || $atual->status !== 'ativa' || $atual->oab()->paraDjen() !== $oab->oab()->paraDjen()
+                    || $atual->estados !== $oab->estados || $atual->carteira_tjmt != $anterior) {
+                    throw new \RuntimeException('A inscrição ou a coleta mudou durante a consulta; resposta antiga descartada.');
+                }
+                $novos = 0;
+                foreach ($dados['processos'] as $item) {
+                    $novos += $this->entrar($oab, $item['processo'], $fonte, $item) ? 1 : 0;
+                }
+                $atual->update(['carteira_tjmt' => $estado]);
+                $oab->setAttribute('carteira_tjmt', $estado);
+
+                return $novos;
+            });
+            if ($estado['concluida']) {
                 break;
             }
         }

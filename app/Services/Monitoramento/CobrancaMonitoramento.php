@@ -312,13 +312,13 @@ class CobrancaMonitoramento
                     return ['estado' => self::INATIVO];
                 }
                 // Uma execução TJSP paginada pode continuar em outro job sem nova cobrança.
-                $continuacao = $atual->tribunal === '8.26'
+                $continuacao = VigilanciaTjmt::pendente($atual) || ($atual->tribunal === '8.26'
                     && config('monitoramento_processos.vigilancia_parte.tjsp.habilitado', false)
                     && \Illuminate\Support\Facades\Schema::hasTable('vigilancia_execucoes')
                     && \App\Models\VigilanciaExecucao::where('vigilancia_id', $atual->id)
                         ->where('documento', $documento)
                         ->where('iniciada_em', '>=', $atual->inicio_vigilancia_em ?? $atual->created_at)
-                        ->whereNull('finalizada_em')->whereRaw("not jsonb_exists(acervos, 'somente_indice')")->exists();
+                        ->whereNull('finalizada_em')->whereRaw("not jsonb_exists(acervos, 'somente_indice')")->exists());
                 $valor = $continuacao ? 0.0 : app(VigilanciaPartes::class)->precoPorVerificacao(
                     $atual->user, $atual->tribunal, $atual->grau, $documento,
                 );

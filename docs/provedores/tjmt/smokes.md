@@ -187,3 +187,46 @@ simulado. Limite encontrado em `CarteiraTribunalOab`: 40 páginas sem continuaç
 permanece rotulada "completa"; não executada carteira extensa real. Descoberta por documento
 permanece amostragem. Entrega real de nova movimentação ao destinatário não exercitada nesta rodada.
 Custo novo R$ 0; configuração e monitoramentos preservados.
+
+## 2026-10-25 — correções de coletas, desfecho e alertas (R$ 0)
+
+Pedido: corrigir os quatro pontos da auditoria; usuário dispensou envio de qualquer mensagem
+agora. Toda validação de entrega usou `Notification::fake()`/fila interceptada em banco exclusivo,
+sem e-mail, WhatsApp ou outro envio externo de teste.
+
+**Investigação do CNJ ausente:** `1009473-81.2023.8.11.0041`, DV conferido. Consulta pública TJMT
+por número com/sem máscara e com `ExibirArquivados=true`: HTTP200/total0 nas três. A porta antiga
+`pje.tjmt.jus.br/pje/ConsultaPublica/listView.seam` devolveu a consulta unificada. DataJud público
+do CNJ: HTTP200/`nao_encontrado`. Nada persistido em produção; ausência não comprova sigilo ou
+inexistência. Sem fallback de monitoramento para histórico atrasado. Link/confirmacão do feito na
+origem ainda necessário para obter dados que esses canais não expõem.
+
+**Coleta OAB real pelo produto/novo checkpoint**, inscrição pública de controle20607/MT:
+banco `oficialdata_test_tjmt_20261025`, usuário sintético, transação revertida ao fim,
+`ProviderResolver` observado e origem gratuita reais. 1º lote:4páginas/227vínculos novos;
+continuação: página5/42vínculos; união269CNJs. Último total declarado284, `instavel=true` e
+1inscrição não confirmada; `concluida=true` refere-se ao percurso das páginas acessíveis,
+não à completude da carteira. Selo MT parcial. Sem criação de OAB/monitoramento em produção.
+O script de medição terminou com erro de `count()` sobre o array do fake de notificações depois
+de concluir a coleta; rollback executado. Render visual gerado separadamente com dados sintéticos,
+sem repetir a consulta externa.
+
+**Testes de comportamento:**42páginas sem o corte40, retomada após falha, encerramento166 sem
+pedir167, alteração de inscrição durante HTTP, cancelamento da vigilância durante resposta,
+documento sem identidade confirmada, cobrança única na continuação, conclusão da mesma espera,
+desfecho individual de irmãos e duas rodadas de atos do mesmo processo. No caminho de alertas,
+HTTP simulado→mapper real→persistência→classificação→Central→notificação interceptada;
+cadências imediata e diária, linha de base silenciosa e releitura idempotente.
+
+**Interface:** HTML Blade real com dados sintéticos e rede interceptada; Chromium em1440/390/320,
+claro/escuro e alternância. Sem overflow horizontal ou erro JS; selo parcial e orientação TJMT
+legíveis nos dois temas. Capturas e relatório em `assets-privados/tjmt-monitoramento-20261025/`.
+Limite: navegador headless, sem aparelho físico e sem entrega SMTP/WhatsApp real.
+
+**Instalação:** `tjmt:estrutura-monitoramento --aplicar` adicionou somente os checkpoints JSONB
+nullable da migration existente em produção; preços, gates e contratos preservados. Não houve
+varredura manual nem mensagem de teste em conta real. Custo de origem/solver novo R$0.
+
+Validação final:210testes/911asserções aprovados (OAB TJMT/TJGO/jobs/tela, varredura, cobrança,
+notificador/digest e provider/mapeador/fonte TJMT). Pint20arquivos aprovado. Resultado textual,
+JUnit e capturas preservados no diretório privado de evidências acima.

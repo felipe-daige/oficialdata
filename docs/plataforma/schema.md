@@ -162,6 +162,14 @@ As tabelas tipadas de CT-e e NFS-e (`xml_cte_detalhes`, `xml_nfse_detalhes` e fi
 | `eproc_distribuicao_coletas` | Não instalada em produção (18/10/2026) | `EprocDistribuicaoColeta` | Unique tribunal×grau×dia, status da coleta, contagens declarada/gravada/partes, tentativas, hash, início/fim e última conclusão completa. Delta na migration existente `2026_07_31_000003`; calendário não é inferido da primeira/última distribuição |
 | `djen_comunicacoes` | 0 (2026-09-29) | `DjenComunicacao` | Comunicação do DJEN por OAB. ⚠️ Unique `(oab_monitorada_id, djen_id)`, não global: a mesma publicação para duas OABs da conta são duas linhas. `status` `P`/`C` (cancelada) |
 
+Delta TJMT de25/10/2026, instalado em produção: `oabs_monitoradas.carteira_tjmt` e
+`vigilancias_parte.tjmt_coleta` JSONB nullable guardam checkpoints de enumeração da consulta
+pública (execução/alvo, próxima página, vistos, totais, conclusão, restritos e limites).
+Declaração na criação e método idempotente `prepararColetasTjmt()` da migration existente
+`2026_07_31_000003`; comando `tjmt:estrutura-monitoramento --aplicar` instala somente essas
+duas colunas, com lock_timeout2s. Retomada da mesma coleta não abre outra cobrança/reserva semanal.
+Contrato e limites em [`../provedores/tjmt/consulta-processual.md`](../provedores/tjmt/consulta-processual.md).
+
 Cobrança por uso em18/10/2026: `vigilancias_parte.cobranca_por_verificacao` boolean
 defaultfalse na mesma migration existente; `vigilancia:preparar-cobranca --aplicar` instala
 somente essa coluna com lock_timeout2s. Instalado em produção em18/10/2026; dez contratos

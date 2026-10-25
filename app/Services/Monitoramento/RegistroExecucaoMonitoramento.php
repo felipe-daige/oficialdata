@@ -54,6 +54,8 @@ class RegistroExecucaoMonitoramento
     /** Vigilância que consultou e não trouxe processo — a origem não distingue "nada" de "falhou". */
     public const SEM_PROCESSOS = 'sem_processos';
 
+    public const PARCIAL = 'parcial';
+
     // Por que a verificação custou o que custou (`cobranca`). R$ 0 não deixa linha no ledger
     // (`SaldoService::debitar`), então sem isto a trilha não distinguiria franquia de falha.
 
@@ -218,6 +220,8 @@ class RegistroExecucaoMonitoramento
                 'grau' => $vigilancia->grau,
                 'chamadas' => (int) ($resultado['chamadas'] ?? 0),
                 'processos' => (int) ($resultado['processos'] ?? 0),
+                ...(isset($resultado['cobertura']) ? ['cobertura' => $resultado['cobertura']] : []),
+                ...(isset($resultado['pendentes']) ? ['pendente' => (bool) $resultado['pendentes']] : []),
                 // Por que não consultou, quando não consultou: o motivo fica na própria vigilância.
                 'motivo' => (int) ($resultado['chamadas'] ?? 0) === 0 ? $vigilancia->fresh()?->pausada_motivo : null,
             ]),
@@ -276,6 +280,8 @@ class RegistroExecucaoMonitoramento
     public static function desfechoDaParte(array $resultado): string
     {
         return match (true) {
+            (int) ($resultado['sem_resposta'] ?? 0) > 0 => self::SEM_RESPOSTA,
+            (int) ($resultado['pendentes'] ?? 0) > 0 => self::PARCIAL,
             (int) ($resultado['chamadas'] ?? 0) === 0 => self::NAO_EXECUTADA,
             (int) ($resultado['novos'] ?? 0) > 0 => self::NOVIDADE,
             (int) ($resultado['processos'] ?? 0) > 0 => self::SEM_NOVIDADE,

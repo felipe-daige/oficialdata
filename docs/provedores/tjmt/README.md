@@ -20,8 +20,8 @@ Ramo: **Estadual / Distrito Federal**. Recorte territorial para organizar o trab
 **Processos — S1 (2026-10-15):** `tjmt_processos` pela [Consulta Processual unificada](consulta-processual.md)
 — PJe 1º/2º grau, Apolo e Projudi numa busca, JSON público sem captcha. Pesquisa por CPF/CNPJ,
 monitoramento por número (`8.11`) e carteira por OAB (três grafias da origem). **À venda desde
-2026-10-15**, com a busca por OAB ligada. O produto rotula MT como "completa", mas o coletor
-para em 40 páginas sem continuação; corrigir esse limite e a declaração de completude.
+2026-10-15**, com a busca por OAB ligada. Carteira apresentada como **parcial**, com coleta
+retomável de quatro páginas por lote até o alcance público da origem; não para mais em 40 páginas.
 Monitoramento recorrente provado em 16/10 e execuções reais conferidas em 25/10. Provas em [smokes](smokes.md).
 
 **Certidões online — S2a (2026-10-15):** seis certidões PF pelo [SEC](certidoes-sec.md) —
@@ -42,9 +42,15 @@ PJ 1º e PJ 2º grau. Fluxo, custas reais medidas pelo simulador e gratuidade PF
 
 - [x] Consulta por número, persistência entre sistemas/graus e linha de base recorrente implementadas; seis acompanhamentos de três CNJs em produção, sem pausa, com próximas verificações em 26/10. Dois CNJs positivos relidos sem gravação; um segue não localizado na consulta pública.
 - [x] Canário HTTP `http_tjmt_processos` instalado e agendado; cache VIVO em 25/10 às 12:40:20 UTC. Prova a porta/contrato vazio, não uma ficha positiva nem a entrega de alertas.
-- [ ] Carteira OAB: substituir o corte genérico de 40 páginas por continuação com limites explícitos, sem marcar carteira truncada como completa; validar a integração acima desse corte. Sem OAB/MT cadastrada no inventário atual.
-- [ ] Descoberta de processos novos por CPF/CNPJ: continua amostragem por página, ordenada pela movimentação; não garante descoberta integral de partes volumosas. Sem vigilância TJMT cadastrada no inventário atual.
-- [ ] Esclarecer o CNJ não localizado e validar entrega de novidade real ao destinatário na cadência contratada; ausência na consulta pública não permite concluir inexistência ou sigilo.
+- [x] Carteira OAB: checkpoint transacional `carteira_tjmt`, continuação por fonte pendente além de40, fim no teto166 com limite explícito e descarte de resposta antiga após alteração da inscrição. Regresso simulado42páginas e165→166; prova real5páginas/269CNJs únicos em banco exclusivo com rollback. Sem OAB/MT cadastrada em produção no inventário desta auditoria.
+- [x] Descoberta por CPF/CNPJ: `VigilanciaTjmt` enumera as páginas acessíveis em lotes retomáveis, em vez de rodízio de uma página por verificação. `tjmt_coleta` vincula retomada ao documento e à execução; continuação não cobra outra consulta nem consome nova reserva semanal. Falha não avança página/última conclusão; cancelamento invalida a coleta. Limite, instabilidade, restritos e identidade não confirmada ficam no checkpoint e na trilha. Sem vigilância TJMT cadastrada em produção nesta auditoria.
+- [x] Desfecho individual por CNJ: a resposta de um irmão do mesmo cliente não encobre um número não localizado; consulta por número e estorno individual preservados.
+- [x] Cadeia de alerta validada com HTTP, persistência, classificação, Central e entrega interceptada, nas cadências imediata/diária. Corrigida a chave de deduplicação que silenciava a segunda rodada de atos do processo. Nenhuma mensagem externa enviada; homologação de transporte real não foi exercitada, por pedido do usuário.
+
+**Limite externo confirmado:** `1009473-81.2023.8.11.0041` tem DV válido, mas não aparece na consulta
+pública TJMT (sem/com máscara, inclusive arquivados) nem no histórico público DataJud. Porta antiga
+PJe redireciona à mesma consulta unificada. Ausência pública não comprova inexistência ou sigilo;
+acesso a esse feito depende de confirmação do número/link oficial ou acesso autorizado na origem.
 
 ## Documentos neste diretório
 
@@ -65,6 +71,8 @@ PJ 1º e PJ 2º grau. Fluxo, custas reais medidas pelo simulador e gratuidade PF
 - [ ] Registrar lacunas e próximo passo; não chamar inventário documental de cobertura integral.
 
 ## Log
+
+- 2026-10-25 — Coletas retomáveis OAB/documento, desfecho por CNJ e deduplicação por rodada de atos corrigidos; delta mínimo instalado,210testes/911asserções e Pint aprovados, mensagens interceptadas e tela revisada nos dois temas/desktop/celular. Contrato e provas atualizados no mesmo commit.
 
 - 2026-10-25 — Auditoria somente leitura: seis acompanhamentos/três CNJs, duas consultas positivas e uma não localizada; 54 testes/189 asserções aprovados. Corrigidas pendências documentais de recorrência/canário e registrado corte silencioso da carteira OAB em 40 páginas; sem alterar código, gates, cobrança ou monitoramentos.
 

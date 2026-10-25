@@ -181,6 +181,9 @@
                 As publicações disponíveis no DJEN são buscadas independentemente dos estados selecionados. "Só intimações" quer dizer que, nesse estado, o
                 processo aparece quando tiver a primeira publicação. No GO, a busca no Projudi exige inscrição com complemento; sem ele, chegam apenas publicações do DJEN. A carteira GO reúne a busca de arquivados e a busca padrão, sem duplicar processos. Não inclui acervos físicos, SEEU ou detalhes sigilosos. A coleta avança em etapas de quatro páginas até terminar os dois recortes públicos anunciados pelo tribunal. Se a origem falhar ou o total de páginas mudar, os processos já encontrados são preservados e a coleta permanece pendente.
             </p>
+            @if(isset($cobertura['MT']))
+                <p class="text-sm text-gray-500 mt-2">No TJMT, a busca continua automaticamente nas páginas seguintes. A consulta pública tem limite de resultados e pode mudar durante a coleta; por isso a carteira é apresentada como parcial. Processos sigilosos podem não aparecer.</p>
+            @endif
         </div>
     @endif
 

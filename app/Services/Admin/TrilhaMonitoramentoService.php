@@ -553,6 +553,7 @@ class TrilhaMonitoramentoService
                 .($novidades > 0 ? " · {$novas} antes da falha" : ''),
             Execucao::INDISPONIVEL => 'tribunal fora do ar · adiado',
             Execucao::SEM_PROCESSOS => 'nenhum processo retornado',
+            Execucao::PARCIAL => 'coleta parcial · retomada pendente',
             Execucao::NAO_EXECUTADA => 'não executada · '.match ($detalhes['motivo'] ?? null) {
                 'cobertura' => 'tribunal fora do ar',
                 'documento' => 'documento inválido',

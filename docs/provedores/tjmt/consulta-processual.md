@@ -64,10 +64,23 @@ cada um com `codigoProcesso` e trilha próprios.
 - Ficha não aberta (teto `max_fichas` ou falha) = item raso, trilha "não servida".
 - Segredo de justiça: fora da relação, contado em `resultados_restritos`.
 - OAB sem UF na origem: outra UF escrita é descartada; homônimo de número medido em `oab_cpfs_distintos`.
-- Carteira OAB no produto: `CarteiraTribunalOab::daFonte()` usa teto genérico de 40 páginas, embora o provider aceite 166. Ao atingir o teto, encerra sem checkpoint e `cobertura()` ainda declara MT "completa"; correção/validação além do corte pendentes (auditoria 25/10/2026).
+- Carteira OAB no produto: `CarteiraTribunalOab::daFonteTjmt()` persiste `oabs_monitoradas.carteira_tjmt` com identificação da inscrição/execução, próxima página, vistos, totais, restritos e limites. Quatro páginas por job, continuação apenas da fonte pendente; a página166 encerra com `limitada=true` quando há mais resultados. Cobertura MT declarada parcial, mesmo após percorrer as páginas acessíveis.
 - Mesmo CNJ em várias instâncias: a persistência grava uma linha por número; o provider põe por último a de movimentação mais recente (é a que vence). As movimentações das instâncias se somam na linha do tempo.
-- Vigilância de parte grande: a ordem é por evento recente, não por distribuição — processo novo de parte com muito volume pode não cair na página 1. Parâmetro de ordenação/data não foi encontrado no bundle do SPA (2026-10-15).
+- Vigilância da parte: `VigilanciaTjmt` enumera páginas em lotes de quatro, usando somente a relação (sem abrir60fichas por página). Checkpoint `vigilancias_parte.tjmt_coleta` e `RetomarVigilanciaTjmtJob`; documento confirmado obrigatório para vincular, cancelamento/alteração do alvo invalidam resposta antiga. Continuação da mesma coleta é R$0, inclusive quando recuperada pelo scheduler; uma reserva semanal por coleta. Apenas conclusão atualiza `ultima_varredura_em`/`varreduras_total`; falha conserva a página e informa ausência de resposta. Detalhes do alcance na trilha, desfecho `parcial` durante a continuação.
+- A ordem é por evento recente e pode variar entre páginas. Enumerar o alcance público reduz a omissão da página1, mas não remove o teto da origem, o sigilo ou a instabilidade: nunca declarar carteira integral. A coleta registra mudanças de total, duplicatas entre páginas e diferença entre total/itens. O SPA atual expõe filtro anual, ainda sem contrato/homologação para particionamento; não inferir que elimina o teto.
 - Fora do escopo: documentos dos autos (`/pje/consulta-publica/*`, `DocumentosProcessosJudiciais`).
+
+## Monitoramento e instalação — 25/10/2026
+
+Varredura de processos conhecidos TJMT é isolada por usuário/CNJ e feita por número: uma consulta
+pública gratuita não precisa carregar60fichas por documento. Isso também impede que o sucesso de
+um irmão esconda `nao_localizado` de outro. Ausência continua com estorno e nova tentativa;
+DataJud não virou fallback de monitoramento.
+
+Delta da migration existente `2026_07_31_000003`: `prepararColetasTjmt()` adiciona apenas
+`carteira_tjmt`/`tjmt_coleta` JSONB nullable. `tjmt:estrutura-monitoramento` inspeciona;
+`--aplicar` instala com lock_timeout2s. Aplicado em produção25/10, sem reescrever contratos ou
+disparar consultas/avisos. Consulta avulsa e demais tribunais conservam sua política de páginas.
 
 ## Sessão e vigilância — 16/10/2026
 
