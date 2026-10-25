@@ -219,3 +219,15 @@ test('grupo do cliente mostra a outra parte e o papel do cliente', function () {
         ->assertSee($semPolos->numero_formatado)
         ->assertDontSee($p->numero_formatado);
 });
+
+test('buscar em todo o acervo abre fechado e diz os filtros ativos no resumo', function () {
+    tabelaAcervoProcesso($this->user, '10083157920198260019');
+
+    $html = $this->actingAs($this->user)->get('/app/processos/acervo?filtro=monitorados&grau=1')->assertOk()->getContent();
+    expect($html)->toContain('<details class="acervo-busca-geral mb-4">', '2 filtros: Só monitorados · 1º grau')
+        ->not->toContain('<details class="acervo-busca-geral mb-4" open');
+
+    $this->actingAs($this->user)->get('/app/processos/acervo')->assertOk()
+        ->assertSee('cliente, parte, número, classe ou assunto')
+        ->assertDontSee('acervo-busca-geral__ativos', false);
+});

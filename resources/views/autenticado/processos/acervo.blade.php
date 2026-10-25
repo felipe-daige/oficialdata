@@ -45,7 +45,8 @@
         'modo' => $modo === 'clientes' ? '' : $modo,
     ];
     // Na lista os filtros cabem numa linha: os rótulos ficam só para leitor de tela.
-    $rotuloFiltro = $modo === 'clientes' ? 'block text-sm font-semibold text-gray-500 mb-1' : 'acervo-sr';
+    // Filtros numa linha nas duas visões: os rótulos ficam só para leitor de tela.
+    $rotuloFiltro = 'acervo-sr';
     $temFiltro = ($busca ?? '') !== '' || ($filtro ?? '') !== '' || ($area ?? '') !== '' || ($grau ?? '') !== '' || ($tribunal ?? '') !== '' || ($pasta ?? null) !== null || $semPasta;
     // O que a paginação está contando muda com o modo: em `clientes` a linha é uma PARTE, e dizer
     // "132 processos" ao lado de 14 linhas faria o usuário achar que a tela perdeu 118.
@@ -218,16 +219,39 @@
 
     {{-- ═══ Filtros ═══ --}}
     @if($modo === 'clientes')
-    <details class="border border-gray-300 rounded overflow-hidden mb-4" @if($temFiltro) open @endif>
-        <summary class="bg-white px-4 py-3 text-base font-semibold text-gray-900 cursor-pointer">Buscar em todo o acervo</summary>
+    @php
+        // Visão por cliente (2026-10-25): o bloco abre SEMPRE fechado. Para um recorte ativo não
+        // ficar escondido, o próprio resumo diz quais filtros estão valendo.
+        $filtrosAtivos = array_values(array_filter([
+            ($busca ?? '') !== '' ? '“'.$busca.'”' : null,
+            ($tribunal ?? '') !== '' ? (($tribunaisDisponiveis ?? [])[$tribunal] ?? $tribunal) : null,
+            $semPasta ? 'Sem pasta' : ($pasta?->nome),
+            ($area ?? '') !== '' ? $area : null,
+            ['monitorados' => 'Só monitorados', 'movimentados' => 'Com novidade', 'travados' => 'Movimentou sem acompanhamento'][$filtro ?? ''] ?? null,
+            in_array((string) ($grau ?? ''), ['1', '2'], true) ? $grau.'º grau' : null,
+        ]));
+    @endphp
+    <link rel="stylesheet" href="{{ asset('css/acervo-tabela.css') }}?v={{ filemtime(public_path('css/acervo-tabela.css')) }}">
+    <details class="acervo-busca-geral mb-4">
+        <summary>
+            <svg class="acervo-busca-geral__icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <span class="acervo-busca-geral__titulo">Buscar em todo o acervo</span>
+            @if($filtrosAtivos)
+                <span class="acervo-busca-geral__ativos">{{ count($filtrosAtivos) }} {{ count($filtrosAtivos) === 1 ? 'filtro' : 'filtros' }}: {{ implode(' · ', $filtrosAtivos) }}</span>
+            @else
+                <span class="acervo-busca-geral__dica">cliente, parte, número, classe ou assunto</span>
+            @endif
+            <svg class="acervo-busca-geral__seta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </summary>
     @else
     <link rel="stylesheet" href="{{ asset('css/acervo-tabela.css') }}?v={{ filemtime(public_path('css/acervo-tabela.css')) }}">
     <div class="acervo-filtros-barra">
     @endif
-        <div class="{{ $modo === 'clientes' ? 'bg-white p-4' : 'acervo-filtros-barra__corpo' }}">
+        <div class="{{ $modo === 'clientes' ? 'acervo-busca-geral__corpo' : 'acervo-filtros-barra__corpo' }}">
             {{-- `data-mobile-filters`: abaixo de 768px o mobile-filters.js transforma isto numa
                  pasta "Filtros" fechada, e reinicializa depois de navegação SPA. --}}
-            <form method="GET" action="{{ route('app.processos.acervo') }}" data-mobile-filters>
+            {{-- Na visão por cliente o bloco já é recolhível: `-native` impede a segunda gaveta. --}}
+            <form method="GET" action="{{ route('app.processos.acervo') }}" data-mobile-filters @if($modo === 'clientes') data-mobile-filters-native @endif>
                 {{-- Recorte por parte e modo de visualização sobrevivem ao Filtrar. Sem estes
                      hidden, buscar dentro dos processos de um cliente devolvia o acervo INTEIRO
                      com cara de filtrado, e filtrar na visão por cliente jogava de volta na lista
@@ -244,7 +268,7 @@
                         <input type="hidden" name="recencia" value="{{ $queryFiltros['recencia'] }}" data-filtro>
                     @endif
                 @endif
-                <div class="{{ $modo === 'clientes' ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end' : 'acervo-filtros' }}">
+                <div class="acervo-filtros">
                     <div class="acervo-filtros__busca {{ $areasDisponiveis ? '' : 'lg:col-span-2' }}">
                         <label class="{{ $rotuloFiltro }}">
                             Busca
@@ -260,7 +284,7 @@
                     <div>
                         <label for="acervo-tribunal" class="{{ $rotuloFiltro }}">Tribunal</label>
                         <select id="acervo-tribunal" name="tribunal" class="w-full text-sm border border-gray-300 rounded py-2.5 px-3">
-                            <option value="">{{ $modo === 'clientes' ? 'Todos os tribunais' : 'Tribunal: todos' }}</option>
+                            <option value="">Tribunal: todos</option>
                             @foreach(($tribunaisDisponiveis ?? []) as $codigo => $sigla)
                                 <option value="{{ $codigo }}" @selected(($tribunal ?? '') === $codigo)>{{ $sigla }}</option>
                             @endforeach
@@ -272,7 +296,7 @@
                         <div>
                             <label for="acervo-pasta" class="{{ $rotuloFiltro }}">Pasta</label>
                             <select id="acervo-pasta" name="pasta" class="w-full text-sm border border-gray-300 rounded py-2.5 px-3">
-                                <option value="">{{ $modo === 'clientes' ? 'Todas as pastas' : 'Pasta: todas' }}</option>
+                                <option value="">Pasta: todas</option>
                                 <option value="sem-pasta" @selected($semPasta)>Sem pasta</option>
                                 @foreach($pastas as $opcaoPasta)
                                     <option value="{{ $opcaoPasta->id }}" @selected($pasta?->id === $opcaoPasta->id)>{{ $opcaoPasta->nome }} ({{ $opcaoPasta->processos_count }})</option>
@@ -289,7 +313,7 @@
                             </label>
                             <select id="acervo-area" name="area"
                                     class="w-full text-sm border border-gray-300 rounded py-2.5 px-3 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
-                                <option value="">{{ $modo === 'clientes' ? 'Todas as áreas' : 'Área: todas' }}</option>
+                                <option value="">Área: todas</option>
                                 @foreach($areasDisponiveis as $opcaoArea)
                                     <option value="{{ $opcaoArea }}" @selected(($area ?? '') === $opcaoArea)>
                                         {{ $opcaoArea }}
@@ -305,7 +329,7 @@
                         </label>
                         <select id="acervo-situacao" name="filtro"
                                 class="w-full text-sm border border-gray-300 rounded py-2.5 px-3 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
-                            <option value="">{{ $modo === 'clientes' ? 'Todas as situações' : 'Situação: todas' }}</option>
+                            <option value="">Situação: todas</option>
                             <option value="monitorados" @selected(($filtro ?? '') === 'monitorados')>Só monitorados</option>
                             <option value="movimentados" @selected(($filtro ?? '') === 'movimentados')>Com novidade</option>
                             {{-- O recorte da oferta. Rótulo pela CONSEQUÊNCIA ("sem acompanhamento")
@@ -339,7 +363,7 @@
                     <div>
                         <label for="acervo-grau" class="{{ $rotuloFiltro }}">Instância</label>
                         <select id="acervo-grau" name="grau" class="w-full text-sm border border-gray-300 rounded py-2.5 px-3">
-                            <option value="">{{ $modo === 'clientes' ? 'Todas as instâncias' : 'Instância: todas' }}</option>
+                            <option value="">Instância: todas</option>
                             <option value="1" @selected(($grau ?? '') == '1')>1º grau</option>
                             <option value="2" @selected(($grau ?? '') == '2')>2º grau</option>
                         </select>

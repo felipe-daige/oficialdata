@@ -218,3 +218,30 @@
 
 /* Busca (2026-10-25): processo que entrou no acervo por esta busca. Contorno neutro — informa, não alarma. */
 .acervo-novo { display:inline-block; margin-right:4px; padding:0 6px; border:1px solid var(--ui-border-strong); border-radius:6px; font-size:12px; font-weight:600; line-height:1.5; color:var(--ui-text-soft); vertical-align:1px; }
+
+/* ── "Buscar em todo o acervo" na visão por cliente (2026-10-25) ──────────────
+   Sempre fechado; o resumo diz os filtros ativos. Por dentro, a mesma barra de uma linha da lista. */
+.acervo-busca-geral { border:1px solid var(--ui-border); border-radius:8px; background:var(--ui-surface); }
+.acervo-busca-geral > summary { display:flex; align-items:center; gap:10px; min-height:48px; padding:0 16px; list-style:none; cursor:pointer; font-size:15px; color:var(--ui-text); }
+.acervo-busca-geral > summary::-webkit-details-marker { display:none; }
+.acervo-busca-geral > summary:hover { background:var(--ui-surface-muted); }
+.acervo-busca-geral > summary:focus-visible { outline:2px solid var(--ui-focus); outline-offset:-2px; }
+.acervo-busca-geral__icone { flex:0 0 18px; width:18px; height:18px; color:var(--ui-text-muted); }
+.acervo-busca-geral__titulo { flex:0 0 auto; font-weight:600; }
+.acervo-busca-geral__dica, .acervo-busca-geral__ativos { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:14px; }
+.acervo-busca-geral__dica { color:var(--ui-text-muted); }
+.acervo-busca-geral__ativos { padding:2px 8px; border-radius:6px; background:var(--ui-tint-action-bg); color:var(--ui-tint-action-text); font-weight:500; }
+.acervo-busca-geral__seta { flex:0 0 18px; width:18px; height:18px; margin-left:auto; color:var(--ui-text-muted); transition:transform .15s; }
+.acervo-busca-geral[open] > summary { border-bottom:1px solid var(--ui-border-soft); }
+.acervo-busca-geral[open] .acervo-busca-geral__seta { transform:rotate(180deg); }
+.acervo-busca-geral__corpo { padding:12px 16px; }
+@media (max-width:767px) {
+ .acervo-busca-geral > summary { flex-wrap:wrap; row-gap:4px; padding:10px 14px; }
+ .acervo-busca-geral__dica { display:none; }
+ .acervo-busca-geral__ativos { order:3; flex-basis:100%; white-space:normal; }
+ .acervo-busca-geral__corpo { padding:12px 14px; }
+ .acervo-busca-geral .acervo-filtros > div { flex:1 1 calc(50% - 4px); }
+ .acervo-busca-geral .acervo-filtros > .acervo-filtros__busca, .acervo-busca-geral .acervo-filtros > .mobile-filter-actions { flex-basis:100%; }
+ #processos-page .acervo-busca-geral .acervo-filtros select { width:100%; max-width:none; }
+ .acervo-busca-geral .mobile-filter-actions > * { flex:1 1 0; }
+}
