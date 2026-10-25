@@ -7,6 +7,14 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 # Canvas de investigação — a rede de um CPF/CNPJ
 
+## Leitura do canvas — Fase 1 — 25/10/2026
+
+- [x] **Detalhe por zoom:** abaixo de 55%, pílula com ícone e nome curto; de 55% a menos de 90%, cabeçalho com documento e status; a partir de 90%, cartão completo. Hover e seleção revelam o cartão e os rótulos das suas arestas. Consultas realizadas viram selo `N fontes` no dono nos dois níveis reduzidos, com acesso à ficha e ao gasto existentes; satélites completos reaparecem de perto. Coordenadas e versão do layout preservadas; alturas medidas por nível e acompanhadas por `ResizeObserver`, com referências do SVG em memória para atualizar as âncoras sem reorganizar a rede.
+- [x] **Alvo em destaque:** selo `Alvo`, borda de 3 px e cabeçalho maior nos níveis reduzidos, nos dois temas.
+- [x] **Contato e localização:** padrão recolhido acima de 12 itens, contando o conteúdo das pastas; chip informa quantos estão ocultos. O filtro antes vivia só nesta abertura: agora a escolha explícita fica no `localStorage`, por usuário e quadro, e prevalece sobre o padrão nas recargas. Storage bloqueado mantém o funcionamento da sessão.
+
+Log: 25/10/2026 — `node --check public/js/investigacao.js` aprovado; Pest de Investigação: 427 aprovados / 12 falhas, idênticas à execução anterior à edição e dentro da lista conhecida. Chrome headless com HTML e grafo reais via kernel como usuário 1, XHR interceptadas, quadros 20 (129 nós nesta leitura, 96 itens de contato) e 4 (37 nós), claro/escuro em 1440/390 px: início, 44%/70%/100%, seleção, hover, selo de fontes/gasto, troca de tema, foco e persistência do filtro; sem overflow nem erro JS, coordenadas preservadas e âncoras conferidas. Carga complementar derivada do quadro 20 com 150 nós: troca de nível em até 6,1 ms no JavaScript nas duas larguras. Capturas temporárias revisadas e removidas; celular emulado. Entrada, motor, indícios, identidade, máscara e preços preservados; nenhuma chamada paga ou gravação real do quadro na validação.
+
 ## Entrada redesenhada: Comece por, novidades e continue de onde parou — 25/10/2026
 
 Proposta A (busca no centro) com a faixa de novidades da proposta B, escolhidas pelo Felipe entre
@@ -389,8 +397,8 @@ e há teste para isso.
 Três decisões carregam a fluidez, e todas as três são de ~10 linhas:
 
 1. **Um único `transform`.** O `<svg>` das arestas e o `<div>` dos nós vivem dentro do mesmo
-   `.inv-world`. Pan e zoom mexem numa matriz só — aresta nunca descola do card, e o pan não
-   re-renderiza DOM.
+   `.inv-world`. Pan e zoom dentro do mesmo nível mexem numa matriz só; cruzar 55%/90% troca o
+   detalhe e atualiza as âncoras, sem reorganizar os nós. O pan não re-renderiza DOM.
 2. **Zoom ancorado no cursor:** `pos' = cursor - (cursor - pos) * (z'/z)`.
 3. **Arrastar move só o card e as arestas dele.** A posição do card divide pelo zoom, senão ele foge
    do ponteiro fora de 100%.

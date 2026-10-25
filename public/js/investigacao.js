@@ -8,7 +8,8 @@
  * ## O que faz o quadro parecer fluido
  *
  * 1. **Um único `transform`.** As arestas (SVG) e os nós (DOM) vivem dentro do MESMO `.inv-world`
- *    transformado. Pan e zoom mexem numa matriz só — nada é recalculado, nada descola.
+ *    transformado. Pan e zoom no mesmo nível mexem só na matriz; trocar o detalhe atualiza as
+ *    âncoras das arestas sem reorganizar os nós.
  * 2. **Zoom ancorado no cursor.** `pos' = cursor - (cursor - pos) * (z'/z)`. Sem isso o conteúdo
  *    foge do ponteiro e a navegação vira caça ao nó.
  * 3. **Arrastar não redesenha o mundo.** Só o `transform` do card movido e o `d` das arestas dele.
@@ -3506,6 +3507,8 @@
             arestasRemovidasDetalhes: [],
             porId: {},
             elementos: {},
+            linhasElementos: {},
+            rotulosElementos: {},
             arestasPorNo: {},
             view: { x: 0, y: 0, z: 1 },
             viewDesktop: { x: 0, y: 0, z: 1 },
@@ -3557,6 +3560,9 @@
             // para o jsonb e desaparece naturalmente ao reabrir a investigação.
             resultadosBusca: {},
             filtrosVinculo: {},
+            nivelZoom: null,
+            noEmHover: null,
+            medidasNos: {},
             // Quem pediu "guardar o alvo principal" de dentro do painel de outra entidade:
             // `{ de, raiz }`. O aviso promete "depois volte a esta entidade" — isto é a volta.
             guardarVoltarPara: null,
@@ -3684,10 +3690,17 @@
         }
 
         function aplicarView() {
+            var compacto = modoCompacto();
             mundo.style.transform = 'translate(' + st.view.x + 'px,' + st.view.y + 'px) scale(' + st.view.z + ')';
+            var nivel = st.view.z < 0.55 ? 'longe' : (st.view.z < 0.9 ? 'medio' : 'perto');
+            if (nivel !== st.nivelZoom) {
+                st.nivelZoom = nivel;
+                canvas.setAttribute('data-nivel-zoom', nivel);
+                atualizarLeituraZoom();
+            }
             atualizarEscalaControlesAresta();
             if (zoomValor) { zoomValor.textContent = Math.round(st.view.z * 100) + '%'; }
-            if (!modoCompacto()) {
+            if (!compacto) {
                 st.viewDesktop = { x: st.view.x, y: st.view.y, z: st.view.z };
             }
             desenharMinimapa();
@@ -3711,6 +3724,84 @@
             var caixa = canvas.getBoundingClientRect();
             return { x: ev.clientX - caixa.left, y: ev.clientY - caixa.top };
         }
+
+        // Sem arranjo nem escrita de x/y. Alturas medidas na carga e acompanhadas pelo observer;
+        // pan e passos de zoom dentro do mesmo nível continuam alterando só o transform.
+        function atualizarLeituraZoom(soClasses) {
+            st.nos.forEach(function (no) {
+                var el = st.elementos[no.id];
+                if (!el) { return; }
+                el.classList.toggle('is-zoom-reduzido', st.nivelZoom !== 'perto');
+                el.classList.toggle('is-zoom-longe', st.nivelZoom === 'longe');
+                el.classList.toggle('is-zoom-medio', st.nivelZoom === 'medio');
+                el.classList.toggle('is-detalhado', estaSelecionado(no.id) || st.noEmHover === no.id);
+                el.classList.toggle('is-satelite-recolhido', st.nivelZoom !== 'perto' && no.estado === 'consulta'
+                    && !estaSelecionado(no.id) && st.noEmHover !== no.id);
+            });
+            st.arestas.forEach(function (aresta) {
+                var rotulo = rotuloDaAresta(aresta.id);
+                if (rotulo) {
+                    var detalhada = estaSelecionado(aresta.de) || estaSelecionado(aresta.para)
+                        || st.noEmHover === aresta.de || st.noEmHover === aresta.para;
+                    rotulo.classList.toggle('is-detalhada', detalhada);
+                    rotulo.classList.toggle('is-rotulo-recolhido', st.nivelZoom !== 'perto' && !detalhada);
+                }
+            });
+            if (!soClasses) { atualizarArestas(); }
+        }
+
+        function prepararMedidasLeitura() {
+            ['longe', 'medio', 'perto'].forEach(function (nivel) {
+                st.nivelZoom = nivel;
+                atualizarLeituraZoom(true);
+                if (nivel !== 'perto') {
+                    Object.keys(st.elementos).forEach(function (id) {
+                        st.elementos[id].classList.remove('is-detalhado');
+                    });
+                }
+                // Ler TODAS as caixas antes de escrever: uma passagem de layout por nível.
+                var medidas = st.nos.map(function (no) {
+                    var el = st.elementos[no.id];
+                    return el ? { altura: el.clientHeight, borda: el.offsetHeight - el.clientHeight } : null;
+                });
+                st.nos.forEach(function (no, i) {
+                    if (medidas[i]) {
+                        var cache = st.medidasNos[no.id] || (st.medidasNos[no.id] = {});
+                        cache[nivel] = medidas[i].altura + medidas[i].borda;
+                    }
+                });
+            });
+            st.nivelZoom = null;
+        }
+
+        // Uma imagem carregada ou uma nota editada pode mudar a altura depois da carga.
+        // O observer roda após o layout, antes da pintura; não participa do arranjo nem salva.
+        var observarAlturas = new ResizeObserver(function (entradas) {
+            if (!st.carregado) { return; }
+            entradas.forEach(function (entrada) {
+                var el = entrada.target;
+                var nivel = el.classList.contains('is-detalhado') ? 'perto' : st.nivelZoom;
+                if (entrada.contentRect.height > 0) {
+                    var id = el.getAttribute('data-no');
+                    var cache = st.medidasNos[id] || (st.medidasNos[id] = {});
+                    cache[nivel] = entrada.borderBoxSize && entrada.borderBoxSize.length
+                        ? entrada.borderBoxSize[0].blockSize : el.offsetHeight;
+                }
+            });
+            atualizarArestas();
+        });
+        sinal.addEventListener('abort', function () { observarAlturas.disconnect(); }, { once: true });
+
+        function chaveFiltrosVinculo() {
+            return 'investigacao:filtros:' + app.getAttribute('data-usuario') + ':' + st.id;
+        }
+
+        try {
+            var filtrosSalvos = JSON.parse(window.localStorage.getItem(chaveFiltrosVinculo()) || '{}');
+            Object.keys(filtrosSalvos || {}).forEach(function (grupo) {
+                if (typeof filtrosSalvos[grupo] === 'boolean') { st.filtrosVinculo[grupo] = filtrosSalvos[grupo]; }
+            });
+        } catch (e) { /* Preferência opcional: storage indisponível não impede a leitura. */ }
 
         // ── Carga ────────────────────────────────────────────────────────────
 
@@ -3812,7 +3903,10 @@
                 var arranjou = posicionarFaltantes(estruturaMudou);
                 if (!arranjou) { calcularGruposLayout(); }
                 var semPosicaoSalva = !layoutCompativel || !temPosicaoSalva();
-                desenhar();
+                // O arranjo continua medindo o cartão completo, independente do zoom salvo.
+                st.nivelZoom = 'perto';
+                canvas.setAttribute('data-nivel-zoom', 'perto');
+                desenhar(true);
 
                 // Em layout já salvo, a primeira moldura usa ALTURA_PADRAO porque o DOM ainda não
                 // existia. Recalcula agora com a altura real sem mover nenhum card.
@@ -3840,6 +3934,7 @@
                     st.view.y = ancoraSelecao.y - (st.porId[selecaoAnterior].y || 0) * st.view.z;
                 }
 
+                prepararMedidasLeitura();
                 aplicarView();
 
                 if ((semPosicaoSalva || modoCompacto()) && !preservar) {
@@ -4188,7 +4283,6 @@
             st.arestas.forEach(function (aresta) {
                 var grupo = grupoDaAresta(aresta);
                 if (presentes.indexOf(grupo) === -1) { presentes.push(grupo); }
-                if (st.filtrosVinculo[grupo] === undefined) { st.filtrosVinculo[grupo] = true; }
             });
             presentes.sort(function (a, b) {
                 return Object.keys(GRUPOS_VINCULO).indexOf(a) - Object.keys(GRUPOS_VINCULO).indexOf(b);
@@ -4206,17 +4300,25 @@
 
                     return soma + (ehNoGrupo(destino) ? destino.grupo.total : 1);
                 }, 0);
+                if (st.filtrosVinculo[grupo] === undefined) {
+                    st.filtrosVinculo[grupo] = !(grupo === 'cadastro' && total > 12);
+                }
                 return '<button type="button" class="inv-filtro" data-inv-filtro="' + grupo + '" aria-pressed="'
                     + (st.filtrosVinculo[grupo] ? 'true' : 'false') + '" style="--inv-filtro-cor:' + definicao.cor + '">'
-                    + esc(definicao.rotulo) + ' ' + total + '</button>';
+                    + esc(definicao.rotulo) + ' ' + total
+                    + (st.filtrosVinculo[grupo] ? '' : ' ocultos') + '</button>';
             }).join('');
 
             caixa.querySelectorAll('[data-inv-filtro]').forEach(function (botao) {
                 botao.addEventListener('click', function () {
                     var grupo = botao.getAttribute('data-inv-filtro');
                     st.filtrosVinculo[grupo] = !st.filtrosVinculo[grupo];
-                    botao.setAttribute('aria-pressed', st.filtrosVinculo[grupo] ? 'true' : 'false');
-                    aplicarFiltrosVinculo();
+                    try {
+                        window.localStorage.setItem(chaveFiltrosVinculo(), JSON.stringify(st.filtrosVinculo));
+                    } catch (e) { /* Mantém a escolha nesta abertura. */ }
+                    renderFiltros();
+                    var novoBotao = caixa.querySelector('[data-inv-filtro="' + CSS.escape(grupo) + '"]');
+                    if (novoBotao) { novoBotao.focus({ preventScroll: true }); }
                 });
             });
 
@@ -4244,9 +4346,7 @@
                 nosComAresta[aresta.de] = true;
                 nosComAresta[aresta.para] = true;
                 var ativo = st.filtrosVinculo[grupoDaAresta(aresta)] !== false;
-                var grupo = camadaLinhas
-                    ? camadaLinhas.querySelector('[data-aresta="' + CSS.escape(aresta.id) + '"]')
-                    : null;
+                var grupo = st.linhasElementos[aresta.id];
                 var grupoRotulo = rotuloDaAresta(aresta.id);
                 if (grupo) { grupo.classList.toggle('is-filtrada', !ativo); }
                 if (grupoRotulo) { grupoRotulo.classList.toggle('is-filtrada', !ativo); }
@@ -6105,7 +6205,9 @@
             });
         }
 
-        function desenhar() {
+        function desenhar(medirDepois) {
+            observarAlturas.disconnect();
+            st.medidasNos = {};
             var infosAnteriores = Object.keys(st.infos).map(function (noId) {
                 var info = st.infos[noId];
                 return {
@@ -6121,12 +6223,15 @@
             svg.appendChild(camadaLinhas);
             svg.appendChild(camadaRotulos);
             st.elementos = {};
+            st.linhasElementos = {};
+            st.rotulosElementos = {};
 
             renderGruposLayout();
 
             st.nos.forEach(function (no) {
                 if (no.oculto) { return; }
                 camadaNos.appendChild(criarNo(no));
+                observarAlturas.observe(st.elementos[no.id]);
             });
 
             st.arestas.forEach(function (aresta) {
@@ -6135,12 +6240,15 @@
                 if (!pecas) { return; }
 
                 camadaLinhas.appendChild(pecas.linha);
+                st.linhasElementos[aresta.id] = pecas.linha;
+                st.rotulosElementos[aresta.id] = pecas.rotulo;
 
                 if (pecas.rotulo) { camadaRotulos.appendChild(pecas.rotulo); }
             });
 
             atualizarArestas();
             renderFiltros();
+            atualizarLeituraZoom();
             restaurarRastro();
             infosAnteriores.forEach(function (info) {
                 if (st.porId[info.noId] && !st.porId[info.noId].oculto) {
@@ -6155,6 +6263,10 @@
             });
             salvarEstadoQuadroInformacoes();
             desenharMinimapa();
+            if (!medirDepois) {
+                prepararMedidasLeitura();
+                aplicarView();
+            }
         }
 
         function renderGruposLayout() {
@@ -6233,9 +6345,13 @@
             el.style.transform = 'translate(' + (no.x || 0) + 'px,' + (no.y || 0) + 'px)';
 
             var meta = linhasMetaDoNo(no);
+            var partesNome = String(no.rotulo || '').trim().split(/\s+/);
+            var nomeCurto = no.tipo_pessoa === 'PF' && partesNome.length > 2
+                ? partesNome[0] + ' ' + partesNome[partesNome.length - 1] : no.rotulo;
 
             el.innerHTML =
-                (informacao || grupo ? '' : '<span class="inv-no-kicker' + (origem ? ' is-origem' : '') + '"'
+                (no.estado === 'raiz' || no.raiz_provisoria ? '<span class="inv-no-alvo">Alvo</span>' : '')
+                + (informacao || grupo ? '' : '<span class="inv-no-kicker' + (origem ? ' is-origem' : '') + '"'
                     + (origem ? ' title="' + esc(origem.completo) + '"' : '') + '>'
                     + esc(origem ? origem.curto : aparencia.tipo) + '</span>')
                 + (no.tipo_manual === 'imagem' && no.imagem_url
@@ -6248,7 +6364,9 @@
                 // A placa não é texto: marcar a linha desliga o corte de 2 linhas que existe para
                 // título comprido — com ele, a caixa fecha em 24px e come a borda de baixo do selo.
                 + '<div class="inv-no-rotulo' + (ehNoVeiculo(no) && no.bem.placa ? ' is-placa' : '') + '">'
-                + (ehNoVeiculo(no) && no.bem.placa ? htmlPlacaVeiculo(no.bem.placa) : esc(no.rotulo))
+                + '<span class="inv-no-nome-curto">' + esc(nomeCurto) + '</span>'
+                + '<span class="inv-no-nome-completo">'
+                + (ehNoVeiculo(no) && no.bem.placa ? htmlPlacaVeiculo(no.bem.placa) : esc(no.rotulo)) + '</span>'
                 + '</div>'
                 + (no.sub ? '<span class="inv-no-sub">' + esc(no.sub) + '</span>' : '')
                 + (statusCpf ? chipHtml : '')
@@ -6278,6 +6396,24 @@
                 + ' title="Arraste para criar uma conexão" aria-label="Arrastar para ligar '
                 + esc(no.rotulo || 'este elemento') + ' pela direita"></button>';
 
+            var hub = st.nos.find(function (item) {
+                return item.consulta && item.consulta.hub && item.consulta.alvo_id === no.id && !item.oculto;
+            });
+            if (hub) {
+                var selo = document.createElement('button');
+                selo.type = 'button';
+                selo.className = 'inv-no-fontes';
+                selo.textContent = hub.consulta.total + (hub.consulta.total === 1 ? ' fonte' : ' fontes');
+                selo.title = 'Consultas realizadas / Gasto neste alvo';
+                selo.addEventListener('pointerdown', function (ev) { ev.stopPropagation(); });
+                selo.addEventListener('click', function (ev) {
+                    ev.stopPropagation();
+                    selecionar(no.id);
+                    abrirDrawerHubConsultas(hub);
+                });
+                el.appendChild(selo);
+            }
+
             // O card já está no DOM: pedir a prévia agora só custa para os nós de localização
             // que a rede de fato tem, e repinta apenas este card quando a imagem chega.
             if (ehNoLocalizacao(no) && no.previa && no.previa.token && !no.previa.dados) {
@@ -6297,8 +6433,16 @@
             }
 
             el.addEventListener('pointerdown', function (ev) { iniciarArrasteNo(ev, no, el); });
-            el.addEventListener('pointerenter', function () { aplicarRastro(no.id); });
-            el.addEventListener('pointerleave', restaurarRastro);
+            el.addEventListener('pointerenter', function () {
+                st.noEmHover = no.id;
+                atualizarLeituraZoom();
+                aplicarRastro(no.id);
+            });
+            el.addEventListener('pointerleave', function () {
+                st.noEmHover = null;
+                atualizarLeituraZoom();
+                restaurarRastro();
+            });
             el.querySelectorAll('[data-inv-conector]').forEach(function (conector) {
                 conector.addEventListener('pointerdown', function (ev) {
                     iniciarLigacaoArrastada(ev, no, conector.getAttribute('data-inv-conector'), conector);
@@ -6521,7 +6665,7 @@
                 var larguraBadge = Math.min(210, Math.max(58, 27 + rotuloVisivel.length * 5.25));
 
                 grupoRotulo = document.createElementNS(ns, 'g');
-                grupoRotulo.setAttribute('class', grupo.getAttribute('class'));
+                grupoRotulo.setAttribute('class', grupo.getAttribute('class') + ' inv-aresta-legenda');
                 grupoRotulo.setAttribute('data-aresta', aresta.id);
 
                 var badge = document.createElementNS(ns, 'g');
@@ -6613,9 +6757,7 @@
 
         /** O grupo da pílula desta aresta, na camada de cima. */
         function rotuloDaAresta(id) {
-            return camadaRotulos
-                ? camadaRotulos.querySelector('[data-aresta="' + CSS.escape(id) + '"]')
-                : null;
+            return st.rotulosElementos[id] || null;
         }
 
         // ── Traçado das linhas ───────────────────────────────────────────
@@ -6849,7 +6991,12 @@
             st.nos.forEach(function (no) {
                 if (no.oculto || no.x === null || no.x === undefined) { return; }
 
-                alturas[no.id] = alturaDe(no);
+                var el = st.elementos[no.id];
+                var nivel = el && el.classList.contains('is-detalhado') ? 'perto' : st.nivelZoom;
+                var medida = st.medidasNos[no.id] ? st.medidasNos[no.id][nivel] : NaN;
+                alturas[no.id] = Number.isFinite(medida)
+                    ? medida
+                    : alturaDe(no);
             });
 
             function alturaMemo(no) {
@@ -6943,7 +7090,7 @@
             });
 
             lista.forEach(function (aresta) {
-                var grupo = svg.querySelector('[data-aresta="' + CSS.escape(aresta.id) + '"]');
+                var grupo = st.linhasElementos[aresta.id];
                 if (!grupo) { return; }
 
                 var de = st.porId[aresta.de];
@@ -6951,7 +7098,11 @@
 
                 var grupoRotulo = rotuloDaAresta(aresta.id);
 
-                if (!de || !para || de.oculto || para.oculto) {
+                var sateliteRecolhido = (st.elementos[aresta.de] && st.elementos[aresta.de].classList.contains('is-satelite-recolhido'))
+                    || (st.elementos[aresta.para] && st.elementos[aresta.para].classList.contains('is-satelite-recolhido'));
+                grupo.classList.toggle('is-satelite-recolhido', sateliteRecolhido);
+                if (grupoRotulo) { grupoRotulo.classList.toggle('is-satelite-recolhido', sateliteRecolhido); }
+                if (!de || !para || de.oculto || para.oculto || sateliteRecolhido) {
                     grupo.setAttribute('display', 'none');
                     if (grupoRotulo) { grupoRotulo.setAttribute('display', 'none'); }
                     return;
@@ -7573,6 +7724,7 @@
             Object.keys(st.elementos).forEach(function (chave) {
                 st.elementos[chave].classList.toggle('is-selecionado', st.selecionados.has(chave));
             });
+            atualizarLeituraZoom();
             restaurarRastro();
             if (!unico) {
                 st.menuNo = null;
@@ -14587,7 +14739,10 @@
             if (!antigo) { return; }
 
             var novo = criarNo(no);
+            observarAlturas.unobserve(antigo);
             antigo.replaceWith(novo);
+            observarAlturas.observe(novo);
+            atualizarLeituraZoom();
             atualizarArestas(no.id);
             aplicarFiltrosVinculo();
         }

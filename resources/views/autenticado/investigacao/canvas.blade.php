@@ -126,6 +126,40 @@ body.inv-arrastando, body.inv-arrastando * { user-select: none !important; -webk
 .inv-no.is-dragging { cursor: grabbing; box-shadow: 0 10px 24px rgba(15,23,42,.2); z-index: 8; }
 .inv-no.is-selecionado { z-index: 6; border-color: var(--ui-action); box-shadow: 0 0 0 2px rgba(30,70,121,.18), 0 8px 22px rgba(15,23,42,.14); }
 .inv-no.is-raiz { border-color: var(--ui-action); border-width: 2px; }
+/* Leitura por escala: só a anatomia muda; coordenadas e largura continuam as do quadro. */
+.inv-canvas { font-family: var(--font-sans); }
+.inv-canvas .inv-no.is-raiz { border: 3px solid var(--ui-action); box-shadow: 0 0 0 4px var(--ui-tint-action-bg); }
+.inv-no-alvo, .inv-no-fontes {
+    display: block; width: fit-content; margin: 6px 12px; padding: 4px 8px;
+    border-radius: 8px; font-size: 14px; font-weight: 750; line-height: 1.2;
+    color: var(--ui-action); background: var(--ui-tint-action-bg);
+}
+.inv-no-fontes { display: none; border: 1px solid var(--ui-tint-purple-border); color: var(--ui-tint-purple-text); background: var(--ui-tint-purple-bg); cursor: pointer; }
+.inv-no-nome-curto { display: none; }
+.inv-no-fontes:hover, .inv-no-fontes:focus-visible { outline: 2px solid var(--ui-action); outline-offset: 2px; }
+/* Classes espelham data-nivel-zoom só ao cruzar um limiar. Seletores locais evitam invalidar
+   o SVG e todo o quadro ao passar o ponteiro sobre um único cartão. */
+.inv-no.is-zoom-reduzido:not(.is-detalhado) > :not(.inv-no-topo):not(.inv-no-alvo):not(.inv-no-fontes):not(.inv-no-conector) { display: none; }
+.inv-no.is-zoom-reduzido .inv-no-fontes { display: block; }
+.inv-no.is-satelite-recolhido { display: none; }
+.inv-no.is-zoom-reduzido:not(.is-detalhado) .inv-no-rotulo { font-size: 20px; padding-right: 0; }
+.inv-no.is-zoom-reduzido:not(.is-detalhado) .inv-no-topo { min-height: 90px; }
+.inv-no.is-zoom-medio:not(.is-detalhado) .inv-no-topo { padding-top: 36px; }
+.inv-no.is-zoom-longe:not(.is-detalhado) { border-radius: 30px; }
+.inv-no.is-zoom-longe:not(.is-detalhado) .inv-no-sub,
+.inv-no.is-zoom-longe:not(.is-detalhado) .inv-no-chip { display: none; }
+.inv-no.is-zoom-longe:not(.is-detalhado) .inv-no-rotulo { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 28px; line-height: 1.2; }
+.inv-no.is-zoom-longe:not(.is-detalhado) .inv-no-nome-completo { display: none; }
+.inv-no.is-zoom-longe:not(.is-detalhado) .inv-no-nome-curto { display: inline; }
+.inv-no.is-zoom-longe:not(.is-detalhado) .inv-no-icone { width: 44px; height: 44px; flex: 0 0 44px; }
+.inv-no.is-zoom-longe:not(.is-detalhado) .inv-no-icone svg { width: 28px; height: 28px; }
+.inv-no.is-zoom-longe .inv-no-alvo,
+.inv-no.is-zoom-longe .inv-no-fontes { font-size: 26px; }
+.inv-no.is-zoom-reduzido.is-raiz:not(.is-detalhado) .inv-no-topo { min-height: 108px; }
+.inv-aresta-legenda.is-rotulo-recolhido { display: none; }
+.inv-aresta-grupo.is-satelite-recolhido { display: none; }
+.inv-canvas .inv-no.is-filtrado { visibility: hidden; }
+.inv-canvas .inv-aresta-grupo.is-filtrada { display: none; }
 .inv-no.is-hipotese { border-color: var(--ui-tint-amber-border); background: var(--ui-tint-amber-bg); }
 .inv-no.is-incompleto { border-style: dashed; background: var(--ui-surface-muted); }
 .inv-no.is-bem { background: var(--ui-surface-muted); }
@@ -738,7 +772,8 @@ body.inv-arrastando, body.inv-arrastando * { user-select: none !important; -webk
     font-size: 14px; font-weight: 650; white-space: nowrap; cursor: pointer;
 }
 .inv-filtro::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--inv-filtro-cor, var(--ui-surface-strong)); }
-.inv-filtro[aria-pressed="false"] { color: var(--ui-text-faint); background: var(--ui-surface); opacity: .7; }
+.inv-filtro[aria-pressed="false"] { color: var(--ui-text-muted); background: var(--ui-surface); border-style: dashed; opacity: 1; }
+.inv-filtro:hover, .inv-filtro:focus-visible { outline: 2px solid var(--ui-action); outline-offset: 1px; }
 .inv-filtro[aria-pressed="false"]::before { background: transparent; box-shadow: inset 0 0 0 1px var(--inv-filtro-cor, var(--ui-action)); }
 .inv-confianca { position: relative; flex: 0 0 auto; }
 .inv-confianca summary { list-style: none; padding: 5px 7px; color: var(--ui-text-muted); font-size: 14px; font-weight: 650; cursor: pointer; }
@@ -1619,6 +1654,7 @@ body.inv-arrastando, body.inv-arrastando * { user-select: none !important; -webk
     {{-- ═══ Quadro ═══ --}}
     <div class="inv-shell" id="inv-app"
          data-id="{{ $investigacao['id'] }}"
+         data-usuario="{{ auth()->id() }}"
          data-documento="{{ $investigacao['documento'] }}">
 
         <div class="inv-canvas" id="inv-canvas" tabindex="0" aria-label="Rede da investigação">

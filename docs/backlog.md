@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 2026-10-25 — [Investigação](produtos/investigacao/README.md#leitura-do-canvas--fase-1--25102026): zoom por detalhe, alvo destacado e contato/localização recolhido acima de 12 itens, respeitando a escolha por usuário e quadro.
+
 - [x] 2026-10-25 — Monitoramento TJMT: coletas OAB/documento retomáveis, continuação sem nova cobrança, desfecho por CNJ e alertas por rodada; [provas e limite externo](provedores/tjmt/README.md#pendências-do-monitoramento--auditoria-de-25102026).
 
 - [x] 2026-10-25 — Ficha de processos com lateral compacta, seções expansíveis e acompanhamento da rolagem; revisão desktop/celular claro/escuro. [Registro](produtos/monitoramento-processos/README.md#ficha-lateral-compacta--25102026).
