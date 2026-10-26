@@ -71,6 +71,24 @@ it('preserva o caso 81 com situações independentes, datas, identidade, estimat
         ->and($ficha['identidade'][1]['itens'])->toContain(['label' => 'Nacionalidade', 'valor' => 'BRASILEIRA']);
 });
 
+it('mostra o grau de parentesco legível, nunca o código da origem', function () {
+    respostaFichaPessoa($this->user, $this->cliente, 'investigativa_cpf', [
+        'nome' => 'Pessoa Teste', 'status' => 'Positiva',
+        'parentes' => [
+            ['nome' => 'Maria Mãe', 'cpf' => '11144477735', 'parentesco' => 'MAE'],
+            ['nome' => 'João Irmão', 'cpf' => null, 'parentesco' => 'IRMA(O)'],
+        ],
+    ], '2026-10-11T20:00:00Z');
+
+    $ficha = app(FichaPessoa::class)->paraDocumento($this->user->id, $this->cliente->documento);
+    $parentes = $ficha['cpf_investigativo']['dados']['parentes'];
+
+    // A ficha imprimia "MAE" e "IRMA(O)" no lugar do grau (2026-10-26).
+    expect($parentes[0])->toMatchArray(['nome' => 'Maria Mãe', 'cpf' => '11144477735', 'parentesco' => 'Mãe'])
+        ->and($parentes[1]['parentesco'])->toBe('Irmã(o)')
+        ->and($parentes[1]['nome'])->toBe('João Irmão');
+});
+
 it('conserva o CPF retornado diferente do alvo para auditoria sem substituir a identidade', function () {
     respostaFichaPessoa($this->user, $this->cliente, 'investigativa_cpf', [
         'cpf' => '11144477735', 'nome' => 'Nome privado', 'status_receita' => 'SUSPENSA',

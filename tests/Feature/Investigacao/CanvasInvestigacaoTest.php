@@ -328,6 +328,14 @@ it('escreve o parentesco na mesma grafia do relatório, e não no caixa-alta da 
         // repetido em outro lugar.
         ->and($extras)->toContain('Irmã(o)')
         ->and($extras)->not->toContain('IRMA(O)');
+
+    // Sem CPF, o card só tinha nome e grau e o inspetor mostrava apenas "Irmã(o)" (2026-10-26):
+    // agora ele diz de QUEM é parente e de ONDE veio, inclusive para o dossiê.
+    $irma = collect($grafo['nos'])->firstWhere('rotulo', 'IRMA TESTE');
+    $mae = collect($grafo['nos'])->firstWhere('rotulo', 'MARIA TESTE');
+    expect($irma['meta']['parente_de'] ?? null)->toBe('PESSOA TESTE')
+        ->and($irma['meta']['origem_parente'] ?? '')->toContain('Possível parente')
+        ->and($mae['meta']['origem_parente'] ?? '')->toContain('Filiação informada');
 });
 
 it('projeta telefone email e localizacao da ficha do CNPJ como nos ligados no canvas', function () {

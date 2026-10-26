@@ -7,6 +7,14 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 # Canvas de investigação — a rede de um CPF/CNPJ
 
+## Parentes com nome, grau e origem — 26/10/2026
+
+- [x] Pessoa citada sem CPF (filiação ou parente, `tipo_informacao = pessoa_relacionada`) é o inverso do contato: o `rotulo` é o NOME e o `sub` é o grau. O inspetor e a lista "Relações no quadro" a tratavam como telefone e mostravam só "Mãe" / "Mãe → Mãe". Agora: título = nome, subtítulo = grau, e a ficha traz Nome · Parentesco · Parente de · CPF ("Não informado pela fonte") · Origem.
+- [x] O nó leva `meta.parente_de` e `meta.origem_parente` (filiação do cadastro × possível parente da ficha investigativa). O pacote do dossiê classifica como "Pessoa relacionada (sem CPF)", não "Cadastro".
+- [x] A ficha da pessoa (`FichaPessoa`) normaliza o grau com `Parentesco::rotulo`: imprimia o código da origem (`MAE`, `IRMA(O)`).
+
+Log: 26/10/2026 — Testes novos em `FichaPessoaTest` (grau legível) e asserções de `meta` no teste de parentesco do `CanvasInvestigacaoTest`; suíte 431 aprovados / as mesmas 12 falhas antigas; `investigacao-canvas.test.mjs` verde; inspetor conferido no quadro 20 (LUCIA ELEIZABETE DEVECCHI · Mãe · parente de SAMIRA DEVECCHI DAIGE).
+
 ## Leitura do canvas — Fases 2 a 4 — 26/10/2026
 
 - [x] Etapa 1 / F2 fatia 3: resumo na faixa do caso; `/grafo` acrescenta empresas, bens, pessoas ligadas e consultas do acervo dos documentos da rede. Pastas e folhas abertas deduplicadas por id; pessoa raiz não conta como ligada, hubs não somam consultas; truncamento identificado como rede parcial. Novidades usam `NovidadesDosCasos::para` e exibem somente cruzamento, entregue e origem; o marco continua sendo `updated_at`, sem inventar visita.

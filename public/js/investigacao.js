@@ -8387,7 +8387,9 @@
             }
             // Em nó de contato o `rotulo` é o TIPO ("Telefone") e o dado mora no `sub`: o
             // cabeçalho anunciava "Telefone" em corpo 16 e escondia o número na linha miúda.
-            var contato = no.estado === 'informacao';
+            // A pessoa relacionada é o INVERSO: `rotulo` é o nome e `sub` o grau. Tratada como
+            // contato, o cabeçalho dizia só "Mãe" e escondia de quem se tratava.
+            var contato = no.estado === 'informacao' && !ehPessoaRelacionada(no);
             if (drawerTitulo) { drawerTitulo.textContent = (contato ? no.sub : no.rotulo) || '—'; }
             if (drawerSub) { drawerSub.textContent = (contato ? '' : no.sub) || ''; }
         }
@@ -8772,6 +8774,8 @@
          * Telefone" não dizia nada, o número é a informação.
          */
         function identificaVizinho(no) {
+            // "Mãe → Mãe" não dizia nada: na pessoa relacionada o nome é o `rotulo`.
+            if (ehPessoaRelacionada(no)) { return [no.rotulo, no.sub].filter(Boolean).join(' · ') || '—'; }
             if (no.estado === 'informacao') { return no.sub || no.rotulo || '—'; }
 
             return no.rotulo || no.sub || '—';
@@ -8836,6 +8840,11 @@
             return rotulo;
         }
 
+        /** Pessoa citada sem CPF (filiação ou parente): nome no `rotulo`, grau no `sub`. */
+        function ehPessoaRelacionada(no) {
+            return !!no && no.estado === 'informacao' && no.tipo_informacao === 'pessoa_relacionada';
+        }
+
         function linhasResumoDrawer(no, fichaItens) {
             var meta = no.meta || {};
             var linhas = [];
@@ -8864,6 +8873,12 @@
                 usadas.cnae_principal = true;
                 usadas.uf_inscricao_estadual = true;
                 usadas.situacao_inscricao_estadual = true;
+            } else if (ehPessoaRelacionada(no)) {
+                incluir('Nome', no.rotulo);
+                incluir('Parentesco', no.sub);
+                incluir('Parente de', meta.parente_de, 'parente_de');
+                incluir('CPF', 'Não informado pela fonte');
+                incluir('Origem', meta.origem_parente, 'origem_parente');
             } else if (no.tipo_pessoa === 'PF') {
                 incluir('Nome da pessoa', nomeDoNo(no));
                 incluir('CPF', no.sub || no.documento || no.mascara);
@@ -15129,6 +15144,11 @@
 
         function rotuloMeta(chave) {
             var mapa = {
+                // A linha saía como "Sugestao mesma pessoa" (a chave crua, sem acento).
+                sugestao_mesma_pessoa: 'Possível mesma pessoa',
+                sugestao_motivo: 'Motivo da sugestão',
+                parente_de: 'Parente de',
+                origem_parente: 'Origem',
                 qualificacao: 'Qualificação',
                 situacao_cadastral: 'Situação',
                 situacao_cpf: 'Status CPF',

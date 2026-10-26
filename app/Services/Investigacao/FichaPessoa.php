@@ -10,6 +10,7 @@ use App\Support\NomeFonte;
 use App\Support\Uf;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
+use App\Support\Parentesco;
 
 /** Ficha de PF a partir do acervo da conta. Não consulta provedores nem altera snapshots. */
 class FichaPessoa
@@ -85,6 +86,13 @@ class FichaPessoa
                 ];
                 $historico[] = $resposta;
                 if (isset(self::ORIGENS[$chave]) && ! isset($fontes[$chave])) {
+                    // A origem manda o grau como código (`MAE`, `IRMA(O)`) e a ficha o imprimia
+                    // cru no lugar de "Mãe" — a mesma régua do quadro e do comprovante.
+                    if (is_array($bloco['parentes'] ?? null)) {
+                        $bloco['parentes'] = array_map(fn ($parente) => is_array($parente)
+                            ? ['parentesco' => Parentesco::rotulo($this->texto($parente['parentesco'] ?? null))] + $parente
+                            : $parente, $bloco['parentes']);
+                    }
                     $fontes[$chave] = $resposta + ['dados' => $bloco];
                 }
             }

@@ -164,6 +164,8 @@ final class DossieDados
         return match (true) {
             ($no['estado'] ?? '') === 'raiz' => 'Alvo',
             ($no['estado'] ?? '') === 'grupo', str_starts_with($id, 'grp_') => 'Agrupamento',
+            // Pessoa citada sem CPF (filiação ou parente) não é dado de cadastro como telefone.
+            ($no['tipo_informacao'] ?? '') === 'pessoa_relacionada' => 'Pessoa relacionada (sem CPF)',
             str_starts_with($id, 'info_') => 'Cadastro',
             str_starts_with($id, 'masc_') => 'Pessoa sem CPF',
             ! empty($no['bem']) => 'Bem',

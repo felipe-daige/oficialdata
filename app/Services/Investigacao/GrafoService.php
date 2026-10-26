@@ -2719,7 +2719,15 @@ class GrafoService
                     'sub' => Parentesco::rotulo($this->texto($parente['parentesco'] ?? null)) ?? 'Possível parente',
                     'alvo' => null,
                     'bem' => null,
-                    'meta' => [],
+                    // Sem CPF, o card só sabia o nome e o grau, e o inspetor mostrava apenas
+                    // "Mãe". Diz de QUEM e de ONDE, para a linha valer sozinha (inclusive no
+                    // dossiê).
+                    'meta' => array_filter([
+                        'parente_de' => $this->texto($nos[$pessoaId]['rotulo'] ?? null),
+                        'origem_parente' => ($parente['vinculo'] ?? null) === 'parente_possivel'
+                            ? 'Possível parente citado pela ficha investigativa (indício, sem CPF)'
+                            : 'Filiação informada no cadastro da pessoa (sem CPF)',
+                    ]),
                 ];
             }
 
