@@ -870,6 +870,13 @@ body.inv-arrastando, body.inv-arrastando * { user-select: none !important; -webk
 .inv-drawer-x:hover { color: var(--ui-text-soft); }
 .inv-drawer-x:focus-visible { outline: 2px solid rgba(30,70,121,.3); outline-offset: 2px; }
 .inv-drawer-corpo { padding: 20px 24px 30px; overflow-y: auto; font-size: 14px; color: var(--ui-text-soft); }
+.inv-inspetor-abas { display: flex; flex: 0 0 auto; overflow-x: auto; border-bottom: 1px solid var(--ui-border); padding: 0 15px; gap: 4px; }
+.inv-inspetor-abas[hidden], [data-inv-painel][hidden] { display: none; }
+.inv-inspetor-abas button { flex: 0 0 auto; min-height: 44px; padding: 8px; border: 0; border-bottom: 3px solid var(--ui-border-soft); background: var(--ui-surface); color: var(--ui-text-soft); font: 600 14px var(--font-sans); cursor: pointer; }
+.inv-inspetor-abas button[aria-selected="true"] { color: var(--ui-action); border-bottom-color: var(--ui-action); }
+.inv-inspetor-abas button:hover { background: var(--ui-surface-muted); }
+.inv-inspetor-abas button:focus-visible, [data-inv-painel]:focus-visible { outline: 2px solid var(--ui-action); outline-offset: -2px; }
+[data-inv-painel]:empty::before { content: 'Nenhum registro neste nó.'; color: var(--ui-text-muted); font-size: 14px; }
 /* ── Grade de dados do drawer ───────────────────────────────────────────
    TODO par rótulo/valor do painel — identidade, relações, certidões, processos, resultado de
    consulta — usa esta mesma grade. Antes eram três primitivas divergentes (`inv-resumo-item` em
@@ -1965,6 +1972,12 @@ body.inv-arrastando, body.inv-arrastando * { user-select: none !important; -webk
                     <p class="inv-drawer-sub inv-mono" id="inv-drawer-sub"></p>
                 </div>
                 <button type="button" id="inv-drawer-fechar" class="inv-drawer-x" aria-label="Fechar painel">×</button>
+            </div>
+            <div class="inv-inspetor-abas" id="inv-inspetor-abas" role="tablist" aria-label="Detalhes do nó" hidden>
+                @foreach(['ficha' => 'Ficha', 'relacoes' => 'Relações', 'acervo' => 'Acervo', 'notas' => 'Notas'] as $aba => $rotulo)
+                    <button type="button" id="inv-aba-{{ $aba }}" role="tab" data-inv-aba="{{ $aba }}"
+                            aria-controls="inv-painel-{{ $aba }}" aria-selected="false" tabindex="-1">{{ $rotulo }}</button>
+                @endforeach
             </div>
             <div class="inv-drawer-corpo" id="inv-drawer-corpo" data-mp-corpo></div>
         </aside>

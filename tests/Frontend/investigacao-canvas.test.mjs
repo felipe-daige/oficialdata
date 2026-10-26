@@ -18,6 +18,8 @@ try {
         for (const width of [1440, 390]) for (const theme of ['light', 'dark']) {
             const page = await browser.newPage({ viewport: { width, height: 960 }, colorScheme: theme, isMobile: width < 620, hasTouch: width < 620 });
             const errors = [], writes = [];
+            let delayInfo = null, releaseInfo;
+            const heldInfo = new Promise(resolve => { releaseInfo = resolve; });
             page.on('pageerror', e => errors.push(e.message));
             await page.addInitScript(theme => {
                 localStorage.setItem('oficialdata-theme', theme);
@@ -27,6 +29,12 @@ try {
                 const req = route.request(), url = new URL(req.url()), path = url.pathname;
                 if (req.method() !== 'GET') { writes.push(path); return route.fulfill({ json: { success: true } }); }
                 if (path.endsWith('/grafo')) return route.fulfill({ json: fixture.grafo });
+                if (path.endsWith('/informacoes')) {
+                    const doc = url.searchParams.get('documento');
+                    if (doc === delayInfo) await heldInfo;
+                    return route.fulfill({ json: { success: true, ficha_cadastral: { status: 'sucesso',
+                        itens: [{ label: 'Origem', valor: 'Local' }], observacao: 'RESPOSTA-' + doc } } });
+                }
                 if (path === `/app/investigacao/${id}`) return route.fulfill({ body: fixture.html, contentType: 'text/html' });
                 if (/^\/(build|css|js|images|binary_files)\//.test(path)) {
                     try { return route.fulfill({ body: readFileSync('/var/www/html/public' + path), contentType:
@@ -46,6 +54,33 @@ try {
             const toolbar = await page.locator('.inv-toolbar').boundingBox();
             assert.ok(toolbar.y >= bar.y + bar.height, 'Ferramentas abaixo da faixa.');
             await page.screenshot({ path: `${evidence}/${id}-${width}-${theme}.png` });
+            const rootNode = fixture.grafo.nos.find(no => no.estado === 'raiz');
+            const secondNode = fixture.grafo.nos.find(no => no.documento && no.id !== rootNode.id && no.estado === 'consultavel');
+            const openNode = async no => page.locator(`.inv-no[data-no="${no.id}"]`).evaluate(el =>
+                el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })));
+            delayInfo = rootNode.documento;
+            await openNode(rootNode);
+            await page.getByRole('tab', { name: 'Notas', exact: true }).click();
+            const note = page.locator('[data-inv-nota]');
+            await note.fill('Nota de validação temporária');
+            await page.keyboard.press('ArrowLeft');
+            await page.getByRole('tab', { name: 'Ficha', exact: true }).focus();
+            await page.keyboard.press('End');
+            assert.equal(await page.locator('#inv-aba-notas').getAttribute('aria-selected'), 'true');
+            assert.equal(await note.inputValue(), 'Nota de validação temporária');
+            await page.screenshot({ path: `${evidence}/${id}-${width}-${theme}-notas.png` });
+            if (secondNode) {
+                await openNode(secondNode);
+                await page.getByRole('tab', { name: 'Acervo', exact: true }).click();
+                await page.getByText('RESPOSTA-' + secondNode.documento, { exact: true }).waitFor();
+                releaseInfo();
+                await page.waitForTimeout(100);
+                assert.equal(await page.getByText('RESPOSTA-' + rootNode.documento, { exact: true }).count(), 0, 'Resposta atrasada não contamina outro nó.');
+            } else releaseInfo();
+            await page.screenshot({ path: `${evidence}/${id}-${width}-${theme}-inspetor.png` });
+            await page.keyboard.press('Escape');
+            assert.equal(await page.locator('#inv-drawer').isVisible(), false);
+            assert.equal(await page.locator('.inv-no:focus').count(), 1, 'Escape devolve o foco ao nó.');
             const toggle = page.locator('[data-theme-toggle]:visible').first();
             if (await toggle.count()) {
                 await toggle.click();

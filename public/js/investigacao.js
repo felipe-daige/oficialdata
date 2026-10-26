@@ -8072,6 +8072,80 @@
         var drawerModo = document.getElementById('inv-drawer-modo');
         var drawerIcone = document.getElementById('inv-drawer-icone');
         var drawerCorpo = document.getElementById('inv-drawer-corpo');
+        var inspetorAbas = document.getElementById('inv-inspetor-abas');
+        var inspetorToken = 0;
+        var inspetorNo = null;
+        var inspetorAba = 'ficha';
+        var focoRetorno = null;
+
+        function trocarAbaInspetor(aba, focar) {
+            inspetorAba = aba;
+            inspetorAbas.querySelectorAll('[data-inv-aba]').forEach(function (botao) {
+                var ativa = botao.dataset.invAba === aba;
+                botao.setAttribute('aria-selected', String(ativa));
+                botao.tabIndex = ativa ? 0 : -1;
+                if (ativa && focar) { botao.focus(); }
+            });
+            drawerCorpo.querySelectorAll('[data-inv-painel]').forEach(function (painel) {
+                painel.hidden = painel.dataset.invPainel !== aba;
+            });
+            drawerCorpo.scrollTop = 0;
+        }
+
+        function distribuirLeituraInspetor() {
+            if (!inspetorAbas || inspetorAbas.hidden) { return; }
+            var relacoes = drawerCorpo.querySelector('[data-inv-painel="relacoes"]');
+            var acervo = drawerCorpo.querySelector('[data-inv-painel="acervo"]');
+            var notas = drawerCorpo.querySelector('[data-inv-painel="notas"]');
+            drawerCorpo.querySelectorAll('.inv-detalhe').forEach(function (detalhe) {
+                var nome = detalhe.querySelector(':scope > summary .inv-detalhe-nome');
+                var titulo = nome ? nome.textContent : '';
+                var destino = /^Anotação do caso$/.test(titulo) ? notas
+                    : /^(Relações no quadro|Relações e patrimônio|Bens já localizados|No seu cadastro)$/.test(titulo) ? relacoes
+                    : /^(Consultas e evidências|Consultas realizadas|Certidões|Processos e movimentações)$/.test(titulo) ? acervo : null;
+                if (destino && !destino.contains(detalhe)) { destino.appendChild(detalhe); }
+                if (destino === notas) { detalhe.open = true; }
+            });
+        }
+
+        function prepararInspetor(no) {
+            inspetorToken++;
+            inspetorNo = no.id;
+            focoRetorno = st.elementos[no.id] || canvas;
+            var conteudo = document.createElement('section');
+            conteudo.append.apply(conteudo, Array.from(drawerCorpo.childNodes));
+            ['ficha', 'relacoes', 'acervo', 'notas'].forEach(function (aba) {
+                var painel = aba === 'ficha' ? conteudo : document.createElement('section');
+                painel.id = 'inv-painel-' + aba;
+                painel.dataset.invPainel = aba;
+                painel.dataset.invNo = no.id;
+                painel.setAttribute('role', 'tabpanel');
+                painel.setAttribute('aria-labelledby', 'inv-aba-' + aba);
+                painel.tabIndex = 0;
+                drawerCorpo.appendChild(painel);
+            });
+            inspetorAbas.hidden = false;
+            var remoto = conteudo.querySelector('[data-informacoes-remotas]');
+            if (remoto) { drawerCorpo.querySelector('[data-inv-painel="acervo"]').appendChild(remoto); }
+            distribuirLeituraInspetor();
+            trocarAbaInspetor('ficha', true);
+        }
+
+        if (inspetorAbas) {
+            inspetorAbas.addEventListener('click', function (ev) {
+                var botao = ev.target.closest('[data-inv-aba]');
+                if (botao) { trocarAbaInspetor(botao.dataset.invAba, true); }
+            }, { signal: sinal });
+            inspetorAbas.addEventListener('keydown', function (ev) {
+                var botoes = Array.from(inspetorAbas.querySelectorAll('[data-inv-aba]'));
+                var indice = botoes.indexOf(ev.target);
+                if (indice < 0 || ['ArrowLeft', 'ArrowRight', 'Home', 'End'].indexOf(ev.key) < 0) { return; }
+                ev.preventDefault();
+                var proximo = ev.key === 'Home' ? 0 : ev.key === 'End' ? botoes.length - 1
+                    : (indice + (ev.key === 'ArrowLeft' ? -1 : 1) + botoes.length) % botoes.length;
+                trocarAbaInspetor(botoes[proximo].dataset.invAba, true);
+            }, { signal: sinal });
+        }
 
         /**
          * Fechar a folha inferior arrastando-a para baixo.
@@ -8135,6 +8209,10 @@
         ligarArrasteFolha();
 
         function identificarDrawer(no, modo) {
+            inspetorToken++;
+            inspetorNo = no.id;
+            focoRetorno = st.elementos[no.id] || canvas;
+            if (inspetorAbas) { inspetorAbas.hidden = true; }
             var aparencia = aparenciaNo(no);
             if (drawerIcone) {
                 drawerIcone.innerHTML = aparencia.icone;
@@ -8457,7 +8535,12 @@
         }
 
         function fecharPainel() {
+            inspetorToken++;
+            inspetorNo = null;
+            if (inspetorAbas) { inspetorAbas.hidden = true; }
+            var devolverFoco = drawer && drawer.contains(document.activeElement);
             if (drawer) { drawer.hidden = true; }
+            if (devolverFoco && focoRetorno && focoRetorno.isConnected) { focoRetorno.focus({ preventScroll: true }); }
             st.modoDrawer = null;
             st.arestaSelecionada = null;
             svg.querySelectorAll('.inv-aresta-grupo').forEach(function (grupo) {
@@ -9367,6 +9450,7 @@
             identificarDrawer(no);
             drawerCorpo.innerHTML = html;
             drawerCorpo.scrollTop = 0;
+            prepararInspetor(no);
             ligarReconsultarDelegado();
 
             var quadro = drawerCorpo;
@@ -9376,8 +9460,8 @@
                 nota.addEventListener('input', function () {
                     no.nota = nota.value;
                     agendarSalvar();
-                });
-                nota.addEventListener('blur', function () { redesenharNo(no); });
+                }, { signal: sinal });
+                nota.addEventListener('blur', function () { redesenharNo(no); }, { signal: sinal });
             }
 
             var remover = quadro.querySelector('[data-inv-remover]');
@@ -10438,11 +10522,19 @@
         async function carregarInformacoes(no, quadro) {
             var caixa = quadro.querySelector('[data-informacoes-remotas]');
             if (!caixa) { return; }
+            var token = inspetorToken;
+            var requisicao = String(Number(caixa.dataset.requisicao || 0) + 1);
+            caixa.dataset.requisicao = requisicao;
+            function atual() {
+                return !sinal.aborted && token === inspetorToken && inspetorNo === no.id
+                    && st.selecionado === no.id && caixa.isConnected && caixa.dataset.requisicao === requisicao;
+            }
 
             try {
                 var resposta = await fetch('/app/investigacao/' + st.id + '/informacoes?documento=' + encodeURIComponent(no.documento), {
                     headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
                     credentials: 'same-origin',
+                    signal: sinal,
                 });
                 var dados = await resposta.json();
 
@@ -10450,16 +10542,17 @@
                     throw new Error(dados.error || 'Não foi possível carregar as informações.');
                 }
 
-                if (!quadro.isConnected || !caixa.isConnected || !st.infos[no.id]) { return; }
+                if (!atual() || !st.infos[no.id]) { return; }
                 pintarInformacoes(dados, no.id, caixa);
+                distribuirLeituraInspetor();
             } catch (e) {
-                if (!caixa.isConnected) { return; }
+                if (!atual()) { return; }
                 caixa.innerHTML = '<div class="inv-secao-titulo">Dados no sistema</div>'
                     + '<p class="inv-erro">' + esc(e.message) + '</p>'
                     + '<button class="inv-btn" type="button" data-inv-reler-ficha>Tentar carregar a ficha novamente</button>';
                 caixa.querySelector('[data-inv-reler-ficha]').addEventListener('click', function () {
                     carregarInformacoes(no, quadro);
-                });
+                }, { signal: sinal });
                 atualizarVinculoInformacoes(no.id);
             }
         }
@@ -11203,6 +11296,7 @@
                 var botao = form.querySelector('button[type="submit"]');
                 var corpo = { documento: form.getAttribute('data-documento') };
                 var mudou = false;
+                var tokenFicha = inspetorToken;
 
                 var nascimento = form.hasAttribute('data-inv-nascimento-form');
                 form.querySelectorAll('input[name], select[name]').forEach(function (input) {
@@ -11242,6 +11336,7 @@
 
                 try {
                     await postJson('/app/investigacao/' + st.id + '/ficha', corpo);
+                    if (sinal.aborted || tokenFicha !== inspetorToken || !form.isConnected) { return; }
                     status(nascimento ? 'UF de nascimento salva' : 'ficha salva');
 
                     var noId = form.getAttribute('data-no-id');
@@ -11256,6 +11351,7 @@
                         carregarInformacoes(st.porId[noId], drawerCorpo);
                     }
                 } catch (e) {
+                    if (sinal.aborted || tokenFicha !== inspetorToken || !form.isConnected) { return; }
                     var campos = (e.dados && e.dados.errors) || {};
 
                     Object.keys(campos).forEach(function (nome) {
