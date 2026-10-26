@@ -421,6 +421,34 @@ it('completa email ausente do resultado historico pela ficha publica autenticada
         ->and($aresta['origem'])->toBe('cadastro');
 });
 
+/**
+ * 🔴 Isolamento entre contas (2026-10-26). O filtro do cadastro usava OR sem parênteses dentro de
+ * `whereRaw`, e a varredura trazia resultado com QSA de QUALQUER conta: o telefone que outra conta
+ * pagou para descobrir aparecia no quadro de quem nunca consultou o CNPJ.
+ */
+it('não desenha no quadro o cadastro que OUTRA conta consultou para o mesmo CNPJ', function () {
+    $user = usuarioInvestigacao();
+    $outra = usuarioInvestigacao();
+    $minha = Cliente::create(['user_id' => $user->id, 'tipo_pessoa' => 'PJ',
+        'documento' => '19131243000197', 'razao_social' => 'EMPRESA COMPARTILHADA LTDA']);
+    $dela = Cliente::create(['user_id' => $outra->id, 'tipo_pessoa' => 'PJ',
+        'documento' => '19131243000197', 'razao_social' => 'EMPRESA COMPARTILHADA LTDA']);
+
+    resultadoDeConsultaNoCanvas($outra, null, $dela, [
+        'razao_social' => 'EMPRESA COMPARTILHADA LTDA',
+        'telefone_1' => '6799990000',
+        'qsa' => [],
+    ]);
+    // Sem ficha pública: ela substituiria o cadastro local e esconderia de onde veio o telefone.
+    config()->set('rfb.enriquecimento_max', 0);
+
+    $grafo = app(GrafoService::class)->derivar($user->id, $minha->documento);
+
+    // Esta conta nunca consultou o CNPJ e a ficha pública está desligada: não há de onde vir
+    // telefone algum. Com o bug, aparecia o "(67) 99999-0000" que a OUTRA conta pagou.
+    expect(collect($grafo['nos'])->where('tipo_informacao', 'telefone')->pluck('sub')->all())->toBe([]);
+});
+
 it('completa pelo dump oficial o email que a minhareceita omitiu', function () {
     $user = usuarioInvestigacao();
     $empresa = Cliente::create([

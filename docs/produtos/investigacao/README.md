@@ -7,6 +7,13 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 # Canvas de investigação — a rede de um CPF/CNPJ
 
+## 🔴 Cadastro de outra conta no quadro + /grafo 3,9 s → 2,4 s — 26/10/2026
+
+- [x] `GrafoService::cadastrosPorDocumento` filtrava `razao_social`/`qsa`/`sintegra` com OR **sem parênteses** dentro de `whereRaw`. O AND da conta e do documento pesava mais, e a condição virava "(conta E razão social) OU qsa OU (sintegra E documento)": a varredura trazia todo resultado com QSA de TODAS as contas (337 linhas, 146 alheias, ~120 ms × 8 chamadas por quadro), e o cadastro que outra conta pagou para o mesmo CNPJ entrava no quadro. Medido em produção: pelo menos as investigações #7 (dados das contas 542 e 562) e #94 (dados da conta 634) receberam cadastro alheio — dado público da RFB (razão social, QSA, telefone, endereço), mas de consulta de outra conta. Corrigido com os parênteses; varredura do código não achou outro `whereRaw` com OR solto.
+- [x] Teste `não desenha no quadro o cadastro que OUTRA conta consultou para o mesmo CNPJ` (`CanvasInvestigacaoTest`), provado vermelho com o filtro antigo e verde com o novo.
+
+Log: 26/10/2026 — `/grafo` do quadro 20: 3,9 s → 2,4 s (as 12 buscas por documento somavam ~1 s; agora ~0,25 s). Suíte 432 aprovados / as mesmas 12 falhas antigas; Pint aprovado. ⚠️ Dossiês já exportados dos quadros #7 e #94 antes desta data podem conter esse cadastro.
+
 ## Campo de placa Mercosul — 26/10/2026
 
 - [x] Placa digitada na entrada principal reaparece como campo editável na confirmação, com faixa azul, bandeira, BR e caracteres grandes; componente/estilos compartilhados com Consulta. Placa branca nos dois temas; título, subtítulo e botão de fechar usam cores legíveis no tema claro.

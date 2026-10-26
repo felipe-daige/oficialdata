@@ -4710,7 +4710,12 @@ class GrafoService
             ->selectRaw(self::SQL_DOC_RESULTADO.' as documento')
             ->addSelect('cr.resultado_dados', 'cr.consultado_em', 'cr.id')
             ->where(fn ($q) => $q->where('p.user_id', $userId)->orWhere('c.user_id', $userId))
-            ->whereRaw("jsonb_exists(cr.resultado_dados, 'razao_social') or jsonb_exists(cr.resultado_dados, 'qsa') or jsonb_exists(cr.resultado_dados, 'sintegra')")
+            // 🔴 Parênteses obrigatórios: `whereRaw` entra no SQL sem eles, e o AND da conta e do
+            // documento pesa mais que estes OR. Até 2026-10-26 a condição virava "(conta E razão
+            // social) OU qsa OU (sintegra E documento)": a varredura trazia todo resultado com QSA
+            // de TODAS as contas (337 linhas, 146 alheias, ~120 ms por chamada) e o cadastro pago
+            // por outra conta para o mesmo CNPJ podia entrar neste quadro.
+            ->whereRaw("(jsonb_exists(cr.resultado_dados, 'razao_social') or jsonb_exists(cr.resultado_dados, 'qsa') or jsonb_exists(cr.resultado_dados, 'sintegra'))")
             ->whereRaw(self::SQL_DOC_RESULTADO." in ({$placeholders})", $docs)
             ->orderByDesc('cr.consultado_em')
             ->orderByDesc('cr.id')
