@@ -16,4 +16,8 @@ it('conta entidades únicas em pastas abertas e fechadas sem somar hubs ou a pes
     $esperado = ['empresas' => 1, 'bens' => 1, 'pessoas' => 1, 'documentos' => ['123', '001']];
     expect($contador->contar($base))->toBe($esperado)
         ->and($contador->contar([...$base, $empresa, $bem, $pessoa]))->toBe($esperado);
+    // Nome/máscara/semente ainda sem documento também é a raiz, não uma pessoa ligada a ela.
+    expect($contador->contar([
+        ['id' => 'nome_alvo', 'estado' => 'incompleto', 'tipo_pessoa' => 'PF', 'raiz_provisoria' => true],
+    ]))->toBe(['empresas' => 0, 'bens' => 0, 'pessoas' => 0, 'documentos' => []]);
 });

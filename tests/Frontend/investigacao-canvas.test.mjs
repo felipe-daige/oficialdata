@@ -17,8 +17,8 @@ try {
         fixture.grafo.viewport = {};
         for (const width of [1440, 390]) for (const theme of ['light', 'dark']) {
             const page = await browser.newPage({ viewport: { width, height: 960 }, colorScheme: theme, isMobile: width < 620, hasTouch: width < 620 });
-            const errors = [], writes = [];
-            let duplicateGraph = false;
+            const errors = [], writes = [], savedBodies = [];
+            let duplicateGraph = false, availableTools = false, graphRequests = 0;
             let delayInfo = null, releaseInfo, delayActions = null, releaseActions;
             const heldInfo = new Promise(resolve => { releaseInfo = resolve; });
             const heldActions = new Promise(resolve => { releaseActions = resolve; });
@@ -29,8 +29,13 @@ try {
             }, theme);
             await page.route('**/*', async route => {
                 const req = route.request(), url = new URL(req.url()), path = url.pathname;
-                if (req.method() !== 'GET') { writes.push(path); return route.fulfill({ json: { success: true } }); }
+                if (req.method() !== 'GET') {
+                    writes.push(path);
+                    if (path.endsWith('/salvar')) savedBodies.push(req.postDataJSON());
+                    return route.fulfill({ json: { success: true } });
+                }
                 if (path.endsWith('/grafo')) {
+                    graphRequests++;
                     const graph = structuredClone(fixture.grafo);
                     if (duplicateGraph) {
                         const edge = graph.arestas.find(a => graph.nos.some(no => no.id === a.para && no.estado === 'grupo'));
@@ -52,7 +57,7 @@ try {
                             chaves: ['sigef_detalhes_parcela'], preco: 0, preco_cheio: 1, disponivel: true,
                             requisitos_faltantes: ['parcela_codigo'], exige_finalidade_sensivel: true }] } });
                 }
-                if (path === `/app/investigacao/${id}`) return route.fulfill({ body: fixture.html, contentType: 'text/html' });
+                if (path === `/app/investigacao/${id}`) return route.fulfill({ body: availableTools ? fixture.htmlDossie : fixture.html, contentType: 'text/html' });
                 if (/^\/(build|css|js|images|binary_files)\//.test(path)) {
                     try { return route.fulfill({ body: readFileSync('/var/www/html/public' + path), contentType:
                         path.endsWith('.js') ? 'application/javascript' : path.endsWith('.css') ? 'text/css' : path.endsWith('.woff2') ? 'font/woff2' : path.endsWith('.svg') ? 'image/svg+xml' : 'application/octet-stream' }); }
@@ -193,6 +198,60 @@ try {
             await page.waitForSelector('.inv-no', { state: 'attached' });
             await page.locator('[data-inv-vista="quadro"]').click();
             assert.equal(await page.locator('.inv-aresta-grupo[role="button"][data-aresta="edge-duplicada-teste"]').isVisible(), false, 'Uma linha por origem/pasta e filtro de relação.');
+            assert.equal(await page.locator('.inv-toolbar [role="group"]').count(), 3);
+            assert.doesNotMatch(await page.locator('.inv-toolbar').innerText(), /breve/i);
+            const tool = page.locator('#inv-add-item');
+            await tool.focus();
+            await page.locator('#inv-tool-tooltip').waitFor();
+            assert.equal(await tool.getAttribute('aria-describedby'), 'inv-tool-tooltip');
+            assert.match(await page.locator('#inv-tool-tooltip').innerText(), /item manual/);
+            await page.screenshot({ path: `${evidence}/${id}-${width}-${theme}-ferramentas.png` });
+            await page.keyboard.press('Escape');
+            assert.equal(await page.locator('#inv-tool-tooltip').isVisible(), false);
+            await tool.hover();
+            assert.equal(await page.locator('#inv-tool-tooltip').isVisible(), true);
+            const tipBox = await page.locator('#inv-tool-tooltip').boundingBox();
+            assert.ok(tipBox.x >= 0 && tipBox.x + tipBox.width <= width, 'Tooltip cabe na tela.');
+            await page.screenshot({ path: `${evidence}/${id}-${width}-${theme}-hover.png` });
+            const manualCount = await page.locator('.inv-no[data-no^="man_"]').count();
+            if (width < 620) await page.locator('#inv-add-nota').tap(); else await page.locator('#inv-add-nota').click();
+            assert.equal(await page.locator('.inv-no[data-no^="man_"]').count(), manualCount + 1);
+            assert.equal(await page.locator('#inv-aba-notas').getAttribute('aria-selected'), 'true');
+            assert.equal(await page.locator('[data-inv-nota]:focus').count(), 1);
+            await page.locator('[data-inv-nota]').fill('Nota manual temporária, sem gravar produção.');
+            await page.keyboard.press('Escape');
+            await page.locator('#inv-add-item').click();
+            assert.equal(await page.locator('.inv-no[data-no^="man_"]').count(), manualCount + 2);
+            assert.equal(await page.locator('[data-inv-man-rotulo]:focus').inputValue(), 'Item manual');
+            await page.locator('[data-inv-man-rotulo]').fill('Item temporário');
+            await page.keyboard.press('Escape');
+            // SPA: um save da instância antiga não pode ler o nome da nova página.
+            await page.evaluate(() => {
+                const host = document.getElementById('app');
+                window.__invRetorno = host.innerHTML;
+                window.__invAntigo = host.firstElementChild;
+                window._cleanupFunctions.investigacaoCanvas();
+                host.innerHTML = '<main><input id="inv-nome" value="NOME-DE-OUTRA-PAGINA"></main>';
+            });
+            await page.waitForTimeout(900);
+            assert.equal(await page.evaluate(() => document.documentElement.classList.contains('inv-view-fixa')), false);
+            assert.ok(savedBodies.every(body => body.nome === fixture.grafo.nome), 'Autosave não lê o nome de outro quadro após sair pelo SPA.');
+            await page.evaluate(() => { document.getElementById('app').innerHTML = window.__invRetorno; window.initInvestigacao(); });
+            await page.waitForSelector('.inv-no', { state: 'attached' });
+            await page.waitForFunction(() => document.getElementById('inv-carregando').hidden);
+            const requestsBefore = graphRequests;
+            await page.evaluate(() => { window.initInvestigacao(); window.initInvestigacao(); });
+            await page.waitForTimeout(50);
+            assert.equal(graphRequests, requestsBefore, 'Init sobre o mesmo DOM não duplica requisições/listeners.');
+            await page.locator('#inv-add-item').click();
+            assert.equal(await page.locator('.inv-no[data-no^="man_"]').count(), manualCount + 1, 'Um clique após voltar pelo SPA cria um único item.');
+            availableTools = true;
+            await page.reload();
+            await page.waitForSelector('.inv-no', { state: 'attached' });
+            assert.equal(await page.locator('#inv-dossie').count(), 1, 'Dossiê disponível permanece na barra com o mesmo fluxo.');
+            assert.doesNotMatch(await page.locator('.inv-toolbar').innerText(), /breve/i);
+            assert.deepEqual(errors, []);
+            assert.ok(writes.every(path => path.endsWith('/salvar')));
             results.push({ id, width, theme, nos: fixture.grafo.nos.length, resumo: fixture.grafo.resumo_caso, performance: { median: performanceSamples[10], p95: performanceSamples[18], max: performanceSamples[19] }, errors });
             console.log(`OK canvas ${id} ${width}/${theme}`);
             await page.close();

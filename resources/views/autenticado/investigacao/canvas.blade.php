@@ -719,6 +719,15 @@ body.inv-arrastando, body.inv-arrastando * { user-select: none !important; -webk
     line-height: 1; white-space: nowrap; opacity: 0; pointer-events: none; transform: translateY(-50%);
 }
 .inv-tool:focus-visible::after { opacity: 1; }
+.inv-toolbar .inv-tool::after { display: none; }
+.inv-tools-grupo { display: flex; flex-direction: column; gap: 3px; padding-bottom: 6px; border-bottom: 1px solid var(--ui-border); }
+.inv-tools-grupo:last-child { padding-bottom: 0; border-bottom: 0; }
+.inv-tool-tooltip { position: fixed; z-index: 40; max-width: min(280px, calc(100vw - 20px)); padding: 8px 10px; border: 1px solid var(--ui-border); border-radius: 6px; background: var(--ui-surface); color: var(--ui-text); font: 600 14px/1.4 var(--font-sans); pointer-events: none; }
+.inv-tool-tooltip[hidden] { display: none; }
+@media (max-width: 760px) {
+    .inv-tools-grupo { flex-direction: row; align-items: center; padding: 0 5px 0 0; border-bottom: 0; border-right: 1px solid var(--ui-border); }
+    .inv-tools-grupo:last-child { padding-right: 0; border-right: 0; }
+}
 /* No toque o `:hover` GRUDA depois do tap e o balão fica pendurado sobre o quadro até o próximo
    toque em outro lugar. Ponteiro fino continua com a dica; dedo, não. */
 @media (hover: hover) {
@@ -1389,7 +1398,7 @@ body.inv-arrastando, body.inv-arrastando * { user-select: none !important; -webk
         /* Do tamanho dos ícones, não da tela: uma faixa branca de ponta a ponta taparia meia
            largura de rede para nada. Só encosta na borda quando os ícones exigirem. */
         width: max-content; max-width: calc(100% - 20px);
-        gap: 2px; padding: 4px; overflow-x: auto; scrollbar-width: none; border-radius: 10px;
+        gap: 2px; padding: 4px; overflow-x: auto; scrollbar-width: none; border-radius: 10px; touch-action: pan-x;
     }
     .inv-toolbar::-webkit-scrollbar { display: none; }
     .inv-tool { flex: 0 0 auto; width: 40px; height: 40px; }
@@ -1767,13 +1776,19 @@ body.inv-arrastando, body.inv-arrastando * { user-select: none !important; -webk
                         <a href="/app/tarefas/nova?{{ http_build_query(['origem_tipo' => 'investigacao', 'origem_id' => $investigacao['id']]) }}" data-link class="inv-tool" data-label="Criar tarefa" aria-label="Criar tarefa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M9 4H5v17h14V4h-4M9 3h6v4H9V3Zm-1 11 3 3 5-6" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg></a>
                     @endunless
                 @endif
-                <button type="button" id="inv-add-nota" class="inv-tool" data-label="Adicionar anotação" aria-label="Adicionar anotação">
+                <div class="inv-tools-grupo" role="group" aria-label="Adicionar">
+                <button type="button" id="inv-add-nota" class="inv-tool" data-label="Adicionar nota" aria-label="Adicionar nota">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke-width="2" stroke-linecap="round"/></svg>
+                </button>
+                <button type="button" id="inv-add-item" class="inv-tool" data-label="Adicionar item manual" aria-label="Adicionar item manual">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3" stroke-width="1.8"/><path d="M12 8v8M8 12h8" stroke-width="1.8" stroke-linecap="round"/></svg>
                 </button>
                 <button type="button" id="inv-add-imagem" class="inv-tool" data-label="Inserir imagem" aria-label="Inserir imagem">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" stroke-width="1.8"/><circle cx="9" cy="10" r="2" stroke-width="1.8"/><path d="m5 18 4.5-4 3.2 2.7 2.8-2.5L19 18" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 </button>
                 <input id="inv-imagem-arquivo" type="file" accept="image/jpeg,image/png" hidden>
+                </div>
+                <div class="inv-tools-grupo" role="group" aria-label="Organizar">
                 <button type="button" id="inv-ocultos" class="inv-tool" data-label="Mostrar nós ocultos" aria-label="Mostrar nós ocultos" hidden>
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
                         <path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6S2.5 12 2.5 12Z" stroke-width="1.8" stroke-linejoin="round"/>
@@ -1788,7 +1803,6 @@ body.inv-arrastando, body.inv-arrastando * { user-select: none !important; -webk
                     </svg>
                     <span id="inv-removidos-total" class="inv-tool-badge" style="background-color: var(--ui-action)">0</span>
                 </button>
-                <span class="inv-tool-separador" aria-hidden="true"></span>
                 <button type="button" id="inv-reorganizar" class="inv-tool" data-label="Reorganizar a rede (R)" aria-label="Reorganizar a rede">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><rect x="3" y="4" width="6" height="5" rx="1"/><rect x="15" y="4" width="6" height="5" rx="1"/><rect x="9" y="16" width="6" height="5" rx="1"/><path d="M6 9v3h12V9M12 12v4" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 </button>
@@ -1800,7 +1814,9 @@ body.inv-arrastando, body.inv-arrastando * { user-select: none !important; -webk
                     <svg data-inv-fullscreen-abrir viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
                     <svg data-inv-fullscreen-fechar viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true" hidden><path d="M9 15H4v5M4 20l7-7m4-4h5V4m0 0-7 7" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 </button>
-                <button type="button" id="inv-exportar" class="inv-tool" data-label="Gerar relatório PNG" aria-label="Gerar relatório do quadro como PNG">
+                </div>
+                <div class="inv-tools-grupo" role="group" aria-label="Exportar">
+                <button type="button" id="inv-exportar" class="inv-tool" data-label="Baixar imagem PNG" aria-label="Gerar relatório do quadro como PNG">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 18v2h14v-2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 </button>
                 {{-- 🔴 O PNG ao lado exporta o QUADRO; este exporta o CASO. São coisas diferentes e
@@ -1808,16 +1824,15 @@ body.inv-arrastando, body.inv-arrastando * { user-select: none !important; -webk
                      relatório. O preço vai no rótulo porque este é o único botão pago da barra. --}}
                 @php
                     // 🔴 O dossiê tem gate PRÓPRIO: o canvas abriu ao público em 2026-08-30 e ele
-                    // não. Mesmo padrão do `?` da topbar — o botão CONTINUA na barra, apagado e
-                    // com o selo "breve", porque sumir com ele mentiria por omissão sobre uma
-                    // função que existe e vai abrir. As três rotas recusam no servidor; isto aqui
-                    // é a tela, não a trava.
+                    // não. A barra mostra somente ferramentas disponíveis; o anúncio de "breve"
+                    // permanece nas superfícies existentes. Gates e fluxo do dossiê preservados.
                     // Pode CLICAR (o admin pode, mesmo com a janela fechada).
                     $dossieAberto = \App\Support\BuscaBens::dossieLiberado();
                     // A JANELA está aberta para a base? É o que o selo anuncia — ele descreve o
                     // estado do produto, não o privilégio de quem olha, então o admin também o vê.
                     $dossieJanelaAberta = \App\Support\BuscaBens::janelaDossiePublica();
                 @endphp
+                @if($dossieJanelaAberta && $dossieAberto)
                 <button type="button" id="inv-dossie" class="inv-tool @unless($dossieAberto) is-breve @endunless"
                         data-label="{{ $dossieAberto
                             ? ($dossiePreco > 0 ? 'Gerar dossiê ('.\App\Support\Dinheiro::brl($dossiePreco).')' : 'Gerar dossiê (incluso no plano)')
@@ -1847,7 +1862,10 @@ body.inv-arrastando, body.inv-arrastando * { user-select: none !important; -webk
                         <span class="inv-tool-badge" style="background-color:#b45309">breve</span>
                     @endunless
                 </button>
+                @endif
+                </div>
             </nav>
+            <div id="inv-tool-tooltip" class="inv-tool-tooltip" role="tooltip" hidden></div>
 
             {{-- Retângulo do Shift+arrasto. Fica em px de tela, fora do transform do mundo. --}}
             <div class="inv-laco" id="inv-laco" aria-hidden="true" hidden></div>

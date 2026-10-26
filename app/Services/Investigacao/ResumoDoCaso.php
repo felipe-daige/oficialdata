@@ -36,7 +36,8 @@ final class ResumoDoCaso
                 $contagem['empresas']++;
             } elseif ($estado === 'bem') {
                 $contagem['bens']++;
-            } elseif ($pessoaRelacionada || ($estado !== 'raiz' && in_array($estado, ['consultavel', 'incompleto'], true))) {
+            } elseif ($pessoaRelacionada || ($estado !== 'raiz' && empty($no['raiz_provisoria'])
+                && in_array($estado, ['consultavel', 'incompleto'], true))) {
                 $contagem['pessoas']++;
             }
         }

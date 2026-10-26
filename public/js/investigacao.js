@@ -3494,7 +3494,10 @@
         document.body.classList.add('inv-view-fixa');
         sinal.addEventListener('abort', limparViewFixa, { once: true });
         window._cleanupFunctions = window._cleanupFunctions || {};
-        window._cleanupFunctions.investigacaoCanvas = limparViewFixa;
+        window._cleanupFunctions.investigacaoCanvas = function () {
+            limparViewFixa();
+            if (escopoAtual && escopoAtual.signal === sinal) { escopoAtual.abort(); }
+        };
 
         var st = {
             id: app.getAttribute('data-id'),
@@ -14261,27 +14264,29 @@
                     no.rotulo = campoRotulo.value;
                     var titulo = quadro.querySelector('.inv-info-titulo');
                     if (titulo) { titulo.textContent = no.rotulo || 'Anotação'; }
+                    if (inspetorNo === no.id && drawerTitulo) { drawerTitulo.textContent = no.rotulo || 'Anotação'; }
                     agendarSalvar();
-                });
-                campoRotulo.addEventListener('blur', function () { redesenharNo(no); });
+                }, { signal: sinal });
+                campoRotulo.addEventListener('blur', function () { redesenharNo(no); }, { signal: sinal });
             }
 
             if (campoSub) {
                 campoSub.addEventListener('input', function () {
                     no.sub = campoSub.value;
+                    if (inspetorNo === no.id && drawerSub) { drawerSub.textContent = no.sub || ''; }
                     agendarSalvar();
-                });
-                campoSub.addEventListener('blur', function () { redesenharNo(no); });
+                }, { signal: sinal });
+                campoSub.addEventListener('blur', function () { redesenharNo(no); }, { signal: sinal });
             }
 
             if (excluir) {
                 excluir.addEventListener('click', function () {
                     removerNo(no);
-                });
+                }, { signal: sinal });
             }
         }
 
-        function adicionarNota() {
+        function adicionarNota(tipo) {
             var area = canvas.getBoundingClientRect();
             var id = 'man_' + ((window.crypto && window.crypto.randomUUID)
                 ? window.crypto.randomUUID().slice(0, 12)
@@ -14295,7 +14300,7 @@
                 documento: null,
                 mascara: null,
                 tipo_pessoa: null,
-                rotulo: 'Anotação',
+                rotulo: tipo === 'item' ? 'Item manual' : 'Anotação',
                 sub: null,
                 alvo: null,
                 bem: null,
@@ -14318,8 +14323,9 @@
             desenharMinimapa();
             agendarSalvar();
 
-            var quadro = camadaNos.querySelector('[data-info-no="' + CSS.escape(no.id) + '"]');
-            var campo = quadro ? quadro.querySelector('[data-inv-man-rotulo]') : null;
+            trocarAbaInspetor(tipo === 'item' ? 'ficha' : 'notas', false);
+            renderListaCaso();
+            var campo = drawerCorpo.querySelector(tipo === 'item' ? '[data-inv-man-rotulo]' : '[data-inv-nota]');
             if (campo) { campo.focus(); campo.select(); }
         }
 
@@ -15320,8 +15326,10 @@
             }
 
             var revisaoEnviada = st.revisaoLocal;
-            var campoNome = document.getElementById('inv-nome');
-            var viewportSalvo = modoCompacto() ? st.viewDesktop : st.view;
+            // Um save já agendado pode terminar após a troca de página do SPA. Lê o nome e a
+            // câmera desta instância, mesmo desconectada, sem alcançar outro quadro no DOM novo.
+            var campoNome = app.querySelector('#inv-nome');
+            var viewportSalvo = (canvas.isConnected ? modoCompacto() : estavaCompacto) ? st.viewDesktop : st.view;
             var sucesso = false;
             st.salvando = true;
             st.salvarPendente = false;
@@ -15381,7 +15389,7 @@
             if (!document.getElementById('inv-app')) { return; }
 
             var alvo = ev.target;
-            var digitando = alvo && (alvo.tagName === 'INPUT' || alvo.tagName === 'TEXTAREA' || alvo.isContentEditable);
+            var digitando = alvo && (alvo.tagName === 'INPUT' || alvo.tagName === 'TEXTAREA' || alvo.tagName === 'SELECT' || alvo.isContentEditable);
 
             // Escape fecha o drawer mesmo quando o foco está num campo dele. Antes o guard de
             // digitação retornava primeiro, prendendo o painel justamente durante o formulário.
@@ -15491,6 +15499,59 @@
 
         var botaoNota = document.getElementById('inv-add-nota');
         if (botaoNota) { botaoNota.addEventListener('click', adicionarNota, { signal: sinal }); }
+        var botaoItem = document.getElementById('inv-add-item');
+        if (botaoItem) { botaoItem.addEventListener('click', function () { adicionarNota('item'); }, { signal: sinal }); }
+
+        function ligarRotulosFerramentas() {
+            var barra = canvas.querySelector('.inv-toolbar');
+            var tooltip = document.getElementById('inv-tool-tooltip');
+            if (!barra || !tooltip) { return; }
+            var atual = null, descricaoAnterior = null;
+            function esconder() {
+                if (atual) {
+                    if (descricaoAnterior === null) { atual.removeAttribute('aria-describedby'); }
+                    else { atual.setAttribute('aria-describedby', descricaoAnterior); }
+                }
+                atual = null;
+                tooltip.hidden = true;
+            }
+            function mostrar(ev) {
+                if (ev.pointerType === 'touch') { return; }
+                var botao = ev.target.closest('.inv-tool');
+                if (!botao || !barra.contains(botao) || botao.hidden) { return; }
+                if (atual === botao && !tooltip.hidden) { return; }
+                esconder();
+                atual = botao;
+                descricaoAnterior = botao.getAttribute('aria-describedby');
+                botao.setAttribute('aria-describedby', [descricaoAnterior, tooltip.id].filter(Boolean).join(' '));
+                tooltip.textContent = botao.dataset.label || botao.getAttribute('aria-label');
+                tooltip.hidden = false;
+                var caixa = botao.getBoundingClientRect(), dica = tooltip.getBoundingClientRect();
+                var movel = window.matchMedia('(max-width: 760px)').matches;
+                var esquerda = movel ? caixa.left : caixa.right + 10;
+                var topo = movel ? caixa.bottom + 8 : caixa.top + (caixa.height - dica.height) / 2;
+                tooltip.style.left = Math.max(10, Math.min(esquerda, window.innerWidth - dica.width - 10)) + 'px';
+                tooltip.style.top = Math.max(10, Math.min(topo, window.innerHeight - dica.height - 10)) + 'px';
+            }
+            barra.addEventListener('pointerover', mostrar, { signal: sinal });
+            barra.addEventListener('focusin', mostrar, { signal: sinal });
+            barra.addEventListener('pointerout', function (ev) {
+                if (atual && !atual.contains(ev.relatedTarget)) { esconder(); }
+            }, { signal: sinal });
+            barra.addEventListener('focusout', esconder, { signal: sinal });
+            barra.addEventListener('click', esconder, { signal: sinal });
+            barra.addEventListener('scroll', esconder, { signal: sinal });
+            window.addEventListener('resize', esconder, { signal: sinal });
+            document.addEventListener('keydown', function (ev) {
+                if (ev.key === 'Escape' && !tooltip.hidden) {
+                    esconder();
+                    ev.preventDefault();
+                    ev.stopImmediatePropagation();
+                }
+            }, { capture: true, signal: sinal });
+            sinal.addEventListener('abort', esconder, { once: true });
+        }
+        ligarRotulosFerramentas();
 
         var botaoImagem = document.getElementById('inv-add-imagem');
         var inputImagem = document.getElementById('inv-imagem-arquivo');

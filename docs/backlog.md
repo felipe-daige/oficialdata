@@ -1,9 +1,11 @@
 ---
 status: em-andamento
-atualizado: 2026-10-25
+atualizado: 2026-10-26
 owner: OficialData
 tags: [backlog]
 ---
+
+- [x] 2026-10-26 — Investigação: seis etapas do canvas concluídas — resumo, inspetor, próximos passos, Lista, arestas e ferramentas; 429 testes aprovados, mesmas 12 falhas conhecidas e revisão visual nos dois temas/dispositivos. [Registro](produtos/investigacao/README.md#leitura-do-canvas--fases-2-a-4--26102026).
 
 - [x] 2026-10-25 — [Investigação](produtos/investigacao/README.md#leitura-do-canvas--fase-1--25102026): zoom por detalhe, alvo destacado e contato/localização recolhido acima de 12 itens, respeitando a escolha por usuário e quadro.
 

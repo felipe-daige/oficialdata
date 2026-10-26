@@ -20,7 +20,9 @@ try {
     $controller = app(App\Http\Controllers\Dashboard\InvestigacaoController::class);
     $html = $controller->show($request, $i->id)->render();
     $grafo = $controller->grafo($request, $i->id)->getData(true);
-    echo json_encode(['id' => $i->id, 'html' => $html, 'grafo' => $grafo], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+    config(['busca_bens.dossie_publico' => true]); // Só neste processo de leitura; nunca gera PDF.
+    $htmlDossie = $controller->show($request, $i->id)->render();
+    echo json_encode(['id' => $i->id, 'html' => $html, 'htmlDossie' => $htmlDossie, 'grafo' => $grafo], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
 } finally {
     Illuminate\Support\Facades\DB::rollBack();
 }

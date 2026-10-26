@@ -722,7 +722,9 @@ it('mantem a view do canvas fixa e oferece tela inteira com cleanup no SPA', fun
         ->and($javascript)
         ->toContain('conteudoApp.requestFullscreen()')
         ->toContain("document.addEventListener('fullscreenchange', refletirTelaInteira")
-        ->toContain('window._cleanupFunctions.investigacaoCanvas = limparViewFixa')
+        // O cleanup agora também aborta o escopo dos listeners/pollings, além da view fixa.
+        ->toContain('window._cleanupFunctions.investigacaoCanvas = function ()')
+        ->toContain('if (escopoAtual && escopoAtual.signal === sinal) { escopoAtual.abort(); }')
         ->toContain("sinal.addEventListener('abort', limparViewFixa")
         ->toContain('window.scrollTo(0, 0)')
         ->toContain("if (conteudoApp.classList.contains('inv-fullscreen-fallback'))")
