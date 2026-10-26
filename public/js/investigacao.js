@@ -3563,6 +3563,8 @@
             nivelZoom: null,
             noEmHover: null,
             medidasNos: {},
+            fontePilula: null,
+            cameraAviso: null,
             // Quem pediu "guardar o alvo principal" de dentro do painel de outra entidade:
             // `{ de, raiz }`. O aviso promete "depois volte a esta entidade" — isto é a volta.
             guardarVoltarPara: null,
@@ -3611,6 +3613,7 @@
         var statusEl = document.getElementById('inv-status');
         var vazioEl = document.getElementById('inv-vazio');
         var zoomValor = document.getElementById('inv-zoom-valor');
+        var avisoFora = document.getElementById('inv-fora-tela');
         var carregandoEl = document.getElementById('inv-carregando');
         var carregandoTexto = document.getElementById('inv-carregando-texto');
 
@@ -3691,6 +3694,10 @@
 
         function aplicarView() {
             var compacto = modoCompacto();
+            if (st.cameraAviso && (st.view.x !== st.cameraAviso.x || st.view.y !== st.cameraAviso.y || st.view.z !== st.cameraAviso.z)) {
+                if (avisoFora) { avisoFora.hidden = true; }
+                st.cameraAviso = null;
+            }
             mundo.style.transform = 'translate(' + st.view.x + 'px,' + st.view.y + 'px) scale(' + st.view.z + ')';
             var nivel = st.view.z < 0.55 ? 'longe' : (st.view.z < 0.9 ? 'medio' : 'perto');
             if (nivel !== st.nivelZoom) {
@@ -3758,6 +3765,10 @@
                     Object.keys(st.elementos).forEach(function (id) {
                         st.elementos[id].classList.remove('is-detalhado');
                     });
+                }
+                if (nivel === 'longe') {
+                    var rotuloPilula = camadaNos.querySelector('.inv-no-rotulo');
+                    st.fontePilula = rotuloPilula ? parseFloat(getComputedStyle(rotuloPilula).fontSize) : null;
                 }
                 // Ler TODAS as caixas antes de escrever: uma passagem de layout por nível.
                 var medidas = st.nos.map(function (no) {
@@ -7921,7 +7932,10 @@
             var esquerda = compacto ? 16 : 76;
             var larguraUtil = Math.max(1, area.width - esquerda - 20);
             var alturaUtil = Math.max(1, area.height - topo - (compacto ? 120 : 72));
-            var melhor = { z: ZOOM_MIN, nivel: 'longe', fx: 0.5, fy: 0.5 };
+            // Piso só da abertura automática: 12 px na tela, derivados da fonte real da pílula.
+            var pisoLeitura = limitar(12 / (st.fontePilula || 14), ZOOM_MIN, ZOOM_MAX);
+            var nivelPiso = pisoLeitura < 0.55 ? 'longe' : (pisoLeitura < 0.9 ? 'medio' : 'perto');
+            var melhor = { z: pisoLeitura, nivel: nivelPiso, fx: 0.5, fy: 0.5 };
 
             // Mantém o alvo no terço central, dando mais espaço ao lado com mais vizinhos.
             // Cada candidato usa as medidas do próprio nível, sem mudar as posições dos nós.
@@ -7941,7 +7955,6 @@
                 var fy = limitar(antesY / (antesY + depoisY), 0.35, 0.65);
                 var z = Math.min(larguraUtil * fx / antesX, larguraUtil * (1 - fx) / depoisX,
                     alturaUtil * fy / antesY, alturaUtil * (1 - fy) / depoisY, [0.5499, 0.8999, 1][i]);
-                if (i === 0 && z < ZOOM_MIN) { melhor = { z: ZOOM_MIN, nivel: nivel, fx: fx, fy: fy }; }
                 if (z >= [ZOOM_MIN, 0.55, 0.9][i] && z >= melhor.z) { melhor = { z: z, nivel: nivel, fx: fx, fy: fy }; }
             });
 
@@ -7950,6 +7963,21 @@
             st.view.x = esquerda + larguraUtil * melhor.fx - ((raiz.x || 0) + medidas.larguras[melhor.nivel] / 2) * melhor.z;
             st.view.y = topo + alturaUtil * melhor.fy - ((raiz.y || 0) + medidas[melhor.nivel] / 2) * melhor.z;
             aplicarView();
+            var fora = 0;
+            contexto.forEach(function (id) {
+                if (id === raiz.id) { return; }
+                var no = st.porId[id], cache = st.medidasNos[id];
+                var x = st.view.x + (no.x || 0) * melhor.z;
+                var y = st.view.y + (no.y || 0) * melhor.z;
+                if (x < esquerda || y < topo || x + cache.larguras[melhor.nivel] * melhor.z > esquerda + larguraUtil
+                    || y + cache[melhor.nivel] * melhor.z > topo + alturaUtil) { fora++; }
+            });
+            if (avisoFora) {
+                avisoFora.textContent = '+' + fora + ' fora da tela';
+                avisoFora.setAttribute('aria-label', fora + ' vizinhos diretos fora da área visível. Enquadrar tudo');
+                avisoFora.hidden = fora === 0;
+                st.cameraAviso = fora ? { x: st.view.x, y: st.view.y, z: st.view.z } : null;
+            }
             agendarSalvar();
         }
 
@@ -15100,6 +15128,13 @@
 
         var botaoAjustar = document.getElementById('inv-ajustar');
         if (botaoAjustar) { botaoAjustar.addEventListener('click', ajustarATela, { signal: sinal }); }
+        if (avisoFora) {
+            avisoFora.addEventListener('click', function () {
+                avisoFora.hidden = true;
+                st.cameraAviso = null;
+                ajustarATela();
+            }, { signal: sinal });
+        }
 
         var botaoFechar = document.getElementById('inv-drawer-fechar');
         if (botaoFechar) { botaoFechar.addEventListener('click', function () { selecionar(null); }, { signal: sinal }); }

@@ -797,6 +797,13 @@ body.inv-arrastando, body.inv-arrastando * { user-select: none !important; -webk
 }
 .inv-zoom-btn:hover { background: var(--ui-surface-strong); }
 .inv-zoom-valor { font-size: 14px; color: var(--ui-text-muted); min-width: 48px; text-align: center; font-variant-numeric: tabular-nums; }
+.inv-fora-tela {
+    position: absolute; right: 0; bottom: calc(100% + 8px); white-space: nowrap;
+    padding: 6px 9px; border: 1px dashed var(--ui-border-strong); border-radius: 6px;
+    background: var(--ui-surface); color: var(--ui-text-muted); font: inherit; font-size: 14px; cursor: pointer;
+}
+.inv-fora-tela[hidden] { display: none; }
+.inv-fora-tela:hover, .inv-fora-tela:focus-visible { color: var(--ui-action); outline: 2px solid var(--ui-action); outline-offset: 2px; }
 
 
 .inv-vazio {
@@ -1915,6 +1922,7 @@ body.inv-arrastando, body.inv-arrastando * { user-select: none !important; -webk
             </div>
 
             <div class="inv-zoom">
+                <button type="button" id="inv-fora-tela" class="inv-fora-tela" hidden title="Enquadrar toda a rede"></button>
                 <button type="button" id="inv-zoom-menos" class="inv-zoom-btn" aria-label="Diminuir zoom">−</button>
                 <span id="inv-zoom-valor" class="inv-zoom-valor">100%</span>
                 <button type="button" id="inv-zoom-mais" class="inv-zoom-btn" aria-label="Aumentar zoom">+</button>
