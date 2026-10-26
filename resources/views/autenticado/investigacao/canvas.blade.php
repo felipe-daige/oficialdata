@@ -71,6 +71,16 @@ body.inv-view-fixa { height: 100%; overflow: hidden; overscroll-behavior: none; 
 }
 /* Estado, não dado: itálico separa "ainda não sei o documento" de um documento em falha. */
 .inv-casebar-sem-doc { font-style: italic; }
+.inv-canvas { --inv-casebar-h: 86px; }
+.inv-casebar { padding-bottom: 30px; }
+.inv-canvas-search { top: 7px; }
+.inv-caso-resumo {
+    position: absolute; left: 14px; right: 14px; bottom: 7px; display: flex; align-items: center;
+    gap: 10px; font-family: var(--font-sans); font-size: 14px; color: var(--ui-text-soft);
+}
+#inv-resumo-caso { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.inv-caso-novidade { flex: 0 0 auto; border: 1px solid var(--ui-border); border-radius: 6px; padding: 2px 7px; font: inherit; }
+.inv-caso-novidade:focus-visible { outline: 2px solid var(--ui-action); outline-offset: 2px; }
 
 .inv-shell { position: relative; display: flex; flex: 1 1 auto; min-height: 0; gap: 0; }
 .inv-canvas {
@@ -1330,8 +1340,10 @@ body.inv-arrastando, body.inv-arrastando * { user-select: none !important; -webk
    folha inferior: ainda preserva o canvas e deixa uma faixa da rede visível para manter contexto. */
 @media (max-width: 760px) {
     /* Faixa do caso ocupa a linha inteira; a busca desce para a linha de baixo e o resto segue. */
-    .inv-canvas { --inv-casebar-h: 50px; }
-    .inv-casebar { padding: 0 10px 0 6px; gap: 6px; }
+    .inv-canvas { --inv-casebar-h: 120px; }
+    .inv-casebar { padding: 0 10px 70px 6px; gap: 6px; }
+    .inv-caso-resumo { left: 10px; right: 10px; flex-wrap: wrap; gap: 3px; }
+    #inv-resumo-caso { flex: 1 1 100%; white-space: normal; }
     .inv-casebar-texto { flex-direction: column; align-items: stretch; gap: 0; flex: 1 1 auto; }
     .inv-casebar-nome { width: 100%; min-width: 0; font-size: 14px; }
     .inv-canvas { height: auto; min-height: 0; border-radius: 8px; }
@@ -1693,6 +1705,11 @@ body.inv-arrastando, body.inv-arrastando * { user-select: none !important; -webk
                         @endif
                         · <span id="inv-status">carregando…</span>
                     </p>
+                </div>
+                <div class="inv-caso-resumo" aria-live="polite">
+                    <span id="inv-resumo-caso">Lendo o resumo do caso…</span>
+                    <span id="inv-caso-novidade" class="inv-caso-novidade" tabindex="0"
+                          style="background-color: var(--ui-tint-action-bg); color: var(--ui-action)" hidden></span>
                 </div>
             </header>
 

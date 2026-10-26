@@ -3831,7 +3831,25 @@
             return carregar({ preservarView: true });
         }
 
+        var cargaGrafo = 0;
+
+        function pintarResumoCaso(resumo) {
+            var caixa = document.getElementById('inv-resumo-caso');
+            var novidade = document.getElementById('inv-caso-novidade');
+            if (!caixa || !resumo) { return; }
+            caixa.textContent = (resumo.parcial ? 'Rede parcial · ' : '')
+                + resumo.empresas + ' empresas · ' + resumo.bens + ' bens · '
+                + resumo.pessoas + ' pessoas ligadas · ' + resumo.consultas + ' consultas feitas';
+            caixa.title = 'Entidades desta rede, incluindo pastas sem duplicar folhas. Consultas do acervo dos documentos da rede.';
+            var itens = resumo.novidades || [];
+            novidade.hidden = !itens.length;
+            novidade.textContent = itens.length ? ({ cruzamento: 'Cruzamento', entregue: 'Documento entregue', origem: 'Na origem' }[itens[0].tipo]
+                + (itens.length > 1 ? ' +' + (itens.length - 1) : '')) : '';
+            novidade.title = itens.map(function (item) { return item.titulo + ' — ' + item.detalhe; }).join('\n');
+        }
+
         async function carregar(opcoes) {
+            var tokenCarga = ++cargaGrafo;
             var preservar = !!(opcoes && opcoes.preservarView);
             var viewAnterior = { x: st.view.x, y: st.view.y, z: st.view.z };
             var selecaoAnterior = st.selecionado;
@@ -3846,8 +3864,11 @@
                 var resposta = await fetch('/app/investigacao/' + st.id + '/grafo', {
                     headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
                     credentials: 'same-origin',
+                    signal: sinal,
                 });
                 var dados = await resposta.json();
+
+                if (sinal.aborted || tokenCarga !== cargaGrafo) { return; }
 
                 if (!resposta.ok || dados.success === false) {
                     throw new Error(dados.error || 'Falha ao carregar a rede.');
@@ -3874,6 +3895,7 @@
                     : null;
 
                 st.nos = dados.nos || [];
+                pintarResumoCaso(dados.resumo_caso);
                 st.arestas = dados.arestas || [];
                 st.nosRemovidos = dados.nos_removidos || [];
                 st.arestasRemovidas = dados.arestas_removidas || [];
@@ -4016,6 +4038,7 @@
                 // mantê-lo sobre uma raiz interceptava o clique e fazia o painel parecer morto.
                 if (vazioEl) { vazioEl.hidden = st.nos.length > 0; }
             } catch (e) {
+                if (sinal.aborted || tokenCarga !== cargaGrafo) { return; }
                 status('erro ao carregar');
                 if (vazioEl) {
                     vazioEl.hidden = false;
@@ -4026,7 +4049,7 @@
                 // `finally` e não a ponta do `try`: o ramo de erro precisa MOSTRAR a mensagem, e o
                 // fantasma cobre o painel de estado vazio onde ela é escrita. Falha silenciosa sob
                 // um esqueleto girando para sempre é pior do que a falha.
-                esconderFantasma();
+                if (!sinal.aborted && tokenCarga === cargaGrafo) { esconderFantasma(); }
             }
         }
 

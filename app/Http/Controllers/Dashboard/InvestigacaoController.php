@@ -2356,9 +2356,21 @@ class InvestigacaoController extends Controller
             return response()->json(['success' => false, 'error' => 'Investigação não encontrada.'], 404);
         }
 
+        $userId = (int) Auth::id();
+        $grafo = $this->grafo->montarInvestigacao($userId, $investigacao);
+        $resumo = app(\App\Services\Investigacao\ResumoDoCaso::class)->contar($grafo['nos'] ?? []);
+        $acervo = $this->acervoPorDocumento($userId, $resumo['documentos']);
+        unset($resumo['documentos']);
+        $resumo['consultas'] = array_sum(array_column($acervo, 'consultas'));
+        $resumo['parcial'] = (bool) ($grafo['truncado'] ?? false);
+        $novidades = $this->novidades->para($userId, collect([$investigacao]));
+        $resumo['novidades'] = array_values(array_filter($novidades['itens'],
+            fn (array $item) => in_array($item['tipo'], ['cruzamento', 'entregue', 'origem'], true)));
+
         return response()->json([
             'success' => true,
             'nome' => $investigacao->nome,
+            'resumo_caso' => $resumo,
             'finalidade_declarada' => $investigacao->finalidadeDeclarada(),
             'busca_cpf' => [
                 'disponivel' => $this->buscaCpfPorNomeLigada(),
@@ -2383,7 +2395,7 @@ class InvestigacaoController extends Controller
             ] + $this->precoFonteParaTela(
                 $this->resolverSemente->chaveFonteDe((string) $investigacao->alvo_tipo),
             )) : null,
-        ] + $this->grafo->montarInvestigacao((int) Auth::id(), $investigacao));
+        ] + $grafo);
     }
 
     /**

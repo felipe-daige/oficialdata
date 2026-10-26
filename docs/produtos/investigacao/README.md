@@ -1,11 +1,22 @@
 ---
 status: em-andamento
-atualizado: 2026-10-25
+atualizado: 2026-10-26
 owner: OficialData
 tags: [produtos, investigacao, busca-de-bens, advocacia]
 ---
 
 # Canvas de investigação — a rede de um CPF/CNPJ
+
+## Leitura do canvas — Fases 2 a 4 — 26/10/2026
+
+- [x] Etapa 1 / F2 fatia 3: resumo na faixa do caso; `/grafo` acrescenta empresas, bens, pessoas ligadas e consultas do acervo dos documentos da rede. Pastas e folhas abertas deduplicadas por id; pessoa raiz não conta como ligada, hubs não somam consultas; truncamento identificado como rede parcial. Novidades usam `NovidadesDosCasos::para` e exibem somente cruzamento, entregue e origem; o marco continua sendo `updated_at`, sem inventar visita.
+- [ ] Etapa 2 / F2 fatia 1: inspetor em abas, leitura e notas.
+- [ ] Etapa 3 / F2 fatia 2: próximos passos e preço efetivo da conta nos bens.
+- [ ] Etapa 4 / F3: vista Lista e preferência por dispositivo.
+- [ ] Etapa 5 / F4a: arestas e legenda.
+- [ ] Etapa 6 / F4b: ferramentas com rótulos e grupos.
+
+Log: 26/10/2026 — Etapa 1: `node --check` e `node --test tests/Frontend/investigacao-canvas.test.mjs` aprovados (8 cenários, quadros 20/4, claro/escuro, 1440/390); Pint 4 arquivos; Pest 428 aprovados / mesmas 12 falhas da base 427 (1 regressão nova aprovada). Capturas revisadas, contagens sem corte no celular, faixa/ferramentas e troca de tema conferidas. Render interno com transação READ ONLY, HTTP e jobs bloqueados; navegador intercepta todas as requisições e autosaves. Sem chamada paga ou gravação real. Celular emulado; contagens de entidades limitadas à rede derivada, consultas abrangem o acervo dos documentos nela presentes.
 
 ## Leitura do canvas — Fase 1 — 25/10/2026
 

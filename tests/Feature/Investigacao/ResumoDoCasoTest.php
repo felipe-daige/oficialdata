@@ -1,0 +1,19 @@
+<?php
+
+use App\Services\Investigacao\ResumoDoCaso;
+
+it('conta entidades únicas em pastas abertas e fechadas sem somar hubs ou a pessoa raiz', function () {
+    $empresa = ['id' => 'pj_123', 'estado' => 'consultavel', 'documento' => '123', 'tipo_pessoa' => 'PJ'];
+    $bem = ['id' => 'bem_1', 'estado' => 'bem'];
+    $pessoa = ['id' => 'info_1', 'estado' => 'informacao', 'tipo_informacao' => 'pessoa_relacionada'];
+    $base = [
+        ['id' => 'pf_001', 'estado' => 'raiz', 'documento' => '001', 'tipo_pessoa' => 'PF'],
+        ['id' => 'grupo_1', 'estado' => 'grupo', 'grupo' => ['itens' => [$empresa, $bem, $pessoa]]],
+        ['id' => 'hub', 'estado' => 'consulta', 'consulta' => ['hub' => true, 'total' => 999]],
+        ['id' => 'telefone', 'estado' => 'informacao', 'tipo_informacao' => 'telefone'],
+    ];
+    $contador = new ResumoDoCaso;
+    $esperado = ['empresas' => 1, 'bens' => 1, 'pessoas' => 1, 'documentos' => ['123', '001']];
+    expect($contador->contar($base))->toBe($esperado)
+        ->and($contador->contar([...$base, $empresa, $bem, $pessoa]))->toBe($esperado);
+});
