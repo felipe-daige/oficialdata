@@ -85,9 +85,11 @@ body.inv-view-fixa { height: 100%; overflow: hidden; overscroll-behavior: none; 
 .inv-vistas button { min-height: 32px; padding: 3px 10px; color: var(--ui-text-soft); background: var(--ui-surface); border: 1px solid var(--ui-border); border-radius: 6px; font: 600 14px var(--font-sans); cursor: pointer; }
 .inv-vistas button[aria-pressed="true"] { color: var(--ui-action); border-color: var(--ui-action); }
 .inv-vistas button:focus-visible { outline: 2px solid var(--ui-action); outline-offset: 2px; }
-.inv-lista { position: absolute; z-index: 12; top: calc(var(--inv-casebar-h) + 12px); left: 76px; right: 14px; bottom: 70px; overflow: auto; overscroll-behavior: contain; touch-action: pan-y; padding: 16px; border: 1px solid var(--ui-border); border-radius: 9px; background: var(--ui-surface); color: var(--ui-text); font: 16px var(--font-sans); cursor: default; }
+.inv-lista { position: absolute; z-index: 12; top: calc(var(--inv-casebar-h) + 12px); left: 76px; right: 14px; bottom: 90px; overflow: auto; overscroll-behavior: contain; touch-action: pan-y; padding: 16px; border: 1px solid var(--ui-border); border-radius: 9px; background: var(--ui-surface); color: var(--ui-text); font: 16px var(--font-sans); cursor: default; }
 .inv-lista[hidden] { display: none; }
 .inv-canvas.is-lista .inv-world { visibility: hidden; pointer-events: none; }
+/* Na Lista não há o que ampliar: o controle de zoom (e o "+N fora da tela") só confundiam. */
+.inv-canvas.is-lista .inv-zoom { display: none; }
 .inv-lista details { margin-bottom: 10px; }
 .inv-lista summary { padding: 10px 4px; font-size: 16px; font-weight: 600; cursor: pointer; }
 .inv-lista ul { list-style: none; padding-left: 16px; margin: 0; border-left: 1px solid var(--ui-border); }
@@ -1413,6 +1415,8 @@ body.inv-arrastando, body.inv-arrastando * { user-select: none !important; -webk
     .inv-filtros { left: 10px; right: 10px; bottom: 10px; max-width: none; }
     .inv-filtros-titulo { display: none; }
     .inv-confianca { display: block; }
+    /* A segunda linha ("— oficial · ┄ indício") espremia os chips contra a borda; o balão explica. */
+    .inv-confianca small { display: none; }
     .inv-confianca-popover { left: auto; right: 0; }
     .inv-filtro { min-height: 34px; padding: 0 11px; font-size: 14px; }
     /* Os chips já rolavam lateralmente, mas terminavam CORTADOS na borda reta — que lê como
