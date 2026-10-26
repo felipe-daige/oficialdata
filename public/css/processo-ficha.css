@@ -75,3 +75,145 @@
 @media (pointer: coarse) {
     .processo-ficha__secao :is(a, button) { min-height: 44px; }
 }
+
+/* ── Ficha redesenhada (2026-10-25): cabeçalho único, faixa de prazo, trilha leve e lateral em blocos.
+   Tudo por token do tema (`--ui-*`), então claro e escuro saem do mesmo CSS. Prévias aprovadas:
+   docs/produtos/monitoramento-processos/README.md (seção "Ficha redesenhada"). */
+.pf-cab { margin: 12px 0 16px; overflow: hidden; border: 1px solid var(--ui-border); border-radius: 10px; background-color: var(--ui-surface); }
+.pf-cab__faixa { height: 4px; background-color: var(--ui-action-solido); }
+.pf-cab__topo { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px 20px; padding: 18px 20px; }
+.pf-cab__id { flex: 999 1 420px; min-width: 0; }
+.pf-cab__linha-numero { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.pf-cab__numero { margin: 0; color: var(--ui-text); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 22px; font-weight: 700; letter-spacing: -0.01em; word-break: break-all; }
+.pf-cab__classe { margin: 4px 0 0; color: var(--ui-text-soft); font-size: 16px; line-height: 1.5; }
+.pf-cab__classe-assunto { color: var(--ui-text-muted); }
+.pf-cab__area { display: inline-block; margin-left: 4px; padding: 1px 8px; border-radius: 4px; background-color: #374151; color: #ffffff; font-size: 14px; font-weight: 600; vertical-align: middle; }
+.pf-cab__partes { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 10px 0 0; color: var(--ui-text); font-size: 16px; font-weight: 600; line-height: 1.45; }
+.pf-cab__partes a { color: var(--ui-action); text-decoration: none; }
+.pf-cab__partes a:hover { text-decoration: underline; }
+.pf-cab__x { color: var(--ui-text-muted); font-weight: 600; }
+.pf-cab__mais { color: var(--ui-text-muted); font-size: 14px; font-weight: 500; }
+.pf-cab__resumo { max-width: 80ch; margin: 10px 0 0; color: var(--ui-text-soft); font-size: 15px; line-height: 1.6; }
+.pf-cab__nota { margin: 2px 0 0; color: var(--ui-text-muted); font-size: 14px; }
+.pf-cab__alternativos { margin: 8px 0 0; color: var(--ui-text-muted); font-size: 14px; }
+.pf-cab__alternativos strong { color: var(--ui-text-soft); font-weight: 600; }
+.pf-cab__selos { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+.pf-cab__onde { display: flex; flex-wrap: wrap; gap: 2px 18px; margin: 10px 0 0; color: var(--ui-text-soft); font-size: 14px; line-height: 1.5; }
+.pf-cab__onde > span { overflow-wrap: anywhere; }
+.pf-rotulo { color: var(--ui-text-muted); }
+.pf-cab__acoes { display: flex; flex: 1 1 260px; flex-direction: column; align-items: flex-end; gap: 8px; }
+.pf-cab__botoes { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.pf-cab__tribunal { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; color: var(--ui-action); font-size: 14px; font-weight: 600; text-decoration: none; }
+.pf-cab__tribunal:hover { text-decoration: underline; }
+.pf-cab__numeros { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 1px; margin: 0; border-top: 1px solid var(--ui-border-soft); background-color: var(--ui-border-soft); }
+.pf-cab__numeros > div { padding: 12px 20px; background-color: var(--ui-surface-muted); }
+.pf-cab__numeros dt { color: var(--ui-text-muted); font-size: 14px; font-weight: 600; }
+.pf-cab__numeros dd { margin: 2px 0 0; color: var(--ui-text); font-size: 16px; font-weight: 700; overflow-wrap: anywhere; }
+.pf-cab__numeros dd.pf-vazio { color: var(--ui-text-faint); }
+.pf-cab__faixa-extra { padding: 12px 20px; border-top: 1px solid var(--ui-border-soft); }
+.pf-cab__ressalva { display: flex; align-items: flex-start; gap: 6px; margin: 0; color: var(--ui-tint-amber-text); font-size: 14px; line-height: 1.55; }
+.pf-cab__valor { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 20px; border-top: 1px solid var(--ui-border-soft); background-color: var(--ui-surface-muted); }
+.pf-cab__valor-rotulo { margin: 0; color: var(--ui-text-muted); font-size: 14px; font-weight: 600; }
+.pf-cab__valor-total { margin: 2px 0 0; color: var(--ui-text); font-size: 16px; font-weight: 700; }
+.pf-cab__valor-total span { color: var(--ui-text-muted); font-size: 14px; font-weight: 400; }
+.pf-cab__valor-base { max-width: 72ch; margin: 2px 0 0; color: var(--ui-text-muted); font-size: 14px; line-height: 1.55; }
+
+.pf-selo { display: inline-flex; align-items: center; gap: 7px; min-height: 30px; padding: 0 10px; border: 1px solid var(--ui-border-soft); border-radius: 999px; background-color: var(--ui-surface-muted); color: var(--ui-text-soft); font-size: 14px; font-weight: 500; }
+.pf-selo__ponto { width: 7px; height: 7px; flex-shrink: 0; border-radius: 50%; }
+.pf-selo--ok { border-color: var(--ui-tint-green-border); background-color: var(--ui-tint-green-bg); color: var(--ui-tint-green-text); font-weight: 600; }
+.pf-selo--atencao { border-color: var(--ui-tint-amber-border); background-color: var(--ui-tint-amber-bg); color: var(--ui-tint-amber-text); font-weight: 600; }
+
+.pf-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; border: 1px solid transparent; border-radius: 8px; font-size: 15px; font-weight: 600; line-height: 1.2; text-align: center; text-decoration: none; cursor: pointer; transition: opacity .15s; }
+.pf-btn:hover:not(:disabled) { opacity: .9; }
+.pf-btn:disabled { cursor: not-allowed; opacity: .6; }
+.pf-btn--primario { background-color: var(--ui-action-solido); color: #ffffff; }
+.pf-btn--secundario { border-color: var(--ui-border); background-color: var(--ui-surface); color: var(--ui-action); }
+.pf-btn--indisponivel { border: 1px dashed var(--ui-border); background-color: transparent; color: var(--ui-text-muted); }
+.pf-btn--prazo { background-color: #b45309; color: #ffffff; }
+.pf-btn--prazo-contorno { border-color: var(--ui-tint-amber-border); background-color: transparent; color: var(--ui-tint-amber-text); }
+.pf-btn--pequeno { min-height: 40px; padding: 0 14px; font-size: 14px; }
+.pf-btn--neutro { border-color: var(--ui-border); background-color: var(--ui-surface); color: var(--ui-text-soft); font-weight: 500; }
+.pf-icone-btn { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; flex-shrink: 0; border: 1px solid var(--ui-border-soft); border-radius: 8px; background-color: var(--ui-surface); color: var(--ui-text-muted); cursor: pointer; }
+.pf-icone-btn:hover { color: var(--ui-text); }
+.pf-link-sutil { min-height: 36px; padding: 0; border: 0; background: none; color: var(--ui-text-muted); font-size: 14px; text-decoration: underline; cursor: pointer; }
+.pf-link-sutil:hover { color: var(--ui-text); }
+:is(.pf-cab, .pf-prazo, .pf-atalhos, .pf-trilha) :is(a, button, summary):focus-visible { outline: 2px solid var(--ui-focus, var(--ui-action)); outline-offset: 2px; }
+
+.pf-prazo { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-bottom: 16px; padding: 14px 18px; border: 1px solid var(--ui-tint-amber-border); border-radius: 10px; background-color: var(--ui-tint-amber-bg); color: var(--ui-tint-amber-text); }
+.pf-prazo__icone { flex-shrink: 0; }
+.pf-prazo__texto { flex: 999 1 320px; min-width: 0; }
+.pf-prazo__titulo { margin: 0; font-size: 15px; font-weight: 700; line-height: 1.45; }
+.pf-prazo__detalhe { margin: 2px 0 0; font-size: 14px; line-height: 1.55; }
+.pf-prazo__acoes { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* Atalhos do celular: a ficha lateral vai para depois da trilha, e estes links levam até ela. */
+.pf-atalhos { display: none; }
+@media (max-width: 1023.98px) {
+    .pf-atalhos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 16px; }
+    .pf-atalhos a { display: flex; flex-direction: column; justify-content: center; min-height: 56px; padding: 8px 14px; border: 1px solid var(--ui-border); border-radius: 10px; background-color: var(--ui-surface); color: var(--ui-text); font-size: 15px; font-weight: 600; text-decoration: none; }
+    .pf-atalhos a span { color: var(--ui-text-muted); font-size: 14px; font-weight: 500; }
+}
+
+/* Trilha: linhas leves em vez de um cartão por evento; o cartão tingido fica para o que pede atenção. */
+.pf-trilha { overflow: hidden; border: 1px solid var(--ui-border); border-radius: 10px; background-color: var(--ui-surface); }
+.pf-trilha__topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 12px 18px; border-bottom: 1px solid var(--ui-border-soft); }
+.pf-trilha__titulo { margin: 0; color: var(--ui-text); font-size: 18px; font-weight: 700; }
+.pf-trilha__contagem { color: var(--ui-text-muted); font-size: 14px; }
+.pf-trilha__novas { padding: 1px 8px; border-radius: 6px; background-color: #b45309; color: #ffffff; font-size: 14px; font-weight: 600; }
+.pf-trilha__filtros { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 18px; border-bottom: 1px solid var(--ui-border-soft); }
+.pf-chip { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 14px; border: 1px solid var(--ui-border-soft); border-radius: 999px; background-color: var(--ui-surface); color: var(--ui-text-soft); font-size: 14px; font-weight: 500; cursor: pointer; }
+.pf-chip:hover { border-color: var(--ui-border); }
+.pf-chip[aria-pressed="true"] { border-color: var(--ui-text); background-color: var(--ui-text); color: var(--ui-surface); font-weight: 600; }
+.pf-chip__ponto { width: 8px; height: 8px; flex-shrink: 0; border-radius: 50%; }
+.pf-trilha__corpo { padding: 8px 12px 8px 8px; }
+@media (min-width: 640px) { .pf-trilha__corpo { padding: 8px 18px 8px 12px; } }
+.pf-trilha__mais { display: flex; justify-content: center; padding: 6px 0 10px; }
+/* `display:flex` acima venceria o `.hidden` do Tailwind (mesma especificidade, carregado depois). */
+.pf-trilha__mais.hidden { display: none; }
+.pf-trilha__rodape { margin: 0; padding: 12px 18px; border-top: 1px solid var(--ui-border-soft); background-color: var(--ui-surface-muted); color: var(--ui-text-muted); font-size: 14px; line-height: 1.6; }
+.pf-evento { border: 1px solid transparent; border-radius: 8px; padding: 10px 14px; transition: background-color .15s; }
+.pf-evento--simples:hover { background-color: var(--ui-surface-muted); }
+.pf-evento__titulo { margin: 0; color: var(--ui-text); font-size: 15px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
+.pf-evento__texto { margin: 4px 0 0; color: var(--ui-text-soft); font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; }
+.pf-teor { margin-top: 4px; }
+.pf-teor > summary { list-style: none; cursor: pointer; }
+.pf-teor > summary::-webkit-details-marker { display: none; }
+.pf-teor__previa { display: -webkit-box; margin: 0; overflow: hidden; color: var(--ui-text-soft); font-size: 14px; line-height: 1.6; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+.pf-teor[open] .pf-teor__previa { display: none; }
+.pf-teor__abrir { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; color: var(--ui-action); font-size: 14px; font-weight: 600; }
+.pf-teor__abrir svg { transition: transform .15s; }
+.pf-teor[open] .pf-teor__abrir svg { transform: rotate(180deg); }
+.pf-teor__rotulo-fechar { display: none; }
+.pf-teor[open] .pf-teor__rotulo-abrir { display: none; }
+.pf-teor[open] .pf-teor__rotulo-fechar { display: inline; }
+.pf-teor__painel { max-width: 82ch; margin-top: 6px; padding: 14px 18px; border: 1px solid var(--ui-border-soft); border-radius: 8px; background-color: var(--ui-surface); color: var(--ui-text-soft); font-size: 15px; line-height: 1.7; white-space: pre-line; overflow-wrap: anywhere; }
+.pf-teor__acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+
+/* Lateral em blocos sempre abertos; só o que é raro ou longo continua recolhível. */
+.processo-ficha__bloco { min-width: 0; border: 1px solid var(--ui-border); border-radius: 10px; background-color: var(--ui-surface); overflow-wrap: anywhere; scroll-margin-top: calc(var(--app-header-height, 64px) + 12px); }
+.processo-ficha__titulo { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0; padding: 12px 16px; border-bottom: 1px solid var(--ui-border-soft); color: var(--ui-text); font-size: 16px; font-weight: 700; }
+.processo-ficha__subtitulo { margin: 0 0 4px; color: var(--ui-text-muted); font-size: 14px; font-weight: 600; }
+.processo-ficha__corpo { padding: 12px 16px; }
+.processo-ficha__grupo + .processo-ficha__grupo { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--ui-border-soft); }
+.processo-ficha__link { display: flex; align-items: center; min-height: 40px; color: var(--ui-text); font-size: 15px; text-decoration: none; }
+.processo-ficha__link:hover { color: var(--ui-action); text-decoration: underline; }
+.processo-ficha__status { display: inline-flex; align-items: center; gap: 6px; color: var(--ui-tint-green-text); font-size: 14px; font-weight: 600; }
+.processo-ficha__rodape { margin: 4px 2px 0; color: var(--ui-text-muted); font-size: 14px; line-height: 1.55; }
+.processo-ficha__excluir { align-self: center; min-height: 44px; padding: 0 12px; border: 0; background: none; color: var(--ui-tint-red-text); font-size: 14px; font-weight: 600; cursor: pointer; }
+.processo-ficha__excluir:hover { text-decoration: underline; }
+@media (min-width: 1024px) {
+    .processo-ficha__bloco > :is(dl, ul) { max-height: min(320px, 36dvh); overflow-y: auto; scrollbar-width: thin; }
+}
+@media (max-width: 639.98px) {
+    .pf-cab__topo { padding: 16px; }
+    .pf-cab__acoes { align-items: stretch; }
+    .pf-cab__botoes { justify-content: stretch; }
+    .pf-cab__botoes > * { flex: 1 1 auto; }
+    .pf-cab__numeros > div { padding: 12px 16px; }
+    .pf-cab__numero { font-size: 18px; }
+}
+@media (max-width: 359.98px) {
+    .pf-cab__numero { font-size: 16px; }
+    .pf-cab__numeros > div { padding: 10px 12px; }
+}
+.pf-cab__botoes [data-monitorar] { min-height: 44px; padding: 0 16px; border-radius: 8px; font-size: 15px; }

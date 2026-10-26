@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-08-19
+atualizado: 2026-10-26
 owner: Felipe
 tags: [produtos, monitoramento-processos, linha-do-tempo]
 ---
@@ -243,6 +243,12 @@ disputaria atenção com o prazo.
 Publicação:`) para a linha ter título legível; o teor completo continua no `<details>`.
 
 ### 3. Tela
+
+**Redesenho de 2026-10-26** ([README](README.md#ficha-redesenhada--26102026)): linha leve em vez de cartão por
+evento (cartão tingido só para novo, marco e trava), teor longo aberto na própria linha com copiar e
+abrir no tribunal, recorte dos primeiros 15 eventos atrás de "Mostrar mais" (a trava nunca recolhe;
+um tipo escolhido mostra todos), chips com estado por `aria-pressed` (`.pf-chip`) e, no celular, a
+trilha **antes** da ficha. O histórico abaixo descreve as rodadas anteriores.
 
 **Layout (revisado 2026-08-01, 2ª rodada).** A tela estava em `max-w-4xl` (leitura de documento) e
 deixava metade do monitor vazio. Passou para o container canônico do design system (`max-w-7xl`

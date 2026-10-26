@@ -4,7 +4,9 @@
      de espera da tela acompanha. No processo monitorado vira "Verificar agora" — adianta a leitura
      sem esperar o ciclo. Tribunal não atendido: o botão fica, desabilitado, com o motivo e o portal.
 
-     Botão de CONTORNO sobre o navy: o "Monitorar" (sólido branco) continua sendo a ação principal. --}}
+     Fundo claro desde o redesenho da ficha (2026-10-25): no processo monitorado é a ação principal
+     (sólido); sem monitoramento vira contorno, porque a principal passa a ser o "Monitorar".
+     Classes `pf-btn*` em public/css/processo-ficha.css — o componente só existe na ficha. --}}
 @props(['processo'])
 @php
     $router = app(\App\Services\Monitoramento\TribunalRouter::class);
@@ -27,8 +29,7 @@
             disabled aria-disabled="true"
             onclick="window.consultarProcessoAgora && window.consultarProcessoAgora(this)"
             title="Já estamos lendo este processo no tribunal. O botão volta quando a consulta terminar."
-            class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-3 py-2 sm:py-1.5 rounded text-sm font-semibold cursor-wait disabled:opacity-60"
-            style="background-color: transparent; color: #ffffff; border: 1px solid rgba(255,255,255,0.55)">
+            class="pf-btn pf-btn--secundario cursor-wait">
         <svg class="animate-spin" width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-opacity=".3" stroke-width="3"/><path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
         <span>Consultando o tribunal…</span>
     </button>
@@ -36,20 +37,18 @@
     <button type="button" data-consultar-agora="{{ $processo->id }}"
             onclick="window.consultarProcessoAgora && window.consultarProcessoAgora(this)"
             title="Lê a ficha e as movimentações no tribunal agora. Se o tribunal não responder, o valor volta ao saldo."
-            class="flex-1 sm:flex-none text-center px-3 py-2 sm:py-1.5 rounded text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-50"
-            style="background-color: transparent; color: #ffffff; border: 1px solid rgba(255,255,255,0.55)">
+            class="pf-btn {{ $processo->monitorado ? 'pf-btn--primario' : 'pf-btn--secundario' }}">
         {{ $rotuloConsulta }} · {{ $valorConsulta == 0 ? 'grátis' : 'R$ '.number_format($valorConsulta, 2, ',', '.') }}
     </button>
 @else
-    <span class="flex-1 sm:flex-none inline-flex items-center gap-2 flex-wrap">
+    <span class="inline-flex items-center gap-2 flex-wrap">
         <button type="button" disabled aria-disabled="true" title="{{ $motivoNaoCobre }}"
-                class="px-3 py-1.5 rounded text-sm font-semibold cursor-not-allowed"
-                style="background-color: transparent; color: rgba(255,255,255,0.6); border: 1px dashed rgba(255,255,255,0.4)">
+                class="pf-btn pf-btn--indisponivel">
             {{ $rotuloConsulta }} · indisponível
         </button>
         @if($portalOficial)
             <a href="{{ $portalOficial }}" target="_blank" rel="noopener noreferrer"
-               class="text-sm hover:underline" style="color: #bfd4ec">Portal do tribunal</a>
+               class="text-sm font-semibold hover:underline" style="color: var(--ui-action)">Portal do tribunal</a>
         @endif
     </span>
 @endif

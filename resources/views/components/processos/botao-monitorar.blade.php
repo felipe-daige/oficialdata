@@ -9,6 +9,6 @@
 <button type="button" data-monitorar="{{ $numero }}"
         @if($curto && $valor != 0) title="R$ {{ number_format($valor, 2, ',', '.') }} por {{ $unidade }}" @endif
         class="px-3 py-1.5 rounded text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-40"
-        style="background-color: {{ $inverso ? 'var(--ui-surface)' : 'var(--ui-action)' }}; color: {{ $inverso ? 'var(--ui-action)' : '#ffffff' }}">
+        style="background-color: {{ $inverso ? 'var(--ui-surface)' : 'var(--ui-action-solido)' }}; color: {{ $inverso ? 'var(--ui-action)' : '#ffffff' }}">
     {{ $valor == 0 ? 'Monitorar grátis' : $rotulo.' · R$ '.number_format($valor, 2, ',', '.').($curto ? '' : '/'.$unidade) }}
 </button>

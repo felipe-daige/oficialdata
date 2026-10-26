@@ -30,126 +30,179 @@
 <div class="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-6">
 
     <x-colaboracao-acoes tipo="processo" :id="$processo->id" class="mb-4" />
-    {{-- ═══ Cabeçalho do processo ═══ --}}
-    {{-- 🔴 A faixa do cabeçalho é NAVY (#1e4679, a cor da marca) e não o `bg-gray-50` dos demais
-         cartões. Não é enfeite: esta tela tinha 14 superfícies brancas e ZERO uso do navy — o
-         processo, que é o assunto da página, tinha exatamente o mesmo peso visual de um card
-         lateral qualquer. A faixa dá âncora à leitura e devolve a marca à tela.
-         Spec: docs/plataforma/design-system/README.md --}}
-    <div class="bg-white rounded border border-gray-300 overflow-hidden mt-3 mb-4">
-        <div class="px-4 py-2.5 flex items-center justify-between gap-2 flex-wrap"
-             style="background-color: var(--ui-action)">
-            <div class="flex items-center gap-1.5 flex-wrap">
-                <span class="text-base font-semibold" style="color: #bfd4ec">Processo</span>
-                <span class="text-sm font-semibold" style="color: #dbeafe">{{ $localizacao['sigla'] }}</span>
-            </div>
 
-            <div class="flex items-center gap-2 flex-wrap sm:ml-auto">
-                {{-- ── SELOS DE ESTADO SOBRE O NAVY ──────────────────────────────────────────
-                     🔴 Pílula sólida colorida não funciona aqui, e as duas tentativas erradas já
-                     foram feitas: o verde escuro original (#047857) SUMIA no navy, e o verde claro
-                     que o substituiu virou doce — chapado, infantil, fora do DANFE sóbrio.
+    @php
+        // ── Cabeçalho único (redesenho de 2026-10-25, prévias aprovadas pelo Felipe) ──────────────
+        // A faixa navy repetia o tribunal, o bloco de localização repetia de novo e a lateral tinha
+        // "Onde tramita" — três vezes o mesmo dado, enquanto as PARTES (quem é autor e quem é réu)
+        // ficavam numa sanfona. Agora número, partes, resumo, selos e localização moram juntos.
+        $numeroExibido = $processo->numero_formatado ?: $processo->numero_cnj;
+        $partesColecao = collect($partes);
+        $poloAtivo = $partesColecao->firstWhere('polo', 'ativo');
+        $poloPassivo = $partesColecao->firstWhere('polo', 'passivo');
+        $outrasPartes = max(0, count($partes) - ($poloAtivo ? 1 : 0) - ($poloPassivo ? 1 : 0));
 
-                     O que resolve é inverter quem carrega a cor: o PONTO é colorido e sólido, o
-                     texto fica claro, e o fundo é a própria faixa com um véu translúcido. O estado
-                     continua legível de longe (o olho acha o ponto), sem uma pastilha berrante
-                     disputando com o número do processo, que é a informação principal da tela. --}}
-                @if($processo->monitorado)
-                    <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-sm font-semibold"
-                          style="background-color: rgba(255,255,255,0.12); color: #d1fae5; border: 1px solid rgba(167,243,208,0.45)">
-                        <span class="rounded-full" aria-hidden="true"
-                              style="width:6px;height:6px;background-color:#34d399"></span>
-                        Monitorado
-                    </span>
-                @endif
-                @if($processo->monitoramento_pausado_motivo === 'saldo')
-                    <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-sm font-semibold"
-                          style="background-color: rgba(255,255,255,0.12); color: #fde68a; border: 1px solid rgba(253,230,138,0.5)">
-                        <span class="rounded-full" aria-hidden="true"
-                              style="width:6px;height:6px;background-color:#f59e0b"></span>
-                        Pausado — sem saldo
-                    </span>
-                @elseif($processo->monitoramento_pausado_motivo === 'cobertura')
-                    <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-sm font-semibold"
-                          style="background-color: rgba(255,255,255,0.12); color: #e5e7eb; border: 1px solid rgba(229,231,235,0.4)">
-                        <span class="rounded-full" aria-hidden="true"
-                              style="width:6px;height:6px;background-color:#9ca3af"></span>
-                        Tribunal indisponível
-                    </span>
-                @elseif($processo->monitoramento_pausado_motivo === 'migrado')
-                    {{-- O tribunal levou o processo para outro sistema, que ainda não lemos (2026-10-01). --}}
-                    <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-sm font-semibold"
-                          title="O tribunal migrou este processo para outro sistema, que ainda não acompanhamos. Nada é cobrado enquanto isso."
-                          style="background-color: rgba(255,255,255,0.12); color: #e5e7eb; border: 1px solid rgba(229,231,235,0.4)">
-                        <span class="rounded-full" aria-hidden="true"
-                              style="width:6px;height:6px;background-color:#9ca3af"></span>
-                        Pausado — migrou para o {{ (($processo->extras['migrado_para'] ?? '') === 'pje') ? 'PJe' : 'eproc' }}
-                    </span>
-                @endif
+        // Resumo em uma frase, só com o que o tribunal publicou: o último ato do processo (não
+        // marco, não alteração cadastral, não cartão comercial). Nada é interpretado.
+        $ultimoAto = $linhaDoTempo->first(fn (array $ev) => in_array($ev['grupo'] ?? null, ['prazo', 'andamento', 'audiencia', 'peticao'], true)
+            && empty($ev['trava']) && empty($ev['travado']));
 
-            </div>
+        // Faixa de prazo: a publicação que abre prazo (`prazo_em`, a mesma data da agenda de
+        // prazos). Mesma janela da agenda: 14 dias para trás, porque prazo que começou anteontem
+        // ainda corre. O dia é o de São Paulo — o Laravel roda em UTC e o dia viraria às 21h.
+        $hojeSp = now('America/Sao_Paulo')->toDateString();
+        $inicioJanela = now('America/Sao_Paulo')->subDays(\App\Services\Monitoramento\AgendaPrazos::DIAS_ATRAS)->toDateString();
+        $comPrazo = $linhaDoTempo->filter(fn (array $ev) => ! empty($ev['prazo_em']) && empty($ev['travado'])
+            && $ev['prazo_em']->toDateString() >= $inicioJanela);
+        $prazoAberto = $comPrazo->filter(fn (array $ev) => $ev['prazo_em']->toDateString() >= $hojeSp)
+            ->sortBy(fn (array $ev) => $ev['prazo_em']->toDateString())->first()
+            ?? $comPrazo->sortByDesc(fn (array $ev) => $ev['prazo_em']->toDateString())->first();
+        // Mesmo vocabulário do acervo e do painel ("há 2 dias", "em 5 dias"), com o dia de São Paulo.
+        $prazoRelativo = $prazoAberto
+            ? \App\Support\PrazoRelativo::de(
+                \Illuminate\Support\Carbon::parse($prazoAberto['prazo_em']->toDateString()),
+                \Illuminate\Support\Carbon::parse($hojeSp),
+            )
+            : null;
+    @endphp
 
-            {{-- Ações em linha própria no celular: selos ficam ao lado de "Processo", e o botão de
-                 leitura ocupa a largura que sobra ao lado do monitorar/parar. No desktop tudo segue
-                 junto à direita. --}}
-            <div class="flex items-center gap-3 w-full sm:w-auto">
-                {{-- Leitura avulsa no tribunal, ao lado do monitoramento (2026-09-30). --}}
-                <x-processos.botao-consultar-agora :processo="$processo" />
-
-                {{-- A ação de assinar/parar vivia só na listagem: quem chegava ao detalhe pelo link
-                     do acervo não tinha como ligar o monitoramento sem voltar. --}}
-                @if($processo->monitorado)
-                    <button type="button" data-desmonitorar="{{ $processo->id }}"
-                            class="text-sm whitespace-nowrap shrink-0 hover:underline transition-opacity hover:opacity-80" style="color: #bfd4ec">
-                        Parar de monitorar
+    <section class="pf-cab" aria-label="Cabeçalho do processo">
+        <div class="pf-cab__faixa"></div>
+        <div class="pf-cab__topo">
+            <div class="pf-cab__id">
+                <div class="pf-cab__linha-numero">
+                    <h1 class="pf-cab__numero">{{ $numeroExibido }}</h1>
+                    <button type="button" class="pf-icone-btn" aria-label="Copiar o número do processo"
+                            title="Copiar o número"
+                            onclick="window.copiarTextoProcesso && window.copiarTextoProcesso(this, {{ \Illuminate\Support\Js::from($numeroExibido) }}, 'Número copiado.')">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
                     </button>
-                @else
-                    {{-- Sobre o navy, o botão de ação inverte: fundo branco, texto navy. Sólido
-                         escuro sobre escuro desapareceria. --}}
-                    <x-processos.botao-monitorar :numero="$processo->numero_cnj" :grau="$processo->grau" :inverso="true" />
+                </div>
+                <p class="pf-cab__classe">
+                    {{ $processo->classe ?: 'Classe não informada' }}
+                    @if($processo->assunto)<span class="pf-cab__classe-assunto"> · {{ $processo->assunto }}</span>@endif
+                    @if($processo->area)<span class="pf-cab__area">{{ $processo->area }}</span>@endif
+                </p>
+
+                {{-- Polos principais na frente; o resto (advogados, terceiros, MP) fica no bloco
+                     Partes da lateral. Sem o papel cru da fonte ("reqte", "exectdo"): ele vai no
+                     `title`, porque abreviação de sistema não é rótulo para o cliente. --}}
+                @if($poloAtivo || $poloPassivo)
+                    <p class="pf-cab__partes" data-processo-partes>
+                        @foreach(array_filter([$poloAtivo, $poloPassivo]) as $i => $polo)
+                            @if($i > 0 && $poloAtivo && $poloPassivo)<span class="pf-cab__x" aria-hidden="true">×</span>@endif
+                            @if($polo['url'])
+                                <a href="{{ $polo['url'] }}" data-link title="{{ $polo['papel'] }}">{{ $polo['nome'] }}</a>
+                            @else
+                                <span title="{{ $polo['papel'] }}">{{ $polo['nome'] }}</span>
+                            @endif
+                        @endforeach
+                        @if($outrasPartes > 0)
+                            <a href="#ficha-partes" class="pf-cab__mais">+ {{ $outrasPartes }} {{ $outrasPartes === 1 ? 'parte' : 'partes' }}</a>
+                        @endif
+                    </p>
+                @endif
+
+                @if($ultimoAto)
+                    <p class="pf-cab__resumo">
+                        Última movimentação em {{ $ultimoAto['data']->format('d/m/Y') }}: {{ $ultimoAto['titulo'] }}.
+                    </p>
+                    <p class="pf-cab__nota">Resumo montado com os dados publicados pelo tribunal.</p>
+                @endif
+
+                {{-- Numeração antiga: é como o processo vive na pasta do escritório. Sem isto o
+                     advogado não reconhece que o feito da pasta de 1995 é este.
+                     Ver docs/verticais/advocacia/feats/busca-por-numeracao-antiga.md. --}}
+                @if(!empty($processo->numeros_alternativos))
+                    <p class="pf-cab__alternativos">
+                        <strong>Também consta como</strong>
+                        @foreach($processo->numerosAlternativosDetalhados() as $i => $alt)
+                            @if($i > 0)<span aria-hidden="true">·</span>@endif
+                            <span class="font-mono ml-1">{{ $alt['numero'] }}</span>
+                            {{-- Marca só quando o segmento J.TR difere: o número de outro tribunal não
+                                 tem andamento nesta vara, e procurá-lo aqui é tempo perdido. --}}
+                            @if($alt['outro_tribunal'])
+                                <span class="px-1.5 py-0.5 rounded text-sm font-semibold text-white"
+                                      style="background-color: #b45309">{{ $alt['sigla'] }}</span>
+                            @endif
+                        @endforeach
+                    </p>
+                @endif
+
+                <div class="pf-cab__selos" aria-label="Situação e localização" data-processo-localizacao>
+                    {{-- ── SELOS DE ESTADO ──────────────────────────────────────────────────────
+                         O PONTO carrega a cor e o texto fica legível nos dois temas. Pausado e
+                         migrado continuam aparecendo junto do "Monitorado", como antes. --}}
+                    @if($processo->monitorado)
+                        <span class="pf-selo pf-selo--ok"><span class="pf-selo__ponto" style="background-color: #10b981" aria-hidden="true"></span>Monitorado</span>
+                    @endif
+                    @if($processo->monitoramento_pausado_motivo === 'saldo')
+                        <span class="pf-selo pf-selo--atencao"><span class="pf-selo__ponto" style="background-color: #f59e0b" aria-hidden="true"></span>Pausado — sem saldo</span>
+                    @elseif($processo->monitoramento_pausado_motivo === 'cobertura')
+                        <span class="pf-selo"><span class="pf-selo__ponto" style="background-color: #9ca3af" aria-hidden="true"></span>Tribunal indisponível</span>
+                    @elseif($processo->monitoramento_pausado_motivo === 'migrado')
+                        {{-- O tribunal levou o processo para outro sistema, que ainda não lemos (2026-10-01). --}}
+                        <span class="pf-selo" title="O tribunal migrou este processo para outro sistema, que ainda não acompanhamos. Nada é cobrado enquanto isso.">
+                            <span class="pf-selo__ponto" style="background-color: #9ca3af" aria-hidden="true"></span>
+                            Pausado — migrou para o {{ (($processo->extras['migrado_para'] ?? '') === 'pje') ? 'PJe' : 'eproc' }}
+                        </span>
+                    @endif
+
+                    <x-logo-tribunal :sigla="$localizacao['sigla']" />
+                    <span class="pf-selo" title="{{ $localizacao['descricao'] }}">{{ $localizacao['sigla'] }}</span>
+
+                    {{-- Sistema do tribunal com o logo dele (2026-10-25): é a "fonte" que o cliente
+                         reconhece. Nunca o fornecedor por trás. --}}
+                    <span class="inline-flex" data-processo-sistema>
+                        @if(\App\Support\Monitoramento\SistemaProcessual::info($localizacao['sistema_codigo'] ?? null))
+                            <x-sistema-processual :codigo="$localizacao['sistema_codigo']" :detalhe="$processo->grau ? (int) $processo->grau.'º grau' : null" />
+                        @else
+                            <span class="pf-selo">
+                                Sistema: {{ $localizacao['sistema'] ?? 'Não informado' }}
+                                @if($processo->grau)
+                                    · {{ (int) $processo->grau }}º grau
+                                @endif
+                            </span>
+                        @endif
+                    </span>
+                </div>
+
+                {{-- Onde tramita, numa linha. Juiz, colegiado e controle só quando a origem publica:
+                     são campos de UMA família de origem, e traço onde o tribunal nunca preenche é
+                     lido como dado faltando por nossa causa. --}}
+                <p class="pf-cab__onde">
+                    <span><span class="pf-rotulo">Comarca / foro:</span> {{ $processo->foro ?: 'Não informado' }}</span>
+                    <span><span class="pf-rotulo">Vara / órgão julgador:</span> {{ $processo->vara ?: 'Não informado' }}</span>
+                    @if($processo->juiz)<span><span class="pf-rotulo">Juiz:</span> {{ $processo->juiz }}</span>@endif
+                    @if($colegiado = ($processo->extras['colegiado'] ?? null))<span><span class="pf-rotulo">Colegiado:</span> {{ $colegiado }}</span>@endif
+                    @if($controle = ($processo->extras['controle'] ?? null))<span><span class="pf-rotulo">Controle:</span> {{ $controle }}</span>@endif
+                </p>
+            </div>
+
+            <div class="pf-cab__acoes">
+                <div class="pf-cab__botoes">
+                    {{-- Leitura avulsa no tribunal, ao lado do monitoramento (2026-09-30). --}}
+                    <x-processos.botao-consultar-agora :processo="$processo" />
+
+                    {{-- Assinar/parar também aqui: quem chega pelo link do acervo liga o
+                         monitoramento sem voltar à lista. --}}
+                    @unless($processo->monitorado)
+                        <x-processos.botao-monitorar :numero="$processo->numero_cnj" :grau="$processo->grau" />
+                    @endunless
+                </div>
+                @if($localizacao['portal'])
+                    <a href="{{ $localizacao['portal'] }}" target="_blank" rel="noopener noreferrer"
+                       class="pf-cab__tribunal" title="Use o número acima na consulta pública do tribunal.">
+                        Abrir no tribunal
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6"/><path d="M10 14 20 4"/><path d="M20 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h5"/></svg>
+                    </a>
                 @endif
             </div>
         </div>
 
-        <div class="px-4 py-3">
-            <h1 class="font-mono text-lg sm:text-xl font-bold text-gray-900 break-all">
-                {{ $processo->numero_formatado ?: $processo->numero_cnj }}
-            </h1>
-            <p class="text-sm text-gray-700 mt-0.5">
-                {{ $processo->classe ?: 'Classe não informada' }}
-                @if($processo->assunto)<span class="text-gray-500"> · {{ $processo->assunto }}</span>@endif
-                @if($processo->area)
-                    <span class="ml-1 px-2 py-0.5 rounded text-sm font-semibold text-white align-middle"
-                          style="background-color: #374151">{{ $processo->area }}</span>
-                @endif
-            </p>
-
-            {{-- Numeração antiga: é como o processo vive na pasta do escritório. Sem isto o
-                 advogado não reconhece que o feito da pasta de 1995 é este.
-                 Ver docs/verticais/advocacia/feats/busca-por-numeracao-antiga.md. --}}
-            @if(!empty($processo->numeros_alternativos))
-                <p class="text-sm text-gray-500 mt-1.5">
-                    <span class="text-gray-600 font-semibold">Também consta como</span>
-                    @foreach($processo->numerosAlternativosDetalhados() as $i => $alt)
-                        @if($i > 0)<span class="text-gray-300">·</span>@endif
-                        <span class="font-mono ml-1">{{ $alt['numero'] }}</span>
-                        {{-- Marca só quando o segmento J.TR difere: o número de outro tribunal não
-                             tem andamento nesta vara, e procurá-lo aqui é tempo perdido. --}}
-                        @if($alt['outro_tribunal'])
-                            <span class="px-1.5 py-0.5 rounded text-sm font-semibold text-white"
-                                  style="background-color: #b45309">{{ $alt['sigla'] }}</span>
-                        @endif
-                    @endforeach
-                </p>
-            @endif
-        </div>
-
-        {{-- Faixa de KPIs do padrão DANFE: o que se olha primeiro num processo é quanto vale, desde
-             quando corre e se a vigilância está em dia. --}}
-        {{-- Fundo levemente azulado (#f7fafd) em vez de branco puro: a faixa de números precisa
-             se separar do corpo do cartão sem virar mais uma borda. --}}
-        <dl class="grid grid-cols-2 lg:grid-cols-4 divide-x divide-gray-200 border-t border-gray-200"
-            style="background-color: var(--ui-surface-muted)">
+        {{-- Faixa de números do padrão DANFE: quanto vale, desde quando corre e se a vigilância
+             está em dia. --}}
+        <dl class="pf-cab__numeros">
             @foreach([
                 'Valor da ação' => $processo->valor_acao
                     ? 'R$ '.number_format((float) $processo->valor_acao, 2, ',', '.')
@@ -160,97 +213,88 @@
                     ? $processo->proxima_varredura_em?->format('d/m/Y')
                     : null,
             ] as $rotulo => $valor)
-                <div class="px-4 py-3">
-                    <dt class="text-sm font-semibold text-gray-600">{{ $rotulo }}</dt>
-                    <dd class="text-[15px] font-bold mt-0.5 break-words"
-                        style="color: {{ $valor ? 'var(--ui-action)' : 'var(--ui-text-faint)' }}">{{ $valor ?: '—' }}</dd>
+                <div>
+                    <dt>{{ $rotulo }}</dt>
+                    <dd @class(['pf-vazio' => ! $valor])>{{ $valor ?: '—' }}</dd>
                 </div>
             @endforeach
         </dl>
 
-        {{-- 🔴 O que a ORIGEM não publica, dito onde a falta aparece.
-             Sem isto o KPI "Valor da ação" sai "—" e se lê como defeito nosso — no TJDFT o tribunal
-             não publica esse dado em canal nenhum (medido em 4 frentes). A frase vem do MESMO chip
-             que a vitrine mostra antes da compra (`especificidades[].leitura`), então editar um
-             lugar corrige os dois. --}}
+        {{-- 🔴 O que a ORIGEM não publica, dito onde a falta aparece. Sem isto o "Valor da ação"
+             sai "—" e se lê como defeito nosso (no TJDFT o tribunal não publica esse dado). A frase
+             vem do MESMO chip que a vitrine mostra antes da compra (`especificidades[].leitura`). --}}
         @if(!empty($ressalvasFonte))
-            <div class="px-4 py-3 border-t border-gray-200 space-y-1">
+            <div class="pf-cab__faixa-extra">
                 @foreach($ressalvasFonte as $ressalva)
-                    <p class="text-sm leading-relaxed flex items-start gap-1.5" style="color: #b45309">
-                        <span aria-hidden="true">⚠</span>
+                    <p class="pf-cab__ressalva">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;margin-top:2px"><path d="M12 3 2 21h20L12 3Z"/><path d="M12 10v5M12 18h.01"/></svg>
                         <span class="min-w-0">{{ $ressalva }}</span>
                     </p>
                 @endforeach
             </div>
         @endif
 
-        <section class="px-4 py-3 border-t border-gray-200" aria-label="Localização do processo" data-processo-localizacao>
-            <div class="flex items-start gap-3">
-                <x-logo-tribunal :sigla="$localizacao['sigla']" />
-                <div class="min-w-0 flex-1">
-                    <p class="text-base font-semibold text-gray-900">{{ $localizacao['sigla'] }} · {{ $localizacao['descricao'] }}</p>
-                    {{-- Sistema do tribunal com o logo dele (2026-10-25): é a "fonte" que o cliente
-                         reconhece. Nunca o fornecedor por trás. --}}
-                    <div class="flex items-center flex-wrap gap-x-2 gap-y-1 mt-1 text-sm text-gray-700" data-processo-sistema>
-                        <span>Sistema:</span>
-                        @if(\App\Support\Monitoramento\SistemaProcessual::info($localizacao['sistema_codigo'] ?? null))
-                            <x-sistema-processual :codigo="$localizacao['sistema_codigo']" :detalhe="$processo->grau ? (int) $processo->grau.'º grau' : null" />
-                        @else
-                            <span>{{ $localizacao['sistema'] ?? 'Não informado' }}</span>@if($processo->grau)<span> · {{ (int) $processo->grau }}º grau</span>@endif
-                        @endif
-                    </div>
-                    <p class="text-sm text-gray-700 mt-1 break-words">Comarca / foro: {{ $processo->foro ?: 'Não informado' }}</p>
-                    <p class="text-sm text-gray-700 mt-0.5 break-words">Vara / órgão julgador: {{ $processo->vara ?: 'Não informado' }}</p>
-                    @if($localizacao['portal'])
-                        <a href="{{ $localizacao['portal'] }}" target="_blank" rel="noopener noreferrer"
-                           class="inline-flex items-center min-h-11 text-sm font-semibold underline mt-1" style="color: var(--ui-action)">Abrir no tribunal ↗</a>
-                        <p class="text-sm text-gray-600">Use o número acima na consulta pública do tribunal.</p>
-                    @endif
-                </div>
-            </div>
-        </section>
-
         @if(!empty($processo->extras['ressalva_origem']))
-            <p class="px-4 py-3 border-t border-gray-200 text-sm text-gray-600">{{ $processo->extras['ressalva_origem'] }}</p>
+            <p class="pf-cab__faixa-extra text-sm" style="margin:0;color:var(--ui-text-muted)">{{ $processo->extras['ressalva_origem'] }}</p>
         @endif
 
-        {{-- Quanto o valor da causa vale hoje. O advogado que lê "R$ 71.661,45 — distribuído em
-             2019" quer esse número; sem ele, sai do produto para fazer a conta em outro lugar.
-             Não persiste e não cobra (IPEADATA e BCB são gratuitos).
-             Ver docs/verticais/advocacia/feats/calculo-judicial-no-processo.md --}}
+        {{-- Quanto o valor da causa vale hoje. Não persiste e não cobra (IPEADATA e BCB são
+             gratuitos). Ver docs/verticais/advocacia/feats/calculo-judicial-no-processo.md --}}
         @if($previaValor)
-            <div class="px-4 py-3 border-t border-gray-200 flex items-center justify-between gap-3 flex-wrap"
-                 style="background-color: var(--ui-surface-muted)">
+            <div class="pf-cab__valor">
                 <div>
-                    <p class="text-sm font-semibold text-gray-600">
-                        Valor da causa corrigido
-                    </p>
-                    <p class="text-[15px] font-bold text-gray-900 mt-0.5">
+                    <p class="pf-cab__valor-rotulo">Valor da causa corrigido</p>
+                    <p class="pf-cab__valor-total">
                         {{ $brl($previaValor['total_cents']) }}
-                        <span class="text-sm font-normal text-gray-500">
-                            (+{{ $brl($previaValor['correcao_cents']) }})
-                        </span>
+                        <span>(+{{ $brl($previaValor['correcao_cents']) }})</span>
                     </p>
-                    {{-- A base fica explícita de propósito: o que a fonte publica é o valor da causa
-                         NA DISTRIBUIÇÃO, não o débito do processo. Sem dizer isso, o número vira um
-                         compromisso que o tribunal não sustenta. --}}
-                    <p class="text-sm text-gray-500 mt-0.5 leading-relaxed">
+                    {{-- A base fica explícita: o que a fonte publica é o valor da causa NA
+                         DISTRIBUIÇÃO, não o débito do processo. --}}
+                    <p class="pf-cab__valor-base">
                         Partindo do valor da causa em {{ $previaValor['data_base']->format('d/m/Y') }},
                         pelo {{ $previaValor['indice_label'] }}@if($previaValor['corrigido_ate']) até {{ $previaValor['corrigido_ate'] }}@endif.
                         Sem juros, multa ou honorários.
                     </p>
                 </div>
                 <a href="{{ route('app.atualizacao-judicial.create', ['processo' => $processo->id]) }}" data-link
-                   class="px-3 py-1.5 rounded text-sm font-medium text-white transition-opacity hover:opacity-90 shrink-0"
-                   style="background-color: var(--ui-action)">
+                   class="pf-btn pf-btn--secundario pf-btn--pequeno">
                     Atualizar este valor
                 </a>
             </div>
         @endif
-    </div>
+    </section>
 
-    @if(strlen(preg_replace('/\D/', '', $processo->numero_cnj)) === 20 && substr(preg_replace('/\D/', '', $processo->numero_cnj), 13, 3) === '809')
-        @include('autenticado.processos._tjgo-publicacoes')
+    {{-- ── Faixa de prazo ───────────────────────────────────────────────────────────────────
+         O prazo era a informação que o advogado mais procura e não tinha destaque: ficava num
+         selo dentro da trilha. A data é a de INÍCIO da contagem que o tribunal publicou — não
+         calculamos vencimento, porque isso depende de feriado local e do tipo de ato. --}}
+    @if($prazoAberto)
+        <section class="pf-prazo" aria-label="Prazo em aberto" data-processo-prazo>
+            <svg class="pf-prazo__icone" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+            <div class="pf-prazo__texto">
+                <p class="pf-prazo__titulo">
+                    @if($prazoRelativo['em_curso'])
+                        Prazo correndo desde {{ $prazoAberto['prazo_em']->format('d/m/Y') }} ({{ $prazoRelativo['rotulo'] }})
+                    @else
+                        Prazo começa a correr em {{ $prazoAberto['prazo_em']->format('d/m/Y') }} ({{ $prazoRelativo['rotulo'] }})
+                    @endif
+                </p>
+                <p class="pf-prazo__detalhe">
+                    {{ $prazoAberto['titulo'] }} — publicação de {{ $prazoAberto['data']->format('d/m/Y') }}.
+                    Confira a contagem no sistema do tribunal.
+                </p>
+            </div>
+            <div class="pf-prazo__acoes">
+                <button type="button" class="pf-btn pf-btn--prazo-contorno pf-btn--pequeno"
+                        onclick="window.verPrazosNaLinha && window.verPrazosNaLinha()">
+                    Ver na linha do tempo
+                </button>
+                <a href="{{ route('app.prazos') }}" data-link class="pf-btn pf-btn--prazo pf-btn--pequeno">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>
+                    Agenda de prazos
+                </a>
+            </div>
+        </section>
     @endif
 
     @if(strlen(preg_replace('/\D/', '', $processo->numero_cnj)) === 20 && substr(preg_replace('/\D/', '', $processo->numero_cnj), 13, 3) === '809')
@@ -293,74 +337,91 @@
         </div>
     @endif
 
-    {{-- Duas colunas no desktop: a trilha é a tela (é onde o advogado trabalha) e a ficha vira
-         referência lateral fixa. No mobile a ficha vem PRIMEIRO — ali a rolagem é cara e ler
-         "vara/juiz" antes da trilha é o comportamento natural de quem abre um processo. --}}
+    {{-- Atalhos do celular: lá a ficha lateral vem DEPOIS da trilha (a trilha é a tela), e estes
+         quatro links levam até cada bloco sem obrigar a rolar 64 eventos. Some no desktop. --}}
+    <nav class="pf-atalhos" aria-label="Ir para a ficha do processo">
+        @if(!empty($partes))
+            <a href="#ficha-partes">Partes <span>{{ count($partes) }} {{ count($partes) === 1 ? 'parte' : 'partes' }}</span></a>
+        @endif
+        <a href="#ficha-monitoramento">Monitoramento <span>{{ $processo->monitorado ? 'Ativo' : 'Desligado' }}</span></a>
+        <a href="#ficha-ferramentas">Ferramentas <span>Cálculos e relatório</span></a>
+        <a href="#ficha-cadastro">
+            {{ ($processo->cliente || $processo->participante) ? 'Cadastro' : 'Sem pasta' }}
+            <span>{{ $processo->cliente?->nome ?? $processo->participante?->razao_social ?? 'Vincular a uma pasta' }}</span>
+        </a>
+    </nav>
+
+    {{-- Duas colunas no desktop: a trilha é a tela (é onde o advogado trabalha) e a ficha é
+         referência lateral. No celular a trilha vem PRIMEIRO e a ficha depois — antes eram oito
+         sanfonas empurrando a trilha para o fim da página. --}}
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
 
         {{-- ═══ Linha do tempo ═══
              Trilha ÚNICA: movimentações, alterações cadastrais detectadas, petições, audiências,
-             reclassificações e marcos, em ordem. Antes eram quatro blocos separados espelhando as
-             coleções da resposta da fonte — o advogado não pensa em "coleções da API", pensa em "o
-             que aconteceu neste processo, em ordem".
+             reclassificações e marcos, em ordem. Linhas leves; o cartão tingido fica para o que pede
+             atenção (novo, marco do acompanhamento, trava). O teor abre na própria linha, largo.
              Spec: docs/produtos/monitoramento-processos/linha-do-tempo.md --}}
-        <div class="lg:col-span-2 order-2 lg:order-1">
-            <div class="bg-white rounded border border-gray-300 overflow-hidden" id="linha-do-tempo">
-                <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex items-center justify-between gap-2">
-                    <span class="text-base font-semibold" style="color: var(--ui-action)">Linha do tempo</span>
-                    <div class="flex items-center gap-1.5">
+        <div class="lg:col-span-2 min-w-0">
+            <section class="pf-trilha" id="linha-do-tempo" aria-label="Linha do tempo">
+                <div class="pf-trilha__topo">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <h2 class="pf-trilha__titulo">Linha do tempo</h2>
                         @if($novasNaTrilha > 0)
-                            <span class="px-2 py-0.5 rounded text-sm font-semibold text-white"
-                                  style="background-color: #b45309">{{ $novasNaTrilha }} nova{{ $novasNaTrilha === 1 ? '' : 's' }}</span>
+                            <span class="pf-trilha__novas">{{ $novasNaTrilha }} nova{{ $novasNaTrilha === 1 ? '' : 's' }}</span>
                         @endif
-                        <span class="text-sm font-semibold text-gray-500 bg-gray-200 px-2 py-0.5 rounded">
-                            {{ $linhaDoTempo->count() }} evento{{ $linhaDoTempo->count() === 1 ? '' : 's' }}
-                        </span>
                     </div>
+                    <span class="pf-trilha__contagem">{{ $linhaDoTempo->count() }} evento{{ $linhaDoTempo->count() === 1 ? '' : 's' }}</span>
                 </div>
 
                 @if($linhaDoTempo->isNotEmpty())
                     {{-- Filtro por tipo. Só entram os grupos que ESTE processo tem: chip com "0" ao
-                         lado é ruído que promete conteúdo inexistente.
-                         NÃO é `sticky`: o bloco pai tem `overflow-hidden` (é o que arredonda os
-                         cantos), e sticky dentro de ancestral com overflow escondido não gruda em
-                         lugar nenhum — ficaria uma promessa quebrada no CSS. --}}
-                    <div class="bg-white px-4 py-2.5 border-b border-gray-200 flex items-center gap-1.5 flex-wrap"
-                         data-filtro-linha>
+                         lado é ruído que promete conteúdo inexistente. O estado visual vem de
+                         `aria-pressed` no CSS (`.pf-chip`), então o script só troca o atributo. --}}
+                    <div class="pf-trilha__filtros" data-filtro-linha>
                         <button type="button" onclick="filtrarLinhaTempo(this, 'tudo')"
-                                data-chip="tudo" aria-pressed="true"
-                                class="px-2.5 py-1 rounded-full text-sm font-semibold text-white"
-                                style="background-color: #1f2937">
+                                data-chip="tudo" aria-pressed="true" class="pf-chip">
                             Tudo ({{ $linhaDoTempo->count() }})
                         </button>
                         @foreach($grupos as $chave => $grupo)
                             @if(($contagensLinha[$chave] ?? 0) > 0)
                                 <button type="button" onclick="filtrarLinhaTempo(this, '{{ $chave }}')"
-                                        data-chip="{{ $chave }}" aria-pressed="false"
-                                        class="px-2.5 py-1 rounded-full text-sm font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 border border-gray-200 flex items-center gap-1.5">
-                                    <span class="w-2 h-2 rounded-full inline-block"
-                                          style="background-color: {{ $grupo['cor'] }}"></span>
+                                        data-chip="{{ $chave }}" aria-pressed="false" class="pf-chip">
+                                    <span class="pf-chip__ponto" aria-hidden="true" style="background-color: {{ $grupo['cor'] }}"></span>
                                     {{ $grupo['label'] }} ({{ $contagensLinha[$chave] }})
                                 </button>
                             @endif
                         @endforeach
                     </div>
 
-                    {{-- Faixa cinza atrás dos cards: é o que dá profundidade à trilha. Card branco
-                         sobre fundo branco vira lista de parágrafos com borda. --}}
-                    <div class="px-3 sm:px-4 py-3" style="background-color: var(--ui-surface-muted)">
+                    @php
+                        // Os primeiros eventos aparecem; o resto fica atrás de "Mostrar mais". Num
+                        // processo de 64 atos, 45 "Andamento" seguidos enterravam o que importa.
+                        // Escolher um tipo no filtro mostra TODOS daquele tipo. A trava nunca recolhe.
+                        $limiteTrilha = 15;
+                        $excedentesTrilha = 0;
+                        $posicaoTrilha = 0;
+                        $anoCorrente = null;
+                    @endphp
+                    <div class="pf-trilha__corpo">
                         <ul data-linha-eventos>
-                            @php $anoCorrente = null; @endphp
                             @foreach($linhaDoTempo as $ev)
+                                @php
+                                    $eventoTrava = ! empty($ev['trava']) || ! empty($ev['travado']);
+                                    $eventoExcedente = ! $eventoTrava && $posicaoTrilha >= $limiteTrilha;
+                                    if (! $eventoTrava) {
+                                        $posicaoTrilha++;
+                                    }
+                                    if ($eventoExcedente) {
+                                        $excedentesTrilha++;
+                                    }
+                                @endphp
                                 @if($ev['data']->format('Y') !== $anoCorrente)
                                     @php $anoCorrente = $ev['data']->format('Y'); @endphp
-                                    {{-- Corte por ANO, não por mês: o histórico é esparso (petição
-                                         de 2013 ao lado de movimentação de 2026) e o cabeçalho
-                                         mensal produzia 20 títulos para 27 eventos — mais moldura
-                                         que conteúdo. O mês fica na coluna de data de cada linha.
-                                         `data-mes` é o que o filtro usa para esconder cabeçalho que
-                                         ficou órfão. --}}
-                                    <li class="flex gap-2 sm:gap-3" data-mes>
+                                    {{-- Corte por ANO, não por mês: o histórico é esparso e o
+                                         cabeçalho mensal produzia mais moldura que conteúdo.
+                                         `data-mes` é o que o filtro usa para esconder cabeçalho
+                                         que ficou órfão. --}}
+                                    <li @class(['flex gap-2 sm:gap-3', 'hidden' => $eventoExcedente]) data-mes @if($eventoExcedente) data-excedente @endif>
                                         <div class="hidden sm:block w-[64px] shrink-0"></div>
                                         <div class="relative flex justify-center shrink-0 w-4">
                                             <span class="absolute inset-y-0 w-px bg-gray-200"></span>
@@ -375,38 +436,42 @@
 
                                 @include('autenticado.processos._evento-linha', [
                                     'ev' => $ev + ['preco_varredura' => $precoVarredura, 'unidade_varredura' => $unidadeVarredura],
+                                    'excedente' => $eventoExcedente,
+                                    'portalTribunal' => $localizacao['portal'] ?? null,
                                 ])
                             @endforeach
                         </ul>
+
+                        @if($excedentesTrilha > 0)
+                            <div class="pf-trilha__mais" data-linha-mais>
+                                <button type="button" class="pf-btn pf-btn--neutro pf-btn--pequeno"
+                                        onclick="mostrarLinhaCompleta(this)">
+                                    Mostrar mais {{ $excedentesTrilha }} {{ $excedentesTrilha === 1 ? 'evento' : 'eventos' }}
+                                </button>
+                            </div>
+                        @endif
 
                         <p class="hidden text-sm text-gray-500 text-center py-8" data-linha-vazia>
                             Nenhum evento deste tipo neste processo.
                         </p>
                     </div>
 
-                    {{-- Deixa explícito que a rasura do histórico é da FONTE, não nossa: o tribunal
-                         devolve só as 5 últimas movimentações por consulta, então a trilha de
-                         andamentos começa no dia em que passamos a acompanhar e cresce daí em
-                         diante. Petição e audiência fogem disso — vêm com histórico profundo na
-                         mesma chamada. Fica no RODAPÉ porque é nota de método: no topo, empurrava
-                         a trilha para baixo e era lido como aviso de erro. --}}
-                    <p class="bg-white px-4 py-2.5 border-t border-gray-200 text-sm text-gray-500 leading-relaxed">
+                    {{-- Deixa explícito que a rasura do histórico é da FONTE, não nossa. Fica no
+                         RODAPÉ porque é nota de método: no topo, era lido como aviso de erro. --}}
+                    <p class="pf-trilha__rodape">
                         {{-- Contagem REAL (withCount), não a da coleção: a trilha carrega no
                              máximo 200 movimentações, e usar o tamanho dela mentiria o total num
                              feito antigo. --}}
                         {{ $totalMovimentacoes }}
                         {{ $totalMovimentacoes === 1 ? 'movimentação registrada' : 'movimentações registradas' }}
                         {{-- "Desde que começamos a acompanhar" só vale para quem assinou. Sem
-                             assinatura o marco é a DESCOBERTA, e usar a mesma frase para os dois
-                             era o que fazia a tela prometer acompanhamento que não existe. --}}
+                             assinatura o marco é a DESCOBERTA. --}}
                         @if($processo->monitorado && $processo->monitorado_desde)
                             desde que começamos a acompanhar, em
                             {{ $processo->monitorado_desde->format('d/m/Y') }}.
                         @elseif($processo->lidoDeCarona())
                             {{-- "Nada foi acrescentado depois dessa data" é FALSO na carona: o
-                                 processo segue sendo relido junto com um irmão monitorado, a data
-                                 anda sozinha e movimentação nova entra. Repetir a frase padrão aqui
-                                 negaria o que está desenhado logo acima na trilha. --}}
+                                 processo segue sendo relido junto com um irmão monitorado. --}}
                             até a leitura de
                             {{ ($processo->ultima_verificacao_em ?? $processo->primeira_vez_em)?->format('d/m/Y') ?? '—' }}.
                             Este processo não tem monitoramento próprio — ele é relido de carona com
@@ -418,13 +483,8 @@
                             Este processo não está sendo monitorado, então nada foi acrescentado
                             depois dessa data.
                         @endif
-                        {{-- 🔴 A profundidade é propriedade da ORIGEM, não uma constante do produto.
-                             Esta frase dizia "o tribunal devolve apenas as 5 últimas" — verdade da
-                             InfoSimples, aposentada em 2026-09-01. Com o e-SAJ direto a captura traz
-                             o processo INTEIRO; na porta do eproc traz 10 e declara a janela.
-                             Mantê-la contradizia o marco "Antes daqui o tribunal não publica" logo
-                             acima, que diz 71 atos e 10 visíveis: duas afirmações opostas na mesma
-                             tela, e o usuário sem saber em qual acreditar. --}}
+                        {{-- 🔴 A profundidade é propriedade da ORIGEM, não uma constante do produto
+                             (e-SAJ direto traz o processo inteiro; o eproc declara a janela). --}}
                         @if($processo->historicoTruncado())
                             O que veio antes disso está indicado na trilha, no limite da origem.
                         @endif
@@ -440,17 +500,83 @@
                         @endif
                     </p>
                 @endif
-            </div>
+            </section>
         </div>
 
-        {{-- ═══ Coluna lateral: ficha e vigilância ═══ --}}
-        <aside class="processo-ficha lg:col-span-1 order-1 lg:order-2" aria-label="Ficha e ações do processo">
+        {{-- ═══ Coluna lateral: blocos sempre abertos (Partes, Monitoramento, Ferramentas, Cadastro)
+             e recolhível só o que é raro ou longo (histórico do eproc, processos ligados). Eram dez
+             sanfonas do mesmo peso, misturando dado e ferramenta. ═══ --}}
+        <aside class="processo-ficha lg:col-span-1" aria-label="Ficha e ações do processo">
 
-            @if($processo->monitorado)
-                <details class="processo-ficha__secao" name="processo-ficha" open>
-                    <summary>Verificação</summary>
-                    <div class="px-4 py-3">
-                        <select data-periodo-processo="{{ $processo->id }}"
+            {{-- Polos: o e-SAJ nomeia o campo conforme a classe processual (autor/reqte/reqdo/
+                 exectdo…) e manda null nos não aplicáveis, então a lista é variável por processo.
+                 O nome vem separado dos advogados e vira link quando bate com exatamente UM
+                 cadastro do usuário. Ver docs/verticais/advocacia/feats/partes-do-processo.md --}}
+            @if(!empty($partes))
+                <section class="processo-ficha__bloco" id="ficha-partes" aria-labelledby="ficha-partes-titulo">
+                    <h2 class="processo-ficha__titulo" id="ficha-partes-titulo">
+                        Partes <span class="processo-ficha__contagem">{{ count($partes) }}</span>
+                    </h2>
+                    <dl class="divide-y divide-gray-100">
+                        @foreach($partes as $parte)
+                            <div class="px-4 py-2.5">
+                                <dt class="flex items-center gap-1.5 flex-wrap">
+                                    <span class="text-sm text-gray-600 font-semibold font-mono">{{ $parte['papel'] }}</span>
+                                    {{-- O PJe usa o próprio polo como papel ("ativo"): repetir "· polo ativo" ao lado era eco. --}}
+                                    @if($parte['polo'] && ! in_array(mb_strtolower(trim($parte['papel'])), [$parte['polo'], 'polo_'.$parte['polo'], 'polo '.$parte['polo']], true))
+                                        <span class="text-sm text-gray-500">
+                                            · polo {{ $parte['polo'] }}
+                                        </span>
+                                    @endif
+                                </dt>
+                                <dd class="mt-0.5">
+                                    @if($parte['url'])
+                                        <a href="{{ $parte['url'] }}" data-link
+                                           class="text-sm text-gray-900 font-medium leading-snug break-words hover:underline">
+                                            {{ $parte['nome'] }}
+                                        </a>
+                                        <span class="ml-1 text-sm text-white px-1.5 py-0.5 rounded align-middle"
+                                              style="background-color: #0f766e">No seu cadastro</span>
+                                    @else
+                                        <span class="text-sm text-gray-800 leading-snug break-words">{{ $parte['nome'] }}</span>
+                                    @endif
+
+                                    @if(!empty($parte['advogados']))
+                                        {{-- Advogado da parte é dado de contexto, não a parte. --}}
+                                        <p class="text-sm text-gray-500 mt-1 leading-snug break-words">
+                                            {{ count($parte['advogados']) === 1 ? 'Advogado' : 'Advogados' }}:
+                                            {{ implode(' · ', $parte['advogados']) }}
+                                        </p>
+                                    @endif
+
+                                    {{-- "Consultar esta parte" só aparece com documento conhecido —
+                                         consultar por nome cobraria por homônimo.
+                                         Ver docs/verticais/advocacia/feats/partes-do-processo.md (F4). --}}
+                                    @if($parte['consulta_url'])
+                                        <a href="{{ $parte['consulta_url'] }}" data-link
+                                           class="inline-block mt-1.5 px-2.5 py-1 rounded text-sm font-medium text-white transition-opacity hover:opacity-90"
+                                           style="background-color: var(--ui-action-solido)">
+                                            Consultar esta parte
+                                        </a>
+                                    @endif
+                                </dd>
+                            </div>
+                        @endforeach
+                    </dl>
+                </section>
+            @endif
+
+            <section class="processo-ficha__bloco" id="ficha-monitoramento" aria-labelledby="ficha-monitoramento-titulo">
+                <h2 class="processo-ficha__titulo" id="ficha-monitoramento-titulo">
+                    Monitoramento
+                    @if($processo->monitorado)
+                        <span class="processo-ficha__status"><span class="pf-selo__ponto" style="background-color: #10b981" aria-hidden="true"></span>Ativo</span>
+                    @endif
+                </h2>
+                <div class="processo-ficha__corpo">
+                    @if($processo->monitorado)
+                        <label for="periodo-processo-{{ $processo->id }}" class="processo-ficha__subtitulo block">Frequência</label>
+                        <select id="periodo-processo-{{ $processo->id }}" data-periodo-processo="{{ $processo->id }}"
                                 class="w-full text-sm border border-gray-300 rounded py-2.5 px-3 bg-white focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
                             <option value="" @selected(! $processo->periodoFixadoPeloCliente())>Automático</option>
                             @foreach(\App\Models\Processo::PERIODOS as $dias => $opt)
@@ -505,9 +631,20 @@
                                 @endif
                             </div>
                         @endif
-                    </div>
-                </details>
-            @endif
+
+                        {{-- Saída do monitoramento no bloco dele, longe do botão do dia a dia. O modal
+                             `_modal-parar-monitoramento` confirma; `data-desmonitorar` é o gatilho. --}}
+                        <button type="button" data-desmonitorar="{{ $processo->id }}" class="pf-link-sutil mt-2">
+                            Parar de monitorar
+                        </button>
+                    @else
+                        <p class="text-sm text-gray-600 leading-relaxed">
+                            Este processo não está sendo monitorado: movimentações novas não entram na
+                            trilha nem geram aviso. Use o botão Monitorar no topo da página.
+                        </p>
+                    @endif
+                </div>
+            </section>
 
             {{-- ── CHAVE DO EPROC ────────────────────────────────────────────────────────────
                  🔴 Só aparece onde RESOLVE algo: processo cuja origem declarou janela rasa. No
@@ -515,7 +652,7 @@
                  credencial para comprar nada. --}}
             @if($processo->historicoTruncado() && (str_contains($processo->fonte_chave ?? '', 'eproc') || str_contains($processo->fonte_chave ?? '', 'esaj')))
                 @php $contagemEventos = $processo->extras['eventos_janela'] ?? null; @endphp
-                <details class="processo-ficha__secao" name="processo-ficha">
+                <details class="processo-ficha__secao">
                     <summary>Histórico completo
                         <span class="text-sm font-semibold px-2 py-0.5 rounded"
                               style="background-color: var(--ui-tint-action-bg); color: var(--ui-tint-action-text); border: 1px solid var(--ui-tint-action-border)">Beta</span>
@@ -548,9 +685,12 @@
             @endif
 
             @if($processo->vinculos->isNotEmpty())
-                <details class="processo-ficha__secao" name="processo-ficha">
+                @php $semMonitoramento = $processo->apensosDescobertos()->count(); @endphp
+                {{-- Abre sozinho quando há apenso fora do monitoramento: é o único caso em que a
+                     lista pede uma ação. --}}
+                <details class="processo-ficha__secao" @if($semMonitoramento) open @endif>
                     <summary>Processos ligados <span class="processo-ficha__contagem">{{ $processo->vinculos->count() }}</span>
-                        @if($semMonitoramento = $processo->apensosDescobertos()->count())
+                        @if($semMonitoramento)
                             <span class="processo-ficha__alerta">{{ $semMonitoramento }} sem monitoramento</span>
                         @endif
                     </summary>
@@ -560,195 +700,93 @@
                 </details>
             @endif
 
-            {{-- Cálculos que apontam para este processo. O vínculo é por NÚMERO (dígitos), não por
-                 FK: cálculo avulso, sem processo no acervo, continua existindo. --}}
-            @if($calculosDoProcesso->isNotEmpty())
-                <details class="processo-ficha__secao" name="processo-ficha">
-                    <summary>Cálculos deste processo <span class="processo-ficha__contagem">{{ $calculosDoProcesso->count() }}</span></summary>
-                    <ul class="divide-y divide-gray-100">
-                        @foreach($calculosDoProcesso as $calc)
-                            <li class="px-4 py-2.5">
-                                <a href="{{ route('app.atualizacao-judicial.show', $calc->id) }}" data-link
-                                   class="text-sm text-gray-800 hover:underline leading-snug break-words">
-                                    {{ $calc->titulo ?: 'Atualização de débito judicial' }}
-                                </a>
-                                <p class="text-sm text-gray-500 mt-0.5">
-                                    @if($calc->data_correcao)
-                                        Corrigido até {{ $calc->data_correcao->format('d/m/Y') }} ·
-                                    @endif
-                                    salvo em {{ $calc->updated_at?->format('d/m/Y') }}
-                                </p>
-                            </li>
-                        @endforeach
-                    </ul>
-                </details>
-            @endif
-
-            {{-- Calculadoras que já existem no produto e não conheciam o acervo. O link de
-                 atualização só aparece aqui quando NÃO houve prévia no cabeçalho — senão seriam
-                 dois botões para a mesma tela na mesma página. --}}
-            <details class="processo-ficha__secao" name="processo-ficha">
-                <summary>Calculadoras</summary>
-                <div class="px-4 py-3 space-y-1.5">
-                    @unless($previaValor)
-                        <a href="{{ route('app.atualizacao-judicial.create', ['processo' => $processo->id]) }}" data-link
-                           class="block text-sm text-gray-800 hover:underline">
-                            Atualizar um valor deste processo
+            {{-- Ferramentas: calculadoras, cálculos salvos e o relatório em PDF num bloco só. Eram
+                 três sanfonas separadas para "fazer algo com este processo". --}}
+            <section class="processo-ficha__bloco" id="ficha-ferramentas" aria-labelledby="ficha-ferramentas-titulo">
+                <h2 class="processo-ficha__titulo" id="ficha-ferramentas-titulo">Ferramentas</h2>
+                <div class="processo-ficha__corpo">
+                    {{-- O link de atualização só aparece aqui quando NÃO houve prévia no cabeçalho —
+                         senão seriam dois botões para a mesma tela na mesma página. --}}
+                    <div class="processo-ficha__grupo">
+                        <p class="processo-ficha__subtitulo">Calculadoras</p>
+                        @unless($previaValor)
+                            <a href="{{ route('app.atualizacao-judicial.create', ['processo' => $processo->id]) }}" data-link
+                               class="processo-ficha__link">
+                                Atualizar um valor deste processo
+                            </a>
+                        @endunless
+                        {{-- Custo do processo não recebe o valor da causa: ela responde quanto o
+                             escritório GASTA, e nenhum número cruza de uma calculadora para a outra. --}}
+                        <a href="{{ route('app.custo-processo.create', ['processo' => $processo->id]) }}" data-link
+                           class="processo-ficha__link">
+                            Estimar o custo deste processo
                         </a>
-                    @endunless
-                    {{-- Custo do processo não recebe o valor da causa: ela responde quanto o
-                         escritório GASTA, e nenhum número cruza de uma calculadora para a outra. --}}
-                    <a href="{{ route('app.custo-processo.create', ['processo' => $processo->id]) }}" data-link
-                       class="block text-sm text-gray-800 hover:underline">
-                        Estimar o custo deste processo
-                    </a>
-                </div>
-            </details>
+                    </div>
 
-            {{-- Relatório PDF: o entregável que o escritório repassa ao cliente final.
-                 Três links em vez de menu com JS — o recorte é navegação, não interação de estado,
-                 e link puro funciona no SPA e com o bundle de JS em cache.
-                 Ver docs/verticais/advocacia/feats/relatorio-pdf-do-processo.md --}}
-            <details class="processo-ficha__secao" name="processo-ficha">
-                <summary>Relatório</summary>
-                <div class="px-4 py-3 space-y-1.5">
-                    @foreach([
-                        ['rotulo' => 'Trilha completa', 'params' => []],
-                        ['rotulo' => 'Só prazos e decisões', 'params' => ['grupo' => 'prazo']],
-                        ['rotulo' => 'Últimos 90 dias', 'params' => ['dias' => 90]],
-                    ] as $opcao)
-                        {{-- Sem `data-link`: é download de arquivo, não navegação do SPA. --}}
-                        <a href="{{ route('app.processos.relatorio', array_merge(['id' => $processo->id], $opcao['params'])) }}"
-                           class="block text-sm text-gray-800 hover:underline">
-                            {{ $opcao['rotulo'] }} <span class="text-gray-500">(PDF)</span>
-                        </a>
-                    @endforeach
-                    {{-- Lote pela PARTE, na chave canônica do acervo. Participante vence cliente,
-                         igual a AcervoAgrupado::chaveParteSql — no acervo real o vínculo do
-                         processo é com o participante. --}}
-                    @php
-                        $parteDoLote = $processo->participante
-                            ? ['chave' => 'participante:'.$processo->participante->id,
-                               'nome' => $processo->participante->razao_social ?: $processo->participante->documento]
-                            : ($processo->cliente
-                                ? ['chave' => 'cliente:'.$processo->cliente->id,
-                                   'nome' => $processo->cliente->nome ?: $processo->cliente->razao_social]
-                                : null);
-                    @endphp
-                    @if($parteDoLote)
-                        <a href="{{ route('app.processos.relatorio-lote', ['alvo' => $parteDoLote['chave']]) }}"
-                           class="block text-sm text-gray-800 hover:underline pt-1.5 border-t border-gray-100">
-                            Todos os processos de {{ $parteDoLote['nome'] }} <span class="text-gray-500">(PDF)</span>
-                        </a>
-                    @endif
-                </div>
-            </details>
-
-            <details class="processo-ficha__secao" name="processo-ficha">
-                <summary>Onde tramita</summary>
-                <dl class="divide-y divide-gray-100">
-                    @php
-                        // Os quatro primeiros aparecem SEMPRE, com "—" quando faltam: vazio ali é
-                        // informação (a origem devia publicar e não publicou).
-                        //
-                        // 🔴 Os dois últimos só aparecem quando existem, porque são campos de UMA
-                        // família de origem. `Controle` é do e-SAJ e o eproc não tem; `Colegiado` é
-                        // do 2º grau do eproc e o e-SAJ não tem. Desenhar os dois sempre enchia a
-                        // ficha de traços que o tribunal nunca vai preencher — e o usuário lê isso
-                        // como dado faltando por nossa causa.
-                        $ondeTramita = [
-                            'Foro' => $processo->foro,
-                            'Vara' => $processo->vara,
-                            'Juiz' => $processo->juiz,
-                            'Grau' => $processo->grau ? $processo->grau.'º grau' : null,
-                        ];
-
-                        // Nome legível da câmara no 2º grau ("19ª CÂMARA CÍVEL"), ao lado do órgão
-                        // em código de pauta ("19ª CACIV - Assento 5") que vem em `vara`.
-                        if (($colegiado = $processo->extras['colegiado'] ?? null)) {
-                            $ondeTramita['Colegiado'] = $colegiado;
-                        }
-
-                        // Protocolo do distribuidor: é por ele que o usuário casa a tela com o
-                        // papel/ofício na mão.
-                        if (($controle = $processo->extras['controle'] ?? null)) {
-                            $ondeTramita['Controle'] = $controle;
-                        }
-                    @endphp
-                    @foreach($ondeTramita as $rotulo => $valor)
-                        <div class="px-4 py-2.5">
-                            <dt class="text-sm text-gray-600 font-semibold">{{ $rotulo }}</dt>
-                            <dd class="text-sm text-gray-800 mt-0.5 leading-snug break-words">{{ $valor ?: '—' }}</dd>
-                        </div>
-                    @endforeach
-                </dl>
-            </details>
-
-            {{-- Polos: o e-SAJ nomeia o campo conforme a classe processual (autor/reqte/reqdo/
-                 exectdo…) e manda null nos não aplicáveis, então a lista é variável por processo —
-                 não dá para fixar "Autor × Réu" em colunas.
-                 O nome vem separado dos advogados (que a fonte gruda no mesmo campo) e vira link
-                 quando bate com exatamente UM cadastro do usuário.
-                 Ver docs/verticais/advocacia/feats/partes-do-processo.md --}}
-            @if(!empty($partes))
-                <details class="processo-ficha__secao" name="processo-ficha">
-                    <summary>Partes <span class="processo-ficha__contagem">{{ count($partes) }}</span></summary>
-                    <dl class="divide-y divide-gray-100">
-                        @foreach($partes as $parte)
-                            <div class="px-4 py-2.5">
-                                <dt class="flex items-center gap-1.5 flex-wrap">
-                                    <span class="text-sm text-gray-600 font-semibold font-mono">{{ $parte['papel'] }}</span>
-                                    @if($parte['polo'])
-                                        <span class="text-sm text-gray-500">
-                                            · polo {{ $parte['polo'] }}
-                                        </span>
-                                    @endif
-                                </dt>
-                                <dd class="mt-0.5">
-                                    @if($parte['url'])
-                                        <a href="{{ $parte['url'] }}" data-link
-                                           class="text-sm text-gray-900 font-medium leading-snug break-words hover:underline">
-                                            {{ $parte['nome'] }}
+                    {{-- Cálculos que apontam para este processo. O vínculo é por NÚMERO (dígitos),
+                         não por FK: cálculo avulso, sem processo no acervo, continua existindo. --}}
+                    @if($calculosDoProcesso->isNotEmpty())
+                        <div class="processo-ficha__grupo">
+                            <p class="processo-ficha__subtitulo">Cálculos deste processo ({{ $calculosDoProcesso->count() }})</p>
+                            <ul class="space-y-2" style="max-height: 260px; overflow-y: auto">
+                                @foreach($calculosDoProcesso as $calc)
+                                    <li>
+                                        <a href="{{ route('app.atualizacao-judicial.show', $calc->id) }}" data-link
+                                           class="text-sm text-gray-800 hover:underline leading-snug break-words">
+                                            {{ $calc->titulo ?: 'Atualização de débito judicial' }}
                                         </a>
-                                        <span class="ml-1 text-sm text-white px-1.5 py-0.5 rounded align-middle"
-                                              style="background-color: #0f766e">No seu cadastro</span>
-                                    @else
-                                        <span class="text-sm text-gray-800 leading-snug break-words">{{ $parte['nome'] }}</span>
-                                    @endif
-
-                                    @if(!empty($parte['advogados']))
-                                        {{-- Advogado da parte é dado de contexto, não a parte: fica
-                                             em linha secundária, sem competir com o nome. --}}
-                                        <p class="text-sm text-gray-500 mt-1 leading-snug break-words">
-                                            {{ count($parte['advogados']) === 1 ? 'Advogado' : 'Advogados' }}:
-                                            {{ implode(' · ', $parte['advogados']) }}
+                                        <p class="text-sm text-gray-500 mt-0.5">
+                                            @if($calc->data_correcao)
+                                                Corrigido até {{ $calc->data_correcao->format('d/m/Y') }} ·
+                                            @endif
+                                            salvo em {{ $calc->updated_at?->format('d/m/Y') }}
                                         </p>
-                                    @endif
+                                    </li>
+                                @endforeach
+                            </ul>
+                        </div>
+                    @endif
 
-                                    {{-- "Consultar esta parte" só aparece com documento conhecido —
-                                         o polo chega da fonte SEM CPF/CNPJ, e consultar por nome
-                                         cobraria por homônimo. Leva ao painel à la carte de sempre,
-                                         com o alvo já resolvido pelo documento.
-                                         Ver docs/verticais/advocacia/feats/partes-do-processo.md (F4). --}}
-                                    @if($parte['consulta_url'])
-                                        <a href="{{ $parte['consulta_url'] }}" data-link
-                                           class="inline-block mt-1.5 px-2.5 py-1 rounded text-sm font-medium text-white transition-opacity hover:opacity-90"
-                                           style="background-color: var(--ui-action)">
-                                            Consultar esta parte
-                                        </a>
-                                    @endif
-                                </dd>
-                            </div>
+                    {{-- Relatório PDF: o entregável que o escritório repassa ao cliente final. Links
+                         puros (sem `data-link`): é download de arquivo, não navegação do SPA.
+                         Ver docs/verticais/advocacia/feats/relatorio-pdf-do-processo.md --}}
+                    <div class="processo-ficha__grupo">
+                        <p class="processo-ficha__subtitulo">Relatório em PDF</p>
+                        @foreach([
+                            ['rotulo' => 'Trilha completa', 'params' => []],
+                            ['rotulo' => 'Só prazos e decisões', 'params' => ['grupo' => 'prazo']],
+                            ['rotulo' => 'Últimos 90 dias', 'params' => ['dias' => 90]],
+                        ] as $opcao)
+                            <a href="{{ route('app.processos.relatorio', array_merge(['id' => $processo->id], $opcao['params'])) }}"
+                               class="processo-ficha__link">
+                                {{ $opcao['rotulo'] }}&nbsp;<span class="text-gray-500">(PDF)</span>
+                            </a>
                         @endforeach
-                    </dl>
-                </details>
-            @endif
+                        {{-- Lote pela PARTE, na chave canônica do acervo. Participante vence cliente,
+                             igual a AcervoAgrupado::chaveParteSql. --}}
+                        @php
+                            $parteDoLote = $processo->participante
+                                ? ['chave' => 'participante:'.$processo->participante->id,
+                                   'nome' => $processo->participante->razao_social ?: $processo->participante->documento]
+                                : ($processo->cliente
+                                    ? ['chave' => 'cliente:'.$processo->cliente->id,
+                                       'nome' => $processo->cliente->nome ?: $processo->cliente->razao_social]
+                                    : null);
+                        @endphp
+                        @if($parteDoLote)
+                            <a href="{{ route('app.processos.relatorio-lote', ['alvo' => $parteDoLote['chave']]) }}"
+                               class="processo-ficha__link">
+                                Todos os processos de {{ $parteDoLote['nome'] }}&nbsp;<span class="text-gray-500">(PDF)</span>
+                            </a>
+                        @endif
+                    </div>
+                </div>
+            </section>
 
             @if($processo->cliente || $processo->participante)
-                <details class="processo-ficha__secao" name="processo-ficha">
-                    <summary>No seu cadastro</summary>
-                    <div class="px-4 py-2.5">
-                        {{-- Era texto morto: mostrava o nome do cliente e não levava à ficha dele. --}}
+                <section class="processo-ficha__bloco" id="ficha-cadastro" aria-labelledby="ficha-cadastro-titulo">
+                    <h2 class="processo-ficha__titulo" id="ficha-cadastro-titulo">No seu cadastro</h2>
+                    <div class="processo-ficha__corpo">
                         <a href="{{ $processo->cliente
                                 ? route('app.cliente.detalhes', $processo->cliente->id)
                                 : route('app.participante', $processo->participante->id) }}" data-link
@@ -759,35 +797,32 @@
                             {{ $processo->cliente ? 'Cliente' : 'Participante' }}
                         </p>
                     </div>
-                </details>
+                </section>
             @else
-                {{-- Processo sem pasta é legado: a porta que os criava fechou em 2026-09-16. O que
-                     sobra é o conserto, e ele custa dinheiro enquanto não é feito — sem parte, a
-                     `Processo::chaveDeVarredura()` manda o processo para `avulso{id}` e ele é
-                     consultado sozinho, numa cobrança só dele. --}}
-                <details class="processo-ficha__secao processo-ficha__secao--aviso" name="processo-ficha">
-                    <summary>Sem pasta</summary>
-                    <div class="px-4 py-2.5">
+                {{-- Processo sem pasta é legado: a porta que os criava fechou em 2026-09-16. Sem
+                     parte, a `Processo::chaveDeVarredura()` manda o processo para `avulso{id}` e ele
+                     é consultado sozinho, numa cobrança só dele. --}}
+                <section class="processo-ficha__bloco" id="ficha-cadastro" aria-labelledby="ficha-cadastro-titulo"
+                         style="border-color: var(--ui-tint-amber-border)">
+                    <h2 class="processo-ficha__titulo" id="ficha-cadastro-titulo"
+                        style="background-color: var(--ui-tint-amber-bg); color: var(--ui-tint-amber-text); border-radius: 9px 9px 0 0">Sem pasta</h2>
+                    <div class="processo-ficha__corpo">
                         <p class="text-sm text-gray-600 leading-relaxed">
                             Este processo não está em nenhuma pasta, então é consultado sozinho —
                             uma cobrança só dele.
                         </p>
                         <button type="button" data-vincular-parte="{{ $processo->id }}"
-                                class="mt-2 inline-flex items-center justify-center rounded text-white text-sm font-semibold px-3 transition-opacity hover:opacity-90"
-                                style="background-color: var(--ui-action); min-height: 2.25rem">
+                                class="pf-btn pf-btn--primario pf-btn--pequeno mt-2">
                             Vincular a uma pasta
                         </button>
                     </div>
-                </details>
+                </section>
             @endif
 
-            <details class="processo-ficha__secao" name="processo-ficha">
-                <summary>Sobre o acompanhamento</summary>
-                <p class="px-4 py-3 text-sm text-gray-600 leading-relaxed">
-                    Serviço auxiliar de acompanhamento. Não substitui a consulta ao Diário de Justiça nem
-                    ao sistema do tribunal, e não constitui aviso oficial de prazo.
-                </p>
-            </details>
+            <p class="processo-ficha__rodape">
+                Serviço auxiliar de acompanhamento. Não substitui a consulta ao Diário de Justiça nem
+                ao sistema do tribunal, e não constitui aviso oficial de prazo.
+            </p>
 
             {{-- Ação de saída no pé da coluna, longe dos botões do dia a dia. Confirma no
                  `_modal-excluir-processos`; processo já excluído não mostra o botão. --}}
@@ -797,8 +832,7 @@
                         data-excluir-numero="{{ $processo->numero_formatado ?: $processo->numero_cnj }}"
                         data-excluir-classe="{{ collect([$processo->classe ?: 'Classe não informada', $processo->tribunal])->filter()->implode(' · ') }}"
                         data-excluir-monitorado="{{ $processo->monitorado ? '1' : '' }}"
-                        class="w-full inline-flex items-center justify-center rounded text-sm font-semibold px-4"
-                        style="min-height: 2.75rem; background-color: var(--ui-tint-red-bg); border: 1px solid var(--ui-tint-red-border); color: var(--ui-tint-red-text)">
+                        class="processo-ficha__excluir">
                     Excluir processo
                 </button>
             @endif
@@ -876,17 +910,16 @@
         const raiz = botao.closest('#linha-do-tempo');
         if (!raiz) return;
 
+        // O visual do chip ativo vem do CSS (`.pf-chip[aria-pressed="true"]`): basta o atributo.
         raiz.querySelectorAll('[data-chip]').forEach((chip) => {
-            const ativo = chip === botao;
-            chip.setAttribute('aria-pressed', ativo ? 'true' : 'false');
-            chip.style.backgroundColor = ativo ? '#1f2937' : '';
-            chip.classList.toggle('text-white', ativo);
-            chip.classList.toggle('text-gray-700', !ativo);
-            chip.classList.toggle('bg-gray-100', !ativo);
-            chip.classList.toggle('hover:bg-gray-200', !ativo);
-            chip.classList.toggle('border', !ativo);
-            chip.classList.toggle('border-gray-200', !ativo);
+            chip.setAttribute('aria-pressed', chip === botao ? 'true' : 'false');
         });
+
+        // "Tudo" respeita o recorte dos primeiros eventos até o usuário pedir o resto; um tipo
+        // escolhido mostra TODOS daquele tipo — esconder prazo antigo atrás do botão enganaria.
+        const completa = raiz.dataset.completa === '1' || grupo !== 'tudo';
+        const mais = raiz.querySelector('[data-linha-mais]');
+        if (mais) mais.classList.toggle('hidden', completa);
 
         let visiveis = 0;
         let cabecalho = null;
@@ -915,7 +948,8 @@
                 return;
             }
 
-            const mostrar = grupo === 'tudo' || item.dataset.grupo === grupo;
+            const mostrar = (grupo === 'tudo' || item.dataset.grupo === grupo)
+                && (completa || !item.hasAttribute('data-excedente'));
             item.classList.toggle('hidden', !mostrar);
 
             if (mostrar) {
@@ -928,5 +962,40 @@
 
         const vazio = raiz.querySelector('[data-linha-vazia]');
         if (vazio) vazio.classList.toggle('hidden', visiveis > 0);
+    };
+
+    /** "Mostrar mais N eventos": revela o resto da trilha mantendo o chip escolhido. */
+    window.mostrarLinhaCompleta = function (botao) {
+        const raiz = botao.closest('#linha-do-tempo');
+        if (!raiz) return;
+        raiz.dataset.completa = '1';
+        const chip = raiz.querySelector('[data-chip][aria-pressed="true"]') || raiz.querySelector('[data-chip="tudo"]');
+        if (chip) window.filtrarLinhaTempo(chip, chip.dataset.chip);
+    };
+
+    /** Botão da faixa de prazo: filtra "Prazos e decisões" e leva até a trilha. */
+    window.verPrazosNaLinha = function () {
+        const raiz = document.getElementById('linha-do-tempo');
+        if (!raiz) return;
+        const chip = raiz.querySelector('[data-chip="prazo"]');
+        if (chip) window.filtrarLinhaTempo(chip, 'prazo');
+        raiz.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+
+    /** Copia número ou teor. Sem a API de área de transferência (HTTP/permissão), avisa em vez de falhar calado. */
+    window.copiarTextoProcesso = function (botao, texto, aviso) {
+        const avisar = (msg, tipo) => {
+            if (typeof window.showToast === 'function') window.showToast(msg, tipo);
+            else window.alert(msg);
+        };
+        const valor = (texto || '').trim();
+        if (!valor) return;
+        if (!navigator.clipboard || typeof navigator.clipboard.writeText !== 'function') {
+            avisar('Não foi possível copiar neste navegador. Selecione o texto e copie manualmente.', 'error');
+            return;
+        }
+        navigator.clipboard.writeText(valor)
+            .then(() => avisar(aviso || 'Copiado.', 'success'))
+            .catch(() => avisar('Não foi possível copiar. Selecione o texto e copie manualmente.', 'error'));
     };
 </script>

@@ -33,8 +33,10 @@
     $trava = ($ev['trava'] ?? false) === true || $travado;
 @endphp
 
-<li class="relative flex gap-2 sm:gap-3" data-evento data-grupo="{{ $ev['grupo'] }}"
-    @if($trava) data-trava @endif>
+{{-- `excedente`: evento além dos primeiros da trilha — nasce escondido e o "Mostrar mais" da ficha
+     revela (show.blade.php). A trava nunca é excedente. --}}
+<li @class(['relative flex gap-2 sm:gap-3', 'hidden' => ! empty($excedente)]) data-evento data-grupo="{{ $ev['grupo'] }}"
+    @if($trava) data-trava @endif @if(! empty($excedente)) data-excedente @endif>
     {{-- Coluna de data. Dia/mês em cima do ano: a maioria dos eventos de um processo cai no mesmo
          ano, e repetir "2026" em negrito 20 vezes rouba a atenção do que muda. --}}
     <div class="hidden sm:flex flex-col items-end w-[64px] shrink-0 pt-2.5 leading-none">
@@ -47,25 +49,26 @@
          defeito oposto — sobrava traço pendurado sob a lista filtrada. --}}
     <div class="relative flex justify-center shrink-0 w-4">
         <span class="absolute inset-y-0 w-px bg-gray-200"></span>
-        {{-- O anel usa a cor do FUNDO da faixa (#f9fafb) para recortar a linha atrás do ponto; no
-             marco de destaque vem um segundo anel tingido por fora, que é o que faz o olho parar
-             ali sem precisar de ícone. --}}
-        <span class="relative mt-[11px] w-[13px] h-[13px] rounded-full shrink-0"
+        {{-- O anel usa a cor do FUNDO da trilha (`--ui-surface`) para recortar a linha atrás do
+             ponto; no marco de destaque vem um segundo anel tingido por fora, que é o que faz o olho
+             parar ali sem precisar de ícone. --}}
+        <span class="relative mt-[13px] w-[13px] h-[13px] rounded-full shrink-0"
               style="background-color: {{ $cor }};
-                     @if($destaque) width:15px;height:15px;margin-top:10px;box-shadow: 0 0 0 3px var(--ui-border-soft), 0 0 0 6px rgba(4,120,87,.28);
-                     @elseif($trava) width:15px;height:15px;margin-top:10px;box-shadow: 0 0 0 3px var(--ui-border-soft), 0 0 0 6px rgba(185,28,28,.28);
-                     @else box-shadow: 0 0 0 4px var(--ui-border-soft);
+                     @if($destaque) width:15px;height:15px;margin-top:12px;box-shadow: 0 0 0 3px var(--ui-surface), 0 0 0 6px rgba(4,120,87,.28);
+                     @elseif($trava) width:15px;height:15px;margin-top:12px;box-shadow: 0 0 0 3px var(--ui-surface), 0 0 0 6px rgba(185,28,28,.28);
+                     @else box-shadow: 0 0 0 4px var(--ui-surface);
                      @endif"></span>
     </div>
 
-    <div class="flex-1 min-w-0 pb-2.5">
-        <div class="rounded-md border bg-white px-3 py-2.5 transition-shadow hover:shadow-md
-                    {{ $nova || $destaque || $trava ? 'border-l-4' : 'border-gray-200' }}"
-             style="@if($trava) border-color: var(--ui-tint-red-border); border-left-color: {{ $cor }}; background-color: var(--ui-tint-red-bg);
-                    @elseif($nova) border-color: var(--ui-border-soft); border-left-color: var(--ui-tint-amber-text); background-color: var(--ui-tint-amber-bg);
-                    @elseif($destaque) border-color: var(--ui-tint-green-border); border-left-color: {{ $cor }}; background-color: var(--ui-tint-green-bg);
-                    @endif
-                    box-shadow: 0 1px 2px rgba(16,24,40,.05)">
+    <div class="flex-1 min-w-0 pb-1">
+        {{-- Linha leve (redesenho de 2026-10-25): 45 cartões "Andamento" seguidos eram ruído. O
+             cartão tingido, com borda inteira, fica só para o que pede atenção — novo, marco do
+             acompanhamento e trava. --}}
+        <div @class(['pf-evento', 'pf-evento--simples' => ! ($nova || $destaque || $trava)])
+             @if($trava) style="border-color: var(--ui-tint-red-border); background-color: var(--ui-tint-red-bg)"
+             @elseif($nova) style="border-color: var(--ui-tint-amber-border); background-color: var(--ui-tint-amber-bg)"
+             @elseif($destaque) style="border-color: var(--ui-tint-green-border); background-color: var(--ui-tint-green-bg)"
+             @endif>
 
             <div class="flex items-center gap-2 flex-wrap mb-1">
                 {{-- No mobile a coluna de data some, então a data volta para dentro do card. --}}
@@ -73,8 +76,14 @@
                     {{ $ev['data']->format('d/m/Y') }}
                 </span>
 
-                <span class="px-2 py-0.5 rounded text-sm font-semibold text-white"
-                      style="background-color: {{ $cor }}">{{ $ev['badge'] ?? '' }}</span>
+                {{-- O tipo vira rótulo discreto: a cor já está no ponto da trilha. A trava mantém a
+                     tarja cheia, porque ela não é um tipo de ato — é a fronteira do que se sabe. --}}
+                @if($trava)
+                    <span class="px-2 py-0.5 rounded text-sm font-semibold text-white"
+                          style="background-color: {{ $cor }}">{{ $ev['badge'] ?? '' }}</span>
+                @else
+                    <span class="text-sm font-semibold" style="color: var(--ui-text-soft)">{{ $ev['badge'] ?? '' }}</span>
+                @endif
 
                 @if($nova)
                     {{-- A marca some quando o usuário LÊ, e o que estava atrás da trava comercial
@@ -103,7 +112,7 @@
                 @endif
             </div>
 
-            <p class="text-sm font-semibold text-gray-900 leading-snug break-words">{{ $titulo }}</p>
+            <p class="pf-evento__titulo">{{ $titulo }}</p>
 
             @if($travado && !empty($ev['faixa_de']) && !empty($ev['faixa_ate']))
                 {{-- ── A FAIXA QUE O CARTÃO COBRE ───────────────────────────────────────────────
@@ -140,19 +149,34 @@
                 {{-- A trava nunca colapsa: o texto dela NÃO é teor de ato, é a explicação inteira
                      do porquê a trilha para. Escondê-la atrás de "Ler o teor completo" enterraria
                      justamente a frase que precisa ser lida — e prometeria um teor que não existe. --}}
+                {{-- Aberto, o teor ganha um painel largo de leitura e as ações do ato (copiar, abrir
+                     no tribunal) — o "teor espremido em coluna estreita" era a queixa da tela antiga.
+                     Continua `<details>`: abre sem JS, com teclado, e sobrevive ao histórico do SPA. --}}
                 @if(mb_strlen($texto) > 220 && ! $trava)
-                    <details class="group mt-1">
-                        <summary class="text-sm text-gray-600 leading-snug break-words cursor-pointer list-none">
-                            <span class="group-open:hidden">{{ mb_substr($texto, 0, 220) }}…</span>
-                            <span class="hidden group-open:inline">{{ $texto }}</span>
-                            <span class="block mt-1 text-sm font-semibold text-gray-500 hover:text-gray-900 hover:underline">
-                                <span class="group-open:hidden">Ler o teor completo</span>
-                                <span class="hidden group-open:inline">Recolher</span>
+                    <details class="pf-teor" data-teor>
+                        <summary>
+                            <span class="pf-teor__previa">{{ mb_substr($texto, 0, 220) }}…</span>
+                            <span class="pf-teor__abrir">
+                                <span class="pf-teor__rotulo-abrir">Ler o teor completo</span>
+                                <span class="pf-teor__rotulo-fechar">Recolher o teor</span>
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
                             </span>
                         </summary>
+                        <div class="pf-teor__painel" data-teor-texto>{{ $texto }}</div>
+                        <div class="pf-teor__acoes">
+                            <button type="button" class="pf-btn pf-btn--neutro pf-btn--pequeno"
+                                    onclick="window.copiarTextoProcesso && window.copiarTextoProcesso(this, this.closest('[data-teor]').querySelector('[data-teor-texto]').innerText, 'Teor copiado.')">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+                                Copiar teor
+                            </button>
+                            @if(! empty($portalTribunal))
+                                <a href="{{ $portalTribunal }}" target="_blank" rel="noopener noreferrer"
+                                   class="pf-btn pf-btn--secundario pf-btn--pequeno">Abrir no tribunal ↗</a>
+                            @endif
+                        </div>
                     </details>
                 @else
-                    <p class="text-sm text-gray-600 leading-snug break-words mt-1">{{ $texto }}</p>
+                    <p class="pf-evento__texto">{{ $texto }}</p>
                 @endif
             @endif
 

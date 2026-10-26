@@ -1,9 +1,23 @@
 ---
 status: em-andamento
-atualizado: 2026-10-25
+atualizado: 2026-10-26
 owner: Felipe
 tags: [produtos, monitoramento-processos]
 ---
+
+## Ficha redesenhada — 26/10/2026
+
+Prévias A (dossiê), C (capa) e D (caixa de movimentações) comparadas num canvas; aprovada a combinação **A + teor da D + resumo da C** (Felipe, 25/10/2026).
+
+- [x] **Cabeçalho único** (`show.blade.php`, `.pf-cab` em `processo-ficha.css`): número com botão de copiar, classe/assunto/área, polos principais (`polo` ativo × passivo de `PolosProcesso`, com "+ N partes" levando ao bloco Partes), resumo de uma frase com o último ato publicado ("Resumo montado com os dados publicados pelo tribunal"), selos de estado + tribunal + sistema, e a linha "onde tramita" (comarca, vara, juiz/colegiado/controle quando a origem publica). Sai a faixa navy, o bloco de localização separado e a seção "Onde tramita" da lateral — o tribunal aparecia três vezes.
+- [x] **Faixa de prazo** acima da trilha: a publicação com `prazo_inicio_em` na janela da agenda (14 dias para trás), dia de São Paulo, rótulo de `App\Support\PrazoRelativo` (o mesmo do acervo e do painel). Mostra o INÍCIO da contagem, nunca vencimento; "Ver na linha do tempo" filtra Prazos e decisões, "Agenda de prazos" leva a `/app/prazos`. Ato atrás da trava comercial não vira faixa.
+- [x] **Trilha leve**: linha sem cartão; cartão tingido de borda inteira só para novo, marco do acompanhamento e trava. Tipo vira rótulo neutro (a cor fica no ponto). Teor longo abre na própria linha em painel largo, com **Copiar teor** e **Abrir no tribunal**. Os primeiros 15 eventos aparecem e o resto fica em **Mostrar mais N eventos**; escolher um tipo mostra todos daquele tipo, e a trava nunca recolhe.
+- [x] **Lateral em blocos sempre abertos** — Partes, Monitoramento (frequência, preço, fonte oficial e **Parar de monitorar**), Ferramentas (calculadoras, cálculos salvos, relatório PDF) e Cadastro/Sem pasta; recolhíveis só Histórico completo (eproc) e Processos ligados (abre sozinho com apenso sem monitoramento). Nota "serviço auxiliar" virou rodapé e Excluir processo, link discreto.
+- [x] **Celular**: trilha antes da ficha, com quatro atalhos (Partes, Monitoramento, Ferramentas, Cadastro) logo acima dela; número a 18 px (16 px abaixo de 360 px) e números do cabeçalho em duas colunas.
+- [x] `botao-consultar-agora` redesenhado para fundo claro (sólido quando monitorado, contorno quando não); `botao-monitorar` sólido usa `--ui-action-solido` (no escuro, `--ui-action` é azul-claro e o texto branco sumia). Removido o include duplicado de publicações do TJGO, que desenhava a seção duas vezes.
+- [ ] Busca no teor da trilha (estava nas prévias; sem backend).
+
+Log 26/10/2026 — Ficha redesenhada. `FichaProcessoRedesenhoTest` (10 testes) + 20 arquivos da tela/acervo: nenhuma falha nova contra a linha de base medida antes da mudança (25 falhas de preço/vigilância/textos de painel; as 3 do `AcervoPorClienteTest` repetem sem a mudança, por patch reverso; 2 só aparecem na rodada conjunta e passam isoladas). Chrome headless com Blade real e dados sintéticos no banco de teste da tarefa, rede interceptada e sem chamada externa: 1440/390/320 px, claro/escuro, teor aberto, "Mostrar mais" e filtros, sem overflow nem erro JS. Evidências em `assets-privados/processo-ficha-redesenho-20261026/`; limite: navegador headless, sem aparelho físico.
 
 ## Sistemas dos tribunais na ficha e na cobertura — 25/10/2026
 
@@ -33,6 +47,8 @@ Log25/10/2026 — Retomada, cancelamento e isolamento do desfecho corrigidos; ca
 Log 25/10/2026 — Partes do PJe corrigidas e localização destacada na ficha. Suíte ampliada de partes/vigilância: 19 falhas fora do escopo, também reproduzidas com o leitor anterior (preços/cadências); a contraprova teve ainda seis falhas transitórias de render durante edição concorrente de CSS da ficha. Sem chamada externa, débito ou regravação de processo.
 
 ## Ficha lateral compacta — 25/10/2026
+
+> Substituída pela [ficha redesenhada de 26/10/2026](#ficha-redesenhada--26102026): os blocos principais ficaram sempre abertos e a trilha passou a vir antes da ficha no celular.
 
 - [x] Detalhe de qualquer processo com seções nativas expansíveis, uma aberta por vez; verificação aberta inicialmente quando monitorado e total de partes/processos ligados/cálculos no título. Apensos sem monitoramento conservam aviso visível com a seção fechada.
 - [x] Desktop: lateral acompanha a linha do tempo abaixo da topbar, limitada à altura disponível; listas extensas rolam dentro da seção e telas baixas têm rolagem de segurança na própria lateral. Celular: seções compactas antes da trilha, seguindo a rolagem normal. Dados, preços, links e confirmações preservados.

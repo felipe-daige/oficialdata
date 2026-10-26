@@ -1,0 +1,172 @@
+<?php
+
+use App\Models\Processo;
+use App\Models\ProcessoMovimentacao;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+
+uses(RefreshDatabase::class);
+
+/**
+ * Ficha do processo redesenhada em 2026-10-25: cabeçalho único (partes, resumo, selos), faixa de
+ * prazo, trilha leve com teor aberto na linha e lateral em blocos.
+ *
+ * Spec: docs/produtos/monitoramento-processos/README.md (seção "Ficha redesenhada").
+ */
+beforeEach(function () {
+    Http::preventStrayRequests();
+    $this->user = User::factory()->create();
+});
+
+function fichaProcesso(User $user, array $attrs = []): Processo
+{
+    $numero = $attrs['numero_cnj'] ?? '00419136220068260224';
+
+    return Processo::create(array_merge([
+        'user_id' => $user->id,
+        'numero_cnj' => $numero,
+        'numero_formatado' => Processo::formatarNumero($numero),
+        'tribunal' => Processo::tribunalDoNumero($numero),
+        'primeira_vez_em' => now(),
+        'monitorado' => false,
+    ], $attrs));
+}
+
+function fichaMovimentacao(Processo $p, string $texto, string $data = '2026-07-31', array $attrs = []): ProcessoMovimentacao
+{
+    return ProcessoMovimentacao::create(array_merge([
+        'processo_id' => $p->id,
+        'data' => $data,
+        'texto' => $texto,
+        'hash' => ProcessoMovimentacao::hashDe($data, $texto.$p->id),
+        'tier' => ProcessoMovimentacao::TIER_RELEVANTE,
+        'detectada_em' => now(),
+    ], $attrs));
+}
+
+test('o cabecalho traz os polos principais e o resumo do ultimo ato', function () {
+    $processo = fichaProcesso($this->user, [
+        'polos' => [
+            'ativo' => 'Empresa Aurora - CNPJ: 02.1**.***/****-** (REQUERENTE), Ana Pereira - OAB MG12345 - CPF: 111.***.***-** (ADVOGADO)',
+            'passivo' => 'Empresa Horizonte - CNPJ: 23.3**.***/****-** (REQUERIDO(A))',
+        ],
+    ]);
+    fichaMovimentacao($processo, 'Conclusos para decisão', '2026-07-31');
+
+    $html = $this->actingAs($this->user)->get("/app/processos/{$processo->id}")->assertOk()->getContent();
+
+    // Os dois polos no cabeçalho, ANTES da trilha — antes só existiam numa sanfona da lateral.
+    $cabecalho = substr($html, strpos($html, 'data-processo-partes'), 600);
+    expect($cabecalho)->toContain('Empresa Aurora')->toContain('Empresa Horizonte')
+        ->and(strpos($html, 'data-processo-partes'))->toBeLessThan(strpos($html, 'id="linha-do-tempo"'));
+
+    // Resumo só com o que o tribunal publicou, e dito como tal.
+    expect($html)->toContain('Última movimentação em 31/07/2026: Conclusos para decisão.')
+        ->toContain('Resumo montado com os dados publicados pelo tribunal.');
+});
+
+test('sem polos nem atos o cabecalho nao inventa partes nem resumo', function () {
+    $processo = fichaProcesso($this->user);
+
+    $this->actingAs($this->user)->get("/app/processos/{$processo->id}")
+        ->assertOk()
+        ->assertDontSee('data-processo-partes', false)
+        ->assertDontSee('Resumo montado com os dados publicados pelo tribunal.');
+});
+
+test('a faixa de prazo mostra o inicio da contagem com o vocabulario do acervo', function () {
+    $processo = fichaProcesso($this->user, ['monitorado' => true]);
+    $inicio = now('America/Sao_Paulo')->addDays(5)->toDateString();
+    fichaMovimentacao($processo, 'Certidão de Publicação Expedida', '2026-07-31', ['prazo_inicio_em' => $inicio]);
+
+    $this->actingAs($this->user)->get("/app/processos/{$processo->id}")
+        ->assertOk()
+        ->assertSee('data-processo-prazo', false)
+        ->assertSee('Prazo começa a correr em '.\Illuminate\Support\Carbon::parse($inicio)->format('d/m/Y').' (em 5 dias)')
+        // Não calculamos vencimento: a faixa remete ao tribunal e à agenda de prazos.
+        ->assertSee('Confira a contagem no sistema do tribunal.')
+        ->assertSee('Agenda de prazos');
+});
+
+test('prazo que comecou ha poucos dias aparece como correndo', function () {
+    $processo = fichaProcesso($this->user, ['monitorado' => true]);
+    $inicio = now('America/Sao_Paulo')->subDays(2)->toDateString();
+    fichaMovimentacao($processo, 'Certidão de Publicação Expedida', '2026-07-31', ['prazo_inicio_em' => $inicio]);
+
+    $this->actingAs($this->user)->get("/app/processos/{$processo->id}")
+        ->assertOk()
+        ->assertSee('Prazo correndo desde '.\Illuminate\Support\Carbon::parse($inicio)->format('d/m/Y').' (há 2 dias)');
+});
+
+test('prazo fora da janela da agenda nao vira faixa', function () {
+    $processo = fichaProcesso($this->user, ['monitorado' => true]);
+    // Mesma janela da agenda de prazos: 14 dias para trás. Um prazo de um mês atrás já não é "em aberto".
+    fichaMovimentacao($processo, 'Certidão de Publicação Expedida', '2026-07-31', [
+        'prazo_inicio_em' => now('America/Sao_Paulo')->subDays(30)->toDateString(),
+    ]);
+
+    $this->actingAs($this->user)->get("/app/processos/{$processo->id}")
+        ->assertOk()
+        ->assertDontSee('data-processo-prazo', false);
+});
+
+test('trilha longa recolhe o excedente atras de Mostrar mais', function () {
+    $processo = fichaProcesso($this->user);
+    foreach (range(1, 20) as $i) {
+        fichaMovimentacao($processo, "Juntada de documento número {$i}", '2026-07-'.str_pad((string) $i, 2, '0', STR_PAD_LEFT));
+    }
+
+    $html = $this->actingAs($this->user)->get("/app/processos/{$processo->id}")->assertOk()->getContent();
+
+    $eventos = preg_match_all('/<li[^>]*\bdata-evento\b/', $html);
+    $excedentes = preg_match_all('/<li[^>]*\bdata-evento\b[^>]*\bdata-excedente\b/', $html);
+    // A trava (processo sem monitoramento) nunca recolhe e não ocupa vaga no recorte.
+    $travas = preg_match_all('/<li[^>]*\bdata-evento\b[^>]*\bdata-trava\b/', $html);
+
+    // Os primeiros 15 eventos aparecem; o resto nasce escondido e o botão diz quantos são.
+    expect($eventos - $travas)->toBeGreaterThan(15)
+        ->and($excedentes)->toBe($eventos - $travas - 15)
+        ->and($html)->toContain('Mostrar mais '.($eventos - $travas - 15).' evento')
+        ->and(preg_match_all('/<li[^>]*\bdata-trava\b[^>]*\bdata-excedente\b/', $html))->toBe(0);
+});
+
+test('trilha curta nao recolhe nada', function () {
+    $processo = fichaProcesso($this->user);
+    fichaMovimentacao($processo, 'Conclusos para decisão');
+
+    $html = $this->actingAs($this->user)->get("/app/processos/{$processo->id}")->assertOk()->getContent();
+
+    expect(preg_match_all('/<li[^>]*\bdata-excedente\b/', $html))->toBe(0)
+        ->and(preg_match_all('/<div[^>]*\bdata-linha-mais\b/', $html))->toBe(0);
+});
+
+test('teor longo abre na propria linha com copiar e abrir no tribunal', function () {
+    $processo = fichaProcesso($this->user);
+    fichaMovimentacao($processo, 'Remetido ao DJE Relação: 0246/2026 Teor do ato: Vistos. '.str_repeat('lorem ipsum ', 40));
+
+    $this->actingAs($this->user)->get("/app/processos/{$processo->id}")
+        ->assertOk()
+        ->assertSee('data-teor-texto', false)
+        ->assertSee('Ler o teor completo')
+        ->assertSee('Copiar teor')
+        ->assertSee('copiarTextoProcesso', false);
+});
+
+test('parar de monitorar mora no bloco Monitoramento da lateral', function () {
+    $processo = fichaProcesso($this->user, ['monitorado' => true, 'monitorado_desde' => now()]);
+
+    $html = $this->actingAs($this->user)->get("/app/processos/{$processo->id}")->assertOk()->getContent();
+
+    expect($html)->toContain('id="ficha-monitoramento"')
+        ->and(strpos($html, 'data-desmonitorar'))->toBeGreaterThan(strpos($html, 'id="ficha-monitoramento"'));
+});
+
+test('o bloco de publicacoes do TJGO aparece uma vez so', function () {
+    // O include estava duplicado na view: processo do TJGO desenhava a mesma seção duas vezes.
+    $processo = fichaProcesso($this->user, ['numero_cnj' => '70858581220118090051', 'grau' => 2]);
+
+    $html = $this->actingAs($this->user)->get("/app/processos/{$processo->id}")->assertOk()->getContent();
+
+    expect(preg_match_all('/<section[^>]*\bdata-tjgo-publicacoes\b/', $html))->toBe(1);
+});
