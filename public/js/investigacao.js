@@ -3762,12 +3762,14 @@
                 // Ler TODAS as caixas antes de escrever: uma passagem de layout por nível.
                 var medidas = st.nos.map(function (no) {
                     var el = st.elementos[no.id];
-                    return el ? { altura: el.clientHeight, borda: el.offsetHeight - el.clientHeight } : null;
+                    return el ? { altura: el.offsetHeight, largura: el.offsetWidth } : null;
                 });
                 st.nos.forEach(function (no, i) {
                     if (medidas[i]) {
                         var cache = st.medidasNos[no.id] || (st.medidasNos[no.id] = {});
-                        cache[nivel] = medidas[i].altura + medidas[i].borda;
+                        cache[nivel] = medidas[i].altura;
+                        cache.larguras = cache.larguras || {};
+                        cache.larguras[nivel] = medidas[i].largura;
                     }
                 });
             });
@@ -3780,12 +3782,15 @@
             if (!st.carregado) { return; }
             entradas.forEach(function (entrada) {
                 var el = entrada.target;
-                var nivel = el.classList.contains('is-detalhado') ? 'perto' : st.nivelZoom;
+                var nivel = nivelDaMedida(el);
                 if (entrada.contentRect.height > 0) {
                     var id = el.getAttribute('data-no');
                     var cache = st.medidasNos[id] || (st.medidasNos[id] = {});
                     cache[nivel] = entrada.borderBoxSize && entrada.borderBoxSize.length
                         ? entrada.borderBoxSize[0].blockSize : el.offsetHeight;
+                    cache.larguras = cache.larguras || {};
+                    cache.larguras[st.nivelZoom] = entrada.borderBoxSize && entrada.borderBoxSize.length
+                        ? entrada.borderBoxSize[0].inlineSize : el.offsetWidth;
                 }
             });
             atualizarArestas();
@@ -3843,6 +3848,13 @@
                 st.arestas.forEach(function (aresta) { arestasAnteriores[aresta.id] = true; });
                 var viewportRecebido = dados.viewport || {};
                 var layoutCompativel = Number(viewportRecebido.layout_version || 1) === LAYOUT_VERSION;
+                // Sem viewport, o backend normaliza para 0/0/1, versão 1. O canvas grava a
+                // versão junto da câmera, inclusive quando ela está exatamente na origem.
+                var temViewportSalvo = Number.isFinite(Number(viewportRecebido.x))
+                    && Number.isFinite(Number(viewportRecebido.y))
+                    && Number(viewportRecebido.zoom) > 0
+                    && (Number(viewportRecebido.layout_version) > 1 || Number(viewportRecebido.x) !== 0
+                        || Number(viewportRecebido.y) !== 0 || Number(viewportRecebido.zoom) !== 1);
                 var ancoraSelecao = preservar && selecaoAnterior && nosAnteriores[selecaoAnterior]
                     ? {
                         x: viewAnterior.x + (nosAnteriores[selecaoAnterior].x || 0) * viewAnterior.z,
@@ -3889,9 +3901,8 @@
                     z: limitar(Number(viewportRecebido.zoom) || 1, ZOOM_MIN, ZOOM_MAX),
                 };
                 if (!preservar) { st.viewDesktop = viewSalva; }
-                st.view = preservar ? viewAnterior : (modoCompacto()
-                    ? { x: 0, y: 0, z: 1 }
-                    : viewSalva);
+                st.view = preservar ? viewAnterior : (temViewportSalvo
+                    ? viewSalva : { x: 0, y: 0, z: 1 });
 
                 indexar();
                 var estruturaMudou = preservar && (
@@ -3902,7 +3913,6 @@
                 );
                 var arranjou = posicionarFaltantes(estruturaMudou);
                 if (!arranjou) { calcularGruposLayout(); }
-                var semPosicaoSalva = !layoutCompativel || !temPosicaoSalva();
                 // O arranjo continua medindo o cartão completo, independente do zoom salvo.
                 st.nivelZoom = 'perto';
                 canvas.setAttribute('data-nivel-zoom', 'perto');
@@ -3937,8 +3947,8 @@
                 prepararMedidasLeitura();
                 aplicarView();
 
-                if ((semPosicaoSalva || modoCompacto()) && !preservar) {
-                    ajustarATela();
+                if (!temViewportSalvo && !preservar) {
+                    ajustarAoAlvo();
                 }
 
                 st.carregado = true;
@@ -6340,14 +6350,12 @@
             el.setAttribute('data-no', no.id);
             el.setAttribute('tabindex', '0');
             el.setAttribute('role', 'group');
+            el.setAttribute('title', no.rotulo || '');
             el.setAttribute('aria-label', (grupo ? [no.rotulo, no.sub] : [aparencia.tipo, no.rotulo, no.sub])
                 .filter(Boolean).join(' · '));
             el.style.transform = 'translate(' + (no.x || 0) + 'px,' + (no.y || 0) + 'px)';
 
             var meta = linhasMetaDoNo(no);
-            var partesNome = String(no.rotulo || '').trim().split(/\s+/);
-            var nomeCurto = no.tipo_pessoa === 'PF' && partesNome.length > 2
-                ? partesNome[0] + ' ' + partesNome[partesNome.length - 1] : no.rotulo;
 
             el.innerHTML =
                 (no.estado === 'raiz' || no.raiz_provisoria ? '<span class="inv-no-alvo">Alvo</span>' : '')
@@ -6364,7 +6372,7 @@
                 // A placa não é texto: marcar a linha desliga o corte de 2 linhas que existe para
                 // título comprido — com ele, a caixa fecha em 24px e come a borda de baixo do selo.
                 + '<div class="inv-no-rotulo' + (ehNoVeiculo(no) && no.bem.placa ? ' is-placa' : '') + '">'
-                + '<span class="inv-no-nome-curto">' + esc(nomeCurto) + '</span>'
+                + '<span class="inv-no-nome-curto">' + esc(no.rotulo) + '</span>'
                 + '<span class="inv-no-nome-completo">'
                 + (ehNoVeiculo(no) && no.bem.placa ? htmlPlacaVeiculo(no.bem.placa) : esc(no.rotulo)) + '</span>'
                 + '</div>'
@@ -6939,12 +6947,12 @@
          */
         function pilhaObstruida(de, para, topo, base, alturaMemo) {
             var esquerda = Math.min(de.x || 0, para.x || 0);
-            var direita = Math.max(de.x || 0, para.x || 0) + LARGURA_NO;
+            var direita = Math.max((de.x || 0) + larguraNaLeitura(de), (para.x || 0) + larguraNaLeitura(para));
 
             return st.nos.some(function (no) {
                 if (no.id === de.id || no.id === para.id) { return false; }
                 if (no.oculto || no.x === null || no.x === undefined) { return false; }
-                if ((no.x || 0) + LARGURA_NO <= esquerda || (no.x || 0) >= direita) { return false; }
+                if ((no.x || 0) + larguraNaLeitura(no) <= esquerda || (no.x || 0) >= direita) { return false; }
 
                 var y = no.y || 0;
 
@@ -6965,14 +6973,14 @@
          * olhos, e no quadro da Hidratop são quatro descendo o mesmo corredor.
          */
         function rotaDeEspinha(de, para, hDe, hPara, faixa) {
-            var espinha = Math.max(de.x || 0, para.x || 0) + LARGURA_NO + CORREDOR
+            var espinha = Math.max((de.x || 0) + larguraNaLeitura(de), (para.x || 0) + larguraNaLeitura(para)) + CORREDOR
                 + Math.min(faixa || 0, 3) * PASSO_ESPINHA;
 
             return [
-                { x: (de.x || 0) + LARGURA_NO, y: (de.y || 0) + hDe / 2 },
+                { x: (de.x || 0) + larguraNaLeitura(de), y: (de.y || 0) + hDe / 2 },
                 { x: espinha, y: (de.y || 0) + hDe / 2 },
                 { x: espinha, y: (para.y || 0) + hPara / 2 },
-                { x: (para.x || 0) + LARGURA_NO, y: (para.y || 0) + hPara / 2 },
+                { x: (para.x || 0) + larguraNaLeitura(para), y: (para.y || 0) + hPara / 2 },
             ];
         }
 
@@ -6992,11 +7000,12 @@
                 if (no.oculto || no.x === null || no.x === undefined) { return; }
 
                 var el = st.elementos[no.id];
-                var nivel = el && el.classList.contains('is-detalhado') ? 'perto' : st.nivelZoom;
+                var nivel = nivelDaMedida(el);
                 var medida = st.medidasNos[no.id] ? st.medidasNos[no.id][nivel] : NaN;
                 alturas[no.id] = Number.isFinite(medida)
                     ? medida
                     : alturaDe(no);
+                larguraNaLeitura(no);
             });
 
             function alturaMemo(no) {
@@ -7113,8 +7122,10 @@
 
                 var hDe = alturaMemo(de);
                 var hPara = alturaMemo(para);
-                var centroDeX = (de.x || 0) + LARGURA_NO / 2;
-                var centroParaX = (para.x || 0) + LARGURA_NO / 2;
+                var wDe = larguraNaLeitura(de);
+                var wPara = larguraNaLeitura(para);
+                var centroDeX = (de.x || 0) + wDe / 2;
+                var centroParaX = (para.x || 0) + wPara / 2;
                 var centroDeY = (de.y || 0) + hDe / 2;
                 var centroParaY = (para.y || 0) + hPara / 2;
                 var usarSaidaHorizontal = Math.abs(centroParaX - centroDeX) >= LARGURA_NO * 0.75;
@@ -7127,8 +7138,8 @@
                     var paraDireita = centroParaX >= centroDeX;
 
                     pontos = [
-                        { x: (de.x || 0) + (paraDireita ? LARGURA_NO : 0), y: centroDeY },
-                        { x: (para.x || 0) + (paraDireita ? 0 : LARGURA_NO), y: centroParaY },
+                        { x: (de.x || 0) + (paraDireita ? wDe : 0), y: centroDeY },
+                        { x: (para.x || 0) + (paraDireita ? 0 : wPara), y: centroParaY },
                     ];
                 }
 
@@ -7173,8 +7184,8 @@
                     // Extremo com companhia manda a pílula para a fila; extremo só dela encosta no
                     // card. `posicaoNaFila` é estável por id, então "Reorganizar" e arrastar não
                     // embaralham quem está na frente.
-                    var cardDe = { x: de.x || 0, y: de.y || 0, w: LARGURA_NO, h: hDe };
-                    var cardPara = { x: para.x || 0, y: para.y || 0, w: LARGURA_NO, h: hPara };
+                    var cardDe = { x: de.x || 0, y: de.y || 0, w: wDe, h: hDe };
+                    var cardPara = { x: para.x || 0, y: para.y || 0, w: wPara, h: hPara };
                     var ancora = ancoraNoExtremo(pontos, preferirFim, larguraBadge,
                         posicaoNaFila(aresta, preferirFim), preferirFim ? cardPara : cardDe)
                         || ancoraNoExtremo(pontos, !preferirFim, larguraBadge,
@@ -7417,6 +7428,22 @@
         function larguraDe(no) {
             var el = st.elementos[no.id];
             return el ? el.offsetWidth : LARGURA_NO;
+        }
+
+        function nivelDaMedida(el) {
+            if (!el || !el.classList.contains('is-detalhado')) { return st.nivelZoom; }
+            return st.nivelZoom === 'longe' ? 'longe-detalhado' : 'perto';
+        }
+
+        function larguraNaLeitura(no) {
+            var cache = st.medidasNos[no.id] || (st.medidasNos[no.id] = {});
+            var largura = cache && cache.larguras ? cache.larguras[st.nivelZoom] : null;
+            if (!largura) {
+                largura = larguraDe(no);
+                cache.larguras = cache.larguras || {};
+                cache.larguras[st.nivelZoom] = largura;
+            }
+            return largura;
         }
 
         /** Retângulo da tela para o mundo. O zoom vive no transform de `.inv-world`. */
@@ -7874,6 +7901,58 @@
 
         // ── Ajustar / reorganizar ────────────────────────────────────────────
 
+        function ajustarAoAlvo() {
+            var raiz = st.nos.find(function (no) { return !no.oculto && (no.estado === 'raiz' || no.raiz_provisoria); });
+            if (!raiz) { ajustarATela(); return; }
+
+            var contexto = new Set([raiz.id]);
+            (st.arestasPorNo[raiz.id] || []).forEach(function (aresta) {
+                if (st.filtrosVinculo[grupoDaAresta(aresta)] === false) { return; }
+                var vizinho = st.porId[aresta.de === raiz.id ? aresta.para : aresta.de];
+                if (vizinho && !vizinho.oculto && vizinho.estado !== 'consulta') { contexto.add(vizinho.id); }
+            });
+
+            var area = canvas.getBoundingClientRect();
+            var faixa = canvas.querySelector('.inv-casebar');
+            var toolbar = canvas.querySelector('.inv-toolbar');
+            var compacto = modoCompacto();
+            var topo = (faixa ? faixa.offsetHeight : 0) + 24;
+            if (compacto && toolbar) { topo = Math.max(topo, toolbar.getBoundingClientRect().bottom - area.top + 16); }
+            var esquerda = compacto ? 16 : 76;
+            var larguraUtil = Math.max(1, area.width - esquerda - 20);
+            var alturaUtil = Math.max(1, area.height - topo - (compacto ? 120 : 72));
+            var melhor = { z: ZOOM_MIN, nivel: 'longe', fx: 0.5, fy: 0.5 };
+
+            // Mantém o alvo no terço central, dando mais espaço ao lado com mais vizinhos.
+            // Cada candidato usa as medidas do próprio nível, sem mudar as posições dos nós.
+            ['longe', 'medio', 'perto'].forEach(function (nivel, i) {
+                var cacheRaiz = st.medidasNos[raiz.id];
+                var cx = (raiz.x || 0) + cacheRaiz.larguras[nivel] / 2;
+                var cy = (raiz.y || 0) + cacheRaiz[nivel] / 2;
+                var antesX = 1, depoisX = 1, antesY = 1, depoisY = 1;
+                contexto.forEach(function (id) {
+                    var no = st.porId[id], cache = st.medidasNos[id];
+                    antesX = Math.max(antesX, cx - (no.x || 0));
+                    depoisX = Math.max(depoisX, (no.x || 0) + cache.larguras[nivel] - cx);
+                    antesY = Math.max(antesY, cy - (no.y || 0));
+                    depoisY = Math.max(depoisY, (no.y || 0) + cache[nivel] - cy);
+                });
+                var fx = limitar(antesX / (antesX + depoisX), 0.35, 0.65);
+                var fy = limitar(antesY / (antesY + depoisY), 0.35, 0.65);
+                var z = Math.min(larguraUtil * fx / antesX, larguraUtil * (1 - fx) / depoisX,
+                    alturaUtil * fy / antesY, alturaUtil * (1 - fy) / depoisY, [0.5499, 0.8999, 1][i]);
+                if (i === 0 && z < ZOOM_MIN) { melhor = { z: ZOOM_MIN, nivel: nivel, fx: fx, fy: fy }; }
+                if (z >= [ZOOM_MIN, 0.55, 0.9][i] && z >= melhor.z) { melhor = { z: z, nivel: nivel, fx: fx, fy: fy }; }
+            });
+
+            var medidas = st.medidasNos[raiz.id];
+            st.view.z = melhor.z;
+            st.view.x = esquerda + larguraUtil * melhor.fx - ((raiz.x || 0) + medidas.larguras[melhor.nivel] / 2) * melhor.z;
+            st.view.y = topo + alturaUtil * melhor.fy - ((raiz.y || 0) + medidas[melhor.nivel] / 2) * melhor.z;
+            aplicarView();
+            agendarSalvar();
+        }
+
         function limites() {
             var visiveis = st.nos.filter(function (n) { return !n.oculto; });
 
@@ -8045,7 +8124,7 @@
 
         function ancoraConector(no, lado) {
             return {
-                x: (no.x || 0) + (lado === 'esquerda' ? 0 : LARGURA_NO),
+                x: (no.x || 0) + (lado === 'esquerda' ? 0 : larguraNaLeitura(no)),
                 y: (no.y || 0) + alturaDe(no) / 2,
             };
         }
@@ -8100,7 +8179,7 @@
 
                 var origem = ancoraConector(no, lado);
                 var ladoDestino = alvo
-                    ? (((alvo.x || 0) + LARGURA_NO / 2) >= origem.x ? 'esquerda' : 'direita')
+                    ? (((alvo.x || 0) + larguraNaLeitura(alvo) / 2) >= origem.x ? 'esquerda' : 'direita')
                     : (evMove.clientX >= ev.clientX ? 'esquerda' : 'direita');
                 var destino = alvo ? ancoraConector(alvo, ladoDestino) : pontoNoMundo(evMove.clientX, evMove.clientY);
                 preview.setAttribute('d', caminhoLigacao(origem, destino, lado, ladoDestino));
@@ -9385,7 +9464,7 @@
                 }
 
                 var noCentro = {
-                    x: (no.x || 0) + LARGURA_NO / 2,
+                    x: (no.x || 0) + larguraNaLeitura(no) / 2,
                     y: (no.y || 0) + alturaDe(no) / 2,
                 };
                 var quadroCentro = {
@@ -9393,7 +9472,7 @@
                     y: info.posicao.y + quadro.offsetHeight / 2,
                 };
                 var origem = pontoBordaRetangulo(
-                    noCentro, LARGURA_NO / 2, alturaDe(no) / 2, quadroCentro
+                    noCentro, larguraNaLeitura(no) / 2, alturaDe(no) / 2, quadroCentro
                 );
                 var destino = pontoBordaRetangulo(
                     quadroCentro, quadro.offsetWidth / 2, quadro.offsetHeight / 2, noCentro
@@ -13998,7 +14077,7 @@
 
         function focarNo(no) {
             var area = canvas.getBoundingClientRect();
-            st.view.x = area.width / 2 - ((no.x || 0) + LARGURA_NO / 2) * st.view.z;
+            st.view.x = area.width / 2 - ((no.x || 0) + larguraNaLeitura(no) / 2) * st.view.z;
             st.view.y = area.height / 2 - ((no.y || 0) + alturaDe(no) / 2) * st.view.z;
             aplicarView();
         }

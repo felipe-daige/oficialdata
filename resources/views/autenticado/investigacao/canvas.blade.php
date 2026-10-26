@@ -126,7 +126,7 @@ body.inv-arrastando, body.inv-arrastando * { user-select: none !important; -webk
 .inv-no.is-dragging { cursor: grabbing; box-shadow: 0 10px 24px rgba(15,23,42,.2); z-index: 8; }
 .inv-no.is-selecionado { z-index: 6; border-color: var(--ui-action); box-shadow: 0 0 0 2px rgba(30,70,121,.18), 0 8px 22px rgba(15,23,42,.14); }
 .inv-no.is-raiz { border-color: var(--ui-action); border-width: 2px; }
-/* Leitura por escala: só a anatomia muda; coordenadas e largura continuam as do quadro. */
+/* Leitura por escala: a anatomia e a largura visual mudam; coordenadas continuam as do quadro. */
 .inv-canvas { font-family: var(--font-sans); }
 .inv-canvas .inv-no.is-raiz { border: 3px solid var(--ui-action); box-shadow: 0 0 0 4px var(--ui-tint-action-bg); }
 .inv-no-alvo, .inv-no-fontes {
@@ -145,10 +145,11 @@ body.inv-arrastando, body.inv-arrastando * { user-select: none !important; -webk
 .inv-no.is-zoom-reduzido:not(.is-detalhado) .inv-no-rotulo { font-size: 20px; padding-right: 0; }
 .inv-no.is-zoom-reduzido:not(.is-detalhado) .inv-no-topo { min-height: 90px; }
 .inv-no.is-zoom-medio:not(.is-detalhado) .inv-no-topo { padding-top: 36px; }
+.inv-no.is-zoom-longe { width: 420px; }
 .inv-no.is-zoom-longe:not(.is-detalhado) { border-radius: 30px; }
 .inv-no.is-zoom-longe:not(.is-detalhado) .inv-no-sub,
 .inv-no.is-zoom-longe:not(.is-detalhado) .inv-no-chip { display: none; }
-.inv-no.is-zoom-longe:not(.is-detalhado) .inv-no-rotulo { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 28px; line-height: 1.2; }
+.inv-no.is-zoom-longe:not(.is-detalhado) .inv-no-rotulo { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; white-space: normal; overflow: hidden; overflow-wrap: anywhere; font-size: 28px; line-height: 1.2; }
 .inv-no.is-zoom-longe:not(.is-detalhado) .inv-no-nome-completo { display: none; }
 .inv-no.is-zoom-longe:not(.is-detalhado) .inv-no-nome-curto { display: inline; }
 .inv-no.is-zoom-longe:not(.is-detalhado) .inv-no-icone { width: 44px; height: 44px; flex: 0 0 44px; }
