@@ -7,10 +7,10 @@ use App\Support\DataBr;
 use App\Support\Documento;
 use App\Support\Mapas\EnderecoTexto;
 use App\Support\NomeFonte;
+use App\Support\Parentesco;
 use App\Support\Uf;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
-use App\Support\Parentesco;
 
 /** Ficha de PF a partir do acervo da conta. Não consulta provedores nem altera snapshots. */
 class FichaPessoa
