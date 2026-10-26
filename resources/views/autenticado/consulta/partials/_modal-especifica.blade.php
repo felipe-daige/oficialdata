@@ -1,3 +1,4 @@
+<link rel="stylesheet" href="{{ asset('css/placa-veiculo.css') }}?v={{ filemtime(public_path('css/placa-veiculo.css')) }}">
 <dialog id="ca-especifica" class="ca-nome-modal ce-modal" aria-labelledby="ce-titulo">
     <div class="ca-nome-head"><h2 id="ce-titulo">Consulta específica</h2><button type="button" class="ca-btn ca-modal-fechar" data-ce-fechar aria-label="Fechar consulta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
     <form id="ce-form">
@@ -9,7 +10,13 @@
                 <label class="ce-servico"><input type="radio" name="servico" value="registradores_certidao"><span><strong>Certidão de inteiro teor</strong><span class="ca-sub">Documento com fé pública, emitido pelo cartório. A emissão pode levar horas úteis.</span></span></label>
             </fieldset>
             <div id="ce-dados" hidden>
-                <label class="ca-f ce-identificador"><span id="ce-valor-label">Identificador</span><input id="ce-valor" name="valor" autocomplete="off" maxlength="40"><small id="ce-matricula-ajuda" class="ca-sub" hidden>Informe também a UF, o município e o cartório abaixo.</small></label>
+                <label class="ca-f ce-identificador"><span id="ce-valor-label">Identificador</span>
+                    <span class="ce-placa-campo">
+                        <x-placa-veiculo-faixa />
+                        <input id="ce-valor" name="valor" autocomplete="off" maxlength="40">
+                    </span>
+                    <small id="ce-matricula-ajuda" class="ca-sub" hidden>Informe também a UF, o município e o cartório abaixo.</small>
+                </label>
                 <details id="ce-acervo" aria-label="Matrículas da conta" hidden>
                     <summary>
                         <svg class="ce-acervo-icone" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>

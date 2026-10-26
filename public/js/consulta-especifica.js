@@ -31,7 +31,7 @@
                 aviso.id = id;
                 aviso.className = 'ce-campo-erro';
                 aviso.setAttribute('aria-live', 'polite');
-                el.insertAdjacentElement('afterend', aviso);
+                (el.closest('.ce-placa-campo') || el).insertAdjacentElement('afterend', aviso);
             }
             avisos.set(el, aviso);
             aviso.textContent = texto;
@@ -212,6 +212,7 @@
             guardarVisita();
             tipo = entrada; fonte = tipo === 'telefone' ? 'titular_telefone' : tipo === 'placa' ? 'confirmacao_veicular' : null;
             modal.classList.toggle('ce-imovel', tipo === 'imovel');
+            modal.classList.toggle('ce-placa', tipo === 'placa');
             incerto = false; token = null; sequencia++; localSeq++; listaSeq++;
             clearTimeout(timer); selecionada = null; filtroMatriculas = 'todas'; expandida = null;
             validacao.limpar();
@@ -227,7 +228,7 @@
             $('ce-valor').value = d.imovel_matricula || d.telefone || d.placa || '';
             window.CamposConsulta.aplicarMascaraEntrada($('ce-valor'), tipo === 'imovel' ? 'imovel_matricula' : tipo === 'placa' ? 'placa' : 'telefone');
             $('ce-valor').inputMode = tipo === 'telefone' ? 'tel' : 'text';
-            $('ce-valor').placeholder = tipo === 'telefone' ? '(11) 98765-4321' : tipo === 'placa' ? 'ABC1D23 ou ABC1234' : 'Número da matrícula ou CNM';
+            $('ce-valor').placeholder = tipo === 'telefone' ? '(11) 98765-4321' : tipo === 'placa' ? 'ABC1D23' : 'Número da matrícula ou CNM';
             $('ce-uf').value = d.imovel_uf || '';
             $('ce-finalidade').value = salvo.finalidade || '';
             $('ce-finalidade-campo').hidden = tipo === 'imovel';

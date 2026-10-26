@@ -1,11 +1,17 @@
 ---
 status: em-andamento
-atualizado: 2026-10-20
+atualizado: 2026-10-26
 owner: OficialData
 tags: [produtos, consulta-cnpj]
 ---
 
 # Compliance / Consulta CNPJ
+
+## Campo de placa Mercosul — 26/10/2026
+
+- [x] Confirmação veicular usa placa branca, faixa azul com Brasil/bandeira, identificação BR e caracteres grandes; visual compartilhado com Investigação em `placa-veiculo.css` e `x-placa-veiculo-faixa`. Formatos antigo e Mercosul preservados; avisos de validação ficam fora da placa.
+
+Log: 26/10/2026 — Blade real com conta sintética e rede interceptada no Chromium: 1440/390/320 px, claro/escuro, foco, digitação e alternância de tema conferidos; capturas em `/tmp/placa-visual/`. `consulta-especifica.test.mjs` aprovado nos oito cenários (1440/1024/390/320 px × dois temas), incluindo máscaras, avisos, cotação e recuperação. Celular emulado; sem consulta externa ou cobrança.
 
 ## Rede de processamento: UFs juntas e numeração única — 18/10/2026
 

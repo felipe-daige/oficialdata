@@ -1,0 +1,34 @@
+/* A placa. Branca nos dois temas porque é um objeto físico — a do carro não escurece à noite. */
+.placa-veiculo-faixa, .placa-veiculo-pais { display: none; }
+.ce-placa-campo { display: block; }
+#modal-alvo-por-nome[data-porta="placa"] .invl-modal-nome-titulo { color: var(--ui-text); }
+#modal-alvo-por-nome[data-porta="placa"] .invl-modal-nome-subtitulo { color: var(--ui-text-soft); }
+#modal-alvo-por-nome[data-porta="placa"] .invl-modal-nome-x { color: var(--ui-text-soft); border-color: var(--ui-border-strong); }
+#modal-alvo-por-nome[data-porta="placa"] .invl-modal-nome-x:hover { color: var(--ui-text); background: var(--ui-surface-strong); }
+#modal-alvo-por-nome[data-porta="placa"] .invl-modal-nome-x:focus-visible { outline-color: var(--ui-action); }
+#modal-alvo-por-nome[data-porta="placa"] .invl-modal-nome-alvo-rotulo { font-size: 14px; }
+:is(#modal-alvo-por-nome[data-porta="placa"] .invl-entrada-campo, #ca-especifica.ce-placa .ce-placa-campo) {
+    position: relative; display: flex; flex-direction: column; overflow: hidden; width: 100%; max-width: 380px; margin: 12px auto 0;
+    background: #fff; border: 3px solid #202733; border-radius: 8px;
+    box-shadow: 0 2px 0 #94a3b8, 0 6px 14px rgba(0,0,0,.12), inset 0 0 0 2px #e2e8f0;
+}
+:is(#modal-alvo-por-nome[data-porta="placa"], #ca-especifica.ce-placa) .placa-veiculo-faixa {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 5px 12px;
+    background: #1547a0; color: #fff; font-size: 14px; font-weight: 750; line-height: 18px; letter-spacing: .16em;
+}
+:is(#modal-alvo-por-nome[data-porta="placa"], #ca-especifica.ce-placa) .placa-veiculo-faixa svg { flex: 0 0 auto; width: 28px; height: 18px; }
+:is(#modal-alvo-por-nome[data-porta="placa"], #ca-especifica.ce-placa) .placa-veiculo-pais {
+    display: block; position: absolute; left: 12px; bottom: 10px;
+    color: #202733; font-size: 14px; font-weight: 800; line-height: 1;
+}
+:is(#modal-alvo-por-nome[data-porta="placa"] .invl-entrada-campo, #ca-especifica.ce-placa .ce-placa-campo):focus-within {
+    border-color: #1547a0; box-shadow: 0 0 0 4px var(--ui-focus, rgba(30,70,121,.16)), 0 6px 14px rgba(0,0,0,.12);
+}
+:is(#modal-alvo-por-nome[data-porta="placa"] .invl-entrada-modal, #ca-especifica.ce-placa #ce-valor) {
+    width: 100%; min-width: 0; border: 0; outline: 0; line-height: 1.3; padding: 10px 22px 12px 40px; text-align: center; color: #111827; background: transparent; border-radius: 0;
+    font-size: clamp(30px, 8vw, 44px); font-weight: 800; letter-spacing: .06em; text-transform: uppercase;
+    font-variant-numeric: tabular-nums;
+}
+:is(#modal-alvo-por-nome[data-porta="placa"] .invl-entrada-modal, #ca-especifica.ce-placa #ce-valor)::placeholder { color: #64748b; font-weight: 800; opacity: 1; }
+#ca-especifica.ce-placa .ce-placa-campo:has([aria-invalid="true"]) { border-color: var(--ui-tint-red-text); }
+

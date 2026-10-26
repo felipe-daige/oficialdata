@@ -1160,6 +1160,9 @@
         }
 
         function abrirModalNome(porta) {
+            // A placa digitada no campo principal usa o mesmo campo visual na confirmação.
+            var sementeDeEntrada = detectarSemente(String(campo.value || '').trim());
+            if (!porta && sementeDeEntrada && sementeDeEntrada.tipo === 'placa') { porta = 'placa'; }
             if (!modalNome) { return; }
 
             portaModal = porta && PORTAS_MODAL[porta] ? porta : null;

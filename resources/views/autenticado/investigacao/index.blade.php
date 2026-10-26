@@ -1,3 +1,4 @@
+<link rel="stylesheet" href="{{ asset('css/placa-veiculo.css') }}?v={{ filemtime(public_path('css/placa-veiculo.css')) }}">
 @php
     /**
      * Investigações salvas + a porta para abrir uma nova.
@@ -877,23 +878,6 @@
 .invl-entrada-modal::placeholder { color: var(--ui-text-faint); font-weight: 500; }
 #modal-alvo-por-nome[data-porta="telefone"] .invl-entrada-modal { font-size: 20px; font-variant-numeric: tabular-nums; letter-spacing: .02em; }
 
-/* A placa. Branca nos dois temas porque é um objeto físico — a do carro não escurece à noite. */
-#modal-alvo-por-nome[data-porta="placa"] .invl-entrada-campo {
-    flex-direction: column; overflow: hidden; max-width: 300px; margin-left: auto; margin-right: auto;
-    background: #fff; border: 2.5px solid #1f2937; border-radius: 9px;
-}
-#modal-alvo-por-nome[data-porta="placa"] .invl-entrada-campo::before {
-    content: "BRASIL"; display: block; padding: 3px 0 2px; text-align: center;
-    background: #1d4ed8; color: #fff; font-size: 10px; font-weight: 800; letter-spacing: .32em;
-}
-#modal-alvo-por-nome[data-porta="placa"] .invl-entrada-campo:focus-within { border-color: #1d4ed8; }
-#modal-alvo-por-nome[data-porta="placa"] .invl-entrada-modal {
-    padding: 8px 10px 10px; text-align: center; color: #111827; background: #fff; border-radius: 0;
-    font-size: 34px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase;
-    font-variant-numeric: tabular-nums;
-}
-#modal-alvo-por-nome[data-porta="placa"] .invl-entrada-modal::placeholder { color: #cbd5e1; }
-
 /* Linha de status: neutra → entendido (verde) → formato errado (âmbar). */
 .invl-entrada-dica {
     display: flex; align-items: flex-start; gap: 7px; margin: 8px 0 0;
@@ -1003,7 +987,6 @@
     .invl-modal-nome-preco { flex-direction: row; align-items: baseline; gap: 8px; flex-wrap: wrap; }
     .invl-modal-nome-botoes { flex-direction: column-reverse; margin-left: 0; }
     .invl-modal-nome-btn { width: 100%; min-height: 46px; }
-    #modal-alvo-por-nome[data-porta="placa"] .invl-entrada-modal { font-size: 30px; }
     .invl-resumo > div { grid-template-columns: 1fr; gap: 1px; }
 }
 .invl-modal-nome-btn { white-space: nowrap; }
@@ -1859,6 +1842,7 @@
                          é o único ornamento do modal, e ele informa — quem digita vê o formato
                          que a origem espera. O `+55` do telefone diz o mesmo sobre o DDD. --}}
                     <div class="invl-entrada-campo" data-alvo-entrada-campo>
+                        <x-placa-veiculo-faixa />
                         <span class="invl-entrada-prefixo" aria-hidden="true">+55</span>
                         <input id="inv-modal-entrada" data-alvo-entrada type="text" autocomplete="off" maxlength="200"
                                spellcheck="false" class="invl-entrada-modal">

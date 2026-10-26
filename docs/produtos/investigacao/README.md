@@ -7,6 +7,12 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 # Canvas de investigação — a rede de um CPF/CNPJ
 
+## Campo de placa Mercosul — 26/10/2026
+
+- [x] Placa digitada na entrada principal reaparece como campo editável na confirmação, com faixa azul, bandeira, BR e caracteres grandes; componente/estilos compartilhados com Consulta. Placa branca nos dois temas; título, subtítulo e botão de fechar usam cores legíveis no tema claro.
+
+Log: 26/10/2026 — Chromium com Blade real e conta sintética em 1440/390/320 px, claro/escuro: placas antiga/Mercosul, foco, fechamento e alternância de tema conferidos; rede interceptada, sem consulta ou gravação real. Capturas em `/tmp/placa-visual/`; celular emulado.
+
 ## Parentes com nome, grau e origem — 26/10/2026
 
 - [x] Pessoa citada sem CPF (filiação ou parente, `tipo_informacao = pessoa_relacionada`) é o inverso do contato: o `rotulo` é o NOME e o `sub` é o grau. O inspetor e a lista "Relações no quadro" a tratavam como telefone e mostravam só "Mãe" / "Mãe → Mãe". Agora: título = nome, subtítulo = grau, e a ficha traz Nome · Parentesco · Parente de · CPF ("Não informado pela fonte") · Origem.
