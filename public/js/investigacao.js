@@ -3756,9 +3756,10 @@
                 var rotulo = rotuloDaAresta(aresta.id);
                 if (rotulo) {
                     var detalhada = estaSelecionado(aresta.de) || estaSelecionado(aresta.para)
-                        || st.noEmHover === aresta.de || st.noEmHover === aresta.para;
+                        || st.noEmHover === aresta.de || st.noEmHover === aresta.para
+                        || st.arestaSelecionada === aresta.id || st.arestaEmFoco === aresta.id || st.arestaEmHover === aresta.id;
                     rotulo.classList.toggle('is-detalhada', detalhada);
-                    rotulo.classList.toggle('is-rotulo-recolhido', st.nivelZoom !== 'perto' && !detalhada);
+                    rotulo.classList.toggle('is-rotulo-recolhido', !detalhada && !rotulo.classList.contains('is-contagem'));
                 }
             });
             if (!soClasses) { atualizarArestas(); }
@@ -6378,14 +6379,38 @@
                 observarAlturas.observe(st.elementos[no.id]);
             });
 
+            var pastasVisuais = {};
             st.arestas.forEach(function (aresta) {
-                var pecas = criarAresta(aresta);
+                if (!aresta.manual && ehNoGrupo(st.porId[aresta.para])) {
+                    var chave = aresta.de + '|' + aresta.para + '|' + grupoDaAresta(aresta);
+                    (pastasVisuais[chave] = pastasVisuais[chave] || []).push(aresta);
+                }
+            });
+            st.arestas.forEach(function (aresta) {
+                var chave = aresta.de + '|' + aresta.para + '|' + grupoDaAresta(aresta);
+                var juntas = pastasVisuais[chave];
+                var agregada = juntas && juntas[0].id !== aresta.id;
+                var visual = aresta;
+                if (juntas && !agregada) {
+                    visual = Object.assign({}, aresta, {
+                        rotulo: '× ' + Number(st.porId[aresta.para].grupo.total || juntas.length),
+                        contagemVisual: true,
+                        indicioVisual: juntas.some(function (item) { return String(item.confianca).toUpperCase() === 'INDICIO'; }),
+                        agrupadas: juntas,
+                    });
+                }
+                var pecas = criarAresta(visual);
 
                 if (!pecas) { return; }
 
                 camadaLinhas.appendChild(pecas.linha);
                 st.linhasElementos[aresta.id] = pecas.linha;
                 st.rotulosElementos[aresta.id] = pecas.rotulo;
+                pecas.linha.classList.toggle('is-agregada', !!agregada);
+                if (pecas.rotulo) {
+                    pecas.rotulo.classList.toggle('is-agregada', !!agregada);
+                    pecas.rotulo.classList.toggle('is-contagem', !!visual.contagemVisual);
+                }
 
                 if (pecas.rotulo) { camadaRotulos.appendChild(pecas.rotulo); }
             });
@@ -6776,11 +6801,13 @@
             grupo.setAttribute('data-aresta', aresta.id);
             grupo.setAttribute('tabindex', '0');
             grupo.setAttribute('role', 'button');
-            grupo.setAttribute('aria-label', 'Vínculo ' + (aresta.rotulo || 'sem rótulo'));
+            grupo.setAttribute('aria-label', 'Vínculo ' + (aresta.contagemVisual
+                ? aresta.rotulo + ' itens em ' + st.porId[aresta.para].rotulo : aresta.rotulo || 'sem rótulo'));
 
             var caminho = document.createElementNS(ns, 'path');
             caminho.setAttribute('class', 'inv-aresta'
-                + (['ex_socio', 'ex_administrador', 'ex_proprietario'].indexOf(aresta.vinculo) !== -1 ? ' is-tracejada' : '')
+                + (String(aresta.confianca).toUpperCase() === 'INDICIO' || aresta.indicioVisual ? ' is-tracejada' : '')
+                + (String(aresta.confianca).toUpperCase() === 'DECLARADO' || aresta.manual ? ' is-declarada' : '')
                 // Proveniência é tracejada porque NÃO é vínculo: "foi consultado aqui" não liga
                 // duas entidades, e uma linha cheia leria como relação societária ou patrimonial.
                 + (aresta.proveniencia ? ' is-tracejada is-proveniencia' : '')
@@ -6894,6 +6921,18 @@
                 ev.preventDefault();
                 abrirAresta(aresta);
             });
+            function revelarRotulo(ev) {
+                if (ev.type === 'focus') { st.arestaEmFoco = aresta.id; } else { st.arestaEmHover = aresta.id; }
+                if (grupoRotulo) { grupoRotulo.classList.remove('is-rotulo-recolhido'); }
+            }
+            function recolherRotulo(ev) {
+                if (ev.type === 'blur') { st.arestaEmFoco = null; } else { st.arestaEmHover = null; }
+                atualizarLeituraZoom(true);
+            }
+            grupo.addEventListener('pointerenter', revelarRotulo, { signal: sinal });
+            grupo.addEventListener('pointerleave', recolherRotulo, { signal: sinal });
+            grupo.addEventListener('focus', revelarRotulo, { signal: sinal });
+            grupo.addEventListener('blur', recolherRotulo, { signal: sinal });
 
             return { linha: grupo, rotulo: grupoRotulo };
         }
@@ -7573,7 +7612,9 @@
         function larguraNaLeitura(no) {
             var cache = st.medidasNos[no.id] || (st.medidasNos[no.id] = {});
             var largura = cache && cache.larguras ? cache.larguras[st.nivelZoom] : null;
-            if (!largura) {
+            // Satélite recolhido mede zero. É uma medida válida: reler offsetWidth aqui força
+            // layout durante cada troca de nível, depois de as classes já terem mudado.
+            if (!Number.isFinite(largura)) {
                 largura = larguraDe(no);
                 cache.larguras = cache.larguras || {};
                 cache.larguras[st.nivelZoom] = largura;
@@ -8492,6 +8533,9 @@
 
         function abrirFormularioLigacao(de, para) {
             if (!drawer || !drawerCorpo) { return; }
+            inspetorToken++;
+            inspetorNo = null;
+            inspetorAbas.hidden = true;
 
             st.modoDrawer = 'ligacao';
             drawer.hidden = false;
@@ -8545,11 +8589,18 @@
 
         function abrirAresta(aresta) {
             if (!drawer || !drawerCorpo) { return; }
+            var agrupadas = aresta.agrupadas || [];
+            if (agrupadas.length) { aresta = agrupadas[0]; }
+            inspetorToken++;
+            inspetorNo = null;
+            inspetorAbas.hidden = true;
+            focoRetorno = st.linhasElementos[aresta.id] || canvas;
 
             cancelarModoLigacao();
             st.arestaSelecionada = aresta.id;
             st.selecionado = null;
             st.selecionados.clear();
+            atualizarLeituraZoom(true);
             atualizarBarraLote();
             Object.keys(st.elementos).forEach(function (id) { st.elementos[id].classList.remove('is-selecionado'); });
             st.modoDrawer = 'aresta';
@@ -8576,6 +8627,14 @@
             // que cargo publicado não é participação no capital.
             var fatos = '';
             var explicacoes = '';
+            if (agrupadas.length > 1) {
+                explicacoes += '<p class="inv-dica">' + agrupadas.length + ' vínculos compartilham este traço. Cada fonte e confiança permanece individual.</p>'
+                    + agrupadas.map(function (item, indice) {
+                        return '<button type="button" class="inv-btn" data-inv-vinculo-agrupado="' + indice + '">'
+                            + esc(item.vinculo_rotulo || item.rotulo || 'Relação') + ' · '
+                            + esc(item.confianca_rotulo || item.confianca || 'Sem confiança atribuída') + '</button>';
+                    }).join('');
+            }
 
             if (!aresta.manual) {
                 fatos += linhaDl('Relação', aresta.vinculo_rotulo || aresta.rotulo || '—');
@@ -8620,6 +8679,11 @@
                     status('vínculo atualizado');
                 });
             }
+            drawerCorpo.querySelectorAll('[data-inv-vinculo-agrupado]').forEach(function (botao) {
+                botao.addEventListener('click', function () {
+                    abrirAresta(agrupadas[Number(botao.dataset.invVinculoAgrupado)]);
+                }, { signal: sinal });
+            });
             var remover = drawerCorpo.querySelector('[data-inv-remover-aresta]');
             if (remover) { remover.addEventListener('click', function () { removerAresta(aresta); }); }
         }

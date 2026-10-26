@@ -189,6 +189,7 @@ body.inv-arrastando, body.inv-arrastando * { user-select: none !important; -webk
 .inv-no.is-zoom-longe .inv-no-fontes { font-size: 26px; }
 .inv-no.is-zoom-reduzido.is-raiz:not(.is-detalhado) .inv-no-topo { min-height: 108px; }
 .inv-aresta-legenda.is-rotulo-recolhido { display: none; }
+.inv-aresta-grupo.is-agregada { display: none; }
 .inv-aresta-grupo.is-satelite-recolhido { display: none; }
 .inv-canvas .inv-no.is-filtrado { visibility: hidden; }
 .inv-canvas .inv-aresta-grupo.is-filtrada { display: none; }
@@ -671,6 +672,7 @@ body.inv-arrastando, body.inv-arrastando * { user-select: none !important; -webk
 .inv-aresta-remover:focus-visible { outline: none; }
 .inv-aresta-preview { fill: none; stroke: var(--ui-action); stroke-width: 2.4; stroke-dasharray: 6 4; pointer-events: none; }
 .inv-aresta.is-tracejada { stroke-dasharray: 5 4; }
+.inv-aresta.is-declarada { stroke-dasharray: 2 4; }
 .inv-aresta-badge { pointer-events: none; }
 .inv-aresta-badge-fundo {
     fill: var(--ui-surface); stroke: var(--ui-border); stroke-width: 1;
@@ -810,6 +812,7 @@ body.inv-arrastando, body.inv-arrastando * { user-select: none !important; -webk
 .inv-confianca { position: relative; flex: 0 0 auto; }
 .inv-confianca summary { list-style: none; padding: 5px 7px; color: var(--ui-text-muted); font-size: 14px; font-weight: 650; cursor: pointer; }
 .inv-confianca summary::-webkit-details-marker { display: none; }
+.inv-confianca small { display: block; font-size: 14px; font-weight: 400; white-space: nowrap; }
 .inv-confianca-popover {
     position: absolute; left: 0; bottom: calc(100% + 10px); width: 220px; padding: 8px;
     background: var(--ui-surface); border: 1px solid var(--ui-border-soft); border-radius: 8px; box-shadow: 0 12px 28px rgba(15,23,42,.16);
@@ -817,6 +820,7 @@ body.inv-arrastando, body.inv-arrastando * { user-select: none !important; -webk
 .inv-confianca-popover p { display: flex; align-items: center; gap: 7px; margin: 0; padding: 5px 4px; color: var(--ui-text-soft); font-size: 14px; }
 .inv-confianca-popover p > span { width: 18px; height: 2px; flex: 0 0 auto; border-radius: 1px; }
 .inv-confianca-popover p.is-tracejado > span { height: 0; background: transparent; border-top: 2px dashed var(--ui-border-strong); }
+.inv-confianca-popover p.is-declarada > span { height: 0; background: transparent; border-top: 2px dotted var(--ui-border-strong); }
 
 .inv-zoom {
     position: absolute; right: 14px; bottom: 14px; display: flex; align-items: center; gap: 2px;
@@ -1399,7 +1403,8 @@ body.inv-arrastando, body.inv-arrastando * { user-select: none !important; -webk
     .inv-removidos-painel { top: calc(var(--inv-casebar-h) + 102px); left: 10px; width: calc(100% - 20px); max-height: calc(100% - var(--inv-casebar-h) - 112px); }
     .inv-filtros { left: 10px; right: 10px; bottom: 10px; max-width: none; }
     .inv-filtros-titulo { display: none; }
-    .inv-confianca { display: none; }
+    .inv-confianca { display: block; }
+    .inv-confianca-popover { left: auto; right: 0; }
     .inv-filtro { min-height: 34px; padding: 0 11px; font-size: 14px; }
     /* Os chips já rolavam lateralmente, mas terminavam CORTADOS na borda reta — que lê como
        "acabou aqui", não como "tem mais". O esmaecido é a única pista de que o dedo continua.
@@ -1414,7 +1419,8 @@ body.inv-arrastando, body.inv-arrastando * { user-select: none !important; -webk
        "quanto estou vendo", que gesto nenhum informa. */
     /* Empilhado ACIMA da barra de relações: lado a lado, os dois ocupariam a mesma faixa e o
        controle de 134px comeria metade dos chips, que já rolam para caber. */
-    .inv-zoom { right: 10px; bottom: 66px; padding: 3px; border-radius: 8px; }
+    .inv-zoom { right: 10px; bottom: 86px; padding: 3px; border-radius: 8px; }
+    .inv-lista { bottom: 86px; }
     .inv-zoom-btn { width: 40px; height: 40px; font-size: 19px; }
     .inv-zoom-valor { min-width: 42px; font-size: 14px; }
     .inv-drawer {
@@ -1879,10 +1885,10 @@ body.inv-arrastando, body.inv-arrastando * { user-select: none !important; -webk
                 <span class="inv-filtros-titulo">Relações</span>
                 <div class="inv-filtros-opcoes" id="inv-filtros-opcoes"></div>
                 <details class="inv-confianca">
-                    <summary>Confiança</summary>
+                    <summary>Confiança<small>━ oficial · ┄ indício</small></summary>
                     <div class="inv-confianca-popover">
                         @foreach($legenda['confiancas'] as $c)
-                            <p title="{{ $c['explicacao'] }}">
+                            <p class="{{ $c['chave'] === 'INDICIO' ? 'is-tracejado' : ($c['chave'] === 'DECLARADO' ? 'is-declarada' : '') }}" title="{{ $c['explicacao'] }}">
                                 <span style="background-color: {{ $c['cor'] }}"></span>{{ $c['rotulo'] }}
                             </p>
                         @endforeach

@@ -18,6 +18,7 @@ try {
         for (const width of [1440, 390]) for (const theme of ['light', 'dark']) {
             const page = await browser.newPage({ viewport: { width, height: 960 }, colorScheme: theme, isMobile: width < 620, hasTouch: width < 620 });
             const errors = [], writes = [];
+            let duplicateGraph = false;
             let delayInfo = null, releaseInfo, delayActions = null, releaseActions;
             const heldInfo = new Promise(resolve => { releaseInfo = resolve; });
             const heldActions = new Promise(resolve => { releaseActions = resolve; });
@@ -29,7 +30,14 @@ try {
             await page.route('**/*', async route => {
                 const req = route.request(), url = new URL(req.url()), path = url.pathname;
                 if (req.method() !== 'GET') { writes.push(path); return route.fulfill({ json: { success: true } }); }
-                if (path.endsWith('/grafo')) return route.fulfill({ json: fixture.grafo });
+                if (path.endsWith('/grafo')) {
+                    const graph = structuredClone(fixture.grafo);
+                    if (duplicateGraph) {
+                        const edge = graph.arestas.find(a => graph.nos.some(no => no.id === a.para && no.estado === 'grupo'));
+                        if (edge) graph.arestas.push({ ...edge, id: 'edge-duplicada-teste', confianca: 'INDICIO' });
+                    }
+                    return route.fulfill({ json: graph });
+                }
                 if (path.endsWith('/informacoes')) {
                     const doc = url.searchParams.get('documento');
                     if (doc === delayInfo) await heldInfo;
@@ -93,6 +101,37 @@ try {
             await page.locator('#inv-lista').evaluate(el => { el.scrollTop = 0; });
             await page.screenshot({ path: `${evidence}/${id}-${width}-${theme}-lista.png` });
             await page.locator('[data-inv-vista="quadro"]').click();
+            await page.mouse.move(0, 0);
+            for (const edge of fixture.grafo.arestas.filter(edge => !edge.manual)) {
+                const path = page.locator(`.inv-aresta-grupo[data-aresta="${edge.id}"] > .inv-aresta`);
+                if (!await path.count()) continue;
+                if (edge.confianca === 'INDICIO') assert.match(await path.getAttribute('class'), /is-tracejada/);
+                if (edge.confianca === 'REGISTRO_OFICIAL' && !edge.hipotese && !edge.proveniencia) assert.doesNotMatch(await path.getAttribute('class'), /is-tracejada/);
+            }
+            assert.equal(await page.locator('.inv-aresta-legenda:not(.is-contagem):not(.is-rotulo-recolhido)').count(), 0, 'Rótulos recolhidos em todos os níveis sem seleção.');
+            const positions = await page.locator('.inv-no').evaluateAll(nodes => nodes.map(no => no.style.transform));
+            const performanceSamples = await page.evaluate(async () => {
+                const plus = document.getElementById('inv-zoom-mais'), minus = document.getElementById('inv-zoom-menos');
+                for (let i = 0; i < 3; i++) plus.click();
+                const samples = [];
+                for (let i = 0; i < 20; i++) {
+                    await new Promise(resolve => requestAnimationFrame(resolve));
+                    const start = performance.now();
+                    (i % 2 ? plus : minus).click();
+                    samples.push(performance.now() - start);
+                }
+                return samples.sort((a, b) => a - b);
+            });
+            assert.deepEqual(await page.locator('.inv-no').evaluateAll(nodes => nodes.map(no => no.style.transform)), positions, 'Troca de nível preserva posições.');
+            assert.ok(performanceSamples[10] <= 10, 'Mediana da troca de nível ≤10 ms: ' + JSON.stringify(performanceSamples));
+            const labeled = fixture.grafo.arestas.find(edge => edge.rotulo && !edge.manual && !edge.proveniencia);
+            if (labeled) {
+                const line = page.locator(`.inv-aresta-grupo[role="button"][data-aresta="${labeled.id}"]`);
+                await line.evaluate(el => el.focus());
+                assert.equal(await page.locator(`.inv-aresta-legenda[data-aresta="${labeled.id}"]`).evaluate(el => !el.classList.contains('is-rotulo-recolhido')), true);
+                await page.locator('[data-inv-vista="quadro"]').focus();
+            }
+            await page.screenshot({ path: `${evidence}/${id}-${width}-${theme}-arestas.png` });
             const secondNode = fixture.grafo.nos.find(no => no.documento && no.id !== rootNode.id && no.estado === 'consultavel');
             const openNode = async no => page.locator(`.inv-no[data-no="${no.id}"]`).evaluate(el =>
                 el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })));
@@ -149,7 +188,12 @@ try {
             await page.reload();
             await page.waitForSelector('.inv-no', { state: 'attached' });
             assert.equal(await page.locator('[data-inv-vista="lista"]').getAttribute('aria-pressed'), 'true', 'Vista escolhida persiste na recarga.');
-            results.push({ id, width, theme, nos: fixture.grafo.nos.length, resumo: fixture.grafo.resumo_caso, errors });
+            duplicateGraph = true;
+            await page.reload();
+            await page.waitForSelector('.inv-no', { state: 'attached' });
+            await page.locator('[data-inv-vista="quadro"]').click();
+            assert.equal(await page.locator('.inv-aresta-grupo[role="button"][data-aresta="edge-duplicada-teste"]').isVisible(), false, 'Uma linha por origem/pasta e filtro de relação.');
+            results.push({ id, width, theme, nos: fixture.grafo.nos.length, resumo: fixture.grafo.resumo_caso, performance: { median: performanceSamples[10], p95: performanceSamples[18], max: performanceSamples[19] }, errors });
             console.log(`OK canvas ${id} ${width}/${theme}`);
             await page.close();
         }
