@@ -1,4 +1,6 @@
-import { chromium } from '../../video-demo/node_modules/playwright/index.mjs';
+// Playwright vem de fora do repositório; `PLAYWRIGHT_MODULE` aponta outra instalação quando o
+// `video-demo/` não existe nesta máquina.
+const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || '../../video-demo/node_modules/playwright/index.mjs');
 import { readFileSync, existsSync, mkdirSync } from 'node:fs';
 import assert from 'node:assert/strict';
 
@@ -151,27 +153,32 @@ try {
         assert.match(await panel.innerText(), /Cancelado não confirma falecimento/);
         assert.match(await panel.innerText(), /Ausência de registro de óbito não confirma/);
         assert.match(await panel.innerText(), /sem comprovação de renda/);
-        assert.equal(await panel.locator('.inv-pessoa-grupos > details').count(), 5);
+        // Desde o inspetor em abas (2026-10-26), a ficha guarda Identidade, Situação do CPF e Renda;
+        // "Relações e patrimônio" mora na aba Relações e "Consultas e evidências" na aba Acervo.
+        assert.equal(await panel.locator('.inv-pessoa-grupos > details').count(), 3);
         assert.match(await panel.locator('.inv-pessoa-grupos').evaluate(el => getComputedStyle(el).fontFamily), /Inter/);
         await page.waitForTimeout(200);
         await page.screenshot({ path: `${evidence}/resumo-${width}-${theme}.png` });
         await comparison.evaluate(el => el.scrollIntoView({ block: 'start' }));
         await page.screenshot({ path: `${evidence}/comparativo-${width}-${theme}.png` });
-        for (const title of ['Relações e patrimônio', 'Consultas e evidências']) {
-            const summary = panel.locator('summary').filter({ hasText: new RegExp(`^${title}`) }).first();
-            await summary.click();
-        }
-        assert.equal(await panel.locator('.inv-pessoa-grupos > details').last().locator('a').filter({ hasText: 'Ver comprovante' }).count(), 3);
-        const relation = panel.locator('details').filter({ has: page.locator('summary', { hasText: /^Relações e patrimônio/ }) }).first();
-        const family = panel.locator('summary').filter({ hasText: /^Possíveis familiares/ });
+        const evidencesTab = panel.locator('[data-inv-painel="acervo"]');
+        await page.locator('[data-inv-aba="acervo"]').click();
+        const evidences = evidencesTab.locator('details').filter({ has: page.locator('summary', { hasText: /^Consultas e evidências/ }) }).first();
+        await evidences.locator('summary').first().click();
+        assert.equal(await evidences.locator('a').filter({ hasText: 'Ver comprovante' }).count(), 3);
+        await page.locator('[data-inv-aba="relacoes"]').click();
+        const relation = panel.locator('[data-inv-painel="relacoes"] details').filter({ has: page.locator('summary', { hasText: /^Relações e patrimônio/ }) }).first();
+        await relation.locator('summary').first().click();
+        const family = relation.locator('summary').filter({ hasText: /^Possíveis familiares/ });
         await family.click();
         assert.ok((await relation.innerText()).includes(fixture.informacoes.ficha_pessoa.cpf_investigativo.dados.parentes[0].nome));
         await contrast(page);
         assert.equal(await panel.evaluate(el => el.scrollWidth <= el.clientWidth), true);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
-        await panel.locator('.inv-pessoa-grupos > details').last().locator('summary').scrollIntoViewIfNeeded();
+        await page.locator('[data-inv-aba="acervo"]').click();
+        await evidences.locator('summary').first().scrollIntoViewIfNeeded();
         await page.screenshot({ path: `${evidence}/evidencias-${width}-${theme}.png` });
-        const check = panel.locator('a').filter({ hasText: 'Abrir resultado completo' }).last();
+        const check = evidencesTab.locator('a').filter({ hasText: 'Abrir resultado completo' }).last();
         assert.match(await check.getAttribute('href'), /\/app\/consulta\/lote\/917\?fonte=investigativa_cpf/);
         assert.equal(await check.getAttribute('target'), '_blank');
         // Alternância pelo controle oficial, com persistência.
@@ -180,6 +187,7 @@ try {
         await contrast(page);
         await page.locator('[data-theme-toggle]:visible').first().click();
         // UF de nascimento exige escolha explícita; salvar relê o valor com sua origem.
+        await page.locator('[data-inv-aba="ficha"]').click();
         const birthSummary = panel.locator('.inv-pessoa-resumo summary');
         await birthSummary.click();
         const birthForm = panel.locator('[data-inv-nascimento-form]');

@@ -30,6 +30,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        // Uma instância por requisição/job: o memo do catálogo de ofertas evita remontá-lo a cada
+        // bem do quadro de investigação (~10 s → < 1 s no quadro de 149 nós) sem vazar entre contas.
+        $this->app->scoped(\App\Services\Patrimonio\OfertasPatrimonio::class);
+
         // SINGLETON obrigatório: o serviço carrega o buffer `$coleta`, que é o que transforma N
         // alertas de uma mesma execução em 1 e-mail. Com uma instância por injeção, quem abre a
         // janela de agrupamento (`agruparEnvios`, na varredura de processos) e quem registra o

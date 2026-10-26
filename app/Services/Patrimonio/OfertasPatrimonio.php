@@ -33,9 +33,36 @@ class OfertasPatrimonio
      *
      * @return list<array<string, mixed>>
      */
+    /**
+     * Catálogo já montado nesta requisição, por documento + conta.
+     *
+     * 🔴 Sem isto o /grafo do quadro 20 (149 nós) levava ~10 s: cada bem e cada resultado de
+     * consulta remontavam o catálogo inteiro, e cada preço relê usuário, conta e assinatura
+     * (~8 mil queries). A classe é `scoped` no AppServiceProvider — uma instância por requisição
+     * ou job da fila —, então o memo nunca atravessa contas nem sobrevive a uma troca de plano.
+     *
+     * @var array<string, list<array<string, mixed>>>
+     */
+    private array $catalogoMemo = [];
+
+    /**
+     * Preço de cartório já calculado nesta requisição. O emolumento depende de UF, município,
+     * cartório e serviço — não da matrícula —, e o quadro tem dezenas de bens no mesmo cartório.
+     *
+     * @var array<string, float|null>
+     */
+    private array $precoCartorioMemo = [];
+
     public function catalogo(string $documento, ?int $userId = null): array
     {
         $userId ??= Auth::id();
+
+        return $this->catalogoMemo[$documento.'|'.(int) $userId] ??= $this->montarCatalogo($documento, $userId);
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function montarCatalogo(string $documento, ?int $userId): array
+    {
         $itens = [];
 
         foreach ([
@@ -345,17 +372,23 @@ class OfertasPatrimonio
             return $oferta;
         }
 
-        try {
-            $preco = $this->catalogo->precificar([$chave], (int) $bem->user_id, [
-                'documento' => $documento,
-                'imovel_uf' => $uf,
-                'imovel_municipio' => $municipio,
-                'imovel_cartorio' => $numero,
-                'imovel_matricula' => (string) ($registro['matricula'] ?? ''),
-            ])['precos'][$chave] ?? null;
-        } catch (\Throwable) {
-            $preco = null;
+        $chaveMemo = implode('|', [$chave, (int) $bem->user_id, $documento, $uf, $municipio, $numero]);
+
+        if (! array_key_exists($chaveMemo, $this->precoCartorioMemo)) {
+            try {
+                $this->precoCartorioMemo[$chaveMemo] = $this->catalogo->precificar([$chave], (int) $bem->user_id, [
+                    'documento' => $documento,
+                    'imovel_uf' => $uf,
+                    'imovel_municipio' => $municipio,
+                    'imovel_cartorio' => $numero,
+                    'imovel_matricula' => (string) ($registro['matricula'] ?? ''),
+                ])['precos'][$chave] ?? null;
+            } catch (\Throwable) {
+                $this->precoCartorioMemo[$chaveMemo] = null;
+            }
         }
+
+        $preco = $this->precoCartorioMemo[$chaveMemo];
 
         if ($preco !== null) {
             $oferta['preco'] = (float) $preco;

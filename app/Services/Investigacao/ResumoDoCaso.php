@@ -32,6 +32,11 @@ final class ResumoDoCaso
             if ($doc !== '') {
                 $documentos[$doc] = $doc;
             }
+            // A raiz é o próprio caso, nunca uma entidade ligada a ele: sem esta guarda, a
+            // investigação de uma empresa contava "1 empresa" mesmo sem vínculo nenhum (#7).
+            if ($estado === 'raiz' || ! empty($no['raiz_provisoria'])) {
+                continue;
+            }
             if (($no['tipo_pessoa'] ?? '') === 'PJ' || str_starts_with($no['id'], 'pj_')) {
                 $contagem['empresas']++;
             } elseif ($estado === 'bem') {
