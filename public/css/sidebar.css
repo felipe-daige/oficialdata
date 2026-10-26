@@ -107,3 +107,17 @@
     top: 17px;
     height: 14px;
 }
+
+/* Plano e cotas no topo do menu, só no celular (2026-10-26): saíram da faixa do topo, que virou
+   uma linha. O resumo é o mesmo partial do header; aqui só as cores mudam para o fundo navy. As
+   cores da cota vêm em `style` (verde/âmbar/vermelho pelo consumo), daí o `!important`. */
+.sidebar__plano-movel { display: none; }
+@media (max-width: 767px) {
+    .sidebar__plano-movel { display: block; padding: 12px 16px; border-bottom: 1px solid var(--sb-cor-borda); background-color: var(--sb-cor-superficie-2); }
+    .sidebar__plano-movel .topbar__plano-resumo { display: grid; gap: 2px; color: var(--sb-cor-texto-3); font-size: 14px; line-height: 1.45; }
+    .sidebar__plano-movel .topbar__plano-nome { color: var(--sb-cor-texto); font-size: 15px; font-weight: 600; }
+    .sidebar__plano-movel .topbar__plano-cotas { gap: 2px 10px; }
+    .sidebar__plano-movel .topbar__plano-cota strong[style*="--ui-action"] { color: var(--sb-cor-acento) !important; }
+    .sidebar__plano-movel .topbar__plano-cota strong[style*="amber"] { color: #fcd34d !important; }
+    .sidebar__plano-movel .topbar__plano-cota strong[style*="red"] { color: #fca5a5 !important; }
+}

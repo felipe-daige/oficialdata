@@ -34,18 +34,20 @@
         .topbar__plano-cota-curta { display: none; }
         @media (max-width: 380px) { .topbar__plano-cota-completa { display: none; } .topbar__plano-cota-curta { display: inline; } }
         .topbar__plano-cota strong { color: var(--ui-action); font-variant-numeric: tabular-nums; }
-        .topbar__acoes--compacto { width: 100%; justify-content: space-between; gap: 4px; }
-        .topbar__acoes--compacto [data-topbar-tour] { display: inline-flex; color: var(--ui-text-soft); }
-        .topbar__acoes--compacto [data-topbar-tour] svg { width: 22px; height: 22px; }
+        /* Faixa móvel em UMA linha (2026-10-26): as ações dividem a linha com o menu. Em 320 px
+           elas não cabem e quebram para a segunda linha (`flex-wrap`). O tour "em breve" sai do
+           celular (`.topbar__icone--em-breve` some no app.css); no desktop continua. */
+        .topbar__acoes--compacto { flex: 1 1 auto; width: auto; min-width: 0; justify-content: space-between; gap: 4px; }
         .mobile-auth-topbar__inner { flex-wrap: wrap; }
         .mobile-auth-topbar__inner .mobile-auth-topbar__brand { flex: 0 0 44px; }
         .mobile-auth-topbar__inner .mobile-auth-topbar__brand-text { display: none; }
-        .mobile-auth-topbar__inner > .topbar__plano-resumo { flex: 1; min-width: 0; flex-direction: column; gap: 2px; }
+        @media (max-width: 479px) { .mobile-auth-topbar__inner .mobile-auth-topbar__brand { display: none; } }
+        @media (min-width: 480px) { .topbar__acoes--compacto { justify-content: flex-end; gap: 8px; } }
         @media (max-width: 767px) {
             .admin-console-shell .mobile-auth-topbar__inner:has([data-admin-whatsapp]) { flex-wrap: wrap; }
             .admin-console-shell .mobile-auth-topbar__inner > .topbar__acoes:has([data-admin-whatsapp]) { flex-basis: 100%; width: 100%; justify-content: space-between; }
             .topbar__plano-cotas { gap: 2px 8px; }
-            .topbar__acoes--compacto .topbar__painel { top: 8rem; max-height: calc(100dvh - var(--topbar-painel-top, 8rem) - 12px); overflow-y: auto; }
+            .topbar__acoes--compacto .topbar__painel { top: 4.75rem; max-height: calc(100dvh - var(--topbar-painel-top, 4.75rem) - 12px); overflow-y: auto; }
         }
     </style>
 @endonce

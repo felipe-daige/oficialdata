@@ -298,3 +298,39 @@ it('a lista de cálculos tem somente Home e Cálculos na trilha', function () {
     expect(array_column($trilha, 'rotulo'))->toBe(['Home', 'Cálculos'])
         ->and($trilha[1]['href'])->toBeNull();
 });
+
+/** A faixa móvel do topo, até o header do desktop que vem logo depois dela. */
+function topbarMovelHtml(string $html): string
+{
+    $ini = strpos($html, '<div class="mobile-auth-topbar">');
+    expect($ini)->not->toBeFalse();
+
+    return substr($html, $ini, strpos($html, '<header class="topbar"', $ini) - $ini);
+}
+
+it('no celular o plano sai da faixa do topo e mora no topo do menu lateral', function () {
+    // Faixa móvel em UMA linha (2026-10-26): ela é sticky em toda tela e ocupava ~121 px de 844.
+    $html = actingAs(User::factory()->trialAtivo()->create())->get('/app/clientes')->assertOk()->getContent();
+
+    $menu = substr($html, strpos($html, 'sidebar__plano-movel'), 1500);
+
+    expect(topbarMovelHtml($html))->not->toContain('data-topbar-plano-resumo')
+        ->and($menu)->toContain('data-topbar-plano-resumo')->toContain('topbar__plano-nome')
+        // O header do desktop continua com o próprio resumo.
+        ->and(topbarHtml($html))->toContain('data-topbar-plano-resumo');
+});
+
+it('o console administrativo nao ganha plano no menu do celular', function () {
+    $html = actingAs(User::factory()->create(['is_admin' => true]))->get('/app/admin')->assertOk()->getContent();
+
+    expect($html)->not->toContain('sidebar__plano-movel');
+});
+
+it('a faixa movel recolhe ao rolar para baixo e volta ao subir', function () {
+    $js = file_get_contents(public_path('js/topbar.js'));
+    $css = file_get_contents(public_path('css/layout-canonico.css'));
+
+    expect($js)->toContain("'mobile-auth-topbar--recolhida'")
+        ->and($js)->toContain("addEventListener('scroll'")
+        ->and($css)->toContain('.mobile-auth-topbar--recolhida');
+});

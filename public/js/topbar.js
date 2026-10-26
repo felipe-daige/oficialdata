@@ -24,6 +24,44 @@
         };
         new ResizeObserver(atualizarRecuo).observe(topoMovel);
         atualizarRecuo();
+
+        // Faixa móvel some ao rolar para baixo e volta ao subir (2026-10-26). Ela é sticky em
+        // toda tela, e no celular cada pixel do topo é leitura que falta. O sentido conta por
+        // ACUMULADO: rolagem lenta dispara eventos de 1 a 3 px, que um limiar por evento nunca
+        // pegaria. Não some com painel de novidades aberto, com o menu aberto, nem perto do topo.
+        var RECOLHIDA = 'mobile-auth-topbar--recolhida';
+        var celular = window.matchMedia('(max-width: 767px)');
+        var ultimoY = window.scrollY;
+        var acumulado = 0;
+        var agendado = false;
+        var mostrarFaixa = function () { topoMovel.classList.remove(RECOLHIDA); acumulado = 0; };
+        var avaliarRolagem = function () {
+            agendado = false;
+            var y = window.scrollY;
+            var delta = y - ultimoY;
+            ultimoY = y;
+
+            var ocupada = document.querySelector('[data-topbar-novidades-btn][aria-expanded="true"]')
+                || document.querySelector('.sidebar.sidebar--open')
+                || topoMovel.contains(document.activeElement);
+            if (!celular.matches || ocupada || y <= topoMovel.offsetHeight) {
+                mostrarFaixa();
+                return;
+            }
+
+            // Trocou de sentido: começa a contar de novo.
+            acumulado = (delta > 0) === (acumulado > 0) ? acumulado + delta : delta;
+            if (acumulado > 24) topoMovel.classList.add(RECOLHIDA);
+            else if (acumulado < -24) mostrarFaixa();
+        };
+        window.addEventListener('scroll', function () {
+            if (agendado) return;
+            agendado = true;
+            window.requestAnimationFrame(avaliarRolagem);
+        }, { passive: true });
+        // Tela nova começa com a faixa à vista; foco de teclado nela também a traz de volta.
+        document.addEventListener('spa:navegou', mostrarFaixa);
+        topoMovel.addEventListener('focusin', mostrarFaixa);
     }
 
     var ROTULOS = {

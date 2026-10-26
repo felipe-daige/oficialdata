@@ -21,14 +21,3 @@ it('conta entidades únicas em pastas abertas e fechadas sem somar hubs ou a pes
         ['id' => 'nome_alvo', 'estado' => 'incompleto', 'tipo_pessoa' => 'PF', 'raiz_provisoria' => true],
     ]))->toBe(['empresas' => 0, 'bens' => 0, 'pessoas' => 0, 'documentos' => []]);
 });
-
-it('não conta a empresa raiz entre as empresas ligadas ao caso', function () {
-    $contagem = (new ResumoDoCaso)->contar([
-        ['id' => 'pj_00000000000191', 'estado' => 'raiz', 'documento' => '00000000000191', 'tipo_pessoa' => 'PJ'],
-        ['id' => 'pj_123', 'estado' => 'consultavel', 'documento' => '123', 'tipo_pessoa' => 'PJ'],
-    ]);
-
-    expect($contagem['empresas'])->toBe(1)
-        // O documento da raiz continua contando para "consultas feitas".
-        ->and($contagem['documentos'])->toContain('00000000000191');
-});

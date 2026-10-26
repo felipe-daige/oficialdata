@@ -65,6 +65,17 @@
             </div>
         </div>
 
+        {{-- Plano e cotas no celular (2026-10-26): saíram da faixa do topo, que virou uma linha só.
+             Some do 768 px para cima, onde o header do desktop já mostra o mesmo resumo. O console
+             (admin, marketing, WhatsApp) não mostra plano pessoal, igual ao header dele. --}}
+        @auth
+            @unless(request()->is('app/admin*', 'app/marketing*', 'app/whatsapp*'))
+                <div class="sidebar__plano-movel">
+                    @include('autenticado.partials.topbar-plano-conteudo')
+                </div>
+            @endunless
+        @endauth
+
         @if($visao)
             <x-sidebar.visao :atual="$visao" />
         @endif

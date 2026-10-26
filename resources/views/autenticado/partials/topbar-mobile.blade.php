@@ -24,8 +24,10 @@
 
         {{-- Mesmo bloco de ações da topbar do desktop, em versão compacta. A trilha
              não vem junto (não cabe), mas saldo, novidades e alertas sim: esconder o
-             sino no celular é esconder o alerta de quem só usa celular. --}}
-        @include('autenticado.partials.topbar-plano-conteudo', ['planoNome' => $topbarPlano ?? null])
+             sino no celular é esconder o alerta de quem só usa celular.
+             Faixa em UMA linha desde 2026-10-26: ela é sticky em toda tela e ocupava ~121 px de
+             844. O plano e as cotas foram para o topo do menu lateral (`x-sidebar.layout`) e a
+             faixa some ao rolar para baixo (`topbar.js`). docs/plataforma/topbar.md --}}
         @include('autenticado.partials.topbar-acoes', ['compacto' => true])
     </div>
     @include('autenticado.partials.aviso-cadastro')

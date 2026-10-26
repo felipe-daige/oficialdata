@@ -1,11 +1,20 @@
 ---
 status: concluido
-atualizado: 2026-10-18
+atualizado: 2026-10-26
 owner: Felipe / Claude
 tags: [plataforma, topbar, navegacao, novidades]
 ---
 
 # Topbar da área logada
+
+## Faixa móvel em uma linha — 26/10/2026
+
+- [x] A faixa do celular (abaixo de 768 px) é sticky em toda tela e ocupava ~121 px de 844 em duas linhas. Agora é **uma linha de 69 px**: menu, troca de espaço (API), novidades, avisos da equipe, sino, tema e perfil; a logo volta de 480 px para cima. Em 320 px tudo ainda cabe numa linha; se não couber, as ações quebram para a segunda (a altura é mínima, não fixa: `--app-mobile-header-height: 64px`).
+- [x] **Recolhe ao rolar** para baixo e volta ao rolar para cima (`topbar.js`, classe `mobile-auth-topbar--recolhida`). O sentido conta por acumulado de 24 px; não recolhe perto do topo, com o painel de novidades aberto, com o menu aberto ou com foco na faixa, e reaparece a cada tela nova do SPA. Sem `transform` em repouso, para o painel de novidades (fixo) continuar preso à tela.
+- [x] **Plano e cotas** saíram da faixa e moram no topo do menu lateral no celular (`.sidebar__plano-movel` em `x-sidebar.layout`, cores do fundo navy em `sidebar.css`). É o mesmo partial do header, então a atualização do `topbar.js` alcança as duas cópias. Console (admin, marketing, WhatsApp) não ganha o bloco, igual ao header dele.
+- [x] O tour "em breve" saiu do celular; no desktop continua. Decisão do Felipe em 26/10/2026, que substitui a de manter todos os controles em duas linhas (18/10).
+
+Log 26/10/2026 — `TopbarTest` (+3), `PortalApiTest` (banco da API) verdes; `SidebarTest` com as mesmas 4 falhas de antes da mudança (menu Bens/monitoramento/chip de visão), conferidas desfazendo o trecho. Chrome headless com a ficha real de processo e o portal API: 390/320/600/1440 px, claro/escuro, recolher e voltar ao rolar, menu aberto e painel de novidades. Prints em `assets-privados/processo-ficha-cabecalho-20261026/`.
 
 ## Console administrativo — 18/10/2026
 

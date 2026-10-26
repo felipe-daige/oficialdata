@@ -5,7 +5,9 @@
     --app-sidebar-mobile: min(320px, 88vw);
     --app-header-height: 64px;
     --app-control-size: 44px;
-    --app-mobile-header-height: 120px;
+    /* Uma linha desde 2026-10-26 (eram duas, 120 px). Em 320 px as ações ainda quebram para a
+       segunda linha e a faixa cresce sozinha: é mínimo, não altura fixa. */
+    --app-mobile-header-height: 64px;
 }
 [data-layout-header] { min-height: var(--app-header-height); }
 .topbar__troca-espaco { flex: 0 0 auto; margin: 0 12px 0 0; }
@@ -50,4 +52,14 @@
     .sidebar:not(.sidebar--open) { visibility: hidden; }
     .sidebar.sidebar--open { visibility: visible; }
     .sidebar__brand { padding-block: 9px; }
+}
+/* Faixa móvel recolhe ao rolar para baixo e volta ao subir (2026-10-26); quem põe e tira a classe
+   é o `topbar.js`. Sem `transform` em repouso: ele faria da faixa o bloco de contenção do painel
+   de novidades, que é `position: fixed`. */
+@media (max-width: 767px) {
+    .mobile-auth-topbar { transition: transform .2s ease; }
+    .mobile-auth-topbar--recolhida { transform: translateY(-100%); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .mobile-auth-topbar { transition: none; }
 }
