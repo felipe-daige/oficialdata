@@ -454,8 +454,19 @@ class PolosProcesso
         return null;
     }
 
+    /**
+     * Papel publicado → por extenso ("embargte" → "embargante", "polo_ativo" → "polo ativo").
+     * Null fora do vocabulário. Aceita o gênero entre parênteses do PJe ("REQUERIDO(A)").
+     */
+    public static function papelLegivel(string $papel): ?string
+    {
+        $papel = (string) preg_replace('/\((?:a|o|as|os)\)\s*$/iu', '', trim($papel));
+
+        return self::PAPEL_LEGIVEL[self::normalizar($papel)] ?? null;
+    }
+
     /** Chave comparável: minúscula, sem acento e sem pontuação (`Exectdo.` → `exectdo`). */
-    private function normalizar(string $papel): string
+    private static function normalizar(string $papel): string
     {
         $papel = mb_strtolower(trim($papel));
         $papel = strtr($papel, [

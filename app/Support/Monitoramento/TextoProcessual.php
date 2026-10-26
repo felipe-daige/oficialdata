@@ -23,6 +23,8 @@ final class TextoProcessual
         'COFINS', 'CSLL', 'OAB', 'SUS', 'CEF', 'DETRAN', 'IBAMA', 'INPI', 'ANATEL', 'ANVISA', 'IE',
         'CDA', 'CEP', 'DOU', 'DJE', 'DJEN', 'TJ', 'TRT', 'TRF', 'II', 'III', 'IV', 'VI', 'VII', 'VIII',
         'IX', 'XI', 'XII',
+        // Sufixo societário no nome da parte: "Transleg Transportes LTDA", nunca "Ltda - Me".
+        'LTDA', 'ME', 'EPP', 'EIRELI',
     ];
 
     private const MINUSCULAS = [
@@ -75,6 +77,86 @@ final class TextoProcessual
         }
 
         return self::semCaixaAlta(self::semPontaSolta($folha));
+    }
+
+    /**
+     * O ramo do direito, a raiz da árvore do assunto: "…, Impostos, DIREITO TRIBUTÁRIO" e
+     * "DIREITO TRIBUTÁRIO (14) - Impostos (5916) - …" → "Direito Tributário". Vazio quando o
+     * tribunal publicou só a folha.
+     */
+    public static function ramo(?string $assunto): string
+    {
+        $texto = self::semPontaSolta(rtrim(trim((string) $assunto), '…'));
+        if ($texto === '') {
+            return '';
+        }
+
+        $cadeias = preg_split('/(?<!,)\s+(?=DIREITO\s+\p{Lu})/u', $texto) ?: [$texto];
+        $texto = self::semPontaSolta(self::semCodigos($cadeias[0]));
+
+        $candidato = match (true) {
+            str_contains($texto, ' - ') => explode(' - ', $texto)[0],
+            str_contains($texto, ', ') => (string) last(explode(', ', $texto)),
+            default => '',
+        };
+
+        $candidato = trim($candidato);
+
+        return preg_match('/^direito\s+\p{L}/iu', $candidato) === 1 ? self::semCaixaAlta($candidato) : '';
+    }
+
+    /**
+     * Vara sem o que a linha já diz: "Juízo da 1ª Vara Cível … da Comarca de Ouro Fino", com o foro
+     * Ouro Fino, vira "1ª Vara Cível …". "2º Juízo" e "Juízo Federal" são o nome do órgão e ficam;
+     * comarca diferente do foro também fica.
+     */
+    public static function vara(?string $vara, ?string $foro = null): string
+    {
+        $texto = trim((string) preg_replace('/\s+/u', ' ', (string) $vara));
+        if ($texto === '') {
+            return '';
+        }
+
+        $texto = self::semCaixaAlta($texto);
+        $texto = (string) preg_replace('/^Ju[íi]zo\s+d[ao]\s+(?=(?:\d+\s*[ºª°o]\s+)?Vara\b)/iu', '', $texto);
+
+        $comarca = self::comarca($foro);
+        if ($comarca !== ''
+            && preg_match('/^(.*\S)\s+d[ao]\s+(?:Comarca|Foro(?:\s+Regional)?)\s+d[aoe]s?\s+(.+)$/iu', $texto, $m) === 1
+            && \App\Support\NomeParte::normalizar($m[2]) === \App\Support\NomeParte::normalizar($comarca)) {
+            $texto = $m[1];
+        }
+
+        return trim($texto);
+    }
+
+    /**
+     * Advogado com a inscrição separada do nome. As fontes colam a OAB no fim
+     * ("GABRIEL PRATA SP229234") ou no começo ("(SP076544) JOSE MATTHES"). OAB reconhecida sai como
+     * "OAB/SP 229.234"; outro registro (procurador do estado, "AGE10606119") sai como veio.
+     *
+     * @return array{nome: string, inscricao: ?string}
+     */
+    public static function advogado(?string $bruto): array
+    {
+        $texto = trim((string) preg_replace('/\s+/u', ' ', (string) $bruto));
+        $token = null;
+
+        if (preg_match('/^\(([A-Z]{2,4}\d+[A-Z]?)\)\s*(.+)$/u', $texto, $m) === 1) {
+            [$token, $texto] = [$m[1], $m[2]];
+        } elseif (preg_match('/^(.+?)\s+([A-Z]{2,4}\d+[A-Z]?)$/u', $texto, $m) === 1) {
+            [$texto, $token] = [$m[1], $m[2]];
+        }
+
+        $inscricao = null;
+        if ($token !== null) {
+            $oab = \App\Support\Oab::completa($token);
+            $inscricao = $oab === null
+                ? $token
+                : 'OAB/'.$oab->uf.' '.number_format((int) $oab->numero, 0, ',', '.').$oab->complemento;
+        }
+
+        return ['nome' => self::nome($texto), 'inscricao' => $inscricao];
     }
 
     /**

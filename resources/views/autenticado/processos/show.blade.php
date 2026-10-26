@@ -37,10 +37,23 @@
         // "Onde tramita" — três vezes o mesmo dado, enquanto as PARTES (quem é autor e quem é réu)
         // ficavam numa sanfona. Agora número, partes, resumo, selos e localização moram juntos.
         $numeroExibido = $processo->numero_formatado ?: $processo->numero_cnj;
-        $partesColecao = collect($partes);
-        $poloAtivo = $partesColecao->firstWhere('polo', 'ativo');
-        $poloPassivo = $partesColecao->firstWhere('polo', 'passivo');
-        $outrasPartes = max(0, count($partes) - ($poloAtivo ? 1 : 0) - ($poloPassivo ? 1 : 0));
+
+        // Texto do cabeçalho (2026-10-26): sem caixa alta, sem códigos do CNJ e sem repetir a
+        // comarca dentro da vara; o texto cru do tribunal fica no `title`. Mesmas regras da lista
+        // do acervo (`TextoProcessual`), para a lista e a ficha escreverem igual.
+        $classeTela = \App\Support\Monitoramento\TextoProcessual::classe($processo->classe);
+        $assuntoTela = implode(' › ', array_unique(array_filter([
+            \App\Support\Monitoramento\TextoProcessual::ramo($processo->assunto),
+            \App\Support\Monitoramento\TextoProcessual::assunto($processo->assunto),
+        ])));
+        $ondeTela = implode(' · ', array_filter([
+            \App\Support\Monitoramento\TextoProcessual::comarca($processo->foro),
+            \App\Support\Monitoramento\TextoProcessual::vara($processo->vara, $processo->foro),
+        ]));
+        $ondeOriginal = implode(' — ', array_filter([$processo->foro, $processo->vara]));
+        $juizTela = \App\Support\Monitoramento\TextoProcessual::nome($processo->juiz);
+        // Uma coluna por lado, com o papel escrito em cima e os advogados embaixo.
+        $polosCab = \App\Support\Monitoramento\PolosDoCabecalho::de($partes);
 
         // Resumo em uma frase, só com o que o tribunal publicou: o último ato do processo (não
         // marco, não alteração cadastral, não cartão comercial). Nada é interpretado.
@@ -70,6 +83,13 @@
         <div class="pf-cab__faixa"></div>
         <div class="pf-cab__topo">
             <div class="pf-cab__id">
+                <p class="pf-cab__classe" @if($processo->assunto) title="{{ $processo->assunto }}" @endif>
+                    <span class="pf-cab__classe-nome">{{ $classeTela ?: 'Classe não informada' }}</span>
+                    @if($assuntoTela !== '')
+                        <span class="pf-cab__classe-assunto"> · {{ $assuntoTela }}</span>
+                    @endif
+                    @if($processo->area)<span class="pf-cab__area">{{ $processo->area }}</span>@endif
+                </p>
                 <div class="pf-cab__linha-numero">
                     <h1 class="pf-cab__numero">{{ $numeroExibido }}</h1>
                     <button type="button" class="pf-icone-btn" aria-label="Copiar o número do processo"
@@ -78,36 +98,50 @@
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
                     </button>
                 </div>
-                <p class="pf-cab__classe">
-                    {{ $processo->classe ?: 'Classe não informada' }}
-                    @if($processo->assunto)<span class="pf-cab__classe-assunto"> · {{ $processo->assunto }}</span>@endif
-                    @if($processo->area)<span class="pf-cab__area">{{ $processo->area }}</span>@endif
-                </p>
-
-                {{-- Polos principais na frente; o resto (advogados, terceiros, MP) fica no bloco
-                     Partes da lateral. Sem o papel cru da fonte ("reqte", "exectdo"): ele vai no
-                     `title`, porque abreviação de sistema não é rótulo para o cliente. --}}
-                @if($poloAtivo || $poloPassivo)
-                    <p class="pf-cab__partes" data-processo-partes>
-                        @foreach(array_filter([$poloAtivo, $poloPassivo]) as $i => $polo)
-                            @if($i > 0 && $poloAtivo && $poloPassivo)<span class="pf-cab__x" aria-hidden="true">×</span>@endif
-                            @if($polo['url'])
-                                <a href="{{ $polo['url'] }}" data-link title="{{ $polo['papel'] }}">{{ $polo['nome'] }}</a>
-                            @else
-                                <span title="{{ $polo['papel'] }}">{{ $polo['nome'] }}</span>
-                            @endif
+                {{-- Um lado por coluna, com o papel ESCRITO em cima ("Embargante"): o "×" sozinho não
+                     dizia quem é autor e quem é réu. O papel cru da fonte ("embargte") fica no
+                     `title`. Advogados do lado embaixo, sem repetir e com a OAB separada; a lista
+                     completa (litisconsortes, MP, perito) segue no bloco Partes da lateral. --}}
+                @if($polosCab['colunas'] !== [])
+                    <div class="pf-cab__polos" data-processo-partes>
+                        @foreach($polosCab['colunas'] as $col)
+                            <div class="pf-polo">
+                                <p class="pf-polo__rotulo">{{ $col['rotulo'] }}</p>
+                                <p class="pf-polo__nome">
+                                    @if($col['url'])
+                                        <a href="{{ $col['url'] }}" data-link title="{{ $col['papel'] }}">{{ $col['nome'] }}</a>
+                                    @else
+                                        <span title="{{ $col['papel'] }}">{{ $col['nome'] }}</span>
+                                    @endif
+                                    @if($col['outros'] > 0)
+                                        <a href="#ficha-partes" class="pf-polo__mais">+ {{ $col['outros'] }} {{ $col['outros'] === 1 ? 'outro' : 'outros' }}</a>
+                                    @endif
+                                </p>
+                                @if($col['advogados'] !== [])
+                                    <p class="pf-polo__advogados">
+                                        <svg class="pf-cab__icone" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/><path d="M3 13h18"/></svg>
+                                        <span class="sr-only">{{ count($col['advogados']) + $col['advogados_extra'] === 1 ? 'Advogado' : 'Advogados' }}:</span>
+                                        <span class="pf-polo__lista">
+                                            @foreach($col['advogados'] as $i => $adv)
+                                                <span class="pf-polo__advogado">
+                                                    {{ $adv['nome'] }}
+                                                    @if($adv['inscricao'])
+                                                        <span class="pf-polo__oab">{{ $adv['inscricao'] }}</span>
+                                                    @endif
+                                                </span>
+                                            @endforeach
+                                            @if($col['advogados_extra'] > 0)
+                                                <a href="#ficha-partes" class="pf-polo__mais">+ {{ $col['advogados_extra'] }}</a>
+                                            @endif
+                                        </span>
+                                    </p>
+                                @endif
+                            </div>
                         @endforeach
-                        @if($outrasPartes > 0)
-                            <a href="#ficha-partes" class="pf-cab__mais">+ {{ $outrasPartes }} {{ $outrasPartes === 1 ? 'parte' : 'partes' }}</a>
-                        @endif
-                    </p>
-                @endif
-
-                @if($ultimoAto)
-                    <p class="pf-cab__resumo">
-                        Última movimentação em {{ $ultimoAto['data']->format('d/m/Y') }}: {{ $ultimoAto['titulo'] }}.
-                    </p>
-                    <p class="pf-cab__nota">Resumo montado com os dados publicados pelo tribunal.</p>
+                    </div>
+                    @if($polosCab['sem_polo'] > 0)
+                        <a href="#ficha-partes" class="pf-cab__mais">+ {{ $polosCab['sem_polo'] }} {{ $polosCab['sem_polo'] === 1 ? 'outro participante' : 'outros participantes' }}</a>
+                    @endif
                 @endif
 
                 {{-- Numeração antiga: é como o processo vive na pasta do escritório. Sem isto o
@@ -129,25 +163,10 @@
                     </p>
                 @endif
 
-                <div class="pf-cab__selos" aria-label="Situação e localização" data-processo-localizacao>
-                    {{-- ── SELOS DE ESTADO ──────────────────────────────────────────────────────
-                         O PONTO carrega a cor e o texto fica legível nos dois temas. Pausado e
-                         migrado continuam aparecendo junto do "Monitorado", como antes. --}}
-                    @if($processo->monitorado)
-                        <span class="pf-selo pf-selo--ok"><span class="pf-selo__ponto" style="background-color: #10b981" aria-hidden="true"></span>Monitorado</span>
-                    @endif
-                    @if($processo->monitoramento_pausado_motivo === 'saldo')
-                        <span class="pf-selo pf-selo--atencao"><span class="pf-selo__ponto" style="background-color: #f59e0b" aria-hidden="true"></span>Pausado — sem saldo</span>
-                    @elseif($processo->monitoramento_pausado_motivo === 'cobertura')
-                        <span class="pf-selo"><span class="pf-selo__ponto" style="background-color: #9ca3af" aria-hidden="true"></span>Tribunal indisponível</span>
-                    @elseif($processo->monitoramento_pausado_motivo === 'migrado')
-                        {{-- O tribunal levou o processo para outro sistema, que ainda não lemos (2026-10-01). --}}
-                        <span class="pf-selo" title="O tribunal migrou este processo para outro sistema, que ainda não acompanhamos. Nada é cobrado enquanto isso.">
-                            <span class="pf-selo__ponto" style="background-color: #9ca3af" aria-hidden="true"></span>
-                            Pausado — migrou para o {{ (($processo->extras['migrado_para'] ?? '') === 'pje') ? 'PJe' : 'eproc' }}
-                        </span>
-                    @endif
-
+                {{-- Onde tramita: tribunal e sistema com logo, depois comarca e vara numa linha só,
+                     sem os rótulos "Comarca / foro" e "Vara / órgão julgador". O texto cru do
+                     tribunal fica no `title`. --}}
+                <div class="pf-cab__selos" aria-label="Onde tramita" data-processo-localizacao>
                     <x-logo-tribunal :sigla="$localizacao['sigla']" />
                     <span class="pf-selo" title="{{ $localizacao['descricao'] }}">{{ $localizacao['sigla'] }}</span>
 
@@ -165,21 +184,74 @@
                             </span>
                         @endif
                     </span>
+
+                    @if($ondeTela !== '')
+                        <span class="pf-cab__local" title="{{ $ondeOriginal }}">
+                            <svg class="pf-cab__icone" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                            {{ $ondeTela }}
+                        </span>
+                    @endif
                 </div>
 
-                {{-- Onde tramita, numa linha. Juiz, colegiado e controle só quando a origem publica:
-                     são campos de UMA família de origem, e traço onde o tribunal nunca preenche é
-                     lido como dado faltando por nossa causa. --}}
-                <p class="pf-cab__onde">
-                    <span><span class="pf-rotulo">Comarca / foro:</span> {{ $processo->foro ?: 'Não informado' }}</span>
-                    <span><span class="pf-rotulo">Vara / órgão julgador:</span> {{ $processo->vara ?: 'Não informado' }}</span>
-                    @if($processo->juiz)<span><span class="pf-rotulo">Juiz:</span> {{ $processo->juiz }}</span>@endif
-                    @if($colegiado = ($processo->extras['colegiado'] ?? null))<span><span class="pf-rotulo">Colegiado:</span> {{ $colegiado }}</span>@endif
-                    @if($controle = ($processo->extras['controle'] ?? null))<span><span class="pf-rotulo">Controle:</span> {{ $controle }}</span>@endif
-                </p>
+                {{-- Juiz, colegiado e controle só quando a origem publica: são campos de UMA família
+                     de origem, e traço onde o tribunal nunca preenche é lido como dado faltando por
+                     nossa causa. --}}
+                @php
+                    $colegiado = $processo->extras['colegiado'] ?? null;
+                    $controle = $processo->extras['controle'] ?? null;
+                @endphp
+                @if($juizTela !== '' || $colegiado || $controle)
+                    <p class="pf-cab__onde">
+                        @if($juizTela !== '')
+                            <span class="pf-cab__onde-item">
+                                <svg class="pf-cab__icone" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 13-7.5 7.5a2.12 2.12 0 0 1-3-3L11 10"/><path d="m16 16 6-6"/><path d="m8 8 6-6"/><path d="m9 7 8 8"/><path d="m21 11-8-8"/></svg>
+                                <span class="pf-rotulo">Juiz</span> {{ $juizTela }}
+                            </span>
+                        @endif
+                        @if($colegiado)<span class="pf-cab__onde-item"><span class="pf-rotulo">Colegiado</span> {{ $colegiado }}</span>@endif
+                        @if($controle)<span class="pf-cab__onde-item"><span class="pf-rotulo">Controle</span> {{ $controle }}</span>@endif
+                    </p>
+                @endif
+
+                {{-- Último ato publicado: a data e "há quanto tempo" no rótulo, o texto do tribunal
+                     embaixo, sem reescrever. Antes ia numa frase só com duas datas grudadas
+                     ("em 23/10: Publicado no DJEN - no dia 28/09…"). --}}
+                @if($ultimoAto)
+                    <div class="pf-cab__andamento" data-processo-ultimo-ato>
+                        <p class="pf-cab__andamento-rotulo">
+                            <svg class="pf-cab__icone" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                            Último andamento
+                            <span aria-hidden="true">·</span>
+                            <time datetime="{{ $ultimoAto['data']->toDateString() }}">{{ $ultimoAto['data']->format('d/m/Y') }}</time>
+                            <span class="pf-cab__andamento-relativo">({{ \App\Support\Monitoramento\RecenciaMovimentacao::relativo($ultimoAto['data']) }})</span>
+                        </p>
+                        <p class="pf-cab__andamento-texto">{{ $ultimoAto['titulo'] }}</p>
+                    </div>
+                @endif
             </div>
 
             <div class="pf-cab__acoes">
+                {{-- Estado do NOSSO acompanhamento, junto dos botões que o mudam; antes ficava
+                     misturado com tribunal e sistema. O ponto carrega a cor e o texto fica legível
+                     nos dois temas. --}}
+                @if($processo->monitorado || $processo->monitoramento_pausado_motivo)
+                    <div class="pf-cab__estado">
+                        @if($processo->monitorado)
+                            <span class="pf-selo pf-selo--ok"><span class="pf-selo__ponto" style="background-color: #10b981" aria-hidden="true"></span>Monitorado</span>
+                        @endif
+                        @if($processo->monitoramento_pausado_motivo === 'saldo')
+                            <span class="pf-selo pf-selo--atencao"><span class="pf-selo__ponto" style="background-color: #f59e0b" aria-hidden="true"></span>Pausado — sem saldo</span>
+                        @elseif($processo->monitoramento_pausado_motivo === 'cobertura')
+                            <span class="pf-selo"><span class="pf-selo__ponto" style="background-color: #9ca3af" aria-hidden="true"></span>Tribunal indisponível</span>
+                        @elseif($processo->monitoramento_pausado_motivo === 'migrado')
+                            {{-- O tribunal levou o processo para outro sistema, que ainda não lemos (2026-10-01). --}}
+                            <span class="pf-selo" title="O tribunal migrou este processo para outro sistema, que ainda não acompanhamos. Nada é cobrado enquanto isso.">
+                                <span class="pf-selo__ponto" style="background-color: #9ca3af" aria-hidden="true"></span>
+                                Pausado — migrou para o {{ (($processo->extras['migrado_para'] ?? '') === 'pje') ? 'PJe' : 'eproc' }}
+                            </span>
+                        @endif
+                    </div>
+                @endif
                 <div class="pf-cab__botoes">
                     {{-- Leitura avulsa no tribunal, ao lado do monitoramento (2026-09-30). --}}
                     <x-processos.botao-consultar-agora :processo="$processo" />
@@ -519,12 +591,22 @@
                     </h2>
                     <dl class="divide-y divide-gray-100">
                         @foreach($partes as $parte)
+                            @php
+                                // Papel por extenso ("embargte" → "Embargante"); fora do vocabulário, o
+                                // que o tribunal publicou. O cru fica no `title`.
+                                $papelTela = \App\Services\Monitoramento\PolosProcesso::papelLegivel($parte['papel']) ?? trim($parte['papel']);
+                                // Sigla curta fora do vocabulário ("mp", "mpf") é sigla, não palavra.
+                                $papelTela = mb_strlen($papelTela) <= 3
+                                    ? mb_strtoupper($papelTela)
+                                    : mb_strtoupper(mb_substr($papelTela, 0, 1)).mb_substr($papelTela, 1);
+                                $nomeTela = \App\Support\Monitoramento\TextoProcessual::nome($parte['nome']);
+                            @endphp
                             <div class="px-4 py-2.5">
                                 <dt class="flex items-center gap-1.5 flex-wrap">
-                                    <span class="text-sm text-gray-600 font-semibold font-mono">{{ $parte['papel'] }}</span>
+                                    <span class="pf-parte__papel" title="{{ $parte['papel'] }}">{{ $papelTela }}</span>
                                     {{-- O PJe usa o próprio polo como papel ("ativo"): repetir "· polo ativo" ao lado era eco. --}}
-                                    @if($parte['polo'] && ! in_array(mb_strtolower(trim($parte['papel'])), [$parte['polo'], 'polo_'.$parte['polo'], 'polo '.$parte['polo']], true))
-                                        <span class="text-sm text-gray-500">
+                                    @if($parte['polo'] && ! str_starts_with(mb_strtolower($papelTela), 'polo '))
+                                        <span class="pf-rotulo text-sm">
                                             · polo {{ $parte['polo'] }}
                                         </span>
                                     @endif
@@ -533,20 +615,31 @@
                                     @if($parte['url'])
                                         <a href="{{ $parte['url'] }}" data-link
                                            class="text-sm text-gray-900 font-medium leading-snug break-words hover:underline">
-                                            {{ $parte['nome'] }}
+                                            {{ $nomeTela }}
                                         </a>
                                         <span class="ml-1 text-sm text-white px-1.5 py-0.5 rounded align-middle"
                                               style="background-color: #0f766e">No seu cadastro</span>
                                     @else
-                                        <span class="text-sm text-gray-800 leading-snug break-words">{{ $parte['nome'] }}</span>
+                                        <span class="text-sm text-gray-800 leading-snug break-words">{{ $nomeTela }}</span>
                                     @endif
 
                                     @if(!empty($parte['advogados']))
-                                        {{-- Advogado da parte é dado de contexto, não a parte. --}}
-                                        <p class="text-sm text-gray-500 mt-1 leading-snug break-words">
-                                            {{ count($parte['advogados']) === 1 ? 'Advogado' : 'Advogados' }}:
-                                            {{ implode(' · ', $parte['advogados']) }}
-                                        </p>
+                                        {{-- Advogado da parte é dado de contexto, não a parte: um por linha,
+                                             com a OAB separada do nome. --}}
+                                        <ul class="pf-parte__advogados" aria-label="{{ count($parte['advogados']) === 1 ? 'Advogado' : 'Advogados' }}">
+                                            @foreach($parte['advogados'] as $advBruto)
+                                                @php $adv = \App\Support\Monitoramento\TextoProcessual::advogado($advBruto); @endphp
+                                                <li>
+                                                    <svg class="pf-cab__icone" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/><path d="M3 13h18"/></svg>
+                                                    <span>
+                                                        {{ $adv['nome'] }}
+                                                        @if($adv['inscricao'])
+                                                            <span class="pf-polo__oab">{{ $adv['inscricao'] }}</span>
+                                                        @endif
+                                                    </span>
+                                                </li>
+                                            @endforeach
+                                        </ul>
                                     @endif
 
                                     {{-- "Consultar esta parte" só aparece com documento conhecido —

@@ -85,23 +85,49 @@
 .pf-cab__id { flex: 999 1 420px; min-width: 0; }
 .pf-cab__linha-numero { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .pf-cab__numero { margin: 0; color: var(--ui-text); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 22px; font-weight: 700; letter-spacing: -0.01em; word-break: break-all; }
-.pf-cab__classe { margin: 4px 0 0; color: var(--ui-text-soft); font-size: 16px; line-height: 1.5; }
+/* Classe e assunto como sobretítulo do número (2026-10-26). */
+.pf-cab__classe { margin: 0 0 4px; color: var(--ui-text-soft); font-size: 15px; line-height: 1.5; }
+.pf-cab__classe-nome { color: var(--ui-text); font-weight: 600; }
 .pf-cab__classe-assunto { color: var(--ui-text-muted); }
 .pf-cab__area { display: inline-block; margin-left: 4px; padding: 1px 8px; border-radius: 4px; background-color: #374151; color: #ffffff; font-size: 14px; font-weight: 600; vertical-align: middle; }
-.pf-cab__partes { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 10px 0 0; color: var(--ui-text); font-size: 16px; font-weight: 600; line-height: 1.45; }
-.pf-cab__partes a { color: var(--ui-action); text-decoration: none; }
-.pf-cab__partes a:hover { text-decoration: underline; }
-.pf-cab__x { color: var(--ui-text-muted); font-weight: 600; }
-.pf-cab__mais { color: var(--ui-text-muted); font-size: 14px; font-weight: 500; }
-.pf-cab__resumo { max-width: 80ch; margin: 10px 0 0; color: var(--ui-text-soft); font-size: 15px; line-height: 1.6; }
-.pf-cab__nota { margin: 2px 0 0; color: var(--ui-text-muted); font-size: 14px; }
+/* Ícone de traço fino, sempre ao lado de um texto que já diz o que é. */
+.pf-cab__icone { flex-shrink: 0; color: var(--ui-text-faint, var(--ui-text-muted)); }
+/* Um lado do processo por coluna; no celular empilham. */
+.pf-cab__polos { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 24px; margin: 14px 0 0; }
+.pf-polo { min-width: 0; }
+@media (min-width: 640px) { .pf-polo + .pf-polo { padding-left: 24px; border-left: 1px solid var(--ui-border-soft); } }
+.pf-polo__rotulo { margin: 0; color: var(--ui-text-muted); font-size: 14px; font-weight: 600; line-height: 1.4; }
+.pf-polo__nome { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin: 2px 0 0; color: var(--ui-text); font-size: 16px; font-weight: 600; line-height: 1.45; overflow-wrap: anywhere; }
+.pf-polo__nome a:not(.pf-polo__mais) { color: var(--ui-action); text-decoration: none; }
+.pf-polo__nome a:not(.pf-polo__mais):hover { text-decoration: underline; }
+.pf-polo__mais { color: var(--ui-text-muted); font-size: 14px; font-weight: 500; text-decoration: none; white-space: nowrap; }
+.pf-polo__mais:hover { color: var(--ui-text); text-decoration: underline; }
+.pf-polo__advogados { display: flex; align-items: flex-start; gap: 6px; margin: 4px 0 0; color: var(--ui-text-soft); font-size: 14px; line-height: 1.5; }
+.pf-polo__advogados .pf-cab__icone { margin-top: 3px; }
+.pf-polo__lista { display: flex; flex-wrap: wrap; gap: 0 14px; min-width: 0; }
+.pf-polo__advogado { overflow-wrap: anywhere; }
+.pf-polo__oab { color: var(--ui-text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pf-cab__mais { display: inline-block; margin-top: 6px; color: var(--ui-text-muted); font-size: 14px; font-weight: 500; text-decoration: none; }
+.pf-cab__mais:hover { color: var(--ui-text); text-decoration: underline; }
 .pf-cab__alternativos { margin: 8px 0 0; color: var(--ui-text-muted); font-size: 14px; }
 .pf-cab__alternativos strong { color: var(--ui-text-soft); font-weight: 600; }
-.pf-cab__selos { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
-.pf-cab__onde { display: flex; flex-wrap: wrap; gap: 2px 18px; margin: 10px 0 0; color: var(--ui-text-soft); font-size: 14px; line-height: 1.5; }
-.pf-cab__onde > span { overflow-wrap: anywhere; }
+.pf-cab__selos { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-top: 14px; }
+.pf-cab__local { display: inline-flex; align-items: center; gap: 6px; min-width: 0; color: var(--ui-text-soft); font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+.pf-cab__onde { display: flex; flex-wrap: wrap; gap: 2px 18px; margin: 8px 0 0; color: var(--ui-text-soft); font-size: 14px; line-height: 1.5; }
+.pf-cab__onde-item { display: inline-flex; align-items: center; gap: 6px; overflow-wrap: anywhere; }
 .pf-rotulo { color: var(--ui-text-muted); }
+/* Último ato publicado: data no rótulo, texto do tribunal embaixo. */
+.pf-cab__andamento { max-width: 88ch; margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--ui-border-soft); }
+.pf-cab__andamento-rotulo { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; margin: 0; color: var(--ui-text-muted); font-size: 14px; font-weight: 600; line-height: 1.5; }
+.pf-cab__andamento-relativo { font-weight: 500; }
+.pf-cab__andamento-texto { margin: 2px 0 0; color: var(--ui-text); font-size: 15px; line-height: 1.6; overflow-wrap: anywhere; }
 .pf-cab__acoes { display: flex; flex: 1 1 260px; flex-direction: column; align-items: flex-end; gap: 8px; }
+.pf-cab__estado { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+/* Bloco Partes da lateral: papel por extenso e um advogado por linha. */
+.pf-parte__papel { color: var(--ui-text-soft); font-size: 14px; font-weight: 600; }
+.pf-parte__advogados { margin: 4px 0 0; padding: 0; list-style: none; color: var(--ui-text-soft); font-size: 14px; line-height: 1.5; }
+.pf-parte__advogados li { display: flex; align-items: flex-start; gap: 6px; overflow-wrap: anywhere; }
+.pf-parte__advogados .pf-cab__icone { margin-top: 3px; }
 .pf-cab__botoes { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .pf-cab__tribunal { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; color: var(--ui-action); font-size: 14px; font-weight: 600; text-decoration: none; }
 .pf-cab__tribunal:hover { text-decoration: underline; }
@@ -207,6 +233,7 @@
 @media (max-width: 639.98px) {
     .pf-cab__topo { padding: 16px; }
     .pf-cab__acoes { align-items: stretch; }
+    .pf-cab__estado { justify-content: flex-start; }
     .pf-cab__botoes { justify-content: stretch; }
     .pf-cab__botoes > * { flex: 1 1 auto; }
     .pf-cab__numeros > div { padding: 12px 16px; }

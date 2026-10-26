@@ -57,22 +57,57 @@ test('o cabecalho traz os polos principais e o resumo do ultimo ato', function (
     $html = $this->actingAs($this->user)->get("/app/processos/{$processo->id}")->assertOk()->getContent();
 
     // Os dois polos no cabeçalho, ANTES da trilha — antes só existiam numa sanfona da lateral.
-    $cabecalho = substr($html, strpos($html, 'data-processo-partes'), 600);
+    $cabecalho = substr($html, strpos($html, 'data-processo-partes'), 2500);
     expect($cabecalho)->toContain('Empresa Aurora')->toContain('Empresa Horizonte')
         ->and(strpos($html, 'data-processo-partes'))->toBeLessThan(strpos($html, 'id="linha-do-tempo"'));
 
-    // Resumo só com o que o tribunal publicou, e dito como tal.
-    expect($html)->toContain('Última movimentação em 31/07/2026: Conclusos para decisão.')
-        ->toContain('Resumo montado com os dados publicados pelo tribunal.');
+    // Último ato: data no rótulo, texto do tribunal embaixo — antes as duas datas vinham grudadas.
+    $andamento = substr($html, strpos($html, 'data-processo-ultimo-ato'), 900);
+    expect($andamento)->toContain('Último andamento')->toContain('31/07/2026')->toContain('Conclusos para decisão')
+        ->and($html)->not->toContain('Resumo montado com os dados publicados pelo tribunal.');
 });
 
-test('sem polos nem atos o cabecalho nao inventa partes nem resumo', function () {
+test('cabecalho escreve papel, nomes, advogados e onde tramita sem caixa alta nem repeticao', function () {
+    $processo = fichaProcesso($this->user, [
+        'numero_cnj' => '10006982220268130460',
+        'classe' => 'EMBARGOS À EXECUÇÃO FISCAL',
+        'assunto' => 'ICMS/ Imposto sobre Circulação de Mercadorias, Impostos, DIREITO TRIBUTÁRIO',
+        'foro' => 'Ouro Fino',
+        'vara' => 'Juízo da 1ª Vara Cível, Criminal e de Execuções Penais da Comarca de Ouro Fino',
+        'juiz' => 'CESAR AUGUSTO DA CUNHA PINOTTI',
+        'polos' => [
+            'embargado' => 'ESTADO DE MINAS GERAIS Advogado: FABIO MURILO NAZAR AGE10606119',
+            'embargante' => 'ANTONIO PORFIRIO DE FREITAS FILHO Advogado: GABRIEL MAGALHÃES BORGES PRATA SP229234'
+                .' | TRANSLEG TRANSPORTES EXPRESSO LTDA Advogado: GABRIEL MAGALHÃES BORGES PRATA SP229234',
+        ],
+    ]);
+
+    $html = $this->actingAs($this->user)->get("/app/processos/{$processo->id}")->assertOk()->getContent();
+    $cabecalho = substr($html, strpos($html, 'aria-label="Cabeçalho do processo"'), 9000);
+
+    expect($cabecalho)
+        ->toContain('Embargos à Execução Fiscal')
+        ->toContain('Direito Tributário › ICMS')
+        ->toContain('Embargante')->toContain('Antonio Porfirio de Freitas Filho')->toContain('+ 1 outro')
+        ->toContain('Embargado')->toContain('Estado de Minas Gerais')
+        // O mesmo advogado nas duas partes do lado aparece uma vez, com a OAB separada.
+        ->toContain('Gabriel Magalhães Borges Prata')->toContain('OAB/SP 229.234')
+        ->toContain('Fabio Murilo Nazar')
+        ->toContain('Ouro Fino · 1ª Vara Cível, Criminal e de Execuções Penais')
+        ->toContain('Cesar Augusto da Cunha Pinotti')
+        ->not->toContain('Comarca / foro:')
+        ->not->toContain('ANTONIO PORFIRIO');
+
+    expect(substr_count($cabecalho, 'Gabriel Magalhães Borges Prata'))->toBe(1);
+});
+
+test('sem polos nem atos o cabecalho nao inventa partes nem andamento', function () {
     $processo = fichaProcesso($this->user);
 
     $this->actingAs($this->user)->get("/app/processos/{$processo->id}")
         ->assertOk()
         ->assertDontSee('data-processo-partes', false)
-        ->assertDontSee('Resumo montado com os dados publicados pelo tribunal.');
+        ->assertDontSee('data-processo-ultimo-ato', false);
 });
 
 test('a faixa de prazo mostra o inicio da contagem com o vocabulario do acervo', function () {
