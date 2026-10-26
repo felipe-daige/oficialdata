@@ -419,13 +419,25 @@
             post('/app/processos/' + sel.dataset.periodoProcesso + '/periodo', { periodo: sel.value })
                 .then(function (r) { return r.json(); })
                 .then(function (d) {
+                    if (!d.ok) return;
+
+                    // A opção "Automático" leva a frequência em vigor entre parênteses — o servidor
+                    // recalcula ao voltar para o automático, então o rótulo é refeito com a resposta.
+                    var dias = d.frequencia_dias;
+                    var nomes = { 1: 'diário', 7: 'semanal' };
+                    var opcaoAuto = sel.querySelector('option[value=""]');
+                    if (opcaoAuto) {
+                        opcaoAuto.textContent = d.automatico && dias
+                            ? 'Automático (' + (nomes[dias] || ('a cada ' + dias + ' dias')) + ')'
+                            : 'Automático';
+                    }
+
                     var hint = document.getElementById('hint-periodo');
-                    if (!hint || !d.ok) return;
+                    if (!hint) return;
 
                     hint.textContent = d.automatico
-                        ? 'Automático — verificamos diariamente e afrouxamos se o processo ficar parado.'
-                        : 'Verificando a cada ' + d.frequencia_dias +
-                          (d.frequencia_dias === 1 ? ' dia.' : ' dias.');
+                        ? 'Automático — começa diário e afrouxa se o processo ficar parado.'
+                        : 'Verificando a cada ' + dias + (dias === 1 ? ' dia.' : ' dias.');
                 });
         });
 

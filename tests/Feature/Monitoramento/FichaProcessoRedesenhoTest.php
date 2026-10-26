@@ -170,3 +170,21 @@ test('o bloco de publicacoes do TJGO aparece uma vez so', function () {
 
     expect(preg_match_all('/<section[^>]*\bdata-tjgo-publicacoes\b/', $html))->toBe(1);
 });
+
+test('no automatico a opcao diz a frequencia em vigor', function () {
+    // O automático afrouxa quando o processo para; "Automático" sozinho não dizia o ritmo de hoje.
+    $processo = fichaProcesso($this->user, ['monitorado' => true, 'frequencia_dias' => 7, 'frequencia_escolhida' => null]);
+
+    $html = $this->actingAs($this->user)->get("/app/processos/{$processo->id}")->assertOk()->getContent();
+
+    expect(preg_match('/<option value=""[^>]*>\s*Automático \(semanal\)\s*<\/option>/', $html))->toBe(1);
+});
+
+test('frequencia fixada pelo cliente deixa o Automatico sem parenteses', function () {
+    $processo = fichaProcesso($this->user, ['monitorado' => true, 'frequencia_dias' => 3, 'frequencia_escolhida' => 3]);
+
+    $html = $this->actingAs($this->user)->get("/app/processos/{$processo->id}")->assertOk()->getContent();
+
+    expect(preg_match('/<option value=""[^>]*>\s*Automático\s*<\/option>/', $html))->toBe(1)
+        ->and($html)->toContain('Verificando a cada 3');
+});

@@ -578,7 +578,18 @@
                         <label for="periodo-processo-{{ $processo->id }}" class="processo-ficha__subtitulo block">Frequência</label>
                         <select id="periodo-processo-{{ $processo->id }}" data-periodo-processo="{{ $processo->id }}"
                                 class="w-full text-sm border border-gray-300 rounded py-2.5 px-3 bg-white focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
-                            <option value="" @selected(! $processo->periodoFixadoPeloCliente())>Automático</option>
+                            {{-- No automático a opção diz a frequência EM VIGOR ("Automático (semanal)"):
+                                 ela afrouxa quando o processo para, e "Automático" sozinho não dizia
+                                 com que ritmo o processo está sendo lido hoje. O `processos.js` refaz
+                                 o rótulo com a frequência que o servidor devolve na troca. --}}
+                            @php
+                                $frequenciaAtual = $processo->frequencia_dias
+                                    ? mb_strtolower(\App\Models\Processo::PERIODOS[$processo->frequencia_dias]['label'] ?? 'a cada '.$processo->frequencia_dias.' dias')
+                                    : null;
+                            @endphp
+                            <option value="" @selected(! $processo->periodoFixadoPeloCliente())>
+                                Automático{{ ! $processo->periodoFixadoPeloCliente() && $frequenciaAtual ? ' ('.$frequenciaAtual.')' : '' }}
+                            </option>
                             @foreach(\App\Models\Processo::PERIODOS as $dias => $opt)
                                 <option value="{{ $dias }}" @selected($processo->frequencia_escolhida === $dias)>
                                     {{ $opt['label'] }}
@@ -590,7 +601,7 @@
                                 Verificando a cada {{ $processo->frequencia_dias }}
                                 {{ $processo->frequencia_dias === 1 ? 'dia' : 'dias' }}.
                             @else
-                                Automático — verificamos diariamente e afrouxamos se o processo ficar parado.
+                                Automático — começa diário e afrouxa se o processo ficar parado.
                             @endif
                         </p>
                         <p class="text-sm text-gray-500 mt-1">
