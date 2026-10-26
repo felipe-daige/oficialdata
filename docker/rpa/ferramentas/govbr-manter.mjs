@@ -54,23 +54,6 @@ export const proximoPasso = (alvo, estado, tentativas, msNoGovbr, host = '') => 
   return { esperar: true };
 };
 
-/**
- * Relogin automático do gov.br (`govbr-relogar.mjs`, e-CNPJ + desafio resolvido na aba), ligado por
- * `--relogar jucees`. Motivo (medido 2026-10-05): a sessão da JUCEES tem TETO FIXO de ~16h41 desde
- * o login — ping não estende, então sem isto alguém abre o VNC a cada 16 h.
- *
- * Freios: no máximo 1 tentativa a cada 30 min e 12 por 24 h (~R$ 0,10 de grade por tentativa).
- * Uma recusa do gov.br não pode virar torneira de dinheiro nem martelar o Login Único.
- */
-export const RELOGIN_INTERVALO_MS = 30 * 60000;
-export const RELOGIN_MAXIMO_DIA = 12;
-export const deveRelogar = (linhas, relogaveis, tentativas, agora) => {
-  if (!linhas.some((l) => l.estado === 'CAIU' && relogaveis.includes(l.alvo))) return false;
-  const recentes = tentativas.filter((t) => agora - t < 24 * 3600000);
-  if (recentes.length >= RELOGIN_MAXIMO_DIA) return false;
-  return recentes.every((t) => agora - t >= RELOGIN_INTERVALO_MS);
-};
-
 /** Último estado de cada junta, desde quando está viva sem cair, e quantas reentradas fez. */
 export const resumirManter = (medicoes) => {
   const por = {};
@@ -195,6 +178,7 @@ export const manterRodada = async (browser, chaves, registrar, medir = manterAlv
 };
 
 export const executar = async (argv) => {
+  // Relogin por solver (2Captcha) desativado desde 20/10/2026: alvo que cai espera login humano.
   if (argumento(argv, 'relogar')) throw new Error('Relogin gov.br por solver desativado; use autenticação humana.');
   let porta = Number(argumento(argv, 'porta'));
   if (!Number.isInteger(porta) || porta < 1024 || porta > 65535) throw new Error('--porta CDP inválida');
@@ -212,8 +196,6 @@ export const executar = async (argv) => {
       agruparPorOrigem: process.env.RPA_INFRA_CONSENTIDO === '1',
       consentimentoMs: process.env.RPA_INFRA_CONSENTIDO === '1' ? 180000 : 20000,
     }) : null;
-  const relogaveis = String(argumento(argv, 'relogar', '') || '').split(',').filter(Boolean);
-  const tentativasRelogin = [];
 
   // Inscreve todos antes da primeira visita: um alvo travado não esconde os seguintes.
   await relatar(chaves.map((alvo) => ({ alvo, estado: 'INICIANDO', reentrou: false })));
@@ -258,22 +240,6 @@ export const executar = async (argv) => {
       browser = perfil && !await perfilTemChrome(perfil)
         ? null : (ponte ?? await comTeto(conectar({ porta }).catch(() => null), 30000, null));
       linhas.push(...await manterRodada(browser, chaves, registrar));
-
-      if (deveRelogar(linhas, relogaveis, tentativasRelogin, Date.now())) {
-        tentativasRelogin.push(Date.now());
-        const alvoRelogin = linhas.find((l) => l.estado === 'CAIU' && relogaveis.includes(l.alvo)).alvo;
-        const { relogar } = await import('./govbr-relogar.mjs');
-        const r = await comTeto(relogar({ porta, alvo: alvoRelogin }).catch((e) => ({ ok: false, motivo: e.message })), 6 * 60000, { ok: false, motivo: 'teto de 6 min' });
-        console.log(`[manter] relogin gov.br por ${alvoRelogin}: ${r.ok ? 'OK' : 'FALHOU'} (${r.motivo}${r.rodadas ? `, ${r.rodadas} rodadas` : ''})`);
-        if (r.ok) {
-          // O gov.br voltou: toda junta caída reentra pelo SSO (a JUCEMG também, enquanto ele viver).
-          for (const l of linhas.filter((x) => x.estado === 'CAIU')) {
-            Object.assign(l, { ts: new Date().toISOString(), ...(await manterAlvo(browser, l.alvo)), relogou: true });
-            if (l.estado === 'VIVO') l.reentrou = true;
-            await registrar([l]);
-          }
-        }
-      }
     } finally {
       await comTeto(Promise.resolve(browser?.disconnect()).catch(() => undefined), 10000, undefined);
     }
