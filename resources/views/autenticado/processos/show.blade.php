@@ -22,14 +22,16 @@
      período e o "Parar de monitorar" desta tela não faziam nada — nem em navegação SPA nem em
      carga direta. --}}
 <link rel="stylesheet" href="{{ asset('css/processo-ficha.css') }}?v={{ filemtime(public_path('css/processo-ficha.css')) }}">
-<div class="min-h-screen bg-gray-100" id="processos-page">
+<div class="min-h-screen bg-gray-100 pf-pagina" id="processos-page">
 {{-- Largura total do shell, o container canônico do design system. A tela nasceu em `max-w-4xl`
      (leitura de documento) e ficava com metade do monitor vazia enquanto o teor dos atos quebrava
      em coluna estreita; passou por `max-w-7xl` e, com a sidebar retrátil, ocupa o shell inteiro —
      o espaço que o rail devolve é conteúdo, não margem. Spec: docs/plataforma/design-system/README.md --}}
 <div class="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-6">
 
-    <x-colaboracao-acoes tipo="processo" :id="$processo->id" class="mb-4" />
+    {{-- No celular estas ações moram no atalho "Equipe", logo acima da trilha (2026-10-26): aqui
+         elas ocupavam três linhas antes do número do processo. --}}
+    <x-colaboracao-acoes tipo="processo" :id="$processo->id" class="mb-4 pf-colab-topo" />
 
     @php
         // ── Cabeçalho único (redesenho de 2026-10-25, prévias aprovadas pelo Felipe) ──────────────
@@ -54,6 +56,29 @@
         $juizTela = \App\Support\Monitoramento\TextoProcessual::nome($processo->juiz);
         // Uma coluna por lado, com o papel escrito em cima e os advogados embaixo.
         $polosCab = \App\Support\Monitoramento\PolosDoCabecalho::de($partes);
+
+        // Selos do NOSSO acompanhamento. Montados uma vez e desenhados em dois lugares: junto dos
+        // botões no desktop e na linha do tribunal no celular, onde os botões viram barra fixa.
+        $selosEstado = array_values(array_filter([
+            $processo->monitorado ? ['classe' => 'pf-selo--ok', 'cor' => '#10b981', 'texto' => 'Monitorado', 'title' => null] : null,
+            match ($processo->monitoramento_pausado_motivo) {
+                'saldo' => ['classe' => 'pf-selo--atencao', 'cor' => '#f59e0b', 'texto' => 'Pausado — sem saldo', 'title' => null],
+                'cobertura' => ['classe' => '', 'cor' => '#9ca3af', 'texto' => 'Tribunal indisponível', 'title' => null],
+                // O tribunal levou o processo para outro sistema, que ainda não lemos (2026-10-01).
+                'migrado' => ['classe' => '', 'cor' => '#9ca3af',
+                    'texto' => 'Pausado — migrou para o '.((($processo->extras['migrado_para'] ?? '') === 'pje') ? 'PJe' : 'eproc'),
+                    'title' => 'O tribunal migrou este processo para outro sistema, que ainda não acompanhamos. Nada é cobrado enquanto isso.'],
+                default => null,
+            },
+        ]));
+
+        // Última e próxima verificação numa linha só, para o celular.
+        $linhaVerificacao = implode(' · ', array_filter([
+            $processo->ultima_verificacao_em ? 'Verificado em '.$processo->ultima_verificacao_em->format('d/m/Y H:i') : null,
+            $processo->monitorado && $processo->proxima_varredura_em
+                ? ($processo->ultima_verificacao_em ? 'próxima em ' : 'Próxima verificação em ').$processo->proxima_varredura_em->format('d/m/Y')
+                : null,
+        ]));
 
         // Resumo em uma frase, só com o que o tribunal publicou: o último ato do processo (não
         // marco, não alteração cadastral, não cartão comercial). Nada é interpretado.
@@ -86,7 +111,8 @@
                 <p class="pf-cab__classe" @if($processo->assunto) title="{{ $processo->assunto }}" @endif>
                     <span class="pf-cab__classe-nome">{{ $classeTela ?: 'Classe não informada' }}</span>
                     @if($assuntoTela !== '')
-                        <span class="pf-cab__classe-assunto"> · {{ $assuntoTela }}</span>
+                        {{-- No celular o assunto desce para a própria linha, sem o separador. --}}
+                        <span class="pf-cab__classe-sep" aria-hidden="true"> · </span><span class="pf-cab__classe-assunto">{{ $assuntoTela }}</span>
                     @endif
                     @if($processo->area)<span class="pf-cab__area">{{ $processo->area }}</span>@endif
                 </p>
@@ -184,6 +210,9 @@
                             </span>
                         @endif
                     </span>
+                    @foreach($selosEstado as $selo)
+                        <span class="pf-selo pf-so-celular {{ $selo['classe'] }}" data-estado-celular @if($selo['title']) title="{{ $selo['title'] }}" @endif><span class="pf-selo__ponto" style="background-color: {{ $selo['cor'] }}" aria-hidden="true"></span>{{ $selo['texto'] }}</span>
+                    @endforeach
 
                     @if($ondeTela !== '')
                         <span class="pf-cab__local" title="{{ $ondeOriginal }}">
@@ -230,26 +259,17 @@
                 @endif
             </div>
 
-            <div class="pf-cab__acoes">
+            {{-- No celular esta caixa vira barra fixa no rodapé (2026-10-26): a ação fica ao alcance
+                 do polegar e o cabeçalho encolhe. Mesmo padrão do perfil executivo. --}}
+            <div class="pf-cab__acoes" data-processo-barra-acoes>
                 {{-- Estado do NOSSO acompanhamento, junto dos botões que o mudam; antes ficava
                      misturado com tribunal e sistema. O ponto carrega a cor e o texto fica legível
                      nos dois temas. --}}
-                @if($processo->monitorado || $processo->monitoramento_pausado_motivo)
+                @if($selosEstado !== [])
                     <div class="pf-cab__estado">
-                        @if($processo->monitorado)
-                            <span class="pf-selo pf-selo--ok"><span class="pf-selo__ponto" style="background-color: #10b981" aria-hidden="true"></span>Monitorado</span>
-                        @endif
-                        @if($processo->monitoramento_pausado_motivo === 'saldo')
-                            <span class="pf-selo pf-selo--atencao"><span class="pf-selo__ponto" style="background-color: #f59e0b" aria-hidden="true"></span>Pausado — sem saldo</span>
-                        @elseif($processo->monitoramento_pausado_motivo === 'cobertura')
-                            <span class="pf-selo"><span class="pf-selo__ponto" style="background-color: #9ca3af" aria-hidden="true"></span>Tribunal indisponível</span>
-                        @elseif($processo->monitoramento_pausado_motivo === 'migrado')
-                            {{-- O tribunal levou o processo para outro sistema, que ainda não lemos (2026-10-01). --}}
-                            <span class="pf-selo" title="O tribunal migrou este processo para outro sistema, que ainda não acompanhamos. Nada é cobrado enquanto isso.">
-                                <span class="pf-selo__ponto" style="background-color: #9ca3af" aria-hidden="true"></span>
-                                Pausado — migrou para o {{ (($processo->extras['migrado_para'] ?? '') === 'pje') ? 'PJe' : 'eproc' }}
-                            </span>
-                        @endif
+                        @foreach($selosEstado as $selo)
+                            <span class="pf-selo {{ $selo['classe'] }}" @if($selo['title']) title="{{ $selo['title'] }}" @endif><span class="pf-selo__ponto" style="background-color: {{ $selo['cor'] }}" aria-hidden="true"></span>{{ $selo['texto'] }}</span>
+                        @endforeach
                     </div>
                 @endif
                 <div class="pf-cab__botoes">
@@ -265,7 +285,7 @@
                 @if($localizacao['portal'])
                     <a href="{{ $localizacao['portal'] }}" target="_blank" rel="noopener noreferrer"
                        class="pf-cab__tribunal" title="Use o número acima na consulta pública do tribunal.">
-                        Abrir no tribunal
+                        <span class="pf-cab__tribunal-texto">Abrir no tribunal</span>
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6"/><path d="M10 14 20 4"/><path d="M20 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h5"/></svg>
                     </a>
                 @endif
@@ -285,12 +305,16 @@
                     ? $processo->proxima_varredura_em?->format('d/m/Y')
                     : null,
             ] as $rotulo => $valor)
-                <div>
+                {{-- No celular as duas verificações saem da grade e viram a linha logo abaixo. --}}
+                <div @class(['pf-cab__numero-verificacao' => in_array($rotulo, ['Última verificação', 'Próxima verificação'], true)])>
                     <dt>{{ $rotulo }}</dt>
                     <dd @class(['pf-vazio' => ! $valor])>{{ $valor ?: '—' }}</dd>
                 </div>
             @endforeach
         </dl>
+        @if($linhaVerificacao !== '')
+            <p class="pf-cab__verificacao pf-so-celular" data-processo-verificacao>{{ $linhaVerificacao }}</p>
+        @endif
 
         {{-- 🔴 O que a ORIGEM não publica, dito onde a falta aparece. Sem isto o "Valor da ação"
              sai "—" e se lê como defeito nosso (no TJDFT o tribunal não publica esse dado). A frase
@@ -313,26 +337,43 @@
         {{-- Quanto o valor da causa vale hoje. Não persiste e não cobra (IPEADATA e BCB são
              gratuitos). Ver docs/verticais/advocacia/feats/calculo-judicial-no-processo.md --}}
         @if($previaValor)
-            <div class="pf-cab__valor">
+            @php
+                // A base fica explícita: o que a fonte publica é o valor da causa NA DISTRIBUIÇÃO,
+                // não o débito do processo.
+                $valorBaseTexto = 'Partindo do valor da causa em '.$previaValor['data_base']->format('d/m/Y')
+                    .', pelo '.$previaValor['indice_label']
+                    .($previaValor['corrigido_ate'] ? ' até '.$previaValor['corrigido_ate'] : '')
+                    .'. Sem juros, multa ou honorários.';
+                $urlAtualizarValor = route('app.atualizacao-judicial.create', ['processo' => $processo->id]);
+            @endphp
+            <div class="pf-cab__valor pf-so-desktop">
                 <div>
                     <p class="pf-cab__valor-rotulo">Valor da causa corrigido</p>
                     <p class="pf-cab__valor-total">
                         {{ $brl($previaValor['total_cents']) }}
                         <span>(+{{ $brl($previaValor['correcao_cents']) }})</span>
                     </p>
-                    {{-- A base fica explícita: o que a fonte publica é o valor da causa NA
-                         DISTRIBUIÇÃO, não o débito do processo. --}}
-                    <p class="pf-cab__valor-base">
-                        Partindo do valor da causa em {{ $previaValor['data_base']->format('d/m/Y') }},
-                        pelo {{ $previaValor['indice_label'] }}@if($previaValor['corrigido_ate']) até {{ $previaValor['corrigido_ate'] }}@endif.
-                        Sem juros, multa ou honorários.
-                    </p>
+                    <p class="pf-cab__valor-base">{{ $valorBaseTexto }}</p>
                 </div>
-                <a href="{{ route('app.atualizacao-judicial.create', ['processo' => $processo->id]) }}" data-link
-                   class="pf-btn pf-btn--secundario pf-btn--pequeno">
+                <a href="{{ $urlAtualizarValor }}" data-link class="pf-btn pf-btn--secundario pf-btn--pequeno">
                     Atualizar este valor
                 </a>
             </div>
+
+            {{-- Celular: uma linha com o total; a base e o botão abrem ao toque. --}}
+            <details class="pf-valor-cel pf-so-celular" data-processo-valor-celular>
+                <summary>
+                    <span class="pf-valor-cel__rotulo">Corrigido</span>
+                    <strong>{{ $brl($previaValor['total_cents']) }}</strong>
+                    <svg class="pf-valor-cel__seta" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                </summary>
+                <div class="pf-valor-cel__corpo">
+                    <p class="pf-cab__valor-base">Correção de {{ $brl($previaValor['correcao_cents']) }}. {{ $valorBaseTexto }}</p>
+                    <a href="{{ $urlAtualizarValor }}" data-link class="pf-btn pf-btn--secundario pf-btn--pequeno">
+                        Atualizar este valor
+                    </a>
+                </div>
+            </details>
         @endif
     </section>
 
@@ -351,9 +392,15 @@
                         Prazo começa a correr em {{ $prazoAberto['prazo_em']->format('d/m/Y') }} ({{ $prazoRelativo['rotulo'] }})
                     @endif
                 </p>
+                {{-- No celular o teor fica em duas linhas, com "ver mais"; o aviso de conferir a
+                     contagem continua sempre à vista. --}}
                 <p class="pf-prazo__detalhe">
-                    {{ $prazoAberto['titulo'] }} — publicação de {{ $prazoAberto['data']->format('d/m/Y') }}.
-                    Confira a contagem no sistema do tribunal.
+                    <span class="pf-prazo__teor">{{ $prazoAberto['titulo'] }} — publicação de {{ $prazoAberto['data']->format('d/m/Y') }}.</span>
+                    <span class="pf-prazo__rodape">
+                        <span>Confira a contagem no sistema do tribunal.</span>
+                        <button type="button" class="pf-prazo__ver-mais pf-so-celular" data-prazo-ver-mais aria-expanded="false"
+                                onclick="var t = this.closest('.pf-prazo').querySelector('.pf-prazo__teor'); var aberto = t.classList.toggle('is-aberto'); this.textContent = aberto ? 'ver menos' : 'ver mais'; this.setAttribute('aria-expanded', aberto ? 'true' : 'false');">ver mais</button>
+                    </span>
                 </p>
             </div>
             <div class="pf-prazo__acoes">
@@ -421,6 +468,14 @@
             {{ ($processo->cliente || $processo->participante) ? 'Cadastro' : 'Sem pasta' }}
             <span>{{ $processo->cliente?->nome ?? $processo->participante?->razao_social ?? 'Vincular a uma pasta' }}</span>
         </a>
+        {{-- Conversar e criar tarefa: no desktop ficam acima do cabeçalho; no celular, aqui. Mesmo
+             portão do componente, para o atalho não abrir vazio. --}}
+        @if(isset($accountContext) && $accountContext->permits('tarefas'))
+            <details class="pf-atalhos__equipe" data-atalho-equipe>
+                <summary>Equipe <span>Conversas e tarefas</span></summary>
+                <x-colaboracao-acoes tipo="processo" :id="$processo->id" class="pf-atalhos__equipe-acoes" />
+            </details>
+        @endif
     </nav>
 
     {{-- Duas colunas no desktop: a trilha é a tela (é onde o advogado trabalha) e a ficha é

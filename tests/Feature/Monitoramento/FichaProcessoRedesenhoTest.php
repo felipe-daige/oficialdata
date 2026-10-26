@@ -101,6 +101,65 @@ test('cabecalho escreve papel, nomes, advogados e onde tramita sem caixa alta ne
     expect(substr_count($cabecalho, 'Gabriel Magalhães Borges Prata'))->toBe(1);
 });
 
+test('no celular as acoes vao para a barra do rodape e o estado sobe para a linha do tribunal', function () {
+    $processo = fichaProcesso($this->user, [
+        'monitorado' => true,
+        'ultima_verificacao_em' => '2026-10-26 07:01:00',
+        'proxima_varredura_em' => '2026-10-28 07:00:00',
+    ]);
+
+    $html = $this->actingAs($this->user)->get("/app/processos/{$processo->id}")->assertOk()->getContent();
+
+    // A mesma caixa de ações vira barra fixa no celular (CSS); o selo de estado tem uma cópia na
+    // linha do tribunal, que só aparece lá, porque a barra não tem espaço para ele.
+    $selos = substr($html, strpos($html, 'data-processo-localizacao'), 3000);
+    expect($html)->toContain('data-processo-barra-acoes')
+        ->and($selos)->toContain('data-estado-celular')->toContain('Monitorado');
+
+    // Última e próxima verificação numa linha só, no celular.
+    $linha = substr($html, strpos($html, 'data-processo-verificacao'), 300);
+    expect($linha)->toContain('Verificado em 26/10/2026 07:01')->toContain('próxima em 28/10/2026');
+});
+
+test('a faixa de prazo encurta o teor no celular e mantem o aviso a vista', function () {
+    $processo = fichaProcesso($this->user, ['monitorado' => true]);
+    fichaMovimentacao($processo, 'Expedida/certificada a intimação eletrônica', '2026-07-31', [
+        'prazo_inicio_em' => now('America/Sao_Paulo')->subDays(2)->toDateString(),
+    ]);
+
+    $faixa = substr(
+        $html = $this->actingAs($this->user)->get("/app/processos/{$processo->id}")->assertOk()->getContent(),
+        strpos($html, 'data-processo-prazo'),
+        3000,
+    );
+
+    expect($faixa)->toContain('class="pf-prazo__teor"')->toContain('data-prazo-ver-mais')
+        ->toContain('Confira a contagem no sistema do tribunal.');
+});
+
+test('conversar e criar tarefa tambem moram num atalho Equipe para o celular', function () {
+    $this->seed(\Database\Seeders\SubscriptionPlanSeeder::class);
+    [$dono] = contaComColaborador(['tarefas' => true, 'processos' => true]);
+    $processo = fichaProcesso($dono);
+
+    $html = $this->actingAs($dono)->get("/app/processos/{$processo->id}")->assertOk()->getContent();
+    $atalho = substr($html, strpos($html, 'data-atalho-equipe'), 2500);
+
+    // Barra do topo (desktop) e atalho (celular) levam às MESMAS ações; o CSS mostra uma de cada vez.
+    expect($atalho)->toContain('Equipe')->toContain('Conversar com a equipe')->toContain('Criar tarefa')
+        ->and(substr_count($html, 'Conversar com a equipe'))->toBe(2);
+});
+
+test('sem o modulo de tarefas nao ha atalho Equipe', function () {
+    $this->seed(\Database\Seeders\SubscriptionPlanSeeder::class);
+    [$dono, $colaborador] = contaComColaborador(['processos' => true]);
+    $processo = fichaProcesso($dono);
+
+    $this->actingAs($colaborador)->get("/app/processos/{$processo->id}")
+        ->assertOk()
+        ->assertDontSee('data-atalho-equipe', false);
+});
+
 test('sem polos nem atos o cabecalho nao inventa partes nem andamento', function () {
     $processo = fichaProcesso($this->user);
 

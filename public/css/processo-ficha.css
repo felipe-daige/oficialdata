@@ -93,9 +93,15 @@
 /* Ícone de traço fino, sempre ao lado de um texto que já diz o que é. */
 .pf-cab__icone { flex-shrink: 0; color: var(--ui-text-faint, var(--ui-text-muted)); }
 /* Um lado do processo por coluna; no celular empilham. */
-.pf-cab__polos { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 24px; margin: 14px 0 0; }
+/* Lado a lado só quando a COLUNA do cabeçalho comporta, não a tela: no tablet com o menu aberto a
+   tela passa de 640 px e a coluna não, e o traço do segundo lado ficava sobrando no empilhado. */
+.pf-cab__id { container-type: inline-size; }
+.pf-cab__polos { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px 24px; margin: 14px 0 0; }
 .pf-polo { min-width: 0; }
-@media (min-width: 640px) { .pf-polo + .pf-polo { padding-left: 24px; border-left: 1px solid var(--ui-border-soft); } }
+@container (min-width: 480px) {
+    .pf-cab__polos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .pf-polo + .pf-polo { padding-left: 24px; border-left: 1px solid var(--ui-border-soft); }
+}
 .pf-polo__rotulo { margin: 0; color: var(--ui-text-muted); font-size: 14px; font-weight: 600; line-height: 1.4; }
 .pf-polo__nome { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin: 2px 0 0; color: var(--ui-text); font-size: 16px; font-weight: 600; line-height: 1.45; overflow-wrap: anywhere; }
 .pf-polo__nome a:not(.pf-polo__mais) { color: var(--ui-action); text-decoration: none; }
@@ -176,8 +182,16 @@
 .pf-atalhos { display: none; }
 @media (max-width: 1023.98px) {
     .pf-atalhos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 16px; }
-    .pf-atalhos a { display: flex; flex-direction: column; justify-content: center; min-height: 56px; padding: 8px 14px; border: 1px solid var(--ui-border); border-radius: 10px; background-color: var(--ui-surface); color: var(--ui-text); font-size: 15px; font-weight: 600; text-decoration: none; }
-    .pf-atalhos a span { color: var(--ui-text-muted); font-size: 14px; font-weight: 500; }
+    /* `>`: o atalho Equipe traz links do componente de colaboração, que não são cartões. */
+    :is(.pf-atalhos > a, .pf-atalhos__equipe > summary) { display: flex; flex-direction: column; justify-content: center; min-height: 56px; padding: 8px 14px; border: 1px solid var(--ui-border); border-radius: 10px; background-color: var(--ui-surface); color: var(--ui-text); font-size: 15px; font-weight: 600; text-decoration: none; }
+    :is(.pf-atalhos > a, .pf-atalhos__equipe > summary) span { color: var(--ui-text-muted); font-size: 14px; font-weight: 500; }
+    .pf-atalhos__equipe > summary { list-style: none; cursor: pointer; }
+    .pf-atalhos__equipe > summary::-webkit-details-marker { display: none; }
+    .pf-atalhos__equipe[open] { grid-column: 1 / -1; }
+    .pf-atalhos__equipe[open] > summary { border-bottom-right-radius: 0; border-bottom-left-radius: 0; }
+    .pf-atalhos__equipe-acoes { padding: 10px 14px 12px; border: 1px solid var(--ui-border); border-top: 0; border-radius: 0 0 10px 10px; background-color: var(--ui-surface); }
+    /* As mesmas ações moram no atalho Equipe aqui; no topo ocupavam três linhas antes do número. */
+    .pf-colab-topo { display: none !important; }
 }
 
 /* Trilha: linhas leves em vez de um cartão por evento; o cartão tingido fica para o que pede atenção. */
@@ -230,14 +244,46 @@
 @media (min-width: 1024px) {
     .processo-ficha__bloco > :is(dl, ul) { max-height: min(320px, 36dvh); overflow-y: auto; scrollbar-width: thin; }
 }
+/* ── Celular (2026-10-26): a trilha estava a ~1.760 px do topo, mais de duas telas de rolagem. ── */
+@media (min-width: 640px) { .pf-so-celular { display: none !important; } }
+.pf-cab__verificacao { margin: 0; padding: 10px 16px; border-top: 1px solid var(--ui-border-soft); background-color: var(--ui-surface-muted); color: var(--ui-text-soft); font-size: 14px; line-height: 1.5; }
+.pf-valor-cel { border-top: 1px solid var(--ui-border-soft); background-color: var(--ui-surface-muted); }
+.pf-valor-cel > summary { position: relative; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; min-height: 44px; padding: 11px 44px 11px 16px; color: var(--ui-text); font-size: 15px; list-style: none; cursor: pointer; }
+.pf-valor-cel > summary::-webkit-details-marker { display: none; }
+.pf-valor-cel__rotulo { color: var(--ui-text-muted); font-size: 14px; font-weight: 600; }
+.pf-valor-cel summary strong { font-weight: 700; }
+.pf-valor-cel__seta { position: absolute; top: 50%; right: 16px; color: var(--ui-text-muted); transform: translateY(-50%); transition: transform .15s; }
+.pf-valor-cel[open] .pf-valor-cel__seta { transform: translateY(-50%) rotate(180deg); }
+.pf-valor-cel__corpo { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 0 16px 14px; }
+.pf-valor-cel__corpo .pf-cab__valor-base { margin: 0; }
+.pf-prazo__ver-mais { min-height: 36px; padding: 0; border: 0; background: none; color: inherit; font-size: 14px; font-weight: 600; text-decoration: underline; cursor: pointer; }
 @media (max-width: 639.98px) {
+    .pf-so-desktop { display: none !important; }
+    /* Espaço para a barra fixa não cobrir o fim da página. */
+    .pf-pagina { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
     .pf-cab__topo { padding: 16px; }
-    .pf-cab__acoes { align-items: stretch; }
-    .pf-cab__estado { justify-content: flex-start; }
-    .pf-cab__botoes { justify-content: stretch; }
-    .pf-cab__botoes > * { flex: 1 1 auto; }
+    .pf-cab__classe-sep { display: none; }
+    .pf-cab__classe-assunto { display: block; }
+    /* Ações numa barra fixa no rodapé, mesmo padrão do perfil executivo (`.pe-cabecalho-acoes`).
+       O selo de estado sobe para a linha do tribunal (`data-estado-celular`). */
+    .pf-cab__acoes { position: fixed; z-index: 35; right: 0; bottom: 0; left: 0; flex-direction: row; align-items: center; gap: 10px; padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); border-top: 1px solid var(--ui-border); background-color: var(--ui-surface); box-shadow: 0 -4px 16px rgb(0 0 0 / 8%); }
+    .pf-cab__estado { display: none; }
+    .pf-cab__botoes { flex: 1 1 auto; flex-wrap: nowrap; min-width: 0; }
+    .pf-cab__botoes > * { flex: 1 1 0; min-width: 0; }
+    .pf-cab__tribunal { flex: 0 0 44px; justify-content: center; height: 44px; border: 1px solid var(--ui-border); border-radius: 8px; background-color: var(--ui-surface); }
+    .pf-cab__tribunal svg { width: 18px; height: 18px; }
+    .pf-cab__tribunal-texto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .pf-cab__numero-verificacao { display: none; }
     .pf-cab__numeros > div { padding: 12px 16px; }
     .pf-cab__numero { font-size: 18px; }
+    /* Faixa de prazo: ícone ao lado do título, teor em duas linhas e botões lado a lado. */
+    .pf-prazo { flex-wrap: wrap; align-items: flex-start; gap: 10px 12px; padding: 14px 16px; }
+    .pf-prazo__texto { flex: 1 1 0; }
+    .pf-prazo__teor { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+    .pf-prazo__teor.is-aberto { display: block; overflow: visible; -webkit-line-clamp: unset; }
+    .pf-prazo__rodape { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; }
+    .pf-prazo__acoes { display: grid; flex: 1 1 100%; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .pf-prazo__acoes .pf-btn { padding: 0 10px; }
 }
 @media (max-width: 359.98px) {
     .pf-cab__numero { font-size: 16px; }

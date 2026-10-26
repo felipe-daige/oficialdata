@@ -168,7 +168,9 @@ test('a previa aparece na tela do processo e nao persiste calculo nenhum', funct
         ->assertSee('Valor da causa corrigido')
         ->assertSee('Atualizar este valor')
         // A base tem que estar declarada: o número circula fora do produto.
-        ->assertSee('Sem juros, multa ou honorários', false);
+        ->assertSee('Sem juros, multa ou honorários', false)
+        // No celular o mesmo valor vem numa linha que abre ao toque.
+        ->assertSee('data-processo-valor-celular', false);
 
     expect(CalculoAtualizacao::count())->toBe(0);
 });
