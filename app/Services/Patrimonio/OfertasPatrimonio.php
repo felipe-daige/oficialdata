@@ -7,6 +7,7 @@ use App\Models\BemEncontrado;
 use App\Services\Advocacia\CatalogoFontesAvulsas;
 use App\Services\Consultas\Cartorio\CotacaoRiDigital;
 use App\Support\Bem;
+use Illuminate\Support\Facades\Auth;
 
 /**
  * O próximo passo vendável a partir de um bem já localizado — a mesma resposta para as duas telas
@@ -32,8 +33,9 @@ class OfertasPatrimonio
      *
      * @return list<array<string, mixed>>
      */
-    public function catalogo(string $documento): array
+    public function catalogo(string $documento, ?int $userId = null): array
     {
+        $userId ??= Auth::id();
         $itens = [];
 
         foreach ([
@@ -162,7 +164,7 @@ class OfertasPatrimonio
                 // porque o painel de destino explica sozinho; um botão que consulta, não.
                 'disponivel' => in_array($chave, $this->catalogo->chavesDisponiveis(), true),
                 'sensivel' => in_array($chave, $this->catalogo->chavesSensiveis(), true),
-                'preco' => $this->catalogo->precoDe($chave, ['documento' => $documento]),
+                'preco' => $this->catalogo->precoDe($chave, ['documento' => $documento], $userId),
                 'url' => '/app/consultas?fonte='.$chave.'&documento='.$documento,
                 'orgao_nome' => $marca['nome'],
                 'orgao_logo' => $marca['logo'],
@@ -193,7 +195,7 @@ class OfertasPatrimonio
         $registro = $bem->registro() ?? [];
         $saida = [];
 
-        foreach ($catalogo ?? $this->catalogo($documento) as $oferta) {
+        foreach ($catalogo ?? $this->catalogo($documento, $bem->user_id ? (int) $bem->user_id : null) as $oferta) {
             if (! in_array($bem->tipo, $oferta['tipos'], true)) {
                 continue;
             }

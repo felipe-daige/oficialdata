@@ -3580,6 +3580,13 @@
         };
         restaurarEstadoQuadroInformacoes();
 
+        sinal.addEventListener('abort', function () {
+            Object.keys(st.execucoes).forEach(function (id) { pararRodando({ id: id }); });
+            Object.keys(st.pedidos).forEach(function (id) {
+                if (st.pedidos[id].timer) { window.clearTimeout(st.pedidos[id].timer); }
+            });
+        }, { once: true });
+
         var confirmarHipotese = document.getElementById('inv-confirmar-hipotese');
         if (confirmarHipotese) {
             confirmarHipotese.addEventListener('click', async function () {
@@ -8080,6 +8087,7 @@
 
         function trocarAbaInspetor(aba, focar) {
             inspetorAba = aba;
+            st.modoDrawer = aba === 'passos' ? 'buscar' : 'informacoes';
             inspetorAbas.querySelectorAll('[data-inv-aba]').forEach(function (botao) {
                 var ativa = botao.dataset.invAba === aba;
                 botao.setAttribute('aria-selected', String(ativa));
@@ -8090,6 +8098,20 @@
                 painel.hidden = painel.dataset.invPainel !== aba;
             });
             drawerCorpo.scrollTop = 0;
+            if (aba === 'passos' && st.porId[inspetorNo]) { garantirProximosPassos(st.porId[inspetorNo]); }
+        }
+
+        function garantirProximosPassos(no) {
+            var painel = drawerCorpo.querySelector('[data-inv-painel="passos"]');
+            if (!painel || painel.dataset.carregado) { return; }
+            painel.dataset.carregado = '1';
+            if (no.bem || (!no.documento && no.estado !== 'incompleto')) { return; }
+            var caixa = document.createElement('div');
+            caixa.id = 'inv-acoes';
+            caixa.dataset.invNo = no.id;
+            caixa.innerHTML = esqueletoCarregando(3, 'lendo o catálogo deste documento…');
+            painel.appendChild(caixa);
+            carregarAcoes(no);
         }
 
         function distribuirLeituraInspetor() {
@@ -8114,7 +8136,7 @@
             focoRetorno = st.elementos[no.id] || canvas;
             var conteudo = document.createElement('section');
             conteudo.append.apply(conteudo, Array.from(drawerCorpo.childNodes));
-            ['ficha', 'relacoes', 'acervo', 'notas'].forEach(function (aba) {
+            ['ficha', 'relacoes', 'acervo', 'notas', 'passos'].forEach(function (aba) {
                 var painel = aba === 'ficha' ? conteudo : document.createElement('section');
                 painel.id = 'inv-painel-' + aba;
                 painel.dataset.invPainel = aba;
@@ -8127,6 +8149,8 @@
             inspetorAbas.hidden = false;
             var remoto = conteudo.querySelector('[data-informacoes-remotas]');
             if (remoto) { drawerCorpo.querySelector('[data-inv-painel="acervo"]').appendChild(remoto); }
+            var ofertas = conteudo.querySelector('[data-inv-ofertas-bem]');
+            if (ofertas) { drawerCorpo.querySelector('[data-inv-painel="passos"]').appendChild(ofertas); }
             distribuirLeituraInspetor();
             trocarAbaInspetor('ficha', true);
         }
@@ -9636,24 +9660,11 @@
 
         function abrirBusca(no) {
             if (!drawer || !drawerCorpo) { return; }
-
-            // A resposta assíncrona de `carregarAcoes` só é aplicada ao nó selecionado. A lupa e
-            // o menu contextual não propagam o clique para o card (de propósito, para não iniciar
-            // o arraste), então precisamos selecionar aqui. Sem isto apenas a raiz — que já nasce
-            // selecionada — saía de “carregando o que dá para consultar…”.
             selecionar(no.id);
-            Object.keys(st.infos).forEach(desmontarQuadroInformacoes);
-            st.infos = {};
-            salvarEstadoQuadroInformacoes();
-            drawer.hidden = false;
-            st.modoDrawer = 'buscar';
-            identificarDrawer(no, 'Consultas e relações');
-            drawerCorpo.innerHTML = '<div class="inv-secao" id="inv-acoes">'
-                + '<div class="inv-secao-titulo">Consultas e relações</div>'
-                + esqueletoCarregando(3, 'lendo o catálogo deste documento…')
-                + '</div>';
-            drawerCorpo.scrollTop = 0;
-            carregarAcoes(no);
+            if (drawer.hidden || inspetorNo !== no.id || !drawerCorpo.querySelector('[data-inv-painel="passos"]')) {
+                abrirQuadroInformacoes(no);
+            }
+            trocarAbaInspetor('passos', true);
         }
 
         // ── Raiz sem documento: descobrir quem é ─────────────────────────────
@@ -11515,6 +11526,11 @@
         async function carregarAcoes(no) {
             var caixa = document.getElementById('inv-acoes');
             if (!caixa) { return; }
+            var token = inspetorToken;
+            function atual() {
+                return !sinal.aborted && token === inspetorToken && inspetorNo === no.id
+                    && st.selecionado === no.id && caixa.isConnected && caixa.dataset.invNo === no.id;
+            }
 
             try {
                 var parametro = no.documento
@@ -11523,6 +11539,7 @@
                 var resposta = await fetch('/app/investigacao/' + st.id + '/acoes?' + parametro, {
                     headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
                     credentials: 'same-origin',
+                    signal: sinal,
                 });
                 var dados = await resposta.json();
 
@@ -11530,7 +11547,7 @@
                     throw new Error(dados.error || 'Não foi possível carregar as ações.');
                 }
 
-                if (st.selecionado !== no.id) { return; }
+                if (!atual()) { return; }
 
                 pintarAcoes(no, dados);
 
@@ -11539,8 +11556,12 @@
                 // sem `await` porque a lista de fontes não deve esperar por ele.
                 carregarPedidos(no);
             } catch (e) {
-                caixa.innerHTML = '<div class="inv-secao-titulo">Ampliar a rede</div>'
-                    + '<p class="inv-erro">' + esc(e.message) + '</p>';
+                if (!atual()) { return; }
+                caixa.innerHTML = '<p class="inv-erro" role="alert">' + esc(e.message) + '</p>'
+                    + '<button type="button" class="inv-btn" data-inv-reler-acoes>Tentar novamente</button>';
+                caixa.querySelector('[data-inv-reler-acoes]').addEventListener('click', function () {
+                    carregarAcoes(no);
+                }, { signal: sinal });
             }
         }
 
@@ -12053,6 +12074,7 @@
          * piscaria para trás e leria como defeito.
          */
         function aplicarProgresso(no, dados) {
+            if (sinal.aborted) { return; }
             var exec = st.execucoes[no.id];
             if (!exec) { return; }
 
@@ -12247,6 +12269,8 @@
          * documento e recarrega a rede. É por isso que o estado guarda os ids anteriores.
          */
         async function carregarPedidos(no, opcoes) {
+            if (sinal.aborted) { return; }
+            var tokenPedidos = inspetorToken;
             if (!no.documento) { return; }
 
             try {
@@ -12256,7 +12280,7 @@
                     credentials: 'same-origin',
                 });
                 var dados = await resposta.json();
-                if (!resposta.ok || dados.success === false) { return; }
+                if (sinal.aborted || !resposta.ok || dados.success === false) { return; }
 
                 var anterior = st.pedidos[no.id] || { lista: [], entregues: [] };
                 var lista = dados.pedidos || [];
@@ -12291,7 +12315,7 @@
 
                 if (!opcoes || !opcoes.silencioso) {
                     var dadosAcoes = st.acoesDados[no.id];
-                    if (dadosAcoes && st.selecionado === no.id) { pintarAcoes(no, dadosAcoes); }
+                    if (dadosAcoes && st.selecionado === no.id && tokenPedidos === inspetorToken) { pintarAcoes(no, dadosAcoes); }
                 }
 
                 agendarPedidos(no);
@@ -12309,6 +12333,7 @@
          * de minutos. O que precisa andar de segundo em segundo é o CONTADOR, e ele é local.
          */
         function agendarPedidos(no) {
+            if (sinal.aborted) { return; }
             var estado = st.pedidos[no.id];
             if (estado && estado.timer) { window.clearTimeout(estado.timer); }
             if (!estado || !(estado.lista || []).length) { return; }
@@ -12381,11 +12406,12 @@
             });
         }
 
-        window.setInterval(tiqueEspera, 1000);
+        var relogioEspera = window.setInterval(tiqueEspera, 1000);
+        sinal.addEventListener('abort', function () { window.clearInterval(relogioEspera); }, { once: true });
 
         function pintarAcoes(no, dados) {
             var caixa = document.getElementById('inv-acoes');
-            if (!caixa) { return; }
+            if (!caixa || sinal.aborted || caixa.dataset.invNo !== no.id || st.selecionado !== no.id) { return; }
 
             // O payload do `/acoes` fica guardado: as fases, o tique do progresso e a chegada de um
             // documento repintam o painel sem uma segunda ida ao servidor.
@@ -13383,6 +13409,8 @@
          * acompanha; nenhum débito nasce aqui.
          */
         async function executar(no, alvo, acao, botao, identidadeConfirmada, extras) {
+            var tokenExecucao = inspetorToken;
+            function contextoAtual() { return !sinal.aborted && tokenExecucao === inspetorToken && inspetorNo === no.id; }
             botao.disabled = true;
             botao.textContent = 'Iniciando…';
             extras = extras || {};
@@ -13448,7 +13476,7 @@
                     botao.disabled = false;
                     botao.textContent = 'Tentar de novo';
                     var caixaNome = document.getElementById('inv-acoes');
-                    if (caixaNome) {
+                    if (caixaNome && contextoAtual()) {
                         var erroNome = document.createElement('p');
                         erroNome.className = 'inv-erro';
                         erroNome.textContent = e.message;
@@ -13472,6 +13500,8 @@
             try {
                 var dados = await postJson('/app/consulta/nova/fontes/executar', corpo);
 
+                if (sinal.aborted) { return; }
+
                 marcarRodando(no, dados.consulta_lote_id, acao);
                 status(
                     'consultando ' + (no.rotulo || no.documento)
@@ -13486,7 +13516,7 @@
                 botao.textContent = 'Tentar de novo';
 
                 var caixa = document.getElementById('inv-acoes');
-                if (caixa) {
+                if (caixa && contextoAtual()) {
                     var erro = document.createElement('p');
                     erro.className = 'inv-erro';
                     erro.textContent = e.message;
@@ -13544,12 +13574,15 @@
             var TETO = 150; // ~5 min a 2 s
 
             function tick() {
+                if (sinal.aborted) { return; }
                 tentativas++;
 
                 fetch('/app/consulta/lote/' + loteId + '/status', {
                     headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
                     credentials: 'same-origin',
+                    signal: sinal,
                 }).then(function (r) { return r.json(); }).then(function (dados) {
+                    if (sinal.aborted) { return; }
                     var estado = (dados && dados.status) || '';
                     var terminou = estado !== 'pendente' && estado !== 'processando';
 
@@ -13593,6 +13626,7 @@
                         });
                     }, 1500);
                 }).catch(function () {
+                    if (sinal.aborted) { return; }
                     pararRodando(no);
                     status('não deu para acompanhar a consulta; recarregue o quadro');
                     var dadosFalha = st.acoesDados[no.id];
@@ -13660,12 +13694,13 @@
             // "Aguardando a origem…", a consulta do veículo era a única do produto que rodava sem
             // barra, spinner nem cronômetro — e tela parada em espera longa lê como travada:
             // quem conclui isso pede de novo, e o segundo pedido é outro débito.
-            var html = '<div class="inv-secao"><div class="inv-secao-titulo">Aprofundar este bem</div>'
+            var html = '<div class="inv-secao" data-inv-ofertas-bem><div class="inv-secao-titulo">Aprofundar este bem</div>'
                 + '<div data-inv-oferta-execucao hidden></div>'
                 + '<div data-inv-ofertas-lista>';
 
             ofertas.forEach(function (oferta, indice) {
-                var preco = (oferta.preco_variavel ? 'a partir de ' : '') + dinheiro(oferta.preco);
+                var preco = Number(oferta.preco) === 0 ? 'Incluso'
+                    : (oferta.preco_variavel ? 'a partir de ' : '') + dinheiro(oferta.preco);
                 var inline = !!oferta.execucao_inline;
                 var bloqueada = inline && oferta.disponivel === false;
 
@@ -13688,7 +13723,7 @@
                 if (!inline) {
                     html += '<a class="inv-btn inv-acao-btn" '
                         + 'data-link href="' + esc(oferta.url) + '">'
-                        + esc(oferta.botao || (oferta.preco_variavel ? 'Cotar e pedir' : 'Pedir por ' + dinheiro(oferta.preco)))
+                        + esc(oferta.botao || (oferta.preco_variavel ? 'Cotar e pedir' : Number(oferta.preco) === 0 ? 'Pedir · Incluso' : 'Pedir por ' + dinheiro(oferta.preco)))
                         + '</a></div>';
 
                     return;
@@ -13707,7 +13742,7 @@
 
                 html += '<button type="button" class="inv-btn inv-acao-btn" data-oferta-inline="' + indice + '"'
                     + (bloqueada ? ' disabled' : '') + '>'
-                    + esc(oferta.botao || 'Consultar por ' + dinheiro(oferta.preco))
+                    + esc(oferta.botao || (Number(oferta.preco) === 0 ? 'Consultar · Incluso' : 'Consultar por ' + dinheiro(oferta.preco)))
                     + '</button>'
                     + (bloqueada
                         ? '<p class="inv-dica">' + esc(oferta.motivo || 'Esta consulta ainda não está liberada.') + '</p>'
@@ -13824,6 +13859,10 @@
 
             quadro.querySelectorAll('button[data-oferta-inline]').forEach(function (botao) {
                 botao.addEventListener('click', async function () {
+                    var tokenOferta = inspetorToken;
+                    function contextoAtual() {
+                        return !sinal.aborted && tokenOferta === inspetorToken && inspetorNo === no.id && botao.isConnected;
+                    }
                     var indice = Number(botao.getAttribute('data-oferta-inline'));
                     var oferta = ofertas[indice];
                     var alvo = no.bem && no.bem.alvo_consulta;
@@ -13881,6 +13920,8 @@
 
                         var dados = await postJson('/app/consulta/nova/fontes/executar', corpo);
 
+                        if (sinal.aborted) { return; }
+
                         status('consultando ' + (oferta.titulo || 'o bem')
                             + (dados.valor_cobrado_reais > 0 ? ' · ' + dinheiro(dados.valor_cobrado_reais) : ' · Incluso'));
 
@@ -13890,7 +13931,7 @@
                         // deixar o botão "Consultar por R$ 1,00" ao lado da barra convida ao
                         // segundo clique, que é o segundo débito.
                         marcarRodando(no, dados.consulta_lote_id, oferta);
-                        mostrarExecucaoDaOferta(no, quadro);
+                        if (contextoAtual()) { mostrarExecucaoDaOferta(no, quadro); }
 
                         await esperarLote(dados.consulta_lote_id, function (snapshot) {
                             aplicarProgresso(no, snapshot);
@@ -13904,15 +13945,16 @@
                         // objeto `no` desta closure é o de antes — repintar com ele mostraria o
                         // indício que a consulta acabou de substituir.
                         var atualizado = st.nos && st.nos.filter(function (n) { return n.id === no.id; })[0];
-                        if (atualizado) { abrirQuadroInformacoes(atualizado); }
+                        if (atualizado && contextoAtual()) { abrirQuadroInformacoes(atualizado); }
                     } catch (e) {
                         pararRodando(no);
+                        if (!contextoAtual()) { return; }
                         esconderExecucaoDaOferta(quadro);
                         botao.disabled = false;
                         botao.textContent = rotuloOriginal;
                         status(e.message || 'não deu para consultar agora');
                     }
-                });
+                }, { signal: sinal });
             });
         }
 
@@ -13948,6 +13990,7 @@
                 var tentativas = 0;
 
                 (function tick() {
+                    if (sinal.aborted) { reject(new Error('Navegação encerrada.')); return; }
                     tentativas++;
 
                     fetch('/app/consulta/lote/' + loteId + '/status', {

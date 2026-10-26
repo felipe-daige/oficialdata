@@ -1974,7 +1974,7 @@ body.inv-arrastando, body.inv-arrastando * { user-select: none !important; -webk
                 <button type="button" id="inv-drawer-fechar" class="inv-drawer-x" aria-label="Fechar painel">×</button>
             </div>
             <div class="inv-inspetor-abas" id="inv-inspetor-abas" role="tablist" aria-label="Detalhes do nó" hidden>
-                @foreach(['ficha' => 'Ficha', 'relacoes' => 'Relações', 'acervo' => 'Acervo', 'notas' => 'Notas'] as $aba => $rotulo)
+                @foreach(['ficha' => 'Ficha', 'relacoes' => 'Relações', 'acervo' => 'Acervo', 'notas' => 'Notas', 'passos' => 'Próximos passos'] as $aba => $rotulo)
                     <button type="button" id="inv-aba-{{ $aba }}" role="tab" data-inv-aba="{{ $aba }}"
                             aria-controls="inv-painel-{{ $aba }}" aria-selected="false" tabindex="-1">{{ $rotulo }}</button>
                 @endforeach

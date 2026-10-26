@@ -533,7 +533,7 @@ it('seleciona qualquer nó e unifica na lupa todas as consultas aplicáveis', fu
     $javascript = (string) file_get_contents(public_path('js/investigacao.js'));
 
     preg_match(
-        '/function abrirBusca\(no\) \{(?<corpo>.*?)carregarAcoes\(no\);/s',
+        '/function abrirBusca\(no\) \{(?<corpo>.*?)\n        \}/s',
         $javascript,
         $trecho,
     );
@@ -541,9 +541,11 @@ it('seleciona qualquer nó e unifica na lupa todas as consultas aplicáveis', fu
     expect($trecho['corpo'] ?? '')
         ->toContain('selecionar(no.id);')
         ->and(strpos($trecho['corpo'] ?? '', 'selecionar(no.id);'))
-        ->toBeLessThan(strpos($trecho['corpo'] ?? '', "drawerCorpo.innerHTML = '<div class=\"inv-secao\" id=\"inv-acoes\">'"))
+        // F2: a lupa seleciona antes de abrir o inspetor; a aba usa o mesmo carregador de ações.
+        ->toBeLessThan(strpos($trecho['corpo'] ?? '', 'abrirQuadroInformacoes(no);'))
+        ->and($trecho['corpo'] ?? '')->toContain("trocarAbaInspetor('passos', true);")
         ->and($javascript)->toContain('var expansoes = dados.expansoes || [];')
-        ->toContain('<div class="inv-secao-titulo">Consultas e relações</div>')
+        ->toContain('function garantirProximosPassos(no)')->toContain('carregarAcoes(no);')
         ->toContain("return '<div class=\"inv-no-acoes\">' + resultado + busca")
         ->not->toContain('botaoDireto.click()')
         ->not->toContain('opcoes.principal')

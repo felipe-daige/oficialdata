@@ -11,7 +11,7 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 - [x] Etapa 1 / F2 fatia 3: resumo na faixa do caso; `/grafo` acrescenta empresas, bens, pessoas ligadas e consultas do acervo dos documentos da rede. Pastas e folhas abertas deduplicadas por id; pessoa raiz não conta como ligada, hubs não somam consultas; truncamento identificado como rede parcial. Novidades usam `NovidadesDosCasos::para` e exibem somente cruzamento, entregue e origem; o marco continua sendo `updated_at`, sem inventar visita.
 - [x] Etapa 2 / F2 fatia 1: Ficha, Relações, Acervo e Notas no mesmo inspetor, painéis preservados ao alternar, abas acessíveis por setas/Home/End e Escape devolvendo foco ao nó. Lupa preservada; fichas assíncronas vinculadas à abertura, nó e slot de resposta.
-- [ ] Etapa 3 / F2 fatia 2: próximos passos e preço efetivo da conta nos bens.
+- [x] Etapa 3 / F2 fatia 2: Próximos passos no inspetor; lupa abre a mesma aba e o mesmo renderer de `/acoes`, com parâmetros, finalidade, confirmação e acompanhamento existentes. Ofertas de bens foram movidas para ela e recebem o preço efetivo da conta em `OfertasPatrimonio`, sem alterar cobrança; zero aparece como Incluso.
 - [ ] Etapa 4 / F3: vista Lista e preferência por dispositivo.
 - [ ] Etapa 5 / F4a: arestas e legenda.
 - [ ] Etapa 6 / F4b: ferramentas com rótulos e grupos.
@@ -19,6 +19,8 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 Log: 26/10/2026 — Etapa 1: `node --check` e `node --test tests/Frontend/investigacao-canvas.test.mjs` aprovados (8 cenários, quadros 20/4, claro/escuro, 1440/390); Pint 4 arquivos; Pest 428 aprovados / mesmas 12 falhas da base 427 (1 regressão nova aprovada). Capturas revisadas, contagens sem corte no celular, faixa/ferramentas e troca de tema conferidas. Render interno com transação READ ONLY, HTTP e jobs bloqueados; navegador intercepta todas as requisições e autosaves. Sem chamada paga ou gravação real. Celular emulado; contagens de entidades limitadas à rede derivada, consultas abrangem o acervo dos documentos nela presentes.
 
 Log: 26/10/2026 — Etapa 2: `node --check` e frontend aprovados (8 cenários, incluindo nota preservada nas abas, resposta atrasada de outro nó e Escape/foco); Pest 428 aprovados / mesmas 12 falhas. Prints dos quadros 20/4, 1440/390, claro/escuro revisados; folha móvel e alternância de tema conferidas. Nenhuma execução ou gravação real; celular emulado.
+
+Log: 26/10/2026 — Etapa 3: `node --check`, frontend (8 cenários, campos/finalidade/confirmar, Incluso, alternância preservando formulário e resposta tardia) e Pint aprovados; Pest 429 aprovados / mesmas 12 falhas. Asserção estrutural da lupa atualizada porque agora abre a aba, preservando seleção anterior à carga e catálogo completo. Novo teste usa preço real de planos distintos, inclusive conta do bem diferente da autenticação; não força gratuidade onde o contrato exige piso. Prints dos quadros 20/4 em 1440/390, claro/escuro revisados; sem execução paga ou gravação real. Celular emulado.
 
 ## Leitura do canvas — Fase 1 — 25/10/2026
 

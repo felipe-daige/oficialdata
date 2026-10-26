@@ -18,8 +18,9 @@ try {
         for (const width of [1440, 390]) for (const theme of ['light', 'dark']) {
             const page = await browser.newPage({ viewport: { width, height: 960 }, colorScheme: theme, isMobile: width < 620, hasTouch: width < 620 });
             const errors = [], writes = [];
-            let delayInfo = null, releaseInfo;
+            let delayInfo = null, releaseInfo, delayActions = null, releaseActions;
             const heldInfo = new Promise(resolve => { releaseInfo = resolve; });
+            const heldActions = new Promise(resolve => { releaseActions = resolve; });
             page.on('pageerror', e => errors.push(e.message));
             await page.addInitScript(theme => {
                 localStorage.setItem('oficialdata-theme', theme);
@@ -34,6 +35,14 @@ try {
                     if (doc === delayInfo) await heldInfo;
                     return route.fulfill({ json: { success: true, ficha_cadastral: { status: 'sucesso',
                         itens: [{ label: 'Origem', valor: 'Local' }], observacao: 'RESPOSTA-' + doc } } });
+                }
+                if (path.endsWith('/acoes')) {
+                    const doc = url.searchParams.get('documento');
+                    if (doc === delayActions) await heldActions;
+                    return route.fulfill({ json: { success: true, guardavel: false, alvo: { tipo: 'participante', id: 1 },
+                        expansoes: [{ titulo: 'Consulta de teste ' + doc, descricao: 'Transporte interceptado.',
+                            chaves: ['sigef_detalhes_parcela'], preco: 0, preco_cheio: 1, disponivel: true,
+                            requisitos_faltantes: ['parcela_codigo'], exige_finalidade_sensivel: true }] } });
                 }
                 if (path === `/app/investigacao/${id}`) return route.fulfill({ body: fixture.html, contentType: 'text/html' });
                 if (/^\/(build|css|js|images|binary_files)\//.test(path)) {
@@ -66,11 +75,27 @@ try {
             await page.keyboard.press('ArrowLeft');
             await page.getByRole('tab', { name: 'Ficha', exact: true }).focus();
             await page.keyboard.press('End');
+            await page.keyboard.press('ArrowLeft');
             assert.equal(await page.locator('#inv-aba-notas').getAttribute('aria-selected'), 'true');
             assert.equal(await note.inputValue(), 'Nota de validação temporária');
             await page.screenshot({ path: `${evidence}/${id}-${width}-${theme}-notas.png` });
+            await page.getByRole('tab', { name: 'Próximos passos', exact: true }).click();
+            await page.locator('#inv-acoes [data-acao="0"]').click();
+            const param = page.locator('[data-inv-param="parcela_codigo"]');
+            await param.fill('CODIGO-DE-TESTE');
+            await page.getByRole('tab', { name: 'Notas', exact: true }).click();
+            await page.getByRole('tab', { name: 'Próximos passos', exact: true }).click();
+            assert.equal(await param.inputValue(), 'CODIGO-DE-TESTE', 'Parâmetro preservado ao alternar abas.');
+            await page.locator('[data-inv-finalidade]').fill('Finalidade de validação do formulário sem execução.');
+            await page.locator('[data-inv-fase-avancar]').click();
+            await page.locator('[data-inv-confirmar-execucao]').waitFor();
+            assert.match(await page.locator('#inv-acoes').innerText(), /Incluso/);
+            assert.match(await page.locator('#inv-acoes').innerText(), /CODIGO-DE-TESTE/);
+            await page.screenshot({ path: `${evidence}/${id}-${width}-${theme}-passos.png` });
             if (secondNode) {
+                delayActions = secondNode.documento;
                 await openNode(secondNode);
+                await page.getByRole('tab', { name: 'Próximos passos', exact: true }).click();
                 await page.getByRole('tab', { name: 'Acervo', exact: true }).click();
                 await page.getByText('RESPOSTA-' + secondNode.documento, { exact: true }).waitFor();
                 releaseInfo();
@@ -79,6 +104,8 @@ try {
             } else releaseInfo();
             await page.screenshot({ path: `${evidence}/${id}-${width}-${theme}-inspetor.png` });
             await page.keyboard.press('Escape');
+            releaseActions();
+            await page.waitForTimeout(50);
             assert.equal(await page.locator('#inv-drawer').isVisible(), false);
             assert.equal(await page.locator('.inv-no:focus').count(), 1, 'Escape devolve o foco ao nó.');
             const toggle = page.locator('[data-theme-toggle]:visible').first();
