@@ -3839,6 +3839,97 @@
         }
 
         var cargaGrafo = 0;
+        var vistaCaso = 'quadro';
+        var listaAbertos = {};
+        var listaCaso = document.getElementById('inv-lista');
+
+        function chaveVistaCaso() {
+            return 'inv-vista:' + app.dataset.usuario + ':' + st.id + ':'
+                + (window.matchMedia('(max-width: 620px)').matches ? 'celular' : 'desktop');
+        }
+
+        function escolherVistaCaso(vista, lembrar) {
+            vistaCaso = vista === 'lista' ? 'lista' : 'quadro';
+            canvas.classList.toggle('is-lista', vistaCaso === 'lista');
+            listaCaso.hidden = vistaCaso !== 'lista';
+            app.querySelectorAll('[data-inv-vista]').forEach(function (botao) {
+                botao.setAttribute('aria-pressed', String(botao.dataset.invVista === vistaCaso));
+            });
+            if (lembrar) { try { window.localStorage.setItem(chaveVistaCaso(), vistaCaso); } catch (e) { /* Preferência só na sessão. */ } }
+            renderListaCaso();
+        }
+
+        function categoriaDaLista(no) {
+            if (no.estado === 'consulta') { return 'consultas'; }
+            if (no.tipo_pessoa === 'PJ' || String(no.id).indexOf('pj_') === 0) { return 'empresas'; }
+            if (no.estado === 'bem') { return 'bens'; }
+            if (no.tipo_informacao === 'pessoa_relacionada' || no.tipo_pessoa === 'PF' || no.estado === 'incompleto') { return 'pessoas'; }
+            return no.estado === 'manual' ? 'anotacoes' : 'contatos';
+        }
+
+        function renderListaCaso() {
+            if (!listaCaso || vistaCaso !== 'lista') { return; }
+            var categorias = { empresas: ['Empresas', []], bens: ['Imóveis/Bens', []], pessoas: ['Pessoas', []], contatos: ['Contatos', []], consultas: ['Consultas', []], anotacoes: ['Anotações', []] };
+            var vistos = new Set();
+            var termo = normalizar((document.getElementById('inv-busca') || {}).value || '');
+            function incluir(no, pasta) {
+                if (vistos.has(no.id)) { return; }
+                var real = st.porId[no.id];
+                var elemento = st.elementos[real ? real.id : pasta ? pasta.id : no.id];
+                if ((real && real.oculto) || (elemento && elemento.classList.contains('is-filtrado'))) { return; }
+                var texto = identificaVizinho(no);
+                if (termo && normalizar([texto, no.rotulo, no.sub, no.documento].join(' ')).indexOf(termo) < 0) { return; }
+                vistos.add(no.id);
+                categorias[categoriaDaLista(no)][1].push({ no: no, pasta: pasta, texto: texto });
+            }
+            st.nos.forEach(function (no) {
+                if (no.estado === 'grupo') {
+                    (no.grupo.itens || []).forEach(function (item) { incluir(st.porId[item.id] || item, no); });
+                } else { incluir(no, null); }
+            });
+            listaCaso.innerHTML = (st.truncado ? '<p class="inv-dica">Rede parcial: itens disponíveis neste quadro.</p>' : '')
+                + Object.keys(categorias).filter(function (chave) { return chave !== 'anotacoes' || categorias[chave][1].length; }).map(function (chave) {
+                    var categoria = categorias[chave], itens = categoria[1];
+                    var hubs = itens.filter(function (item) { return item.no.consulta && item.no.consulta.hub; });
+                    var total = itens.reduce(function (soma, item) {
+                        var consulta = item.no.consulta;
+                        if (consulta && consulta.hub) { return soma + Number(consulta.total || 0); }
+                        if (consulta && hubs.some(function (hub) { return hub.no.consulta.alvo_id === consulta.alvo_id; })) { return soma; }
+                        return soma + 1;
+                    }, 0);
+                    var aberto = listaAbertos[chave] === undefined ? true : listaAbertos[chave];
+                    return '<details data-inv-lista-grupo="' + chave + '"' + (aberto ? ' open' : '') + '><summary>'
+                        + categoria[0] + ' · ' + total + '</summary><ul>' + itens.map(function (item) {
+                            var real = st.porId[item.no.id];
+                            return '<li><button type="button" data-inv-lista-no="' + esc(real ? item.no.id : item.pasta.id)
+                                + '" data-inv-lista-item="' + esc(item.no.id) + '">' + esc(item.texto)
+                                + '<small>' + esc(item.pasta ? item.pasta.rotulo + ' · ' + (item.no.sub || '') : item.no.sub || '')
+                                + '</small></button></li>';
+                        }).join('') + (itens.length ? '' : '<li>Nenhum item com os filtros atuais.</li>') + '</ul></details>';
+                }).join('');
+        }
+
+        app.querySelectorAll('[data-inv-vista]').forEach(function (botao) {
+            botao.addEventListener('click', function () { escolherVistaCaso(botao.dataset.invVista, true); }, { signal: sinal });
+        });
+        if (listaCaso) {
+            listaCaso.addEventListener('toggle', function (ev) {
+                if (ev.target.dataset.invListaGrupo) { listaAbertos[ev.target.dataset.invListaGrupo] = ev.target.open; }
+            }, { capture: true, signal: sinal });
+            listaCaso.addEventListener('click', function (ev) {
+                var botao = ev.target.closest('[data-inv-lista-no]');
+                var no = botao && st.porId[botao.dataset.invListaNo];
+                if (!no) { return; }
+                selecionar(no.id);
+                abrirQuadroInformacoes(no);
+                focoRetorno = botao;
+                var item = drawerCorpo.querySelector('[data-inv-grupo-item="' + CSS.escape(botao.dataset.invListaItem) + '"]');
+                if (item) { item.scrollIntoView({ block: 'nearest' }); item.focus({ preventScroll: true }); }
+            }, { signal: sinal });
+        }
+        var vistaInicial = window.matchMedia('(max-width: 620px)').matches ? 'lista' : 'quadro';
+        try { vistaInicial = window.localStorage.getItem(chaveVistaCaso()) || vistaInicial; } catch (e) { /* Usa o padrão do dispositivo. */ }
+        escolherVistaCaso(vistaInicial, false);
 
         function pintarResumoCaso(resumo) {
             var caixa = document.getElementById('inv-resumo-caso');
@@ -3902,6 +3993,7 @@
                     : null;
 
                 st.nos = dados.nos || [];
+                st.truncado = !!dados.truncado;
                 pintarResumoCaso(dados.resumo_caso);
                 st.arestas = dados.arestas || [];
                 st.nosRemovidos = dados.nos_removidos || [];
@@ -4417,6 +4509,7 @@
                     || nosAtivos[no.id];
                 el.classList.toggle('is-filtrado', !manter);
             });
+            renderListaCaso();
         }
 
         /**
@@ -6552,6 +6645,7 @@
                         }
                         if (acao === 'anotar') {
                             abrirQuadroInformacoes(no);
+                            trocarAbaInspetor('notas', false);
                             var nota = drawerCorpo ? drawerCorpo.querySelector('[data-inv-nota]') : null;
                             if (nota) { nota.focus(); }
                         }
@@ -7380,7 +7474,7 @@
             if (ev.pointerType !== 'touch') { return; }
 
             // Painéis sobrepostos rolam com o dedo; a pinça é do quadro, não deles.
-            if (ev.target.closest('.inv-drawer, .inv-removidos-painel, .inv-canvas-search, .inv-toolbar, .inv-filtros, .inv-lote, .inv-zoom, .inv-casebar')) {
+            if (ev.target.closest('.inv-lista, .inv-drawer, .inv-removidos-painel, .inv-canvas-search, .inv-toolbar, .inv-filtros, .inv-lote, .inv-zoom, .inv-casebar')) {
                 return;
             }
 
@@ -7440,7 +7534,7 @@
             // `.inv-info-card` entra na lista porque ela é o único painel do quadro com
             // `user-select: text`: sem isto, apertar o texto da ficha começava um pan E uma
             // seleção nativa ao mesmo tempo, e arrastar deixava a descrição pintada de azul.
-            if (ev.target.closest('.inv-no, .inv-info-card, .inv-zoom, .inv-toolbar, .inv-removidos-painel, .inv-canvas-search, .inv-filtros, .inv-drawer, .inv-lote, .inv-laco, .inv-casebar')) {
+            if (ev.target.closest('.inv-lista, .inv-no, .inv-info-card, .inv-zoom, .inv-toolbar, .inv-removidos-painel, .inv-canvas-search, .inv-filtros, .inv-drawer, .inv-lote, .inv-laco, .inv-casebar')) {
                 return;
             }
 
@@ -9236,8 +9330,9 @@
                 // O valor da direita é o que IDENTIFICA (o CPF do parente, o cartório da
                 // matrícula); a relação publicada desce para a nota, porque ela se repete em
                 // quase toda linha e viraria uma coluna de "Telefone associado".
-                return linhaDl(item.rotulo || '—', item.sub || '', item.relacao || '')
-                    + atalhoTitularidade(item, item.rotulo);
+                return '<div data-inv-grupo-item="' + esc(item.id) + '" tabindex="-1">'
+                    + linhaDl(item.rotulo || '—', item.sub || '', item.relacao || '')
+                    + atalhoTitularidade(item, item.rotulo) + '</div>';
             }).join('');
 
             return '<div class="inv-detalhes-grupo">'
@@ -14262,6 +14357,7 @@
                 status(achados.length + (achados.length === 1 ? ' nó casa' : ' nós casam') + ' com "' + termo.trim() + '"');
             }
 
+            renderListaCaso();
             return achados;
         }
 

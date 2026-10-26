@@ -54,7 +54,7 @@ try {
                 return route.fulfill({ json: { success: true, csrf_token: 'teste', data: [], total: 0 } });
             });
             await page.goto(`https://canvas.oficialdata.test/app/investigacao/${id}`);
-            await page.waitForSelector('.inv-no');
+            await page.waitForSelector('.inv-no', { state: 'attached' });
             await page.evaluate(() => document.fonts.ready);
             await page.waitForTimeout(150);
             assert.match(await page.locator('#inv-resumo-caso').innerText(), new RegExp(`${fixture.grafo.resumo_caso.consultas} consultas feitas`));
@@ -64,6 +64,35 @@ try {
             assert.ok(toolbar.y >= bar.y + bar.height, 'Ferramentas abaixo da faixa.');
             await page.screenshot({ path: `${evidence}/${id}-${width}-${theme}.png` });
             const rootNode = fixture.grafo.nos.find(no => no.estado === 'raiz');
+            assert.equal(await page.locator('[data-inv-vista="lista"]').getAttribute('aria-pressed'), String(width <= 620));
+            await page.locator('[data-inv-vista="lista"]').click();
+            assert.equal(await page.locator('#inv-lista').isVisible(), true);
+            assert.equal(await page.locator('#inv-lista [data-inv-lista-grupo]').count() >= 5, true);
+            const listingIds = await page.locator('[data-inv-lista-item]').evaluateAll(buttons => buttons.map(b => b.dataset.invListaItem));
+            assert.equal(new Set(listingIds).size, listingIds.length, 'A lista deduplica pasta e folha aberta.');
+            await page.locator(`[data-inv-lista-no="${rootNode.id}"]`).click();
+            await page.getByRole('tab', { name: 'Ficha', exact: true }).waitFor();
+            await page.keyboard.press('Escape');
+            assert.equal(await page.locator('[data-inv-lista-no]:focus').count(), 1);
+            const contactsBefore = await page.locator('[data-inv-lista-grupo="contatos"] [data-inv-lista-item]').count();
+            await page.locator('[data-inv-filtro="cadastro"]').click();
+            const contactsAfter = await page.locator('[data-inv-lista-grupo="contatos"] [data-inv-lista-item]').count();
+            assert.ok(contactsAfter > contactsBefore, 'Filtro de contato inclui folhas das pastas na lista.');
+            await page.locator('[data-inv-filtro="cadastro"]').click();
+            assert.equal(await page.locator('[data-inv-lista-grupo="contatos"] [data-inv-lista-item]').count(), contactsBefore);
+            const folder = fixture.grafo.nos.find(no => no.estado === 'grupo' && no.grupo.familia === 'imoveis');
+            if (folder) {
+                const leaf = page.locator(`[data-inv-lista-no="${folder.id}"]`).first();
+                if (await leaf.count()) {
+                    const leafId = await leaf.getAttribute('data-inv-lista-item');
+                    await leaf.click();
+                    assert.equal(await page.locator(`[data-inv-grupo-item="${leafId}"]:focus`).count(), 1, 'Folha recolhida abre o item exato no mesmo inspetor da pasta.');
+                    await page.keyboard.press('Escape');
+                }
+            }
+            await page.locator('#inv-lista').evaluate(el => { el.scrollTop = 0; });
+            await page.screenshot({ path: `${evidence}/${id}-${width}-${theme}-lista.png` });
+            await page.locator('[data-inv-vista="quadro"]').click();
             const secondNode = fixture.grafo.nos.find(no => no.documento && no.id !== rootNode.id && no.estado === 'consultavel');
             const openNode = async no => page.locator(`.inv-no[data-no="${no.id}"]`).evaluate(el =>
                 el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })));
@@ -116,6 +145,10 @@ try {
             }
             assert.deepEqual(errors, []);
             assert.ok(writes.every(path => path.endsWith('/salvar')), 'Nenhuma execução paga.');
+            await page.locator('[data-inv-vista="lista"]').click();
+            await page.reload();
+            await page.waitForSelector('.inv-no', { state: 'attached' });
+            assert.equal(await page.locator('[data-inv-vista="lista"]').getAttribute('aria-pressed'), 'true', 'Vista escolhida persiste na recarga.');
             results.push({ id, width, theme, nos: fixture.grafo.nos.length, resumo: fixture.grafo.resumo_caso, errors });
             console.log(`OK canvas ${id} ${width}/${theme}`);
             await page.close();

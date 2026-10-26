@@ -625,7 +625,8 @@ it('não deixa o pan do canvas capturar os cliques da toolbar', function () {
     $blade = (string) file_get_contents(resource_path('views/autenticado/investigacao/canvas.blade.php'));
 
     expect($javascript)
-        ->toContain("ev.target.closest('.inv-no, .inv-info-card, .inv-zoom, .inv-toolbar, .inv-removidos-painel, .inv-canvas-search, .inv-filtros, .inv-drawer, .inv-lote, .inv-laco, .inv-casebar')")
+        // A Lista também recebe clique/rolagem próprios, sem iniciar pan do quadro.
+        ->toContain("ev.target.closest('.inv-lista, .inv-no, .inv-info-card, .inv-zoom, .inv-toolbar, .inv-removidos-painel, .inv-canvas-search, .inv-filtros, .inv-drawer, .inv-lote, .inv-laco, .inv-casebar')")
         ->toContain("botaoOcultos.addEventListener('click', mostrarOcultos")
         ->toContain('contador.textContent = String(quantos)')
         ->and($blade)->toContain('id="inv-ocultos-total"')

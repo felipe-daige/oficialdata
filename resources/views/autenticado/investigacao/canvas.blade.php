@@ -81,6 +81,27 @@ body.inv-view-fixa { height: 100%; overflow: hidden; overscroll-behavior: none; 
 #inv-resumo-caso { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .inv-caso-novidade { flex: 0 0 auto; border: 1px solid var(--ui-border); border-radius: 6px; padding: 2px 7px; font: inherit; }
 .inv-caso-novidade:focus-visible { outline: 2px solid var(--ui-action); outline-offset: 2px; }
+.inv-vistas { display: flex; flex: 0 0 auto; margin-left: auto; gap: 3px; }
+.inv-vistas button { min-height: 32px; padding: 3px 10px; color: var(--ui-text-soft); background: var(--ui-surface); border: 1px solid var(--ui-border); border-radius: 6px; font: 600 14px var(--font-sans); cursor: pointer; }
+.inv-vistas button[aria-pressed="true"] { color: var(--ui-action); border-color: var(--ui-action); }
+.inv-vistas button:focus-visible { outline: 2px solid var(--ui-action); outline-offset: 2px; }
+.inv-lista { position: absolute; z-index: 12; top: calc(var(--inv-casebar-h) + 12px); left: 76px; right: 14px; bottom: 70px; overflow: auto; overscroll-behavior: contain; touch-action: pan-y; padding: 16px; border: 1px solid var(--ui-border); border-radius: 9px; background: var(--ui-surface); color: var(--ui-text); font: 16px var(--font-sans); cursor: default; }
+.inv-lista[hidden] { display: none; }
+.inv-canvas.is-lista .inv-world { visibility: hidden; pointer-events: none; }
+.inv-lista details { margin-bottom: 10px; }
+.inv-lista summary { padding: 10px 4px; font-size: 16px; font-weight: 600; cursor: pointer; }
+.inv-lista ul { list-style: none; padding-left: 16px; margin: 0; border-left: 1px solid var(--ui-border); }
+.inv-lista button { display: block; width: 100%; text-align: left; padding: 10px; border: 0; border-radius: 5px; background: var(--ui-surface); color: var(--ui-text); font: 16px var(--font-sans); cursor: pointer; overflow-wrap: anywhere; }
+.inv-lista button small { display: block; color: var(--ui-text-muted); font-size: 14px; }
+.inv-lista button:hover { background: var(--ui-surface-muted); }
+.inv-lista button:focus-visible, .inv-lista summary:focus-visible, [data-inv-grupo-item]:focus { outline: 2px solid var(--ui-action); outline-offset: -2px; }
+@media (min-width: 761px) { .inv-canvas .inv-canvas-search { top: 7px; } }
+@media (max-width: 620px) {
+    .inv-canvas.inv-canvas { --inv-casebar-h: 158px; }
+    .inv-canvas .inv-casebar { padding-bottom: 108px; }
+    .inv-vistas { margin-left: 0; flex: 1 1 100%; margin-top: 3px; }
+    .inv-lista { top: calc(var(--inv-casebar-h) + 108px); left: 10px; right: 10px; padding: 10px; }
+}
 
 .inv-shell { position: relative; display: flex; flex: 1 1 auto; min-height: 0; gap: 0; }
 .inv-canvas {
@@ -1717,6 +1738,10 @@ body.inv-arrastando, body.inv-arrastando * { user-select: none !important; -webk
                     <span id="inv-resumo-caso">Lendo o resumo do caso…</span>
                     <span id="inv-caso-novidade" class="inv-caso-novidade" tabindex="0"
                           style="background-color: var(--ui-tint-action-bg); color: var(--ui-action)" hidden></span>
+                    <div class="inv-vistas" role="group" aria-label="Vista do caso">
+                        <button type="button" data-inv-vista="quadro" aria-pressed="true" aria-controls="inv-world">Quadro</button>
+                        <button type="button" data-inv-vista="lista" aria-pressed="false" aria-controls="inv-lista">Lista</button>
+                    </div>
                 </div>
             </header>
 
@@ -1727,6 +1752,7 @@ body.inv-arrastando, body.inv-arrastando * { user-select: none !important; -webk
                        aria-label="Buscar nó no quadro" autocomplete="off">
             </label>
 
+            <section id="inv-lista" class="inv-lista" aria-label="Itens da investigação por categoria" hidden></section>
             <nav class="inv-toolbar" aria-label="Ferramentas do quadro">
                 @if(isset($accountContext) && $accountContext->permits('tarefas') && !empty($investigacao['id']))
                     <a href="/app/tarefas?{{ http_build_query(['origem_tipo' => 'investigacao', 'origem_id' => $investigacao['id'], 'aba' => 'conversas']) }}" data-link class="inv-tool" data-label="Conversas da equipe" aria-label="Conversas da equipe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M4 4h16v12H9l-5 4V4Z" stroke-width="1.8" stroke-linejoin="round"/><path d="M8 8h8M8 12h5" stroke-width="1.8" stroke-linecap="round"/></svg></a>
