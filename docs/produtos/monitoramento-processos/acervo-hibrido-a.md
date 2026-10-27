@@ -86,8 +86,9 @@ plano, acordo, cota ou contagem ao renderizar cada cliente/processo.
 
 ### Desktop
 
-- Shell atual e aba Acervo ativa. Sem título nem subtítulo (27/10/2026): a faixa do topo
-  traz só as ações, com o CTA “Monitorar parte”; evitar grandes cards de métricas.
+- Shell atual e aba Acervo ativa. Sem título nem subtítulo (27/10/2026). O topo é uma caixa
+  única com um botão (“Adicionar processos”); “Monitorar parte” fica no grupo da carteira e na
+  aba Vigilância. Evitar grandes cards de métricas.
 - Coluna de carteira de aproximadamente 240–280 px, ajustada à largura útil:
   busca de clientes/partes, “Todas as partes”, nome completo, documento e contagens.
   Item selecionado com fundo e borda perceptíveis em ambos os temas.
@@ -231,6 +232,9 @@ nunca restore/reset/stash global nem regravar arquivo a partir do HEAD. Commitar
 somente mudanças próprias com documentação correspondente, sem capturar trabalho alheio.
 
 ## Log
+
+- 2026-10-27 — Topo virou caixa única (CNJ, CPF/CNPJ, OAB, lista e PROAD) e a pasta aberta
+  virou chip da fileira de pastas. O CTA “Monitorar parte” saiu do topo.
 
 - 2026-10-27 — Removidos título “Meu acervo”, subtítulo e os links “Painel do monitoramento”
   (a aba Processos já leva lá) e “Consulta administrativa TJGO”; o topo ficou só com as ações.

@@ -38,6 +38,8 @@
         var btnRenomear = cab.querySelector('#btn-renomear-pasta');
         var btnExcluir = cab.querySelector('#btn-excluir-pasta');
         var menu = cab.querySelector('[data-pasta-menu]');
+        // Fileira única (27/10/2026): o × do chip sai junto durante a edição do nome.
+        var sair = cab.querySelector('[data-pasta-sair]');
         var edicao = null;
 
         function fecharEdicao() {
@@ -47,7 +49,10 @@
             btnRenomear.hidden = false;
             btnExcluir.hidden = false;
             if (menu) menu.hidden = false;
-            btnRenomear.focus();
+            if (sair) sair.hidden = false;
+            // O Renomear mora no ⋯ (fechado): o foco volta para o ⋯.
+            var resumo = menu && menu.querySelector('summary');
+            (resumo || btnRenomear).focus();
         }
 
         function abrirEdicao() {
@@ -76,6 +81,7 @@
             btnRenomear.hidden = true;
             btnExcluir.hidden = true;
             if (menu) { menu.open = false; menu.hidden = true; }
+            if (sair) sair.hidden = true;
             (cab.querySelector('[data-pasta-edicao-alvo]') || cab).appendChild(edicao);
             input.focus();
             input.select();

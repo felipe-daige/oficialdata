@@ -31,7 +31,8 @@ proxy, código privado ou persistência de clientes. Sem conversão de fuso.
 - [x] `ProadPublicoTjgoParser`/`ProadPublicoTjgoTransporte` em `app/Services/Consultas/Tjgo/`.
 - [x] CLI `tjgo:proad-publico-smoke <numero>` confirmada na origem; 28 testes/443 asserções
   com egresso, Pint cinco arquivos.
-- [x] Ferramenta autenticada gratuita em `/app/processos/proad-tjgo` (desde 27/10/2026 só pela URL: o link do acervo saiu),
+- [x] Ferramenta autenticada gratuita em `/app/processos/proad-tjgo`; desde 27/10/2026 entra pela caixa única do acervo e do painel
+  (15 dígitos → "Consultar PROAD", que abre `?numero_proad=` já consultando),
   consulta sob demanda sem cadastro judicial ou débito; 34 testes/474 asserções, controller
   real 21/25, revisão visual desktop/celular em claro/escuro com alternância.
 - [ ] API comercial, inteiro teor e fonte/card avulso não implementados.
@@ -54,6 +55,9 @@ inconclusivo não comprovam ausência. Sem API comercial, preço avulso novo ou 
 Não solicitar documentos por URLs/códigos descobertos nem prometer cobertura integral.
 
 ## Log
+
+- 2026-10-27 — Acesso pela caixa única de processos (acervo e painel): número de 15 dígitos
+  é reconhecido como PROAD e abre a consulta. O link solto do cabeçalho do acervo saiu.
 
 - 2026-10-08 — Coletor administrativo gratuito validado no arquivado institucional, com
   identidade e metadados defensivos; marco separado, entrega comercial pendente.

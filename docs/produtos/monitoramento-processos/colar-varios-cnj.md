@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-10-25
+atualizado: 2026-10-27
 owner: Felipe
 tags: [produtos, monitoramento-processos, cnj, lote, pasta]
 ---
@@ -199,9 +199,9 @@ exceção ao "nunca ligar pela metade" desta spec, aceita na revisão porque o c
 - `public/js/processos-pastas.js` registra a limpeza do SPA por chave (`_cleanupFunctions.pastas`):
   o objeto é zerado para `{}` a cada navegação, e o `push` de array lançava TypeError.
 - Partial `resources/views/autenticado/processos/_modal-lote-cnj.blade.php`, incluído por `_modais`.
-- Entradas: colar vários números no campo de busca; link "Tem vários números? Colar uma lista" no
-  painel (busca inline) e dentro do modal Buscar processos; botão "Colar vários números" no acervo.
-  Pasta no acervo: faixa de pastas e filtro `?pasta=`, com renomear/excluir.
+- Entradas: colar vários números no campo de busca (painel e, desde 27/10/2026, a caixa única do
+  acervo, que não tem mais botão próprio); link "Colar vários números" no painel. Pasta no acervo:
+  chip ativo na fileira de pastas (⋯ com renomear/excluir, × para sair) e filtro `?pasta=`.
 - "Vincular os N processos deste recorte" (grupo sem cliente e grupo de OAB) leva a `pasta` ativa: o
   botão a serializa e `vincularParteLote` a valida (`recorte.pasta`) e a aplica pela mesma
   `listagemFiltrada`. Antes, com a pasta ativa no modo por cliente, a tela mostrava os processos da

@@ -12,7 +12,7 @@
         'PI', 'PR', 'RJ', 'RN', 'RO', 'RR', 'RS', 'SC', 'SE', 'SP', 'TO'];
 
     /**
-     * @returns {{tipo: 'cnj'|'cpf'|'cnpj'|'oab', valor: string, rotulo: string, uf?: string, numero?: string}|null}
+     * @returns {{tipo: 'cnj'|'cpf'|'cnpj'|'oab'|'proad', valor: string, rotulo: string, uf?: string, numero?: string}|null}
      */
     function reconhecer(bruto) {
         var texto = String(bruto || '').trim().toUpperCase();
@@ -34,6 +34,11 @@
         var alfa = texto.replace(/[^0-9A-Z]/g, '');
         if (digitos.length === 20 && alfa === digitos) {
             return { tipo: 'cnj', valor: digitos, rotulo: 'Número do processo (CNJ)' };
+        }
+        // PROAD (processo administrativo do TJGO): 15 dígitos SEM pontuação. Com a máscara do CNJ,
+        // 15 dígitos são um CNJ ainda incompleto. Consulta grátis: /app/processos/proad-tjgo.
+        if (/^\d{15}$/.test(texto)) {
+            return { tipo: 'proad', valor: texto, rotulo: 'Processo administrativo do TJGO (PROAD)' };
         }
         if (digitos.length === 11 && alfa === digitos) {
             return { tipo: 'cpf', valor: digitos, rotulo: 'CPF' };
@@ -59,10 +64,15 @@
         }
         if (reconhecido?.tipo === 'cpf') return limpo.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, '$1.$2.$3-$4');
         if (reconhecido?.tipo === 'cnpj') return limpo.replace(/^(.{2})(.{3})(.{3})(.{4})(.{2})$/, '$1.$2.$3/$4-$5');
-        if (/^\d{15,20}$/.test(limpo)) {
+        // 15 dígitos puros ficam sem máscara: podem ser um número PROAD. O CNJ ganha a máscara a
+        // partir do 16º dígito.
+        if (/^\d{16,20}$/.test(limpo)) {
             var grupos = [[0, 7, ''], [7, 9, '-'], [9, 13, '.'], [13, 14, '.'], [14, 16, '.'], [16, 20, '.']];
             return grupos.map(function (g) { var trecho = limpo.slice(g[0], g[1]); return trecho ? g[2] + trecho : ''; }).join('');
         }
+        // 15 dígitos vindos da máscara de CNPJ (digitação passa por ela aos 14) voltam a ser
+        // dígitos puros: podem ser PROAD. Máscara de CNJ (7 dígitos + hífen) fica como está.
+        if (/^\d{15}$/.test(limpo) && /^[\d.\-/\s]+$/.test(texto) && !/^\d{7}-/.test(texto.trim())) return limpo;
         // 12/13 posições podem ser continuação de CPF/CNPJ ou CNJ: conservar os caracteres.
         if (/^[\d.\-/\s]+$/.test(texto) && /^\d{1,14}$/.test(limpo)) return limpo;
         return texto;
@@ -144,14 +154,17 @@
             var modal = $('modal-buscar-processos') || document.querySelector('.processos-busca');
             var oabFechada = atual && atual.tipo === 'oab' && !(modal && modal.dataset && modal.dataset.oabLiberado === '1');
             continuar.disabled = !atual || !!indisponivel || !!oabFechada;
-            continuar.textContent = atual && atual.tipo === 'oab' ? 'Acompanhar OAB' : 'Continuar';
+            // Rótulo padrão vem da tela (`data-rotulo`): o acervo diz "Buscar"; o painel, "Continuar".
+            continuar.textContent = atual && atual.tipo === 'oab' ? 'Acompanhar OAB'
+                : atual && atual.tipo === 'proad' ? 'Consultar PROAD'
+                    : (continuar.dataset && continuar.dataset.rotulo) || 'Continuar';
             if (blocoOab) blocoOab.hidden = !(atual && atual.tipo === 'oab') || !!oabFechada;
             if (aviso) {
-                aviso.textContent = !campo.value.trim() ? 'Identificamos o tipo de busca automaticamente.'
+                aviso.textContent = !campo.value.trim() ? ((aviso.dataset && aviso.dataset.vazio) || 'Identificamos o tipo de busca automaticamente.')
                     : indisponivel ? 'A busca por CPF/CNPJ não está disponível agora.'
                         : oabFechada ? 'Reconhecido: ' + atual.rotulo + '. O monitoramento por OAB chega em breve.'
                         : atual ? 'Reconhecido: ' + atual.rotulo
-                            : 'Não reconhecido. Use o número do processo, um CPF/CNPJ ou a OAB com a UF.';
+                            : 'Não reconhecido. Use o número do processo, um CPF/CNPJ, a OAB com a UF ou um número PROAD.';
             }
         }
 
@@ -194,6 +207,9 @@
             if (atual.tipo === 'cnj') return seguirPara('btn-novo-processo', 'input-numero-processo', campo.value.trim());
             if (atual.tipo === 'cpf' || atual.tipo === 'cnpj') return seguirPara('btn-buscar-documento', 'input-documento-busca', campo.value.trim());
             if (atual.tipo === 'oab') return acompanharOab(atual, continuar);
+            if (atual.tipo === 'proad' && typeof window.navigateTo === 'function') {
+                return window.navigateTo('/app/processos/proad-tjgo?numero_proad=' + encodeURIComponent(atual.valor));
+            }
         });
         atualizar();
     }

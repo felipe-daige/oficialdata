@@ -67,18 +67,33 @@
      data-acervo-usuario="{{ auth()->id() }}" data-acervo-alvo="{{ $alvoSelecionado['chave'] ?? ($grupoInicial ?? '') }}"
      data-filtro="{{ $filtro ?? '' }}" data-acervo-filtros="{{ json_encode($queryFiltros) }}">
 
-    {{-- Cabeçalho compacto do híbrido aprovado, com totais junto à carteira e ações existentes.
-         Spec: docs/produtos/monitoramento-processos/acervo-hibrido-a.md --}}
-    <div class="rounded overflow-hidden mb-4 acervo-hibrido__topo">
-        {{-- Sem título nem subtítulo (pedido do Felipe, 27/10/2026): a aba "Acervo" já diz onde se
-             está, e o painel é a aba "Processos" ao lado. Fica só a faixa de ações. --}}
-        <div class="px-4 py-3 flex items-start justify-end gap-3 flex-wrap">
-            <div class="acervo-hibrido__acoes">
-                <button type="button" class="acervo-botao acervo-botao--principal" data-monitorar-parte>＋ Monitorar parte</button>
-                <x-processos.acoes-cabecalho :fontes-busca="$fontesBusca" />
+    {{-- ═══ Caixa única (27/10/2026) ═══
+         Uma caixa e um botão no lugar de Monitorar parte / Cobertura / Buscar processos / Colar
+         vários números (pedido do Felipe: "uma caixa só, sem esse monte de opção e botão"). O
+         `busca-processos.js` reconhece o que entrou: número CNJ e CPF/CNPJ abrem os fluxos de
+         sempre, OAB vai para o acompanhamento, lista colada abre o lote e número PROAD vai para a
+         consulta administrativa do TJGO. Vigiar uma parte continua no grupo da carteira e na aba
+         Vigilância. Os ids são o contrato com o JS — os mesmos do painel. --}}
+    <section class="acervo-entrada acervo-hibrido__topo" aria-label="Adicionar processos">
+        <label class="acervo-entrada__rotulo" for="input-buscar-processos">Adicionar processos</label>
+        <div class="processos-busca" data-oab-liberado="{{ \App\Support\MonitoramentoOab::liberado() ? '1' : '0' }}">
+            <div class="processos-busca__campo">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
+                <input id="input-buscar-processos" type="text" autocomplete="off"
+                       placeholder="Número do processo, CPF/CNPJ, OAB — ou cole vários números"
+                       aria-describedby="reconhecido-buscar-processos">
             </div>
+            <button type="button" id="btn-continuar-buscar-processos" data-rotulo="Buscar" disabled>Buscar</button>
         </div>
-    </div>
+        <div class="acervo-entrada__ajuda">
+            <p id="reconhecido-buscar-processos" aria-live="polite"
+               data-vazio="Reconhecemos o tipo sozinhos. Também aceita o número PROAD do TJGO.">Reconhecemos o tipo sozinhos. Também aceita o número PROAD do TJGO.</p>
+            <button type="button" class="acervo-entrada__cobertura" aria-haspopup="dialog" aria-controls="modal-cobertura-busca-processos"
+                    onclick="coberturaModal('modal-cobertura-busca-processos', true)">Cobertura</button>
+        </div>
+        <p id="bloco-oab-buscar-processos" class="acervo-entrada__oab" hidden>Você passa a receber toda intimação publicada no DJEN para esta OAB, sem custo.</p>
+        <x-processos.acoes-cabecalho :fontes-busca="$fontesBusca" :inline="true" />
+    </section>
 
     {{-- ═══ Oferta: processos que movimentaram e ninguém está acompanhando ═══
          Fica ACIMA da lista porque é a única informação da tela que perde valor com o tempo — um
@@ -150,67 +165,59 @@
         </div>
     @endif
 
-    @if($pasta || $semPasta)
-        <div class="acervo-pasta-atual" aria-label="Pasta aberta"
-             @if($pasta)
-                 data-pasta-cabecalho data-pasta-id="{{ $pasta->id }}" data-pasta-nome="{{ $pasta->nome }}"
-                 data-url-pasta="{{ route('app.processos.pastas.update', $pasta->id) }}"
-                 data-url-acervo="{{ route('app.processos.acervo') }}"
-             @endif>
-            <div class="acervo-pasta-atual__nome" data-pasta-edicao-alvo>
-                <span>{{ $semPasta ? 'Organização do acervo' : 'Pasta aberta' }}</span>
-                <strong data-pasta-titulo>{{ $semPasta ? 'Sem pasta' : $pasta->nome }}</strong>
-            </div>
-            <div class="acervo-pasta-atual__acoes">
-            @if($pasta)
-                @if($colagemDaPasta ?? null)
-                    <a href="{{ $colagemDaPasta }}" data-link class="acervo-pasta-acao"
-                       title="Ver o andamento e o resultado da última busca adicionada à pasta">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg>
-                        Ver última busca
-                    </a>
-                @endif
-                <button type="button" id="btn-renomear-pasta" class="acervo-pasta-acao">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15z"/></svg>
-                    Renomear
-                </button>
-                <details class="acervo-pasta-menu" data-pasta-menu>
-                    <summary class="acervo-pasta-acao" aria-label="Mais ações da pasta">
-                        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
-                        Mais ações
-                    </summary>
-                    <div class="acervo-pasta-menu__conteudo">
-                        <button type="button" id="btn-excluir-pasta" class="acervo-pasta-acao acervo-pasta-acao--excluir">Excluir pasta</button>
-                        <p>Os processos permanecem no acervo e o monitoramento continua.</p>
-                    </div>
-                </details>
+    {{-- ═══ Pastas ═══ Organização do usuário (ex.: o lote colado). Some sem nenhuma pasta.
+         Uma fileira só (27/10/2026): a pasta aberta é o chip ativo, com ⋯ (última busca,
+         renomear, excluir) e × para sair. Antes ela tinha faixa própria com "Pasta aberta" e
+         quatro botões, acima desta fileira que repetia o mesmo nome. Os ids e `data-pasta-*` são
+         o contrato com `processos-pastas.js`. --}}
+    @php
+        $chipsPastas = $pastas;
+        if ($pasta && ! $pastas->contains('id', $pasta->id)) {
+            $chipsPastas = collect([$pasta])->concat($pastas);
+        }
+        $urlSairDaPasta = route('app.processos.acervo', array_filter(array_replace($queryFiltros, ['pasta' => ''])));
+        $iconeSair = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+    @endphp
+    @if(! $listarPastas && ($chipsPastas->isNotEmpty() || $semPasta))
+        <nav class="acervo-pastas-faixa" aria-label="Pastas" data-faixa-pastas>
+            <span class="acervo-pastas-faixa__rotulo">Pastas</span>
+            @if($semPasta)
+                <div class="acervo-pasta-atual">
+                    <span class="acervo-pasta-chip__nome" aria-current="true"><strong>Sem pasta</strong></span>
+                    <a class="acervo-pasta-chip__sair" data-link href="{{ $urlSairDaPasta }}" aria-label="Sair da pasta" title="Sair da pasta">{!! $iconeSair !!}</a>
+                </div>
             @endif
-            <a class="acervo-pasta-atual__sair" data-link
-               href="{{ route('app.processos.acervo', array_filter(array_replace($queryFiltros, ['pasta' => '']))) }}">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10 6-6 6 6 6M4 12h16"/></svg>
-                Sair da pasta
-            </a>
-            </div>
-        </div>
-    @endif
-
-    {{-- ═══ Pastas ═══ Organização do usuário (ex.: o lote colado). Some sem nenhuma pasta. --}}
-    @if(! $listarPastas && $pastas->isNotEmpty())
-        {{-- Os atalhos trocam de pasta; as ações pertencem ao cabeçalho da pasta aberta. --}}
-        <div class="border border-gray-300 rounded bg-white px-4 py-2 mb-3" data-faixa-pastas>
-            <div class="flex items-center gap-2 flex-wrap">
-                <span class="text-sm font-semibold text-gray-500">Pastas</span>
-                @foreach($pastas as $opcaoPasta)
-                    @php $pastaAtiva = $pasta?->id === $opcaoPasta->id; @endphp
+            @foreach($chipsPastas as $opcaoPasta)
+                @if($pasta?->id === $opcaoPasta->id)
+                    <div class="acervo-pasta-atual"
+                         data-pasta-cabecalho data-pasta-id="{{ $pasta->id }}" data-pasta-nome="{{ $pasta->nome }}"
+                         data-url-pasta="{{ route('app.processos.pastas.update', $pasta->id) }}"
+                         data-url-acervo="{{ route('app.processos.acervo') }}">
+                        <span data-pasta-edicao-alvo class="acervo-pasta-chip__edicao"></span>
+                        <a data-pasta-titulo class="acervo-pasta-chip__nome" aria-current="true" data-link
+                           href="{{ route('app.processos.acervo', array_filter(array_replace($queryFiltros, ['pasta' => $pasta->id]))) }}"><strong>{{ $pasta->nome }}</strong> <span>{{ $opcaoPasta->processos_count }}</span></a>
+                        <details class="acervo-pasta-menu" data-pasta-menu>
+                            <summary class="acervo-pasta-chip__mais" aria-label="Ações da pasta" title="Ações da pasta">
+                                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
+                            </summary>
+                            <div class="acervo-pasta-menu__conteudo">
+                                @if($colagemDaPasta ?? null)
+                                    <a href="{{ $colagemDaPasta }}" data-link class="acervo-pasta-acao"
+                                       title="Ver o andamento e o resultado da última busca adicionada à pasta">Ver última busca</a>
+                                @endif
+                                <button type="button" id="btn-renomear-pasta" class="acervo-pasta-acao">Renomear</button>
+                                <button type="button" id="btn-excluir-pasta" class="acervo-pasta-acao acervo-pasta-acao--excluir">Excluir pasta</button>
+                                <p>Excluir não tira os processos do acervo nem para o monitoramento.</p>
+                            </div>
+                        </details>
+                        <a class="acervo-pasta-chip__sair" data-link data-pasta-sair href="{{ $urlSairDaPasta }}" aria-label="Sair da pasta" title="Sair da pasta">{!! $iconeSair !!}</a>
+                    </div>
+                @else
                     <a href="{{ route('app.processos.acervo', array_filter(array_replace($queryFiltros, ['pasta' => $opcaoPasta->id]))) }}" data-link
-                       class="inline-flex items-center gap-1 rounded border text-sm px-3 py-1.5"
-                       style="border-color: {{ $pastaAtiva ? 'var(--ui-action)' : 'var(--ui-border, #d1d5db)' }}; color: {{ $pastaAtiva ? 'var(--ui-action)' : 'inherit' }}; font-weight: {{ $pastaAtiva ? 600 : 400 }}"
-                       aria-current="{{ $pastaAtiva ? 'true' : 'false' }}">
-                        {{ $opcaoPasta->nome }} <span style="opacity: .7">{{ $opcaoPasta->processos_count }}</span>
-                    </a>
-                @endforeach
-            </div>
-        </div>
+                       class="acervo-pasta-chip" aria-current="false">{{ $opcaoPasta->nome }} <span>{{ $opcaoPasta->processos_count }}</span></a>
+                @endif
+            @endforeach
+        </nav>
     @endif
 
     {{-- ═══ Filtros ═══ --}}
@@ -231,7 +238,7 @@
     <details class="acervo-busca-geral mb-4">
         <summary>
             <svg class="acervo-busca-geral__icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-            <span class="acervo-busca-geral__titulo">Buscar em todo o acervo</span>
+            <span class="acervo-busca-geral__titulo">Filtrar o acervo</span>
             @if($filtrosAtivos)
                 <span class="acervo-busca-geral__ativos">{{ count($filtrosAtivos) }} {{ count($filtrosAtivos) === 1 ? 'filtro' : 'filtros' }}: {{ implode(' · ', $filtrosAtivos) }}</span>
             @else

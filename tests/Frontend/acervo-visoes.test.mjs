@@ -56,7 +56,8 @@ try {
         const search = page.getByRole('link', { name: 'Ver última busca' });
         assert.match(await search.getAttribute('href'), /\/app\/processos\/listas\/\d+/);
         assert.equal(await search.locator('xpath=ancestor::*[@data-pasta-cabecalho]').count(), 1);
-        const more = page.locator('summary[aria-label="Mais ações da pasta"]');
+        // Fileira única (27/10/2026): as ações da pasta moram no ⋯ do chip ativo.
+        const more = page.locator('summary[aria-label="Ações da pasta"]');
         const remove = page.getByRole('button', { name: 'Excluir pasta', exact: true });
         assert.equal(await remove.isVisible(), false);
         await more.click();
@@ -68,7 +69,7 @@ try {
         assert.equal(await remove.isVisible(), false);
         assert.equal(await more.evaluate(e => e === document.activeElement), true);
         await more.click();
-        await page.locator('[data-pasta-titulo]').click();
+        await page.locator('.acervo-pastas-faixa__rotulo').click();
         assert.equal(await remove.isVisible(), false);
         await more.click();
         let confirmation;
@@ -76,12 +77,14 @@ try {
         await remove.click();
         assert.match(confirmation, /processos continuam no acervo e seguem monitorados/);
         assert.equal(await remove.isVisible(), false);
+        await more.click();
         await page.locator('#btn-renomear-pasta').click();
         const name = page.getByRole('textbox', { name: 'Novo nome da pasta' });
         await name.waitFor();
         await name.press('Escape');
         assert.equal(await name.count(), 0);
-        assert.equal(await page.locator('#btn-renomear-pasta').evaluate(e => e === document.activeElement), true);
+        assert.equal(await more.evaluate(e => e === document.activeElement), true);
+        await more.click();
         await page.locator('#btn-renomear-pasta').click();
         await page.screenshot({ path: `${out}/renomear-${width}-${theme}.png`, fullPage: true });
         await name.fill('Nome existente');

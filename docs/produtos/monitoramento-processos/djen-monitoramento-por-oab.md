@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-25
+atualizado: 2026-10-27
 owner: OficialData
 tags: [produtos, monitoramento-processos, djen, oab, prazos, alerta]
 ---
@@ -279,6 +279,11 @@ o que foi digitado (`public/js/busca-processos.js`, `BuscaProcessos.reconhecer`)
 | 20 dígitos, com ou sem máscara | número CNJ | o modal de número de sempre, **já preenchido** |
 | 11 dígitos / 14 posições (CNPJ alfanumérico incluso) | CPF / CNPJ | o modal de documento de sempre, **já preenchido** |
 | UF + número (`SP 117.177`, `117177/SP`) | OAB | "Acompanhar OAB" → `POST /app/oab` → `/app/oab` |
+| 15 dígitos sem pontuação (27/10/2026) | PROAD (processo administrativo do TJGO) | "Consultar PROAD" → `/app/processos/proad-tjgo?numero_proad=…` (grátis) |
+
+Desde 25/10 (painel) e 27/10/2026 (acervo) o campo é inline no topo, sem modal; o rótulo padrão
+do botão vem de `data-rotulo` ("Continuar" no painel, "Buscar" no acervo) e a ajuda da caixa vazia,
+de `data-vazio`. Aos 15 dígitos a máscara de CNPJ da digitação é desfeita para não esconder um PROAD.
 
 🔴 **Não é um segundo caminho de cobrança.** Os botões antigos (`btn-novo-processo`,
 `btn-buscar-documento`) continuam no DOM, ocultos: o `processos.js` liga os modais por eles, e o modal

@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-10-26
+atualizado: 2026-10-27
 owner: OficialData
 tags: [produtos, monitoramento-processos, acervo-por-cliente]
 ---
@@ -18,6 +18,8 @@ tags: [produtos, monitoramento-processos, acervo-por-cliente]
 Limites: navegador headless, sem consulta ou contratação real. Em 320 px, o fixture do shell apresenta transbordamento de 24 px no perfil da topbar, fora do Acervo; a verificação de largura desta entrega cobre o conteúdo do Acervo. Nenhuma alteração na topbar compartilhada integra esta tarefa.
 
 Log 25/10/2026 — Componente canônico aplicado às três visões; estilos comuns, preservação da parte e ciclo SPA corrigidos e validados.
+
+Log 27/10/2026 — Topo com caixa única e pasta aberta como chip da fileira de pastas (⋯ com Ver última busca/Renomear/Excluir, × para sair); a faixa “Pasta aberta” e o botão “Sair da pasta” em destaque saíram. Filtro global renomeado para “Filtrar o acervo”. Testes em `PastaAcervoTest` e `BuscaUnicaTest`.
 
 Log 26/10/2026 — Mais recente primeiro nas três visões. Ordem padrão ("Utilidade") de processos, na lista, na pasta aberta e no cliente aberto: com novidade no topo, numa faixa só (ato não visto OU alteração cadastral nova, pelo sim/não, não pela contagem) e, dentro de cada faixa, o último andamento mais recente primeiro (`RecenciaMovimentacao`), no lugar da última verificação. Pastas pelo andamento mais recente entre os processos visíveis, nome no empate. Clientes já eram assim. Testes em `AcervoPorClienteTest` e `PastaAcervoTest`.
 
@@ -135,7 +137,7 @@ O cartão media ~440 px (dois por tela, ~12 mil px para 41) e repetia "Sem clien
   disponível enquanto o usuário percorre os processos; no celular os clientes ficam em
   uma faixa horizontal e os processos seguem o fluxo da página.
 - [x] Busca dentro do cliente, filtro de instância e situação e ordenação. A busca global
-  fica em “Buscar em todo o acervo”, aberta quando há filtros globais aplicados.
+  fica em “Filtrar o acervo” (antes “Buscar em todo o acervo”), aberta quando há filtros globais aplicados.
 - [x] Paginação de 15 processos por cliente, controles no início e fim, intervalo/total
   e campo para ir direto à página. Substitui o teto de 200 sem navegação da implementação
   anterior. Página fora do intervalo é limitada à primeira/última página válida.

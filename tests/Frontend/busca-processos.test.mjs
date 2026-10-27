@@ -205,3 +205,63 @@ test('colar um CNJ só segue o fluxo de hoje', () => {
     assert.equal(r.preveniu(), false);
     assert.deepEqual(r.chamadas, []);
 });
+
+// Acervo com caixa única (27/10/2026): o número do processo administrativo do TJGO (PROAD, 15
+// dígitos) também entra pela caixa e segue para a consulta gratuita, que antes só tinha um link.
+test('reconhece número PROAD de 15 dígitos e não o mascara como CNJ', () => {
+    const { w } = tela();
+    const r = w.BuscaProcessos.reconhecer('202402000485357');
+    assert.equal(r.tipo, 'proad');
+    assert.equal(r.valor, '202402000485357');
+    assert.equal(w.BuscaProcessos.formatar('202402000485357'), '202402000485357');
+    // Com pontuação de CNJ são 15 dígitos de um CNJ incompleto, não PROAD.
+    assert.equal(w.BuscaProcessos.reconhecer('1000744-04.2026.8.2'), null);
+});
+
+test('PROAD segue para a consulta do TJGO já com o número', () => {
+    const t = tela();
+    t.w.iniciarBuscaProcessos();
+    t.el('input-buscar-processos').value = '202402000485357';
+    t.el('input-buscar-processos').listeners.input();
+    assert.equal(t.el('btn-continuar-buscar-processos').disabled, false);
+    assert.equal(t.el('btn-continuar-buscar-processos').textContent, 'Consultar PROAD');
+    assert.match(t.el('reconhecido-buscar-processos').textContent, /PROAD/);
+    t.el('btn-continuar-buscar-processos').listeners.click();
+    assert.deepEqual(t.navegacoes, ['/app/processos/proad-tjgo?numero_proad=202402000485357']);
+    assert.deepEqual(t.clicados, []);
+});
+
+test('o rótulo padrão do botão é o da tela (acervo diz Buscar; painel, Continuar)', () => {
+    const t = tela();
+    t.el('btn-continuar-buscar-processos').dataset.rotulo = 'Buscar';
+    t.w.iniciarBuscaProcessos();
+    t.el('input-buscar-processos').value = '1000744-04.2026.8.26.0022';
+    t.el('input-buscar-processos').listeners.input();
+    assert.equal(t.el('btn-continuar-buscar-processos').textContent, 'Buscar');
+
+    const p = tela();
+    p.w.iniciarBuscaProcessos();
+    p.el('input-buscar-processos').value = '1000744-04.2026.8.26.0022';
+    p.el('input-buscar-processos').listeners.input();
+    assert.equal(p.el('btn-continuar-buscar-processos').textContent, 'Continuar');
+});
+
+test('a ajuda da caixa vazia é a da tela quando ela traz uma (data-vazio)', () => {
+    const t = tela();
+    t.el('reconhecido-buscar-processos').dataset.vazio = 'Também aceita o número PROAD do TJGO.';
+    t.w.iniciarBuscaProcessos();
+    t.el('input-buscar-processos').listeners.input();
+    assert.equal(t.el('reconhecido-buscar-processos').textContent, 'Também aceita o número PROAD do TJGO.');
+
+    const p = tela();
+    p.w.iniciarBuscaProcessos();
+    assert.equal(p.el('reconhecido-buscar-processos').textContent, 'Identificamos o tipo de busca automaticamente.');
+});
+
+test('digitar PROAD dígito a dígito passa pela máscara de CNPJ e termina reconhecido, sem pontuação', () => {
+    const t = tela();
+    const campo = t.el('input-buscar-processos');
+    for (const d of '202402000485357') { campo.value += d; campo.listeners.input(); }
+    assert.equal(campo.value, '202402000485357');
+    assert.equal(campo.dataset.tipoReconhecido, 'proad');
+});

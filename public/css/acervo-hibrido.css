@@ -1,8 +1,5 @@
 /* Acervo híbrido A: escopo exclusivo, shell e componentes compartilhados preservados. */
 .acervo-hibrido {font-family:var(--font-sans);color:var(--ui-text)}
-.acervo-hibrido__acoes {display:flex;flex-wrap:wrap;gap:12px;align-items:center}
-.acervo-hibrido#processos-page .acervo-hibrido__acoes .faixa-acao {background:var(--ui-surface);color:var(--ui-text);border:1px solid var(--ui-border);white-space:normal;height:auto;min-height:44px}
-.acervo-hibrido#processos-page .acervo-hibrido__acoes .faixa-acao svg {color:currentColor!important}
 .acervo-hibrido#processos-page :is(#btn-novo-processo,#btn-buscar-documento) {display:none!important}
 .acervo-hibrido#processos-page .processo-previa__acervo {margin:14px 0;padding:12px;border:1px solid var(--ui-border);border-radius:6px;font-size:14px}
 .acervo-hibrido#processos-page .processo-previa__acervo summary {min-height:44px;display:flex;align-items:center}
@@ -39,32 +36,37 @@
 .acervo-pasta__icone {width:26px;height:26px;color:var(--ui-action)}
 .acervo-pastas__vazio {padding:24px 8px;font-size:16px;line-height:1.6;color:var(--ui-text-soft)}
 .acervo-pastas__vazio strong {color:var(--ui-text)}
-.acervo-pasta-atual {display:flex;gap:16px;align-items:center;justify-content:space-between;margin-bottom:16px;padding:16px;border:1px solid var(--ui-border);border-left:4px solid var(--ui-action);border-radius:6px;background:var(--ui-surface);font-size:16px;color:var(--ui-text)}
-.acervo-pasta-atual__nome {display:grid;gap:4px;min-width:0;overflow-wrap:anywhere}
-.acervo-pasta-atual__nome>span {font-size:14px;color:var(--ui-text-soft)}
-.acervo-pasta-atual__acoes {display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px;flex-shrink:0}
-.acervo-hibrido .acervo-pasta-acao {display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 12px;border:1px solid var(--ui-border);border-radius:6px;background:var(--ui-surface);color:var(--ui-text);font:inherit;font-size:14px;font-weight:500;line-height:1.4;text-decoration:none;cursor:pointer}
-.acervo-hibrido .acervo-pasta-acao:hover {background:var(--ui-surface-muted)}
-.acervo-pasta-acao svg {width:20px;height:20px;flex-shrink:0}
+/* Fileira de pastas (27/10/2026): a pasta aberta é o chip ativo, com ⋯ e ×; sem faixa própria. */
+.acervo-pastas-faixa {position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:12px;padding:8px 16px;border:1px solid var(--ui-border);border-radius:8px;background:var(--ui-surface)}
+.acervo-pastas-faixa__rotulo {font-size:14px;font-weight:600;color:var(--ui-text-soft)}
+.acervo-hibrido .acervo-pasta-chip {display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border:1px solid var(--ui-border);border-radius:6px;color:var(--ui-text);font-size:14px;text-decoration:none;overflow-wrap:anywhere}
+.acervo-hibrido .acervo-pasta-chip:hover {background:var(--ui-surface-muted)}
+.acervo-pasta-chip span, .acervo-pasta-chip__nome span {font-weight:400;color:var(--ui-text-soft)}
+.acervo-pasta-atual {display:inline-flex;align-items:center;flex-wrap:wrap;max-width:100%;border:1px solid var(--ui-action);border-radius:6px;background:var(--ui-tint-action-bg);color:var(--ui-action)}
+.acervo-hibrido .acervo-pasta-chip__nome {display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 6px 0 12px;font-size:14px;color:var(--ui-action);text-decoration:none;overflow-wrap:anywhere}
+.acervo-pasta-chip__mais, .acervo-hibrido .acervo-pasta-chip__sair {display:inline-flex;align-items:center;justify-content:center;width:44px;min-height:44px;border-radius:6px;color:var(--ui-action);cursor:pointer}
+.acervo-pasta-chip__mais:hover, .acervo-hibrido .acervo-pasta-chip__sair:hover {background:var(--ui-surface)}
+.acervo-pasta-chip__mais svg, .acervo-pasta-chip__sair svg {width:18px;height:18px;flex-shrink:0}
+.acervo-pasta-chip__edicao:empty {display:none}
+.acervo-pasta-chip__edicao {padding:6px}
 .acervo-pasta-menu {position:relative}
 .acervo-pasta-menu>summary {list-style:none}
 .acervo-pasta-menu>summary::-webkit-details-marker {display:none}
-.acervo-pasta-menu__conteudo {position:absolute;top:calc(100% + 8px);right:0;z-index:30;width:264px;max-width:calc(100vw - 64px);padding:8px;border:1px solid var(--ui-border);border-radius:8px;background:var(--ui-surface);box-shadow:0 8px 24px #0002}
-.acervo-hibrido .acervo-pasta-acao--excluir {width:100%;justify-content:flex-start;color:var(--ui-tint-red-text,var(--ui-danger));border-color:transparent}
-.acervo-pasta-menu__conteudo p {margin:6px 4px;font-size:14px;line-height:1.5;color:var(--ui-text-soft)}
+.acervo-pasta-menu__conteudo {position:absolute;top:calc(100% + 6px);left:0;z-index:30;display:grid;gap:2px;width:264px;max-width:calc(100vw - 64px);padding:6px;border:1px solid var(--ui-border);border-radius:8px;background:var(--ui-surface);box-shadow:0 8px 24px #0002}
+.acervo-hibrido .acervo-pasta-acao {display:flex;align-items:center;width:100%;min-height:44px;padding:10px 12px;border:0;border-radius:6px;background:none;color:var(--ui-text);font:inherit;font-size:15px;font-weight:500;line-height:1.4;text-align:left;text-decoration:none;cursor:pointer}
+.acervo-hibrido .acervo-pasta-acao:hover {background:var(--ui-surface-muted)}
+.acervo-hibrido .acervo-pasta-acao--excluir {color:var(--ui-tint-red-text,var(--ui-danger))}
+.acervo-pasta-menu__conteudo p {margin:4px 12px 6px;font-size:13px;line-height:1.5;color:var(--ui-text-soft)}
 .acervo-pasta-edicao {display:flex;align-items:center;flex-wrap:wrap;gap:8px;min-width:0}
 .acervo-pasta-edicao input {flex:1 1 200px;min-width:0;width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--ui-border);border-radius:6px;background:var(--ui-surface);color:var(--ui-text);font:inherit;font-size:16px}
 .acervo-pasta-edicao [role=alert] {flex-basis:100%;font-size:14px;color:var(--ui-tint-red-text,var(--ui-danger))}
-.acervo-hibrido .acervo-pasta-acao--salvar {background:var(--ui-action-solido,var(--ui-action));border-color:transparent;color:#fff}
-.acervo-pasta-atual :is(button,a,summary,input):focus-visible {outline:2px solid var(--ui-action);outline-offset:3px}
+.acervo-hibrido .acervo-pasta-edicao .acervo-pasta-acao {width:auto;border:1px solid var(--ui-border);background:var(--ui-surface)}
+.acervo-hibrido .acervo-pasta-edicao .acervo-pasta-acao--salvar {background:var(--ui-action-solido,var(--ui-action));border-color:transparent;color:#fff}
+.acervo-pastas-faixa :is(button,a,summary,input):focus-visible {outline:2px solid var(--ui-action);outline-offset:2px}
 .acervo-pasta-atual [hidden] {display:none!important}
 .acervo-pasta-atual :disabled {opacity:.6;cursor:wait}
-@media(max-width:1100px){.acervo-pasta-atual{flex-wrap:wrap}.acervo-pasta-atual__acoes{flex-shrink:1}}
-@media(max-width:600px){.acervo-pasta-atual__acoes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}.acervo-pasta-atual__acoes>.acervo-pasta-atual__sair{grid-column:1/-1}.acervo-pasta-atual__acoes>.acervo-pasta-acao,.acervo-pasta-menu>summary{width:100%}.acervo-pasta-menu:last-of-type:nth-child(odd){grid-column:1/-1}.acervo-pasta-menu:nth-child(odd) .acervo-pasta-menu__conteudo{left:0;right:auto}}
-.acervo-hibrido .acervo-pasta-atual__sair {display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;gap:8px;min-height:44px;padding:10px 16px;border:1px solid transparent;border-radius:6px;background:var(--ui-action-solido,var(--ui-action));color:#fff;font-size:16px;font-weight:600;line-height:1.4;text-decoration:none}
-.acervo-hibrido .acervo-pasta-atual__sair:hover {filter:brightness(1.1)}
-.acervo-pasta-atual__sair svg {width:20px;height:20px;flex-shrink:0}
-@media(max-width:600px){.acervo-pasta-atual{align-items:stretch;flex-direction:column;gap:12px}.acervo-pasta-atual__sair{width:100%}}
+/* No celular o menu abre sob a fileira inteira: preso ao ⋯ ele saía da tela. */
+@media(max-width:639px){.acervo-pastas-faixa{padding:8px 12px}.acervo-pastas-faixa .acervo-pasta-menu{position:static}.acervo-pastas-faixa .acervo-pasta-menu__conteudo{left:12px;right:12px;width:auto;max-width:none}}
 @media(max-width:600px){.acervo-pasta{grid-template-columns:28px minmax(0,1fr);gap:8px 12px}.acervo-pasta>span{grid-column:2}}
 .acervo-resumo,.acervo-cadastro {padding:24px;min-width:0;background:var(--ui-surface);color:var(--ui-text)}
 .acervo-resumo h2,.acervo-cadastro h2 {font-size:22px;font-weight:700;margin:16px 0 8px;line-height:1.4}
@@ -97,3 +99,15 @@
 .acervo-hibrido .acervo-grupo__resultados {max-height:none;overflow:visible}
 @media(max-width:1100px){.acervo-hibrido#processos-page .acervo-clientes .acervo-clientes__voltar{display:none}.acervo-hibrido#processos-page .acervo-clientes__nav{border-right:0}.acervo-hibrido#processos-page .acervo-clientes__opcoes{display:none}}
 @media(max-width:1100px){.acervo-hibrido .acervo-clientes,.acervo-hibrido .acervo-clientes--escolha{grid-template-columns:1fr}.acervo-hibrido .acervo-clientes__nav{border-right:0;border-bottom:1px solid var(--ui-border)}.acervo-hibrido .acervo-clientes__opcoes,.acervo-hibrido .acervo-clientes__intro>label:not(.acervo-carteira-mobile),.acervo-hibrido .acervo-clientes__voltar{display:none}.acervo-hibrido .acervo-carteira-mobile{display:grid!important}.acervo-cadastro__lista{max-height:none}.acervo-resumo,.acervo-cadastro{padding:16px}.acervo-cadastro dl{grid-template-columns:1fr}.acervo-cadastro dd{text-align:left}.acervo-hibrido .acervo-grupo__cabecalho{flex-wrap:wrap}.acervo-resumo__parte{flex-direction:column}}
+/* Caixa única do topo (27/10/2026): uma caixa e um botão; ajuda e Cobertura numa linha discreta. */
+.acervo-entrada {display:grid;gap:10px;margin-bottom:16px;padding:16px 20px;border:1px solid var(--ui-border);border-radius:8px;background:var(--ui-surface)}
+.acervo-entrada__rotulo {font-size:15px;font-weight:600;color:var(--ui-text)}
+.acervo-entrada .processos-busca {max-width:none;margin:0}
+.acervo-entrada .processos-busca input {padding:13px 0}
+.acervo-entrada .processos-busca button {min-height:50px;min-width:140px;padding:0 24px}
+.acervo-entrada__ajuda {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 16px}
+.acervo-entrada__ajuda p, .acervo-entrada__oab {margin:0;font-size:14px;color:var(--ui-text-muted)}
+.acervo-entrada__cobertura {min-height:32px;padding:0;border:0;background:none;color:var(--ui-action);font-size:14px;font-weight:500;cursor:pointer}
+.acervo-entrada__cobertura:hover {text-decoration:underline}
+.acervo-entrada__cobertura:focus-visible {outline:2px solid var(--ui-focus);outline-offset:2px;border-radius:4px}
+@media (max-width:639px){.acervo-entrada{padding:14px}.acervo-entrada .processos-busca button{min-width:0;min-height:48px}}

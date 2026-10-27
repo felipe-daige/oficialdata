@@ -283,3 +283,43 @@ test('por pasta: a pasta com o andamento mais recente vem primeiro, e a sem anda
     expect(strpos($html, '<strong>Gama</strong>'))->toBeLessThan(strpos($html, '<strong>Beta</strong>'))
         ->and(strpos($html, '<strong>Beta</strong>'))->toBeLessThan(strpos($html, '<strong>Alfa</strong>'));
 });
+
+// Topo enxuto (27/10/2026): a pasta aberta deixou de ter faixa própria ("Pasta aberta" + quatro
+// botões). Ela é o chip ativo da fileira de pastas, com ⋯ (última busca, renomear, excluir) e ×.
+function faixaDePastasAcervo(string $html): string
+{
+    $inicio = strpos($html, 'data-faixa-pastas');
+    expect($inicio)->not->toBeFalse();
+
+    return substr($html, $inicio, strpos($html, '</nav>', $inicio) - $inicio);
+}
+
+test('pasta aberta vive na propria fileira de pastas, sem faixa separada', function () {
+    $pasta = ProcessoPasta::paraNome($this->user->id, 'Carteira out/26', null);
+    $pasta->processos()->attach(processoDaPastaAcervo($this->user, '10083157920198260019')->id);
+    ProcessoPasta::paraNome($this->user->id, 'Outra pasta', null);
+    colagemDaPastaAcervo($this->user, $pasta, '2026-10-23 10:00:00');
+
+    $html = $this->actingAs($this->user)->get('/app/processos/acervo?modo=lista&pasta='.$pasta->id)
+        ->assertOk()->getContent();
+    $faixa = faixaDePastasAcervo($html);
+
+    expect($faixa)->toContain('data-pasta-cabecalho')->toContain('data-pasta-nome="Carteira out/26"')
+        ->toContain('id="btn-renomear-pasta"')->toContain('id="btn-excluir-pasta"')
+        ->toContain('Ver última busca')->toContain('aria-label="Sair da pasta"')
+        ->toContain('Outra pasta');
+    expect(substr_count($html, 'data-pasta-cabecalho'))->toBe(1);
+    expect($html)->not->toContain('acervo-pasta-atual__acoes');
+});
+
+test('sem pasta aparece como chip aberto na fileira, com saida', function () {
+    ProcessoPasta::paraNome($this->user->id, 'Guardados', null)
+        ->processos()->attach(processoDaPastaAcervo($this->user, '50012345620208130024')->id);
+    processoDaPastaAcervo($this->user, '10083157920198260019');
+
+    $faixa = faixaDePastasAcervo($this->actingAs($this->user)
+        ->get('/app/processos/acervo?modo=lista&pasta=sem-pasta')->assertOk()->getContent());
+
+    expect($faixa)->toContain('Sem pasta')->toContain('aria-label="Sair da pasta"')->toContain('Guardados')
+        ->not->toContain('btn-renomear-pasta');
+});

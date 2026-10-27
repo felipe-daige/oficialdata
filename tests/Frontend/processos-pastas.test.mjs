@@ -17,26 +17,39 @@ function botao(id) {
     };
 }
 
-function cabecalho() {
+function cabecalho(comChip = false) {
     const titulo = { hidden: false };
     const renomear = botao('btn-renomear-pasta');
     const excluir = botao('btn-excluir-pasta');
+    const focos = [];
+    const resumo = { focus() { focos.push('resumo'); } };
+    const menu = comChip ? { open: true, hidden: false, querySelector: () => resumo, contains: () => false } : null;
+    const sair = comChip ? { hidden: false } : null;
+    renomear.focus = () => focos.push('renomear');
+    const alvo = { filhos: [], appendChild(el) { this.filhos.push(el); } };
     return {
         dataset: { pastaNome: 'Carteira out/26', urlPasta: '/app/processos/pastas/6', urlAcervo: '/app/processos/acervo' },
-        querySelector: (sel) => ({ '[data-pasta-titulo]': titulo, '#btn-renomear-pasta': renomear, '#btn-excluir-pasta': excluir }[sel] || null),
+        querySelector: (sel) => ({ '[data-pasta-titulo]': titulo, '#btn-renomear-pasta': renomear, '#btn-excluir-pasta': excluir,
+            '[data-pasta-menu]': menu, '[data-pasta-sair]': sair, '[data-pasta-edicao-alvo]': comChip ? alvo : null }[sel] || null),
         appendChild() {},
-        renomear, excluir,
+        renomear, excluir, titulo, menu, sair, focos, alvo,
     };
 }
 
-function tela() {
+function tela(comChip = false) {
     const docListeners = {};
-    const estado = { cab: cabecalho() };
+    const criados = [];
+    const estado = { cab: cabecalho(comChip) };
     const ctx = {
         window: { _cleanupFunctions: {} },
         document: {
             querySelector: (sel) => (sel === '[data-pasta-cabecalho]' ? estado.cab : null),
-            createElement: () => ({ style: {}, append() {}, remove() {}, setAttribute() {}, addEventListener() {} }),
+            createElement: () => {
+                const el = { style: {}, listeners: {}, append() {}, remove() {}, setAttribute() {}, focus() {}, select() {},
+                    querySelector: () => null, addEventListener(t, fn) { this.listeners[t] = fn; } };
+                criados.push(el);
+                return el;
+            },
             addEventListener(t, fn) { (docListeners[t] = docListeners[t] || []).push(fn); },
             removeEventListener(t, fn) { docListeners[t] = (docListeners[t] || []).filter((f) => f !== fn); },
         },
@@ -45,7 +58,7 @@ function tela() {
     ctx.window.document = ctx.document;
     vm.runInNewContext(codigo, ctx);
     return {
-        w: ctx.window, estado, docListeners,
+        w: ctx.window, estado, docListeners, criados,
         // O que o `spa.js` faz a cada navegação: roda todas as limpezas e zera o objeto.
         navegar(novoCab = cabecalho()) {
             Object.values(ctx.window._cleanupFunctions).forEach((f) => { if (typeof f === 'function') f(); });
@@ -81,4 +94,23 @@ test('o ouvinte de navegação é registrado uma vez só, mesmo com o script car
     const t = tela();
     vm.runInNewContext(codigo, { window: t.w, document: t.w.document, fetch: async () => ({}) });
     assert.equal((t.docListeners['spa:navegou'] || []).length, 1);
+});
+
+// Fileira única (27/10/2026): Renomear mora no ⋯ do chip. Editando, somem o nome, o ⋯ e o ×; ao
+// cancelar eles voltam e o foco vai para o ⋯ (o Renomear está dentro do menu fechado).
+test('renomear no chip esconde nome, menu e saída, e devolve o foco ao ⋯ ao cancelar', () => {
+    const t = tela(true);
+    const cab = t.estado.cab;
+    cab.renomear.listeners.click();
+    assert.equal(cab.titulo.hidden, true);
+    assert.equal(cab.menu.hidden, true);
+    assert.equal(cab.sair.hidden, true, 'o × sai junto durante a edição');
+    assert.equal(cab.alvo.filhos.length, 1, 'o campo entra no lugar reservado do chip');
+
+    // Criados na ordem: caixa da edição, campo, Salvar, Cancelar, erro.
+    t.criados[3].listeners.click();
+    assert.equal(cab.titulo.hidden, false);
+    assert.equal(cab.menu.hidden, false);
+    assert.equal(cab.sair.hidden, false);
+    assert.equal(cab.focos.at(-1), 'resumo', 'o foco volta ao ⋯, não ao Renomear escondido no menu');
 });

@@ -16,15 +16,13 @@ beforeEach(function () {
     $this->user = User::factory()->create();
 });
 
-test('a busca usa entrada inline no painel e preserva modal unico no acervo', function (string $url) {
+test('a busca usa entrada inline no painel e no acervo', function (string $url) {
     $html = $this->actingAs($this->user)->get($url)->assertOk()->getContent();
 
-    if ($url === '/app/processos') {
-        // Painel de 2026-10-25: busca inline no topo, ao lado do título.
-        expect($html)->toContain('id="input-buscar-processos"')->not->toContain('id="modal-buscar-processos"');
-    } else {
-        expect($html)->toContain('id="btn-buscar-processos"')->toContain('id="modal-buscar-processos"');
-    }
+    // Painel (25/10/2026) e acervo (27/10/2026): uma caixa só no topo, sem o botão que abria o modal.
+    expect($html)->toContain('id="input-buscar-processos"')
+        ->not->toContain('id="modal-buscar-processos"')
+        ->not->toContain('id="btn-buscar-processos"');
     expect($html)->toContain('id="input-buscar-processos"')
         ->toContain('/js/busca-processos.js');
 
@@ -36,3 +34,19 @@ test('a busca usa entrada inline no painel e preserva modal unico no acervo', fu
         expect($tag)->toContain('hidden');
     }
 })->with(['/app/processos', '/app/processos/acervo']);
+
+test('o topo do acervo e uma caixa e um botao, sem a fileira de botoes de antes', function () {
+    $html = $this->actingAs($this->user)->get('/app/processos/acervo')->assertOk()->getContent();
+    $inicio = strpos($html, 'acervo-hibrido__topo');
+    expect($inicio)->not->toBeFalse();
+    $topo = substr($html, $inicio, strpos($html, '</section>', $inicio) - $inicio);
+
+    expect($topo)->toContain('id="input-buscar-processos"')
+        ->toContain('data-rotulo="Buscar"')
+        ->toContain('PROAD')
+        ->toContain('Cobertura')
+        // Monitorar parte, Colar vários números e Buscar processos saíram do topo.
+        ->not->toContain('data-monitorar-parte')
+        ->not->toContain('id="link-lote-cnj"')
+        ->not->toContain('acervo-hibrido__acoes');
+});

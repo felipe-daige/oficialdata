@@ -48,11 +48,13 @@ test('o painel traz o drawer de colar varios numeros e o botao que o abre', func
         ->assertSee('/js/processos-lote-cnj.js', false);
 });
 
-test('o acervo traz o atalho de colar lista dentro do modal Buscar processos', function () {
+test('o acervo cola lista na propria caixa: o drawer e o script do lote estao na tela', function () {
+    // Caixa única (27/10/2026): colar 2+ números na caixa abre o drawer do lote, sem botão próprio.
     $this->actingAs($this->user)->get('/app/processos/acervo')
         ->assertOk()
-        ->assertSee('id="link-lote-cnj"', false)
-        ->assertSee('Tem vários números? Colar uma lista', false);
+        ->assertSee('ou cole vários números', false)
+        ->assertSee('id="modal-lote-cnj"', false)
+        ->assertSee('/js/processos-lote-cnj.js', false);
 });
 
 test('a listagem mostra o processo, a ultima movimentacao e o custo mensal', function () {

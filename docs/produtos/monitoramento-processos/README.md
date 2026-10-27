@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-26
+atualizado: 2026-10-27
 owner: Felipe
 tags: [produtos, monitoramento-processos]
 ---
@@ -61,8 +61,7 @@ Log 25/10/2026 — Lateral compactada em `show.blade.php` e `processo-ficha.css`
 ## Pastas e três visões do acervo — 25/10/2026
 
 - [x] Cabeçalho **Acervo · Por pasta · Por cliente · Por processo** canônico em `x-processos.acervo-visoes`, com CSS próprio, estado ativo protegido da sidebar e estilos comuns carregados nas três visões. Seleção local de cliente acompanha os links; retorno SPA de snapshot sem scripts religa o cadastro e respostas abandonadas não alteram o histórico. [Contrato e provas](acervo-por-cliente.md#seletor-canônico-e-retorno-spa--25102026).
-- [x] Ações junto ao nome da pasta: **Ver última busca**, renomeação no lugar do nome e **Excluir pasta** em **Mais ações**, com aviso de preservação dos processos. Menu fecha por Esc/clique externo e devolve foco; controles adaptados aos dois temas e ao celular.
-- [x] Pasta aberta com faixa de identificação e botão **Sair da pasta** em destaque acima das demais pastas, inclusive no celular e nas três visões; a saída remove apenas o recorte da pasta.
+- [x] Pasta aberta é o chip ativo da fileira de pastas (27/10/2026; antes, faixa própria com quatro botões): **⋯** guarda **Ver última busca**, **Renomear** (no lugar do nome) e **Excluir pasta**, com aviso de preservação dos processos; **×** sai da pasta e remove só o recorte. Menu fecha por Esc/clique externo e devolve o foco ao ⋯; no celular abre sob a fileira.
 - [x] Acervo com **Por pasta**, **Por cliente** e **Por processo**. Pastas têm contagem, abertura e retorno; “Sem pasta” conserva o acesso aos processos ainda não organizados. Filtros, seleção, vínculos e isolamento por conta preservados.
 - [x] Nomenclatura migrada em telas, formulários, colagem/acompanhamento, classes, relações, rotas, scripts, testes e contratos vivos: `ProcessoPasta`, `processo_pastas`, `processo_pasta_itens`, `pasta_id`/`pasta_nome`, `?pasta=` e `/app/processos/pastas/{id}`.
 - [x] Delta na migration existente, aplicado com `processos:migrar-pastas --aplicar`: renomeia em transação sem recriar tabelas. Conferência real antes/depois: **1 pasta, 41 vínculos e 1 colagem**. Links/payloads anteriores têm aliases de compatibilidade; os nomes antigos ficam somente nessa transição e nos testes da migração.
@@ -1730,6 +1729,7 @@ Teste da conta u583 (19/10): 11 de 24 processos terminaram em "o tribunal não r
 
 ## Log de progresso
 
+- 2026-10-27 — Topo do acervo enxuto: uma caixa e um botão ("Adicionar processos") no lugar de Monitorar parte / Cobertura / Buscar processos / Colar vários números; a caixa reconhece CNJ, CPF/CNPJ, OAB, lista colada e número PROAD do TJGO (vai para a consulta grátis). Pasta aberta virou o chip ativo da fileira de pastas (⋯ e ×). "Buscar em todo o acervo" virou "Filtrar o acervo". Testes em `BuscaUnicaTest`, `PastaAcervoTest`, `ProcessosTelaTest`, `busca-processos.test.mjs` e `processos-pastas.test.mjs`.
 - 2026-10-26 — Acervo mais recente primeiro em lista, pasta e cliente: novidade (ato ou alteração) no topo pelo sim/não, depois o último andamento mais recente; pastas pelo andamento mais recente. Ver `acervo-por-cliente.md`.
 - 2026-10-26 — Lista colada: processos do último andamento mais recente para o mais antigo, com "último andamento há X" na linha. Testes em `AcompanhamentoColagemTest` e `processos-colagem.test.mjs`.
 - 2026-10-26 — Ficha no celular: ações em barra fixa no rodapé, valor corrigido e verificações compactos, faixa de prazo encurtada e atalho Equipe; a trilha sobe de 1.764 para 1.383 px a 390 px. Testes em `FichaProcessoRedesenhoTest`.
