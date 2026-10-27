@@ -238,8 +238,9 @@
                     <div class="p-4 space-y-3">
                         <p class="text-sm font-semibold text-gray-900">{{ $faixaPlano['plano'] }}</p>
                         <p class="text-sm text-gray-700">Cotas e condições de consultas seguem o plano contratado. O orçamento informa o valor antes de confirmar.</p>
-                        <p class="text-sm text-gray-700">Registro de imóveis na tela: pesquisa prévia R$ {{ number_format(config('planos.onr.taxas.pesquisa_previa_bens'), 2, ',', '.') }}, visualização R$ {{ number_format(config('planos.onr.taxas.registradores_matricula'), 2, ',', '.') }} e inteiro teor R$ {{ number_format(config('planos.onr.taxas.registradores_certidao'), 2, ',', '.') }} de taxa por pedido.</p>
-                        <p class="text-sm text-gray-500">Somam-se emolumentos e execução aplicável. Essas taxas não diminuem por uso ou plano. A API tem tabela própria; acordos explícitos prevalecem.</p>
+                        @php($taxaOnr = fn (string $fonte) => number_format(\App\Support\Consultas\PrecoOnr::condicao($fonte, ['user_id' => auth()->id()])['taxa'], 2, ',', '.'))
+                        <p class="text-sm text-gray-700">Registro de imóveis na tela, no seu plano: pesquisa prévia R$ {{ $taxaOnr('pesquisa_previa_bens') }}, visualização R$ {{ $taxaOnr('registradores_matricula') }} e inteiro teor R$ {{ $taxaOnr('registradores_certidao') }} de taxa por pedido.</p>
+                        <p class="text-sm text-gray-500">Somam-se emolumentos e execução aplicável. Do Escritório em diante, o pedido dentro da cota sai só pelo emolumento. A API tem tabela própria; acordos explícitos prevalecem.</p>
                         <a href="/app/planos" data-link class="w-full inline-flex items-center justify-center px-4 py-2.5 text-sm font-semibold text-white rounded hover:opacity-90 transition-opacity" style="background-color: {{ $__acao }}">Ver planos e benefícios</a>
                     </div>
                 </div>

@@ -29,12 +29,13 @@
         <div><strong>Depois de usar a cota</strong><p>As ordinárias excedentes são pagas pelo saldo. Cada plano tem sua condição de preço, exibida antes de confirmar.</p></div>
         <div><strong>Consultas extraordinárias</strong><p>Ficam fora da cota e são cobradas pelo saldo desde a primeira consulta, com a condição do seu plano.</p></div>
     </div>
-    <p class="od-consultas-rule__note">170+ fontes no catálogo. A cota vale para as ordinárias elegíveis; cartórios e emolumentos são cobrados à parte. Descontos respeitam os pisos de cobrança. No Gratuito, consultas pagas usam saldo, sem franquia mensal. A API tem cobrança própria.</p>
+    <p class="od-consultas-rule__note">170+ fontes no catálogo. A cota vale para as ordinárias elegíveis e, do Escritório em diante, para os pedidos de cartório; emolumentos são sempre cobrados à parte. Descontos respeitam os pisos de cobrança. No Gratuito, consultas pagas usam saldo, sem franquia mensal. A API tem cobrança própria.</p>
     <p class="od-consultas-rule__note"><strong>Serviços de registro de imóveis:</strong>
-        na tela, pesquisa prévia R$ {{ number_format(config('planos.onr.taxas.pesquisa_previa_bens'), 2, ',', '.') }},
+        no Gratuito, pesquisa prévia R$ {{ number_format(config('planos.onr.taxas.pesquisa_previa_bens'), 2, ',', '.') }},
         visualização R$ {{ number_format(config('planos.onr.taxas.registradores_matricula'), 2, ',', '.') }} e
         inteiro teor R$ {{ number_format(config('planos.onr.taxas.registradores_certidao'), 2, ',', '.') }} de taxa por pedido,
-        mais emolumentos e execução aplicável. Taxas fixas, independentemente do plano e da quantidade de consultas.
+        mais emolumentos e execução aplicável. Nos planos, a taxa tem o desconto do plano. Do Escritório em diante,
+        cada pedido dentro da cota gasta 1 consulta e sai só pelo emolumento.
         A API usa tabela própria; acordos explícitos da conta prevalecem.
     </p>
     @if($compacto)

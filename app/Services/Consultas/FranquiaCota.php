@@ -52,8 +52,8 @@ class FranquiaCota
     /** Fotografia para orçamento; não aloca nem reserva unidades. */
     public function situacao(User $user, string $fonte): array
     {
-        [$ordinarias, $investigativo] = $this->modos($user);
-        $eixo = EixoFranquia::de($fonte, $ordinarias, $investigativo);
+        [$ordinarias, $investigativo, $cartorio] = $this->modos($user);
+        $eixo = EixoFranquia::de($fonte, $ordinarias, $investigativo, $cartorio);
         $unidades = EixoFranquia::unidades($fonte, $ordinarias, $investigativo);
         $limite = $eixo === null ? null : $this->limite($user, $eixo);
         $restante = $eixo === null ? null : $this->restante($user, $eixo);
@@ -103,8 +103,8 @@ class FranquiaCota
 
         return DB::transaction(function () use ($user, $conta, $fonte, $alvo, $loteId) {
             Account::whereKey($conta->id)->lockForUpdate()->first();
-            [$ordinarias, $investigativo] = $this->modos($user);
-            $eixo = EixoFranquia::de($fonte, $ordinarias, $investigativo);
+            [$ordinarias, $investigativo, $cartorio] = $this->modos($user);
+            $eixo = EixoFranquia::de($fonte, $ordinarias, $investigativo, $cartorio);
             $unidades = EixoFranquia::unidades($fonte, $ordinarias, $investigativo);
             if ($eixo === null || $this->restante($user, $eixo) < $unidades) {
                 return null;
@@ -128,7 +128,11 @@ class FranquiaCota
     /** @return array{0: bool, 1: bool} [escada ordinária, investigativo] */
     private function modos(User $user): array
     {
-        return [\App\Support\Planos\EscadaPlanos::ativa($user), \App\Support\Planos\EscadaPlanos::investigativo($user)];
+        return [
+            \App\Support\Planos\EscadaPlanos::ativa($user),
+            \App\Support\Planos\EscadaPlanos::investigativo($user),
+            \App\Support\Planos\EscadaPlanos::cartorioNaCota(\App\Support\Planos\EscadaPlanos::caps($user)),
+        ];
     }
 
     public function usado(int $accountId, string $eixo, CarbonInterface $desde): int
@@ -152,10 +156,10 @@ class FranquiaCota
             $restante[$eixo] = $this->restante($user, $eixo);
         }
 
-        [$ordinarias, $investigativo] = $this->modos($user);
+        [$ordinarias, $investigativo, $cartorio] = $this->modos($user);
         $resultado = [];
         foreach ($celulas as $celula) {
-            $eixo = EixoFranquia::de($celula['fonte'], $ordinarias, $investigativo);
+            $eixo = EixoFranquia::de($celula['fonte'], $ordinarias, $investigativo, $cartorio);
             $unidades = EixoFranquia::unidades($celula['fonte'], $ordinarias, $investigativo);
             $cabe = $eixo !== null && $restante[$eixo] >= $unidades;
 
@@ -188,10 +192,10 @@ class FranquiaCota
                 $restante[$eixo] = $this->restante($user, $eixo);
             }
 
-            [$ordinarias, $investigativo] = $this->modos($user);
+            [$ordinarias, $investigativo, $cartorio] = $this->modos($user);
             $gravadas = 0;
             foreach ($cobertas as $celula) {
-                $eixo = EixoFranquia::de($celula['fonte'], $ordinarias, $investigativo);
+                $eixo = EixoFranquia::de($celula['fonte'], $ordinarias, $investigativo, $cartorio);
                 $unidades = EixoFranquia::unidades($celula['fonte'], $ordinarias, $investigativo);
                 if ($eixo === null || $restante[$eixo] < $unidades) {
                     continue;

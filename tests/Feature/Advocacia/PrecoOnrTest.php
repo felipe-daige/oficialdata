@@ -15,7 +15,9 @@ beforeEach(function () {
     });
 });
 
-it('cobra as taxas aprovadas por plano sem consumir a cota ordinária', function ($codigo, $previa, $visualizacao, $certidao) {
+// Taxa regressiva (Felipe, 2026-10-27): o desconto do plano vale também na taxa de cartório, com
+// piso na taxa da API — a tela nunca sai mais barata que o revendedor. Emolumento e execução à parte.
+it('cobra a taxa regressiva do plano, com piso na taxa da API, sem consumir a cota ordinária', function ($codigo, $previa, $visualizacao, $certidao) {
     $user = usuarioNoPlano($codigo);
     $catalogo = app(CatalogoFontesAvulsas::class);
     $alvo = ['uf' => 'SP', 'imovel_uf' => 'SP', 'imovel_municipio' => 'São Paulo', 'imovel_cartorio' => '1'];
@@ -24,11 +26,11 @@ it('cobra as taxas aprovadas por plano sem consumir a cota ordinária', function
             ->and(\App\Support\Planos\EscadaPlanos::ordinaria($chave))->toBeFalse();
     }
 })->with([
-    ['free', 37.62, 53.84, 98.05],
-    ['essencial', 37.62, 53.84, 98.05],
-    ['profissional', 37.62, 53.84, 98.05],
-    ['escritorio', 37.62, 53.84, 98.05],
-    ['corporativo', 37.62, 53.84, 98.05],
+    'Gratuito 30/30/40' => ['free', 37.62, 53.84, 98.05],
+    'Essencial −15%' => ['essencial', 33.12, 49.34, 92.05],
+    'Profissional −30%' => ['profissional', 28.62, 44.84, 86.05],
+    'Escritório −50%' => ['escritorio', 22.62, 38.84, 78.05],
+    'Comercial −80%, piso da API 10/15/20' => ['corporativo', 17.62, 38.84, 78.05],
 ]);
 
 it('usa taxa fixa de API em todos os planos públicos', function ($codigo) {
@@ -39,13 +41,13 @@ it('usa taxa fixa de API em todos os planos públicos', function ($codigo) {
     }
 })->with(['free', 'essencial', 'profissional', 'escritorio', 'corporativo']);
 
-it('fecha a decomposição do Comercial com a mesma taxa fixa da tela', function () {
+it('fecha a decomposição do Comercial com a taxa do plano', function () {
     $user = usuarioNoPlano('corporativo');
     $detalhe = PrecoOnr::detalhar('registradores_matricula', 23.36, 0.48, ['user_id' => $user->id]);
-    expect($detalhe['taxa_servico'])->toBe(30.0)
+    expect($detalhe['taxa_servico'])->toBe(15.0)
         ->and($detalhe['operacional'])->toBe(0.0)
         ->and($detalhe['cobertura_pct'])->toBe(0.0)
-        ->and($detalhe['total'])->toBe(53.84)
+        ->and($detalhe['total'])->toBe(38.84)
         ->and(round($detalhe['emolumento'] + $detalhe['custo_api'] + $detalhe['taxa_servico'] + $detalhe['operacional'] + $detalhe['impostos_taxas'], 2))->toBe($detalhe['total']);
 });
 
@@ -54,7 +56,7 @@ it('a cotação da tela do Comercial informa o mesmo preço da cobrança', funct
     $this->mock(\App\Services\Consultas\Cartorio\CaixaOnr::class)->shouldReceive('motivoSemCaixa')->andReturn(null);
     $this->actingAs($user)
         ->getJson('/app/consulta/nova/fontes/preco-cartorio?uf=SP&municipio=São%20Paulo&cartorio=1&fonte=registradores_matricula')
-        ->assertOk()->assertJsonPath('preco.total', 53.84);
+        ->assertOk()->assertJsonPath('preco.total', 38.84);
 });
 
 it('preserva custo e preço fixo negociados na tela e na API', function () {

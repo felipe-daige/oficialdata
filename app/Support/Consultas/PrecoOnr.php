@@ -61,10 +61,11 @@ final class PrecoOnr
             return ['taxa' => max($piso, (float) ($taxas[$fonte] ?? 0)), 'cobertura_pct' => 0.0, 'operacional' => 0.0];
         }
 
+        // Plano CONTRATADO (trial não barateia o cartório): o mesmo desconto das consultas extras.
         $user = $userId > 0 ? User::find($userId) : null;
-        $codigo = $user === null ? 'free' : app(EntitlementService::class)->planoContratado($user->accountOwner())->codigo;
+        $margem = $user === null ? null : app(EntitlementService::class)->planoContratado($user->accountOwner())->capability('margem_avulsa');
 
-        return self::paraPlano($fonte, $codigo);
+        return self::comDesconto($fonte, self::descontoDe($margem));
     }
 
     /**
@@ -81,13 +82,38 @@ final class PrecoOnr
             && \App\Support\AcessoApi::emPiloto($conta) ? $taxas : null;
     }
 
+    /** A taxa da tela para um plano do catálogo, pelo `desconto` do plano em `config/planos.php`. */
     public static function paraPlano(string $fonte, string $codigo): array
     {
+        $desconto = config("planos.escada.{$codigo}.desconto") ?? config("planos.investigativos.{$codigo}.desconto") ?? 0;
+
+        return self::comDesconto($fonte, (float) $desconto);
+    }
+
+    /**
+     * Taxa regressiva da tela (Felipe, 2026-10-27): a taxa do Gratuito com o desconto do plano, o
+     * mesmo das consultas extras. Piso: a taxa da API (`api.onr_taxas`) — o assinante da tela nunca
+     * paga menos que o revendedor, e o robô atende os dois com a mesma capacidade.
+     */
+    private static function comDesconto(string $fonte, float $desconto): array
+    {
+        $base = (float) config('planos.onr.taxas.'.$fonte);
+        $taxa = round($base * (1 - min(100.0, max(0.0, $desconto)) / 100), 2);
+        $piso = min($base, (float) config('api.onr_taxas.'.$fonte, 0));
+
         return [
-            'taxa' => (float) config('planos.onr.taxas.'.$fonte),
+            'taxa' => max($taxa, $piso),
             'cobertura_pct' => 0.0,
             'operacional' => 0.0,
         ];
+    }
+
+    /** `margem_avulsa` do tipo `desconto` vira o percentual; qualquer outro formato não desconta. */
+    private static function descontoDe(mixed $margem): float
+    {
+        return is_array($margem) && ($margem['tipo'] ?? null) === 'desconto' && is_numeric($margem['valor'] ?? null)
+            ? (float) $margem['valor']
+            : 0.0;
     }
 
     public static function detalhar(string $fonte, float $emolumento, float $execucao = 0.0, array $alvo = [], ?array $condicao = null): array

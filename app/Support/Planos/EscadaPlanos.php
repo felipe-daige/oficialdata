@@ -53,6 +53,24 @@ final class EscadaPlanos
         return (self::caps($user)['categoria'] ?? null) === \App\Models\SubscriptionPlan::CATEGORIA_INVESTIGATIVO;
     }
 
+    /**
+     * Cartório ONR gasta a cota e, dentro dela, sai só pelo emolumento? Do Escritório para cima
+     * (Felipe, 2026-10-27): plano na escada com cota de pelo menos a do Escritório. Essencial e
+     * Profissional pagam a taxa com o desconto do plano (`PrecoOnr`). `cartorio_na_cota` explícito
+     * na capability vence a regra.
+     */
+    public static function cartorioNaCota(array $caps): bool
+    {
+        if (($caps['escada_ordinarias'] ?? false) !== true) {
+            return false;
+        }
+        if (array_key_exists('cartorio_na_cota', $caps)) {
+            return (bool) $caps['cartorio_na_cota'];
+        }
+
+        return (int) ($caps['consultas_inclusas_mes'] ?? 0) >= (int) config('planos.escada.escritorio.consultas', 100);
+    }
+
     public static function ordinaria(string $chave): bool
     {
         if (AcordoComercial::ehRepasse($chave) || ! in_array($chave, config('planos.ordinarias', []), true)) {

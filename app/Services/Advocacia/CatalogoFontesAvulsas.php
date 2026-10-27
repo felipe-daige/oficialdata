@@ -468,6 +468,7 @@ class CatalogoFontesAvulsas
         $caps = $this->capsPara($userId);
         $ordinarias = ($caps['escada_ordinarias'] ?? false) === true;
         $investigativo = ($caps['categoria'] ?? null) === \App\Models\SubscriptionPlan::CATEGORIA_INVESTIGATIVO;
+        $cartorioNaCota = \App\Support\Planos\EscadaPlanos::cartorioNaCota($caps);
         $cotasRestantes = [];
         $pricing = app(\App\Services\PricingCatalogService::class);
         $capGratuito = $usuario !== null && $pricing->gratuitoCapSeAplica($usuario)
@@ -577,7 +578,7 @@ class CatalogoFontesAvulsas
                 // grátis para TODO MUNDO (`cadastro`, minhareceita.org) e continua com o "Incluso"
                 // nu — ela não é benefício de plano nenhum, e riscar R$ 0,00 seria mentira.
                 $inclusoNoCard = $inclusaNoPlano || ($precoAnunciado <= 0.0 && $precoCheio > 0.0);
-                $eixo = \App\Support\Consultas\EixoFranquia::de($chave, $ordinarias, $investigativo);
+                $eixo = \App\Support\Consultas\EixoFranquia::de($chave, $ordinarias, $investigativo, $cartorioNaCota);
                 $pesoCota = \App\Support\Consultas\EixoFranquia::unidades($chave, $ordinarias, $investigativo);
                 // A vitrine informa a inclusão disponível; o preço avulso continua intacto para
                 // o orçamento alocar a cota entre todos os alvos. Repasse nunca sai de graça.

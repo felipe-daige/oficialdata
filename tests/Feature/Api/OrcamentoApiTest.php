@@ -14,10 +14,10 @@ uses(RefreshDatabase::class);
  * da MESMA matriz e do MESMO `precificar()` que debitam. No dia em que divergirem, o cliente
  * integra por um preço e recebe outro na fatura — e é ele quem descobre.
  */
-function contaOrcamento(array $escopos = ['consultas:pesquisa-previa-bens']): array
+function contaOrcamento(array $escopos = ['consultas:pesquisa-previa-bens'], string $plano = 'profissional'): array
 {
     $owner = User::factory()->create(['empresa' => 'Conta Orçamento']);
-    assinarPlanoTeste($owner);
+    assinarPlanoTeste($owner, $plano);
     $conta = app(AccountService::class)->ensureForOwner($owner)->account;
     liberarApiTeste($owner);
     $conta->refresh();
@@ -97,16 +97,20 @@ it('orça o alvo real com o preço que a venda cobraria', function () {
     expect($r->json('data.0.limites.teto_hora'))->toBe(50);
 });
 
-it('assinante com cota sobrando orça o cartório só pelo emolumento, como a venda cobra', function () {
+it('assinante com cota sobrando orça o cartório como a venda cobra', function (string $plano, float $total) {
     // Cartório ONR na cota (2026-10-15): pela API também, dentro da cota sai o emolumento puro
     // (MS R$ 16,90), sem a taxa do canal e sem o piso de R$ 0,30 — quem paga a operação é a cota
-    // (2026-10-16). Orçar com a taxa seria anunciar R$ 10 a mais que a fatura.
-    [, , $texto] = contaOrcamento();
+    // (2026-10-16). Orçar com a taxa seria anunciar R$ 10 a mais que a fatura. Desde 2026-10-27,
+    // só do Escritório para cima: o Profissional paga emolumento + a taxa do canal.
+    [, , $texto] = contaOrcamento(plano: $plano);
 
     $this->withHeader('Authorization', "Bearer {$texto}")
         ->postJson('/v1/orcamento/pesquisa-previa-bens', ['cpf_cnpj' => '19131243000197', 'uf' => 'MS'])
-        ->assertOk()->assertJsonPath('data.0.preco.total', 16.90);
-});
+        ->assertOk()->assertJsonPath('data.0.preco.total', $total);
+})->with([
+    'Escritório: só o emolumento' => ['escritorio', 16.90],
+    'Profissional: emolumento + R$ 10' => ['profissional', 26.90],
+]);
 
 /** Plano do teste sem cota: o preço volta a ser emolumento + taxa fixa do canal. */
 function zerarCotaOrcamento(User $owner): void

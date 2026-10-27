@@ -41,7 +41,8 @@ final class EixoFranquia
     /** Teto de custo (R$) para uma certidão contar no eixo de certidões. */
     public const CUSTO_MAX_CERTIDAO = 0.05;
 
-    public static function de(string $chave, bool $ordinarias = false, bool $investigativo = false): ?string
+    /** `$cartorio`: o plano leva cartório ONR na cota ({@see \App\Support\Planos\EscadaPlanos::cartorioNaCota}). */
+    public static function de(string $chave, bool $ordinarias = false, bool $investigativo = false, bool $cartorio = false): ?string
     {
         // Investigativo (2026-10-14): só localização e crédito têm cota; o resto é avulso com o
         // desconto do plano. Vem antes da regra "sensível → null" de propósito: a cota de
@@ -56,8 +57,9 @@ final class EixoFranquia
 
         if ($ordinarias) {
             // Cartório ONR também gasta a cota de consultas (2026-10-15): dentro dela sai só pelo
-            // emolumento (`PrecoOnr::condicao`, marca `_cota_onr`), fora dela volta a taxa.
-            return \App\Support\Planos\EscadaPlanos::ordinaria($chave) || in_array($chave, PrecoOnr::FONTES, true)
+            // emolumento (`PrecoOnr::condicao`, marca `_cota_onr`), fora dela volta a taxa. Só do
+            // Escritório para cima (2026-10-27); abaixo, o cartório fica fora da cota.
+            return \App\Support\Planos\EscadaPlanos::ordinaria($chave) || ($cartorio && in_array($chave, PrecoOnr::FONTES, true))
                 ? self::CONSULTAS
                 : null;
         }

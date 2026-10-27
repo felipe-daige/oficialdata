@@ -114,7 +114,7 @@
                         <div class="card-slate">
                             <div class="ident-k">Com assinatura</div>
                             <div class="ident-v">As consultas do plano valem na API</div>
-                            <div class="small muted" style="margin-top:3px;">Enquanto houver consultas no plano, a chamada não é cobrada (cartório: só o emolumento). Acabou a cota, a partir de R$ 0,30.</div>
+                            <div class="small muted" style="margin-top:3px;">Enquanto houver consultas no plano, a chamada não é cobrada. Cartório gasta a cota do Escritório em diante e sai só pelo emolumento. Acabou a cota, a partir de R$ 0,30.</div>
                         </div>
                     </td>
                 </tr>
@@ -174,7 +174,7 @@
         <div class="secao-header">Taxa por pedido</div>
         <div class="secao-body">
             <table class="table">
-                <thead><tr><th style="width:52%;">Serviço</th><th class="right" style="width:24%;">API</th><th class="right" style="width:24%;">{{ $testeAte ? 'No teste' : 'Plataforma web' }}</th></tr></thead>
+                <thead><tr><th style="width:52%;">Serviço</th><th class="right" style="width:24%;">API</th><th class="right" style="width:24%;">{{ $testeAte ? 'No teste' : 'Plataforma web, sem plano' }}</th></tr></thead>
                 <tbody>
                     @foreach (['pesquisa_previa_bens' => 'Pesquisa Prévia', 'registradores_matricula' => 'Visualização de Matrícula', 'registradores_certidao' => 'Certidão de Inteiro Teor'] as $chave => $nome)
                         <tr>
@@ -185,7 +185,7 @@
                     @endforeach
                 </tbody>
             </table>
-            <p class="small muted" style="margin-top:6px;">Somam-se o emolumento do cartório e {{ $reais($execucao) }} de execução na matrícula e no inteiro teor. Taxa fixa, sem faixas de volume; para volume alto e recorrente, conversamos.</p>
+            <p class="small muted" style="margin-top:6px;">Somam-se o emolumento do cartório e {{ $reais($execucao) }} de execução na matrícula e no inteiro teor. Na API, taxa fixa, sem faixas de volume; para volume alto e recorrente, conversamos. Na plataforma, cada plano tem desconto na taxa.</p>
         </div>
     </div>
 
@@ -208,7 +208,7 @@
     <div class="secao" style="page-break-before:always;">
         <div class="secao-header">Planos da plataforma <span class="meta">{{ preg_replace('#^https?://#', '', $site) }}/precos</span></div>
         <div class="secao-body">
-            <p class="prop-lead">A assinatura não é exigida para a API, mas as consultas do plano valem nela: enquanto houver cota, a chamada sai sem custo. O Empresarial é oferta negociada.</p>
+            <p class="prop-lead">A assinatura não é exigida para a API, mas as consultas do plano valem nela: enquanto houver cota, a chamada sai sem custo. Pedidos de cartório entram na cota do Escritório em diante, pagando só o emolumento. O Empresarial é oferta negociada.</p>
             <table class="table prop-planos">
                 <thead><tr><th style="width:26%;">Plano</th><th style="width:16%;" class="right">Mensal</th><th style="width:58%;">Na plataforma e na API</th></tr></thead>
                 <tbody>

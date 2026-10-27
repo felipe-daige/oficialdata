@@ -174,9 +174,10 @@ test('certidão e consulta ordinária gastam a mesma cota, uma unidade cada', fu
         ->and(FranquiaConsumoRegistro::where('eixo', 'consultas')->sum('unidades'))->toBe(2);
 });
 
-test('fontes futuras e caras não entram automaticamente na cota; cartório ONR entra (2026-10-15)', function () {
+test('fontes futuras e caras não entram automaticamente na cota; cartório ONR entra do Escritório para cima', function () {
     // Cartório ONR gasta a cota e sai só pelo emolumento dentro dela — ver CartorioNaCotaTest.
-    expect(EixoFranquia::de('registradores_matricula', true))->toBe('consultas')
+    expect(EixoFranquia::de('registradores_matricula', true, cartorio: true))->toBe('consultas')
+        ->and(EixoFranquia::de('registradores_matricula', true))->toBeNull()
         ->and(EixoFranquia::de('cnd_federal', true))->toBeNull()
         ->and(EixoFranquia::de('fonte_futura', true))->toBeNull()
         ->and(EixoFranquia::de('certidao_stj', true))->toBe('consultas')

@@ -12,6 +12,7 @@ use App\Services\Consultas\ExecutarLoteAvulsoService;
 use App\Services\SaldoService;
 use App\Support\Consultas\EixoFranquia;
 use App\Support\Consultas\MargemOnrResolver;
+use App\Support\Planos\EscadaPlanos;
 use Illuminate\Support\Facades\Bus;
 
 /*
@@ -19,6 +20,9 @@ use Illuminate\Support\Facades\Bus;
  * pesquisa prévia, a visualização e o inteiro teor saem SÓ pelo emolumento — sem taxa de serviço e
  * sem custo de execução — e gastam 1 consulta da cota. Acabou a cota, volta a taxa. Vale na tela e
  * na API (a API não usa cota para as demais fontes, F7).
+ *
+ * Desde 2026-10-27 só do Escritório para cima (cota de 100 ou mais): Essencial e Profissional não
+ * gastam a cota com cartório e pagam a taxa com o desconto do plano.
  */
 
 uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
@@ -54,12 +58,44 @@ it('com a marca de cota, o preço ONR é só o emolumento, na tela e na API', fu
     }
 })->with([null, MargemOnrResolver::CANAL_API]);
 
-it('ONR entra no eixo de consultas da escada e fica fora sem ela', function () {
+it('ONR entra no eixo de consultas só com a escada e o cartório na cota', function () {
     foreach (['pesquisa_previa_bens', 'registradores_matricula', 'registradores_certidao'] as $chave) {
-        expect(EixoFranquia::de($chave, ordinarias: true))->toBe(EixoFranquia::CONSULTAS)
+        expect(EixoFranquia::de($chave, ordinarias: true, cartorio: true))->toBe(EixoFranquia::CONSULTAS)
             ->and(EixoFranquia::unidades($chave, ordinarias: true))->toBe(1)
+            ->and(EixoFranquia::de($chave, ordinarias: true))->toBeNull()
             ->and(EixoFranquia::de($chave))->toBeNull();
     }
+});
+
+it('cartório na cota vale do Escritório para cima', function (string $codigo, bool $esperado) {
+    expect(EscadaPlanos::cartorioNaCota(EscadaPlanos::caps(usuarioNoPlano($codigo))))->toBe($esperado);
+})->with([
+    'Gratuito' => ['free', false],
+    'Essencial' => ['essencial', false],
+    'Profissional' => ['profissional', false],
+    'Escritório' => ['escritorio', true],
+    'Comercial' => ['corporativo', true],
+]);
+
+it('acordo com cota pequena não ganha cartório na cota; com a cota do Comercial, ganha', function () {
+    expect(EscadaPlanos::cartorioNaCota(['escada_ordinarias' => true, 'consultas_inclusas_mes' => 15]))->toBeFalse()
+        ->and(EscadaPlanos::cartorioNaCota(['escada_ordinarias' => true, 'consultas_inclusas_mes' => 480]))->toBeTrue()
+        ->and(EscadaPlanos::cartorioNaCota(['escada_ordinarias' => false, 'consultas_inclusas_mes' => 480]))->toBeFalse()
+        ->and(EscadaPlanos::cartorioNaCota(['escada_ordinarias' => true, 'consultas_inclusas_mes' => 5, 'cartorio_na_cota' => true]))->toBeTrue();
+});
+
+it('Essencial com cota sobrando paga a taxa do plano no cartório e não gasta a cota', function () {
+    $user = usuarioNoPlano('essencial');
+    Account::firstOrCreate(['owner_user_id' => $user->id], ['nome' => 'Conta '.$user->id]);
+    app(SaldoService::class)->add($user->fresh(), 200, 'manual_add', 'Crédito de teste');
+    $user = $user->fresh();
+
+    $r = app(ExecutarLoteAvulsoService::class)->executar($user, matrizCartorioNaCota($user), ['tab_id' => 'c5']);
+
+    // 23,36 de emolumento + 0,48 de execução + 25,50 (R$ 30 com 15% do Essencial).
+    expect($r['custo_total'])->toBe(49.34)
+        ->and(FranquiaConsumoRegistro::where('consulta_lote_id', $r['lote']->id)->count())->toBe(0);
+    Bus::assertBatched(fn ($batch) => ! array_key_exists('_cota_onr', $batch->jobs->first()->alvo));
 });
 
 it('lote da tela dentro da cota cobra só o emolumento, reserva 1 e leva a marca ao job', function () {
@@ -85,7 +121,8 @@ it('cota esgotada volta a cobrar a taxa e não reserva', function () {
 
     $r = app(ExecutarLoteAvulsoService::class)->executar($user, matrizCartorioNaCota($user), ['tab_id' => 'c2']);
 
-    expect($r['custo_total'])->toBe(53.84)
+    // Fora da cota, a taxa do Escritório: R$ 30 com 50% de desconto.
+    expect($r['custo_total'])->toBe(38.84)
         ->and(FranquiaConsumoRegistro::where('consulta_lote_id', $r['lote']->id)->count())->toBe(0);
     Bus::assertBatched(fn ($batch) => ! array_key_exists('_cota_onr', $batch->jobs->first()->alvo));
 });
@@ -136,7 +173,8 @@ function contaEscritorioCartorioNaCota(int $consultas): User
 {
     $user = usuarioNoPlano('escritorio');
     $plano = $user->subscription->plan;
-    $plano->update(['capabilities' => array_merge((array) $plano->capabilities, ['consultas_inclusas_mes' => $consultas])]);
+    // A cota encolhe para simular o fim do mês; o Escritório segue com o cartório na cota.
+    $plano->update(['capabilities' => array_merge((array) $plano->capabilities, ['consultas_inclusas_mes' => $consultas, 'cartorio_na_cota' => true])]);
     Account::firstOrCreate(['owner_user_id' => $user->id], ['nome' => 'Conta '.$user->id]);
     app(SaldoService::class)->add($user->fresh(), 200, 'manual_add', 'Crédito de teste');
 
@@ -159,3 +197,20 @@ function matrizCartorioNaCota(User $user, ?string $canal = null): \App\Services\
 
     return app(AplicabilidadeMatriz::class)->montar(['registradores_matricula'], [$alvo], Modo::EXECUCAO);
 }
+
+it('a página do plano mostra a taxa de cartório do próprio plano', function () {
+    $this->actingAs(usuarioNoPlano('essencial'))
+        ->get('/app/faixa-comercial')
+        ->assertOk()
+        // R$ 30 com os 15% do Essencial.
+        ->assertSee('pesquisa prévia R$ 25,50', false)
+        ->assertSee('inteiro teor R$ 34,00', false)
+        ->assertDontSee('não diminuem por uso ou plano', false);
+});
+
+it('a vitrine não promete taxa de cartório fixa em todo plano', function () {
+    $this->get('/precos')
+        ->assertOk()
+        ->assertDontSee('Taxas fixas, independentemente do plano', false)
+        ->assertSee('Do Escritório em diante', false);
+});

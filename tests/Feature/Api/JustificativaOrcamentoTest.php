@@ -197,8 +197,9 @@ it('a cota prevalece sobre o acordo quando efetivamente aplicada', function () {
 });
 
 it('explica cartório na cota ou com serviço, preservando o emolumento', function (bool $cota) {
-    [$dono, $token] = contaJustificativa();
-    ajustarCotaJustificativa($dono, $cota ? 2 : 0);
+    // Cartório na cota só do Escritório para cima (2026-10-27); a cota encolhe para o teste.
+    [$dono, $token] = contaJustificativa('escritorio');
+    ajustarCotaJustificativa($dono, $cota ? 2 : 0, ['cartorio_na_cota' => true]);
     $this->withHeader('Authorization', 'Bearer '.$token)
         ->postJson('/v1/orcamento/pesquisa-previa-bens', ['cpf_cnpj' => '19131243000197', 'uf' => 'MS'])
         ->assertOk()
