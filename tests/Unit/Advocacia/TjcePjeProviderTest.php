@@ -2,6 +2,7 @@
 
 use App\Services\Consultas\Providers\TjcePjeProvider;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 
 /*
  * PJe 1.x do TJCE, só por número, 1º e 2º grau. O mesmo núcleo do PJe do TJMG
@@ -89,6 +90,24 @@ it('conexão que cai no meio da paginação repete só aquela página, não a fi
         ->and($r->raw['data'][0]['processos'][0]['ultimas_movimentacoes'])->toHaveCount(89)
         // formulário, relação, 6 páginas da ficha e UMA repetição.
         ->and(Http::recorded())->toHaveCount(9);
+});
+
+it('a repetição por queda de conexão fica no log, com o tempo da tentativa e sem a sessão', function () {
+    // TJMG, 27/10/2026: uma leitura de 1,8 s levou 162,8 s, e nada dizia se foi requisição presa até o
+    // limite de 60 s e repetida ou portal só lento — a decisão de mexer no limite depende disso.
+    Log::spy();
+    $seq = Http::fakeSequence()->push(tjcePjeFixture('formulario-1g.html'))->push(tjcePjeFixture('relacao-numero-1g.html'))
+        ->push(tjcePjeFixture('ficha-1g-p1.html'))->push(tjcePjeFixture('ficha-1g-p2.html'))
+        ->pushResponse(Http::failedConnection('cURL error 28: Operation timed out after 60001 milliseconds'));
+    foreach (range(3, 6) as $pagina) {
+        $seq->push(tjcePjeFixture("ficha-1g-p{$pagina}.html"));
+    }
+
+    app(TjcePjeProvider::class)->consultar('tjce-pje/primeiro-grau', ['processo' => '30363764920248060001']);
+
+    Log::shouldHaveReceived('warning')->once()->with('pje.transporte.queda', Mockery::on(fn (array $c) => $c['portal'] === 'TJCE — PJe 1º grau'
+        && $c['tentativa'] === 1 && $c['de'] === 3 && $c['curl'] === 28 && is_float($c['segundos'])
+        && str_ends_with($c['caminho'], '/listView.seam') && ! str_contains(json_encode($c), 'jsessionid')));
 });
 
 it('número que o PJe do TJCE não tem é nao_encontrado', function () {

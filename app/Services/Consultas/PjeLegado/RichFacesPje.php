@@ -8,6 +8,7 @@ use DOMNode;
 use DOMXPath;
 use GuzzleHttp\Cookie\CookieJar;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Núcleo da consulta pública do PJe 1.x (Seam/RichFaces 3.3.3): sessão HTTP, formulário `fPP`,
@@ -296,16 +297,36 @@ final class RichFacesPje
         return preg_replace_callback('/\\\\+x([0-9A-Fa-f]{2})/', fn ($m) => chr(hexdec($m[1])), $url);
     }
 
+    /**
+     * Queda de conexão vai ao log com o tempo da tentativa: perto do `timeout` é requisição presa até
+     * o limite; poucos segundos é a origem derrubando o TLS. Sem isto, a leitura de 162,8 s do TJMG em
+     * 27/10/2026 não dizia qual dos dois. Nunca a URL inteira: ela carrega `jsessionid` e o `ca` da ficha.
+     */
+    private function registrarQueda(string $url, string $metodo, int $tentativa, int $inicio, \Throwable $e): void
+    {
+        Log::warning('pje.transporte.queda', [
+            'portal' => $this->titulo,
+            'metodo' => $metodo,
+            'caminho' => (string) preg_replace('/;jsessionid=.*$/', '', (string) parse_url($url, PHP_URL_PATH)),
+            'tentativa' => $tentativa,
+            'de' => max(1, $this->tentativasTransporte),
+            'segundos' => round((hrtime(true) - $inicio) / 1e9, 1),
+            'curl' => preg_match('/cURL error (\d+)/', $e->getMessage(), $m) ? (int) $m[1] : null,
+        ]);
+    }
+
     public function request(string $url, ?array $params = null, bool $evidencia = true): string
     {
         $http = Http::withOptions(['cookies' => $this->cookies] + $this->opcoesHttp)
             ->withHeaders($this->cabecalhos)->connectTimeout(10)->timeout($this->timeout);
         $this->espacar();
         for ($tentativa = 1; ; $tentativa++) {
+            $inicio = hrtime(true);
             try {
                 $r = $params === null ? $http->get($url) : $http->asForm()->post($url, $params);
                 break;
             } catch (\Illuminate\Http\Client\ConnectionException $e) {
+                $this->registrarQueda($url, $params === null ? 'GET' : 'POST', $tentativa, $inicio, $e);
                 if ($tentativa >= max(1, $this->tentativasTransporte)) {
                     throw $e;
                 }

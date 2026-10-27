@@ -107,4 +107,7 @@ privada, resultado, custo de origem/solver e limitações. Nunca salvar segredo 
 - **Margem:** o lote de 4 levou 271 s, abaixo do teto de 900 s do `VarrerLoteMonitoradoJob`
   (`retry_after` 1000 s, sem reentrega). Com o portal parado de vez, uma leitura pode chegar a ~10 min
   (3 tentativas × 3 repetições × 60 s) e um lote de dois já passaria do teto.
+- **Seguimento:** cada queda de conexão passou a ir ao log (`pje.transporte.queda`, com os segundos da
+  tentativa e o código cURL; 28 = tempo esgotado). O limite de 60 s fica como está até o log dizer se
+  o portal trava (quedas perto de 60 s) ou só demora; baixá-lo sem isso troca leitura lenta por falha.
 - Custo de origem/solver/cliente: R$ 0.

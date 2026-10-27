@@ -60,6 +60,9 @@ sem nenhum andamento lido; no PJe, as três estavam com atos de outubro.
 - IPv4 forçado (mesma cautela do TRF1; IPv6 não medido). UA de navegador + `Accept-Language: pt-BR`.
   Sessão (`JSESSIONID`) por cookie; uma sessão nova por busca e outra pela ficha.
 - Tempo medido: formulário 0,2 s; busca por número 0,7–0,8 s; ficha 0,8–2,1 s com a paginação.
+- Limite de 60 s por requisição (`TJMG_PJE_TIMEOUT`); queda de conexão repete a requisição até 3 vezes.
+  Cada queda vai ao log como `pje.transporte.queda` (portal, caminho sem sessão, tentativa, segundos,
+  código cURL; 27/10/2026, núcleo comum do PJe 1.x). Perto de 60 s = requisição presa até o limite.
 
 ## Busca
 
