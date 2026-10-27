@@ -33,9 +33,10 @@
 .vig-cabecalho h1 { margin: 0; font-size: clamp(24px, 2.4vw, 30px); line-height: 1.2; font-weight: 750; letter-spacing: -.02em; color: var(--ui-text); }
 .vig-cabecalho p { margin: 8px 0 0; font-size: 16px; color: var(--ui-text-soft); }
 .vig-cabecalho__acoes { display: flex; flex-wrap: wrap; gap: 10px; }
-.vig[data-contratando="true"] .vig-cabecalho__texto p,
-.vig[data-contratando="true"] .vig-cabecalho [data-vig-nova] { display: none; }
-.vig[data-contratando="true"] .vig-cabecalho { align-items: center; }
+/* Durante a contratação o cartão ocupa a tela: título, limite e avisos da carteira saem — o limite
+   reaparece na etapa 2, ao lado da escolha de tribunais, antes do preço. */
+.vig[data-contratando="true"] { min-height: 0; padding-top: 16px; padding-bottom: 16px; }
+.vig[data-contratando="true"] > :is(.vig-cabecalho, .vig-limite, .vig-aviso, .vig-rodape-legal, .tjsp-painel) { display: none; }
 .vig-limite { display: flex; gap: 10px; align-items: flex-start; margin: 0 0 20px; padding: 12px 14px; border: 1px solid var(--ui-tint-amber-border); border-radius: var(--vig-raio-controle); background: var(--ui-tint-amber-bg); color: var(--ui-tint-amber-text); font-size: 14px; line-height: 1.55; }
 .vig-limite svg { flex-shrink: 0; margin-top: 1px; }
 .vig-limite .vig-link { min-height: 0; font-size: 14px; color: inherit; text-decoration: underline; }
@@ -128,127 +129,210 @@
 .vig-vazio--etapa { border-style: dashed; }
 
 /* ── Contratação ────────────────────────────────────────────────────────── */
-.vig-contratar { padding: 24px 28px 8px; }
-.vig-trilha { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; color: var(--ui-text-muted); }
-.vig-contratar h2 { margin: 12px 0 4px; font-size: clamp(22px, 2.2vw, 28px); font-weight: 750; letter-spacing: -.015em; line-height: 1.25; }
-.vig-contratar h2:focus { outline: none; }
-.vig-contratar__sub { margin: 0; color: var(--ui-text-muted); }
+/* Desenho de 27/10/2026. No desktop o cartão tem a altura da janela (`--vig-altura`, medida em
+   `ajustarAltura()` no JS) e só as listas rolam por dentro — cabe num notebook sem rolar a página.
+   No celular (≤ 900 px) ele flui na página e o rodapé fica preso à base. */
+.vig { --vig-mapa-est: #1e4679; --vig-mapa-est-texto: #fff; --vig-mapa-fed: #dbe6f3; --vig-mapa-disp: #d5e1ef; --vig-mapa-sem: var(--ui-surface-muted); --vig-mapa-linha: var(--ui-surface); }
+:root[data-theme="dark"] .vig { --vig-mapa-est: #5b8fd0; --vig-mapa-est-texto: #0b1520; --vig-mapa-fed: #1d3047; --vig-mapa-disp: #2a3d52; --vig-mapa-sem: #1a2229; }
 
-.vig-etapas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; list-style: none; margin: 24px 0 8px; padding: 0; counter-reset: etapa; }
-.vig-etapas li { position: relative; min-width: 0; }
-.vig-etapas li + li::before { content: ""; position: absolute; top: 22px; left: -12px; width: 12px; height: 2px; background: var(--ui-border); }
-.vig-etapas button { display: flex; align-items: flex-start; gap: 10px; width: 100%; min-height: 44px; padding: 8px 10px 10px 0; border: 0; border-bottom: 3px solid var(--ui-border-soft); background: none; color: var(--ui-text-muted); text-align: left; cursor: pointer; }
+.vig-contratar { display: flex; flex-direction: column; overflow: hidden; }
+@media (min-width: 901px) { .vig-contratar { height: var(--vig-altura, auto); min-height: 420px; } }
+.vig-contratar__topo { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px 20px; padding: 10px 24px; border-bottom: 1px solid var(--ui-border-soft); }
+.vig-contratar__titulo { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.vig-contratar h2 { margin: 0; font-size: 20px; letter-spacing: -.01em; line-height: 1.25; }
+.vig-contratar h2:focus { outline: none; }
+.vig-voltar { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 10px 0 6px; border: 0; border-radius: var(--vig-raio-controle); background: none; color: var(--ui-action); font-size: 15px; font-weight: 600; cursor: pointer; }
+.vig-voltar:hover { background: var(--ui-tint-action-bg); }
+.vig-contratar__sep { width: 1px; height: 24px; background: var(--ui-border); }
+.vig-contratar__etapa { display: none; }
+
+.vig-etapas { display: flex; align-items: center; gap: 6px; list-style: none; margin: 0; padding: 0; }
+.vig-etapas li { display: flex; align-items: center; gap: 6px; }
+.vig-etapas li + li::before { content: ""; width: 20px; height: 2px; background: var(--ui-border); }
+.vig-etapas button { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px 0 6px; border: 1px solid transparent; border-radius: 999px; background: none; color: var(--ui-text-muted); font-size: 15px; font-weight: 600; white-space: nowrap; cursor: pointer; }
 .vig-etapas button:disabled { cursor: not-allowed; }
-.vig-etapas b { display: grid; place-items: center; width: 30px; height: 30px; flex-shrink: 0; border: 2px solid var(--ui-border); border-radius: 50%; font-size: 14px; font-weight: 700; color: var(--ui-text-muted); background: var(--ui-surface); }
-.vig-etapas span { display: grid; font-size: 15px; font-weight: 600; line-height: 1.3; }
-.vig-etapas small { font-size: 14px; font-weight: 400; color: var(--ui-text-muted); }
-.vig-etapas [aria-current="step"] { border-bottom-color: var(--ui-action); color: var(--ui-text); }
-.vig-etapas [aria-current="step"] b { border-color: var(--ui-action-solido); background: var(--ui-action-solido); color: #fff; }
-.vig-etapas [data-feita="true"] b { border-color: var(--ui-action-solido); background: var(--ui-action-solido); color: #fff; font-size: 0; }
+.vig-etapas b { display: grid; place-items: center; width: 28px; height: 28px; flex-shrink: 0; border: 2px solid var(--ui-border); border-radius: 50%; background: var(--ui-surface); font-size: 14px; font-weight: 700; }
+.vig-etapas [aria-current="step"] { border-color: var(--ui-tint-action-border); background: var(--ui-tint-action-bg); color: var(--ui-text); }
+.vig-etapas :is([aria-current="step"], [data-feita="true"]) b { border-color: var(--ui-action-solido); background: var(--ui-action-solido); color: #fff; }
+.vig-etapas [data-feita="true"] { color: var(--ui-text-soft); }
+.vig-etapas [data-feita="true"] b { font-size: 0; }
 .vig-etapas [data-feita="true"] b::before { content: "✓"; font-size: 15px; }
-.vig-etapas [data-feita="true"] { color: var(--ui-text-soft); border-bottom-color: var(--ui-tint-action-border); }
 
 .vig-mensagem { min-height: 24px; margin: 8px 0; font-size: 15px; color: var(--ui-text-soft); }
 .vig-mensagem:empty { min-height: 0; margin: 0; }
 .vig-mensagem[role="alert"] { padding: 10px 14px; border: 1px solid var(--ui-tint-red-border); border-radius: var(--vig-raio-controle); background: var(--ui-tint-red-bg); color: var(--ui-tint-red-text); }
 .vig-mensagem[role="alert"]:empty { padding: 0; border: 0; }
+.vig-contratar > .vig-mensagem:not(:empty) { flex: none; margin: 10px 24px 0; }
 
-.vig-etapa { padding: 12px 0 8px; }
-.vig-filtro { display: grid; gap: 10px; margin-bottom: 14px; }
-.vig-filtro__acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; font-size: 14px; color: var(--ui-text-muted); }
-.vig-filtro__acoes > span { font-weight: 600; color: var(--ui-text-soft); }
-.vig-opcoes { display: grid; gap: 8px; max-height: min(56vh, 560px); overflow-y: auto; overscroll-behavior: contain; padding: 2px; scrollbar-width: thin; }
-.vig-opcao { display: flex; align-items: center; gap: 14px; min-height: 60px; padding: 12px 16px; border: 1px solid var(--ui-border); border-radius: var(--vig-raio-controle); background: var(--ui-surface); cursor: pointer; transition: border-color .12s, background-color .12s; }
+.vig-etapa { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; padding: 14px 24px; }
+.vig-etapa--resultado { overflow-y: auto; }
+
+/* Etapa 1 — quem vigiar */
+.vig-ferramentas { flex: none; display: flex; align-items: center; gap: 12px; }
+.vig-ferramentas .vig-busca { flex: 1; min-width: 0; }
+.vig-busca--grande input { min-height: 44px; font-size: 15px; }
+.vig-segmentos { flex: none; display: flex; gap: 2px; padding: 3px; border: 1px solid var(--ui-border); border-radius: var(--vig-raio-controle); background: var(--ui-surface-muted); }
+.vig-segmentos button { min-height: 36px; padding: 0 12px; border: 0; border-radius: 6px; background: none; color: var(--ui-text-soft); font-size: 14px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.vig-segmentos button[aria-pressed="true"] { background: var(--ui-surface); color: var(--ui-text); box-shadow: 0 1px 3px var(--ui-shadow); }
+.vig-segmentos button span { margin-left: 6px; font-weight: 500; color: var(--ui-text-muted); }
+.vig-segmentos button span:empty { display: none; }
+.vig-bandeja { flex: none; display: flex; align-items: center; gap: 10px; min-height: 34px; }
+.vig-bandeja__rotulo { flex: none; font-size: 14px; color: var(--ui-text-muted); }
+.vig-chips { flex: 1; display: flex; gap: 6px; min-width: 0; overflow: hidden; }
+.vig-chip { flex: none; display: inline-flex; align-items: center; gap: 2px; max-width: 240px; height: 32px; padding: 0 4px 0 12px; border: 1px solid var(--ui-tint-action-border); border-radius: 999px; background: var(--ui-tint-action-bg); color: var(--ui-text); font-size: 14px; font-weight: 500; }
+.vig-chip > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vig-chip button { display: grid; place-items: center; width: 26px; height: 26px; flex: none; border: 0; border-radius: 50%; background: none; color: var(--ui-text-soft); cursor: pointer; }
+.vig-chip button:hover { background: var(--ui-surface); color: var(--ui-text); }
+.vig-chip--mais { padding: 0 12px; }
+.vig-dica { flex: 1; min-width: 0; font-size: 14px; color: var(--ui-text-muted); }
+.vig-bandeja__acoes { flex: none; display: flex; align-items: center; gap: 14px; margin-left: auto; font-size: 14px; color: var(--ui-text-muted); }
+.vig-bandeja__acoes .vig-link { font-size: 14px; }
+.vig-opcoes { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 8px; align-content: start; padding: 2px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.vig-opcao { display: flex; align-items: center; gap: 12px; min-width: 0; min-height: 56px; padding: 8px 12px; border: 1px solid var(--ui-border); border-radius: var(--vig-raio-controle); background: var(--ui-surface); cursor: pointer; transition: border-color .12s, background-color .12s; }
 .vig-opcao:hover { border-color: var(--ui-border-strong); }
 .vig-opcao:has(input:checked) { border-color: var(--ui-action); background: var(--ui-tint-action-bg); }
 .vig-opcao:focus-within { outline: 2px solid var(--ui-action); outline-offset: 1px; }
-.vig-opcao input, .vig-grau input, .vig-aceite input { width: 20px; height: 20px; flex-shrink: 0; margin: 0; accent-color: var(--ui-action-solido); }
+.vig-opcao input { width: 18px; height: 18px; flex-shrink: 0; margin: 0; accent-color: var(--ui-action-solido); }
 .vig-opcao__texto { display: grid; flex: 1; min-width: 0; }
-.vig-opcao__texto strong { font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
-.vig-opcao__texto small { font-size: 14px; color: var(--ui-text-muted); }
-.vig-etiqueta { flex-shrink: 0; padding: 3px 8px; border: 1px solid var(--ui-tint-green-border); border-radius: 999px; background: var(--ui-tint-green-bg); color: var(--ui-tint-green-text); font-size: 14px; font-weight: 600; }
+.vig-opcao__texto strong { overflow: hidden; font-size: 15px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.vig-opcao__texto small { overflow: hidden; font-size: 14px; color: var(--ui-text-muted); text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.vig-opcao mark { border-radius: 2px; background: var(--ui-tint-amber-border); color: inherit; }
+.vig-etiqueta { flex-shrink: 0; padding: 2px 8px; border: 1px solid var(--ui-border-soft); border-radius: 999px; background: var(--ui-surface-muted); color: var(--ui-text-soft); font-size: 14px; white-space: nowrap; }
 
-.vig-config { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 20px; align-items: start; }
-.vig-config__principal { display: grid; gap: 20px; min-width: 0; }
-.vig-bloco { padding: 18px 20px 20px; border: 1px solid var(--ui-border-soft); border-radius: var(--vig-raio); background: var(--ui-surface); }
-.vig-bloco__topo { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px 16px; margin-bottom: 14px; }
-.vig-bloco h3 { margin: 0; font-size: 17px; font-weight: 700; }
-.vig-bloco__topo p { margin: 2px 0 0; font-size: 14px; color: var(--ui-text-muted); }
-.vig-tribunais { list-style: none; margin: 12px 0 0; padding: 0; border: 1px solid var(--ui-border-soft); border-radius: var(--vig-raio-controle); max-height: min(52vh, 520px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
-.vig-tribunal { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 10px 14px; }
-.vig-tribunal + .vig-tribunal { border-top: 1px solid var(--ui-border-soft); }
-.vig-tribunal__id { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1 1 220px; }
-.vig-tribunal__id span { display: grid; min-width: 0; }
-.vig-tribunal__id strong { font-size: 16px; }
-.vig-tribunal__id small { font-size: 14px; color: var(--ui-text-muted); overflow-wrap: anywhere; }
-.vig-tribunal__graus { display: flex; flex-wrap: wrap; gap: 8px; }
-.vig-grau { display: flex; align-items: center; gap: 10px; min-height: 48px; min-width: 150px; padding: 8px 12px; border: 1px solid var(--ui-border); border-radius: var(--vig-raio-controle); cursor: pointer; font-size: 15px; font-weight: 600; }
-.vig-grau:has(input:checked) { border-color: var(--ui-action); background: var(--ui-tint-action-bg); }
-.vig-grau:has(input:disabled) { cursor: not-allowed; opacity: .7; }
-.vig-grau:focus-within { outline: 2px solid var(--ui-action); outline-offset: 1px; }
-.vig-grau span { display: grid; line-height: 1.3; }
-.vig-grau small { font-size: 14px; font-weight: 400; color: var(--ui-text-muted); }
-.vig-grau .vig-grau__ja { color: var(--ui-tint-green-text); }
-
-.vig-frequencias { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
-.vig-frequencia { position: relative; display: grid; align-content: start; gap: 4px; min-height: 110px; padding: 14px 14px 14px 44px; border: 1px solid var(--ui-border); border-radius: var(--vig-raio-controle); cursor: pointer; }
-.vig-frequencia input { position: absolute; top: 16px; left: 14px; width: 18px; height: 18px; margin: 0; accent-color: var(--ui-action-solido); }
-.vig-frequencia:has(input:checked) { border-color: var(--ui-action); background: var(--ui-tint-action-bg); }
+/* Etapa 2 — onde e quando */
+.vig-secao-contratar { flex: none; display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+.vig-secao-contratar--cresce { flex: 1; }
+.vig-secao-contratar__topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.vig-secao-contratar__topo h3 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin: 0; font-size: 16px; }
+.vig-secao-contratar__topo h3 small { font-size: 14px; font-weight: 400; color: var(--ui-text-muted); }
+.vig-cota { display: inline-flex; align-items: center; padding: 4px 12px; border: 1px solid var(--ui-tint-green-border); border-radius: 999px; background: var(--ui-tint-green-bg); color: var(--ui-tint-green-text); font-size: 14px; font-weight: 600; }
+.vig-cota--esgotada { border-color: var(--ui-tint-amber-border); background: var(--ui-tint-amber-bg); color: var(--ui-tint-amber-text); }
+.vig-frequencias { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.vig-frequencia { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 12px; padding: 10px 14px; border: 1px solid var(--ui-border); border-radius: var(--vig-raio-controle); background: var(--ui-surface); cursor: pointer; }
+.vig-frequencia:hover { border-color: var(--ui-border-strong); }
+.vig-frequencia:has(input:checked) { border-color: var(--ui-action); background: var(--ui-tint-action-bg); box-shadow: inset 0 0 0 1px var(--ui-action); }
 .vig-frequencia:focus-within { outline: 2px solid var(--ui-action); outline-offset: 1px; }
-.vig-frequencia__nome { font-size: 15px; font-weight: 700; }
+.vig-frequencia input { grid-row: 1 / span 2; width: 18px; height: 18px; margin: 0; accent-color: var(--ui-action-solido); }
+.vig-frequencia__linha { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 8px; min-width: 0; }
+.vig-frequencia__nome { font-size: 15px; font-weight: 600; }
+.vig-frequencia__preco { font-size: 15px; font-weight: 700; color: var(--ui-text); font-variant-numeric: tabular-nums; }
+.vig-frequencia__preco--cota { color: var(--ui-tint-green-text); }
 .vig-frequencia__info { font-size: 14px; color: var(--ui-text-muted); }
-.vig-frequencia__preco { font-size: 14px; font-weight: 600; color: var(--ui-text-soft); }
-.vig-frequencia__cota { font-size: 14px; font-weight: 600; color: var(--ui-action); }
+.vig-tribunais__acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.vig-busca--mini { width: 220px; }
+.vig-busca--mini svg { left: 10px; }
+.vig-busca--mini input { min-height: 36px; padding: 6px 10px 6px 34px; font-size: 14px; }
+.vig-mini { min-height: 36px; padding: 0 12px; border: 1px solid var(--ui-border); border-radius: var(--vig-raio-controle); background: var(--ui-surface); color: var(--ui-text-soft); font-size: 14px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.vig-mini:hover { border-color: var(--ui-action); color: var(--ui-text); }
+.vig-tribunais { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); gap: 8px; align-content: start; list-style: none; margin: 0; padding: 2px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.vig-tribunal { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; min-height: 54px; padding: 6px 8px 6px 12px; border: 1px solid var(--ui-border); border-radius: var(--vig-raio-controle); background: var(--ui-surface); }
+.vig-tribunal:has(input:checked) { border-color: var(--ui-action); background: var(--ui-tint-action-bg); }
+.vig-tribunal__id { display: grid; min-width: 0; }
+.vig-tribunal__id strong { display: flex; align-items: center; gap: 6px; font-size: 15px; }
+.vig-tribunal__id small { overflow: hidden; font-size: 14px; color: var(--ui-text-muted); text-overflow: ellipsis; white-space: nowrap; }
+.vig-tribunal__graus { flex: none; display: flex; gap: 4px; }
+.vig-grau { position: relative; display: grid; place-items: center; width: 38px; height: 38px; border: 1px solid var(--ui-border); border-radius: 6px; background: var(--ui-surface); color: var(--ui-text-soft); font-size: 14px; font-weight: 600; cursor: pointer; }
+/* O checkbox cobre o botão inteiro, invisível: clique, teclado e leitor de tela continuam nele. */
+.vig-grau input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.vig-grau:hover { border-color: var(--ui-action); }
+.vig-grau:has(input:checked) { border-color: var(--ui-action-solido); background: var(--ui-action-solido); color: #fff; }
+.vig-grau:has(input:focus-visible) { outline: 2px solid var(--ui-action); outline-offset: 2px; }
+.vig-grau:has(input:disabled) { border-style: dashed; background: var(--ui-surface-muted); color: var(--ui-text-muted); cursor: not-allowed; }
+.vig-grau:has(input:disabled) input { cursor: not-allowed; }
+.vig-grau[data-ja="parcial"]::after { content: ""; position: absolute; top: -4px; right: -4px; width: 10px; height: 10px; border: 2px solid var(--ui-surface); border-radius: 50%; background: var(--ui-tint-green-text); }
+.vig-ponto-cota { display: inline-block; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--ui-tint-amber-text); }
+.vig-nota-cobertura { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; margin: 0; font-size: 14px; color: var(--ui-text-muted); }
+.vig-nota-cobertura > span:first-child:not(:last-child) { display: inline-flex; align-items: center; gap: 8px; }
+.vig-nota-cobertura .vig-link { min-height: 0; font-size: 14px; }
 
-.vig-selecao { position: sticky; top: 76px; padding: 18px 20px; border: 1px solid var(--ui-border-soft); border-radius: var(--vig-raio); background: var(--ui-surface); }
-.vig-selecao h3 { margin: 0 0 12px; font-size: 17px; font-weight: 700; }
-.vig-selecao dl { display: grid; gap: 10px; margin: 0; }
-.vig-selecao dl > div { display: grid; gap: 1px; }
-.vig-selecao dt { font-size: 14px; color: var(--ui-text-muted); }
-.vig-selecao dd { margin: 0; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
-.vig-selecao p { margin: 12px 0 0; font-size: 14px; color: var(--ui-text-muted); }
-.vig-selecao__valor:empty { display: none; }
-.vig-selecao__valor { padding: 10px 12px; border-radius: var(--vig-raio-controle); background: var(--ui-surface-muted); color: var(--ui-text-soft) !important; }
-.vig-selecao__valor strong { color: var(--ui-text); }
-.vig-selecao__cota strong { color: var(--ui-text-soft); }
-
-/* Revisão */
-.vig-revisao { display: grid; gap: 16px; }
-.vig-revisao__resumo { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0; border: 1px solid var(--ui-border-soft); border-radius: var(--vig-raio); overflow: hidden; }
-.vig-revisao__resumo > div { padding: 14px 16px; border-right: 1px solid var(--ui-border-soft); border-bottom: 1px solid var(--ui-border-soft); margin: 0 -1px -1px 0; }
-.vig-revisao__resumo dt { font-size: 14px; color: var(--ui-text-muted); }
-.vig-revisao__resumo dd { margin: 2px 0 0; font-size: 16px; font-weight: 700; overflow-wrap: anywhere; }
-.vig-revisao__custo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; padding: 18px 20px; border: 1px solid var(--ui-border-soft); border-radius: var(--vig-raio); background: var(--ui-surface-muted); }
-.vig-revisao__custo h3 { margin: 0; font-size: 17px; }
-.vig-revisao__custo p { margin: 2px 0 0; font-size: 14px; color: var(--ui-text-muted); }
-.vig-revisao__valor { text-align: right; }
-.vig-revisao__valor small { display: block; font-size: 14px; color: var(--ui-text-muted); }
-.vig-revisao__valor strong { font-size: 26px; font-weight: 750; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
-.vig-revisao__partes { display: grid; gap: 12px; }
-.vig-revisao__parte { border: 1px solid var(--ui-border-soft); border-radius: var(--vig-raio-controle); }
-.vig-revisao__parte > header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; padding: 12px 14px; border-bottom: 1px solid var(--ui-border-soft); }
-.vig-revisao__parte > header strong { font-size: 16px; overflow-wrap: anywhere; }
-.vig-revisao__parte > header span { font-size: 14px; color: var(--ui-text-muted); }
-.vig-revisao__parte ul { list-style: none; margin: 0; padding: 0; }
-.vig-revisao__parte li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; padding: 10px 14px; font-size: 15px; }
-.vig-revisao__parte li + li { border-top: 1px solid var(--ui-border-soft); }
-.vig-revisao__estado { font-weight: 600; }
-.vig-revisao__estado--existente { color: var(--ui-text-muted); font-weight: 400; }
-.vig-revisao__estado--recusada { color: var(--ui-tint-red-text); font-weight: 400; }
-.vig-revisao__estado--inclusa { color: var(--ui-tint-green-text); }
-.vig-condicoes { margin-top: 16px; padding: 16px 18px; border: 1px solid var(--ui-tint-action-border); border-radius: var(--vig-raio); background: var(--ui-tint-action-bg); }
-.vig-condicoes h3 { margin: 0 0 8px; font-size: 16px; }
-.vig-condicoes ul { margin: 0; padding-left: 20px; font-size: 14px; line-height: 1.6; color: var(--ui-text-soft); }
-.vig-aceite { display: flex; align-items: flex-start; gap: 12px; margin: 16px 0 4px; padding: 14px 16px; border: 1px solid var(--ui-border); border-radius: var(--vig-raio-controle); cursor: pointer; font-size: 15px; }
-.vig-aceite:has(input:checked) { border-color: var(--ui-action); background: var(--ui-tint-action-bg); }
-.vig-aceite input { margin-top: 2px; }
+/* Etapa 3 — revisar e ativar */
+.vig-etapa--revisao { display: grid; grid-template-columns: minmax(0, 1fr) 340px; grid-template-rows: minmax(0, 1fr); gap: 16px; }
+.vig-rev-painel { grid-column: 1; grid-row: 1; display: flex; flex-direction: column; min-height: 0; overflow: hidden; border: 1px solid var(--ui-border-soft); border-radius: var(--vig-raio); }
+.vig-rev-painel__topo { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 10px 16px; border-bottom: 1px solid var(--ui-border-soft); }
+.vig-rev-painel__topo h3 { margin: 0; font-size: 16px; }
+.vig-rev-painel__topo > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; min-width: 0; }
+.vig-rev-painel__topo p { margin: 0; font-size: 14px; color: var(--ui-text-muted); }
+.vig-rev-painel__topo .vig-link { min-height: 0; font-size: 14px; }
+.vig-rev-corpo { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(220px, 300px) minmax(0, 1fr); }
+.vig-rev-mapa { display: flex; flex-direction: column; gap: 8px; min-height: 0; margin: 0; padding: 10px 12px; border-right: 1px solid var(--ui-border-soft); }
+.vig-rev-mapa .vig-mapa { display: block; flex: 1 1 0; width: 100%; min-height: 0; max-height: 320px; }
+.vig-mapa-legenda { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 6px 10px; margin: 0; padding: 0; list-style: none; font-size: 14px; color: var(--ui-text-soft); }
+.vig-mapa-legenda li { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.vig-mapa-amostra { flex: none; width: 14px; height: 14px; border: 1px solid var(--ui-border); border-radius: 3px; }
+.vig-mapa-amostra--est { border-color: var(--vig-mapa-est); background: var(--vig-mapa-est); }
+.vig-mapa-amostra--fed { border-color: var(--vig-mapa-est); background: repeating-linear-gradient(45deg, var(--vig-mapa-est) 0 2px, var(--vig-mapa-fed) 2px 5px); }
+.vig-mapa-amostra--disp { background: var(--vig-mapa-disp); }
+.vig-mapa-amostra--sem { border-style: dashed; border-color: var(--ui-border-strong); background: var(--vig-mapa-sem); }
+.vig-mapa-contorno { fill: var(--vig-mapa-sem); stroke: var(--vig-mapa-linha); stroke-width: 1; stroke-linejoin: round; vector-effect: non-scaling-stroke; fill-rule: evenodd; transition: opacity .15s; }
+.vig-mapa-uf--est .vig-mapa-contorno { fill: var(--vig-mapa-est); }
+.vig-mapa-uf--fed .vig-mapa-contorno { fill: url(#vig-hachura); }
+.vig-mapa-uf--disp .vig-mapa-contorno { fill: var(--vig-mapa-disp); }
+.vig-mapa-uf--sem .vig-mapa-contorno { stroke: var(--ui-border-strong); stroke-dasharray: 3 2; }
+.vig-mapa-uf--ativa, .vig-mapa-rotulo--ativa { cursor: pointer; }
+.vig-mapa-uf--ativa:hover .vig-mapa-contorno, .vig-mapa-uf:focus-visible .vig-mapa-contorno { stroke: var(--ui-text); stroke-width: 2; }
+.vig-mapa-uf:focus-visible { outline: none; }
+.vig-mapa-uf--foco .vig-mapa-contorno { stroke: var(--ui-text); stroke-width: 2.5; }
+.vig-mapa--focado .vig-mapa-uf--ativa:not(.vig-mapa-uf--foco) .vig-mapa-contorno { opacity: .4; }
+.vig-hachura-fundo { fill: var(--vig-mapa-fed); }
+.vig-hachura-linha { fill: var(--vig-mapa-est); }
+.vig-mapa-rotulo text { font-family: var(--font-sans); font-size: 20px; font-weight: 600; fill: var(--ui-text); paint-order: stroke; stroke: var(--ui-surface); stroke-width: 3px; stroke-linejoin: round; pointer-events: none; user-select: none; }
+.vig-mapa-rotulo--est text { fill: var(--vig-mapa-est-texto); stroke: none; }
+.vig-mapa-rotulo--fed text { stroke: var(--vig-mapa-fed); }
+.vig-mapa-rotulo--sem text { fill: var(--ui-text-muted); }
+.vig-mapa-rotulo rect { fill: var(--ui-surface); stroke: var(--ui-border); vector-effect: non-scaling-stroke; }
+.vig-mapa-rotulo--est rect { fill: var(--vig-mapa-est); stroke: var(--vig-mapa-est); }
+.vig-mapa-rotulo--fed rect { fill: var(--vig-mapa-fed); stroke: var(--vig-mapa-est); }
+.vig-mapa-linha { fill: none; stroke: var(--ui-text-muted); stroke-width: 1; vector-effect: non-scaling-stroke; pointer-events: none; }
+.vig-rev-lista { min-width: 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.vig-rev-parte { display: grid; gap: 6px; padding: 10px 16px; border-bottom: 1px solid var(--ui-border-soft); }
+.vig-rev-parte header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; min-width: 0; }
+.vig-rev-parte header strong { font-size: 15px; overflow-wrap: anywhere; }
+.vig-rev-parte header span { font-size: 14px; color: var(--ui-text-muted); font-variant-numeric: tabular-nums; }
+.vig-rev-parte ul { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.vig-pilula { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 2px 10px; border: 1px solid var(--ui-border); border-radius: 999px; background: var(--ui-surface); color: var(--ui-text-soft); font-size: 14px; white-space: nowrap; transition: opacity .15s; }
+.vig-pilula b { color: var(--ui-text); font-weight: 600; white-space: nowrap; }
+.vig-pilula--cota { border-color: var(--ui-tint-green-border); background: var(--ui-tint-green-bg); color: var(--ui-tint-green-text); }
+.vig-pilula--cota b { color: inherit; }
+.vig-pilula--ja { border-style: dashed; background: var(--ui-surface-muted); color: var(--ui-text-muted); }
+.vig-pilula--ja b { color: var(--ui-text-soft); }
+.vig-pilula--recusada { border-color: var(--ui-tint-red-border); border-radius: var(--vig-raio-controle); background: var(--ui-tint-red-bg); color: var(--ui-tint-red-text); white-space: normal; }
+.vig-pilula--recusada b { color: inherit; }
+.vig-pilula--apagada { opacity: .35; }
+.vig-rev-lado { grid-column: 2; grid-row: 1; display: flex; flex-direction: column; gap: 12px; min-height: 0; padding-right: 2px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.vig-rev-conta { flex: none; display: grid; gap: 10px; align-content: start; padding: 14px 16px; border: 1px solid var(--ui-border-soft); border-radius: var(--vig-raio); background: var(--ui-surface-muted); }
+.vig-rev-total { display: grid; gap: 2px; }
+.vig-rev-total > span { font-size: 14px; color: var(--ui-text-muted); }
+.vig-rev-total strong { font-size: 30px; font-weight: 750; letter-spacing: -.01em; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.vig-rev-total small { font-size: 14px; color: var(--ui-text-soft); }
+.vig-rev-linhas { display: grid; gap: 8px; margin: 0; padding-top: 10px; border-top: 1px solid var(--ui-border-soft); }
+.vig-rev-linhas > div { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
+.vig-rev-linhas dt { display: grid; color: var(--ui-text-soft); }
+.vig-rev-linhas dt small { font-size: 14px; color: var(--ui-text-muted); }
+.vig-rev-linhas dd { margin: 0; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.vig-rev-linhas .vig-rev-linhas__saldo { padding-top: 8px; border-top: 1px solid var(--ui-border-soft); }
+.vig-rev-conta .vig-aviso { margin: 0; }
+.vig-rev-condicoes { display: grid; align-content: start; gap: 4px; padding: 0 2px; }
+.vig-condicoes { display: grid; gap: 4px; margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.5; color: var(--ui-text-soft); }
+.vig-rev-condicoes .vig-link { justify-self: start; min-height: 32px; font-size: 14px; }
 
 .vig-resultado { display: grid; gap: 12px; }
 .vig-resultado h3 { margin: 0; font-size: 18px; }
 .vig-resultado ul { margin: 0; padding-left: 20px; font-size: 15px; }
 
-.vig-contratar__rodape { position: static; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; margin: 16px -28px 0; padding: 16px 28px calc(16px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--ui-border-soft); border-radius: 0 0 var(--vig-raio) var(--vig-raio); background: var(--ui-surface); }
-.vig-contratar__rodape .vig-botao { min-width: 140px; }
+/* Rodapé: resumo/aceite à esquerda, total e ações à direita. */
+.vig-contratar__rodape { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 10px 24px calc(10px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--ui-border-soft); background: var(--ui-surface); }
+.vig-rodape__esq { min-width: 0; }
+.vig-rodape__resumo { margin: 0; font-size: 15px; line-height: 1.35; color: var(--ui-text-soft); }
+.vig-rodape__resumo:empty { display: none; }
+.vig-rodape__resumo b { color: var(--ui-text); }
+.vig-rodape__acoes { flex: none; display: flex; align-items: center; gap: 12px; }
+.vig-rodape__total { display: grid; margin-right: 4px; text-align: right; line-height: 1.2; }
+.vig-rodape__total small { font-size: 14px; color: var(--ui-text-muted); }
+.vig-rodape__total strong { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.vig-contratar__rodape .vig-botao { min-width: 120px; }
+.vig-aceite { display: flex; align-items: center; gap: 10px; max-width: 680px; min-height: 44px; margin: 0; padding: 6px 14px; border: 1px solid var(--ui-border); border-radius: var(--vig-raio-controle); background: var(--ui-surface); font-size: 14px; line-height: 1.4; cursor: pointer; }
+.vig-aceite:has(input:checked) { border-color: var(--ui-action); background: var(--ui-tint-action-bg); }
+.vig-aceite input { width: 20px; height: 20px; flex-shrink: 0; margin: 0; accent-color: var(--ui-action-solido); }
 
 .vig-confirma { font-size: 15px; line-height: 1.55; color: var(--ui-text-soft); }
 .vig-confirma p { margin: 0 0 10px; }
@@ -259,20 +343,23 @@
 .vig-rodape-legal { max-width: 760px; margin: 24px 0 0; font-size: 14px; color: var(--ui-text-soft); }
 
 /* ── Responsivo ─────────────────────────────────────────────────────────── */
-/* Ações da contratação presas à base só no desktop; no celular ficam no fluxo e nunca cobrem campo ou teclado. */
-@media (min-width: 901px) { .vig-contratar__rodape { position: sticky; bottom: 0; z-index: 5; box-shadow: 0 -8px 16px -12px rgba(15, 23, 42, .35); } }
-/* Foco por Tab não para atrás do rodapé preso: a rolagem do documento reserva a altura dele. */
-@media (min-width: 901px) { html:has(.vig[data-contratando="true"]) { scroll-padding-bottom: 112px; } }
 /* Linha do tribunal: dados ao lado só onde cabem sem espremer o estado; senão, abaixo. */
 @media (max-width: 1379px) { .vig-destino { grid-template-columns: minmax(0, 1fr); } .vig-destino__dados { justify-content: flex-start; } }
 @media (min-width: 1380px) { .vig-destino__dados { flex-wrap: nowrap; } .vig-campo-mini > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; } }
 @media (max-width: 1180px) {
     .vig-carteira { grid-template-columns: 260px minmax(0, 1fr); }
-    .vig-config { grid-template-columns: minmax(0, 1fr); }
-    .vig-selecao { position: static; }
-    .vig-frequencias { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .vig-destino { grid-template-columns: minmax(0, 1fr); }
     .vig-destino__dados { justify-content: flex-start; }
+    .vig-frequencias { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .vig-tribunais__acoes { width: 100%; }
+}
+/* Tablet e notebook estreito: a revisão segue em duas colunas, mais estreitas. */
+@media (min-width: 901px) and (max-width: 1180px) {
+    .vig-etapa--revisao { grid-template-columns: minmax(0, 1fr) 290px; }
+    .vig-rev-corpo { grid-template-columns: minmax(180px, 220px) minmax(0, 1fr); }
+    /* Só a etapa atual leva nome; as outras ficam no número (o nome segue para o leitor de tela). */
+    .vig-etapas button:not([aria-current="step"]) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+    .vig-etapas button:not([aria-current="step"]) { padding-right: 6px; }
 }
 @media (max-width: 900px) {
     .vig-carteira { grid-template-columns: minmax(0, 1fr); gap: 16px; }
@@ -287,8 +374,62 @@
     .vig-lista[data-aberta="false"] .vig-lista__painel { display: none; }
     .vig-lista__painel { padding-top: 12px; }
     .vig-lista__itens { max-height: 50vh; }
-    /* Rodapé no fluxo: ao chegar ao fim da lista, o arrasto segue para a página até Cancelar/Continuar. */
-    .vig-opcoes { overscroll-behavior-y: auto; }
+
+    /* Contratação no celular: flui na página (sem rolagem aninhada) e o rodapé fica preso à base. */
+    .vig-contratar { overflow: visible; }
+    .vig-contratar__topo { padding: 6px 12px 6px 4px; }
+    .vig-voltar { justify-content: center; width: 44px; min-height: 44px; padding: 0; }
+    .vig-voltar__rotulo, .vig-etapas span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+    .vig-contratar__sep { display: none; }
+    .vig-contratar__titulo { flex: 1; }
+    .vig-contratar h2 { min-width: 0; overflow: hidden; font-size: 18px; text-overflow: ellipsis; white-space: nowrap; }
+    .vig-etapas, .vig-etapas li { flex: none; gap: 2px; }
+    .vig-etapas li + li::before { width: 12px; }
+    .vig-etapas button, .vig-etapas [aria-current="step"] { justify-content: center; min-width: 34px; min-height: 44px; padding: 0; border: 0; background: none; }
+    .vig-etapas [aria-current="step"] b { box-shadow: 0 0 0 3px var(--ui-tint-action-border); }
+    .vig-contratar__etapa { display: block; margin: 0; padding: 8px 16px; border-bottom: 1px solid var(--ui-border-soft); font-size: 14px; font-weight: 600; color: var(--ui-text-soft); }
+    .vig-contratar > .vig-mensagem:not(:empty) { margin: 10px 16px 0; }
+    .vig-etapa { padding: 12px 16px; }
+    .vig-ferramentas { flex-direction: column; align-items: stretch; gap: 8px; }
+    .vig-segmentos { overflow-x: auto; scrollbar-width: none; }
+    .vig-segmentos button { flex: none; min-height: 40px; }
+    .vig-bandeja { flex-wrap: wrap; row-gap: 6px; }
+    .vig-bandeja__rotulo { display: none !important; }
+    .vig-bandeja__acoes { order: 1; flex: 1 1 100%; justify-content: space-between; margin-left: 0; }
+    .vig-chips, .vig-dica { order: 2; flex: 1 1 100%; }
+    .vig-chips { overflow-x: auto; scrollbar-width: none; }
+    .vig-opcoes { grid-template-columns: minmax(0, 1fr); overflow: visible; }
+    .vig-opcao { min-height: 60px; }
+    .vig-frequencia { align-items: start; column-gap: 10px; padding: 10px 12px; }
+    .vig-frequencia input { margin-top: 2px; }
+    .vig-frequencia__linha { flex-direction: column; align-items: flex-start; }
+    .vig-secao-contratar--cresce { flex: none; }
+    .vig-busca--mini { width: 100%; }
+    .vig-busca--mini input { min-height: 44px; }
+    .vig-mini { flex: 1; min-height: 40px; padding: 0 8px; }
+    .vig-tribunais { grid-template-columns: repeat(2, minmax(0, 1fr)); overflow: visible; }
+    .vig-grau { width: 40px; height: 40px; }
+    .vig-nota-cobertura { flex-direction: column; align-items: flex-start; }
+    .vig-etapa--revisao { display: flex; flex-direction: column; gap: 12px; }
+    .vig-rev-lado { display: contents; }
+    .vig-rev-conta { order: -1; }
+    .vig-rev-condicoes { order: 1; }
+    .vig-rev-painel { overflow: visible; }
+    .vig-rev-corpo { display: block; }
+    .vig-rev-mapa { border-right: 0; border-bottom: 1px solid var(--ui-border-soft); }
+    .vig-rev-mapa .vig-mapa { flex: none; height: auto; max-height: none; }
+    .vig-rev-lista { overflow: visible; }
+    .vig-rev-parte { padding: 10px 12px; }
+    .vig-contratar__rodape { position: sticky; bottom: 0; z-index: 5; flex-direction: column; align-items: stretch; gap: 8px; padding: 10px 16px calc(12px + env(safe-area-inset-bottom, 0px)); box-shadow: 0 -8px 16px -12px rgba(15, 23, 42, .35); }
+    .vig-rodape__acoes { gap: 8px; }
+    .vig-rodape__acoes .vig-botao { flex: 1; min-width: 0; padding: 10px 12px; }
+    .vig-rodape__total { text-align: left; }
+    .vig-rodape__total strong { font-size: 18px; }
+    .vig-aceite { max-width: none; }
+    /* Teclado aberto na busca: o rodapé volta ao fluxo para não cobrir o campo nem a lista. */
+    .vig-contratar:has(input[type="search"]:focus) .vig-contratar__rodape { position: static; box-shadow: none; }
+    /* Foco por Tab nunca para atrás do rodapé preso. */
+    html:has(.vig[data-contratando="true"]) { scroll-padding-bottom: 170px; }
 }
 @media (max-width: 640px) {
     .vig-cabecalho__acoes { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr); }
@@ -303,37 +444,26 @@
     .vig-campo-mini { justify-content: space-between; }
     .vig-campo-mini select { flex: 1; max-width: 220px; }
     .vig-destino__processos { white-space: normal; }
-    .vig-contratar { padding: 16px 16px 0; }
-    .vig-etapas { gap: 6px; margin-top: 16px; }
+}
+/* Celular estreito: tribunal e frequência em uma coluna, para a sigla não encostar nos botões. */
+@media (max-width: 380px) {
+    .vig-tribunais, .vig-frequencias { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 360px) {
     .vig-etapas li + li::before { display: none; }
-    .vig-etapas button { flex-direction: column; align-items: flex-start; gap: 6px; padding-right: 0; }
-    .vig-etapas small { display: none; }
-    .vig-etapas span { font-size: 14px; }
-    .vig-opcoes { max-height: min(52vh, 480px); max-height: min(52svh, 480px); overflow-y: auto; }
-    .vig-tribunais { max-height: none; overflow: visible; }
-    .vig-opcao { flex-wrap: wrap; }
-    .vig-opcao .vig-etiqueta { margin-left: 34px; flex-shrink: 1; min-width: 0; max-width: calc(100% - 34px); }
-    .vig-bloco { padding: 14px; }
-    .vig-tribunal { padding: 12px; }
-    .vig-tribunal__graus { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .vig-grau { min-width: 0; }
-    .vig-frequencias { grid-template-columns: minmax(0, 1fr); }
-    .vig-frequencia { min-height: 0; }
-    .vig-revisao__custo { display: grid; }
-    .vig-revisao__valor { text-align: left; }
-    .vig-contratar__rodape { margin: 16px -16px 0; padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px)); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-    .vig-contratar__rodape .vig-botao { min-width: 0; }
-    .vig-contratar__rodape [hidden] + .vig-botao, .vig-contratar__rodape .vig-botao:only-child { grid-column: 1 / -1; }
+    /* Celular estreito: o título quebra em duas linhas em vez de virar "Nova vigil…". */
+    .vig-contratar h2 { font-size: 16px; line-height: 1.2; white-space: normal; }
+    .vig-contratar__topo { padding-right: 8px; }
+    .vig-voltar { width: 40px; }
+    .vig-etapas button, .vig-etapas [aria-current="step"] { min-width: 30px; }
 }
 @media (prefers-reduced-motion: reduce) { .vig * { transition: none !important; } }
 
 /* O reset do Tailwind zera peso e marcadores: títulos e listas de leitura declaram os seus. */
 .vig :is(h1, h2, h3) { font-weight: 700; }
-.vig-condicoes ul, .vig-resultado ul, .vig-aviso ul { list-style: disc; }
-.vig-condicoes li + li { margin-top: 4px; }
-.vig-revisao__resumo small { font-size: 14px; font-weight: 400; color: var(--ui-text-muted); }
+.vig-condicoes, .vig-resultado ul, .vig-aviso ul { list-style: disc; }
 /* Texto de apoio sobre o fundo de seleção: o muted fica em 4,44:1 no tema claro. */
 .vig-item[aria-current="true"] :is(.vig-item__doc, .vig-item__estado),
 .vig-opcao:has(input:checked) .vig-opcao__texto small,
-.vig-grau:has(input:checked) small:not(.vig-grau__ja),
+.vig-tribunal:has(input:checked) .vig-tribunal__id small,
 .vig-frequencia:has(input:checked) .vig-frequencia__info { color: var(--ui-text-soft); }

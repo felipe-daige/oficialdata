@@ -88,6 +88,7 @@ class VigilanciaController extends Controller
         $limitePartes = $franquiaPartes->limite(Auth::user());
         $usadasPartes = $limitePartes > 0 ? $franquiaPartes->inclusas(Auth::user())->count() : 0;
         $precosPorDestino = $this->precosPorDestino(Auth::user());
+        $cobertura = $this->router->coberturaPorDocumento();
 
         $data = [
             'cobrancaPorVerificacao' => $this->vigilancias->novaCobrancaPorVerificacao(),
@@ -120,7 +121,14 @@ class VigilanciaController extends Controller
             // a vigilância só sabe consultar por CPF/CNPJ, então tribunal que só atende por número
             // (a unificada da Justiça do Trabalho) não pode aparecer aqui — seria vender uma
             // assinatura mensal incapaz de encontrar qualquer coisa.
-            'cobertura' => $this->router->coberturaPorDocumento(),
+            'cobertura' => $cobertura,
+            // Destinos que entram na cota semanal do plano. Sem isso a etapa 2 mostrava o preço da
+            // tabela (R$ 3,12/mês) e a revisão, R$ 0,00 para a mesma escolha (27/10/2026).
+            'elegiveisCota' => $this->elegiveisCota(Auth::user(), $cobertura),
+            // UF de cada tribunal coberto: o mapa da revisão pinta por estado.
+            'ufsSegmento' => collect($cobertura)->mapWithKeys(fn ($item) => [
+                (string) $item['segmento'] => \App\Support\Monitoramento\TribunalCnj::ufs((string) $item['segmento']),
+            ])->all(),
             // Preço por DESTINO (`segmento|grau`) e por cadência: desde 2026-09-02 a mensalidade
             // segue a fonte — tribunal de robô próprio custa R$ 0,00 e tem tabela própria
             // (grátis no Corporativo), InfoSimples segue em 7/3/2/1. Um número só para a tela
@@ -463,6 +471,33 @@ class VigilanciaController extends Controller
         $r['frequencia_dias'] = (int) $r['frequencia_dias'];
 
         return $r;
+    }
+
+    /**
+     * `segmento|grau` => entra na cota semanal do plano (custo da combinação dentro do teto).
+     *
+     * Estimativa SEM o documento da parte: o custo pode variar com ele, então a revisão no
+     * servidor (`PreviaVigilancia`) continua sendo quem decide a inclusão de cada combinação.
+     *
+     * @param  list<array<string, mixed>>  $cobertura
+     * @return array<string, bool>
+     */
+    private function elegiveisCota(User $user, array $cobertura): array
+    {
+        $franquia = app(\App\Services\Monitoramento\FranquiaPartes::class);
+        if ($franquia->limite($user) <= 0) {
+            return [];
+        }
+
+        $mapa = [];
+        foreach ($cobertura as $item) {
+            foreach ($item['graus'] as $grau) {
+                // Qualquer cadência de 7 dias ou mais vale; 7 é a mais curta que a cota aceita.
+                $mapa[$item['segmento'].'|'.$grau] = $franquia->destinoElegivel($user, (string) $item['segmento'], (int) $grau, 7);
+            }
+        }
+
+        return $mapa;
     }
 
     private function precosPorDestino(User $user): array

@@ -150,4 +150,37 @@ class TribunalCnj
 
         return ($rotulos === [] ? $ultimo : implode(', ', $rotulos).' e '.$ultimo).' instância';
     }
+
+    /**
+     * Composição das regiões federais vigente desde a instalação do TRF6 (2022): MG saiu do TRF1.
+     *
+     * @var array<string, list<string>>
+     */
+    private const REGIOES_FEDERAIS = [
+        '4.01' => ['AC', 'AM', 'AP', 'BA', 'DF', 'GO', 'MA', 'MT', 'PA', 'PI', 'RO', 'RR', 'TO'],
+        '4.02' => ['ES', 'RJ'],
+        '4.03' => ['MS', 'SP'],
+        '4.04' => ['PR', 'RS', 'SC'],
+        '4.05' => ['AL', 'CE', 'PB', 'PE', 'RN', 'SE'],
+        '4.06' => ['MG'],
+    ];
+
+    /**
+     * UFs alcançadas pela jurisdição do tribunal — o mapa da cobertura pinta por estado.
+     *
+     * Estadual: a UF da própria sigla (TJDFT → DF). Federal: a região inteira. Trabalho e Eleitoral
+     * voltam vazios: a vigilância, único consumidor, só busca por documento em TJ e TRF.
+     *
+     * @return list<string>
+     */
+    public static function ufs(string $segmento): array
+    {
+        if (str_starts_with($segmento, '8.')) {
+            $sigla = self::MAPA[$segmento][0] ?? null;
+
+            return $sigla === null ? [] : [$sigla === 'TJDFT' ? 'DF' : substr($sigla, 2)];
+        }
+
+        return self::REGIOES_FEDERAIS[$segmento] ?? [];
+    }
 }

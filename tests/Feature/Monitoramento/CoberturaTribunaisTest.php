@@ -75,6 +75,24 @@ test('segmento desconhecido degrada para rotulo legivel, nunca quebra', function
         ->and(TribunalCnj::descricao('9.99'))->toBe('Tribunal não catalogado');
 });
 
+test('TribunalCnj devolve as UFs da jurisdicao para o mapa da cobertura', function () {
+    expect(TribunalCnj::ufs('8.26'))->toBe(['SP'])
+        ->and(TribunalCnj::ufs('8.07'))->toBe(['DF'])
+        ->and(TribunalCnj::ufs('4.06'))->toBe(['MG'])
+        // Desde o TRF6, MG não é mais do TRF1.
+        ->and(TribunalCnj::ufs('4.01'))->toContain('BA')->not->toContain('MG')
+        ->and(TribunalCnj::ufs('4.04'))->toBe(['PR', 'RS', 'SC'])
+        ->and(TribunalCnj::ufs('5.02'))->toBe([])
+        ->and(TribunalCnj::ufs('9.99'))->toBe([]);
+
+    // As 27 UFs aparecem exatamente uma vez entre os estaduais e cabem todas nas 6 regiões federais.
+    $estaduais = array_merge(...array_map(fn ($tr) => TribunalCnj::ufs(sprintf('8.%02d', $tr)), range(1, 27)));
+    $federais = array_merge(...array_map(fn ($tr) => TribunalCnj::ufs(sprintf('4.%02d', $tr)), range(1, 6)));
+    sort($estaduais);
+    sort($federais);
+    expect($estaduais)->toHaveCount(27)->toBe(array_values(array_unique($estaduais)))->toBe($federais);
+});
+
 test('coberturaDetalhada devolve um item por tribunal com os graus vendaveis', function () {
     $rows = app(TribunalRouter::class)->coberturaDetalhada();
 

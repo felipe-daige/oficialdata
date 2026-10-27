@@ -30,6 +30,10 @@
     $precosAssinatura = $precosAssinatura ?? [];
     $processosRecentes = $processosRecentes ?? [];
     $achadosPorVigilancia = $achadosPorVigilancia ?? collect();
+    $elegiveisCota = $elegiveisCota ?? [];
+    $ufsSegmento = $ufsSegmento ?? [];
+    // Nome curto da cadência no cartão da etapa 2; o rótulo completo fica no `title`.
+    $nomeCadencia = fn (array $c) => match ((int) $c['dias']) { 1 => 'Todo dia útil', 7 => 'Semanal', 30 => 'Mensal', default => ucfirst($c['rotulo']) };
     $contadorSemanal = $cotaPartes['disponiveis'].' de '.$cotaPartes['limite'].' vagas disponíveis';
     $rotuloPorDias = array_column($cadencias, 'rotulo', 'dias');
     // Assinatura numa cadência que saiu da tabela continua legível — "a cada N dias" nunca mente.
@@ -163,6 +167,8 @@
         'precoFallback' => (float) $precoMensal,
         'jaVigiadas' => array_values($jaVigiadas),
         'cota' => $cotaPartes,
+        'elegiveisCota' => (object) $elegiveisCota,
+        'ufsSegmento' => (object) $ufsSegmento,
         'saldo' => (float) $saldo,
         'rotas' => [
             'previa' => route('app.vigilancia.previa'),
@@ -428,26 +434,31 @@
         @endif
     </div>
 
-    {{-- ═══ Contratação em três etapas, na própria página ═══ --}}
+    {{-- ═══ Contratação em três etapas, na própria página ═══
+         Desenho aprovado em 27/10/2026: cabe numa tela de notebook sem rolar a página (só as listas
+         rolam por dentro; a altura vem de `ajustarAltura()` no JS) e, no celular, empilha com o
+         rodapé preso. Cobertura e limite seguem à vista na etapa 2, antes do preço. --}}
     <section class="vig-contratar" data-vig-tela="contratar" hidden aria-labelledby="vig-contratar-titulo">
-        <nav class="vig-trilha" aria-label="Caminho">
-            <button type="button" class="vig-link" data-vig-sair>← Vigilância</button>
-            <span aria-hidden="true">›</span>
-            <span>Nova vigilância</span>
-        </nav>
-        <h2 id="vig-contratar-titulo" tabindex="-1" data-vig-titulo>Quem você quer vigiar?</h2>
-        <p class="vig-contratar__sub" data-vig-subtitulo>Escolha um ou mais clientes. Você define os tribunais e a frequência na próxima etapa.</p>
-
-        <ol class="vig-etapas" aria-label="Etapas da contratação">
-            <li><button type="button" data-vig-ir="cliente" aria-current="step"><b>1</b><span>Cliente<small>Quem vigiar</small></span></button></li>
-            <li><button type="button" data-vig-ir="cobertura" disabled><b>2</b><span>Cobertura e frequência<small>Tribunais, graus e ritmo</small></span></button></li>
-            <li><button type="button" data-vig-ir="revisao" disabled><b>3</b><span>Revisão<small>Confirme e ative</small></span></button></li>
-        </ol>
-
+        <header class="vig-contratar__topo">
+            <div class="vig-contratar__titulo">
+                <button type="button" class="vig-voltar" data-vig-sair>
+                    <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 18l-6-6 6-6"/></svg>
+                    <span class="vig-voltar__rotulo">Vigilância</span>
+                </button>
+                <span class="vig-contratar__sep" aria-hidden="true"></span>
+                <h2 id="vig-contratar-titulo" tabindex="-1" data-vig-titulo>Nova vigilância</h2>
+            </div>
+            <ol class="vig-etapas" aria-label="Etapas da contratação">
+                <li><button type="button" data-vig-ir="cliente" aria-current="step"><b>1</b><span>Quem vigiar</span></button></li>
+                <li><button type="button" data-vig-ir="cobertura" disabled><b>2</b><span>Onde e quando</span></button></li>
+                <li><button type="button" data-vig-ir="revisao" disabled><b>3</b><span>Revisar e ativar</span></button></li>
+            </ol>
+        </header>
+        <p class="vig-contratar__etapa" data-vig-subtitulo>Etapa 1 de 3 · Quem vigiar</p>
         <p class="vig-mensagem" data-vig-mensagem role="status" aria-live="polite"></p>
 
-        {{-- Etapa 1 — Cliente --}}
-        <div class="vig-etapa" data-vig-etapa="cliente">
+        {{-- Etapa 1 — Quem vigiar --}}
+        <div class="vig-etapa vig-etapa--cliente" data-vig-etapa="cliente">
             @if(empty($partes))
                 <div class="vig-vazio vig-vazio--etapa">
                     <h3>Nenhum cliente ou participante com CPF/CNPJ</h3>
@@ -455,165 +466,194 @@
                     <a href="{{ route('app.clientes') }}" data-link data-no-active class="vig-botao">Ir aos clientes</a>
                 </div>
             @else
-                <div class="vig-filtro">
+                <div class="vig-ferramentas">
                     <label class="vig-busca vig-busca--grande">
                         <span class="sr-only">Buscar cliente, CPF ou CNPJ</span>
                         <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path stroke-linecap="round" d="m20 20-3.5-3.5"/></svg>
-                        <input type="search" data-vig-busca-parte placeholder="Busque um cliente, CPF ou CNPJ" autocomplete="off">
+                        <input type="search" data-vig-busca-parte placeholder="Nome, CPF ou CNPJ — com ou sem acento e pontuação" autocomplete="off">
                     </label>
-                    <div class="vig-filtro__acoes">
-                        <span data-vig-conta-partes>0 selecionados</span>
-                        <button type="button" class="vig-link" data-vig-marcar="parte">Selecionar os visíveis</button>
-                        <button type="button" class="vig-link" data-vig-limpar="parte">Limpar</button>
+                    <div class="vig-segmentos" role="group" aria-label="Filtrar a lista">
+                        @foreach(['todos' => 'Todos', 'cliente' => 'Clientes', 'participante' => 'Participantes', 'livres' => 'Sem vigilância'] as $filtro => $rotuloFiltro)
+                            <button type="button" data-vig-filtro="{{ $filtro }}" aria-pressed="{{ $filtro === 'todos' ? 'true' : 'false' }}">{{ $rotuloFiltro }}<span data-vig-filtro-n="{{ $filtro }}"></span></button>
+                        @endforeach
+                    </div>
+                </div>
+                <div class="vig-bandeja">
+                    <span class="vig-bandeja__rotulo" data-vig-bandeja-rotulo hidden>Selecionados</span>
+                    <div class="vig-chips" data-vig-chips hidden></div>
+                    <span class="vig-dica" data-vig-dica>Marque um ou mais. Os tribunais e a frequência da próxima etapa valem para todos.</span>
+                    <div class="vig-bandeja__acoes">
+                        <span data-vig-conta-partes>{{ count($partes) }} com CPF/CNPJ</span>
+                        <button type="button" class="vig-link" data-vig-marcar="parte">Marcar os visíveis</button>
+                        <button type="button" class="vig-link" data-vig-limpar="parte" hidden>Limpar</button>
                     </div>
                 </div>
                 <div class="vig-opcoes" role="group" aria-label="Clientes e partes com CPF/CNPJ">
                     @foreach($partes as $parte)
-                        @php $jaTem = $vigiadasPorParte[$parte['chave']] ?? 0; @endphp
-                        <label class="vig-opcao" data-vig-parte-linha
-                               data-busca="{{ mb_strtolower($parte['nome'].' '.$parte['documento'].' '.($parte['documento_formatado'] ?? '')) }}">
+                        @php
+                            $jaTem = $vigiadasPorParte[$parte['chave']] ?? 0;
+                            $tipoParte = str_starts_with($parte['chave'], 'cliente:') ? 'cliente' : 'participante';
+                        @endphp
+                        <label class="vig-opcao" data-vig-parte-linha data-tipo="{{ $tipoParte }}" data-ja="{{ $jaTem }}" data-doc="{{ $parte['documento'] }}">
                             <input type="checkbox" data-vig-parte-opcao value="{{ $parte['chave'] }}" data-nome="{{ $parte['nome'] }}">
                             <span class="vig-opcao__texto">
-                                <strong>{{ $parte['nome'] }}</strong>
-                                <small>{{ $parte['tipo'] ?? (str_starts_with($parte['chave'], 'cliente:') ? 'Cliente' : 'Participante') }} · {{ $parte['documento_formatado'] ?? $parte['documento'] }}</small>
+                                <strong data-vig-nome>{{ $parte['nome'] }}</strong>
+                                <small>{{ strlen($parte['documento']) === 11 ? 'CPF' : 'CNPJ' }} {{ $parte['documento_formatado'] ?? $parte['documento'] }} · {{ $parte['tipo'] ?? ucfirst($tipoParte) }}</small>
                             </span>
                             @if($jaTem > 0)
-                                <span class="vig-etiqueta">Já vigiada em {{ $jaTem }} {{ $jaTem === 1 ? 'tribunal/grau' : 'tribunais/graus' }}</span>
+                                <span class="vig-etiqueta" title="Já vigiada em {{ $jaTem }} {{ $jaTem === 1 ? 'tribunal/grau' : 'tribunais/graus' }}">Vigiada em {{ $jaTem }}</span>
                             @endif
                         </label>
                     @endforeach
                 </div>
-                <p class="vig-lista__vazia" data-vig-partes-vazia hidden>Nenhum cliente com esse termo. Partes sem CPF/CNPJ não aparecem aqui.</p>
+                <p class="vig-lista__vazia" data-vig-partes-vazia hidden>Nenhum resultado. Só aparecem partes com CPF ou CNPJ cadastrado.</p>
             @endif
         </div>
 
-        {{-- Etapa 2 — Cobertura e frequência --}}
-        <div class="vig-etapa" data-vig-etapa="cobertura" hidden>
-            <div class="vig-config">
-                <div class="vig-config__principal">
-                    <section class="vig-bloco" aria-labelledby="vig-bloco-tribunais">
-                        <div class="vig-bloco__topo">
-                            <div>
-                                <h3 id="vig-bloco-tribunais">Tribunais e graus</h3>
-                                <p>Onde procurar processo novo. Selecione um ou mais.</p>
-                            </div>
-                            <button type="button" class="vig-link" data-vig-marcar="destino">Selecionar os visíveis</button>
-                        </div>
-                        <label class="vig-busca">
-                            <span class="sr-only">Buscar tribunal</span>
-                            <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path stroke-linecap="round" d="m20 20-3.5-3.5"/></svg>
-                            <input type="search" data-vig-busca-destino placeholder="Buscar tribunal (ex.: TJSP, Acre)" autocomplete="off">
-                        </label>
-                        <ul class="vig-tribunais">
-                            @foreach($cobertura as $item)
-                                <li class="vig-tribunal" data-vig-tribunal-linha data-busca="{{ mb_strtolower($item['sigla'].' '.$item['descricao']) }}">
-                                    <div class="vig-tribunal__id">
-                                        <x-logo-tribunal :sigla="$item['sigla']" />
-                                        <span><strong>{{ $item['sigla'] }}</strong><small>{{ $item['descricao'] }}</small></span>
-                                    </div>
-                                    <div class="vig-tribunal__graus">
-                                        @foreach($item['graus'] as $grau)
-                                            @php $chaveDestino = $item['segmento'].'|'.$grau; @endphp
-                                            <label class="vig-grau">
-                                                <input type="checkbox" data-vig-destino-opcao value="{{ $chaveDestino }}"
-                                                       data-rotulo="{{ $item['sigla'] }} · {{ $grau }}º grau">
-                                                <span>
-                                                    {{ $grau }}º grau
-                                                    <small data-vig-preco-destino="{{ $chaveDestino }}"></small>
-                                                    <small class="vig-grau__ja" data-vig-ja-destino="{{ $chaveDestino }}" hidden></small>
-                                                </span>
-                                            </label>
-                                        @endforeach
-                                    </div>
-                                </li>
-                            @endforeach
-                        </ul>
-                        <p class="vig-lista__vazia" data-vig-destinos-vazia hidden>Nenhum tribunal com esse termo.</p>
-                        <p class="vig-aviso vig-aviso--info">
-                            <strong>Fora dos tribunais e graus selecionados, processo novo não será detectado.</strong>
-                            A vigilância consulta por CPF/CNPJ, por amostragem, e não garante completude.
-                        </p>
-                    </section>
-
-                    <section class="vig-bloco" aria-labelledby="vig-bloco-frequencia">
-                        <div class="vig-bloco__topo">
-                            <div>
-                                <h3 id="vig-bloco-frequencia">Com que frequência verificamos?</h3>
-                                <p>{{ $cobrancaPorVerificacao ? 'Cada verificação custa o mesmo que a consulta avulsa do tribunal. Verificamos em dia útil.' : 'Valores por combinação, por mês. Verificamos em dia útil.' }}</p>
-                            </div>
-                        </div>
-                        <div class="vig-frequencias" role="radiogroup" aria-labelledby="vig-bloco-frequencia">
-                            @foreach($cadencias as $cadencia)
-                                @php [$cadMin, $cadMax] = $faixaCadencia($cadencia['dias'], (float) $cadencia['preco']); @endphp
-                                <label class="vig-frequencia" data-cadencia-opcao="{{ $cadencia['dias'] }}">
-                                    <input type="radio" name="vig-frequencia" value="{{ $cadencia['dias'] }}" @checked($cadencia['dias'] === $cadenciaPadrao)>
-                                    <span class="vig-frequencia__nome">{{ $cadencia['dias'] === 7 ? 'Semanal · a cada 7 dias' : ucfirst($cadencia['rotulo']) }}</span>
-                                    <span class="vig-frequencia__info">Cerca de {{ $cadencia['varreduras'] }} {{ $cadencia['varreduras'] === 1 ? 'verificação' : 'verificações' }} por mês</span>
-                                    <span class="vig-frequencia__preco" data-vig-faixa="{{ $cadencia['dias'] }}">
-                                        @if($cadMin === $cadMax)
-                                            {{ $rotuloPreco($cadMax) }}{{ $cobrancaPorVerificacao && $cadMax > 0 ? ' estimados' : '' }}
-                                        @else
-                                            {{ $cadMin <= 0 ? 'sem custo' : $brl($cadMin) }} a {{ $brl($cadMax) }}/mês{{ $cobrancaPorVerificacao ? ' estimados' : '' }}
-                                        @endif
-                                    </span>
-                                    @if($cadencia['dias'] === 7 && $cotaPartes['limite'] > 0)
-                                        <span class="vig-frequencia__cota" data-cota-partes-semanal>Cota do plano: {{ $contadorSemanal }}</span>
-                                    @endif
-                                </label>
-                            @endforeach
-                        </div>
-                    </section>
-                </div>
-
-                <aside class="vig-selecao" aria-labelledby="vig-selecao-titulo">
-                    <h3 id="vig-selecao-titulo">Sua seleção</h3>
-                    <dl>
-                        <div><dt>Clientes</dt><dd data-vig-sel-partes>—</dd></div>
-                        <div><dt>Tribunais e graus</dt><dd data-vig-sel-destinos>—</dd></div>
-                        <div><dt>Frequência</dt><dd data-vig-sel-frequencia>—</dd></div>
-                        <div><dt>Combinações</dt><dd data-vig-sel-combinacoes>—</dd></div>
-                    </dl>
-                    <p class="vig-selecao__unidade">Combinação = cliente × tribunal × grau. {{ $cobrancaPorVerificacao ? 'Cobrança por verificação; o total mensal é estimado e depende das consultas realizadas.' : 'Cada uma é uma assinatura mensal própria.' }}</p>
-                    <p class="vig-selecao__valor" data-vig-sel-valor></p>
+        {{-- Etapa 2 — Onde e quando: a frequência fica em cima porque é ela que decide a cota. --}}
+        <div class="vig-etapa vig-etapa--cobertura" data-vig-etapa="cobertura" hidden>
+            <section class="vig-secao-contratar" aria-labelledby="vig-bloco-frequencia">
+                <div class="vig-secao-contratar__topo">
+                    <h3 id="vig-bloco-frequencia">Com que frequência? <small>{{ $cobrancaPorVerificacao ? 'preço por combinação (cliente × tribunal × grau), verificação em dia útil' : 'valor por combinação (cliente × tribunal × grau), por mês; verificação em dia útil' }}</small></h3>
                     @if($cotaPartes['limite'] > 0)
-                        <p class="vig-selecao__cota">
-                            <strong>Cota do plano:</strong> {{ $contadorSemanal }}. Vale para verificação semanal
-                            ou mais espaçada em tribunais elegíveis.
-                        </p>
+                        <span class="vig-cota {{ $cotaPartes['disponiveis'] > 0 ? '' : 'vig-cota--esgotada' }}" data-cota-partes-semanal>Cota do plano: {{ $contadorSemanal }}</span>
                     @endif
-                    <p class="vig-selecao__nota">Inclusão na cota, recusas e valor final são conferidos na revisão, antes de ativar.</p>
-                </aside>
-            </div>
+                </div>
+                <div class="vig-frequencias" role="radiogroup" aria-labelledby="vig-bloco-frequencia">
+                    @foreach($cadencias as $cadencia)
+                        @php [$cadMin, $cadMax] = $faixaCadencia($cadencia['dias'], (float) $cadencia['preco']); @endphp
+                        <label class="vig-frequencia" data-cadencia-opcao="{{ $cadencia['dias'] }}" title="{{ ucfirst($cadencia['rotulo']) }}">
+                            <input type="radio" name="vig-frequencia" value="{{ $cadencia['dias'] }}" @checked($cadencia['dias'] === $cadenciaPadrao)>
+                            <span class="vig-frequencia__linha">
+                                <span class="vig-frequencia__nome">{{ $nomeCadencia($cadencia) }}</span>
+                                <span class="vig-frequencia__preco" data-vig-faixa="{{ $cadencia['dias'] }}">{{ $cadMin === $cadMax ? $rotuloPreco($cadMax) : ($cadMin <= 0 ? 'sem custo' : $brl($cadMin)).' a '.$brl($cadMax).'/mês' }}</span>
+                            </span>
+                            <span class="vig-frequencia__info" data-vig-faixa-info="{{ $cadencia['dias'] }}">~{{ $cadencia['varreduras'] }} {{ $cadencia['varreduras'] === 1 ? 'verificação' : 'verificações' }} por mês</span>
+                        </label>
+                    @endforeach
+                </div>
+            </section>
+
+            <section class="vig-secao-contratar vig-secao-contratar--cresce" aria-labelledby="vig-bloco-tribunais">
+                <div class="vig-secao-contratar__topo">
+                    <h3 id="vig-bloco-tribunais">Onde procurar? <small data-vig-conta-destinos>1º e 2º grau por tribunal</small></h3>
+                    <div class="vig-tribunais__acoes">
+                        <label class="vig-busca vig-busca--mini">
+                            <span class="sr-only">Filtrar tribunais</span>
+                            <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path stroke-linecap="round" d="m20 20-3.5-3.5"/></svg>
+                            <input type="search" data-vig-busca-destino placeholder="Filtrar: TJSP, Bahia…" autocomplete="off">
+                        </label>
+                        <button type="button" class="vig-mini" data-vig-marcar="destino" data-grau="1">1º grau em todos</button>
+                        <button type="button" class="vig-mini" data-vig-marcar="destino">1º e 2º em todos</button>
+                        <button type="button" class="vig-mini" data-vig-limpar="destino">Limpar</button>
+                    </div>
+                </div>
+                <ul class="vig-tribunais">
+                    @foreach($cobertura as $item)
+                        @php
+                            $foraCota = $cotaPartes['limite'] > 0
+                                && collect($item['graus'])->contains(fn ($g) => ! ($elegiveisCota[$item['segmento'].'|'.$g] ?? false));
+                        @endphp
+                        <li class="vig-tribunal" data-vig-tribunal-linha data-busca="{{ mb_strtolower($item['sigla'].' '.$item['descricao']) }}" title="{{ $item['sigla'] }} — {{ $item['descricao'] }}">
+                            <span class="vig-tribunal__id">
+                                <strong>{{ $item['sigla'] }}@if($foraCota)<span class="vig-ponto-cota"><span class="sr-only">, fora da cota do plano</span></span>@endif</strong>
+                                <small>{{ $item['descricao'] }}</small>
+                            </span>
+                            <span class="vig-tribunal__graus">
+                                @foreach($item['graus'] as $grau)
+                                    @php $chaveDestino = $item['segmento'].'|'.$grau; @endphp
+                                    <label class="vig-grau" title="{{ $grau }}º grau">
+                                        <input type="checkbox" data-vig-destino-opcao value="{{ $chaveDestino }}"
+                                               data-rotulo="{{ $item['sigla'] }} · {{ $grau }}º grau" aria-label="{{ $item['sigla'] }} {{ $grau }}º grau">
+                                        <span aria-hidden="true">{{ $grau }}º</span>
+                                        <small class="sr-only" data-vig-ja-destino="{{ $chaveDestino }}" hidden></small>
+                                    </label>
+                                @endforeach
+                            </span>
+                        </li>
+                    @endforeach
+                </ul>
+                <p class="vig-lista__vazia" data-vig-destinos-vazia hidden>Nenhum tribunal com esse termo.</p>
+            </section>
+
+            <p class="vig-nota-cobertura">
+                @if($cotaPartes['limite'] > 0 && in_array(false, $elegiveisCota, true))
+                    <span><span class="vig-ponto-cota" aria-hidden="true"></span>Fora da cota do plano: cobrado em qualquer frequência.</span>
+                @endif
+                <span>Fora dos tribunais marcados, processo novo não é detectado. Busca por CPF/CNPJ, por amostragem.
+                    <button type="button" class="vig-link" onclick="coberturaModal('vigilancia-cobertura', true)">Cobertura e limites</button></span>
+            </p>
         </div>
 
-        {{-- Etapa 3 — Revisão (conteúdo calculado pelo servidor) --}}
-        <div class="vig-etapa" data-vig-etapa="revisao" hidden>
-            <div data-vig-revisao></div>
-            <div class="vig-condicoes">
-                <h3>Condições</h3>
-                <ul>
-                    <li>{{ $cobrancaPorVerificacao ? 'Cada verificação é debitada do saldo pelo preço avulso vigente do tribunal para sua conta, desde a primeira busca. A frequência define quando consultar; não concede verificações gratuitas.' : 'Cobrança mensal recorrente, debitada do saldo a partir da primeira verificação de cada combinação, enquanto estiver ativa.' }}</li>
-                    <li>Combinações incluídas na cota do plano não são cobradas enquanto houver vaga; sem vaga, a verificação fica suspensa.</li>
-                    <li>{{ $cobrancaPorVerificacao ? 'Sem saldo, a verificação não é feita e a combinação fica pausada. Encerrar interrompe as próximas verificações e cobranças. Combinações incluídas na cota do plano preservam seus benefícios.' : 'Sem saldo no ciclo, a combinação fica pausada até a recarga. Encerrar interrompe as próximas cobranças; o ciclo já pago não é refeito.' }}</li>
-                    <li>Apenas os tribunais e graus selecionados, por amostragem: a vigilância não garante completude dos dados do Judiciário.</li>
-                    <li><strong>Acompanhar movimentações é uma contratação separada.</strong> A vigilância procura processos novos; não monitora os processos encontrados.</li>
+        {{-- Etapa 3 — Revisar e ativar: conteúdo calculado pelo servidor, pintado pelo JS. --}}
+        <div class="vig-etapa vig-etapa--revisao" data-vig-etapa="revisao" hidden>
+            <section class="vig-rev-painel" aria-labelledby="vig-rev-titulo">
+                <div class="vig-rev-painel__topo">
+                    <div>
+                        <h3 id="vig-rev-titulo">O que será ativado</h3>
+                        <p><span data-vig-rev-sub></span> <button type="button" class="vig-link" data-vig-foco-limpar hidden>Ver todos</button></p>
+                    </div>
+                </div>
+                <div class="vig-rev-corpo">
+                    <figure class="vig-rev-mapa">
+                        @include('autenticado.processos._vigilancia-mapa')
+                        <figcaption><ul class="vig-mapa-legenda" data-vig-mapa-legenda></ul></figcaption>
+                    </figure>
+                    <div class="vig-rev-lista" data-vig-revisao></div>
+                </div>
+            </section>
+
+            {{-- Custo e condições numa coluna só, que rola sozinha quando a janela é baixa. No
+                 celular o invólucro some (display: contents) e a ordem vira custo → mapa → condições. --}}
+            <div class="vig-rev-lado">
+            <aside class="vig-rev-conta" aria-labelledby="vig-rev-custo">
+                <div class="vig-rev-total">
+                    <span id="vig-rev-custo">{{ $cobrancaPorVerificacao ? 'Custo mensal estimado' : 'Total mensal adicional' }}</span>
+                    <strong data-vig-rev-total>—</strong>
+                    <small data-vig-rev-total-sub></small>
+                </div>
+                <dl class="vig-rev-linhas" data-vig-rev-linhas></dl>
+                <p class="vig-aviso vig-aviso--ambar" data-vig-rev-saldo hidden></p>
+            </aside>
+
+            <div class="vig-rev-condicoes">
+                <h3 class="sr-only">Condições</h3>
+                <ul class="vig-condicoes">
+                    <li>{{ $cobrancaPorVerificacao ? 'Cada verificação é debitada do saldo pelo preço avulso do tribunal, só em dia útil.' : 'Cobrança mensal recorrente, debitada do saldo a partir da primeira verificação.' }}</li>
+                    <li>Sem saldo, a combinação pausa e não avisa de processo novo.</li>
+                    <li><strong>Acompanhar movimentações é uma contratação separada.</strong> A vigilância procura processo novo; não monitora os encontrados.</li>
                 </ul>
+                <ul class="vig-condicoes" data-vig-condicoes-extra hidden>
+                    <li>{{ $cobrancaPorVerificacao ? 'O preço é o avulso vigente do tribunal para sua conta, desde a primeira busca. A frequência define quando consultar; não concede verificações gratuitas.' : 'A mensalidade de cada combinação é debitada enquanto ela estiver ativa.' }}</li>
+                    <li>Combinações incluídas na cota do plano não são cobradas enquanto houver vaga; sem vaga, a verificação fica suspensa.</li>
+                    <li>{{ $cobrancaPorVerificacao ? 'Encerrar interrompe as próximas verificações e cobranças. Combinações incluídas na cota do plano preservam seus benefícios.' : 'Encerrar interrompe as próximas cobranças; o ciclo já pago não é refeito.' }}</li>
+                    <li>Apenas os tribunais e graus selecionados, por amostragem: a vigilância não garante completude dos dados do Judiciário.</li>
+                    <li>Serviço auxiliar de acompanhamento: não substitui o Diário de Justiça nem o sistema do tribunal, e não é aviso oficial de citação ou prazo.</li>
+                </ul>
+                <button type="button" class="vig-link" data-vig-condicoes aria-expanded="false">Todas as condições</button>
             </div>
-            <label class="vig-aceite">
-                <input type="checkbox" data-vig-aceite>
-                <span>Conferi clientes, tribunais, frequência e valores e autorizo esta contratação recorrente, inclusive as combinações incluídas na cota.</span>
-            </label>
+            </div>
         </div>
 
         {{-- Resultado --}}
-        <div class="vig-etapa" data-vig-etapa="resultado" hidden>
+        <div class="vig-etapa vig-etapa--resultado" data-vig-etapa="resultado" hidden>
             <div data-vig-resultado></div>
             <div id="vigilancia-espera"></div>
         </div>
 
         <div class="vig-contratar__rodape" data-vig-rodape>
-            <button type="button" class="vig-botao" data-vig-voltar>Cancelar</button>
-            <button type="button" class="vig-botao vig-botao--principal" data-vig-avancar>Continuar</button>
+            <div class="vig-rodape__esq">
+                <p class="vig-rodape__resumo" data-vig-resumo></p>
+                <label class="vig-aceite" data-vig-aceite-caixa hidden>
+                    <input type="checkbox" data-vig-aceite>
+                    <span>Conferi clientes, tribunais, frequência e valores e autorizo esta contratação recorrente, inclusive as combinações na cota.</span>
+                </label>
+            </div>
+            <div class="vig-rodape__acoes">
+                <div class="vig-rodape__total" data-vig-total hidden><small>{{ $cobrancaPorVerificacao ? 'por mês, estimado' : 'por mês' }}</small><strong data-vig-total-valor></strong></div>
+                <button type="button" class="vig-botao" data-vig-voltar>Cancelar</button>
+                <button type="button" class="vig-botao vig-botao--principal" data-vig-avancar>Continuar</button>
+            </div>
         </div>
     </section>
 

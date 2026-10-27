@@ -210,21 +210,31 @@
         });
 
         // ═══ Contratação em três etapas ═══════════════════════════════════════════════════════
+        // Desenho de 27/10/2026: cabe numa tela de notebook (altura medida em `ajustarAltura`), a
+        // etapa 2 traz a frequência em cima com preço ciente da cota — antes ela dizia R$ 3,12/mês
+        // e a revisão, R$ 0,00 para a mesma escolha — e a revisão mostra a cobertura num mapa.
         const telaCarteira = qs('[data-vig-tela="carteira"]');
         const telaContratar = qs('[data-vig-tela="contratar"]');
         const avancar = qs('[data-vig-avancar]');
         const voltar = qs('[data-vig-voltar]');
         const mensagem = qs('[data-vig-mensagem]');
         const aceite = qs('[data-vig-aceite]');
+        const mapa = qs('[data-vig-mapa]');
         const jaVigiadas = new Set(dados.jaVigiadas || []);
         const cadencias = dados.cadencias || [];
-        const titulos = {
-            cliente: ['Quem você quer vigiar?', 'Escolha um ou mais clientes. Você define os tribunais e a frequência na próxima etapa.'],
-            cobertura: ['Onde e com que frequência?', 'Selecione os tribunais e graus em que procuraremos processo novo, e o ritmo da verificação.'],
-            revisao: ['Tudo certo para ativar?', 'Confira a cobertura, a frequência e o custo antes de ativar.'],
-            resultado: ['Resultado da ativação', 'O que foi contratado e o andamento da primeira busca.'],
-        };
-        const estado = { etapa: 'cliente', partes: new Set(), destinos: new Set(), dias: Number(dados.cadenciaPadrao) || 7, previa: null, ocupado: false, incerto: false, versao: 0 };
+        const elegiveis = dados.elegiveisCota || {};
+        const ufsSegmento = dados.ufsSegmento || {};
+        const cota = dados.cota || {};
+        const ordemEtapas = ['cliente', 'cobertura', 'revisao'];
+        const nomesEtapas = { cliente: 'Quem vigiar', cobertura: 'Onde e quando', revisao: 'Revisar e ativar' };
+        const estado = { etapa: 'cliente', partes: new Set(), destinos: new Set(), dias: Number(dados.cadenciaPadrao) || 7, filtro: 'todos', ufFoco: '', previa: null, ocupado: false, incerto: false, versao: 0 };
+        const normalizar = (v) => String(v ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLocaleLowerCase();
+        const mobile = () => window.matchMedia('(max-width: 900px)').matches;
+        const vagasCota = () => (Number(cota.limite) > 0 ? Math.max(0, Number(cota.disponiveis) || 0) : 0);
+        const verificacoesNoMes = (dias) => Number((cadencias.find((c) => c.dias === dias) || {}).varreduras) || Math.max(1, Math.floor(30 / dias));
+        const rotuloCurto = (rotulo) => String(rotulo || '').replace(' · ', ' ').replace(/º grau$/, 'º');
+        const ufsDe = (destino) => ufsSegmento[String(destino).split('|')[0]] || [];
+        const maiuscula = (texto) => String(texto || '').replace(/^./, (l) => l.toLocaleUpperCase());
 
         function nota(texto, erro) {
             if (!mensagem) return;
@@ -248,6 +258,22 @@
             return geral ? Number(geral.preco) : Number(dados.precoFallback || 0);
         }
 
+        function rotuloCadencia(dias) {
+            const c = cadencias.find((x) => x.dias === dias);
+            return c ? c.rotulo : 'a cada ' + dias + ' dias';
+        }
+
+        // Desktop: o cartão vai até a base da janela e só as listas rolam por dentro.
+        function ajustarAltura() {
+            if (!telaContratar || telaContratar.hidden) return;
+            if (mobile()) { telaContratar.style.removeProperty('--vig-altura'); return; }
+            const topo = telaContratar.getBoundingClientRect().top + window.scrollY;
+            // Piso de 420 px: abaixo disso as listas ficariam curtas demais, e a página rola.
+            telaContratar.style.setProperty('--vig-altura', Math.max(420, Math.floor(window.innerHeight - topo - 16)) + 'px');
+        }
+        let quadroAltura = 0;
+        on(window, 'resize', () => { cancelAnimationFrame(quadroAltura); quadroAltura = requestAnimationFrame(ajustarAltura); });
+
         function abrirContratacao(alvo) {
             if (!telaContratar || !dados.habilitada) return;
             // Reabrir a contratação em curso nunca descarta escolhas nem invalida um envio.
@@ -257,8 +283,12 @@
                 estado.destinos = new Set();
                 estado.dias = Number(dados.cadenciaPadrao) || 7;
                 estado.previa = null;
+                estado.filtro = 'todos';
+                estado.ufFoco = '';
                 qsa('[data-vig-parte-opcao]').forEach((c) => { c.checked = false; });
                 qsa('[data-vig-destino-opcao]').forEach((c) => { c.checked = false; });
+                qsa('[data-vig-filtro]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.vigFiltro === 'todos' ? 'true' : 'false'));
+                const busca = qs('[data-vig-busca-parte]'); if (busca) busca.value = '';
                 const radio = qsa('input[name="vig-frequencia"]').find((r) => Number(r.value) === estado.dias);
                 if (radio) radio.checked = true;
                 estado.etapa = 'cliente';
@@ -271,8 +301,9 @@
             telaContratar.hidden = false;
             nota('');
             render();
-            page.scrollIntoView({ block: 'start' });
-            qs('[data-vig-titulo]')?.focus();
+            window.scrollTo(0, 0);
+            ajustarAltura();
+            qs('[data-vig-titulo]')?.focus({ preventScroll: true });
             const u = new URL(window.location.href);
             u.searchParams.set('nova', '1');
             history.replaceState(history.state, '', u);
@@ -323,94 +354,198 @@
         function validarDestinos() {
             if (!validarPartes()) return false;
             if (estado.destinos.size === 0) { nota('Escolha ao menos um tribunal e grau.', true); qs('[data-vig-busca-destino]')?.focus(); return false; }
-            const novas = combinacoes().novas;
             if (estado.partes.size * estado.destinos.size > dados.loteMax) {
                 nota('São ' + (estado.partes.size * estado.destinos.size) + ' combinações. O limite por contratação é ' + dados.loteMax + '; faça em partes.', true);
                 return false;
             }
-            if (novas === 0) { nota('Todas as combinações escolhidas já estão vigiadas. Escolha outro tribunal, grau ou cliente.', true); return false; }
+            if (alocar().novas === 0) { nota('Todas as combinações escolhidas já estão vigiadas. Escolha outro tribunal, grau ou cliente.', true); return false; }
             return true;
         }
 
-        function combinacoes() {
-            let novas = 0, ja = 0, tabela = 0;
-            estado.partes.forEach((p) => estado.destinos.forEach((d) => {
-                if (jaVigiadas.has(p + '|' + d)) { ja++; return; }
-                novas++; tabela += precoDestino(d, estado.dias);
-            }));
-            return { novas, ja, total: estado.partes.size * estado.destinos.size, tabela: Math.round(tabela * 100) / 100 };
+        // ── Etapa 1: busca sem acento, por várias palavras e por CPF/CNPJ com ou sem pontuação ──
+        const opcoesPartes = qsa('[data-vig-parte-linha]').map((linha) => {
+            const caixa = linha.querySelector('[data-vig-parte-opcao]');
+            const nome = caixa?.dataset.nome || '';
+            return {
+                linha, caixa, nome, n: normalizar(nome), nomeEl: linha.querySelector('[data-vig-nome]'),
+                doc: normalizar(linha.dataset.doc).replace(/[^0-9a-z]/g, ''), tipo: linha.dataset.tipo, ja: Number(linha.dataset.ja) || 0,
+            };
+        });
+
+        function realcar(o, termo) {
+            if (!o.nomeEl) return;
+            // O realce usa a posição no nome sem acento; só vale quando os dois têm o mesmo tamanho.
+            const i = termo && o.n.length === o.nome.length ? o.n.indexOf(termo) : -1;
+            o.nomeEl.innerHTML = i < 0 ? esc(o.nome)
+                : esc(o.nome.slice(0, i)) + '<mark>' + esc(o.nome.slice(i, i + termo.length)) + '</mark>' + esc(o.nome.slice(i + termo.length));
         }
 
-        function rotuloCadencia(dias) {
-            const c = cadencias.find((x) => x.dias === dias);
-            return c ? c.rotulo : 'a cada ' + dias + ' dias';
+        function filtrarPartes() {
+            if (!opcoesPartes.length) return;
+            const palavras = normalizar(qs('[data-vig-busca-parte]')?.value).trim().split(/\s+/).filter(Boolean);
+            const bate = (o) => palavras.every((p) => {
+                const doc = p.replace(/[^0-9a-z]/g, '');
+                return o.n.includes(p) || (doc.length >= 2 && /\d/.test(doc) && o.doc.includes(doc));
+            });
+            const noFiltro = (o) => estado.filtro === 'todos' || (estado.filtro === 'livres' ? o.ja === 0 : o.tipo === estado.filtro);
+            const realce = palavras.find((p) => !/\d/.test(p));
+            const contagem = { todos: 0, cliente: 0, participante: 0, livres: 0 };
+            let visiveis = 0;
+            opcoesPartes.forEach((o) => {
+                const casa = bate(o);
+                if (casa) {
+                    contagem.todos++;
+                    contagem[o.tipo] = (contagem[o.tipo] || 0) + 1;
+                    if (o.ja === 0) contagem.livres++;
+                }
+                const mostra = casa && noFiltro(o);
+                o.linha.hidden = !mostra;
+                if (mostra) visiveis++;
+                realcar(o, realce);
+            });
+            qsa('[data-vig-filtro-n]').forEach((el) => { el.textContent = String(contagem[el.dataset.vigFiltroN] || 0); });
+            const vazio = qs('[data-vig-partes-vazia]'); if (vazio) vazio.hidden = visiveis > 0;
+            const conta = qs('[data-vig-conta-partes]');
+            if (conta) conta.textContent = visiveis === opcoesPartes.length ? opcoesPartes.length + ' com CPF/CNPJ' : visiveis + ' de ' + opcoesPartes.length;
+            const marcar = qs('[data-vig-marcar="parte"]');
+            if (marcar) {
+                const faltam = opcoesPartes.filter((o) => !o.linha.hidden && !o.caixa.checked).length;
+                marcar.disabled = faltam === 0;
+                marcar.textContent = faltam === 0 && visiveis ? 'Todos marcados' : (visiveis === opcoesPartes.length ? 'Marcar todos' : 'Marcar os ' + visiveis + ' visíveis');
+            }
+        }
+
+        function renderBandeja() {
+            const chips = qs('[data-vig-chips]');
+            if (!chips) return;
+            const lista = Array.from(estado.partes);
+            // No celular a faixa rola para o lado; no desktop ela mostra as 6 primeiras e um "+N".
+            const mostrar = mobile() ? lista : lista.slice(0, 6);
+            chips.innerHTML = mostrar.map((c) => '<span class="vig-chip"><span>' + esc(nomeDaParte(c)) + '</span>'
+                + '<button type="button" data-vig-tirar="' + esc(c) + '" aria-label="Remover ' + esc(nomeDaParte(c)) + '">'
+                + '<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" d="M6 6l12 12M18 6 6 18"/></svg></button></span>').join('')
+                + (lista.length > mostrar.length ? '<span class="vig-chip vig-chip--mais">+' + (lista.length - mostrar.length) + '</span>' : '');
+            chips.hidden = lista.length === 0;
+            const dica = qs('[data-vig-dica]'); if (dica) dica.hidden = lista.length > 0;
+            const rotulo = qs('[data-vig-bandeja-rotulo]'); if (rotulo) rotulo.hidden = lista.length === 0;
+            const limpar = qs('[data-vig-limpar="parte"]'); if (limpar) limpar.hidden = lista.length === 0;
+        }
+
+        // ── Etapa 2 ──
+        // Mesma ordem de `PreviaVigilancia::calcular` (parte a parte, destino a destino): é ela que
+        // decide quais combinações ocupam as vagas da cota. O documento da parte ainda pode mudar o
+        // custo de um destino, então a revisão do servidor continua sendo a palavra final.
+        function alocar() {
+            let vagas = estado.dias >= 7 ? vagasCota() : 0;
+            const r = { combinacoes: estado.partes.size * estado.destinos.size, novas: 0, ja: 0, cota: 0, cobradas: 0, total: 0 };
+            estado.partes.forEach((p) => estado.destinos.forEach((d) => {
+                if (jaVigiadas.has(p + '|' + d)) { r.ja++; return; }
+                r.novas++;
+                if (vagas > 0 && elegiveis[d]) { vagas--; r.cota++; return; }
+                r.cobradas++;
+                r.total += precoDestino(d, estado.dias);
+            }));
+            r.total = Math.round(r.total * 100) / 100;
+            return r;
         }
 
         function atualizarCobertura() {
-            // Preço por destino na cadência escolhida e "já vigiada" frente às partes escolhidas.
-            qsa('[data-vig-preco-destino]').forEach((el) => { el.textContent = preco(precoDestino(el.dataset.vigPrecoDestino, estado.dias)); });
+            // "Já vigiada" frente às partes escolhidas: todas → desabilita; algumas → marca.
             const partes = Array.from(estado.partes);
             qsa('[data-vig-ja-destino]').forEach((el) => {
                 const destino = el.dataset.vigJaDestino;
                 const ja = partes.filter((p) => jaVigiadas.has(p + '|' + destino)).length;
+                const todas = partes.length > 0 && ja === partes.length;
                 el.hidden = ja === 0;
-                el.textContent = ja === 0 ? '' : (partes.length === 1 || ja === partes.length ? 'Já vigiada' : 'Já vigiada para ' + ja + ' de ' + partes.length);
-                const caixa = el.closest('label')?.querySelector('input');
+                el.textContent = ja === 0 ? '' : (partes.length === 1 || todas ? 'Já vigiada' : 'Já vigiada para ' + ja + ' de ' + partes.length);
+                const rotulo = el.closest('label');
+                if (!rotulo) return;
+                rotulo.dataset.titulo = rotulo.dataset.titulo || rotulo.title;
+                rotulo.title = rotulo.dataset.titulo + (ja ? ' · ' + el.textContent : '');
+                rotulo.dataset.ja = todas ? 'todas' : (ja ? 'parcial' : '');
+                const caixa = rotulo.querySelector('input');
                 if (caixa) {
-                    const todas = partes.length > 0 && ja === partes.length;
                     caixa.disabled = todas;
                     if (todas && caixa.checked) { caixa.checked = false; estado.destinos.delete(destino); }
                 }
             });
-            // Faixa de cada cadência sobre os destinos ESCOLHIDOS (todos, se nenhum).
+            // Preço de cada frequência sobre os destinos ESCOLHIDOS (todos, se nenhum). De 7 dias
+            // para cima, com vaga e destino elegível, o cartão diz o que a revisão vai dizer: R$ 0.
             const base = estado.destinos.size ? Array.from(estado.destinos) : Object.keys(dados.precosDestino || {});
+            const algumElegivel = base.some((d) => elegiveis[d]);
+            const vagas = vagasCota();
             qsa('[data-vig-faixa]').forEach((el) => {
                 const dias = Number(el.dataset.vigFaixa);
                 const valores = base.map((d) => precoDestino(d, dias));
                 if (!valores.length) return;
                 const min = Math.min(...valores), max = Math.max(...valores);
-                el.textContent = min === max ? preco(max) : (min <= 0 ? 'sem custo' : brl(min)) + ' a ' + brl(max) + (dados.porVerificacao ? '/mês estimados' : '/mês');
+                const faixa = min === max ? brl(max) : brl(min) + ' a ' + brl(max);
+                const naCota = dias >= 7 && vagas > 0 && algumElegivel;
+                el.textContent = naCota ? 'R$ 0 na cota' : (max <= 0 ? 'sem custo' : faixa + '/mês');
+                el.classList.toggle('vig-frequencia__preco--cota', naCota);
+                const info = qs('[data-vig-faixa-info="' + dias + '"]');
+                if (info) info.textContent = naCota ? plural(vagas, 'vaga', 'vagas') + ' · depois ' + faixa + '/mês'
+                    : '~' + plural(verificacoesNoMes(dias), 'verificação', 'verificações') + ' por mês';
             });
-            const c = combinacoes();
-            const sel = (k, v) => { const el = qs('[data-vig-sel-' + k + ']'); if (el) el.textContent = v; };
-            const nomes = partes.map(nomeDaParte);
-            sel('partes', nomes.length ? (nomes.length <= 3 ? nomes.join(', ') : nomes.slice(0, 2).join(', ') + ' e mais ' + (nomes.length - 2)) : '—');
-            const destinos = qsa('[data-vig-destino-opcao]').filter((x) => estado.destinos.has(x.value)).map((x) => x.dataset.rotulo);
-            sel('destinos', destinos.length ? (destinos.length <= 4 ? destinos.join(', ') : destinos.slice(0, 3).join(', ') + ' e mais ' + (destinos.length - 3)) : '—');
-            sel('frequencia', rotuloCadencia(estado.dias).replace(/^./, (l) => l.toLocaleUpperCase()));
-            sel('combinacoes', c.total ? c.total + (c.ja ? ' (' + plural(c.ja, 'já vigiada', 'já vigiadas') + ')' : '') : '—');
-            const valor = qs('[data-vig-sel-valor]');
-            if (valor) {
-                valor.innerHTML = c.novas
-                    ? '<strong>' + plural(c.novas, 'combinação nova', 'combinações novas') + '</strong> · ' + (dados.porVerificacao ? 'estimativa de ' : 'até ') + '<strong>' + esc(brl(c.tabela)) + '/mês</strong> pela tabela'
-                      + (c.total > dados.loteMax ? '<br><span>Acima do limite de ' + dados.loteMax + ' por contratação.</span>' : '')
-                    : '';
+            const conta = qs('[data-vig-conta-destinos]');
+            if (conta) conta.textContent = estado.destinos.size ? plural(estado.destinos.size, 'tribunal/grau marcado', 'tribunais/graus marcados') : '1º e 2º grau por tribunal';
+        }
+
+        function renderRodape(etapa) {
+            const resumo = qs('[data-vig-resumo]');
+            const total = qs('[data-vig-total]');
+            let texto = '', valor = null;
+            if (!estado.incerto && etapa === 'cliente') {
+                texto = estado.partes.size
+                    ? '<b>' + plural(estado.partes.size, 'cliente selecionado', 'clientes selecionados') + '</b>' + (mobile() ? '' : ' · próximo: tribunais e frequência')
+                    : 'Nenhum cliente selecionado';
+            } else if (!estado.incerto && etapa === 'cobertura') {
+                const c = alocar();
+                if (!estado.destinos.size) {
+                    texto = '<b>' + plural(estado.partes.size, 'cliente', 'clientes') + '</b> · marque ao menos um tribunal e grau';
+                } else {
+                    const detalhe = [c.cota ? c.cota + ' na cota' : '', c.cobradas ? plural(c.cobradas, 'cobrada', 'cobradas') : '', c.ja ? plural(c.ja, 'já vigiada', 'já vigiadas') : ''].filter(Boolean).join(' · ');
+                    texto = '<b data-vig-combinacoes>' + plural(estado.partes.size, 'cliente', 'clientes') + ' × ' + plural(estado.destinos.size, 'tribunal/grau', 'tribunais/graus')
+                        + ' = ' + plural(c.combinacoes, 'combinação', 'combinações') + '</b><br>' + esc(maiuscula(rotuloCadencia(estado.dias))) + (detalhe ? ' · ' + detalhe : '')
+                        + (c.combinacoes > dados.loteMax ? ' · acima do limite de ' + dados.loteMax : '');
+                    if (c.novas) valor = c.total;
+                }
             }
+            if (resumo) resumo.innerHTML = texto;
+            if (total) {
+                total.hidden = valor === null;
+                const forte = qs('[data-vig-total-valor]');
+                if (forte && valor !== null) forte.textContent = brl(valor);
+            }
+            const caixaAceite = qs('[data-vig-aceite-caixa]');
+            if (caixaAceite) caixaAceite.hidden = etapa !== 'revisao' || estado.incerto;
         }
 
         function render() {
+            if (!telaContratar) return;
             page.dataset.contratando = telaContratar.hidden ? 'false' : 'true';
             const etapa = estado.etapa;
             qsa('[data-vig-etapa]').forEach((el) => { el.hidden = el.dataset.vigEtapa !== etapa; });
-            const [titulo, sub] = titulos[etapa];
-            qs('[data-vig-titulo]').textContent = estado.incerto ? 'Confira a ativação anterior' : titulo;
-            qs('[data-vig-subtitulo]').textContent = estado.incerto ? 'O envio anterior não teve resposta. Confira o resultado antes de tentar de novo.' : sub;
-            const ordem = ['cliente', 'cobertura', 'revisao'];
-            const indice = ordem.indexOf(etapa === 'resultado' ? 'revisao' : etapa);
+            const indice = etapa === 'resultado' ? ordemEtapas.length : ordemEtapas.indexOf(etapa);
+            const titulo = qs('[data-vig-titulo]');
+            if (titulo) titulo.textContent = estado.incerto ? 'Confira a ativação anterior' : (etapa === 'resultado' ? 'Resultado da ativação' : 'Nova vigilância');
+            const subtitulo = qs('[data-vig-subtitulo]');
+            if (subtitulo) subtitulo.textContent = estado.incerto ? 'O envio anterior não teve resposta. Confira antes de tentar de novo.'
+                : (etapa === 'resultado' ? 'Ativação enviada' : 'Etapa ' + (indice + 1) + ' de 3 · ' + nomesEtapas[etapa]);
             qsa('[data-vig-ir]').forEach((b) => {
-                const i = ordem.indexOf(b.dataset.vigIr);
-                b.setAttribute('aria-current', b.dataset.vigIr === etapa ? 'step' : 'false');
-                b.dataset.feita = (i < indice || etapa === 'resultado') ? 'true' : 'false';
+                const i = ordemEtapas.indexOf(b.dataset.vigIr);
+                b.setAttribute('aria-current', i === indice ? 'step' : 'false');
+                b.dataset.feita = i < indice ? 'true' : 'false';
                 b.disabled = estado.ocupado || estado.incerto || etapa === 'resultado'
                     || (i === 1 && estado.partes.size === 0) || (i === 2 && (estado.partes.size === 0 || estado.destinos.size === 0));
             });
-            const contaPartes = qs('[data-vig-conta-partes]');
-            if (contaPartes) contaPartes.textContent = plural(estado.partes.size, 'selecionado', 'selecionados');
+            if (etapa === 'cliente') { filtrarPartes(); renderBandeja(); }
             if (etapa === 'cobertura') atualizarCobertura();
+            renderRodape(etapa);
 
             voltar.hidden = etapa === 'resultado';
             avancar.hidden = false;
-            voltar.textContent = etapa === 'cliente' ? 'Cancelar' : (etapa === 'revisao' ? 'Voltar e ajustar' : 'Voltar');
+            voltar.textContent = etapa === 'cliente' ? 'Cancelar' : (etapa === 'revisao' && !mobile() ? 'Voltar e ajustar' : 'Voltar');
             if (estado.incerto) {
                 voltar.hidden = true;
                 avancar.textContent = 'Conferir ativação';
@@ -438,7 +573,7 @@
             if (aceite) aceite.disabled = estado.ocupado || estado.incerto || !estado.previa || !estado.previa.novas;
         }
 
-        // Seleção de partes.
+        // Seleção de partes, destinos e frequência.
         on(telaContratar, 'change', (e) => {
             const parte = e.target.closest('[data-vig-parte-opcao]');
             if (parte) { parte.checked ? estado.partes.add(parte.value) : estado.partes.delete(parte.value); estado.previa = null; nota(''); render(); return; }
@@ -447,33 +582,75 @@
             if (e.target.name === 'vig-frequencia') { estado.dias = Number(e.target.value); estado.previa = null; render(); return; }
             if (e.target === aceite) render();
         });
-        function filtrar(campo, linhas, vazio) {
-            on(qs(campo), 'input', (e) => {
-                const termo = e.target.value.toLocaleLowerCase().trim();
-                let visiveis = 0;
-                qsa(linhas).forEach((l) => { const bate = termo === '' || (l.dataset.busca || '').includes(termo); l.hidden = !bate; if (bate) visiveis++; });
-                const v = qs(vazio); if (v) v.hidden = visiveis > 0;
+        on(qs('[data-vig-busca-parte]'), 'input', filtrarPartes);
+        on(qs('[data-vig-busca-destino]'), 'input', (e) => {
+            const termo = normalizar(e.target.value).trim();
+            let visiveis = 0;
+            qsa('[data-vig-tribunal-linha]').forEach((l) => {
+                const bate = termo === '' || normalizar(l.dataset.busca).includes(termo);
+                l.hidden = !bate;
+                if (bate) visiveis++;
             });
-        }
-        filtrar('[data-vig-busca-parte]', '[data-vig-parte-linha]', '[data-vig-partes-vazia]');
-        filtrar('[data-vig-busca-destino]', '[data-vig-tribunal-linha]', '[data-vig-destinos-vazia]');
+            const vazio = qs('[data-vig-destinos-vazia]'); if (vazio) vazio.hidden = visiveis > 0;
+        });
         on(telaContratar, 'click', (e) => {
-            const marcar = e.target.closest('[data-vig-marcar]');
-            const limpar = e.target.closest('[data-vig-limpar]');
             const ir = e.target.closest('[data-vig-ir]');
             if (ir && !ir.disabled) { irPara(ir.dataset.vigIr); return; }
+            const filtro = e.target.closest('[data-vig-filtro]');
+            if (filtro) {
+                estado.filtro = filtro.dataset.vigFiltro;
+                qsa('[data-vig-filtro]').forEach((b) => b.setAttribute('aria-pressed', b === filtro ? 'true' : 'false'));
+                filtrarPartes();
+                return;
+            }
+            const tirar = e.target.closest('[data-vig-tirar]');
+            if (tirar) {
+                const chave = tirar.dataset.vigTirar;
+                estado.partes.delete(chave);
+                const caixa = qsa('[data-vig-parte-opcao]').find((c) => c.value === chave);
+                if (caixa) caixa.checked = false;
+                estado.previa = null;
+                render();
+                qs('[data-vig-busca-parte]')?.focus();
+                return;
+            }
+            const condicoes = e.target.closest('[data-vig-condicoes]');
+            if (condicoes) {
+                const extra = qs('[data-vig-condicoes-extra]');
+                const abrir = extra?.hidden;
+                if (extra) extra.hidden = !abrir;
+                condicoes.setAttribute('aria-expanded', abrir ? 'true' : 'false');
+                condicoes.textContent = abrir ? 'Menos condições' : 'Todas as condições';
+                return;
+            }
+            if (e.target.closest('[data-vig-foco-limpar]')) { focarUf(''); return; }
+            const uf = e.target.closest('[data-vig-uf], [data-vig-uf-rotulo]');
+            if (uf) {
+                const sigla = uf.dataset.vigUf || uf.dataset.vigUfRotulo;
+                if (mapa?.querySelector('[data-vig-uf="' + sigla + '"][role="button"]')) focarUf(estado.ufFoco === sigla ? '' : sigla);
+                return;
+            }
+            const marcar = e.target.closest('[data-vig-marcar]');
+            const limpar = e.target.closest('[data-vig-limpar]');
             if (!marcar && !limpar) return;
             const tipo = (marcar || limpar).dataset.vigMarcar || (marcar || limpar).dataset.vigLimpar;
             const sel = tipo === 'parte' ? '[data-vig-parte-opcao]' : '[data-vig-destino-opcao]';
             const conjunto = tipo === 'parte' ? estado.partes : estado.destinos;
-            // Só o VISÍVEL: com filtro aplicado, selecionar tudo contrataria quem foi filtrado fora.
-            qsa(sel).filter((c) => !c.disabled && !c.closest('[hidden]')).forEach((c) => {
+            const grau = marcar?.dataset.grau;
+            // Só o VISÍVEL: com filtro aplicado, marcar tudo contrataria quem foi filtrado fora.
+            qsa(sel).filter((c) => !c.disabled && !c.closest('[hidden]') && (!grau || c.value.endsWith('|' + grau))).forEach((c) => {
                 c.checked = !!marcar;
                 marcar ? conjunto.add(c.value) : conjunto.delete(c.value);
             });
             estado.previa = null;
             nota('');
             render();
+        });
+        on(telaContratar, 'keydown', (e) => {
+            const uf = e.target.closest?.('[data-vig-uf][role="button"]');
+            if (!uf || (e.key !== 'Enter' && e.key !== ' ')) return;
+            e.preventDefault();
+            focarUf(estado.ufFoco === uf.dataset.vigUf ? '' : uf.dataset.vigUf);
         });
 
         on(voltar, 'click', () => {
@@ -513,44 +690,118 @@
             }
         }
 
+        // ── Etapa 3: mapa da cobertura ──
+        const ufsCobertas = new Set();
+        Object.values(ufsSegmento).forEach((lista) => (lista || []).forEach((uf) => ufsCobertas.add(uf)));
+
+        // Estadual marcado > só federal > disponível, não marcado > sem cobertura. Combinação
+        // recusada não pinta: o mapa mostra onde a contratação vai de fato procurar.
+        function pintarMapa() {
+            if (!mapa) return;
+            const est = {}, fed = {};
+            (estado.previa?.linhas || []).filter((l) => l.estado !== 'recusada').forEach((l) => {
+                const alvo = String(l.destino).startsWith('8.') ? est : fed;
+                ufsDe(l.destino).forEach((uf) => { (alvo[uf] = alvo[uf] || new Set()).add(rotuloCurto(l.rotulo)); });
+            });
+            if (estado.ufFoco && !est[estado.ufFoco] && !fed[estado.ufFoco]) estado.ufFoco = '';
+            const conta = { est: 0, fed: 0, disp: 0, sem: 0 };
+            qsa('[data-vig-uf]', mapa).forEach((g) => {
+                const uf = g.dataset.vigUf;
+                const cat = est[uf] ? 'est' : (fed[uf] ? 'fed' : (ufsCobertas.has(uf) ? 'disp' : 'sem'));
+                conta[cat]++;
+                const marcados = [...(est[uf] || []), ...(fed[uf] || [])];
+                const ativa = marcados.length > 0;
+                const texto = g.dataset.vigUfNome + ': ' + (ativa ? marcados.join(', ') + (cat === 'fed' ? ' (só Justiça Federal)' : '')
+                    : (cat === 'disp' ? 'tem cobertura, não marcado' : 'sem cobertura hoje'));
+                g.setAttribute('class', 'vig-mapa-uf vig-mapa-uf--' + cat + (ativa ? ' vig-mapa-uf--ativa' : '') + (estado.ufFoco === uf ? ' vig-mapa-uf--foco' : ''));
+                const titulo = g.querySelector('title'); if (titulo) titulo.textContent = texto;
+                if (ativa) {
+                    g.removeAttribute('aria-hidden');
+                    g.setAttribute('role', 'button');
+                    g.setAttribute('tabindex', '0');
+                    g.setAttribute('aria-label', texto);
+                    g.setAttribute('aria-pressed', estado.ufFoco === uf ? 'true' : 'false');
+                } else {
+                    ['role', 'tabindex', 'aria-label', 'aria-pressed'].forEach((a) => g.removeAttribute(a));
+                    g.setAttribute('aria-hidden', 'true');
+                }
+                const rotulo = mapa.querySelector('[data-vig-uf-rotulo="' + uf + '"]');
+                if (rotulo) rotulo.setAttribute('class', 'vig-mapa-rotulo vig-mapa-rotulo--' + cat + (ativa ? ' vig-mapa-rotulo--ativa' : ''));
+            });
+            mapa.classList.toggle('vig-mapa--focado', !!estado.ufFoco);
+            const legenda = qs('[data-vig-mapa-legenda]');
+            if (legenda) legenda.innerHTML = [['est', 'Estadual'], ['fed', 'Só federal'], ['disp', 'Não marcado'], ['sem', 'Sem cobertura']]
+                .map(([c, rotulo]) => '<li><span class="vig-mapa-amostra vig-mapa-amostra--' + c + '" aria-hidden="true"></span>' + rotulo + ' · ' + conta[c] + '</li>').join('');
+        }
+
+        // Clique num estado: a lista ao lado apaga os tribunais que não o alcançam.
+        function focarUf(uf) {
+            estado.ufFoco = uf;
+            pintarMapa();
+            const foco = estado.ufFoco;
+            qsa('[data-vig-ufs]', qs('[data-vig-revisao]')).forEach((li) => {
+                li.classList.toggle('vig-pilula--apagada', !!foco && !li.dataset.vigUfs.split(',').includes(foco));
+            });
+            const p = estado.previa;
+            const sub = qs('[data-vig-rev-sub]');
+            if (sub && p) {
+                const titulo = foco && mapa?.querySelector('[data-vig-uf="' + foco + '"] title');
+                const destinos = new Set((p.linhas || []).map((l) => l.destino)).size;
+                sub.textContent = titulo ? titulo.textContent
+                    : maiuscula(p.cadencia) + ' · ' + plural(destinos, 'tribunal/grau', 'tribunais/graus') + ' · ' + (mobile() ? 'toque' : 'clique') + ' num estado para filtrar';
+            }
+            const limpar = qs('[data-vig-foco-limpar]'); if (limpar) limpar.hidden = !foco;
+        }
+
         function renderRevisao() {
             const p = estado.previa;
             const alvo = qs('[data-vig-revisao]');
             if (!p || !alvo) return;
+            const linhas = p.linhas || [];
             const porParte = {};
-            (p.linhas || []).forEach((l) => { (porParte[l.alvo] = porParte[l.alvo] || []).push(l); });
+            linhas.forEach((l) => { (porParte[l.alvo] = porParte[l.alvo] || []).push(l); });
             const identidades = {};
             (p.partes || []).forEach((i) => { identidades[i.chave] = i; });
-            const destinos = Array.from(new Set((p.linhas || []).map((l) => l.rotulo)));
+            alvo.innerHTML = Object.keys(porParte).map((chave) => {
+                const id = identidades[chave];
+                return '<section class="vig-rev-parte"><header><strong>' + esc(id ? id.nome : nomeDaParte(chave)) + '</strong><span>' + esc(id ? id.documento : '') + '</span></header><ul>'
+                    + porParte[chave].map((l) => {
+                        let texto, classe = '';
+                        if (l.estado === 'recusada') { texto = l.motivo; classe = ' vig-pilula--recusada'; }
+                        else if (l.estado === 'existente') { texto = 'já vigiada'; classe = ' vig-pilula--ja'; }
+                        else if (l.inclusa) { texto = 'na cota'; classe = ' vig-pilula--cota'; }
+                        else texto = Number(l.mensal) <= 0 ? 'sem custo' : brl(l.mensal) + '/mês';
+                        return '<li class="vig-pilula' + classe + '" data-vig-ufs="' + esc(ufsDe(l.destino).join(',')) + '"><b>' + esc(rotuloCurto(l.rotulo)) + '</b>' + esc(texto) + '</li>';
+                    }).join('') + '</ul></section>';
+            }).join('');
+
+            const cobradas = Math.max(0, (p.novas || 0) - (p.incluidas || 0));
+            const unitarios = Array.from(new Set(linhas.filter((l) => l.estado === 'nova' && !l.inclusa).map((l) => Number(l.preco_verificacao) || 0)));
+            const total = qs('[data-vig-rev-total]'); if (total) total.textContent = brl(p.mensal_novo);
+            const totalSub = qs('[data-vig-rev-total-sub]');
+            if (totalSub) totalSub.textContent = Number(p.mensal_novo) <= 0
+                ? (p.incluidas ? 'Tudo na cota do plano: sem cobrança.' : 'Sem cobrança nesta contratação.')
+                : (p.por_verificacao ? 'Debitado a cada verificação; varia com os dias úteis do mês.' : 'Recorrente, debitado do saldo a cada ciclo mensal.');
+            const custos = [];
+            if (p.incluidas) custos.push([plural(p.incluidas, 'combinação na cota do plano', 'combinações na cota do plano'), '', brl(0)]);
+            if (cobradas) custos.push([plural(cobradas, 'combinação cobrada', 'combinações cobradas'),
+                p.por_verificacao
+                    ? (unitarios.length === 1 ? brl(unitarios[0]) + ' por verificação' : 'preço avulso de cada tribunal') + ' · ~' + verificacoesNoMes(Number(p.frequencia_dias)) + '/mês'
+                    : 'mensalidade de cada combinação',
+                brl(p.mensal_novo)]);
+            if (p.existentes) custos.push([plural(p.existentes, 'já vigiada', 'já vigiadas'), '', 'sem nova cobrança']);
+            if (p.recusadas) custos.push([plural(p.recusadas, 'recusada', 'recusadas'), 'o motivo está na lista', '—']);
+            custos.push(['Saldo atual', '', brl(p.saldo), true]);
+            const dl = qs('[data-vig-rev-linhas]');
+            if (dl) dl.innerHTML = custos.map(([titulo, sub, valor, saldo]) => '<div' + (saldo ? ' class="vig-rev-linhas__saldo"' : '') + '><dt>' + esc(titulo)
+                + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</dt><dd>' + esc(valor) + '</dd></div>').join('');
+            const aviso = qs('[data-vig-rev-saldo]');
             const saldoCurto = p.mensal_novo > 0 && p.saldo < p.primeiro_ciclo;
-            alvo.innerHTML = '<div class="vig-revisao">'
-                + '<dl class="vig-revisao__resumo">'
-                + '<div><dt>Clientes</dt><dd>' + plural(Object.keys(porParte).length, 'cliente', 'clientes') + '</dd></div>'
-                + '<div><dt>Tribunais e graus</dt><dd>' + esc(destinos.join(', ')) + '</dd></div>'
-                + '<div><dt>Frequência</dt><dd>' + esc(String(p.cadencia || '').replace(/^./, (l) => l.toLocaleUpperCase())) + '</dd></div>'
-                + '<div><dt>Combinações novas</dt><dd>' + p.novas + '</dd></div>'
-                + '<div><dt>Incluídas na cota</dt><dd>' + p.incluidas + (p.cota && p.cota.limite > 0 ? ' <small>(' + p.cota.disponiveis + ' de ' + p.cota.limite + ' vagas livres)</small>' : '') + '</dd></div>'
-                + (p.existentes ? '<div><dt>Já vigiadas</dt><dd>' + p.existentes + ' <small>sem nova cobrança</small></dd></div>' : '')
-                + (p.recusadas ? '<div><dt>Recusadas</dt><dd>' + p.recusadas + '</dd></div>' : '')
-                + '</dl>'
-                + '<div class="vig-revisao__custo"><div><h3>Custo desta contratação</h3><p>' + (p.por_verificacao ? 'Cada verificação é debitada pelo preço avulso vigente para sua conta. Total da rodada: ' + esc(brl(p.preco_verificacao)) + '. O mês varia com as consultas realizadas. ' : 'Recorrente, debitado do saldo a cada ciclo mensal, a partir da primeira verificação. ') + 'Saldo atual: ' + esc(brl(p.saldo)) + '.</p></div>'
-                + '<div class="vig-revisao__valor"><small>' + (p.por_verificacao ? 'Estimativa mensal adicional' : 'Total mensal adicional') + '</small><strong>' + esc(brl(p.mensal_novo)) + '</strong>'
-                + (p.incluidas ? '<small>' + plural(p.incluidas, 'combinação incluída', 'combinações incluídas') + ' na cota, sem cobrança</small>' : '') + '</div></div>'
-                + (saldoCurto ? '<p class="vig-aviso vig-aviso--ambar">Seu saldo (' + esc(brl(p.saldo)) + ') não cobre o primeiro ciclo (' + esc(brl(p.primeiro_ciclo)) + '). O que não couber fica <strong>pausado</strong> até a recarga. <a href="' + esc(rotas.saldo) + '" data-link data-no-active>Recarregar saldo</a></p>' : '')
-                + '<div class="vig-revisao__partes">'
-                + Object.keys(porParte).map((chave) => {
-                    const id = identidades[chave];
-                    return '<section class="vig-revisao__parte"><header><strong>' + esc(id ? id.nome : nomeDaParte(chave)) + '</strong><span>' + esc(id ? id.documento : '') + '</span></header><ul>'
-                        + porParte[chave].map((l) => {
-                            let texto, classe;
-                            if (l.estado === 'recusada') { texto = l.motivo; classe = 'recusada'; }
-                            else if (l.estado === 'existente') { texto = 'Já vigiada · sem nova cobrança'; classe = 'existente'; }
-                            else if (l.inclusa) { texto = 'Incluída na cota do plano'; classe = 'inclusa'; }
-                            else { texto = l.por_verificacao ? precoUnitario(l.preco_verificacao) : (Number(l.mensal) <= 0 ? 'sem custo' : brl(l.mensal) + '/mês'); classe = 'nova'; }
-                            return '<li><span>' + esc(l.rotulo) + '</span><span class="vig-revisao__estado vig-revisao__estado--' + classe + '">' + esc(texto) + '</span></li>';
-                        }).join('') + '</ul></section>';
-                }).join('')
-                + '</div></div>';
+            if (aviso) {
+                aviso.hidden = !saldoCurto;
+                aviso.innerHTML = saldoCurto ? 'Seu saldo (' + esc(brl(p.saldo)) + ') não cobre o primeiro ciclo (' + esc(brl(p.primeiro_ciclo)) + '). O que não couber fica <strong>pausado</strong> até a recarga. <a href="' + esc(rotas.saldo) + '" data-link data-no-active>Recarregar saldo</a>' : '';
+            }
+            focarUf('');
         }
 
         function guardarPendente(valor) {
@@ -730,7 +981,7 @@
             estado.dias = Number(pendente.entrada.frequencia_dias) || estado.dias;
             estado.previa = { token: pendente.token };
             estado.etapa = 'revisao';
-            if (telaContratar) { telaCarteira && (telaCarteira.hidden = true); telaContratar.hidden = false; render(); nota('Um envio anterior ficou sem resposta. Confira o resultado antes de continuar.', true); }
+            if (telaContratar) { telaCarteira && (telaCarteira.hidden = true); telaContratar.hidden = false; render(); ajustarAltura(); nota('Um envio anterior ficou sem resposta. Confira o resultado antes de continuar.', true); }
         } else if (params.get('nova') === '1') {
             abrirContratacao(params.get('alvo') || '');
         }

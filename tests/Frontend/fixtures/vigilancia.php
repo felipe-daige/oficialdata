@@ -15,7 +15,10 @@ Illuminate\Support\Facades\Bus::fake();
 Illuminate\Support\Facades\DB::beginTransaction();
 try {
     config(['monitoramento_processos.vigilancia_parte.habilitada' => true, 'consultas.infosimples_ativo' => true,
-        'consultas.providers.infosimples.token' => 'fixture', 'advocacia.fontes_publicas_liberadas' => ['tjsp_primeiro_grau', 'tjsp_segundo_grau']]);
+        'consultas.providers.infosimples.token' => 'fixture', 'advocacia.fontes_publicas_liberadas' => ['tjsp_primeiro_grau', 'tjsp_segundo_grau'],
+        // Em produção o TJSP sai por robô próprio (custo 0) e entra na cota semanal; o custo do
+        // catálogo de teste passa do teto, então o teto sobe para reproduzir a produção.
+        'planos.custo_max_parte_verificacao' => 99]);
     (new Database\Seeders\SubscriptionPlanSeeder)->run();
 
     $entrar = function (App\Models\User $user) use ($app) {
@@ -39,7 +42,8 @@ try {
         return $r instanceof Illuminate\View\View ? $r->render() : $r->getContent();
     };
     $novoUsuario = function (string $nome, string $plano) {
-        $user = App\Models\User::factory()->create(['name' => $nome, 'credits' => 12.5]);
+        // Cadastro completo: sem a faixa "complete seu cadastro" na topbar, como o usuário comum.
+        $user = App\Models\User::factory()->create(['name' => $nome, 'sobrenome' => 'Fixture', 'telefone' => '11987654321', 'cpf' => '52998224725', 'credits' => 12.5]);
         App\Models\AccountSubscription::create(['user_id' => $user->id, 'subscription_plan_id' => App\Models\SubscriptionPlan::where('codigo', $plano)->value('id'), 'status' => 'ativa', 'ciclo' => 'mensal']);
 
         return $user;

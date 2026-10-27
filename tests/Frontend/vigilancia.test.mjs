@@ -23,8 +23,9 @@ previaRica.incluidas = 1; previaRica.recusadas = 1; previaRica.mensal_novo = 2; 
 const browser = await chromium.launch({args: ['--no-sandbox']});
 const relatorio = [];
 try {
-    for (const largura of [1440, 1024, 390, 320]) for (const tema of ['light', 'dark']) {
-        const page = await browser.newPage({viewport: {width: largura, height: 960}, reducedMotion: 'reduce'});
+    // 1366×640 é a janela útil de um notebook comum: a contratação inteira cabe sem rolar a página.
+    for (const [largura, altura] of [[1440, 960], [1366, 640], [1024, 768], [390, 844], [320, 640]]) for (const tema of ['light', 'dark']) {
+        const page = await browser.newPage({viewport: {width: largura, height: altura}, reducedMotion: 'reduce'});
         const erros = [], chamadas = [];
         // Em 320 px a rodada termina sem parte apta (ex.: cobrança recusada): o cartão não pode dizer sucesso.
         const modo = {previa: 'ok', lote: 'ok', recibo: 'ok', cenario: 'cheia', status: largura === 320 ? 'vazio' : 'ok'};
@@ -63,6 +64,8 @@ try {
         });
         const posts = (alvo) => chamadas.filter(([m, p]) => m !== 'GET' && p === alvo).length;
         const semRolagemLateral = async (etapa) => assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'rolagem horizontal em ' + etapa + ' ' + largura);
+        // Desktop: a contratação ocupa a janela e só as listas rolam por dentro.
+        const semRolagemDaPagina = async (etapa) => { if (largura > 900) assert.equal(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1), true, 'página rola em ' + etapa + ' ' + largura + '×' + altura); };
         const foto = async (nome) => { await page.evaluate(() => scrollTo(0, 0)); await page.screenshot({path: `${out}/${nome}-${largura}-${tema}.png`, fullPage: true}); };
         const mobile = largura <= 900;
         // Contraste WCAG AA do texto visível (4,5:1; 3:1 para texto grande), sobre o fundo efetivo.
@@ -150,19 +153,44 @@ try {
         await page.locator('[data-vig-mensagem][role="alert"]').filter({hasText: 'Escolha ao menos um cliente'}).waitFor();
         await page.locator('[data-vig-busca-parte]').fill('nada com esse nome');
         await page.locator('[data-vig-partes-vazia]').waitFor({state: 'visible'});
+        // Busca sem acento e por várias palavras; CPF com ou sem pontuação.
+        await page.locator('[data-vig-busca-parte]').fill('clinica mais');
+        assert.equal(await page.locator('[data-vig-parte-linha]:visible').count(), 1);
+        assert.equal(await page.locator('[data-vig-parte-linha]:visible mark').innerText(), 'Clínica');
+        await page.locator('[data-vig-busca-parte]').fill('529.982');
+        assert.equal(await page.locator('[data-vig-parte-linha]:visible').count(), 1);
+        await page.locator('[data-vig-busca-parte]').fill('52998224725');
+        assert.equal(await page.locator('[data-vig-parte-linha]:visible').count(), 1);
+        // Filtro "Sem vigilância" esconde quem já é vigiado.
+        await page.locator('[data-vig-busca-parte]').fill('');
+        await page.locator('[data-vig-filtro="livres"]').click();
+        assert.equal(await page.locator(`[data-vig-parte-linha]:has([value="${fixture.clientes[0]}"])`).isVisible(), false);
+        await page.locator('[data-vig-filtro="todos"]').click();
         await page.locator('[data-vig-busca-parte]').fill('aurora');
         await page.locator('[data-vig-marcar="parte"]').click();
         await page.locator('[data-vig-busca-parte]').fill('');
         await page.locator(`[data-vig-parte-opcao][value="${fixture.clientes[12]}"]`).check();
         assert.equal(await page.locator('[data-vig-parte-opcao]:checked').count(), 2);
+        // Selecionados viram etiquetas removíveis; remover desmarca a caixa.
+        assert.equal(await page.locator('[data-vig-chips] [data-vig-tirar]').count(), 2);
+        await page.locator(`[data-vig-tirar="${fixture.clientes[12]}"]`).click();
+        assert.equal(await page.locator(`[data-vig-parte-opcao][value="${fixture.clientes[12]}"]`).isChecked(), false);
+        await page.locator(`[data-vig-parte-opcao][value="${fixture.clientes[12]}"]`).check();
         // Reabrir a contratação não pode apagar um rascunho nem devolver uma revisão a zero.
         assert.equal(await page.locator('.vig-cabecalho [data-vig-nova]').isVisible(), false);
         await page.locator('.vig-cabecalho [data-vig-nova]').evaluate((b) => b.click());
         assert.equal(await page.locator('[data-vig-parte-opcao]:checked').count(), 2);
         await semRolagemLateral('etapa 1');
-        if (mobile) assert.ok(await page.locator('.vig-opcoes').evaluate((el) => el.clientHeight <= 480 && el.scrollHeight > el.clientHeight), 'lista de clientes limitada com rolagem no celular');
-        // Rodapé no fluxo (celular): no fim da lista o arrasto continua para a página até Cancelar/Continuar.
-        if (mobile) assert.equal(await page.locator('.vig-opcoes').evaluate((el) => getComputedStyle(el).overscrollBehaviorY), 'auto');
+        await semRolagemDaPagina('etapa 1');
+        // Desktop: a lista rola por dentro. Celular: a lista flui na página e o rodapé fica preso à base.
+        if (!mobile) assert.equal(await page.locator('.vig-opcoes').evaluate((el) => getComputedStyle(el).overflowY), 'auto', 'lista de clientes com rolagem própria no desktop');
+        if (mobile) {
+            assert.equal(await page.locator('.vig-opcoes').evaluate((el) => getComputedStyle(el).overflowY), 'visible');
+            assert.equal(await page.locator('[data-vig-rodape]').evaluate((el) => getComputedStyle(el).position), 'sticky');
+            await page.locator('[data-vig-busca-parte]').focus();
+            assert.equal(await page.locator('[data-vig-rodape]').evaluate((el) => getComputedStyle(el).position), 'static', 'rodapé sai da frente com o teclado aberto');
+            await page.locator('[data-vig-busca-parte]').blur();
+        }
         assert.deepEqual(await contrasteRuim(), [], 'contraste na etapa 1 com seleção ' + largura + ' ' + tema);
         if (!mobile) {
             // Rodapé preso (desktop): o foco por Tab nunca fica atrás dele.
@@ -190,9 +218,16 @@ try {
         await page.locator('[data-vig-destino-opcao][value="8.26|1"]').check();
         await page.locator('[data-vig-destino-opcao][value="8.26|2"]').check();
         await page.locator('input[name="vig-frequencia"][value="7"]').check();
-        assert.ok((await page.locator('[data-vig-sel-combinacoes]').innerText()).startsWith('4'));
-        assert.ok((await page.locator('[data-vig-ja-destino="8.26|1"]').innerText()).includes('Já vigiada para 1 de 2'));
+        assert.ok((await page.locator('[data-vig-combinacoes]').innerText()).includes('= 4 combinações'));
+        assert.ok((await page.locator('[data-vig-ja-destino="8.26|1"]').textContent()).includes('Já vigiada para 1 de 2'));
+        assert.equal(await page.locator('label:has([data-vig-destino-opcao][value="8.26|1"])').getAttribute('data-ja'), 'parcial');
+        // O bug de 27/10/2026: semanal mostrava o preço da tabela e a revisão dizia R$ 0,00. Com vaga
+        // na cota e destino elegível, o cartão já diz R$ 0 — e o diário, que não usa cota, não.
+        assert.equal(await page.locator('[data-vig-faixa="7"]').innerText(), 'R$ 0 na cota');
+        assert.ok(!(await page.locator('[data-vig-faixa="1"]').innerText()).includes('na cota'));
+        assert.ok((await page.locator('[data-vig-resumo]').innerText()).includes('na cota'));
         await semRolagemLateral('etapa 2');
+        await semRolagemDaPagina('etapa 2');
         assert.deepEqual(await contrasteRuim(), [], 'contraste na etapa 2 com seleção ' + largura + ' ' + tema);
         await foto('etapa2-cobertura');
         // Voltar e avançar preservam as escolhas.
@@ -217,9 +252,26 @@ try {
         assert.equal(await aceite.isChecked(), false);
         assert.equal(await avancar.isDisabled(), true);
         const textoRevisao = await page.locator('[data-vig-revisao]').innerText();
-        for (const trecho of ['Incluída na cota do plano', 'Já vigiada', 'Ainda não atendemos', 'Total mensal adicional']) assert.ok(textoRevisao.includes(trecho), trecho);
+        for (const trecho of ['na cota', 'já vigiada', 'Ainda não atendemos']) assert.ok(textoRevisao.includes(trecho), trecho);
+        assert.ok((await page.locator('[data-vig-rev-linhas]').innerText()).includes('na cota do plano'));
+        assert.ok((await page.locator('[data-vig-rev-total]').innerText()).startsWith('R$'));
         assert.ok((await page.locator('[data-vig-etapa="revisao"]').innerText()).includes('Acompanhar movimentações é uma contratação separada'));
+        // Mapa: SP vigiado pela Justiça Estadual; a recusada (TJBA) não pinta a Bahia.
+        assert.ok((await page.locator('[data-vig-uf="SP"]').getAttribute('class')).includes('vig-mapa-uf--est'));
+        assert.ok(!(await page.locator('[data-vig-uf="BA"]').getAttribute('class')).includes('vig-mapa-uf--est'));
+        // Clique no estado filtra a lista; "Ver todos" desfaz.
+        await page.locator('[data-vig-uf="SP"]').dispatchEvent('click');
+        assert.ok((await page.locator('[data-vig-rev-sub]').innerText()).startsWith('São Paulo'));
+        assert.equal(await page.locator('[data-vig-revisao] .vig-pilula--recusada.vig-pilula--apagada').count(), 1);
+        await page.locator('[data-vig-foco-limpar]').click();
+        assert.equal(await page.locator('[data-vig-revisao] .vig-pilula--apagada').count(), 0);
+        // Condições completas sob demanda.
+        await page.locator('[data-vig-condicoes]').click();
+        assert.ok((await page.locator('[data-vig-condicoes-extra]').innerText()).includes('não substitui o Diário de Justiça'));
+        await page.locator('[data-vig-condicoes]').click();
         await semRolagemLateral('revisão');
+        await semRolagemDaPagina('revisão');
+        assert.deepEqual(await contrasteRuim(), [], 'contraste na revisão ' + largura + ' ' + tema);
         await foto('etapa3-revisao');
         // Voltar e ajustar mantém escolhas e exige novo aceite.
         await voltar.click();

@@ -1,9 +1,23 @@
 ---
 status: concluido
-atualizado: 2026-10-25
+atualizado: 2026-10-27
 owner: Felipe
 tags: [verticais, advocacia, feats, vigilancia-da-parte]
 ---
+
+## Contratação enxuta e mapa da cobertura — 27/10/2026
+
+Desenho aprovado pelo Felipe em canvas antes da implementação (notebook e celular, claro/escuro).
+
+- [x] **Cabe numa tela de notebook sem rolar a página.** Na contratação somem título, faixa de limite, avisos e rodapé legal da carteira; o cartão vai até a base da janela (`ajustarAltura()` em `vigilancia.js` grava `--vig-altura`, piso de 420 px) e só as listas rolam por dentro. Etapas viraram uma faixa compacta no cabeçalho do cartão.
+- [x] **Etapa 1 — busca que acha:** sem acento, por várias palavras e por CPF/CNPJ com ou sem pontuação; realce do trecho; filtros com contagem (Todos/Clientes/Participantes/Sem vigilância); selecionados viram etiquetas removíveis; lista em colunas.
+- [x] **Etapa 2 — frequência em cima, tribunais em grade** com botões 1º/2º (o checkbox cobre o botão, invisível), atalhos "1º grau em todos"/"1º e 2º em todos" e filtro sem acento. O painel "Sua seleção" saiu: o rodapé mostra combinações, quantas entram na cota, cobradas, já vigiadas e o total.
+- [x] **Corrigido: etapa 2 dizia R$ 3,12/mês e a revisão, R$ 0,00.** A frequência semanal/mensal usava o preço da tabela sem saber da cota. O controller agora entrega `elegiveisCota` (`segmento|grau` → `FranquiaPartes::destinoElegivel`, sem o documento) e o JS aloca as vagas na mesma ordem de `PreviaVigilancia::calcular`; o cartão diz "R$ 0 na cota · N vagas · depois R$ X/mês". A revisão do servidor segue sendo a palavra final (o documento pode mudar o custo de um destino).
+- [x] **Etapa 3 — mapa do Brasil:** `_vigilancia-mapa.blade.php` reaproveita os contornos IBGE de `relatorios/_mapa-ufs` (mesmo jeito do Radar, sem tocar no original). UF pintada por categoria: estadual marcado, só Justiça Federal (hachura), coberto e não marcado, sem cobertura. Clique/Enter num estado apaga na lista os tribunais que não o alcançam. UF por tribunal: `TribunalCnj::ufs()` (regiões federais na composição pós-TRF6). Combinação recusada não pinta.
+- [x] Custo e condições numa coluna que rola sozinha em janela baixa; três condições à vista e o restante (inclusive o aviso legal) em "Todas as condições"; aceite no rodapé, ao lado de Ativar.
+- [x] **Celular:** empilha (custo → mapa e lista → condições) com o rodapé preso à base; volta ao fluxo com o teclado aberto na busca. Revoga a decisão de 16/10 de manter o rodapé no fluxo no celular — o pedido de 27/10 foi rodapé fixo.
+
+Validação: `tests/Frontend/vigilancia.test.mjs` passou em 1440×960, 1366×640, 1024×768, 390×844 e 320×640, claro e escuro (busca, filtros, etiquetas, cota na etapa 2, mapa e filtro por estado, condições, sem rolagem da página no desktop, contraste AA, 409, recibo sem reenvio, duplo clique). Fixture passou a ter cadastro completo (sem a faixa "complete seu cadastro") e teto de custo da cota acima do catálogo de teste, para reproduzir o TJSP de produção na cota. `VigilanciaContratacaoTest`, `VigilanciaPrecoPorVerificacaoTest` e `CoberturaTribunaisTest` verdes. Sem contratação real.
 
 ## Acompanhamento visual — 25/10/2026
 
