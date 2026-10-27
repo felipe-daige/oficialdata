@@ -41,6 +41,8 @@ tags: [backlog]
 
 - [x] 2026-10-20 — API: comprovantes sem envio por e-mail/WhatsApp também na entrega posterior de certidões e retestes; arquivo e acompanhamento preservados. [Registro](plataforma/api/README.md#comprovantes-sem-envio-por-e-mail-ou-whatsapp--20102026).
 
+- [ ] 2026-10-27 — Recuperação RPA pós-reboot: timers preservados, Chrome93 e isolados recuperados, CCC com formulário autenticado; consentimentos/logins e provas funcionais pendentes. Corrida de aba corrigida. [Handoff compartilhado](plataforma/rpa/handoff-pos-reboot.md).
+
 - [x] 2026-10-20 — Monitoramento: PJe TJBA roteado ao PJe (não ao eproc), origem `0000` lê 2º grau e "não localizado" separado de "sem resposta". [Registro](produtos/monitoramento-processos/README.md#sistema-e-grau-pelo-número--20102026).
 
 - [x] 2026-10-19 — Admin: saldo destacado na lista mobile de Contas/Pessoas e valor canônico do responsável para membros. [Registro](produtos/admin/README.md#saldo-na-lista-mobile--19102026).

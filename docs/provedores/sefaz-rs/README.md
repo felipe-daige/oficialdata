@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-19
+atualizado: 2026-10-27
 owner: OficialData
 tags: [provedor, origem, sefaz-rs]
 ---
@@ -90,3 +90,10 @@ Log 21/10/2026 14:47 BRT — CCC central ativado na fila produtiva em rpa-ccc-at
 
 
 Log 21/10/2026 18:22 BRT — Auditoria longitudinal: CCC perdeu conexão técnica às18:01 após cerca de3h de leituras positivas desde a retomada14:44. Consulta pela fila às18:13 retornou erro apesar de heartbeat VIVA; tela mantinha portal autenticado e modal de consentimento. Não atribuir a expiração de cookies: causa inicial da desconexão não comprovada. Corrigidos falso VIVA após falha técnica, gate local para exigir VIVA explícito e pausa do núcleo após invalidar CDP consentido. Testes:57 Node e16 PHP/63 asserções, Pint aprovado. Consumidores atualizados com Chrome preservado; retomada funcional ainda aguardando consentimento do keep-alive. Sem cobrança, emissão ou alteração comercial.
+
+## CCC após reboot — 27/10/2026
+
+- [x] Container humano e volume original recuperados sem recreate, após backup do perfil fechado e `PRAGMA quick_check=ok`. Captura X11 atual confirma usuário autenticado, Sair e formulárioCCC.
+- [ ] Atendente central continua parado até consentimento/retomada coordenados. Pausa humana persistida desde21/10 preservada; marcador anti-legado mantido. Formulário autenticado não comprova nova consulta nem autoriza reabrir venda (fora/auto).
+
+Log27/10 — Perfil e autenticação visual preservados; infraestrutura recuperada, integração funcional aguardando humano. [Handoff](../../plataforma/rpa/handoff-pos-reboot.md).

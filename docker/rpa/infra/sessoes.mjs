@@ -83,6 +83,10 @@ export async function criarServicoSessoes({ catalogo, consumidor, tetoMs = 20000
           // Crash do consumidor não cancela JavaScript no renderer. A aba própria antiga
           // pode continuar executando; nunca repetir a tarefa ou adotá-la como ociosa.
           await page.close();
+          // closeTarget confirma o pedido antes de o target desaparecer da listagem.
+          // Esquecer seu registro impede readotar a aba que está sendo destruída.
+          // Se close falhar, manter registro e marcador para não perder a recuperação.
+          await unlink(registro).catch(e => { if (e.code !== 'ENOENT') throw e; });
           page = await browser.ownedPage(registro);
         }
         await writeFile(marcador, JSON.stringify({ pid: process.pid, inicio: new Date().toISOString() }), { mode: 0o600 });

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { criarServicoSessoes, travarAba } from '../infra/sessoes.mjs';
@@ -131,6 +131,36 @@ test('consumidores possuem registros separados e flock libera após uso', async 
   assert.notEqual(a.registros[0], a.registros[1]);
   const liberar = await travarAba(join(a.raiz, 'lock')); await liberar();
   await (await travarAba(join(a.raiz, 'lock')))(); await s.encerrar(); await outro.encerrar();
+});
+
+test('aba interrompida em fechamento não é readotada quando o Chrome ainda lista o target', async t => {
+  const a = await ambiente(t);
+  let registro, fechando = false, criadas = 0;
+  a.opts.conectar = async () => ({
+    isConnected: () => true,
+    disconnect: async () => {},
+    ownedPage: async path => {
+      registro = path;
+      const anterior = await readFile(path, 'utf8').catch(e => {
+        if (e.code === 'ENOENT') return null;
+        throw e;
+      });
+      // Target.closeTarget pode responder antes de Target.getTargets deixar de listá-lo.
+      if (anterior && fechando) throw Error('Target.attachToTarget: target em fechamento');
+      if (!anterior) {
+        criadas++;
+        await writeFile(path, JSON.stringify({ targetId: `aba-${criadas}` }));
+      }
+      return { ...a.page, close: async () => { fechando = true; } };
+    },
+  });
+  const s = await criarServicoSessoes(a.opts);
+  await s.comLease('piloto', p => p.content());
+  await writeFile(`${registro}.em-uso`, '{}');
+  assert.equal(await s.comLease('piloto', p => p.content()), 'ok');
+  assert.equal(criadas, 2);
+  assert.equal(a.stats().leases, 0);
+  await s.encerrar();
 });
 
 test('resquício de tarefa interrompida descarta só a aba própria antes de reutilizar perfil', async t => {

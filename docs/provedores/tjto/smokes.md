@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-07
+atualizado: 2026-10-27
 owner: OficialData
 tags: [provedor, evidencias, tjto]
 ---
@@ -23,3 +23,7 @@ Ledgers existentes, preservados com as entradas originais:
 
 Acrescentar, sem reescrever entradas anteriores: data, operação e escopo, referência de evidência
 privada, resultado, custo de origem/solver e limitações. Nunca salvar segredo ou sessão aqui.
+
+## 27/10/2026 — DNS e TCP após reboot
+
+Sem autenticação ou documento consultado. Host e Docker: EAI_AGAIN; systemd-resolved detalha SERVFAIL/No Reachable Authority na delegação tjto.jus.br. `dig @1.1.1.1 eproc1.tjto.jus.br A` respondeu177.0.107.33; `dig @8.8.4.4 www.tjto.jus.br A` devolveu SERVFAIL com a mesma indicação de autoridade. Dois GETs às raízes eproc1/eproc2 usando `curl --resolve` e timeout6s: HTTP000, time_connect0, timeoutTCP. Não houve mudança do resolvedor persistente ou do egresso. CustoR$0, nove certidões permanecem fora/manual. Falha DNS adicional ao timeout anterior, sem causa conclusiva.

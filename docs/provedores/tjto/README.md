@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-20
+atualizado: 2026-10-27
 owner: OficialData
 tags: [judicial, tribunal, tjto]
 ---
@@ -89,3 +89,10 @@ Contrato, limites e rollback: [serviço central](../../plataforma/rpa/contrato-s
 Log20/10 22:10BRT — DNS dos dois eproc resolveu177.0.107.33; TCP443 expirou em6s, enquanto www.tjto respondeu em7ms. Host também falhou. Sem mudança de suspensão; causa exata ainda não isolada.
 
 Log21/10 — Comparação independente no nó próprio Hetzner: ambos eproc com timeout, portal institucional com TLS1.3 OK. DNS público/local concordam177.0.107.33 e ambos sem AAAA; OUTPUT ACCEPT, rota sai da VPS. Sem causa exata comprovada ou mudança comercial.
+
+## Conectividade após reboot — 27/10/2026
+
+- [x] DNS local/Docker falha com EAI_AGAIN; resolvedor local informa SERVFAIL/No Reachable Authority na delegação tjto.jus.br. DNS1.1.1.1 ainda devolve177.0.107.33 para eproc1;8.8.4.4 falhou para www.tjto.
+- [ ] Os dois eproc continuam excedendo6s antes do TCP mesmo com resolução explícita só na requisição. Falha DNS adicional confirmada; causa remota/rota/firewall não isolada. Chrome92/atendente ausentes após boot.
+
+Log27/10 — Sondas sem autenticação/alvo/custo; nove certidões continuam fora/manual e processos fora/auto. Nenhuma configuração DNS/proxy ou gate alterado. [Handoff](../../plataforma/rpa/handoff-pos-reboot.md).

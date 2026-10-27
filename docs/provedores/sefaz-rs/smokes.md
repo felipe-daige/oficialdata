@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-19
+atualizado: 2026-10-27
 owner: OficialData
 tags: [provedor, evidencias, sefaz-rs]
 ---
@@ -85,3 +85,7 @@ Log 21/10/2026 14:47 BRT — CCC central ativado na fila produtiva em rpa-ccc-at
 
 
 Log 21/10/2026 18:22 BRT — Auditoria longitudinal: CCC perdeu conexão técnica às18:01 após cerca de3h de leituras positivas desde a retomada14:44. Consulta pela fila às18:13 retornou erro apesar de heartbeat VIVA; tela mantinha portal autenticado e modal de consentimento. Não atribuir a expiração de cookies: causa inicial da desconexão não comprovada. Corrigidos falso VIVA após falha técnica, gate local para exigir VIVA explícito e pausa do núcleo após invalidar CDP consentido. Testes:57 Node e16 PHP/63 asserções, Pint aprovado. Consumidores atualizados com Chrome preservado; retomada funcional ainda aguardando consentimento do keep-alive. Sem cobrança, emissão ou alteração comercial.
+
+## 27/10/2026 — CCC: sessão visual preservada após recuperação
+
+`rpa-humano-ccc` estava parado com restart=no; volume `rpa-perfil-ccc` íntegro na verificação SQLite somente leitura. Após backup fechado e retomada do mesmo container/perfil, X11 confirma identificação autenticada e formulário `/Nfe/Ccc`. Não submetido CPF/CNPJ, nenhum resultado consultado. Pausa humana mantida e consumidor produtivo central ainda parado; venda fora/auto preservada. CustoR$0. Evidência privada: `assets-privados/rpa-pos-reboot-20261027/ccc-apos-retomada.png`. O sinal CAIU do govbr90 não descreve este perfil isolado.

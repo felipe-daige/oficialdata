@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-19
+atualizado: 2026-10-27
 owner: OficialData
 tags: [provedor, origem, mte]
 ---
@@ -167,3 +167,10 @@ Log: 20/10/2026 — `SEM_CONEXAO` no atendente e no vigia; testes Node 8/8 e vig
 
 Sessão e processos preservados em :93; heartbeat VIVA em23:58UTC. Leitura de integracao_statuses: operacional/auto, motivo Sessão e processos dependentes recuperados. Nenhuma emissão ou mudança comercial nesta retomada. VNC fechado e senha exposta substituída privadamente.
 Contrato, limites e rollback: [serviço central](../../plataforma/rpa/contrato-sessoes.md). Sem emissão, solver, pagamento ou alteração comercial.
+
+## Recuperação após reboot — 27/10/2026
+
+- [x] Último VIVA de23/10 estava vencido; Chrome93 e atendente ausentes na auditoria. Perfil fechado preservado em backup privado e mesmo navegador recuperado, sem automação de login.
+- [ ] Captura X11 atual mostra `/Entrar`: login humano necessário, depois consentimento e validação do atendente. Venda permanece fora/auto; nenhuma emissão feita.
+
+Log27/10 — Infra recuperada, autenticação pendente. [Handoff compartilhado](../../plataforma/rpa/handoff-pos-reboot.md), evidência e limites no ledger.

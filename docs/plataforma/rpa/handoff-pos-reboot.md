@@ -1,0 +1,179 @@
+---
+status: em-andamento
+atualizado: 2026-10-27
+owner: Codex-infra
+tags: [rpa, recuperacao, handoff, reboot, coordenacao]
+---
+
+# Recuperação após reboot — base compartilhada
+
+**Auditoria iniciada em 27/10/2026, 10:27 BRT.** Este documento distingue observação
+atual de histórico. Validade: enquanto a recuperação e a retomada das três frentes
+estiverem abertas; depois consolidar o conteúdo nos contratos e remover este handoff.
+
+## Git e limites de escrita confirmados
+
+- Repositório `/var/www/html`, branch `main`, único worktree; HEAD inicial `35684cc0`.
+  `main` estava 285 commits à frente da referência local `origin/main`; sem fetch nesta
+  auditoria, isso não afirma o estado atual do servidor GitHub.
+- `3f8841de`, `09ad0ada` e `3da25850` existem e são ancestrais do HEAD.
+  Também sobreviveram `5dcdec63`, `bac5925f`, `5247832b`, `df43b2a9`, `29cb9d2d`,
+  `d1cf6c1e`, `03701618` e `843d2e2b`: há entregas posteriores ao resumo recebido.
+- 86 entradas no status inicial; três caminhos já tinham alterações no índice
+  (`RequireCurrentTerms.php`, README LGPD, `ReaceiteTermosTest.php`). Não usar o índice
+  compartilhado para um commit indiscriminado. Branches e alterações existentes preservadas.
+  Durante a auditoria, HEAD avançou para `c0fea280` por outra frente: concorrência real,
+  mesmo após a perda das sessões antigas. Revalidar HEAD/índice antes de cada commit.
+- Infraestrutura tem alterações anteriores não commitadas em `govbr-relogar.mjs`,
+  `inventario-chromes.mjs`, `login-humano-vnc.sh`, `mte-atendente.mjs` e seu teste.
+  `infraestrutura-chromes.md` existe, mas ainda não estava versionado.
+- Eproc tem arquivos não versionados `eproc-jus-manter.mjs`,
+  `src/tjsp-eproc/{consulta-jus,porta-jus,registros-jus}.mjs` e três testes `eproc-jus-*`.
+  Documentação TJSP e plano Jus também têm mudanças anteriores. Não apagar nem reimplementar.
+- Evidências locais privadas: `assets-privados/rpa-pos-reboot-20261027/` (status inicial,
+  patch das mudanças anteriores de infra e lista de arquivos não versionados).
+
+| Frente | Responsabilidade | Dependência/limite |
+|---|---|---|
+| Codex-infra | `docker/rpa/infra/`, `scripts/rpa/`, recuperação de processos/perfis e contratos comuns | Preservar pausas humanas; não alterar gates, provider eproc ou monitor |
+| Claude eproc | adaptador, seletores, extração Jus, testes e documentação TJSP | Consumir `comLease`; navegador dedicado autenticado ainda não implantado |
+| Claude monitor | vigia, painel, canários, catálogo e decisão comercial | Consumir sinais com validade; processo/CDP vivo não prova consulta; não gerir Chromes |
+
+## Fotografia inicial verificada após o reboot
+
+- Boot do host: **23/10 16:17:04 BRT**. Containers auxiliares encerraram em
+  23/10 15:56:16 BRT; batimentos MTE/CCC pararam antes, por volta de15:31.
+  Isso demonstra interrupção, mas não prova a causa exata do desligamento.
+- App, app-test, scheduler, quatro workers, PostgreSQL, Redis/Evolution, Traefik,
+  Telegram, Mailpit e nós RPA principal/ONR/CJF/CRF/CEAT/SIGEF ativos.
+- `rpa-humano-ccc`, `rpa-humano-jucees`, `rpa-login-humano-diagnostico`
+  (JUCESE) e `rpa-ccc-atendente-central` estavam parados, `restart=no`.
+  Os navegadores eram processos `docker exec`, não o PID1 dos containers.
+- Três timers comuns ativos: religador, observador e supervisor de sessões.
+  Nenhuma unidade systemd em failed. Serviços oneshot inativos entre ciclos é normal.
+  Scripts instalados do religador e supervisor têm SHA256 igual ao repositório.
+- Chrome **:90** recuperado automaticamente, PID322 no RPA principal, desde23/10
+  16:19:10 BRT, perfil `/estado/chromes/govbr-recuperacao/perfil`, CDP loopback.
+  Xvfb90/99 vivos. Sem Chrome92 ou93; perfis antigos continuam em disco.
+- Keep-alive principal ativo, seis alvos `CAIU` com leituras atuais; não comprova
+  os perfis isolados que foram adotados posteriormente. Transporte eproc voltou sozinho.
+- Volumes CCC/JUCEES/JUCESE existentes; `PRAGMA quick_check` dos bancos Cookies
+  dos três perfis fechados retornou `ok`, sem leitura dos valores dos cookies.
+  Isso prova integridade desses bancos, não validade da autenticação.
+- Sem listener VNC/CDP público no host; inventário do RPA principal sem VNC.
+  Sem indicação de falta de disco (91GiB livres) ou RAM do host (8,4GiB disponíveis).
+
+| Fonte/sessão | Evidência atual inicial | Intervenção necessária |
+|---|---|---|
+| MTE | atendente/Chrome ausentes; último VIVA23/10 15:31 vencido; venda fora/auto | Recuperar perfil93, consentimento e autenticação; provar formulário/fluxo |
+| CCC | central parado, pausa humana persistida, último SEM_CONEXAO23/10; fora/auto | Recuperar container/perfil isolado, consentimento e validar central |
+| JUCEES/JUCESE | containers isolados parados; já aguardavam humano desde21/10 | Recuperar infraestrutura e intervenção, sem atribuir toda falha ao reboot |
+| JUCEMG/PDPJ processos/SEEU | keep-alive90 responde CAIU atualmente | Login humano e retorno SSO de cada aplicação |
+| TJTO processos/SIGEF | Chrome92 ausente e atendentes sem heartbeat atual; fora/auto | Retomada coordenada; TJTO também tem investigação de rede pendente |
+| TRF6 transporte | heartbeat atual e comercial operacional | Não houve nova consulta funcional nesta auditoria |
+| ONR | nó saudável e vigia VIVO atual | Não houve nova emissão ou consulta paga |
+| Eproc certidões TJSP/TJSC | vigia CAIU atual, com falhas anteriores ao reboot | Separar de Jus Postulandi; verificar suas próprias fichas |
+| Eproc Jus TJSP | perfil93 existe; Chrome ausente | Nenhuma sessão atual confirmada; extração continua pertencendo ao Claude eproc |
+
+**Bloqueios preservados e conferidos no banco:** nove certidões TJTO e
+`cetesb_licenciamento` permanecem `fora/manual`, desde20/10 19:31:36 BRT.
+Não abrir a venda por causa de processo, formulário ou teste sintético.
+
+## Contratos existentes e divergências de implantação
+
+Autoridades: [contrato de sessões](contrato-sessoes.md),
+[infraestrutura](infraestrutura-chromes.md), [sessões](sessoes-logadas.md).
+`comLease` existe, com aba exclusiva, trava, recuperação de crash, pausa humana,
+proteção de tarefas e encerramento gracioso. Evolução de21/10 permite instância externa
+consentida **somente com `adocao_abas:true`**, sem controlar seu ciclo de vida.
+
+CCC já usa `ccc-consulta-central.mjs` e fila produtiva pelo container central desde21/10;
+o marcador `/estado/infra-sessoes/ccc-central-adotado` impede o legado de competir.
+Não seguir a descrição antiga que afirma que CCC ainda precisa ser migrado.
+
+Hash de `cli`, `gestor`, `saude`, observador e reserva legada confere no principal;
+`contrato`, `sessoes`, `manutencao` e atendente MTE têm versões implantadas diferentes
+da working tree. Não copiar em lote: a adoção foi gradual e há diferenças intencionais.
+Pausas dos isolados são persistentes e não expiram por decurso de tempo.
+
+## Execução desta retomada
+
+- [x] Auditoria inicial de Git, unidades, containers, perfis e gates comerciais.
+- [x] Recuperar Chrome93, containers humanos CCC/JUCEES/JUCESE e seus mantenedores sem substituir perfis; Chrome92 e consumidor CCC aguardam retomada coordenada.
+- [x] Reexecutar testes e ensaio Chrome isolado sem rede/credenciais.
+- [ ] Validar autenticação com operador; não confundir infraestrutura recuperada com fonte homologada.
+- [ ] Consolidar o resultado e próximos passos por frente neste documento.
+
+Log27/10 — Handoff criado com fatos medidos após o boot; estado histórico mantido nas
+autoridades, sem alteração de código eproc/monitor nem consulta paga.
+
+## Recuperação executada — 27/10, 10:32–10:42 BRT
+
+1. Backup privado dos perfis **fechados**: `perfil-mte-fechado/` e
+   `perfis-isolados-fechados.tar.gz` no diretório de evidências. Nada copiado de Chrome vivo.
+2. Mesmo Chrome93 reaberto com perfil original, sem flags de automação. Xvfb93 recuperado;
+   Chrome90 e perfil eproc92 preservados. A configuração consentida9222 do perfil sobreviveu.
+3. Os três containers humanos existentes foram iniciados (sem recreate); mesmos volumes,
+   limites e perfis. Xvfb94 e Chrome recuperados em cada namespace. Nenhum processo duplicado.
+4. Capturas X11 (sem CDP) confirmam **CCC autenticado com formulário e Sair**;
+   **MTE em `/Entrar`**, pedindo login. JUCEES/JUCESE carregam portais públicos;
+   isso ainda não confirma autenticação. Aviso JUCESE menciona19/10 e é histórico da origem,
+   não evidência de manutenção atual.
+5. Keep-alives dos isolados retomados com tokens/solver vazios e pausas humanas mantidas;
+   apenas sinais locais. Não retomar `rpa-ccc-atendente-central` antes de coordenar
+   consentimento, retirar pausa via CLI e validar formulário. Marcador anti-legado preservado.
+   Primeira invocação recusou `--porta` ausente; corrigidos argumentos para9222 e
+   `--status-compartilhado /estado/govbr-manter/espelho-pos-reboot.json` (volume local).
+   Processos378/366/338 confirmados, respectivamente CCC/JUCEES/JUCESE, com
+   `AGUARDANDO_INTERVENCAO_HUMANA` atual. Não houve conexão durante a pausa.
+6. Usuário disponível para login; VNC93 autenticado5902, timeout de1h desde~10:34.
+   Às10:37 foi autorizado acesso pelo IP informado: duas regras específicas, com remoção
+   agendada em30min por `rpa-vnc-mte-20261027-fechar.timer`. Sem regra ampla/publicação Docker.
+   Fechamento antecipado: `/bin/bash /tmp/rpa-vnc-mte-20261027-fechar.sh`;
+   depois encerrar somente o x11vnc identificado, nunca Chrome/Xvfb.
+   IP privado atual do principal **172.18.0.8** (o antigo `.6` não vale neste boot).
+   Senha não registrada em documentação/chat; arquivo privado conhecido do operador.
+   Conferência detectou arquivo do operador desatualizado; sincronizado privadamente
+   com a credencial VNC vigente, com backup do arquivo antigo. Senha não exposta.
+
+### Testes e correção efetiva
+
+73 testes Node iniciais e16 verificações shell passaram. O primeiro lançamento do piloto
+falhou por usar `runuser` em imagem já não privilegiada; corrigida somente a invocação.
+Piloto real seguinte revelou corrida intermitente de target em fechamento, reproduzida
+novamente com operação CDP identificada. Regressão falhou antes do fix e passou depois.
+39 testes relacionados e **dois pilotos reais consecutivos corrigidos** passaram.
+Não usar apenas o resultado histórico de43 testes como prova desta recuperação.
+
+Correção em `docker/rpa/infra/sessoes.mjs`: após fechar a aba interrompida,
+esquecer seu registro antes de solicitar outra aba. Contrato/guarda de falha preservados.
+Instalada por trecho em `/estado/infra-sessoes/infra/sessoes.mjs` dos quatro containers;
+backup irmão `sessoes.mjs.antes-pos-reboot-20261027`. Nenhum provider eproc/monitor alterado.
+Rollback somente desse hunk ou backup conferido, com consumidores drenados; não substituir
+outras versões do núcleo. Principal já carregado precisa reinício coordenado do manter
+para adotar; os isolados foram iniciados depois do patch.
+
+### TJTO — medição atual, sem diagnóstico inventado
+
+Resolvedor local e Docker retornam `EAI_AGAIN`; `resolvectl` explica SERVFAIL/No Reachable
+Authority na delegação `tjto.jus.br`. DNS público1.1.1.1 ainda responde
+`eproc1.tjto.jus.br = 177.0.107.33`;8.8.4.4 devolveu SERVFAIL para `www.tjto.jus.br`.
+HTTPS com `--resolve` (sem mudar configuração) nos dois eproc excedeu6s antes de conectar.
+Há falha de resolução adicional à indisponibilidade TCP já observada em20/21.
+Não distingue causa remota/rota/firewall; nenhum DNS, proxy, firewall de saída ou gate alterado.
+
+### Continuidade sem conflito
+
+- **Infra:** concluir consentimento MTE e CCC; validar formulário e prova gratuita autorizada,
+  depois observar batimentos por ciclos reais. JUCEES/JUCESE já têm processos recuperados;
+  JUCEMG/PDPJ usam90 e ainda exigem autenticação. Não retirar pausas por tempo decorrido.
+- **Infra:** Chrome92/SIGEF ainda pendentes; não subir terceiro Chrome no principal sem medir
+  capacidade (principal1,55GiB de2GiB após recuperar93). Não migrar perfil vivo nem recriar nó.
+- **Eproc:** retomar seus arquivos preservados e seletores; dedicada autenticada continua
+  pendente. Não tomar a sessão93 atual como autenticada nem restaurar abas por outro consumidor.
+- **Monitor:** principal ainda mantém cadastro antigo de seis alvos; CCC/JUCEES/JUCESE
+  isolados publicam status local. Mapear explicitamente instância correta ao consumir sinal;
+  `CAIU` do govbr90 não descreve autenticação do CCC isolado. Nenhuma mudança feita nessa frente.
+- **Supervisão:** timers comuns estão saudáveis. Isolados são externos/consentidos e
+  `restart=no` por desenho anterior; boot recuperável automaticamente ainda não homologado.
+  Iniciar o container sozinho só sobe `sleep infinity`, não seus processos `docker exec`.

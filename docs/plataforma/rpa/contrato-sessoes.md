@@ -1,11 +1,14 @@
 ---
 status: em-andamento
-atualizado: 2026-10-20
+atualizado: 2026-10-27
 owner: Codex-infra
 tags: [rpa, sessoes, chrome, contrato]
 ---
 
 # Serviço central de abas com lease
+
+**Retomada após reboot:** fatos atuais, implantação seletiva e dependências das três
+frentes em [handoff pós-reboot](handoff-pos-reboot.md). Os registros abaixo são históricos.
 
 Complementa [infraestrutura e divisão de responsabilidade](infraestrutura-chromes.md).
 Não altera o adaptador eproc, o painel ou regras comerciais. Implementação:
@@ -352,3 +355,22 @@ Rollback controlado: drenar fila e confirmar ausência de leases, parar somente 
 ### Falha durante operação consentida — 21/10/2026
 
 O núcleo agora persiste pausa humana antes de invalidar conexão por falha de operação CDP em instância externa adotada. O próximo consumidor não reconecta automaticamente, evitando novos modais em sequência. Timeout de consentimento do keep-alive:180s; operações mantêm seus tetos. Teste cobre ordem adquirir → pausar-humano → liberar. CCC diferencia SEM_CONEXAO de EXPIRADA; Laravel só admite heartbeat VIVA recente. Monitor técnico recente revoga o VIVA anterior. Sonda inicial prevalece sobre sinal persistido anterior (arquivo implantado, ativação dessa linha no próximo início do atendente). Chrome/perfis não reiniciados.
+
+## Recuperação de target em fechamento — 27/10/2026
+
+- [x] Reproduzida falha intermitente no piloto sem rede: após `Target.closeTarget`,
+  o Chrome ainda listava a aba interrompida e a tentativa de readotá-la falhava em
+  `Target.attachToTarget` ou no comando seguinte (`Session with given id not found`).
+- [x] Depois do fechamento aceito, o serviço remove apenas o registro da aba própria
+  antes de criar a substituta. Falha no fechamento preserva registro/marcador e recusa
+  callback. Nenhuma aba humana ou perfil é removido.
+- [x] Regressão falhou antes da correção; 39 testes relacionados passaram depois dela.
+  Dois ensaios Chrome reais consecutivos, sem rede/credenciais, confirmaram abas exclusivas,
+  proteção contra parada, recuperação de crash e cookie/storage após reinício isolado.
+- [x] Hunk instalado com backup nas quatro cópias existentes do núcleo: principal,
+  CCC, JUCEES e JUCESE. Não houve substituição em lote de versões nem restart do Chrome90.
+  Keep-alive principal já carregado só adota o hunk no próximo reinício coordenado;
+  os três mantenedores isolados iniciados nesta retomada já carregam a correção.
+
+Log27/10 — Corrigida corrida reproduzida com Chrome real na recuperação de aba interrompida;
+perfis preservados e retomada humana registrada no handoff, sem consulta paga.

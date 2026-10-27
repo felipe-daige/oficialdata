@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-19
+atualizado: 2026-10-27
 owner: OficialData
 tags: [provedor, evidencias, mte]
 ---
@@ -79,3 +79,7 @@ Atendente no Chrome logado (`--browser-ws-perfil`), sessão VIVA às 19:41. `con
 
 Revalidação somente leitura: Chrome79561 e atendente210719 preservados, status VIVA atual; motivo comercial antigo resolvido no banco. VNC sem processo/regras5902/5903. Não houve nova conexão CDP ao :93, emissão nem cópia de seu perfil.
 Contrato, limites e rollback: [serviço central](../../plataforma/rpa/contrato-sessoes.md). Sem emissão, solver, pagamento ou alteração comercial.
+
+## 27/10/2026 — retomada pós-reboot, sem emissão
+
+Auditoria confirmou perfil93 existente e processo ausente; heartbeat VIVA23/10 18:31:50Z vencido. Backup do perfil fechado, Xvfb93/Chrome recuperados sem recriar container. GET normal do Chrome ao formulário redirecionou para `/Entrar`; captura X11 confirma pedido de login. Não há recuperação funcional comprovada. VNC temporário autenticado, restrito ao IP informado pelo operador e com expiração. CustoR$0, nenhuma consulta documental, solver ou alteração comercial. Evidência privada: `assets-privados/rpa-pos-reboot-20261027/mte-apos-retomada.png`.

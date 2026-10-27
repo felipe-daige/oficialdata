@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-19
+atualizado: 2026-10-27
 owner: OficialData
 tags: [plataforma, rpa, automacao, onr, busca-de-bens]
 ---
@@ -8,6 +8,14 @@ tags: [plataforma, rpa, automacao, onr, busca-de-bens]
 > **Fontes próprias e revenda:** contratos específicos agora ficam nos [diretórios das origens](../../provedores/origens.md); cada órgão reúne seus serviços, catálogo e smokes. Este documento mantém regras compartilhadas do projeto.
 
 # Camada RPA — portal autenticado como fonte
+
+**Retomada após reboot de23/10, auditada em27/10:** [handoff compartilhado](handoff-pos-reboot.md)
+registra Git, serviços, perfis, recuperação e limites entre infra/eproc/monitor.
+- [x] Auditoria e recuperação dos navegadores preservados; corrida na recuperação de aba corrigida e testada.
+- [ ] Autenticação/consentimento e prova funcional das fontes pendentes; processo vivo não libera venda.
+
+Log27/10 — Timers e perfis conferidos, Chrome93 e isolados recuperados; VNC temporário
+restrito ao operador; suspensões TJTO/CETESB preservadas. Detalhes e limites no handoff.
 
 **ONR — estado vigente em19/10/2026:** inteiro teor próprio funcionando E2E e disponível
 no sistema e na API a todos os usuários elegíveis. Contrato, configuração, prova e limites
