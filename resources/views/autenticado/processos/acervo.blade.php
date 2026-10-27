@@ -70,26 +70,9 @@
     {{-- Cabeçalho compacto do híbrido aprovado, com totais junto à carteira e ações existentes.
          Spec: docs/produtos/monitoramento-processos/acervo-hibrido-a.md --}}
     <div class="rounded overflow-hidden mb-4 acervo-hibrido__topo">
-        <div class="px-4 py-3 flex items-start justify-between gap-3 flex-wrap">
-            <div class="min-w-0">
-                <h1 class="text-lg sm:text-xl font-bold text-gray-900">
-                    Meu acervo
-                </h1>
-                {{-- O "voltar" divide a linha do subtítulo em vez de ter a própria: em linha
-                     separada a faixa media 96px contra os 70px de `processos/index`, que é a
-                     referência de altura do cabeçalho em todas as telas. --}}
-                <p class="text-sm mt-0.5 text-gray-600">
-                    Tudo que já conhecemos do seu escritório &mdash; monitorado ou não.
-                    <span aria-hidden="true" style="color: #7fa3cf">&middot;</span>
-                    <a href="{{ route('app.processos.index') }}" data-link
-                       class="hover:underline transition-opacity hover:opacity-80"
-                       >&larr; Painel do monitoramento</a>
-                    <span aria-hidden="true"> · </span>
-                    <a href="{{ route('app.processos.proad-tjgo') }}" data-link class="hover:underline"
-                       >Consulta administrativa TJGO</a>
-                </p>
-            </div>
-
+        {{-- Sem título nem subtítulo (pedido do Felipe, 27/10/2026): a aba "Acervo" já diz onde se
+             está, e o painel é a aba "Processos" ao lado. Fica só a faixa de ações. --}}
+        <div class="px-4 py-3 flex items-start justify-end gap-3 flex-wrap">
             <div class="acervo-hibrido__acoes">
                 <button type="button" class="acervo-botao acervo-botao--principal" data-monitorar-parte>＋ Monitorar parte</button>
                 <x-processos.acoes-cabecalho :fontes-busca="$fontesBusca" />

@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-10-16
+atualizado: 2026-10-27
 owner: OficialData
 tags: [produtos, monitoramento-processos, acervo, redesign]
 ---
@@ -86,8 +86,8 @@ plano, acordo, cota ou contagem ao renderizar cada cliente/processo.
 
 ### Desktop
 
-- Shell atual e aba Acervo ativa. Título “Meu acervo”, totais discretos com unidade
-  explícita e CTA “Monitorar parte”; evitar grandes cards de métricas.
+- Shell atual e aba Acervo ativa. Sem título nem subtítulo (27/10/2026): a faixa do topo
+  traz só as ações, com o CTA “Monitorar parte”; evitar grandes cards de métricas.
 - Coluna de carteira de aproximadamente 240–280 px, ajustada à largura útil:
   busca de clientes/partes, “Todas as partes”, nome completo, documento e contagens.
   Item selecionado com fundo e borda perceptíveis em ambos os temas.
@@ -231,6 +231,9 @@ nunca restore/reset/stash global nem regravar arquivo a partir do HEAD. Commitar
 somente mudanças próprias com documentação correspondente, sem capturar trabalho alheio.
 
 ## Log
+
+- 2026-10-27 — Removidos título “Meu acervo”, subtítulo e os links “Painel do monitoramento”
+  (a aba Processos já leva lá) e “Consulta administrativa TJGO”; o topo ficou só com as ações.
 
 - 2026-10-16 — Carteira lateral, resumo paginado e cadastro inline conectados ao domínio vigente;
   prévia por token, revalidação de cota/preço, recibo de envio e acompanhamento inicial. Provas abaixo.

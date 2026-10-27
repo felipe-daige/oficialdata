@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-08
+atualizado: 2026-10-27
 owner: OficialData
 tags: [judicial, tjgo, proad, administrativo]
 ---
@@ -31,7 +31,7 @@ proxy, código privado ou persistência de clientes. Sem conversão de fuso.
 - [x] `ProadPublicoTjgoParser`/`ProadPublicoTjgoTransporte` em `app/Services/Consultas/Tjgo/`.
 - [x] CLI `tjgo:proad-publico-smoke <numero>` confirmada na origem; 28 testes/443 asserções
   com egresso, Pint cinco arquivos.
-- [x] Ferramenta autenticada gratuita em `/app/processos/proad-tjgo`, acessível pelo acervo,
+- [x] Ferramenta autenticada gratuita em `/app/processos/proad-tjgo` (desde 27/10/2026 só pela URL: o link do acervo saiu),
   consulta sob demanda sem cadastro judicial ou débito; 34 testes/474 asserções, controller
   real 21/25, revisão visual desktop/celular em claro/escuro com alternância.
 - [ ] API comercial, inteiro teor e fonte/card avulso não implementados.
