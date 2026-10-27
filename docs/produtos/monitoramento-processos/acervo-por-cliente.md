@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-10-25
+atualizado: 2026-10-26
 owner: OficialData
 tags: [produtos, monitoramento-processos, acervo-por-cliente]
 ---
@@ -19,11 +19,13 @@ Limites: navegador headless, sem consulta ou contratação real. Em 320 px, o fi
 
 Log 25/10/2026 — Componente canônico aplicado às três visões; estilos comuns, preservação da parte e ciclo SPA corrigidos e validados.
 
+Log 26/10/2026 — Mais recente primeiro nas três visões. Ordem padrão ("Utilidade") de processos, na lista, na pasta aberta e no cliente aberto: com novidade no topo, numa faixa só (ato não visto OU alteração cadastral nova, pelo sim/não, não pela contagem) e, dentro de cada faixa, o último andamento mais recente primeiro (`RecenciaMovimentacao`), no lugar da última verificação. Pastas pelo andamento mais recente entre os processos visíveis, nome no empate. Clientes já eram assim. Testes em `AcervoPorClienteTest` e `PastaAcervoTest`.
+
 ## Pastas e visões — 25/10/2026
 
 - [x] Ações transferidas dos atalhos para a faixa da pasta aberta: **Ver última busca** leva à colagem mais recente, **Renomear** edita o nome visível, **Mais ações** abriga **Excluir pasta** e explica que processos/monitoramento permanecem. Menu nativo com Esc/clique externo, foco devolvido e controles de pelo menos 44 px; edição bloqueia reenvio durante o salvamento e permite corrigir erro 422. Chromium em 1440/1024/390/320 px, claro/escuro, com revisão visual desktop/celular, tema e SPA; 20 testes PHP/106 asserções, suíte Node e Pint aprovados. Evidências em `assets-privados/acervo-acoes-20261025/`; dados sintéticos/rede interceptada, sem consulta ou exclusão real; limite: headless.
 - [x] **Sair da pasta** é um botão em destaque na faixa “Pasta aberta”, antes dos atalhos das outras pastas, nas três visões e em “Sem pasta”. No celular fica na largura inteira; remove `pasta` e mantém visão/parte/demais filtros, reiniciando a paginação. Revisão Chromium em 1440/1024/390/320 × claro/escuro: toque, hover/foco, saída por SPA e desaparecimento da faixa após sair; 15 testes/87 asserções aprovados. Evidências no mesmo diretório privado abaixo.
-- [x] Seletor com **Por pasta**, **Por cliente** e **Por processo**. O padrão continua por cliente; `?modo=pastas` lista pastas paginadas por nome e `?modo=lista` lista processos. `?modo=pastas&pasta=ID` abre os processos da pasta; `pasta=sem-pasta` reúne apenas processos sem pasta. Pastas vazias continuam acessíveis.
+- [x] Seletor com **Por pasta**, **Por cliente** e **Por processo**. O padrão continua por cliente; `?modo=pastas` lista pastas paginadas pelo andamento mais recente (nome no empate) e `?modo=lista` lista processos. `?modo=pastas&pasta=ID` abre os processos da pasta; `pasta=sem-pasta` reúne apenas processos sem pasta. Pastas vazias continuam acessíveis.
 - [x] Contagem das pastas respeita busca, situação, área, grau, tribunal, parte e recência, sem alcançar outra conta. Troca de visão e paginação preservam os filtros. A exclusão da pasta só solta os vínculos; processos e monitoramento permanecem.
 - [x] Rótulos, atributos DOM, JS, contratos e estrutura física usam pasta. O cliente cadastral da linha é identificado como “Cliente”/“Participante”, separado da pasta de organização. `ProcessoPasta` e relações `pastas()`/`pasta()` são canônicos.
 - [x] `processos:migrar-pastas` mostra a prévia; `--aplicar` executa `migrarNomesPastasProcessos()` na migration existente `2026_07_31_000003`. PostgreSQL renomeia tabelas/colunas, índices, constraints e sequência em transação, com timeout de lock de 5s; colisão de nomes aborta. Reexecução é idempotente. Aplicado em produção, preservando 1 pasta, 41 itens e 1 colagem.

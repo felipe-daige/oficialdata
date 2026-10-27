@@ -927,3 +927,52 @@ test('historico inicial nao vira novidade nem trava mesmo quando a captura atras
     $resposta = $this->get('/app/processos/acervo')->assertOk();
     expect($resposta->viewData('grupos')[0])->toMatchArray(['nao_vistas' => 0, 'travados' => 1]);
 })->with([0, 39]);
+
+test('ordem padrao: sem novidade, o andamento mais recente vem primeiro, e sem andamento por ultimo', function () {
+    // Antes o desempate era a última verificação, que numa mesma varredura é praticamente igual
+    // para todos — a lista saía em ordem arbitrária para quem lê.
+    $visto = ['monitorado' => true, 'visto_em' => now()->addMinute()];
+    $antigo = acervoProcesso($this->user, '00419136220068260224', $visto + ['ultima_verificacao_em' => now()->subMinutes(1)]);
+    acervoMovimentacao($antigo, 'Juntada de petição')->update(['data' => '2026-03-01']);
+    $recente = acervoProcesso($this->user, '00012718872010826032', $visto + ['ultima_verificacao_em' => now()->subMinutes(30)]);
+    acervoMovimentacao($recente, 'Sentença publicada');
+    $semAndamento = acervoProcesso($this->user, '15826225420218260090', $visto + ['ultima_verificacao_em' => now()]);
+
+    $html = $this->actingAs($this->user)->get('/app/processos/acervo?modo=lista')->assertOk()->getContent();
+
+    expect(strpos($html, $recente->numero_formatado))->toBeLessThan(strpos($html, $antigo->numero_formatado))
+        ->and(strpos($html, $antigo->numero_formatado))->toBeLessThan(strpos($html, $semAndamento->numero_formatado));
+});
+
+test('ordem padrao: entre os com novidade, o andamento mais recente vem primeiro, nao o que tem mais atos', function () {
+    // Uma releitura pode marcar dezenas de atos antigos como não vistos de uma vez; a contagem não
+    // diz o que aconteceu por último.
+    $muitos = acervoProcesso($this->user, '00419136220068260224', ['monitorado' => true]);
+    foreach (['Juntada', 'Despacho', 'Certidão'] as $texto) {
+        acervoMovimentacao($muitos, $texto)->update(['data' => '2026-03-01']);
+    }
+    $umRecente = acervoProcesso($this->user, '00012718872010826032', ['monitorado' => true]);
+    acervoMovimentacao($umRecente, 'Sentença publicada');
+    $semNovidade = acervoProcesso($this->user, '15826225420218260090', ['monitorado' => true, 'visto_em' => now()->addMinute()]);
+    acervoMovimentacao($semNovidade, 'Conclusos')->update(['data' => '2026-08-01']);
+
+    $html = $this->actingAs($this->user)->get('/app/processos/acervo?modo=lista')->assertOk()->getContent();
+
+    expect(strpos($html, $umRecente->numero_formatado))->toBeLessThan(strpos($html, $muitos->numero_formatado))
+        // Novidade continua no topo: o sem novidade, mesmo mais recente que o de três atos, vem depois.
+        ->and(strpos($html, $muitos->numero_formatado))->toBeLessThan(strpos($html, $semNovidade->numero_formatado));
+});
+
+test('ordem padrao: ato novo e alteracao cadastral nova sao a mesma faixa de novidade, por data', function () {
+    $atoAntigo = acervoProcesso($this->user, '00419136220068260224', ['monitorado' => true]);
+    acervoMovimentacao($atoAntigo, 'Juntada')->update(['data' => '2026-03-01']);
+    // Só a vara mudou (sem ato novo), mas o último andamento é recente.
+    $alteracaoRecente = acervoProcesso($this->user, '00012718872010826032', ['monitorado' => true, 'visto_em' => now()->addMinute()]);
+    acervoMovimentacao($alteracaoRecente, 'Sentença publicada');
+    \App\Models\ProcessoAlteracao::create(['processo_id' => $alteracaoRecente->id, 'campo' => 'vara',
+        'de' => '1ª Vara Cível', 'para' => '2ª Vara Cível', 'detectada_em' => now()->addMinutes(2)]);
+
+    $html = $this->actingAs($this->user)->get('/app/processos/acervo?modo=lista')->assertOk()->getContent();
+
+    expect(strpos($html, $alteracaoRecente->numero_formatado))->toBeLessThan(strpos($html, $atoAntigo->numero_formatado));
+});

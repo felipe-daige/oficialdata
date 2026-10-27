@@ -263,3 +263,23 @@ test('drawer de colar recebe as pastas da conta com a contagem, sem as de outra 
         expect($pastas)->toBe([['id' => $minha->id, 'nome' => 'Carteira Aurora', 'processos' => 1]], $url);
     }
 });
+
+test('por pasta: a pasta com o andamento mais recente vem primeiro, e a sem andamento por último', function () {
+    $mov = fn (Processo $p, string $data) => \App\Models\ProcessoMovimentacao::create(['processo_id' => $p->id, 'data' => $data,
+        'texto' => 'Juntada', 'hash' => \App\Models\ProcessoMovimentacao::hashDe($data, 'Juntada'.$p->id),
+        'tier' => \App\Models\ProcessoMovimentacao::TIER_RELEVANTE]);
+    $antigo = processoDaPastaAcervo($this->user, '10083157920198260019');
+    $mov($antigo, '2026-03-01');
+    $recente = processoDaPastaAcervo($this->user, '50012345620208130024');
+    $mov($recente, '2026-10-20');
+    $semAndamento = processoDaPastaAcervo($this->user, '15826225420218260090');
+    // Nomes em ordem alfabética contrária à da recência.
+    ProcessoPasta::paraNome($this->user->id, 'Alfa', null)->processos()->attach($semAndamento->id);
+    ProcessoPasta::paraNome($this->user->id, 'Beta', null)->processos()->attach($antigo->id);
+    ProcessoPasta::paraNome($this->user->id, 'Gama', null)->processos()->attach($recente->id);
+
+    $html = $this->actingAs($this->user)->get('/app/processos/acervo?modo=pastas')->assertOk()->getContent();
+
+    expect(strpos($html, '<strong>Gama</strong>'))->toBeLessThan(strpos($html, '<strong>Beta</strong>'))
+        ->and(strpos($html, '<strong>Beta</strong>'))->toBeLessThan(strpos($html, '<strong>Alfa</strong>'));
+});

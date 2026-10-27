@@ -260,7 +260,14 @@ class ProcessosController extends Controller
         if ($listarPastas) {
             $pastasVisiveis = \App\Models\ProcessoPasta::where('user_id', $userId)
                 ->withCount(['processos' => fn ($q) => $q->whereIn('processos.id', (clone $query)->reorder()->select('processos.id'))])
-                ->orderBy('nome')->get();
+                // Pasta com o andamento mais recente primeiro (a data da linha do acervo, entre os
+                // processos visíveis dela), como os grupos por cliente; sem andamento por último.
+                ->addSelect(['ultimo_andamento' => DB::table('processo_pasta_itens as ppi')
+                    ->join('processos', 'processos.id', '=', 'ppi.processo_id')
+                    ->whereColumn('ppi.pasta_id', 'processo_pastas.id')
+                    ->whereIn('processos.id', (clone $query)->reorder()->select('processos.id'))
+                    ->selectRaw('max('.RecenciaMovimentacao::sqlUltimaData().')')])
+                ->orderByRaw('ultimo_andamento desc nulls last')->orderBy('nome')->get();
             // Pastas vazias permanecem acessíveis, inclusive para renomear/excluir.
             if ($request->filled('busca') || $request->filled('filtro') || $request->filled('area') || $request->filled('grau') || $request->filled('tribunal') || $request->filled('recencia') || $alvo) {
                 $pastasVisiveis = $pastasVisiveis->filter(fn ($p) => $p->processos_count > 0)->values();
@@ -869,9 +876,7 @@ class ProcessosController extends Controller
                 // o notificador marca `notificada_em` na própria varredura das 6h, então o contador
                 // zerava antes do digest das 18h chegar — o usuário clicava no e-mail e via a
                 // listagem intacta. "Avisado" não é "visto".
-                'movimentacoes as nao_vistas_count' => fn ($q) => $q
-                    ->where('tier', '!=', \App\Models\ProcessoMovimentacao::TIER_RUIDO)
-                    ->tap($this->desdeAUltimaVisita('processo_movimentacoes')),
+                'movimentacoes as nao_vistas_count' => $this->filtroAtosNaoVistos(),
                 // Alteração cadastral conta como novidade pelo mesmo motivo que ela existe: a fonte
                 // devolve só o estado atual, e mudança de vara ou de parte muitas vezes NÃO vem
                 // acompanhada de movimentação. Fora daqui, o único aviso era o e-mail — e a tela
@@ -927,15 +932,53 @@ class ProcessosController extends Controller
             // A data que a linha MOSTRA (fora do ruído quando há), não a de qualquer ato.
             'movimentacao' => $query->orderByRaw(RecenciaMovimentacao::sqlUltimaData().' desc nulls last'),
             'valor' => $query->orderByRaw('processos.valor_acao desc nulls last'),
-            default => $query
-                ->orderByDesc('nao_vistas_count')
-                // Chave secundária, e não soma com a de cima: PostgreSQL não aceita alias dentro de
-                // expressão no ORDER BY, e ato do tribunal pesa mais que diff cadastral de qualquer
-                // forma. Somar exigiria repetir as duas subqueries inteiras por um empate raro.
-                ->orderByDesc('alteracoes_novas_count')
-                ->orderByDesc('monitorado')
-                ->orderByDesc('ultima_verificacao_em'),
+            default => $this->ordenarPorUtilidade($query),
         };
+    }
+
+    /**
+     * Novidade no topo, numa faixa só (ato novo OU alteração cadastral nova) e pelo SIM/NÃO, não
+     * pela contagem: uma releitura marca dezenas de atos antigos de uma vez, e "quem tem mais" não
+     * diz o que aconteceu por último. Dentro de cada faixa, o andamento mais recente primeiro (a
+     * data que a linha mostra); a última verificação, o desempate antigo, era quase igual para
+     * todos na mesma varredura.
+     *
+     * @param  \Illuminate\Database\Eloquent\Builder<Processo>  $query
+     */
+    private function ordenarPorUtilidade($query): void
+    {
+        [$atos, $bAtos] = $this->existeNaRelacao($query, 'movimentacoes', $this->filtroAtosNaoVistos());
+        [$alteracoes, $bAlteracoes] = $this->existeNaRelacao($query, 'alteracoes', $this->desdeAUltimaVisita('processo_alteracoes'));
+
+        $query->orderByRaw("({$atos} or {$alteracoes}) desc", [...$bAtos, ...$bAlteracoes])
+            ->orderByDesc('monitorado')
+            ->orderByRaw(RecenciaMovimentacao::sqlUltimaData().' desc nulls last');
+    }
+
+    /**
+     * `exists(...)` de uma relação do processo com filtro, como o `withExists` monta, para compor
+     * expressão no ORDER BY: o PostgreSQL não aceita alias de coluna dentro de expressão.
+     *
+     * @param  \Illuminate\Database\Eloquent\Builder<Processo>  $query
+     * @return array{0: string, 1: array<int, mixed>}
+     */
+    private function existeNaRelacao($query, string $relacao, \Closure $filtro): array
+    {
+        // Sem `noConstraints`, a relação de um model vazio traria `processo_id = null` junto.
+        $rel = \Illuminate\Database\Eloquent\Relations\Relation::noConstraints(fn () => $query->getModel()->{$relacao}());
+        $sub = $rel->getRelationExistenceQuery($rel->getRelated()->newQuery(), $query, ['*']);
+        $filtro($sub);
+        $base = $sub->mergeConstraintsFrom($rel->getQuery())->toBase();
+
+        return ['exists('.$base->toSql().')', $base->getBindings()];
+    }
+
+    /** Ato do tribunal (fora do ruído) que o usuário ainda não viu: conta na linha e ordena a lista. */
+    private function filtroAtosNaoVistos(): \Closure
+    {
+        return fn ($q) => $q
+            ->where('tier', '!=', \App\Models\ProcessoMovimentacao::TIER_RUIDO)
+            ->tap($this->desdeAUltimaVisita('processo_movimentacoes'));
     }
 
     /** Ordenação pedida, validada contra o catálogo. Valor forjado degrada para o padrão. */
