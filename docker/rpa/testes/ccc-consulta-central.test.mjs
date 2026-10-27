@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import { consultarCccCentral } from '../ferramentas/ccc-consulta-central.mjs';
 const pedido = { id: 'teste-ccc-001', uf: 'SP', documento: '61301776000136' };
 function pagina({ url = 'https://dfe-portal.svrs.rs.gov.br/NFE/CCC', novo = true, formulario = true } = {}) {
-  let cliques = 0;
+  let cliques = 0, emFrente = false;
   return { goto: async () => {}, lerUrl: async () => url,
-    clicar: async () => { cliques++; }, cliques: () => cliques,
+    bringToFront: async () => { emFrente = true; },
+    clicar: async () => { assert.equal(emFrente, true, 'clique exige aba própria em primeiro plano'); cliques++; }, cliques: () => cliques,
     avaliar: async expr => {
       if (expr.startsWith('!window.')) return novo;
       if (expr.includes('const valores =')) return formulario;

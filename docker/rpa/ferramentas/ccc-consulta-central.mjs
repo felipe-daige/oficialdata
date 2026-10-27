@@ -25,6 +25,9 @@ export async function consultarCccCentral(page, bruto, { dormir = ms => new Prom
   if (!preenchido) throw Error('FORMULARIO_CCC_INCOMPATIVEL');
   // Marca o documento atual; não interpretar tabela anterior durante a navegação.
   await page.avaliar('window.__cccDocumentoAnterior = true');
+  // Chrome GUI pode ignorar o clique CDP na aba em segundo plano. O lease
+  // serializa a interação; trazemos somente a aba exclusiva desta consulta.
+  await page.bringToFront();
   await page.clicar('#BtnPesquisarCodInscrMf');
   for (let i = 0; i < tentativas; i++) {
     await dormir(1000);

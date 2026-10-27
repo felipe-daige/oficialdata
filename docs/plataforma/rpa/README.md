@@ -16,9 +16,9 @@ registra Git, serviços, perfis, recuperação e limites entre infra/eproc/monit
 
 Log27/10 — Timers e perfis conferidos, Chrome93 e isolados recuperados; VNC temporário
 restrito ao operador; suspensões TJTO/CETESB preservadas. Detalhes e limites no handoff.
-Continuação11:30 — MTE autenticado/VIVA e comercial operacional; CCC autenticado, mas
-consulta gratuita falhou. Diagnóstico CCC corrigido,41 testes aprovados; nova conexão
-aguarda consentimento. Juntas isoladas preservadas em pausa humana.
+Continuação11:51 — MTE VIVA/operacional; CCC voltou a consultar (1registro/2,53s),
+com foco corrigido na aba própria e mantenedor VIVO. Catálogo CCC ainda fora por sinal
+antigo; reconciliação pendente. VNC encerrado; pausa solicitada antes da próxima fonte.
 
 **ONR — estado vigente em19/10/2026:** inteiro teor próprio funcionando E2E e disponível
 no sistema e na API a todos os usuários elegíveis. Contrato, configuração, prova e limites

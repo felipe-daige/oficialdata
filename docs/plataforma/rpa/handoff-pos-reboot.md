@@ -214,3 +214,29 @@ Não distingue causa remota/rota/firewall; nenhum DNS, proxy, firewall de saída
   Operador pediu continuidade; VNC5903 reaberto com mesma restrição deIP por20min,
   timer `rpa-vnc-ccc-1145-fechar.timer`. Às11:46 retirou-se pausa e iniciou-se uma
   tentativa do central, após confirmação de presença do humano. Chrome preservado.
+
+## Ponto de pausa solicitado pelo usuário — 27/10, 11:53 BRT
+
+- **MTE:** VIVA, comercial operacional; uma aba, sem VNC. Ainda não decorreu1h
+  desta autenticação para nova comprovação da renovação além da janela inicial.
+- **CCC:** diagnóstico identificou `CCC_RESULTADO_NAO_CONFIRMADO`, não falha de
+  autenticação. Consulta em segundo plano falhou em31,87s; selecionando sua aba,
+  sucesso1registro/2,53s. Correção no adaptador: `bringToFront()` antes do clique,
+  somente aba própria dentro do lease. Regressão falhou antes e17 testes CCC passaram.
+  Patch implantado por trecho, backup `.antes-foco-20261027`, reconexão consentida.
+  Teste final partindo de outra aba: sucesso1registro/2,53s às11:49:16.
+  Atendente1684 VIVA/atendidos1, mantenedor770 VIVO e leases{} às11:51.
+  **Venda ainda fora:** reconciliação do produtor de sinal CCC é próximo passo,
+  sem inventar que a consulta validada já reabriu o catálogo.
+- **VNC:** todos os acessos desta retomada encerrados; regras5902/5903 ausentes.
+  Timer1145 interrompido após limpeza antecipada, x11vncCCC1404 encerrado.
+- **Abas:** usuário pediu manter só necessárias. CCC reduzido de3 para2 (consulta e
+  mantenedor); MTE/JUCEES/JUCESE com1 cada. Chrome90 tem abas dos seis alvos do
+  mantenedor e about:blank inicial. Tentativa de remover a branca via X11 não foi
+  confirmada (sem xdotool no principal; teclado cru retornou erro); captura posterior
+  ainda mostra branca e cinco logins. Não repetir limpeza por posição: revalidar
+  registros/targets e ciclo do mantenedor antes de otimizar90. Nenhum login humano ali
+  estava válido na auditoria; nenhum perfil removido. Não declarar limpeza90 concluída.
+- **Pausa:** não iniciar próxima fonte nem pedir novos logins. Preservar consumidores
+  ativos. Retomada: sinal comercialCCC; depois JUCESE/JUCEES/JUCEMG/PDPJ e investigação
+  JUCEES, respeitando consentimentos, capacidade e frentes eproc/monitor.

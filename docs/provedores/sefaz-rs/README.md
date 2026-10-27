@@ -94,11 +94,12 @@ Log 21/10/2026 18:22 BRT — Auditoria longitudinal: CCC perdeu conexão técnic
 ## CCC após reboot — 27/10/2026
 
 - [x] Operador consentiu atendente e mantenedor; formulário autenticado e três ciclos VIVO confirmados até11:25 BRT.
-- [ ] Recuperação funcional pendente: consulta gratuita SP/CNPJ falhou em31,94s às11:22; erro anterior era genérico. Diagnóstico corrigido por códigos fechados,41 testes aprovados; nova conexão do atendente aguarda consentimento humano. Não houve reativação comercial.
+- [x] Recuperação funcional SP/CNPJ confirmada às11:49:16: um registro em2,53s, inclusive com aba inicialmente em segundo plano. Corrigido foco da aba exclusiva antes do clique; diagnóstico fechado identificou CCC_RESULTADO_NAO_CONFIRMADO.17 testes CCC passaram após regressão falhar antes do ajuste.
+- [ ] Reconciliação comercial pendente: ccc_ie continua fora; sinal antigo do govbr90 ainda precisa ser substituído pelo produtor isolado correto, em coordenação com monitor.
 
 Log27/10 11:30 — Sessão preservada, consulta ainda não validada; evidência no ledger e continuidade no handoff compartilhado.
 
 - [x] Container humano e volume original recuperados sem recreate, após backup do perfil fechado e `PRAGMA quick_check=ok`. Captura X11 atual confirma usuário autenticado, Sair e formulárioCCC.
-- [ ] Atendente central depende de consentimento para reconectar; tentativa das11:28 expirou e aplicou pausa. Nova tentativa iniciada às11:46 com operador presente. Marcador anti-legado mantido. Formulário autenticado não comprova nova consulta nem autoriza reabrir venda (fora/auto).
+- [x] Atendente central reconectado com consentimento humano; VIVA/atendidos1 e mantenedor VIVO às11:51, leases vazios. Marcador anti-legado mantido. VNC e regras temporárias encerrados; pausa de trabalho solicitada antes da próxima fonte.
 
 Log27/10 — Perfil e autenticação visual preservados; infraestrutura recuperada, integração funcional aguardando humano. [Handoff](../../plataforma/rpa/handoff-pos-reboot.md).

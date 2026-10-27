@@ -103,3 +103,20 @@ Diagnóstico corrigido para distinguir códigos fechados de formulário, resulta
 sem registrar dados do alvo ou texto arbitrário da exceção.41 testes aprovados. Patch
 instalado somente no atendente ocioso, com backup; nova conexão aguardando consentimento.
 CustoR$0, nenhuma emissão, cobrança ou mudança comercial. Recuperação funcional pendente.
+
+### 11:46–11:51 BRT — Diagnóstico, correção e prova funcional
+
+Novo consentimento humano aceito. Segunda consulta gratuita do mesmo alvo retornou
+CCC_RESULTADO_NAO_CONFIRMADO em31,87s às11:47:21. Inspeção X11 da aba própria mostrou
+campos preenchidos sem resultado. Selecionar essa aba antes da consulta mudou o desfecho:
+sucesso,1registro em2,53s às11:47:59. Adaptador passou a chamar `bringToFront()` antes
+do clique, dentro do lease. Regressão falhou antes,17 testes CCC passaram depois.
+
+Patch aplicado por trecho com backup `.antes-foco-20261027`, atendente ocioso reconectado
+e consentido novamente. Outra aba foi selecionada antes da validação final: sucesso,
+1registro em2,53s às11:49:16. Captura confirma IE105506330112, Normal/Habilitado/NFe.
+Total desta retomada:4 consultas gratuitas (2 falhas,2 sucessos), custoR$0, sem emissão,
+cobrança ou alteração comercial. CCC ainda fora no catálogo; produtor antigo do sinal
+no govbr90 não representa o perfil isolado. Atendente1684 VIVA e mantenedor770 VIVO,
+leases{} às11:51. Aba humana inicial redundante fechada a pedido; restam2 abas próprias.
+VNC encerrado e regras removidas. Trabalho pausado por solicitação do usuário.
