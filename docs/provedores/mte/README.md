@@ -171,6 +171,7 @@ Contrato, limites e rollback: [serviço central](../../plataforma/rpa/contrato-s
 ## Recuperação após reboot — 27/10/2026
 
 - [x] Último VIVA de23/10 estava vencido; Chrome93 e atendente ausentes na auditoria. Perfil fechado preservado em backup privado e mesmo navegador recuperado, sem automação de login.
-- [ ] Captura X11 atual mostra `/Entrar`: login humano necessário, depois consentimento e validação do atendente. Venda permanece fora/auto; nenhuma emissão feita.
+- [x] Login humano confirmado por X11 às11:09 BRT; consentimento do atendente concluído às11:15. Formulário `/Certidao/Emitir`, sessão VIVA e sinais mte/mte_atendente VIVO. Vigia devolveu a venda a operacional/auto às11:16:07, sem alteração manual de gate ou emissão.
+- [ ] Acompanhar renovação nesta retomada além da primeira janela; atendente existente retomado com `--renovar-s 600`. Renovação deslizante foi comprovada em19/10, mas não implica sessão eterna nem recuperação automática após reboot.
 
-Log27/10 — Infra recuperada, autenticação pendente. [Handoff compartilhado](../../plataforma/rpa/handoff-pos-reboot.md), evidência e limites no ledger.
+Log27/10 — Infra, login e conexão recuperados; VIVA e operacional/auto confirmados. [Handoff compartilhado](../../plataforma/rpa/handoff-pos-reboot.md), evidência e limites no ledger.

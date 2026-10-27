@@ -89,3 +89,17 @@ Log 21/10/2026 18:22 BRT — Auditoria longitudinal: CCC perdeu conexão técnic
 ## 27/10/2026 — CCC: sessão visual preservada após recuperação
 
 `rpa-humano-ccc` estava parado com restart=no; volume `rpa-perfil-ccc` íntegro na verificação SQLite somente leitura. Após backup fechado e retomada do mesmo container/perfil, X11 confirma identificação autenticada e formulário `/Nfe/Ccc`. Não submetido CPF/CNPJ, nenhum resultado consultado. Pausa humana mantida e consumidor produtivo central ainda parado; venda fora/auto preservada. CustoR$0. Evidência privada: `assets-privados/rpa-pos-reboot-20261027/ccc-apos-retomada.png`. O sinal CAIU do govbr90 não descreve este perfil isolado.
+
+### 11:18–11:30 BRT — Consentimentos e consulta gratuita inconclusiva
+
+Operador consentiu central e mantenedor no mesmo perfil. Atendente VIVA11:18:52;
+mantenedor VIVO11:21:13 e ciclos seguintes até11:25. Pelo serviço Laravel existente,
+uma consulta SP/CNPJ61301776000136 retornou erro em31,94s às11:22:06, zero registros
+interpretados; isto não significa ausência cadastral. Mensagem de reserva era genérica,
+log FALHA_TECNICA não identifica causa. Formulário autenticado preservado, sem pausa
+persistida; teste separado de adquirir/liberar lease passou, sem nova consulta.
+
+Diagnóstico corrigido para distinguir códigos fechados de formulário, resultado e CDP,
+sem registrar dados do alvo ou texto arbitrário da exceção.41 testes aprovados. Patch
+instalado somente no atendente ocioso, com backup; nova conexão aguardando consentimento.
+CustoR$0, nenhuma emissão, cobrança ou mudança comercial. Recuperação funcional pendente.

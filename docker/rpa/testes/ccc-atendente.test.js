@@ -4,6 +4,16 @@ import { test } from 'node:test';
 // Só a lógica pura: nenhum navegador, nenhuma chamada à origem.
 const { validarPedido, interpretar, UFS, sessaoDoMonitor, lerPaginaCcc } = await import('../ferramentas/ccc-atendente.mjs');
 
+test('falha do resultado não acusa intervenção humana e diagnóstico não vaza exceções', async () => {
+  const { classificarFalhaCentral } = await import('../ferramentas/ccc-atendente.mjs');
+  assert.equal(classificarFalhaCentral(Error('CCC_RESULTADO_NAO_CONFIRMADO')).codigo, 'CCC_RESULTADO_NAO_CONFIRMADO');
+  assert.doesNotMatch(classificarFalhaCentral(Error('CCC_RESULTADO_NAO_CONFIRMADO')).mensagem, /intervenção/);
+  assert.match(classificarFalhaCentral(Error('ABA_EM_USO')).mensagem, /reservado/);
+  assert.equal(classificarFalhaCentral(Object.assign(Error('conteúdo privado'), {code:'CDP_TIMEOUT'})).codigo, 'CDP_TIMEOUT');
+  assert.equal(classificarFalhaCentral(Error('conteúdo privado')).codigo, 'FALHA_TECNICA');
+  assert.doesNotMatch(JSON.stringify(classificarFalhaCentral(Error('conteúdo privado'))), /privado/);
+});
+
 test('as 27 UFs do seletor do CCC estao mapeadas', () => {
   assert.equal(Object.keys(UFS).length, 27);
   assert.equal(UFS.SP, '35');

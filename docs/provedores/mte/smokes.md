@@ -83,3 +83,14 @@ Contrato, limites e rollback: [serviço central](../../plataforma/rpa/contrato-s
 ## 27/10/2026 — retomada pós-reboot, sem emissão
 
 Auditoria confirmou perfil93 existente e processo ausente; heartbeat VIVA23/10 18:31:50Z vencido. Backup do perfil fechado, Xvfb93/Chrome recuperados sem recriar container. GET normal do Chrome ao formulário redirecionou para `/Entrar`; captura X11 confirma pedido de login. Não há recuperação funcional comprovada. VNC temporário autenticado, restrito ao IP informado pelo operador e com expiração. CustoR$0, nenhuma consulta documental, solver ou alteração comercial. Evidência privada: `assets-privados/rpa-pos-reboot-20261027/mte-apos-retomada.png`.
+
+### 27/10, 11:15–11:16 BRT — login e atendente recuperados
+
+Humano concluiu login (~11:09) e consentiu conexão do atendente às11:15. Mesmo
+Chrome93 PID698780, atendente existente PID704749 retomado com renovação600s.
+Heartbeat14:15:55Z VIVA/atendidos0; captura X11 confirma formulário autenticado
+`/Certidao/Emitir`. Laravel lê mte/mte_atendente VIVO e a reconciliação periódica
+retornou mte_certidao_debitos a operacional/auto às14:16:07Z. Sem escrita manual no
+catálogo, emissão de certidão ou gasto. Evidência privada `mte-formulario-consentido.png`
+no diretório desta retomada. Primeiro acesso validado; nova prova temporal além de1h
+ainda pendente. Contador da aba humana pode conservar prazo antigo, conforme medição19/10.

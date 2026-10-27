@@ -132,9 +132,9 @@ autoridades, sem alteração de código eproc/monitor nem consulta paga.
    Fechamento antecipado: `/bin/bash /tmp/rpa-vnc-mte-20261027-fechar.sh`;
    depois encerrar somente o x11vnc identificado, nunca Chrome/Xvfb.
    IP privado atual do principal **172.18.0.8** (o antigo `.6` não vale neste boot).
-   Senha não registrada em documentação/chat; arquivo privado conhecido do operador.
-   Conferência detectou arquivo do operador desatualizado; sincronizado privadamente
-   com a credencial VNC vigente, com backup do arquivo antigo. Senha não exposta.
+   Credencial temporária entregue ao operador a pedido; não reproduzir neste documento.
+   Arquivo do operador estava desatualizado; tentativa inicial de leitura da credencial
+   falhou. Gerada nova senha VNC e sincronizado o arquivo privado; backup antigo preservado.
 
 ### Testes e correção efetiva
 
@@ -177,3 +177,40 @@ Não distingue causa remota/rota/firewall; nenhum DNS, proxy, firewall de saída
 - **Supervisão:** timers comuns estão saudáveis. Isolados são externos/consentidos e
   `restart=no` por desenho anterior; boot recuperável automaticamente ainda não homologado.
   Iniciar o container sozinho só sobe `sleep infinity`, não seus processos `docker exec`.
+
+## Continuação humana — 27/10, a partir de11:09 BRT
+
+- MTE: usuário concluiu login e consentiu o atendente. Processo704749 iniciado às11:15
+  com código já implantado, mesmo Chrome93, `--renovar-s 600`. Formulário autenticado,
+  VIVA/atendidos0 e sinais mte/mte_atendente VIVO conferidos; venda voltou automaticamente
+  a operacional/auto às11:16:07. Nenhuma emissão. Renovação deslizante histórica existe;
+  validar novamente duração nesta retomada antes de prometer preservação por horas.
+- A tentativa de início às11:10 não executou por falha da revisão automática (limite
+  de uso); repetida após instrução de continuar, com aprovação e sucesso às11:15.
+- CCC: operador acessou VNC privado temporário5903, restrito ao mesmo IP por20min.
+  Mantenedor378, pausado e sem leases, encerrado comSIGTERM; pausa retirada pelo CLI.
+  `rpa-ccc-atendente-central` retomado sem recreate e consentido pelo usuário:
+  VIVA/atendidos0 às11:18:52. Segundo consentimento confirmado: mantenedor770 publicou
+  VIVO às11:21:13, 11:23 e11:25. Consulta gratuita pela fila (SP, CNPJ empresarial já
+  homologado) falhou às11:22:06 em31,94s, sem resultado. Mensagem genérica de reserva não
+  comprova a causa: CLI adquiriu/liberou lease, nenhuma pausa persistida, formulário
+  continuava autenticado. Não declarar recuperação funcional ou comercial do CCC.
+  Corrigido diagnóstico do atendente para códigos fechados de formulário/resultado/CDP;
+  implantado somente esse hunk, com backup `.antes-diagnostico-20261027`. Reconexão
+  solicitada ao operador às11:28, aguardando novo consentimento. Mantenedor reporta
+  INDEFINIDO durante a disputa pela trava enquanto a confirmação está pendente.
+  Continua necessária reconciliação com o produtor antigo do sinalCCC no govbr90,
+  sem alterar código do monitor.
+- Regras temporárias MTE5902 removidas pelo timer às11:07; conexão humana existente
+  continuou até sua conclusão. Encerrar VNC após operação, preservando navegadores.
+- Validação adicional:41 testes (17 núcleo,13 atendenteCCC,4 adaptadorCCC,7 CDP) passaram.
+  Teste do núcleo dentro do sandbox falhou em subprocessos flock; reexecução autorizada
+  fora dessa restrição passou integralmente. Não foi falha do núcleo em produção.
+- Às11:30: nenhuma unidade systemd falha; principal1,46GiB/2GiB; CCC367MiB/1GiB,
+  central20MiB/256MiB, JUCEES335MiB/1GiB, JUCESE367MiB/1GiB. Não subir Chrome92
+  adicional sem reavaliar limite do principal. Juntas isoladas continuam em pausa humana.
+- Às11:44: consentimento CCC das11:28 expirou; central saiu1 e pausa humana foi
+  aplicada às11:31. VNC5903 perdeu regras públicas no prazo; MTE sem VNC ativo e VIVA.
+  Operador pediu continuidade; VNC5903 reaberto com mesma restrição deIP por20min,
+  timer `rpa-vnc-ccc-1145-fechar.timer`. Às11:46 retirou-se pausa e iniciou-se uma
+  tentativa do central, após confirmação de presença do humano. Chrome preservado.

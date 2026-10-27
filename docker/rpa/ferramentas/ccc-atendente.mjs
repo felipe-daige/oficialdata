@@ -134,6 +134,17 @@ const consultar = async (page, pedido) => {
   return interpretar({ caminho: new URL(page.url()).pathname, ...lido });
 };
 
+export function classificarFalhaCentral(erro) {
+  // Lista fechada: exceções podem conter documentos, URLs ou credenciais.
+  const reserva = ['INTERVENCAO_HUMANA', 'ABA_EM_USO', 'CAPACIDADE_ESGOTADA'];
+  const consulta = ['FORMULARIO_CCC_INCOMPATIVEL', 'CCC_RESULTADO_NAO_CONFIRMADO', 'ELEMENTO_NAO_INTERAGIVEL'];
+  const codigo = [...reserva, ...consulta].includes(erro?.message)
+    ? erro.message : (['CDP_TIMEOUT', 'CDP_NAVEGACAO'].includes(erro?.code) ? erro.code : 'FALHA_TECNICA');
+  return { codigo, mensagem: reserva.includes(codigo)
+    ? 'Navegador reservado ou em intervenção humana'
+    : 'Falha técnica ao consultar o CCC; resultado não confirmado' };
+}
+
 export const executar = async (argv) => {
   let porta = Number(argumento(argv, 'porta'));
   const perfil = argumento(argv, 'perfil');
@@ -242,11 +253,10 @@ export const executar = async (argv) => {
         }); }
         } catch (e) {
           // Código fechado: nunca registrar URL, conteúdo, documento ou token da exceção.
-          const codigo = ['INTERVENCAO_HUMANA', 'ABA_EM_USO', 'CAPACIDADE_ESGOTADA'].includes(e.message)
-            ? e.message : (['CDP_TIMEOUT', 'CDP_NAVEGACAO'].includes(e.code) ? e.code : 'FALHA_TECNICA');
-          console.log(`[ccc] infraestrutura: ${codigo}`);
+          const { codigo, mensagem } = classificarFalhaCentral(e);
+          console.log(`[ccc] falha central: ${codigo}`);
           sessao = 'SEM_CONEXAO';
-          resultado = { status: 'erro', registros: [], mensagem: 'Navegador reservado ou em intervenção humana' };
+          resultado = { status: 'erro', registros: [], mensagem };
         }
         sessao = resultado.status === 'sessao_expirada' ? 'EXPIRADA' : (resultado.status === 'erro' ? sessao : 'VIVA');
         ultimaConsulta = Date.now();
