@@ -92,3 +92,19 @@ privada, resultado, custo de origem/solver e limitações. Nunca salvar segredo 
   novo e não declara lacuna (`PersistenciaProcessos`, teste em `TjmgPjeEprocTest`). Sem ela, a leitura
   de 28/10 pelo eproc mandaria mais dois "Mudança de vara".
 - Custo de origem/solver/cliente: R$ 0.
+
+## 2026-10-27 — lentidão do PJe às 06:00 (medição gratuita, sem cobrança)
+
+- **Achado:** às 06:00:30 a chamada ao PJe do 11403 levou 162,8 s e a seguinte (17089, mesmo lote),
+  90,6 s (`fonte_chamadas` 5140 e 5141). No mesmo intervalo eproc, e-SAJ, DCP e o PJe do TJDFT
+  responderam no tempo normal (0,3 a 8 s). No resto do dia o PJe do TJMG levou 1,7 a 20 s.
+- **Medição (07:40, R$ 0, direto no provider, sem varredura nem gravação):** a mesma leitura do
+  `5000997-28.2026` fez 7 requisições (formulário, busca, ficha e 4 páginas) em 1,8 s, nenhuma acima de
+  0,6 s. Egresso direto, sem proxy.
+- **Leitura:** o atraso foi do portal naquela janela. Os tempos batem com requisições presas até o
+  limite de 60 s (`TJMG_PJE_TIMEOUT`) e repetidas após 3 s e 6 s: 162,8 s ≈ duas esperas de 60 s e o
+  resto lento; 90,6 s ≈ uma. Inferência: o provider não registra repetição, então não há como confirmar.
+- **Margem:** o lote de 4 levou 271 s, abaixo do teto de 900 s do `VarrerLoteMonitoradoJob`
+  (`retry_after` 1000 s, sem reentrega). Com o portal parado de vez, uma leitura pode chegar a ~10 min
+  (3 tentativas × 3 repetições × 60 s) e um lote de dois já passaria do teto.
+- Custo de origem/solver/cliente: R$ 0.
