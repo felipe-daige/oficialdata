@@ -91,6 +91,9 @@ privada, resultado, custo de origem/solver e limitações. Nunca salvar segredo 
 - **Correção do código:** troca de sistema não gera alteração cadastral, não devolve ato antigo como
   novo e não declara lacuna (`PersistenciaProcessos`, teste em `TjmgPjeEprocTest`). Sem ela, a leitura
   de 28/10 pelo eproc mandaria mais dois "Mudança de vara".
+- **Aviso ao cliente:** e-mail ao operador que usa o monitoramento da conta (27/10, texto aprovado pelo
+  Felipe): avisos de vara errados e já corrigidos, e o processo do TJMT em segredo de justiça fora da
+  consulta pública, com a oferta de estudar acesso por credencial ou retirá-lo do monitoramento.
 - Custo de origem/solver/cliente: R$ 0.
 
 ## 2026-10-27 — lentidão do PJe às 06:00 (medição gratuita, sem cobrança)
