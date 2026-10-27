@@ -57,6 +57,9 @@
     // Sem pasta (27/10/2026): pôr na pasta um a um (botão da linha), os marcados (barra) ou o
     // recorte inteiro (faixa). Só na lista em tabela; por cliente segue sem.
     $organizarSemPasta = $semPasta && $modo !== 'clientes';
+    // Listas em tabela do acervo (Sem pasta, pasta aberta, Por processo): a seleção também serve
+    // para pôr na pasta, então inclui monitorados e a barra oferece "Adicionar à pasta".
+    $organizarLista = $modo !== 'clientes' && ! $listarPastas;
     $recorteSemPasta = array_filter(\Illuminate\Support\Arr::only($queryFiltros, ['busca', 'filtro', 'area', 'grau', 'tribunal', 'recencia', 'alvo', 'pasta']), fn ($v) => $v !== '' && $v !== null);
     $iconeSemPasta = '<svg class="acervo-icone-sem-pasta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2.6 2.2" stroke-linecap="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10H3Z"/></svg>';
     $iconePastaMais = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10H3Z"/><path d="M12 10v6M9 13h6"/></svg>';
@@ -381,15 +384,9 @@
 
         {{-- Sem pasta: o atalho para o recorte INTEIRO (respeita busca e filtros), além do botão
              Pasta de cada linha e do "Adicionar à pasta" da barra de seleção. --}}
-        @if($organizarSemPasta)
-            {{-- Dados do seletor de pasta (`processos-pasta-seletor.js`): pastas da conta e o
-                 recorte da tela, para o "Adicionar os N" mandar os mesmos filtros da lista. --}}
-            <div hidden data-pasta-seletor
-                 data-url-adicionar="{{ route('app.processos.pastas.adicionar') }}"
-                 data-url-pastas="{{ url('app/processos/pastas') }}"
-                 data-pastas="{{ json_encode($pastas->map(fn ($x) => ['id' => $x->id, 'nome' => $x->nome, 'processos' => (int) $x->processos_count])->values()) }}"
-                 data-recorte="{{ json_encode((object) $recorteSemPasta) }}"></div>
-        @endif
+        {{-- Seletor de pasta canônico (botão Pasta das linhas, grupos por cliente inclusive); no
+             Sem pasta leva o recorte da tela para o "Adicionar os N". --}}
+        <x-processos.seletor-pasta :recorte="$organizarSemPasta ? $recorteSemPasta : []" />
         @if($organizarSemPasta && $paginacao['total'] > 0)
             @php $totalSemPasta = (int) $paginacao['total']; @endphp
             <div class="acervo-organizar">
@@ -432,10 +429,10 @@
                         {{ $naoMonitoradosTotal === 0 ? 'Todos monitorados' : $naoMonitoradosTotal.' sem monitoramento' }}@if($verificadoRef ?? null) · última varredura <span class="tabular-nums">{{ $verificadoRef->format('d/m, H:i') }}</span>@endif
                     </span>
                     <span class="acervo-resumo__acoes">
-                        @if($organizarSemPasta ? $processos->isNotEmpty() : $processos->contains(fn ($p) => ! $p->monitorado))
+                        @if($organizarLista ? $processos->isNotEmpty() : $processos->contains(fn ($p) => ! $p->monitorado))
                             <label>
                                 <input type="checkbox" id="check-todos-processos" class="cursor-pointer">
-                                {{ $organizarSemPasta ? ($paginacao['total_pages'] > 1 ? 'Selecionar os desta página' : 'Selecionar todos') : 'Selecionar os não monitorados' }}
+                                {{ $organizarLista ? ($paginacao['total_pages'] > 1 ? 'Selecionar os desta página' : 'Selecionar todos') : 'Selecionar os não monitorados' }}
                             </label>
                         @endif
                         @if($semClienteTotal > 0)
@@ -473,8 +470,7 @@
             @include('autenticado.processos._tabela-processos', [
                 'processos' => $processos,
                 'ultimas' => $ultimas,
-                'selecaoTodos' => $organizarSemPasta,
-                'comPasta' => $organizarSemPasta,
+                'selecaoTodos' => $organizarLista,
             ])
         @endif
 
@@ -528,7 +524,7 @@
      o total é uma multiplicação. `data-monitorados` fica: a barra ainda diz o tamanho da carteira
      depois da ação. --}}
 <div id="barra-lote" class="hidden fixed inset-x-0 bottom-0 z-40 border-t border-gray-300 bg-white px-4 py-3"
-     data-organizar="{{ $organizarSemPasta ? '1' : '' }}"
+     data-organizar="{{ $organizarLista ? '1' : '' }}"
      style="box-shadow: 0 -4px 12px rgba(0,0,0,0.08)"
      data-preco-varredura="{{ $precoVarredura }}"
      data-varreduras-mes="{{ \App\Services\Monitoramento\PrecoMonitoramento::DIAS_DO_MES }}"
@@ -571,9 +567,9 @@
                     style="background-color: var(--ui-tint-red-bg); border: 1px solid var(--ui-tint-red-border); color: var(--ui-tint-red-text)">
                 Excluir
             </button>
-            {{-- No Sem pasta a ação principal é guardar na pasta; monitorar vira secundária e conta
-                 só os não monitorados marcados (a seleção ali inclui os monitorados). --}}
-            @if($organizarSemPasta)
+            {{-- Nas listas do acervo a ação principal é guardar na pasta; monitorar vira secundária e
+                 conta só os não monitorados marcados (a seleção ali inclui os monitorados). --}}
+            @if($organizarLista)
                 <button type="button" id="barra-lote-confirmar"
                         class="filtro-acao bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 rounded text-sm font-medium px-4 py-2 disabled:opacity-40 disabled:cursor-not-allowed">
                     Monitorar selecionados
@@ -620,7 +616,4 @@
     @include('autenticado.processos._acervo-cadastro')
 @endif
 <script src="{{ asset('js/processos-pastas.js') }}?v={{ filemtime(public_path('js/processos-pastas.js')) }}" data-spa-init="iniciarProcessosPastas"></script>
-@if($organizarSemPasta)
-    <script src="{{ asset('js/processos-pasta-seletor.js') }}?v={{ filemtime(public_path('js/processos-pasta-seletor.js')) }}" data-spa-init="iniciarSeletorPasta"></script>
-@endif
 <script src="{{ asset('js/acervo-hibrido.js') }}?v={{ filemtime(public_path('js/acervo-hibrido.js')) }}"></script>

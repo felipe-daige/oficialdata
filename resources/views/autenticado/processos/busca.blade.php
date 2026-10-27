@@ -102,3 +102,5 @@
 {{-- A reinicialização em navegação SPA vem do mapa `_spaScriptInitializers` em resources/js/spa.js
      (`/js/processos.js` → `initProcessosPage`), não de script inline. --}}
 <script src="{{ asset('js/processos.js') }}?v={{ filemtime(public_path('js/processos.js')) }}"></script>
+{{-- Botão Pasta das linhas da tabela: seletor canônico (27/10/2026). --}}
+<x-processos.seletor-pasta />

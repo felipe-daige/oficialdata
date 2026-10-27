@@ -278,3 +278,5 @@
      cache depois do deploy. O spa.js normaliza o src pelo PATHNAME, então a query não
      mexe na chave de `_spaScriptInitializers`. --}}
 <script src="{{ asset('js/processos.js') }}?v={{ filemtime(public_path('js/processos.js')) }}"></script>
+{{-- Botão Pasta das linhas da tabela: seletor canônico (27/10/2026). --}}
+<x-processos.seletor-pasta />

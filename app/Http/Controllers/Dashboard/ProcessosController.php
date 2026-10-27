@@ -711,6 +711,8 @@ class ProcessosController extends Controller
             ->with([
                 'participante:id,razao_social,documento',
                 'cliente:id,tipo_pessoa,nome,razao_social,nome_fantasia,documento',
+                // O botão Pasta da linha diz em quais pastas o processo já está (27/10/2026).
+                'pastas' => fn ($q) => $q->select('processo_pastas.id'),
             ]);
 
         if ($busca = trim((string) $request->get('busca'))) {

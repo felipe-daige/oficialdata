@@ -155,14 +155,33 @@ test('a tela Sem pasta oferece os três atalhos e marca também os monitorados',
     expect(json_decode(html_entity_decode($r[1], ENT_QUOTES), true))->toBe(['pasta' => 'sem-pasta']);
 });
 
-test('fora do Sem pasta a lista não ganha os atalhos e monitorado segue sem seleção', function () {
-    processoParaPasta($this->user, '10083157920198260019');
+test('os atalhos Pasta e Cliente são canônicos: lista, pasta aberta e painel', function () {
+    $solto = processoParaPasta($this->user, '10083157920198260019');
     $monitorado = processoParaPasta($this->user, '50012345620208130024', ['monitorado' => true]);
+    $pasta = ProcessoPasta::paraNome($this->user->id, 'Trabalhista 2026', null);
+    $pasta->processos()->attach($monitorado->id, ['created_at' => now()]);
 
-    $this->actingAs($this->user)->get('/app/processos/acervo?modo=lista')->assertOk()
-        ->assertDontSee('data-pasta-adicionar', false)
-        ->assertDontSee('id="barra-lote-pasta"', false)
-        ->assertDontSee('data-pasta-seletor', false)
-        ->assertDontSee('data-processo-id="'.$monitorado->id.'"', false)
-        ->assertSee('Selecionar os não monitorados');
+    // Por processo: Pasta em toda linha, Cliente em quem não tem cliente, seleção com monitorado.
+    $html = $this->actingAs($this->user)->get('/app/processos/acervo?modo=lista')->assertOk()
+        ->assertSee('data-pasta-adicionar="'.$solto->id.'"', false)
+        ->assertSee('data-pasta-adicionar="'.$monitorado->id.'"', false)
+        ->assertSee('aria-label="Vincular '.$solto->numero_formatado.' a um cliente"', false)
+        ->assertSee('id="barra-lote-pasta"', false)
+        ->assertSee('data-pasta-seletor', false)
+        ->assertSee('Selecionar todos')
+        ->assertDontSee('data-pasta-adicionar-recorte', false)
+        ->getContent();
+    expect($html)->toMatch('/data-processo-id="'.$monitorado->id.'"\s+data-monitorado="1"/')
+        ->and($html)->toContain('data-pastas-do-processo="['.$pasta->id.']"')
+        ->and(substr_count($html, 'class="acervo-linha__atalho acervo-linha__cliente"'))->toBe(2);
+
+    // Pasta aberta: o botão segue lá e diz em qual pasta ele já está.
+    $this->get('/app/processos/acervo?modo=pastas&pasta='.$pasta->id)->assertOk()
+        ->assertSee('data-pasta-adicionar="'.$monitorado->id.'"', false)
+        ->assertSee('data-pastas-do-processo="['.$pasta->id.']"', false);
+
+    // Painel (carteira monitorada): mesma tabela, mesmos atalhos e o seletor.
+    $this->get('/app/processos')->assertOk()
+        ->assertSee('data-pasta-adicionar="'.$monitorado->id.'"', false)
+        ->assertSee('data-pasta-seletor', false);
 });

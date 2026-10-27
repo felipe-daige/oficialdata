@@ -1,11 +1,12 @@
 /**
- * Seletor "Adicionar à pasta" do Sem pasta (27/10/2026). Três entradas abrem o MESMO seletor:
- * o botão Pasta de cada linha (`[data-pasta-adicionar]`), a faixa "Adicionar os N"
- * (`[data-pasta-adicionar-recorte]`, manda o recorte da tela) e o botão da barra de seleção
- * (`#barra-lote-pasta`, manda os marcados).
+ * Seletor "Adicionar à pasta", CANÔNICO (27/10/2026): carregado por `<x-processos.seletor-pasta>`
+ * em toda tela com a tabela de processos (acervo, painel, busca). Três entradas abrem o MESMO
+ * seletor: o botão Pasta de cada linha (`[data-pasta-adicionar]`, que diz em quais pastas o
+ * processo já está), a faixa "Adicionar os N" do Sem pasta (`[data-pasta-adicionar-recorte]`,
+ * manda o recorte da tela) e o botão da barra de seleção (`#barra-lote-pasta`, os marcados).
  *
  * Busca as pastas da conta; um nome que não existe vira "Criar pasta". Depois de adicionar,
- * recarrega a lista (o processo sai do Sem pasta) e mostra um aviso com Desfazer e Abrir pasta.
+ * recarrega a lista e mostra um aviso com Desfazer e Abrir pasta.
  * O aviso mora no <body> para sobreviver à recarga SPA. Até 640 px o seletor é uma folha no rodapé.
  *
  * Spec: docs/produtos/monitoramento-processos/acervo-por-cliente.md
@@ -122,8 +123,7 @@
 
     function iniciarSeletorPasta() {
         var raiz = document.querySelector('[data-pasta-seletor]');
-        var page = document.getElementById('processos-page');
-        if (!raiz || !page || raiz.dataset.ligado === '1') return;
+        if (!raiz || raiz.dataset.ligado === '1') return;
         raiz.dataset.ligado = '1';
 
         var urlAdicionar = raiz.dataset.urlAdicionar;
@@ -135,7 +135,6 @@
         // A mais cheia primeiro: é a que mais recebe processo.
         pastas.sort(function (a, b) { return (b.processos - a.processos) || a.nome.localeCompare(b.nome, 'pt-BR'); });
 
-        var barraBotao = document.getElementById('barra-lote-pasta');
         var aberto = null;
         var sequencia = 0;
 
@@ -151,8 +150,10 @@
             if (devolverFoco && a.ancora.isConnected) a.ancora.focus();
         }
 
-        function abrir(ancora, alvo, titulo) {
+        /** `jaEsta`: ids das pastas em que o processo (um só) já está — aparecem marcadas. */
+        function abrir(ancora, alvo, titulo, jaEsta) {
             fechar(false);
+            jaEsta = jaEsta || [];
             var folha = window.matchMedia('(max-width: 640px)').matches;
             var listaId = 'pasta-seletor-lista-' + (++sequencia);
 
@@ -204,7 +205,7 @@
                 var q = normalizar(texto);
                 var filtradas = pastas.filter(function (p) { return !q || normalizar(p.nome).indexOf(q) !== -1; });
                 var exata = q !== '' && pastas.some(function (p) { return normalizar(p.nome) === q; });
-                opcoes = filtradas.map(function (p) { return { tipo: 'pasta', pasta: p }; });
+                opcoes = filtradas.map(function (p) { return { tipo: 'pasta', pasta: p, ja: jaEsta.indexOf(p.id) !== -1 }; });
                 if (texto && !exata) {
                     var nova = { tipo: 'criar', nome: texto };
                     if (filtradas.length) opcoes.push(nova); else opcoes.unshift(nova);
@@ -217,14 +218,15 @@
 
                 lista.replaceChildren();
                 opcoes.forEach(function (o, i) {
-                    var li = criar('li', 'pasta-seletor__opt' + (o.tipo === 'pasta' ? '' : ' pasta-seletor__opt--criar'));
+                    var li = criar('li', 'pasta-seletor__opt' + (o.tipo === 'pasta' ? '' : ' pasta-seletor__opt--criar') + (o.ja ? ' pasta-seletor__opt--ja' : ''));
                     li.id = listaId + '-' + i;
                     li.setAttribute('role', 'option');
+                    if (o.ja) li.setAttribute('aria-disabled', 'true');
                     li.insertAdjacentHTML('afterbegin', o.tipo === 'pasta' ? SVG_PASTA : SVG_MAIS);
                     if (o.tipo === 'pasta') {
                         li.title = o.pasta.nome;
                         li.appendChild(criar('span', 'pasta-seletor__nome', o.pasta.nome));
-                        li.appendChild(criar('span', 'pasta-seletor__qtd', String(o.pasta.processos)));
+                        li.appendChild(criar('span', 'pasta-seletor__qtd', o.ja ? 'Já está aqui' : String(o.pasta.processos)));
                     } else {
                         li.appendChild(criar('span', 'pasta-seletor__nome', o.tipo === 'criar' ? 'Criar pasta “' + o.nome + '”' : 'Nova pasta'));
                     }
@@ -239,6 +241,7 @@
 
             function escolher(o) {
                 if (estado.enviando || !o) return;
+                if (o.ja) { erro.textContent = 'O processo já está nessa pasta.'; return; }
                 if (o.tipo === 'nova') {
                     input.placeholder = 'Nome da nova pasta';
                     rotulo.textContent = 'Digite o nome da nova pasta e tecle Enter.';
@@ -312,36 +315,39 @@
             return n === 1 ? 'Adicionar 1 processo à pasta' : 'Adicionar ' + n.toLocaleString('pt-BR') + ' processos à pasta';
         }
 
+        // Delegação no documento: a mesma tabela aparece no acervo, no painel e na busca, e o grupo
+        // por cliente chega depois, por AJAX.
         function aoClicar(e) {
+            if (!e.target.closest) return;
             var linha = e.target.closest('[data-pasta-adicionar]');
-            if (linha && page.contains(linha)) {
+            if (linha) {
                 e.preventDefault();
-                abrir(linha, { ids: [parseInt(linha.dataset.pastaAdicionar, 10)] }, plural(1));
+                var jaEsta = [];
+                try { jaEsta = JSON.parse(linha.dataset.pastasDoProcesso || '[]'); } catch (x) { jaEsta = []; }
+                abrir(linha, { ids: [parseInt(linha.dataset.pastaAdicionar, 10)] }, plural(1), jaEsta);
                 return;
             }
             var faixa = e.target.closest('[data-pasta-adicionar-recorte]');
-            if (faixa && page.contains(faixa)) {
+            if (faixa) {
                 e.preventDefault();
                 abrir(faixa, { recorte: recorte }, plural(parseInt(faixa.dataset.pastaAdicionarRecorte, 10) || 0));
+                return;
+            }
+            var barraBotao = e.target.closest('#barra-lote-pasta');
+            if (barraBotao) {
+                var ids = Array.prototype.slice.call(document.querySelectorAll('[data-selecionar-processo]:checked'))
+                    .map(function (cb) { return parseInt(cb.dataset.processoId, 10); })
+                    .filter(function (id) { return id > 0; });
+                if (ids.length) abrir(barraBotao, { ids: ids }, plural(ids.length));
             }
         }
 
-        function aoClicarBarra() {
-            var ids = Array.prototype.slice.call(page.querySelectorAll('[data-selecionar-processo]:checked'))
-                .map(function (cb) { return parseInt(cb.dataset.processoId, 10); })
-                .filter(function (id) { return id > 0; });
-            if (!ids.length) return;
-            abrir(barraBotao, { ids: ids }, plural(ids.length));
-        }
-
-        page.addEventListener('click', aoClicar);
-        barraBotao?.addEventListener('click', aoClicarBarra);
+        document.addEventListener('click', aoClicar);
 
         // 🔴 `_cleanupFunctions` é um OBJETO zerado a cada navegação SPA: registrar por CHAVE.
         window._cleanupFunctions = window._cleanupFunctions || {};
         window._cleanupFunctions.pastaSeletor = function () {
-            page.removeEventListener('click', aoClicar);
-            barraBotao?.removeEventListener('click', aoClicarBarra);
+            document.removeEventListener('click', aoClicar);
             fechar(false, true);
             delete raiz.dataset.ligado;
         };

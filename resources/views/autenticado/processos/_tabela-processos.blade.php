@@ -20,17 +20,23 @@
     $prazos = $prazos ?? collect();
     $verificadoRef = $verificadoRef ?? null;
     $polos = app(\App\Services\Monitoramento\PolosProcesso::class);
-    // Sem pasta (27/10/2026): TODA linha tem seleção (pôr na pasta vale para monitorado também) e
-    // ganha o botão Pasta. Fora dele, a seleção continua sendo só para monitorar.
+    // Atalhos CANÔNICOS da linha (27/10/2026), iguais em toda tela que usa esta tabela: Pasta
+    // (sempre; diz em quais pastas o processo já está) e Cliente (quando não tem cliente), ambos
+    // visíveis — o "Vincular" de hover sumia no celular. O seletor de pasta vem de
+    // `<x-processos.seletor-pasta>`, que a tela inclui. `selecaoTodos`: listas do acervo, onde a
+    // seleção serve também para pôr na pasta e inclui monitorados.
     $selecaoTodos = $selecaoTodos ?? false;
-    $comPasta = $comPasta ?? false;
+    $comPasta = $comPasta ?? true;
     $temNaoMonitorado = collect($processos)->contains(fn ($p) => ! $p->monitorado);
+    $temSemCliente = collect($processos)->contains(fn ($p) => ! $p->cliente_id && ! $p->participante_id);
     $comSelecao = $selecaoTodos ? collect($processos)->isNotEmpty() : $temNaoMonitorado;
-    // Coluna de ações do tamanho do que ela carrega: o botão de monitorar traz o preço. O
-    // "Vincular" não ocupa coluna — aparece por cima do fim da linha ao passar o mouse.
+    // Coluna de ações do tamanho do que ela carrega: o botão de monitorar traz o preço. Em tabela
+    // estreita os atalhos ficam só com ícone (`--acervo-col-acoes-compacta`).
     // Busca: relatório em PDF por linha (ícone), como o cartão oferecia.
     $mostrarRelatorioBusca = $mostrarRelatorioBusca ?? false;
-    $colunaAcoes = ($temNaoMonitorado ? 196 : 40) + ($comPasta ? 100 : 0) + ($mostrarRelatorioBusca ? 40 : 0).'px';
+    $baseAcoes = ($temNaoMonitorado ? 196 : 40) + ($mostrarRelatorioBusca ? 40 : 0);
+    $colunaAcoes = $baseAcoes + ($comPasta ? 100 : 0) + ($temSemCliente ? 108 : 0).'px';
+    $colunaAcoesCompacta = $baseAcoes + ($comPasta ? 44 : 0) + ($temSemCliente ? 44 : 0).'px';
     // "Novo" = entrou no acervo por esta busca (`primeira_vez_em` depois que o lote abriu).
     $novosDesde = $novosDesde ?? null;
     // Área só com o filtro de área ativo: o filtro fica conferível na linha sem virar coluna morta.
@@ -48,7 +54,7 @@
         : collect([0 => collect($processos)]);
 @endphp
 
-<div class="acervo-tabela {{ $comSelecao ? '' : 'acervo-tabela--sem-selecao' }}" style="--acervo-col-acoes: {{ $colunaAcoes }}" role="table" aria-label="Processos do acervo">
+<div class="acervo-tabela {{ $comSelecao ? '' : 'acervo-tabela--sem-selecao' }}" style="--acervo-col-acoes: {{ $colunaAcoes }}; --acervo-col-acoes-compacta: {{ $colunaAcoesCompacta }}" role="table" aria-label="Processos do acervo">
     <div class="acervo-tabela__cabecalho" role="row">
         @if($comSelecao)<span role="columnheader"><span class="acervo-sr">Seleção</span></span>@endif
         <span role="columnheader">Processo</span>
@@ -197,14 +203,18 @@
 
             <div class="acervo-linha__acoes" role="cell">
                 @if($comPasta)
-                    <button type="button" class="acervo-linha__pasta" data-pasta-adicionar="{{ $p->id }}" aria-haspopup="dialog"
-                            aria-label="Adicionar {{ $numero }} a uma pasta" title="Adicionar a uma pasta">
+                    @php $pastasDoProcesso = $p->relationLoaded('pastas') ? $p->pastas->pluck('id')->map(fn ($id) => (int) $id)->values()->all() : []; @endphp
+                    <button type="button" class="acervo-linha__atalho acervo-linha__pasta" data-pasta-adicionar="{{ $p->id }}"
+                            data-pastas-do-processo="{{ json_encode($pastasDoProcesso) }}" aria-haspopup="dialog" aria-expanded="false"
+                            aria-label="Adicionar {{ $numero }} a uma pasta" title="{{ $pastasDoProcesso ? 'Adicionar a outra pasta' : 'Adicionar a uma pasta' }}">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10H3Z"/><path d="M12 10v6M9 13h6"/></svg><span>Pasta</span>
                     </button>
                 @endif
                 @if(! $cadastro)
-                    <button type="button" class="acervo-linha__vincular" data-vincular-parte="{{ $p->id }}"
-                            aria-label="Vincular {{ $numero }} a um cliente">Vincular</button>
+                    <button type="button" class="acervo-linha__atalho acervo-linha__cliente" data-vincular-parte="{{ $p->id }}"
+                            aria-label="Vincular {{ $numero }} a um cliente" title="Vincular a um cliente">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="8" r="4"/><path d="M3 20a7 7 0 0 1 14 0M19 8v6M16 11h6"/></svg><span>Cliente</span>
+                    </button>
                 @endif
                 @if(! $p->monitorado)
                     <x-processos.botao-monitorar :numero="$p->numero_cnj" :grau="$p->grau" :curto="true" />

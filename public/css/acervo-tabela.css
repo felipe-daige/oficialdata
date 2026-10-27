@@ -41,6 +41,11 @@
 .acervo-linha { align-items:center; min-height:64px; padding-top:10px; padding-bottom:10px; border-bottom:1px solid var(--ui-border-soft); }
 .acervo-linha:last-child { border-bottom:0; }
 .acervo-linha:hover { background:var(--ui-surface-muted); }
+/* Linha inteira abre o processo (clique tratado em processos.js): o cursor e o sublinhado da
+   classe anunciam isso; a coluna do checkbox marca o checkbox. */
+.acervo-linha { cursor:pointer; }
+.acervo-linha__sel { cursor:pointer; align-self:stretch; display:flex; align-items:center; }
+.acervo-linha:hover .acervo-linha__classe { text-decoration:underline; }
 .acervo-linha > div { min-width:0; }
 .acervo-linha__sel input { display:block; width:18px; height:18px; }
 
@@ -76,9 +81,11 @@
 
 .acervo-linha__acoes { position:relative; display:flex; align-items:center; justify-content:flex-end; gap:8px; }
 #processos-page .acervo-linha__acoes [data-monitorar] { min-height:36px; white-space:nowrap; }
-/* Ação de hover sobreposta ao fim da linha, à esquerda das ações: não gasta largura de coluna. */
-#processos-page .acervo-linha__vincular { position:absolute; right:calc(100% + 4px); top:50%; transform:translateY(-50%); min-height:32px; padding:0 10px; border-radius:6px; background:var(--ui-surface-muted); box-shadow:-16px 0 12px var(--ui-surface-muted); font-size:14px; font-weight:600; color:var(--ui-action); white-space:nowrap; opacity:0; pointer-events:none; cursor:pointer; }
-#processos-page .acervo-linha:hover .acervo-linha__vincular, #processos-page .acervo-linha:focus-within .acervo-linha__vincular { opacity:1; pointer-events:auto; }
+/* Atalhos canônicos da linha (27/10/2026): Pasta e Cliente, visíveis e iguais em toda tela. O
+   "Vincular" de hover que vivia aqui sumia no celular e em tela de toque. */
+.acervo-tabela .acervo-linha__atalho { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:36px; min-width:36px; padding:0 10px; border:1px dashed var(--ui-border-strong, var(--ui-border)); border-radius:6px; background:var(--ui-surface); color:var(--ui-action); font:inherit; font-size:14px; font-weight:600; line-height:1; white-space:nowrap; cursor:pointer; }
+.acervo-tabela .acervo-linha__atalho svg { width:18px; height:18px; flex-shrink:0; }
+.acervo-tabela .acervo-linha__atalho:hover, .acervo-tabela .acervo-linha__atalho[aria-expanded="true"] { border-style:solid; border-color:var(--ui-action); background:var(--ui-tint-action-bg); }
 .acervo-seta { display:inline-flex; align-items:center; justify-content:center; width:32px; height:32px; border-radius:6px; color:var(--ui-text-muted); }
 .acervo-seta svg { width:18px; height:18px; }
 .acervo-seta:hover { background:var(--ui-surface-strong); color:var(--ui-text); }
@@ -103,16 +110,24 @@
 
 /* A tabela responde à PRÓPRIA largura (container query), não à da tela: no cliente aberto ela
    divide a linha com a lista de clientes e fica estreita mesmo num monitor largo. */
+/* Até 1100px os atalhos ficam só com ícone (o nome segue no aria-label e no title). */
+@container acervo-tabela (max-width: 1100px) {
+ .acervo-tabela__cabecalho, .acervo-linha { --acervo-colunas: 24px minmax(0,2.4fr) minmax(0,1.5fr) 116px minmax(0,2.6fr) var(--acervo-col-acoes-compacta, var(--acervo-col-acoes, 40px)); }
+ .acervo-tabela--sem-selecao .acervo-tabela__cabecalho, .acervo-tabela--sem-selecao .acervo-linha { --acervo-colunas: minmax(0,2.4fr) minmax(0,1.5fr) 116px minmax(0,2.6fr) var(--acervo-col-acoes-compacta, var(--acervo-col-acoes, 40px)); }
+ .acervo-tabela .acervo-linha__atalho { padding:0; }
+ .acervo-tabela .acervo-linha__atalho span { display:none; }
+}
 @container acervo-tabela (max-width: 980px) {
- .acervo-tabela__cabecalho, .acervo-linha { --acervo-colunas: 24px minmax(0,2.4fr) minmax(0,1.2fr) 96px minmax(0,2fr) var(--acervo-col-acoes, 40px); column-gap:12px; }
- .acervo-tabela--sem-selecao .acervo-tabela__cabecalho, .acervo-tabela--sem-selecao .acervo-linha { --acervo-colunas: minmax(0,2.4fr) minmax(0,1.2fr) 96px minmax(0,2fr) var(--acervo-col-acoes, 40px); }
+ /* Processo ganha largura (2.7fr): com os atalhos, o número CNJ quebrava em duas linhas. */
+ .acervo-tabela__cabecalho, .acervo-linha { --acervo-colunas: 24px minmax(0,2.7fr) minmax(0,1fr) 96px minmax(0,1.8fr) var(--acervo-col-acoes-compacta, var(--acervo-col-acoes, 40px)); column-gap:12px; }
+ .acervo-tabela--sem-selecao .acervo-tabela__cabecalho, .acervo-tabela--sem-selecao .acervo-linha { --acervo-colunas: minmax(0,2.7fr) minmax(0,1fr) 96px minmax(0,1.8fr) var(--acervo-col-acoes-compacta, var(--acervo-col-acoes, 40px)); }
  .acervo-quando__data { display:none; }
  .acervo-linha__cnj { column-gap:4px; }
 }
 /* Mais estreita: a coluna de partes sai (no grupo do cliente ela ainda cabe acima disto). */
 @container acervo-tabela (max-width: 780px) {
- .acervo-tabela__cabecalho, .acervo-linha { --acervo-colunas: 24px minmax(0,2.2fr) 96px minmax(0,2.4fr) var(--acervo-col-acoes, 40px); }
- .acervo-tabela--sem-selecao .acervo-tabela__cabecalho, .acervo-tabela--sem-selecao .acervo-linha { --acervo-colunas: minmax(0,2.2fr) 96px minmax(0,2.4fr) var(--acervo-col-acoes, 40px); }
+ .acervo-tabela__cabecalho, .acervo-linha { --acervo-colunas: 24px minmax(0,2.2fr) 96px minmax(0,2.4fr) var(--acervo-col-acoes-compacta, var(--acervo-col-acoes, 40px)); }
+ .acervo-tabela--sem-selecao .acervo-tabela__cabecalho, .acervo-tabela--sem-selecao .acervo-linha { --acervo-colunas: minmax(0,2.2fr) 96px minmax(0,2.4fr) var(--acervo-col-acoes-compacta, var(--acervo-col-acoes, 40px)); }
  .acervo-tabela__cabecalho > span:nth-last-child(4) { display:none; }
  .acervo-linha__partes { display:none; }
 }
@@ -123,7 +138,7 @@
  .acervo-linha { grid-template-columns:24px minmax(0,1fr) auto; grid-template-areas:"sel topo trib" "sel classe classe" "sel texto texto" "sel cnj cnj" "sel partes partes" "sel acoes acoes"; column-gap:10px; row-gap:4px; align-items:start; padding:12px 14px; }
  .acervo-tabela--sem-selecao .acervo-linha { grid-template-columns:minmax(0,1fr) auto; grid-template-areas:"topo trib" "classe classe" "texto texto" "cnj cnj" "partes partes" "acoes acoes"; }
  .acervo-linha > .acervo-linha__proc, .acervo-linha > .acervo-linha__mov { display:contents; }
- .acervo-linha__sel { grid-area:sel; padding-top:2px; }
+ .acervo-linha__sel { grid-area:sel; padding-top:2px; align-items:flex-start; }
  .acervo-linha__mov-topo { grid-area:topo; }
  .acervo-linha__trib { grid-area:trib; align-items:flex-end; text-align:right; }
  .acervo-linha__trib > span { display:none; }
@@ -135,7 +150,10 @@
  .acervo-linha__acoes { grid-area:acoes; justify-content:flex-start; }
  .acervo-linha__acoes:not(:has([data-monitorar], [data-pasta-adicionar])) { display:none; }
  .acervo-linha__acoes .acervo-seta { display:none; }
- #processos-page .acervo-linha__vincular { display:none; }
+ .acervo-linha__acoes { flex-wrap:wrap; }
+ /* Empilhada, a linha de ações tem espaço: o nome do atalho volta. */
+ .acervo-tabela .acervo-linha__atalho { padding:0 12px; min-height:44px; }
+ .acervo-tabela .acervo-linha__atalho span { display:inline; }
 }
 
 @media (max-width:767px) {
@@ -146,8 +164,6 @@
  .acervo-faixa { flex:0 0 auto; min-height:40px; }
  .acervo-resumo { padding-left:14px; padding-right:14px; }
 }
-/* Sem mouse não há hover: o vínculo fica no aviso do topo e na tela do processo. */
-@media (hover:none) { #processos-page .acervo-linha__vincular { display:none; } }
 
 /* ── Por cliente (2026-10-25) ────────────────────────────────────────────────
    Sem cliente aberto, a carteira ocupa a largura toda (a lista lateral repetia a mesma lista);

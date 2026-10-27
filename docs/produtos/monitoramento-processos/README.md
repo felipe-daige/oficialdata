@@ -5,6 +5,12 @@ owner: Felipe
 tags: [produtos, monitoramento-processos]
 ---
 
+## Linha clicável e atalhos canônicos Pasta/Cliente — 27/10/2026
+
+- [x] Clicar em qualquer ponto livre da linha abre o processo; Pasta (em toda linha, marcando onde já está) e Cliente (sem cliente) visíveis em acervo, painel e busca. Detalhe em [acervo-por-cliente.md](acervo-por-cliente.md).
+
+Log 27/10/2026 — Componente `x-processos.seletor-pasta`; `AdicionarAPastaTest` 9/9, visual 8/8.
+
 ## Sem pasta: guardar na pasta pela linha, pela seleção ou pelo recorte — 27/10/2026
 
 - [x] Ícone tracejado no "Sem pasta"; botão Pasta em cada linha, checkbox em todas (inclusive monitoradas), "Adicionar os N a uma pasta" e "Adicionar à pasta" na barra, com seletor que cria pasta pelo nome e aviso com Desfazer. Detalhe em [acervo-por-cliente.md](acervo-por-cliente.md).

@@ -3336,6 +3336,45 @@
         });
     }
 
+    // ─────────────────────────────────────────────────────────────────────────────────────────
+    // Linha da tabela inteira abre o processo (27/10/2026). Clique em área livre da linha segue o
+    // link da classe (o SPA navega); controles, texto selecionado e o próprio link fazem o de
+    // sempre. Ctrl/Cmd/Shift ou botão do meio abrem em nova aba; teclado continua no link da
+    // classe. Clique na coluna do checkbox marca o checkbox (alvo maior que os 18 px dele).
+    // Não é link esticado por CSS: a camada por cima mataria as dicas (title) dos textos cortados
+    // e a seleção do número.
+    // ─────────────────────────────────────────────────────────────────────────────────────────
+    function linkDaLinha(e) {
+        if (e.defaultPrevented || !e.target.closest) return null;
+        var linha = e.target.closest('.acervo-linha');
+        if (!linha) return null;
+        if (e.target.closest('a, button, input, select, textarea, label, summary, [role="button"], [data-sem-clique-linha]')) return null;
+        var selecao = window.getSelection ? window.getSelection() : null;
+        if (selecao && !selecao.isCollapsed && linha.contains(selecao.anchorNode)) return null;
+        return linha.querySelector('.acervo-linha__classe[href]');
+    }
+
+    if (!window.__acervoLinhaClicavel) {
+        window.__acervoLinhaClicavel = true;
+        document.addEventListener('click', function (e) {
+            if (e.button !== 0 || e.defaultPrevented || !e.target.closest) return;
+            var celula = e.target.closest('.acervo-linha__sel');
+            if (celula && !e.target.closest('input')) {
+                celula.querySelector('input[type="checkbox"]')?.click();
+                return;
+            }
+            var link = linkDaLinha(e);
+            if (!link) return;
+            if (e.ctrlKey || e.metaKey || e.shiftKey) { window.open(link.href, '_blank', 'noopener'); return; }
+            link.click();
+        });
+        document.addEventListener('auxclick', function (e) {
+            if (e.button !== 1) return;
+            var link = linkDaLinha(e);
+            if (link) { e.preventDefault(); window.open(link.href, '_blank', 'noopener'); }
+        });
+    }
+
     // Snapshots atualizados não conservam os scripts removidos pelo SPA. O evento também
     // religa o módulo nesses retornos; a guarda no nó impede duplicar listeners/polling.
     document.addEventListener('spa:navegou', window.initProcessosPage);

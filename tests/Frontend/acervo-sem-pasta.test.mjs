@@ -25,7 +25,11 @@ try {
             }
             if (url.pathname === '/app/processos/acervo') {
                 const ajax = req.headers()['x-requested-with'] === 'XMLHttpRequest';
-                return route.fulfill({ contentType: 'text/html', body: ajax ? fx.semPastaFragment : fx.semPasta });
+                const chave = url.searchParams.get('modo') === 'lista' ? 'lista' : 'semPasta';
+                return route.fulfill({ contentType: 'text/html', body: ajax ? fx[chave + 'Fragment'] : fx[chave] });
+            }
+            if (/^\/app\/processos\/\d+$/.test(url.pathname)) {
+                return route.fulfill({ contentType: 'text/html', body: '<div id="processo-aberto">Processo aberto</div>' });
             }
             if (req.method() === 'POST' && url.pathname === '/app/processos/pastas/adicionar') {
                 const body = JSON.parse(req.postData());
@@ -120,8 +124,37 @@ try {
         assert.deepEqual(adicionar.at(-1).recorte, { pasta: 'sem-pasta' });
         assert.equal(adicionar.at(-1).ids, undefined);
 
+        // 4 · Lista Por processo: atalhos canônicos; o processo que já está numa pasta aparece marcado.
+        await page.goto('https://processos.test/app/processos/acervo?modo=lista');
+        await page.locator('.acervo-tabela').waitFor();
+        const linhas = page.locator('.acervo-linha');
+        assert.equal(await page.locator('.acervo-linha [data-pasta-adicionar]').count(), await linhas.count(), 'Pasta em toda linha');
+        assert.ok(await page.locator('.acervo-linha__cliente').count() >= 1, 'Cliente em quem não tem cliente');
+        await page.screenshot({ path: `${out}/lista-${width}-${theme}.png`, fullPage: true });
+        const naPasta = page.locator('.acervo-linha').filter({ hasText: '1000744-04.2026.8.26.0022' });
+        await naPasta.locator('[data-pasta-adicionar]').click();
+        const dialogoLista = page.getByRole('dialog', { name: 'Adicionar 1 processo à pasta' });
+        await dialogoLista.waitFor();
+        const ja = dialogoLista.getByRole('option').filter({ hasText: 'Carteira de outubro' });
+        assert.match(await ja.innerText(), /Já está aqui/);
+        assert.equal(await ja.getAttribute('aria-disabled'), 'true');
+        await page.screenshot({ path: `${out}/ja-esta-${width}-${theme}.png` });
+        await page.keyboard.press('Escape');
+
+        // 5 · Linha inteira abre o processo; a coluna do checkbox marca em vez de abrir.
+        const linhaSolta = page.locator('.acervo-linha').filter({ hasText: '5001234-56.2020.8.13.0024' });
+        const marca = linhaSolta.locator('input[type=checkbox]');
+        const antes = await marca.isChecked();
+        await linhaSolta.locator('.acervo-linha__sel').click({ position: { x: 10, y: 2 } });
+        assert.equal(await marca.isChecked(), !antes, 'coluna do checkbox marca');
+        assert.equal(new URL(page.url()).pathname, '/app/processos/acervo', 'marcar não navega');
+        await linhaSolta.locator('.acervo-linha__sel').click({ position: { x: 10, y: 2 } });
+        await linhaSolta.locator('.acervo-linha__trib').click();
+        await page.locator('#processo-aberto').waitFor();
+        assert.match(new URL(page.url()).pathname, /^\/app\/processos\/\d+$/);
+
         assert.deepEqual(errors, [], `JS ${width}/${theme}`);
-        report.push({ width, theme, overflow, checks: 'faixa, ícone, botão da linha, seletor na tela/folha, criar, Esc devolve foco, Enter adiciona, aviso, Desfazer, seleção com monitorado, preço só dos não monitorados, barra, recorte inteiro' });
+        report.push({ width, theme, overflow, checks: 'faixa, ícone, botão da linha, seletor na tela/folha, criar, Esc devolve foco, Enter adiciona, aviso, Desfazer, seleção com monitorado, preço só dos não monitorados, barra, recorte inteiro, atalhos canônicos na lista, já está aqui, linha clicável, coluna do checkbox' });
         await page.close();
     }
     writeFileSync(`${out}/validacao.json`, JSON.stringify(report, null, 2));
