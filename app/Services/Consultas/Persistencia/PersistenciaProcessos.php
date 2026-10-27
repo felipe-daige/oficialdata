@@ -9,6 +9,7 @@ use App\Models\ProcessoMovimentacao;
 use App\Services\Consultas\Contracts\Fonte;
 use App\Services\Consultas\Contracts\FonteFichaCompletavel;
 use App\Services\Consultas\Contracts\FonteProcessual;
+use App\Services\Consultas\FonteRegistry;
 use App\Services\Monitoramento\ClassificadorMovimentacao;
 use App\Services\Monitoramento\NotificadorAlteracoes;
 use App\Services\Monitoramento\NotificadorMovimentacoes;
@@ -16,6 +17,7 @@ use App\Services\Monitoramento\ParteDoProcesso;
 use App\Services\Monitoramento\PolosProcesso;
 use App\Services\Monitoramento\VinculosProcesso;
 use App\Support\Monitoramento\MigracaoDeSistema;
+use App\Support\Monitoramento\SistemaProcessual;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -387,6 +389,16 @@ class PersistenciaProcessos
             && isset($dados['grau'], $processo->grau)
             && (int) $dados['grau'] !== (int) $processo->grau;
 
+        // Outro SISTEMA também não. Cada um escreve a mesma ficha do seu jeito: o PJe e o eproc do
+        // TJMG dizem "Juízo da 1ª Vara…" e "1ª Vara…", "[CÍVEL] EXECUÇÃO FISCAL (1116)" e "EXECUÇÃO
+        // FISCAL", e o eproc reescreve cada ato do PJe como "Juntado(a) - … - ID no PJe". Na troca, o
+        // diff anunciava "Mudança de vara" e os atos já conhecidos voltavam como novidade — 11403 e
+        // 11404 em 27/10/2026, lidos pelo eproc e pelo PJe no mesmo dia.
+        $sistemaAnterior = $novo ? null
+            : SistemaProcessual::daFonte(app(FonteRegistry::class)->get((string) $processo->fonte_chave));
+        $sistemaAgora = $fonte instanceof Fonte ? SistemaProcessual::daFonte($fonte) : null;
+        $outroSistema = $sistemaAnterior !== null && $sistemaAgora !== null && $sistemaAnterior !== $sistemaAgora;
+
         $processo->fill($dados);
 
         // 🔴 A MARCA de "esta ficha já foi lida" — e a razão de ela existir.
@@ -442,7 +454,7 @@ class PersistenciaProcessos
         // registro nasça na trilha, em vez de nascer e ser silenciado.
         $primeiraLeitura = $conhecidos === [];
 
-        $alteracoes = ($novo || $rasa || $outraInstancia || $primeiraLeitura)
+        $alteracoes = ($novo || $rasa || $outraInstancia || $outroSistema || $primeiraLeitura)
             ? []
             : $this->diffCadastral($processo);
 
@@ -522,6 +534,8 @@ class PersistenciaProcessos
             $backfill = $linhaDeBase
                 || ($maisAntigaConhecida !== null && $mov['data'] < $maisAntigaConhecida)
                 || ($historicoAntesDe !== null && $mov['data'] < $historicoAntesDe)
+                // Na troca de sistema, o ato até a última data conhecida é o mesmo com outro texto.
+                || ($outroSistema && $ultimaConhecida !== null && $mov['data'] <= $ultimaConhecida)
                 // Recuperar duplicatas colapsadas no legado não deve alertar como ato novo.
                 || (! $eventosProjudiSequenciados && $hash !== $hashLegado && in_array($hashLegado, $conhecidos, true));
 
@@ -571,7 +585,9 @@ class PersistenciaProcessos
         // oposto do bug, e igualmente ruim.
         $daJanela = count($movimentacoes) - $historicas;
 
+        // Na troca de sistema nenhum texto casa com o anterior, então "nada em comum" não prova buraco.
         $lacuna = ! $novo
+            && ! $outroSistema
             && $daJanela > 0
             && $novas === $daJanela
             && $conhecidos !== [];

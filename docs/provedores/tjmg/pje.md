@@ -43,6 +43,9 @@ sem nenhum andamento lido; no PJe, as três estavam com atos de outubro.
   frase como `eproc`, a gravação marca `extras.migrado_para = eproc` e a varredura seguinte vai ao
   eproc. A marca sobrevive à leitura no eproc (`PersistenciaProcessos`, 27/10/2026): antes, a ficha do
   eproc regravava `extras` sem ela e a varredura seguinte voltava ao PJe.
+  A troca também não vira alerta (27/10/2026): a primeira leitura no eproc não gera "Mudança de vara"
+  por diferença de escrita e grava como histórico os atos do PJe que o eproc reescreve como
+  "Juntado(a) - … - ID no PJe" ([ledger](smokes.md)).
   Medido: `5003496-19.2025` (06/07/2026) e `5007521-64.2019.8.13.0079` (24/07/2026). Também
   existe "Juntada de Petição de certidão de erro de migração" (`5001651-15.2026`, 18/09): o processo
   ficou no PJe.

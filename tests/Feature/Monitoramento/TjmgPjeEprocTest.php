@@ -222,3 +222,35 @@ test('o 1… nativo do eproc não passa pelo PJe quando o eproc acha', function 
 
     expect(array_column($fake->chamadas, 'slug'))->toBe(['eproc/tjmg/primeiro-grau']);
 });
+
+test('a troca do PJe para o eproc não vira mudança de vara nem devolve atos antigos como novidade', function () {
+    // Produção, 27/10/2026 (ids 11403 e 11404): o mesmo processo lido pelo eproc e pelo PJe no
+    // mesmo dia. Cada sistema escreve a ficha do seu jeito — "Juízo da 1ª Vara…" × "1ª Vara…",
+    // "[CÍVEL] EXECUÇÃO FISCAL (1116)" × "EXECUÇÃO FISCAL", e o eproc reescreve cada ato do PJe
+    // como "Juntado(a) - … - ID no PJe". Saíram 4 e-mails de "Mudança de vara" e 79 atos de
+    // março a agosto voltaram como novidade.
+    tjmgProvider([
+        'tjmg-pje/primeiro-grau' => tjmgAchado(TJMG_MIGRADO, [
+            ['16/07/2026 00:34:58', 'Decorrido prazo de EMPRESA EXEMPLO em 15/07/2026 23:59.'],
+            ['06/07/2026 17:47:05', TJMG_FRASE_MIGRACAO],
+            ['02/12/2025 10:27:39', 'Distribuído por dependência'],
+        ], 'PJe', ['vara' => 'Juízo da 1ª Vara Cível, Criminal e de Execuções Penais da Comarca de Ouro Fino']),
+        'eproc/tjmg/primeiro-grau' => tjmgAchado(TJMG_MIGRADO, [
+            ['20/10/2026 10:00:00', 'Juntada de petição'],
+            ['16/07/2026 00:34:58', 'Juntado(a) - Decorrido prazo de EMPRESA EXEMPLO em 15/07/2026 23:59. - ID no PJe: 10714111382 (CERTIDAO1)'],
+            ['02/12/2025 10:27:39', 'Juntado(a) - Distribuído por dependência'],
+        ], 'eproc', ['classe' => 'EXECUÇÃO FISCAL']),
+    ]);
+    $user = User::factory()->create();
+    $processo = tjmgMonitorado($user, TJMG_MIGRADO);
+
+    app(VarreduraProcessos::class)->executar(collect([$processo]));
+    app(VarreduraProcessos::class)->executar(collect([$processo->fresh()]));
+    $lido = $processo->fresh();
+
+    $novas = $lido->movimentacoes()->where('historica', false)->where('texto', 'like', 'Juntad%')->pluck('texto')->all();
+    expect($lido->fonte_chave)->toBe('tjmg_eproc_primeiro_grau')
+        ->and($lido->alteracoes()->count())->toBe(0)
+        ->and($novas)->toBe(['Juntada de petição'])
+        ->and($lido->possivel_lacuna)->toBeFalse();
+});

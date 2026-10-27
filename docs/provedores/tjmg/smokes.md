@@ -71,3 +71,24 @@ privada, resultado, custo de origem/solver e limitações. Nunca salvar segredo 
   só essas duas chaves); roteador conferido em produção: `tjmg_eproc_primeiro_grau`. Workers reciclados
   (PIDs novos conferidos).
 - Custo de origem/solver/cliente: R$ 0.
+
+## 2026-10-27 — varredura dos três `5…` do PJe e alertas falsos na migração (correção de dado, sem consulta externa)
+
+- **Varredura:** os três pela `tjmg_pje_processos`, sem `sem_resposta`, R$ 0 de origem, R$ 0,40 cada ao
+  cliente. `5001651-15.2026` (11405) sem novidade, segue no PJe. `5001619-10.2026` (11404) e
+  `5000997-28.2026` (11403) **migraram para o eproc em 24/10**: frase lida, `migrado_para = eproc`,
+  `migrado_em = 2026-10-24`. 11403 levou 163 s (os outros, 14 s e 1,8 s); causa não investigada.
+- **Achado:** 04:01, a busca por documento no eproc do grupo 11389/11394 trouxe 11403 e 11404 de carona
+  (já estavam no eproc); 04:02 e 06:03, a leitura por número os leu no PJe. A ficha de cada sistema
+  difere só na escrita (vara com "Juízo da", classe com "[CÍVEL] … (1116)", assunto, polos), e cada
+  troca gerou "Mudança de vara" (alta, **e-mail imediato**): 4 e-mails falsos ao dono da conta. O eproc
+  reescreve os atos do PJe como "Juntado(a) - … - ID no PJe", e 79 atos de março a outubro entraram como
+  novidade (alertas informativos 1505 e 1507, a caminho do digest das 18h).
+- **Correção do dado:** os 79 atos com data até a última conhecida antes de 27/10 (44 do 11403 até
+  19/08, 35 do 11404 até 16/10) marcados `historica = true`; alertas 1505 e 1507 com `notificado_em`
+  preenchido (fora do digest, seguem ativos). Ficaram como novidade só os atos posteriores (4 do eproc e
+  5–6 do PJe em cada um).
+- **Correção do código:** troca de sistema não gera alteração cadastral, não devolve ato antigo como
+  novo e não declara lacuna (`PersistenciaProcessos`, teste em `TjmgPjeEprocTest`). Sem ela, a leitura
+  de 28/10 pelo eproc mandaria mais dois "Mudança de vara".
+- Custo de origem/solver/cliente: R$ 0.

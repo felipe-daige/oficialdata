@@ -42,5 +42,6 @@ Eproc 1º/2º e certidões RUPE têm caminhos distintos. Documentos antigos que 
 
 - [x] 2026-10-25 — Leitor compartilhado reconhece `ativo/passivo` do PJe e separa advogados/documentos; partes recuperadas na apresentação sem reconsulta. Ficha destaca logo/localização e distingue PJe/eproc, inclusive migração. Contrato em [pje.md](pje.md); conferência local no [ledger](smokes.md).
 - 2026-10-07 — Memória separada por tribunal; inventário de código/runtime e referências consolidados, sem nova consulta externa.
+- [x] 2026-10-27 — 11403 e 11404 migraram para o eproc em 24/10; lidos pelos dois sistemas no mesmo dia, geraram 4 e-mails falsos de "Mudança de vara" e 79 atos antigos como novidade. Atos corrigidos para histórico, troca de sistema deixou de alertar ([ledger](smokes.md)).
 - [x] 2026-10-27 — Leitura no eproc apagava `extras.migrado_para` (id 11391, 26/10) e a varredura seguinte voltaria ao PJe; marca preservada em `PersistenciaProcessos` e devolvida ao 11391 ([ledger](smokes.md)).
 - 2026-10-23 — PJe do TJMG volta só por número (`tjmg_pje_processos`): três `5…` monitorados desde 21/09 nunca liam andamento pelo eproc. Frase de migração do PJe reconhecida; medição gratuita no [ledger](smokes.md).

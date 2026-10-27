@@ -5,6 +5,12 @@ owner: Felipe
 tags: [produtos, monitoramento-processos]
 ---
 
+## Troca de sistema não vira alerta — 27/10/2026
+
+- [x] Leitura por um SISTEMA diferente do da leitura anterior (`SistemaProcessual::daFonte` da `fonte_chave` gravada × da fonte de agora; PJe → eproc, e-SAJ → PJe, DCP → eproc) não gera `processo_alteracoes`, grava como histórico o ato com data até a última conhecida e não declara lacuna. Cada sistema escreve a mesma ficha do seu jeito ("Juízo da 1ª Vara…" × "1ª Vara…", "[CÍVEL] EXECUÇÃO FISCAL (1116)" × "EXECUÇÃO FISCAL", ato do PJe reescrito no eproc como "Juntado(a) - … - ID no PJe"), e o diff mandava "Mudança de vara" por e-mail e devolvia o processo inteiro como novidade. Mesma régua de "outra instância", que já pulava o diff. 1º e 2º grau do mesmo sistema não contam como troca. Preço aceito: mudança real de vara no exato dia da troca de sistema passa sem alerta. Caso real (11403/11404, 4 e-mails falsos) e correção do dado: [ledger TJMG](../../provedores/tjmg/smokes.md).
+
+Log 27/10/2026 — Teste novo em `TjmgPjeEprocTest` (12/12). Mesmos 123 arquivos da rodada da marca de migração: as mesmas 64 falhas da linha de base, nenhuma nova. Workers reciclados (PIDs novos conferidos).
+
 ## Marca de migração sobrevive à leitura no destino — 27/10/2026
 
 - [x] `PersistenciaProcessos` preserva `extras.migrado_para`/`migrado_em` quando a ficha regrava `extras`, como já fazia com `graus_lidos`. Sem isto a primeira leitura no sistema de destino apagava a marca e a varredura seguinte voltava ao de origem, de trilha congelada — uma verificação perdida a cada duas. Vale para todo migrado (e-SAJ → eproc e PJe → eproc do TJMG). Caso real e correção do dado: [ledger TJMG](../../provedores/tjmg/smokes.md).
