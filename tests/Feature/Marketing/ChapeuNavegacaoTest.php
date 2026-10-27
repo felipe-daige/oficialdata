@@ -142,7 +142,7 @@ it('marketing não recebe destinos administrativos e não acessa URLs administra
 
 it('revogar WhatsApp oculta o destino e bloqueia leitura e envio', function () {
     \App\Models\WhatsappAgente::create(['user_id' => $this->marketing->id, 'ativo' => false]);
-    expect(array_keys(\App\Support\AdminNav::gruposPara($this->marketing)['mensageria']['filhos']))->toBe(['marketing', 'funil']);
+    expect(array_keys(\App\Support\AdminNav::gruposPara($this->marketing)['mensageria']['filhos']))->toBe(['marketing', 'funil', 'materiais']);
     $html = actingAs($this->marketing)->get('/app/marketing')->assertOk()->getContent();
     expect($html)->not->toContain('href="/app/whatsapp"');
     actingAs($this->marketing)->get('/app/whatsapp')->assertForbidden();

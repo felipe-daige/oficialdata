@@ -145,4 +145,12 @@ return [
         'teto_diario' => (int) env('MARKETING_DISPARO_TETO_DIARIO', 50),
         'teto_lote' => (int) env('MARKETING_DISPARO_TETO_LOTE', 50),
     ],
+
+    /*
+     * PDFs comerciais (`MateriaisComerciais`, 2026-10-27): raiz das pastas `propostas-api`,
+     * `portfolio-comercial` e `catalogo`. Vazio = `storage/app`; o teste aponta para um temporário.
+     */
+    'materiais' => [
+        'raiz' => env('MARKETING_MATERIAIS_RAIZ'),
+    ],
 ];

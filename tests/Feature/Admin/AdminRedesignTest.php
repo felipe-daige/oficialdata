@@ -22,9 +22,9 @@ it('oferece nove grupos em ordem e mantém cada folha com gate próprio', functi
     $marketing = User::factory()->create(['perfil' => 'marketing']);
     expect(array_keys(AdminNav::gruposPara($admin)))->toBe(['visao', 'usuarios', 'trilha-consultas', 'operacao', 'comercial', 'fontes', 'sessoes', 'mensageria', 'sistema']);
     expect(array_keys(AdminNav::gruposPara($marketing)))->toBe(['mensageria']);
-    expect(array_keys(AdminNav::gruposPara($marketing)['mensageria']['filhos']))->toBe(['mensageria', 'marketing', 'funil']);
+    expect(array_keys(AdminNav::gruposPara($marketing)['mensageria']['filhos']))->toBe(['mensageria', 'marketing', 'funil', 'materiais']);
     App\Models\WhatsappAgente::create(['user_id' => $marketing->id, 'ativo' => false]);
-    expect(array_keys(AdminNav::gruposPara($marketing)['mensageria']['filhos']))->toBe(['marketing', 'funil']);
+    expect(array_keys(AdminNav::gruposPara($marketing)['mensageria']['filhos']))->toBe(['marketing', 'funil', 'materiais']);
     expect(AdminNav::gruposPara($marketing)['mensageria']['href'])->toBe('/app/marketing');
     expect(AdminNav::grupoDoCaminho('/app/admin/pendencias-fontes'))->toBe('operacao')
         ->and(AdminNav::grupoDoCaminho('/app/admin/provedores'))->toBe('fontes');

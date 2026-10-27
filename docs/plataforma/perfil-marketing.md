@@ -1,11 +1,27 @@
 ---
 status: em-andamento
-atualizado: 2026-10-18
+atualizado: 2026-10-27
 owner: Felipe / Claude
 tags: [plataforma, marketing, whatsapp]
 ---
 
 # Perfil de marketing
+
+## PDFs comerciais — 27/10/2026
+
+- [x] Aba **PDFs comerciais** na Comunicação (`/app/marketing/materiais`, admin e marketing pelo
+  `EnsureMarketing`) e atalho no Acesso rápido da Central. Lista os PDFs de `storage/app/` em
+  `propostas-api`, `portfolio-comercial` e `catalogo` (mais novo primeiro), com Abrir (inline) e
+  Baixar fora do SPA. Excluir só para admin, com confirmação na própria linha.
+- [x] **Gerar proposta da API** pela tela: o mesmo PDF do `php artisan api:proposta-pdf`
+  (`PropostaApiPdf`), mesmo nome de arquivo; grava por `.tmp` + troca. Não libera API nem envia nada.
+- [x] Caminho vindo do navegador resolvido por `realpath` dentro da pasta (`MateriaisComerciais::resolver`):
+  `../`, caminho absoluto, outra pasta e não-PDF dão 404. Raiz configurável (`marketing.materiais.raiz`)
+  para o teste nunca tocar o storage real. Portfólio e catálogo seguem gerados pelo terminal.
+- [x] 15 testes (`tests/Feature/Marketing/MateriaisComerciaisTest.php`); revisão em Chrome headless
+  1440/390 px, claro e escuro, sem overflow nem erro de JS.
+
+Log: 27/10/2026 — PDFs comerciais na Comunicação, com geração da proposta da API e atalho na Central.
 
 ## Refino da tela e da fila de contatos — 18/10/2026
 

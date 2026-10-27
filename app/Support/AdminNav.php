@@ -65,6 +65,8 @@ final class AdminNav
                 'mensageria' => ['WhatsApp', '/app/whatsapp'],
                 'marketing' => ['Clientes novos', '/app/marketing'],
                 'funil' => ['Funil', '/app/marketing/funil'],
+                // PDFs comerciais (27/10): propostas, portfólio e catálogo para baixar.
+                'materiais' => ['PDFs comerciais', '/app/marketing/materiais'],
                 'novidades' => ['Novidades', '/app/admin/novidades'],
             ]],
             'sistema' => ['rotulo' => 'Sistema', 'href' => '/app/admin/sistema', 'filhos' => [
@@ -94,7 +96,7 @@ final class AdminNav
             if ($chave === 'mensageria') {
                 $grupo['filhos'] = array_filter($grupo['filhos'], fn ($folha) => match ($folha) {
                     'mensageria' => $actor->podeAcessarWhatsapp(),
-                    'marketing', 'funil' => $actor->podeAcessarMarketing(),
+                    'marketing', 'funil', 'materiais' => $actor->podeAcessarMarketing(),
                     default => (bool) $actor->is_admin,
                 }, ARRAY_FILTER_USE_KEY);
                 if ($grupo['filhos'] === []) {

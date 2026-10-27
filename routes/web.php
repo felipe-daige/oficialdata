@@ -1315,6 +1315,13 @@ Route::middleware([
             // a resposta é um arquivo, e trocá-la pelo miolo de uma view esvaziaria o `#app`.
             Route::get('/exportar.csv', [\App\Http\Controllers\Marketing\MarketingClientesController::class, 'exportarCsv'])->name('exportar');
             Route::get('/ficha/{id}', [\App\Http\Controllers\Marketing\MarketingClientesController::class, 'show'])->name('clientes.show')->whereNumber('id');
+            // PDFs comerciais (2026-10-27): propostas, portfólio e catálogo para abrir, baixar e
+            // gerar sem terminal. Abrir/baixar devolvem o arquivo (fora do SPA); excluir é só admin.
+            Route::get('/materiais', [\App\Http\Controllers\Marketing\MateriaisComerciaisController::class, 'index'])->name('materiais');
+            Route::get('/materiais/abrir', [\App\Http\Controllers\Marketing\MateriaisComerciaisController::class, 'abrir'])->name('materiais.abrir');
+            Route::get('/materiais/baixar', [\App\Http\Controllers\Marketing\MateriaisComerciaisController::class, 'baixar'])->name('materiais.baixar');
+            Route::post('/materiais/proposta-api', [\App\Http\Controllers\Marketing\MateriaisComerciaisController::class, 'gerarPropostaApi'])->name('materiais.proposta-api');
+            Route::delete('/materiais', [\App\Http\Controllers\Marketing\MateriaisComerciaisController::class, 'excluir'])->name('materiais.excluir');
             // Mutirão de boas-vindas. `previa` só calcula (não envia, não agenda); `disparo`
             // agenda um job por lead, com jitter. Freios em config/marketing.php → 'disparo'.
             Route::post('/disparo/previa', [\App\Http\Controllers\Marketing\MarketingDisparoController::class, 'previa'])->name('disparo.previa');

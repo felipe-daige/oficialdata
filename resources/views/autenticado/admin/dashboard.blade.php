@@ -103,6 +103,8 @@
                         // Trilha de consultas ganhou item próprio na sidebar (20/10); o atalho virou o painel de sessões.
                         ['/app/admin/sessoes', 'Sessões e logins', ($__sessoesAcoes = \Illuminate\Support\Facades\Cache::remember('admin:sessoes:acoes', 60, fn () => count(app(\App\Services\Rpa\PainelSessoes::class)->montar()['acoes']))) ? $__sessoesAcoes.' precisam de ação agora' : 'Logins do RPA em dia', 'M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z'],
                         ['/app/marketing', 'Marketing', 'Clientes novos e retornos do dia', 'M3 11l18-7v16L3 14zM7 15l2 6h3l-2-5'],
+                        // PDFs comerciais (27/10): propostas, portfólio e catálogo para baixar.
+                        ['/app/marketing/materiais', 'PDFs comerciais', 'Propostas, portfólio e catálogo', 'M6 3h9l4 4v14H5V3Zm8 0v5h5M8 12h8M8 16h5'],
                         ['/app/whatsapp', 'WhatsApp', 'Conversas e contexto do cliente', 'M21 11.5a8.4 8.4 0 0 1-.9 3.8A8.5 8.5 0 0 1 12.5 20a8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7A8.4 8.4 0 0 1 4 11.5 8.5 8.5 0 0 1 8.7 3.9a8.4 8.4 0 0 1 3.8-.9H13a8.5 8.5 0 0 1 8 8v.5'],
                         ['/app/admin/qualificacoes', 'Pedidos de trial', 'Revisar solicitações de teste', 'M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14H3V6a2 2 0 0 1 2-2M9 16l2 2 4-4'],
                         ['/app/admin/auditoria', 'Consultar auditoria', 'Ações administrativas e motivos', 'M12 3l9 4v6c0 5-9 9-9 9s-9-4-9-9V7zM8 12l3 3 5-5'],
