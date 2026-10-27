@@ -65,6 +65,8 @@ Um **nome livre** que agrupa processos no acervo, por exemplo "Carteira escritó
 - Renomear e excluir, direto em cada linha da lista **Por pasta** (27/10/2026) ou no ⋯ da pasta
   aberta. **Excluir a pasta não exclui processo nem desliga monitoramento.**
 - Desde 27/10/2026 o acervo **abre por pasta** quando a conta tem pasta (ver `acervo-por-cliente.md`).
+- Processo que já está no acervo entra numa pasta pela tela **Sem pasta** (botão Pasta da linha, seleção
+  ou "Adicionar os N"), sem precisar colar o número de novo (`POST /app/processos/pastas/adicionar`).
 - Pertence à conta (mesmo `user_id` dono que `processos`), visível a todos os membros.
 
 ## Decisões tomadas

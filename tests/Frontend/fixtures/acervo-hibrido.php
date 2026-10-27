@@ -32,6 +32,8 @@ try {
         'pasta_nome' => $pasta->nome, 'itens' => [], 'cobrado' => 0, 'confirmada_em' => now()]);
     $vazia = App\Models\ProcessoPasta::paraNome($user->id, 'Pasta vazia para organizar novos processos', $user->id);
     App\Models\Processo::create(['user_id' => $user->id, 'numero_cnj' => '50012345620208130024', 'numero_formatado' => '5001234-56.2020.8.13.0024', 'tribunal' => '8.13', 'classe' => 'Processo sem pasta', 'monitorado' => false]);
+    // Monitorado sem pasta: no Sem pasta a seleção inclui monitorados (27/10/2026).
+    App\Models\Processo::create(['user_id' => $user->id, 'numero_cnj' => '10098761220234036100', 'numero_formatado' => '1009876-12.2023.4.03.6100', 'tribunal' => '4.03', 'classe' => 'Mandado de segurança sem pasta', 'monitorado' => true]);
     App\Models\ProcessoMovimentacao::create(['processo_id' => $p->id, 'data' => now()->subDay(), 'texto' => 'Juntada de petição', 'hash' => sha1('acervo-fixture'), 'tier' => 'RELEVANTE', 'detectada_em' => now()->subDay(), 'historica' => true]);
     $controller = app(App\Http\Controllers\Dashboard\ProcessosController::class);
     $render = function ($path, $method) use ($app, $controller) {

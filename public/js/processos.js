@@ -2045,6 +2045,31 @@
                 .map(function (cb) { return cb.dataset.selecionarProcesso; });
         }
 
+        // Sem pasta (27/10/2026): a seleção inclui monitorados (para pôr na pasta), então o preço e
+        // o "Monitorar" contam só os marcados SEM monitoramento (`data-monitorado` vazio).
+        var organizar = barra.dataset.organizar === '1';
+
+        function paraMonitorar() {
+            return Array.prototype.slice
+                .call(page.querySelectorAll('[data-selecionar-processo]:checked'))
+                .filter(function (cb) { return cb.dataset.monitorado !== '1'; })
+                .map(function (cb) { return cb.dataset.selecionarProcesso; });
+        }
+
+        function atualizarOrganizar(sel) {
+            var n = paraMonitorar().length;
+            var custo = n * precoVarredura;
+            resumo.textContent = sel.length + (sel.length === 1 ? ' processo selecionado' : ' processos selecionados');
+            detalhe.textContent = n === 0
+                ? (sel.length === 1 ? 'Já está monitorado.' : 'Todos já estão monitorados.')
+                : n + ' sem monitoramento: monitorar sai ' + brl(custo) + ' agora ('
+                    + brl(precoVarredura) + ' por verificação, debitado do saldo).';
+            if (confirmar && confirmar.dataset.enviando !== '1') {
+                confirmar.disabled = n === 0;
+                confirmar.textContent = n === 0 ? 'Monitorar' : 'Monitorar ' + n + ' · ' + brl(custo);
+            }
+        }
+
         function atualizar() {
             var sel = selecionados();
 
@@ -2059,6 +2084,8 @@
             barra.classList.remove('hidden');
             // A barra é fixa no rodapé e cobriria a última linha da lista.
             page.style.paddingBottom = ((barra.getBoundingClientRect ? barra.getBoundingClientRect().height : 80) + 16) + 'px';
+
+            if (organizar) { atualizarOrganizar(sel); return; }
 
             // O número anunciado é o que sai do saldo AGORA — uma verificação por processo. A
             // projeção mensal vem depois e marcada como estimativa: processo novo nasce diário,
@@ -2159,11 +2186,12 @@
         }
 
         confirmar?.addEventListener('click', function () {
-            var numeros = selecionados();
+            var numeros = organizar ? paraMonitorar() : selecionados();
             if (!numeros.length) return;
 
             var rotulo = confirmar.textContent;
             confirmar.disabled = true;
+            confirmar.dataset.enviando = '1';
             confirmar.textContent = 'Ativando…';
 
             var alvo = alvoDaSelecao();
@@ -2184,6 +2212,7 @@
                         );
                         confirmar.disabled = false;
                         confirmar.textContent = rotulo;
+                        delete confirmar.dataset.enviando;
                         return;
                     }
 
@@ -2211,6 +2240,7 @@
                 .catch(function () {
                     confirmar.disabled = false;
                     confirmar.textContent = rotulo;
+                    delete confirmar.dataset.enviando;
                 });
         });
 

@@ -2677,6 +2677,141 @@ class ProcessosController extends Controller
         return response()->json(['clientes' => $this->clientesParaVinculo()]);
     }
 
+    private const PASTA_LOTE_MAXIMO = 5000;
+
+    /**
+     * Põe processos do acervo numa pasta de ORGANIZAÇÃO (`ProcessoPasta`, não confundir com o
+     * cliente do `vincularParteLote`): os marcados (`ids`) ou o recorte inteiro da tela (`recorte`,
+     * mesma `listagemFiltrada` da lista — o "Adicionar os N a uma pasta" do Sem pasta). Pasta
+     * existente (`pasta_id`) ou pelo nome (`pasta_nome`, que reaproveita a de mesmo nome).
+     *
+     * Devolve os ids que ENTRARAM agora: o Desfazer (`removerDaPasta`) tira só esses, nunca o que
+     * já estava na pasta. A pasta nova só nasce quando há processo para pôr nela.
+     *
+     * Spec: docs/produtos/monitoramento-processos/acervo-por-cliente.md
+     */
+    public function adicionarAPasta(Request $request)
+    {
+        if (! Auth::check()) {
+            return response()->json(['erro' => 'Não autenticado'], 401);
+        }
+
+        $validado = $request->validate([
+            'ids' => ['nullable', 'array', 'max:'.self::PASTA_LOTE_MAXIMO],
+            'ids.*' => ['integer'],
+            'recorte' => ['nullable', 'array'],
+            'recorte.busca' => ['nullable', 'string', 'max:200'],
+            'recorte.filtro' => ['nullable', 'string', 'max:20'],
+            'recorte.area' => ['nullable', 'string', 'max:60'],
+            'recorte.grau' => ['nullable', 'string', 'max:2'],
+            'recorte.tribunal' => ['nullable', 'string', 'max:8'],
+            'recorte.pasta' => ['nullable', 'regex:/^(\d+|sem-pasta)$/'],
+            'recorte.recencia' => ['nullable', 'string', 'max:10'],
+            'recorte.alvo' => ['nullable', 'string', 'max:40'],
+            'pasta_id' => ['nullable', 'integer'],
+            'pasta_nome' => ['nullable', 'string', 'max:120'],
+        ]);
+
+        $userId = (int) Auth::id();
+        $pasta = null;
+        $nome = trim((string) ($validado['pasta_nome'] ?? ''));
+
+        if (! empty($validado['pasta_id'])) {
+            $pasta = \App\Models\ProcessoPasta::where('user_id', $userId)->find((int) $validado['pasta_id']);
+            if (! $pasta) {
+                return response()->json(['ok' => false, 'erro' => 'Pasta não encontrada.'], 404);
+            }
+        }
+
+        $ids = array_values(array_unique(array_map('intval', $validado['ids'] ?? [])));
+        if ($ids !== []) {
+            $query = Processo::where('user_id', $userId)->whereIn('id', $ids);
+        } elseif (is_array($validado['recorte'] ?? null)) {
+            $recorte = new Request($validado['recorte']);
+            $query = $this->listagemFiltrada($recorte, $userId, $this->alvoDaRequest($recorte));
+        } else {
+            $query = null;
+        }
+
+        $encontrados = $query
+            ? $query->reorder()->orderBy('processos.id')->limit(self::PASTA_LOTE_MAXIMO + 1)->pluck('processos.id')->map(fn ($id) => (int) $id)->all()
+            : [];
+
+        if ($encontrados === []) {
+            return response()->json(['ok' => false, 'erro' => 'Nenhum processo para adicionar.', 'codigo' => 'sem_processos'], 422);
+        }
+        if (count($encontrados) > self::PASTA_LOTE_MAXIMO) {
+            return response()->json([
+                'ok' => false,
+                'erro' => 'São mais de '.number_format(self::PASTA_LOTE_MAXIMO, 0, ',', '.').' processos. Refine os filtros antes.',
+                'codigo' => 'recorte_grande',
+            ], 422);
+        }
+        if (! $pasta && $nome === '') {
+            return response()->json(['ok' => false, 'erro' => 'Escolha uma pasta ou dê um nome para a nova.', 'codigo' => 'sem_pasta'], 422);
+        }
+
+        $ator = app()->bound(\App\Support\AccountContext::class) ? app(\App\Support\AccountContext::class)->actor() : Auth::user();
+        $pasta ??= \App\Models\ProcessoPasta::paraNome($userId, $nome, $ator?->id);
+
+        $jaEstavam = DB::table('processo_pasta_itens')->where('pasta_id', $pasta->id)
+            ->whereIn('processo_id', $encontrados)->pluck('processo_id')->map(fn ($id) => (int) $id)->all();
+        $novos = array_values(array_diff($encontrados, $jaEstavam));
+        foreach (array_chunk($novos, 1000) as $lote) {
+            $pasta->processos()->attach(collect($lote)->mapWithKeys(fn ($id) => [$id => ['created_at' => now()]])->all());
+        }
+
+        return response()->json([
+            'ok' => true,
+            'adicionados' => count($novos),
+            'ja_estavam' => count($jaEstavam),
+            // Selecionado de outra conta ou inexistente: ignorado em silêncio.
+            'ignorados' => $ids !== [] ? count($ids) - count($encontrados) : 0,
+            'ids' => $novos,
+            'criada' => $pasta->wasRecentlyCreated,
+            'pasta' => [
+                'id' => $pasta->id,
+                'nome' => $pasta->nome,
+                'url' => route('app.processos.acervo', ['pasta' => $pasta->id, 'modo' => 'pastas']),
+            ],
+        ]);
+    }
+
+    /**
+     * Desfazer do `adicionarAPasta`: tira da pasta só os ids informados (do dono). Com
+     * `apagar_se_vazia`, a pasta criada naquela ação some se não sobrou ninguém nela.
+     */
+    public function removerDaPasta(Request $request, int $id)
+    {
+        if (! Auth::check()) {
+            return response()->json(['erro' => 'Não autenticado'], 401);
+        }
+
+        $validado = $request->validate([
+            'ids' => ['required', 'array', 'max:'.self::PASTA_LOTE_MAXIMO],
+            'ids.*' => ['integer'],
+            'apagar_se_vazia' => ['nullable', 'boolean'],
+        ]);
+
+        $userId = (int) Auth::id();
+        $pasta = \App\Models\ProcessoPasta::where('user_id', $userId)->find($id);
+        if (! $pasta) {
+            return response()->json(['ok' => false, 'erro' => 'Pasta não encontrada.'], 404);
+        }
+
+        $meus = Processo::comArquivados()->where('user_id', $userId)
+            ->whereIn('id', array_map('intval', $validado['ids']))->pluck('id')->all();
+        $removidos = $meus === [] ? 0 : $pasta->processos()->detach($meus);
+
+        $apagada = false;
+        if (($validado['apagar_se_vazia'] ?? false) && ! $pasta->processos()->exists()) {
+            $pasta->delete();
+            $apagada = true;
+        }
+
+        return response()->json(['ok' => true, 'removidos' => $removidos, 'pasta_apagada' => $apagada]);
+    }
+
     /**
      * Põe VÁRIOS processos sem cliente na mesma pasta: os selecionados (`ids`) ou o recorte inteiro
      * de um grupo sem cliente (`recorte`, com a mesma busca e os mesmos filtros da tela do grupo).

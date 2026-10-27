@@ -7,6 +7,18 @@ tags: [produtos, monitoramento-processos, acervo-por-cliente]
 
 # Acervo por cliente
 
+## Sem pasta: guardar na pasta em três caminhos — 27/10/2026
+
+Desenho aprovado no canvas "Sem pasta — organizar processos" (ícone tracejado escolhido pelo Felipe).
+
+- [x] Ícone do "Sem pasta" é a **pasta tracejada** em cinza (`--ui-text-soft`), na lista de pastas, no chip da fileira e na faixa. O calendário antigo saiu.
+- [x] Na tela Sem pasta em tabela (`?pasta=sem-pasta`, por pasta ou por processo): faixa **"N processos ainda sem pasta · Adicionar os N a uma pasta"** (manda o recorte da tela, com busca e filtros), botão **Pasta** em cada linha, e checkbox em **todas** as linhas, inclusive monitoradas ("Selecionar todos" / "Selecionar os desta página"). A barra ganha **Adicionar à pasta** como ação principal; o Monitorar vira secundário e conta só os não monitorados marcados (`data-monitorado`). Por cliente segue sem os atalhos.
+- [x] Seletor único (`public/js/processos-pasta-seletor.js`): busca sem acento/caixa, pastas mais cheias primeiro, nome que não existe vira "Criar pasta “X”"; Enter escolhe, setas navegam, Esc fecha e devolve o foco. Até 640 px vira folha no rodapé com Cancelar. Depois de adicionar, a lista recarrega e um aviso no topo (abaixo da topbar, para não cobrir a barra fixa) oferece **Desfazer** e **Abrir pasta**.
+- [x] Backend em `ProcessosController`: `POST /app/processos/pastas/adicionar` (`ids` ou `recorte` pela mesma `listagemFiltrada`; `pasta_id` ou `pasta_nome`, que reaproveita a de mesmo nome; teto 5.000; pasta nova só nasce com processo) devolve os ids que entraram; `POST /app/processos/pastas/{id}/remover` é o Desfazer (tira só esses ids; `apagar_se_vazia` apaga a pasta criada no ato). Escopo pelo dono; pasta alheia é 404.
+- [x] Testes: `AdicionarAPastaTest` (9 testes/56 asserções); `acervo-sem-pasta.test.mjs` no Chromium em 1440/1024/390/320 × claro/escuro (8 cenários: faixa, ícone, botão da linha, seletor dentro da tela e folha no celular, criar, Esc, Enter, aviso, Desfazer, seleção com monitorado, preço só dos não monitorados, recorte inteiro), revisão visual das capturas. Fixture ganhou um processo monitorado sem pasta.
+
+Log 27/10/2026 — Sem pasta com atalhos para guardar na pasta (linha, seleção, recorte) e ícone tracejado.
+
 ## Por pasta como padrão e ações na lista de pastas — 27/10/2026
 
 - [x] Sem `modo` na URL, o acervo abre **Por pasta** quando a conta tem ao menos uma pasta. Sem pasta nenhuma, ou chegando com `?alvo=` (busca por documento, vigilância), abre **Por cliente**. `ProcessosController::acervo` calcula `modoPadrao` e aceita `?modo=clientes`; só o modo que difere do padrão viaja nas URLs internas (`queryFiltros`, campo oculto do Filtrar).

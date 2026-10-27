@@ -121,3 +121,58 @@
 .acervo-hibrido .acervo-grupo__resultados {max-height:none;overflow:visible}
 @media(max-width:1100px){.acervo-hibrido#processos-page .acervo-clientes .acervo-clientes__voltar{display:none}.acervo-hibrido#processos-page .acervo-clientes__nav{border-right:0}.acervo-hibrido#processos-page .acervo-clientes__opcoes{display:none}}
 @media(max-width:1100px){.acervo-hibrido .acervo-clientes,.acervo-hibrido .acervo-clientes--escolha{grid-template-columns:1fr}.acervo-hibrido .acervo-clientes__nav{border-right:0;border-bottom:1px solid var(--ui-border)}.acervo-hibrido .acervo-clientes__opcoes,.acervo-hibrido .acervo-clientes__intro>label:not(.acervo-carteira-mobile),.acervo-hibrido .acervo-clientes__voltar{display:none}.acervo-hibrido .acervo-carteira-mobile{display:grid!important}.acervo-cadastro__lista{max-height:none}.acervo-resumo,.acervo-cadastro{padding:16px}.acervo-cadastro dl{grid-template-columns:1fr}.acervo-cadastro dd{text-align:left}.acervo-hibrido .acervo-grupo__cabecalho{flex-wrap:wrap}.acervo-resumo__parte{flex-direction:column}}
+
+/* ═══ Sem pasta: organizar (27/10/2026) ═══ Faixa "Adicionar os N", botão Pasta da linha, seletor
+   (popover; folha no rodapé até 640px) e aviso com Desfazer. Seletor e aviso moram no <body>. */
+.acervo-icone-sem-pasta {width:18px;height:18px;flex-shrink:0}
+.acervo-pasta__icone--sem {color:var(--ui-text-soft)}
+.acervo-organizar {display:flex;align-items:center;flex-wrap:wrap;gap:12px 16px;padding:16px;background:var(--ui-tint-action-bg);border-bottom:1px solid var(--ui-tint-action-border,var(--ui-border));color:var(--ui-text)}
+.acervo-organizar .acervo-icone-sem-pasta {width:32px;height:32px;color:var(--ui-action)}
+.acervo-organizar__texto {flex:1 1 320px;min-width:0}
+.acervo-organizar__texto p {margin:0;font-size:14px;line-height:1.5;color:var(--ui-text-soft)}
+.acervo-organizar__texto .acervo-organizar__titulo {font-size:16px;font-weight:600;color:var(--ui-text)}
+.acervo-hibrido .acervo-organizar__botao {display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border:0;border-radius:6px;background:var(--ui-action-solido,var(--ui-action));color:#fff;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.acervo-organizar__botao svg {width:18px;height:18px;flex-shrink:0}
+.acervo-hibrido .acervo-organizar__botao:hover {filter:brightness(1.1)}
+#processos-page .acervo-linha__pasta {display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 10px;border:1px dashed var(--ui-border-strong,var(--ui-border));border-radius:6px;background:var(--ui-surface);color:var(--ui-action);font:inherit;font-size:14px;font-weight:600;white-space:nowrap;cursor:pointer}
+#processos-page .acervo-linha__pasta svg {width:18px;height:18px;flex-shrink:0}
+#processos-page .acervo-linha__pasta:hover, #processos-page .acervo-linha__pasta[aria-expanded=true] {border-style:solid;border-color:var(--ui-action);background:var(--ui-tint-action-bg)}
+@media(max-width:640px){#processos-page .acervo-linha__pasta{min-height:44px}.acervo-organizar__botao{width:100%;justify-content:center}}
+
+.pasta-seletor-fundo {position:fixed;inset:0;z-index:60}
+.pasta-seletor-fundo--folha {background:rgba(17,24,39,.5)}
+.pasta-seletor {position:fixed;z-index:61;width:340px;max-width:calc(100vw - 16px);max-height:min(440px,calc(100vh - 16px));box-sizing:border-box;display:flex;flex-direction:column;gap:4px;padding:8px;border:1px solid var(--ui-border);border-radius:8px;background:var(--ui-surface);color:var(--ui-text);box-shadow:0 8px 24px rgba(0,0,0,.18);font-family:var(--font-sans,Inter,system-ui,sans-serif)}
+.pasta-seletor--folha {top:auto!important;left:0!important;right:0;bottom:0;width:auto;max-width:none;max-height:80vh;padding:12px 0 calc(12px + env(safe-area-inset-bottom));border-radius:16px 16px 0 0;border-width:1px 0 0}
+.pasta-seletor__titulo {margin:4px 8px 6px;font-size:15px;font-weight:600}
+.pasta-seletor--folha .pasta-seletor__titulo {margin:0 16px 10px;font-size:18px;font-weight:700}
+.pasta-seletor__busca {display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border:2px solid var(--ui-action);border-radius:6px;background:var(--ui-surface)}
+.pasta-seletor--folha .pasta-seletor__busca {margin:0 16px 4px}
+.pasta-seletor__busca svg {width:18px;height:18px;flex-shrink:0;color:var(--ui-text-soft)}
+.pasta-seletor__busca input {flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--ui-text);font:inherit;font-size:16px}
+.pasta-seletor__busca input::placeholder {color:var(--ui-text-soft);opacity:.85}
+/* A borda da caixa já é o anel de foco: o input não ganha um segundo contorno. */
+.pasta-seletor .pasta-seletor__busca input:focus, .pasta-seletor .pasta-seletor__busca input:focus-visible {outline:none;box-shadow:none}
+.pasta-seletor__cancelar {display:none}
+.pasta-seletor--folha .pasta-seletor__cancelar {display:flex;align-items:center;justify-content:center;min-height:44px;margin:8px 16px 0;border:1px solid var(--ui-border);border-radius:6px;background:var(--ui-surface);color:var(--ui-text);font:inherit;font-size:15px;font-weight:600;cursor:pointer}
+.pasta-seletor__rot {margin:8px 8px 2px;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--ui-text-soft)}
+.pasta-seletor--folha .pasta-seletor__rot {margin:8px 16px 2px}
+.pasta-seletor__lista {list-style:none;margin:0;padding:0;overflow-y:auto;min-height:0}
+.pasta-seletor__opt {display:flex;align-items:center;gap:10px;min-height:44px;padding:0 10px;border-radius:6px;font-size:15px;cursor:pointer}
+.pasta-seletor--folha .pasta-seletor__opt {min-height:52px;padding:0 16px;border-radius:0;border-bottom:1px solid var(--ui-border);font-size:16px}
+.pasta-seletor__opt svg {width:20px;height:20px;flex-shrink:0;color:var(--ui-action)}
+.pasta-seletor__opt--ativa {background:var(--ui-tint-action-bg)}
+.pasta-seletor__opt--criar {color:var(--ui-action);font-weight:600}
+.pasta-seletor__nome {flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pasta-seletor__qtd {font-size:13px;color:var(--ui-text-soft)}
+.pasta-seletor__erro {margin:0 8px;font-size:14px;color:var(--ui-tint-red-text,#b91c1c)}
+.pasta-seletor__erro:empty {display:none}
+.pasta-seletor--enviando .pasta-seletor__lista {opacity:.55;pointer-events:none}
+
+/* No topo, abaixo da topbar: embaixo ele cobriria a barra de seleção fixa. Só os botões pegam clique. */
+.pasta-aviso {position:fixed;z-index:70;left:50%;top:80px;transform:translateX(-50%);pointer-events:none;display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box;padding:10px 12px 10px 16px;border-radius:8px;background:var(--ui-text);color:var(--ui-surface);box-shadow:0 8px 24px rgba(0,0,0,.25);font-family:var(--font-sans,Inter,system-ui,sans-serif);font-size:14px}
+.pasta-aviso__texto {margin:0;flex:1 1 200px;line-height:1.45}
+.pasta-aviso__acao {pointer-events:auto;min-height:40px;padding:0 12px;border:1px solid currentColor;border-radius:6px;background:none;color:inherit;font:inherit;font-weight:600;cursor:pointer}
+.pasta-aviso__acao:hover {background:rgba(127,127,127,.18)}
+.pasta-aviso__acao:focus-visible, .pasta-seletor :focus-visible {outline:2px solid var(--ui-action);outline-offset:2px}
+.pasta-aviso__acao:disabled {opacity:.6;cursor:wait}
+@media(max-width:640px){.pasta-aviso{left:16px;right:16px;top:72px;transform:none;width:auto}}

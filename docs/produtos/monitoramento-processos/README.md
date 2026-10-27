@@ -5,6 +5,12 @@ owner: Felipe
 tags: [produtos, monitoramento-processos]
 ---
 
+## Sem pasta: guardar na pasta pela linha, pela seleção ou pelo recorte — 27/10/2026
+
+- [x] Ícone tracejado no "Sem pasta"; botão Pasta em cada linha, checkbox em todas (inclusive monitoradas), "Adicionar os N a uma pasta" e "Adicionar à pasta" na barra, com seletor que cria pasta pelo nome e aviso com Desfazer. Detalhe em [acervo-por-cliente.md](acervo-por-cliente.md).
+
+Log 27/10/2026 — Rotas `pastas/adicionar` e `pastas/{id}/remover`; `AdicionarAPastaTest` 9/9 e visual Chromium 8/8 (claro/escuro, desktop/celular).
+
 ## Acervo abre por pasta; renomear/excluir na lista — 27/10/2026
 
 - [x] Sem `modo`, `/app/processos/acervo` abre **Por pasta** quando a conta tem pasta (sem pasta, ou com `?alvo=`, segue por cliente). Cada linha da lista de pastas ganhou **Renomear** e **Excluir** à vista, editando na própria linha. Detalhe em [acervo-por-cliente.md](acervo-por-cliente.md).

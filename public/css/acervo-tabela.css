@@ -133,7 +133,7 @@
  .acervo-linha__partes { display:flex; grid-area:partes; font-size:13.5px; color:var(--ui-text-muted); }
  .acervo-linha__partes--vazio { display:none; }
  .acervo-linha__acoes { grid-area:acoes; justify-content:flex-start; }
- .acervo-linha__acoes:not(:has([data-monitorar])) { display:none; }
+ .acervo-linha__acoes:not(:has([data-monitorar], [data-pasta-adicionar])) { display:none; }
  .acervo-linha__acoes .acervo-seta { display:none; }
  #processos-page .acervo-linha__vincular { display:none; }
 }

@@ -54,6 +54,12 @@
     // O que a paginação está contando muda com o modo: em `clientes` a linha é uma PARTE, e dizer
     // "132 processos" ao lado de 14 linhas faria o usuário achar que a tela perdeu 118.
     $unidade = $listarPastas ? 'pasta' : ($modo === 'clientes' ? 'parte' : 'processo');
+    // Sem pasta (27/10/2026): pôr na pasta um a um (botão da linha), os marcados (barra) ou o
+    // recorte inteiro (faixa). Só na lista em tabela; por cliente segue sem.
+    $organizarSemPasta = $semPasta && $modo !== 'clientes';
+    $recorteSemPasta = array_filter(\Illuminate\Support\Arr::only($queryFiltros, ['busca', 'filtro', 'area', 'grau', 'tribunal', 'recencia', 'alvo', 'pasta']), fn ($v) => $v !== '' && $v !== null);
+    $iconeSemPasta = '<svg class="acervo-icone-sem-pasta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2.6 2.2" stroke-linecap="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10H3Z"/></svg>';
+    $iconePastaMais = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10H3Z"/><path d="M12 10v6M9 13h6"/></svg>';
 @endphp
 
 <div class="min-h-screen bg-gray-100">
@@ -161,7 +167,7 @@
             <span class="acervo-pastas-faixa__rotulo">Pastas</span>
             @if($semPasta)
                 <div class="acervo-pasta-atual">
-                    <span class="acervo-pasta-chip__nome" aria-current="true"><strong>Sem pasta</strong></span>
+                    <span class="acervo-pasta-chip__nome" aria-current="true">{!! $iconeSemPasta !!}<strong>Sem pasta</strong></span>
                     <a class="acervo-pasta-chip__sair" data-link href="{{ $urlSairDaPasta }}" aria-label="Sair da pasta" title="Sair da pasta">{!! $iconeSair !!}</a>
                 </div>
             @endif
@@ -373,6 +379,31 @@
         <x-processos.acervo-visoes :modo="$modo" :filtros="$queryFiltros"
             :total="$paginacao['total']" :unidade="$listarPastas ? 'pastas' : ($modo === 'clientes' ? 'partes' : 'processos')" />
 
+        {{-- Sem pasta: o atalho para o recorte INTEIRO (respeita busca e filtros), além do botão
+             Pasta de cada linha e do "Adicionar à pasta" da barra de seleção. --}}
+        @if($organizarSemPasta)
+            {{-- Dados do seletor de pasta (`processos-pasta-seletor.js`): pastas da conta e o
+                 recorte da tela, para o "Adicionar os N" mandar os mesmos filtros da lista. --}}
+            <div hidden data-pasta-seletor
+                 data-url-adicionar="{{ route('app.processos.pastas.adicionar') }}"
+                 data-url-pastas="{{ url('app/processos/pastas') }}"
+                 data-pastas="{{ json_encode($pastas->map(fn ($x) => ['id' => $x->id, 'nome' => $x->nome, 'processos' => (int) $x->processos_count])->values()) }}"
+                 data-recorte="{{ json_encode((object) $recorteSemPasta) }}"></div>
+        @endif
+        @if($organizarSemPasta && $paginacao['total'] > 0)
+            @php $totalSemPasta = (int) $paginacao['total']; @endphp
+            <div class="acervo-organizar">
+                {!! $iconeSemPasta !!}
+                <div class="acervo-organizar__texto">
+                    <p class="acervo-organizar__titulo">{{ number_format($totalSemPasta, 0, ',', '.') }} {{ $totalSemPasta === 1 ? 'processo ainda sem pasta' : 'processos ainda sem pasta' }}</p>
+                    <p>Guarde numa pasta para encontrar e acompanhar juntos.@if(collect($recorteSemPasta)->except('pasta')->isNotEmpty()) Vale para os filtros aplicados.@endif</p>
+                </div>
+                <button type="button" class="acervo-organizar__botao" data-pasta-adicionar-recorte="{{ $totalSemPasta }}" aria-haspopup="dialog">
+                    {!! $iconePastaMais !!}{{ $totalSemPasta === 1 ? 'Adicionar a uma pasta' : 'Adicionar os '.number_format($totalSemPasta, 0, ',', '.').' a uma pasta' }}
+                </button>
+            </div>
+        @endif
+
         {{-- Lista: faixas de recência clicáveis, uma linha de resumo e o aviso único de vínculo.
              O que se repetia em toda linha (varredura, "Monitorado", "Sem cliente vinculado") é
              dito uma vez aqui. Spec: acervo-por-cliente.md#lista-em-tabela--25102026 --}}
@@ -401,10 +432,10 @@
                         {{ $naoMonitoradosTotal === 0 ? 'Todos monitorados' : $naoMonitoradosTotal.' sem monitoramento' }}@if($verificadoRef ?? null) · última varredura <span class="tabular-nums">{{ $verificadoRef->format('d/m, H:i') }}</span>@endif
                     </span>
                     <span class="acervo-resumo__acoes">
-                        @if($processos->contains(fn ($p) => ! $p->monitorado))
+                        @if($organizarSemPasta ? $processos->isNotEmpty() : $processos->contains(fn ($p) => ! $p->monitorado))
                             <label>
                                 <input type="checkbox" id="check-todos-processos" class="cursor-pointer">
-                                Selecionar os não monitorados
+                                {{ $organizarSemPasta ? ($paginacao['total_pages'] > 1 ? 'Selecionar os desta página' : 'Selecionar todos') : 'Selecionar os não monitorados' }}
                             </label>
                         @endif
                         @if($semClienteTotal > 0)
@@ -442,6 +473,8 @@
             @include('autenticado.processos._tabela-processos', [
                 'processos' => $processos,
                 'ultimas' => $ultimas,
+                'selecaoTodos' => $organizarSemPasta,
+                'comPasta' => $organizarSemPasta,
             ])
         @endif
 
@@ -495,6 +528,7 @@
      o total é uma multiplicação. `data-monitorados` fica: a barra ainda diz o tamanho da carteira
      depois da ação. --}}
 <div id="barra-lote" class="hidden fixed inset-x-0 bottom-0 z-40 border-t border-gray-300 bg-white px-4 py-3"
+     data-organizar="{{ $organizarSemPasta ? '1' : '' }}"
      style="box-shadow: 0 -4px 12px rgba(0,0,0,0.08)"
      data-preco-varredura="{{ $precoVarredura }}"
      data-varreduras-mes="{{ \App\Services\Monitoramento\PrecoMonitoramento::DIAS_DO_MES }}"
@@ -537,11 +571,25 @@
                     style="background-color: var(--ui-tint-red-bg); border: 1px solid var(--ui-tint-red-border); color: var(--ui-tint-red-text)">
                 Excluir
             </button>
-            <button type="button" id="barra-lote-confirmar"
-                    class="filtro-acao text-white hover:opacity-90 rounded text-sm font-medium px-4 py-2 disabled:opacity-40 disabled:cursor-not-allowed"
-                    style="background-color: var(--ui-action)">
-                Monitorar selecionados
-            </button>
+            {{-- No Sem pasta a ação principal é guardar na pasta; monitorar vira secundária e conta
+                 só os não monitorados marcados (a seleção ali inclui os monitorados). --}}
+            @if($organizarSemPasta)
+                <button type="button" id="barra-lote-confirmar"
+                        class="filtro-acao bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 rounded text-sm font-medium px-4 py-2 disabled:opacity-40 disabled:cursor-not-allowed">
+                    Monitorar selecionados
+                </button>
+                <button type="button" id="barra-lote-pasta" aria-haspopup="dialog"
+                        class="filtro-acao text-white hover:opacity-90 rounded text-sm font-medium px-4 py-2"
+                        style="background-color: var(--ui-action)">
+                    Adicionar à pasta
+                </button>
+            @else
+                <button type="button" id="barra-lote-confirmar"
+                        class="filtro-acao text-white hover:opacity-90 rounded text-sm font-medium px-4 py-2 disabled:opacity-40 disabled:cursor-not-allowed"
+                        style="background-color: var(--ui-action)">
+                    Monitorar selecionados
+                </button>
+            @endif
         </div>
     </div>
 </div>
@@ -572,4 +620,7 @@
     @include('autenticado.processos._acervo-cadastro')
 @endif
 <script src="{{ asset('js/processos-pastas.js') }}?v={{ filemtime(public_path('js/processos-pastas.js')) }}" data-spa-init="iniciarProcessosPastas"></script>
+@if($organizarSemPasta)
+    <script src="{{ asset('js/processos-pasta-seletor.js') }}?v={{ filemtime(public_path('js/processos-pasta-seletor.js')) }}" data-spa-init="iniciarSeletorPasta"></script>
+@endif
 <script src="{{ asset('js/acervo-hibrido.js') }}?v={{ filemtime(public_path('js/acervo-hibrido.js')) }}"></script>

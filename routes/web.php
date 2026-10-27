@@ -926,6 +926,11 @@ Route::middleware([
         ->whereNumber('id')->name('app.processos.pastas.update');
     Route::delete('app/processos/pastas/{id}', [\App\Http\Controllers\Dashboard\ProcessoPastasController::class, 'destroy'])
         ->whereNumber('id')->name('app.processos.pastas.destroy');
+    // Pôr processos do acervo numa pasta (Sem pasta, 27/10/2026) e o Desfazer dessa ação.
+    Route::post('app/processos/pastas/adicionar', [\App\Http\Controllers\Dashboard\ProcessosController::class, 'adicionarAPasta'])
+        ->name('app.processos.pastas.adicionar');
+    Route::post('app/processos/pastas/{id}/remover', [\App\Http\Controllers\Dashboard\ProcessosController::class, 'removerDaPasta'])
+        ->whereNumber('id')->name('app.processos.pastas.remover');
     // Abas abertas antes da renomeação continuam com o mesmo escopo e autorização.
     Route::patch('app/processos/gavetas/{id}', [\App\Http\Controllers\Dashboard\ProcessoPastasController::class, 'update'])
         ->whereNumber('id')->name('app.processos.gavetas.update');

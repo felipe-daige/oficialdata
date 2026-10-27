@@ -20,12 +20,17 @@
     $prazos = $prazos ?? collect();
     $verificadoRef = $verificadoRef ?? null;
     $polos = app(\App\Services\Monitoramento\PolosProcesso::class);
-    $comSelecao = collect($processos)->contains(fn ($p) => ! $p->monitorado);
+    // Sem pasta (27/10/2026): TODA linha tem seleção (pôr na pasta vale para monitorado também) e
+    // ganha o botão Pasta. Fora dele, a seleção continua sendo só para monitorar.
+    $selecaoTodos = $selecaoTodos ?? false;
+    $comPasta = $comPasta ?? false;
+    $temNaoMonitorado = collect($processos)->contains(fn ($p) => ! $p->monitorado);
+    $comSelecao = $selecaoTodos ? collect($processos)->isNotEmpty() : $temNaoMonitorado;
     // Coluna de ações do tamanho do que ela carrega: o botão de monitorar traz o preço. O
     // "Vincular" não ocupa coluna — aparece por cima do fim da linha ao passar o mouse.
     // Busca: relatório em PDF por linha (ícone), como o cartão oferecia.
     $mostrarRelatorioBusca = $mostrarRelatorioBusca ?? false;
-    $colunaAcoes = ($comSelecao ? 196 : 40) + ($mostrarRelatorioBusca ? 40 : 0).'px';
+    $colunaAcoes = ($temNaoMonitorado ? 196 : 40) + ($comPasta ? 100 : 0) + ($mostrarRelatorioBusca ? 40 : 0).'px';
     // "Novo" = entrou no acervo por esta busca (`primeira_vez_em` depois que o lote abriu).
     $novosDesde = $novosDesde ?? null;
     // Área só com o filtro de área ativo: o filtro fica conferível na linha sem virar coluna morta.
@@ -81,10 +86,11 @@
         <article class="acervo-linha" role="row" aria-label="Processo {{ $numero }}">
             @if($comSelecao)
                 <div class="acervo-linha__sel" role="cell">
-                    @if(! $p->monitorado)
+                    @if(! $p->monitorado || $selecaoTodos)
                         <input type="checkbox" class="cursor-pointer"
                                data-selecionar-processo="{{ $p->numero_cnj }}"
                                data-processo-id="{{ $p->id }}"
+                               data-monitorado="{{ $p->monitorado ? '1' : '' }}"
                                data-parte-tipo="{{ $p->participante_id ? 'participante' : ($p->cliente_id ? 'cliente' : '') }}"
                                data-parte-id="{{ $p->participante_id ?: ($p->cliente_id ?: '') }}"
                                data-travadas="{{ $travadas }}"
@@ -190,6 +196,12 @@
             </div>
 
             <div class="acervo-linha__acoes" role="cell">
+                @if($comPasta)
+                    <button type="button" class="acervo-linha__pasta" data-pasta-adicionar="{{ $p->id }}" aria-haspopup="dialog"
+                            aria-label="Adicionar {{ $numero }} a uma pasta" title="Adicionar a uma pasta">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10H3Z"/><path d="M12 10v6M9 13h6"/></svg><span>Pasta</span>
+                    </button>
+                @endif
                 @if(! $cadastro)
                     <button type="button" class="acervo-linha__vincular" data-vincular-parte="{{ $p->id }}"
                             aria-label="Vincular {{ $numero }} a um cliente">Vincular</button>

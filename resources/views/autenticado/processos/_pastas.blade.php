@@ -36,7 +36,7 @@
     @endforelse
     @if($mostrarSemPasta)
         <div class="acervo-pasta">
-            <svg class="acervo-pasta__icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 5h16v15H4ZM8 2v6m8-6v6M8 12h8m-8 4h5"/></svg>
+            <svg class="acervo-pasta__icone acervo-pasta__icone--sem" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2.6 2.2" stroke-linecap="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10H3Z"/></svg>
             <a class="acervo-pasta__link" data-link data-no-active href="{{ route('app.processos.acervo', array_filter(array_replace($queryFiltros, ['pasta' => 'sem-pasta', 'modo' => 'pastas']))) }}"><strong>Sem pasta</strong></a>
             <span class="acervo-pasta__total">{{ number_format($semPastaTotal, 0, ',', '.') }} {{ $semPastaTotal === 1 ? 'processo' : 'processos' }}</span>
             <span class="acervo-pasta__abrir" aria-hidden="true">Ver processos →</span>
