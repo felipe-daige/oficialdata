@@ -212,9 +212,11 @@ try {
         }
         await foto('etapa1-cliente');
 
-        // ── Etapa 2 ──
+        // ── Etapa 2 ── No celular, avançar do fim da lista abre a etapa seguinte no topo.
+        if (mobile) await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
         await avancar.click();
         await page.locator('[data-vig-etapa="cobertura"]').waitFor({state: 'visible'});
+        assert.equal(await page.evaluate(() => scrollY), 0, 'etapa 2 abre no topo ' + largura);
         await page.locator('[data-vig-destino-opcao][value="8.26|1"]').check();
         await page.locator('[data-vig-destino-opcao][value="8.26|2"]').check();
         await page.locator('input[name="vig-frequencia"][value="7"]').check();
@@ -234,6 +236,12 @@ try {
         await semRolagemDaPagina('etapa 2');
         assert.deepEqual(await contrasteRuim(), [], 'contraste na etapa 2 com seleção ' + largura + ' ' + tema);
         await foto('etapa2-cobertura');
+        // F5 na etapa 2 não perde clientes, tribunais nem frequência.
+        await page.reload();
+        await page.locator('[data-vig-etapa="cobertura"]').waitFor({state: 'visible'});
+        assert.equal(await page.locator('[data-vig-parte-opcao]:checked').count(), 2);
+        assert.equal(await page.locator('[data-vig-destino-opcao]:checked').count(), 2);
+        assert.equal(await page.locator('input[name="vig-frequencia"]:checked').inputValue(), '7');
         // Voltar e avançar preservam as escolhas.
         await voltar.click();
         assert.equal(await page.locator('[data-vig-parte-opcao]:checked').count(), 2);
@@ -277,6 +285,15 @@ try {
         await semRolagemDaPagina('revisão');
         assert.deepEqual(await contrasteRuim(), [], 'contraste na revisão ' + largura + ' ' + tema);
         await foto('etapa3-revisao');
+        // F5 na revisão volta à revisão: refaz a prévia no servidor e exige o aceite de novo.
+        await aceite.check();
+        const previas = () => chamadas.filter(([m, p]) => m === 'POST' && p === '/app/vigilancia/previa').length;
+        const previasAntes = previas();
+        await page.reload();
+        await page.locator('[data-vig-etapa="revisao"]').waitFor({state: 'visible'});
+        assert.equal(await aceite.isChecked(), false);
+        assert.equal(previas(), previasAntes + 1);
+        assert.equal(await page.locator('[data-vig-parte-opcao]:checked').count(), 2);
         // Voltar e ajustar mantém escolhas e exige novo aceite.
         await voltar.click();
         await page.locator('[data-vig-etapa="cobertura"]').waitFor({state: 'visible'});

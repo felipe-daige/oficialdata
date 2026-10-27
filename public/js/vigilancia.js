@@ -32,6 +32,11 @@
         const plural = (n, um, varios) => n + ' ' + (n === 1 ? um : varios);
         const csrf = () => document.querySelector('meta[name="csrf-token"]')?.content || '';
         const chavePendente = 'vigilancia:pendente:' + (dados.usuario || '');
+        // Rascunho da contratação na aba: F5 nas etapas 2 ou 3 não perde clientes, tribunais e
+        // frequência. Só a sessionStorage da própria aba; some ao cancelar ou ativar.
+        const chaveRascunho = 'vigilancia:rascunho:' + (dados.usuario || '');
+        const lerRascunho = () => { try { return JSON.parse(sessionStorage.getItem(chaveRascunho) || 'null'); } catch (_) { return null; } };
+        const descartarRascunho = () => { try { sessionStorage.removeItem(chaveRascunho); } catch (_) {} };
         let timerStatus = null;
 
         const observador = new MutationObserver(() => { if (!page.isConnected) descartar(); });
@@ -274,8 +279,9 @@
         let quadroAltura = 0;
         on(window, 'resize', () => { cancelAnimationFrame(quadroAltura); quadroAltura = requestAnimationFrame(ajustarAltura); });
 
-        function abrirContratacao(alvo) {
+        function abrirContratacao(alvo, rascunho) {
             if (!telaContratar || !dados.habilitada) return;
+            let refazerRevisao = false;
             // Reabrir a contratação em curso nunca descarta escolhas nem invalida um envio.
             if (!telaContratar.hidden) { qs('[data-vig-titulo]')?.focus(); return; }
             if (!estado.incerto) {
@@ -292,7 +298,9 @@
                 const radio = qsa('input[name="vig-frequencia"]').find((r) => Number(r.value) === estado.dias);
                 if (radio) radio.checked = true;
                 estado.etapa = 'cliente';
-                if (alvo) {
+                if (rascunho) {
+                    refazerRevisao = restaurarRascunho(rascunho);
+                } else if (alvo) {
                     const caixa = qsa('[data-vig-parte-opcao]').find((c) => c.value === alvo);
                     if (caixa) { caixa.checked = true; estado.partes.add(alvo); estado.etapa = 'cobertura'; }
                 }
@@ -307,6 +315,34 @@
             const u = new URL(window.location.href);
             u.searchParams.set('nova', '1');
             history.replaceState(history.state, '', u);
+            // Estava na revisão: o token antigo não serve mais; refaz no servidor (sem cobrança) e o
+            // aceite volta desmarcado.
+            if (refazerRevisao) revisar();
+        }
+
+        // Só o que ainda existe na tela volta: parte apagada ou tribunal fora da cobertura somem.
+        // Devolve true quando o rascunho estava na revisão e ela precisa ser refeita.
+        function restaurarRascunho(r) {
+            const partes = new Set(Array.isArray(r.partes) ? r.partes : []);
+            const destinos = new Set(Array.isArray(r.destinos) ? r.destinos : []);
+            qsa('[data-vig-parte-opcao]').forEach((c) => { if (partes.has(c.value)) { c.checked = true; estado.partes.add(c.value); } });
+            qsa('[data-vig-destino-opcao]').forEach((c) => { if (destinos.has(c.value)) { c.checked = true; estado.destinos.add(c.value); } });
+            const radio = qsa('input[name="vig-frequencia"]').find((x) => Number(x.value) === Number(r.dias));
+            if (radio) { radio.checked = true; estado.dias = Number(r.dias); }
+            if (!estado.partes.size) { estado.etapa = 'cliente'; return false; }
+            if (r.etapa === 'cobertura' || (r.etapa === 'revisao' && !estado.destinos.size)) { estado.etapa = 'cobertura'; return false; }
+            if (r.etapa === 'revisao') { estado.etapa = 'cobertura'; return true; }
+            estado.etapa = 'cliente';
+            return false;
+        }
+
+        function guardarRascunho() {
+            if (!telaContratar || telaContratar.hidden || estado.incerto || estado.etapa === 'resultado') return;
+            try {
+                sessionStorage.setItem(chaveRascunho, JSON.stringify({
+                    etapa: estado.etapa, partes: Array.from(estado.partes), destinos: Array.from(estado.destinos), dias: estado.dias,
+                }));
+            } catch (_) {}
         }
 
         async function fecharContratacao(forcar) {
@@ -328,6 +364,7 @@
             telaContratar.hidden = true;
             page.dataset.contratando = 'false';
             telaCarteira && (telaCarteira.hidden = false);
+            descartarRascunho();
             const u = new URL(window.location.href);
             u.searchParams.delete('nova');
             history.replaceState(history.state, '', u);
@@ -524,10 +561,21 @@
             if (caixaAceite) caixaAceite.hidden = etapa !== 'revisao' || estado.incerto;
         }
 
+        // Toda troca de etapa volta ao topo: no celular a lista rola a página, e a etapa seguinte
+        // abria no meio, com o usuário sem ver o começo dela.
+        let etapaVista = null;
         function render() {
             if (!telaContratar) return;
             page.dataset.contratando = telaContratar.hidden ? 'false' : 'true';
             const etapa = estado.etapa;
+            if (telaContratar.hidden) etapaVista = null;
+            else if (etapaVista !== etapa) {
+                if (etapaVista !== null) {
+                    window.scrollTo(0, 0);
+                    qsa('.vig-opcoes, .vig-tribunais, .vig-rev-lista, .vig-rev-lado, .vig-etapa--resultado', telaContratar).forEach((el) => { el.scrollTop = 0; });
+                }
+                etapaVista = etapa;
+            }
             qsa('[data-vig-etapa]').forEach((el) => { el.hidden = el.dataset.vigEtapa !== etapa; });
             const indice = etapa === 'resultado' ? ordemEtapas.length : ordemEtapas.indexOf(etapa);
             const titulo = qs('[data-vig-titulo]');
@@ -574,6 +622,7 @@
                 else delete el.dataset.vigTravado;
             });
             if (aceite) aceite.disabled = estado.ocupado || estado.incerto || !estado.previa || !estado.previa.novas;
+            guardarRascunho();
         }
 
         // Seleção de partes, destinos e frequência.
@@ -661,12 +710,12 @@
             if (estado.ocupado) return;
             if (estado.etapa === 'cliente') { fecharContratacao(false); return; }
             irPara(estado.etapa === 'revisao' ? 'cobertura' : 'cliente');
-            qs('[data-vig-titulo]')?.focus();
+            qs('[data-vig-titulo]')?.focus({ preventScroll: true });
         });
         on(avancar, 'click', () => {
             if (estado.ocupado) return;
             if (estado.incerto) { conferirRecibo(); return; }
-            if (estado.etapa === 'cliente') { if (validarPartes()) { estado.etapa = 'cobertura'; nota(''); render(); qs('[data-vig-titulo]')?.focus(); } return; }
+            if (estado.etapa === 'cliente') { if (validarPartes()) { estado.etapa = 'cobertura'; nota(''); render(); qs('[data-vig-titulo]')?.focus({ preventScroll: true }); } return; }
             if (estado.etapa === 'cobertura') { revisar(); return; }
             if (estado.etapa === 'revisao') { ativar(); return; }
             if (estado.etapa === 'resultado') navegarPara(rotas.base);
@@ -690,7 +739,7 @@
                 if (erro.name === 'AbortError') return;
                 nota(erro.message, true);
             } finally {
-                if (versao === estado.versao) { estado.ocupado = false; render(); qs('[data-vig-titulo]')?.focus(); }
+                if (versao === estado.versao) { estado.ocupado = false; render(); qs('[data-vig-titulo]')?.focus({ preventScroll: true }); }
             }
         }
 
@@ -870,6 +919,7 @@
 
         function resultado(r) {
             guardarPendente(null);
+            descartarRascunho();
             estado.incerto = false; estado.ocupado = false; estado.etapa = 'resultado';
             const falhas = r.falhas || [];
             const alvo = qs('[data-vig-resultado]');
@@ -883,7 +933,7 @@
                 + '</div>';
             nota('');
             render();
-            qs('[data-vig-titulo]')?.focus();
+            qs('[data-vig-titulo]')?.focus({ preventScroll: true });
             if (r.tab_id) esperar(r.tab_id, r.criadas || 0);
         }
 
@@ -987,7 +1037,7 @@
             estado.etapa = 'revisao';
             if (telaContratar) { telaCarteira && (telaCarteira.hidden = true); telaContratar.hidden = false; render(); ajustarAltura(); nota('Um envio anterior ficou sem resposta. Confira o resultado antes de continuar.', true); }
         } else if (params.get('nova') === '1') {
-            abrirContratacao(params.get('alvo') || '');
+            abrirContratacao(params.get('alvo') || '', lerRascunho());
         }
     };
 

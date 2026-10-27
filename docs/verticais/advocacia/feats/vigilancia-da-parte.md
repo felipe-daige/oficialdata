@@ -19,6 +19,9 @@ Desenho aprovado pelo Felipe em canvas antes da implementação (notebook e celu
 
 - [x] **Refino do mesmo dia:** cartões de frequência em duas linhas (nome e "N×/mês"; preço ou "Na cota · N vagas"); preço que varia entre tribunais vira "a partir de"; o preço fora da cota foi para o `title` do cartão e a conta exata fica no rodapé. No celular, cada frequência é uma linha. Tribunais agrupados em Justiça Estadual/Federal, com logo (`<x-logo-tribunal>`), sigla e jurisdição; no celular, uma coluna com "1º grau"/"2º grau" por extenso e atalhos com rótulo curto.
 
+- [x] **F5 não perde a contratação:** rascunho (clientes, tribunais, frequência, etapa) na `sessionStorage` da aba (`vigilancia:rascunho:{usuario}`), gravado a cada renderização e apagado ao cancelar/descartar ou ativar. Na volta, só entra o que ainda existe na tela; se estava na revisão, ela é refeita no servidor (token novo, sem cobrança) e o aceite volta desmarcado. O envio sem resposta (`vigilancia:pendente:`) continua tendo precedência.
+- [x] **Troca de etapa volta ao topo** (página e listas internas); o foco no título usa `preventScroll`. No celular a lista rolava a página e a etapa seguinte abria no meio.
+
 Validação: `tests/Frontend/vigilancia.test.mjs` passou em 1440×960, 1366×640, 1024×768, 390×844 e 320×640, claro e escuro (busca, filtros, etiquetas, cota na etapa 2, mapa e filtro por estado, condições, sem rolagem da página no desktop, contraste AA, 409, recibo sem reenvio, duplo clique). Fixture passou a ter cadastro completo (sem a faixa "complete seu cadastro") e teto de custo da cota acima do catálogo de teste, para reproduzir o TJSP de produção na cota. `VigilanciaContratacaoTest`, `VigilanciaPrecoPorVerificacaoTest` e `CoberturaTribunaisTest` verdes. Sem contratação real.
 
 ## Acompanhamento visual — 25/10/2026
