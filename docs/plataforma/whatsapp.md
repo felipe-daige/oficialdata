@@ -102,6 +102,22 @@ Log: 2026-10-27 — Oferecida ao Jonatas uma semana do Investigação 50 sem cus
 
 Log: 2026-10-27 — Status de entrega do inbox deixou de andar para trás; 129 mensagens corrigidas.
 
+## Oferta "15 consultas grátis por 14 dias" — 27/10/2026
+
+- [x] Aprovada pelo responsável para os 23 leads com conta que nunca responderam à boas-vindas.
+  Dois textos: "ainda não teve a chance de testar" (quem nunca consultou ou é de outubro) e "desde que
+  você usou a plataforma em setembro" (quem consultou em setembro). Mensagens961–983, ator1, uma a
+  cada 35–70 s, 10:56–11:15 UTC. Entregues 21; sem entrega na conferência: Artur (conv56) e Giovani
+  (conv15). Excluídos: parceiros com acordo (Cecilia/Brasil Salomão, Rodrigo/UTAM), conta de teste
+  (conv55), contato de 26/10 (conv64) e conversas pessoais/família.
+- [ ] Ativar **só para quem responder**: acordo personalizado na ficha admin, mensalidade R$ 0,
+  `termina_em` = +14 dias, benefícios `escada_ordinarias: true` + `consultas_inclusas_mes: 15`, rótulo
+  próprio. `assinatura:expirar-personalizados` encerra no prazo. O acordo parte das capabilities do
+  Comercial — conferir na 1ª ativação que cota, desconto acima dela e cartório (fora da cota) saem
+  como prometido.
+
+Log: 2026-10-27 — Oferta de 15 consultas grátis enviada a 23 leads parados (961–983).
+
 ## Victoria Suica — envio em 19/10/2026
 
 - [x] Responsável autorizou liberação das cinco fontes privadas para user564/conta45 e envio de três textos aprovados, seguido do catálogo sem preços de19/10 e portfólio geral com fontes privadas de15/10. `AdminAcaoService::definirFontesSensiveis`, ator1, auditoria125; cinco acessos relidos e confirmados, sem alterar preço, saldo ou assinatura.
