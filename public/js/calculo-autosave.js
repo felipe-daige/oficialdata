@@ -20,6 +20,7 @@
         let timer;
         let enviando = false;
         let conflito = false;
+        let falhaSalvamento = false;
         const status = root.querySelector('[data-autosave-status]');
         const repetir = root.querySelector('[data-autosave-repetir]');
         const reabrir = root.querySelector('[data-autosave-reabrir]');
@@ -76,6 +77,7 @@
             clearTimeout(timer);
             if (!tocado || enviando || conflito) return;
             enviando = true;
+            falhaSalvamento = false;
             const minha = versao;
             const dados = snapshot();
             let falhou = false;
@@ -104,6 +106,7 @@
                 }
             } catch (erro) {
                 falhou = true;
+                falhaSalvamento = true;
                 guardarLocal(snapshot());
                 texto(erro.message, true);
             } finally {
@@ -129,6 +132,27 @@
             },
             flush,
         };
+        // Aguarda a persistência antes de voltar à ficha, inclusive uma gravação já em curso.
+        root.addEventListener('click', async (event) => {
+            const link = event.target.closest('[data-calculo-retorno]');
+            if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
+            event.preventDefault();
+            event.stopPropagation();
+            if (link.dataset.salvando === '1') return;
+            link.dataset.salvando = '1';
+            try {
+                while (enviando) await new Promise(resolve => setTimeout(resolve, 25));
+                await flush();
+                while (enviando) await new Promise(resolve => setTimeout(resolve, 25));
+                if (conflito || falhaSalvamento || (tocado && gravado !== snapshot() && concluido !== snapshot())) return;
+                if (link.dataset.calculoConcluir !== undefined && tocado && concluido !== snapshot()) {
+                    texto('Aguarde o resultado e o salvamento antes de concluir.', true);
+                    return;
+                }
+                if (window.spaNavigate) window.spaNavigate(link.href);
+                else location.href = link.href;
+            } finally { delete link.dataset.salvando; }
+        });
         repetir?.addEventListener('click', flush);
         reabrir?.addEventListener('click', () => {
             if (!confirm('Carregar a versão da conta? As alterações ainda não salvas neste navegador serão descartadas.')) return;

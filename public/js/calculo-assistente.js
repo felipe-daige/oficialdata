@@ -125,7 +125,7 @@
                 timerResultado = setTimeout(() => recalcularResultado(root, estado), 400);
             }
         }
-        if (dados.sugestoes && !dados.salvo) aplicarProcesso(dados.sugestoes);
+        if (dados.sugestoes && !dados.salvo && !recuperar) aplicarProcesso(dados.sugestoes);
 
         function aplicarProcesso(p) {
             estado.respostas.processo_id = p.id;
@@ -134,6 +134,11 @@
             estado.meta.parte_re = p.re || '';
             if (p.cliente_id) estado.meta.cliente_id = p.cliente_id;
             estado.sugestao = p;
+            if (fluxo === 'atualizacao') {
+                estado.respostas.valor_cents = p.valor_cents > 0 ? p.valor_cents : null;
+                estado.respostas.data_base = p.distribuicao || '';
+                estado.respostas.juros = 'nao';
+            }
         }
 
         // ── Leitura/escrita dos campos da etapa ──────────────────────────────────
@@ -361,6 +366,11 @@
         // ── Navegação ────────────────────────────────────────────────────────────
         function irPara(id) {
             estado.etapa = id;
+            // Confirmar a prévia sugerida pelo processo também é uma ação de criação.
+            if (id === 'resultado' && dados.sugestoes && !dados.salvo && !tocado) {
+                tocado = true;
+                autosave.changed();
+            }
             root.dataset.etapa = id;
             ordem.forEach((e) => { const s = secao(e); if (s) s.classList.toggle('hidden', e !== id); });
             const i = ordem.indexOf(id);
@@ -719,14 +729,7 @@
                 if (a.dataset.acao === 'pdf') exportar(root, estado, 'pdf', a.dataset.modeloPdf);
                 if (a.dataset.acao === 'excel') exportar(root, estado, 'excel');
                 if (a.dataset.acao === 'salvar') salvar(root, estado);
-                if (a.dataset.acao === 'avancado') {
-                    ev.preventDefault();
-                    const id = root.dataset.salvo;
-                    if (!id) { window._assistenteMostrarErro('Salve o cálculo antes de abrir no modo avançado.'); return; }
-                    if (!confirm('No modo avançado, este cálculo passa a abrir sempre no editor completo. Continuar?')) return;
-                    const url = '/app/atualizacao-judicial/' + id + '?avancado=1';
-                    if (window.spaNavigate) window.spaNavigate(url); else window.location.href = url;
-                }
+
             });
         }
         recalcularResultado(root, estado);

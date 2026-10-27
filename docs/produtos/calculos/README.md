@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-14
+atualizado: 2026-10-27
 owner: OficialData
 tags: [produtos, calculos]
 ---
@@ -51,7 +51,7 @@ está vindo em vez de procurar um menu que não existe.
 
 - [x] Design do assistente de cumprimento de sentença: hierarquia, seleção, progresso, navegação e resultado responsivos.
 
-- [x] Trilha `Home › Cálculos › <tipo>`, respeitando `?fluxo=sentenca|atualizacao` e com retorno à lista. Editor sem fluxo usa Atualização judicial.
+- [x] Trilha `Home › Cálculos › <tipo>`, respeitando `?fluxo=sentenca|atualizacao` e com retorno à lista. Criação sem fluxo usa Atualizar um valor.
 - Log: 2026-09-25 — Corrigidos agrupamento e rótulo da topbar no primeiro render e na navegação SPA.
 
 ## Simulador de regimes tributários (2026-10-06)
@@ -320,7 +320,7 @@ A sidebar **não** ganha item novo. É um item para todas.
 |---|---|
 | `/app/calculos` | Listagem única. `?tipo=atualizacao\|custo` filtra |
 | `/app/atualizacao-judicial/novo?fluxo=sentenca\|atualizacao` | Assistente em etapas (cumprimento de sentença / atualizar um valor) |
-| `/app/atualizacao-judicial/novo` · `/{id}` | Editor completo (modo avançado). `/{id}` de cálculo nascido no assistente reabre no resultado dele; `?avancado=1` força o editor |
+| `/app/atualizacao-judicial/novo` · `/{id}` | Criação pelo assistente de atualização; `/{id}` reabre o assistente ou a memória registrada para leitura/exportação. `?avancado=1` não altera mais a tela |
 | `/app/custo-processo/novo` · `/{id}` | Editor do custo |
 
 ### Redirects vivos
@@ -478,3 +478,13 @@ O banco isolado `oficialdata_test_calculos` recebeu as colunas de autosave e a t
 - [x] 2026-10-03 — Removido o bloco “Ajuda com valores e datas” da etapa Valores a pedido do usuário.
 
 - Log: 2026-10-06 — Simulador redesenhado em quatro etapas; atalhos no dashboard e CTA público. Build, 10 testes Node, 11 testes Pest/99 asserções e revisão Chromium claro/escuro desktop/mobile aprovados; views de testes isoladas do cache da aplicação.
+
+
+## Cálculos vinculados ao processo — 27/10/2026
+
+- [x] Entradas da ficha usam assistentes de atualização e cumprimento de sentença; criação sem `fluxo` também abre atualização. Removido o atalho do resultado para o editor anterior.
+- [x] Retorno aguarda o autosave e permanece na calculadora se salvar falhar; vínculo por CNJ normalizado e usuário preservado ao reabrir. Custos salvos também aparecem na ficha, com rota própria.
+- Atualização iniciada pela ficha sugere valor da causa/data de distribuição e começa sem juros; cumprimento exige os valores da condenação informados pelo usuário. Recuperação de rascunho tem prioridade sobre sugestões.
+- [x] Removidos a view, o JavaScript e o inicializador SPA do editor anterior; novos rascunhos desse editor são recusados. Memórias importadas sem respostas ficam disponíveis para leitura/exportação sem alterar os parâmetros originais. Contagem de produção em 27/10: zero memórias concluídas e zero rascunhos do editor retirado; um rascunho do assistente sem resultado.
+
+Log 2026-10-27 — Corrigido percurso processo → assistente/custo → salvar → processo; regressão por conta e revisão de partials em Chromium em 16 cenários (390/1440 px, claro/escuro, três calculadoras e memória registrada), incluindo foco e alternância. Build Vite, Pint, quatro suítes Node e regressões PHP aprovados. Sem consultas pagas; não equivale a sessão autenticada real.

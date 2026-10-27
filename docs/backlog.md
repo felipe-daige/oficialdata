@@ -1707,3 +1707,5 @@ tags: [backlog]
 - 2026-10-21 — Auditoria após horas encontrou falso VIVA no CCC: corrigidos gate técnico e pausa CDP; prova e retomada em provedores/sefaz-rs/smokes.md.
 - [ ] 2026-10-21 — Planilha de CNJ: mesmo fluxo do lote colado (docs/produtos/monitoramento-processos/colar-varios-cnj.md).
 - [ ] 2026-10-21 — Sugerir cliente pelas partes e criar cliente a partir da parte (lote colado).
+
+- [x] 2026-10-27 — Cálculos do processo: assistentes, retorno após autosave e custos na ficha ([contrato](produtos/calculos/README.md#cálculos-vinculados-ao-processo--27102026)); editor anterior removido e memórias importadas preservadas para leitura/exportação.

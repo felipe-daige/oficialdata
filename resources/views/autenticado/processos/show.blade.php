@@ -344,7 +344,7 @@
                     .', pelo '.$previaValor['indice_label']
                     .($previaValor['corrigido_ate'] ? ' até '.$previaValor['corrigido_ate'] : '')
                     .'. Sem juros, multa ou honorários.';
-                $urlAtualizarValor = route('app.atualizacao-judicial.create', ['processo' => $processo->id]);
+                $urlAtualizarValor = route('app.atualizacao-judicial.create', ['processo' => $processo->id, 'fluxo' => 'atualizacao']);
             @endphp
             <div class="pf-cab__valor pf-so-desktop">
                 <div>
@@ -869,11 +869,13 @@
                     <div class="processo-ficha__grupo">
                         <p class="processo-ficha__subtitulo">Calculadoras</p>
                         @unless($previaValor)
-                            <a href="{{ route('app.atualizacao-judicial.create', ['processo' => $processo->id]) }}" data-link
+                            <a href="{{ route('app.atualizacao-judicial.create', ['processo' => $processo->id, 'fluxo' => 'atualizacao']) }}" data-link
                                class="processo-ficha__link">
                                 Atualizar um valor deste processo
                             </a>
                         @endunless
+                        <a href="{{ route('app.atualizacao-judicial.create', ['processo' => $processo->id, 'fluxo' => 'sentenca']) }}" data-link
+                           class="processo-ficha__link">Calcular cumprimento de sentença</a>
                         {{-- Custo do processo não recebe o valor da causa: ela responde quanto o
                              escritório GASTA, e nenhum número cruza de uma calculadora para a outra. --}}
                         <a href="{{ route('app.custo-processo.create', ['processo' => $processo->id]) }}" data-link
@@ -890,9 +892,9 @@
                             <ul class="space-y-2" style="max-height: 260px; overflow-y: auto">
                                 @foreach($calculosDoProcesso as $calc)
                                     <li>
-                                        <a href="{{ route('app.atualizacao-judicial.show', $calc->id) }}" data-link
+                                        <a href="{{ route($calc->tipo === 'custo' ? 'app.custo-processo.show' : 'app.atualizacao-judicial.show', $calc->id) }}" data-link
                                            class="text-sm text-gray-800 hover:underline leading-snug break-words">
-                                            {{ $calc->titulo ?: 'Atualização de débito judicial' }}
+                                            {{ $calc->titulo ?: ($calc->tipo === 'custo' ? 'Custo do processo' : 'Atualização de débito judicial') }}
                                         </a>
                                         <p class="text-sm text-gray-500 mt-0.5">
                                             @if($calc->data_correcao)

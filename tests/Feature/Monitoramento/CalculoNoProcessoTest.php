@@ -88,18 +88,19 @@ test('o botao leva ao formulario com valor, data-base, numero e partes ja preenc
         ->getContent();
 
     // O estado vai para a tela num <script type="application/json"> — é o que o JS hidrata.
-    preg_match('/id="calc-estado">(.*?)<\/script>/s', $html, $m);
+    preg_match('/id="assistente-dados">(.*?)<\/script>/s', $html, $m);
     $estado = json_decode($m[1] ?? '{}', true);
 
-    expect($estado['numero_processo'])->toBe('1001894-29.2019.8.26.0357')
-        ->and($estado['cliente_id'])->toBe($cliente->id)
-        ->and($estado['titulo'])->toBe('Procedimento Comum Cível — 1001894-29.2019.8.26.0357')
-        // Nome da parte SEM a cauda de advogados que o e-SAJ gruda no mesmo campo.
-        ->and($estado['parte_autora'])->toBe('Grazielli Aparecida Ruano Perez')
-        ->and($estado['parte_re'])->toBe('Usina Conquista do Pontal S/A')
-        ->and($estado['lancamentos'])->toHaveCount(1)
-        ->and($estado['lancamentos'][0]['valor_cents'])->toBe(1000000)
-        ->and($estado['lancamentos'][0]['data'])->toBe('2020-01-15');
+    $sugestoes = $estado['sugestoes'];
+    expect($sugestoes['numero'])->toBe('1001894-29.2019.8.26.0357')
+        ->and($sugestoes['cliente_id'])->toBe($cliente->id)
+        ->and($sugestoes['autora'])->toBe('Grazielli Aparecida Ruano Perez')
+        ->and($sugestoes['re'])->toBe('Usina Conquista do Pontal S/A')
+        ->and($sugestoes['valor_cents'])->toBe(1000000)
+        ->and($sugestoes['distribuicao'])->toBe('2020-01-15')
+        ->and($html)->toContain('data-fluxo="atualizacao"')
+        ->and($html)->toContain('Voltar ao processo')
+        ->and($html)->not->toContain('data-campo="regime"');
 });
 
 test('processo de OUTRO usuario nao preenche nada', function () {
@@ -111,11 +112,11 @@ test('processo de OUTRO usuario nao preenche nada', function () {
         ->assertOk()
         ->getContent();
 
-    preg_match('/id="calc-estado">(.*?)<\/script>/s', $html, $m);
+    preg_match('/id="assistente-dados">(.*?)<\/script>/s', $html, $m);
     $estado = json_decode($m[1] ?? '{}', true);
 
-    expect($estado['numero_processo'])->toBe('')
-        ->and($estado['lancamentos'])->toBe([]);
+    expect($estado['sugestoes'])->toBeNull()
+        ->and($html)->not->toContain('data-calculo-retorno');
 });
 
 test('processo sem valor da acao abre o formulario sem lancamento semeado', function () {
@@ -126,12 +127,12 @@ test('processo sem valor da acao abre o formulario sem lancamento semeado', func
         ->assertOk()
         ->getContent();
 
-    preg_match('/id="calc-estado">(.*?)<\/script>/s', $html, $m);
+    preg_match('/id="assistente-dados">(.*?)<\/script>/s', $html, $m);
     $estado = json_decode($m[1] ?? '{}', true);
 
     // O número e as partes ainda servem — o que não existe é o valor.
-    expect($estado['numero_processo'])->toBe('1001894-29.2019.8.26.0357')
-        ->and($estado['lancamentos'])->toBe([]);
+    expect($estado['sugestoes']['numero'])->toBe('1001894-29.2019.8.26.0357')
+        ->and($estado['sugestoes']['valor_cents'])->toBe(0);
 });
 
 test('a previa corrige o valor da causa sem juros, multa ou honorarios', function () {
@@ -256,4 +257,24 @@ test('polo que a fonte nao declarou fica vazio em vez de chutar a parte', functi
 
     expect($polos->autora($desconhecido))->toBeNull()
         ->and($polos->re($desconhecido))->toBeNull();
+});
+
+test('ficha oferece os dois assistentes e inclui custos salvos apenas da conta', function () {
+    $processo = processoParaCalculo($this->user->id);
+    $custo = new \App\Models\CalculoCustoProcesso([
+        'titulo' => 'Custo associado', 'numero_processo' => $processo->numero_formatado,
+    ]);
+    $custo->user_id = $this->user->id;
+    $custo->save();
+    $outro = new \App\Models\CalculoCustoProcesso([
+        'titulo' => 'Custo de outra conta', 'numero_processo' => $processo->numero_cnj,
+    ]);
+    $outro->user_id = User::factory()->create()->id;
+    $outro->save();
+    $this->actingAs($this->user)->get('/app/processos/'.$processo->id)
+        ->assertOk()->assertSee('fluxo=sentenca')->assertSee('fluxo=atualizacao')
+        ->assertSee('Custo associado')->assertDontSee('Custo de outra conta')
+        ->assertSee('/app/custo-processo/'.$custo->id, false);
+    $this->get('/app/custo-processo/'.$custo->id)->assertOk()
+        ->assertSee('Voltar ao processo')->assertSee('/app/processos/'.$processo->id, false);
 });

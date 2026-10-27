@@ -8,9 +8,7 @@ use App\Models\User;
 use App\Services\Correcao\BcbClient;
 use App\Services\Correcao\IpeadataClient;
 use App\Services\Correcao\PresetSentenca;
-use App\Services\Correcao\Regime\RegimeFactory;
 use App\Services\Correcao\SidraClient;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 
 /**
@@ -206,34 +204,14 @@ it('o prefixo desta calculadora redireciona para a listagem única já filtrada'
         ->assertRedirect('/app/calculos?tipo=atualizacao');
 });
 
-it('o "Como funciona" descreve o cálculo a partir das próprias classes de regime', function () {
-    // O bloco não é texto solto: rótulo e base legal saem de RegimeCalculo::rotulo()
-    // e ::baseLegal(), e os marcos vêm das constantes de PresetSentenca. Se alguém
-    // mudar o motor, este teste cai junto — que é o ponto.
-    $this->actingAs(usuarioCalc())
-        ->get(route('app.atualizacao-judicial.create'))
-        ->assertOk()
-        ->assertSee('Como funciona a Atualização de Débito Judicial')
-        ->assertSee(app(RegimeFactory::class)->criar('taxa_legal')->rotulo())
-        ->assertSee(app(RegimeFactory::class)->criar('tema810')->baseLegal())
-        ->assertSee(Carbon::parse(PresetSentenca::EC_113)->format('d/m/Y'))
-        ->assertSee(Carbon::parse(PresetSentenca::TEMA_810)->format('d/m/Y'))
-        // A regra que mais dói se sumir do texto: honorário fica FORA do total geral.
-        ->assertSee('Honorários não entram no total geral');
-});
-
-it('o "Como funciona" também abre num cálculo já salvo', function () {
-    // O editor serve duas rotas (create e show); a ajuda tem que estar nas duas.
+it('criação usa o assistente e memórias anteriores preservam exportação', function () {
     $usuario = usuarioCalc();
-
-    $id = $this->actingAs($usuario)
-        ->postJson(route('app.atualizacao-judicial.store'), payloadCalc())
-        ->json('id');
-
-    $this->actingAs($usuario)
-        ->get(route('app.atualizacao-judicial.show', $id))
-        ->assertOk()
-        ->assertSee('Como funciona a Atualização de Débito Judicial');
+    $this->actingAs($usuario)->get(route('app.atualizacao-judicial.create'))
+        ->assertOk()->assertSee('Qual valor você quer atualizar?');
+    $id = $this->postJson(route('app.atualizacao-judicial.store'), payloadCalc())->assertOk()->json('id');
+    $this->get(route('app.atualizacao-judicial.show', $id))->assertOk()
+        ->assertSee('Memória preservada com os parâmetros originais')
+        ->assertSee('Baixar memória em PDF')->assertSee('Baixar planilha');
 });
 
 it('rejeita cliente_id de outra conta (IDOR)', function () {
@@ -291,7 +269,7 @@ it('abre a tela de novo cálculo', function () {
     $this->actingAs(usuarioCalc())
         ->get(route('app.atualizacao-judicial.create'))
         ->assertOk()
-        ->assertSee('Nova atualização de débito judicial');
+        ->assertSee('Atualizar um valor');
 });
 
 it('/novo não é confundido com um ID', function () {
@@ -437,7 +415,7 @@ it('cálculo antigo com pct_cumprimento null vale 0', function () {
 });
 
 it('o "Como funciona" descreve os presets pela leitura das próprias fases', function () {
-    $html = $this->actingAs(usuarioCalc())->get(route('app.atualizacao-judicial.create'))->getContent();
+    $html = $this->actingAs(usuarioCalc())->get(route('app.atualizacao-judicial.create', ['fluxo' => 'sentenca']))->getContent();
 
     expect($html)->toContain(e(PresetSentenca::descricao('particular')))
         ->and($html)->toContain(e(PresetSentenca::descricao('fazenda')));

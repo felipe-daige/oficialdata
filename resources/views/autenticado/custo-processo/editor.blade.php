@@ -39,9 +39,9 @@
         <div class="flex items-center gap-2">
             {{-- Volta para a listagem única, não para o prefixo desta calculadora:
                  aquele virou redirect e custaria um salto extra. --}}
-            <a href="/app/calculos" data-link
+            <a href="{{ !empty($processoVinculado) ? route('app.processos.show', $processoVinculado->id) : route('app.calculos.index') }}" data-link data-calculo-retorno
                class="auth-control inline-flex items-center px-3 bg-white border border-gray-300 text-gray-600 hover:bg-gray-50 rounded text-sm">
-                Voltar
+                {{ !empty($processoVinculado) ? 'Voltar ao processo' : 'Voltar' }}
             </a>
             @if($calculo)
                 <form method="POST" action="{{ route('app.custo-processo.destroy', $calculo->id) }}"

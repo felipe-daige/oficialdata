@@ -16,7 +16,6 @@ use App\Services\Correcao\MemoriaAtualizacao;
 use App\Services\Correcao\PresetSentenca;
 use App\Services\Monitoramento\PolosProcesso;
 use Barryvdh\DomPDF\Facade\Pdf;
-use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -72,34 +71,13 @@ class AtualizacaoJudicialController extends Controller
 
     public function create(Request $request, PolosProcesso $polos)
     {
-        // `?fluxo=` abre o assistente em etapas (docs/produtos/calculos/assistente.md). Sem ele, o
-        // editor completo de sempre — que é o destino dos links antigos, inclusive o do processo.
-        $fluxo = $request->query('fluxo');
-        if (in_array($fluxo, ['sentenca', 'atualizacao'], true)) {
-            return $this->render($request, 'assistente', $this->dadosAssistente($request, $fluxo, null, $polos));
+        // A criação usa o assistente, inclusive nos links sem fluxo do acervo.
+        $fluxo = $request->query('fluxo', 'atualizacao');
+        if (! in_array($fluxo, ['sentenca', 'atualizacao'], true)) {
+            $fluxo = 'atualizacao';
         }
 
-        // `?processo=` chega do botão "Atualizar este valor" em /app/processos/{id}. O ID é o único
-        // dado que vem da URL: valor, data-base, número e partes são lidos do BANCO, com escopo por
-        // `user_id`. Aceitar os VALORES por query deixaria qualquer um montar um link que abre a
-        // calculadora com números plantados — e o resultado sai num PDF com a cara do escritório.
-        $processo = $this->processoDoUsuario($request, $request->integer('processo'));
-
-        $estado = $this->estadoInicial(null, $request->integer('cliente') ?: $processo?->cliente_id);
-
-        if ($processo !== null) {
-            $estado = $this->prefillDoProcesso($estado, $processo, $polos);
-        }
-
-        return $this->render($request, 'editor', [
-            'calculo' => null,
-            'estado' => $estado,
-            // Com processo prefixado a memória já sai calculada (o estado tem lançamento e data de
-            // correção); sem ele, o comportamento é o de antes — tela em branco esperando o usuário.
-            'memoria' => $this->tentarMemoria($processo !== null ? $estado : ['regime' => 'taxa_legal']),
-            'clientes' => $this->clientesDoUsuario($request),
-            'processoVinculado' => $this->resumoDoProcesso($processo),
-        ]);
+        return $this->render($request, 'assistente', $this->dadosAssistente($request, $fluxo, null, $polos));
     }
 
     public function show(Request $request, int $calculo)
@@ -112,19 +90,20 @@ class AtualizacaoJudicialController extends Controller
             ));
         }
 
-        // Nascido no assistente reabre no resultado dele; `?avancado=1` (link "Editar em detalhe")
-        // e cálculo sem respostas válidas (antigo, versão desconhecida) abrem o editor completo.
-        if (! $modelo->rascunho && (! $request->boolean('avancado') || data_get($modelo->respostas_assistente, 'respostas.pagamento') === 'parcelado') && AssistenteSentenca::versaoValida($modelo->respostas_assistente)) {
+        // Cálculos do assistente sempre reabrem nele, inclusive URLs antigas com ?avancado=1.
+        if (! $modelo->rascunho && AssistenteSentenca::versaoValida($modelo->respostas_assistente)) {
             return $this->render($request, 'assistente', $this->dadosAssistente(
                 $request, $modelo->respostas_assistente['fluxo'], $modelo, app(PolosProcesso::class),
             ));
         }
 
-        return $this->render($request, 'editor', [
+        $estado = $modelo->rascunho['dados'] ?? array_merge($this->doModelo($modelo), $modelo->only(['cliente_id', 'numero_processo', 'parte_autora', 'parte_re', 'observacoes']));
+        unset($estado['respostas_assistente']);
+
+        return $this->render($request, 'memoria-registrada', [
             'calculo' => $modelo,
-            'estado' => $modelo->rascunho['dados'] ?? $this->estadoInicial($modelo, $modelo->cliente_id),
+            'estado' => $estado,
             'memoria' => $modelo->rascunho ? null : $this->tentarMemoria($this->doModelo($modelo)),
-            'clientes' => $this->clientesDoUsuario($request),
             // Caminho inverso: cálculo salvo cujo número bate com processo do acervo vira link.
             'processoVinculado' => $this->resumoDoProcesso(
                 $this->processoPeloNumero($request, $modelo->numero_processo)
@@ -195,9 +174,10 @@ class AtualizacaoJudicialController extends Controller
     {
         $processo = $modelo === null
             ? $this->processoDoUsuario($request, $request->integer('processo'))
-            : null;
+            : $this->processoPeloNumero($request, $modelo->rascunho['dados']['numero_processo'] ?? $modelo->numero_processo);
 
         return [
+            'processoVinculado' => $this->resumoDoProcesso($processo),
             'fluxo' => $fluxo,
             'salvo' => $modelo === null ? null : [
                 'id' => $modelo->id,
@@ -406,45 +386,6 @@ class AtualizacaoJudicialController extends Controller
         ];
     }
 
-    /**
-     * Semeia o editor com o que o acervo já sabe do processo.
-     *
-     * O valor entra como LANÇAMENTO (não como `valor_causa_base_cents`) porque é assim que a tela
-     * trabalha desde o porte: a memória é montada sobre a lista de lançamentos, e um valor solto
-     * fora dela não apareceria em lugar nenhum do documento.
-     *
-     * @param  array<string,mixed>  $estado
-     * @return array<string,mixed>
-     */
-    private function prefillDoProcesso(array $estado, Processo $processo, PolosProcesso $polos): array
-    {
-        $numero = $processo->numero_formatado ?: $processo->numero_cnj;
-        $valorCents = (int) round(((float) $processo->valor_acao) * 100);
-
-        return array_merge($estado, [
-            'titulo' => trim(implode(' — ', array_filter([$processo->classe, $numero]))),
-            'numero_processo' => $numero,
-            'cliente_id' => $estado['cliente_id'] ?: $processo->cliente_id,
-            // Parte que a fonte não declarou fica VAZIA — ver PolosProcesso: chute em peça
-            // jurídica é pior que campo em branco.
-            'parte_autora' => $polos->autora($processo) ?? '',
-            'parte_re' => $polos->re($processo) ?? '',
-            // Sem data de correção a memória sai zerada e a tela abre sem número nenhum, que é o
-            // oposto do que o botão promete.
-            'data_correcao' => Carbon::now()->toDateString(),
-            'lancamentos' => ($valorCents > 0 && $processo->distribuicao_em !== null)
-                ? [[
-                    'tipo' => 'debito',
-                    // "Valor da causa", não "valor devido": é o que o e-SAJ publica na distribuição.
-                    'descricao' => 'Valor da causa',
-                    'valor_cents' => $valorCents,
-                    'data' => $processo->distribuicao_em->toDateString(),
-                    'data_inicio_juros' => '',
-                ]]
-                : $estado['lancamentos'],
-        ]);
-    }
-
     private function sincronizarLancamentos(CalculoAtualizacao $calculo, Request $request): void
     {
         foreach (array_values($request->input('lancamentos', [])) as $i => $l) {
@@ -462,50 +403,6 @@ class AtualizacaoJudicialController extends Controller
             $lancamento->user_id = $calculo->user_id;
             $calculo->lancamentos()->save($lancamento);
         }
-    }
-
-    /**
-     * Estado inicial que a tela hidrata no JS. Vai para a view num
-     * <script type="application/json"> e é lido por public/js/atualizacao-judicial.js.
-     *
-     * @return array<string,mixed>
-     */
-    private function estadoInicial(?CalculoAtualizacao $c, ?int $clienteId): array
-    {
-        return [
-            'id' => $c?->id,
-            'cliente_id' => $clienteId,
-            'titulo' => $c?->titulo ?? '',
-            'parte_autora' => $c?->parte_autora ?? '',
-            'parte_re' => $c?->parte_re ?? '',
-            'numero_processo' => $c?->numero_processo ?? '',
-            'observacoes' => $c?->observacoes ?? '',
-            'regime' => $c?->regime ?? 'taxa_legal',
-            'data_correcao' => $c?->data_correcao?->toDateString() ?? '',
-            'indice_correcao' => $c?->indice_correcao ?? 'ipca',
-            'juros_taxa_mensal' => $c?->juros_taxa_mensal !== null ? (string) $c->juros_taxa_mensal : '1',
-            'juros_composto' => (bool) ($c?->juros_composto ?? false),
-            'multa_pct' => $c?->multa_pct !== null ? (string) $c->multa_pct : '',
-            'multa_sobre_juros' => (bool) ($c?->multa_sobre_juros ?? true),
-            'honorarios_sobre_multa' => (bool) ($c?->honorarios_sobre_multa ?? false),
-            'tipo_sucumbenciais' => $c?->tipo_sucumbenciais ?? 'percentual',
-            'pct_sucumbenciais' => $c?->pct_sucumbenciais !== null ? (string) $c->pct_sucumbenciais : '',
-            'sucumbenciais_fixo_cents' => (int) ($c?->sucumbenciais_fixo_cents ?? 0),
-            'tipo_contratados' => $c?->tipo_contratados ?? 'percentual',
-            'pct_contratados' => $c?->pct_contratados !== null ? (string) $c->pct_contratados : '',
-            'contratados_fixo_cents' => (int) ($c?->contratados_fixo_cents ?? 0),
-            'pct_cumprimento' => $c?->pct_cumprimento !== null ? (string) $c->pct_cumprimento : '',
-            'fases' => $c?->fases ?? [],
-            'lancamentos' => $c
-                ? $c->lancamentos->map(fn ($l) => [
-                    'tipo' => $l->tipo,
-                    'descricao' => $l->descricao ?? '',
-                    'valor_cents' => (int) $l->valor_cents,
-                    'data' => $l->data?->toDateString() ?? '',
-                    'data_inicio_juros' => $l->data_inicio_juros?->toDateString() ?? '',
-                ])->values()->all()
-                : [],
-        ];
     }
 
     /**

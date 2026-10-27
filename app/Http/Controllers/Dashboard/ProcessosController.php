@@ -1462,11 +1462,21 @@ class ProcessosController extends Controller
      */
     private function calculosDoProcesso(Processo $processo): \Illuminate\Support\Collection
     {
-        return CalculoAtualizacao::doUsuario($processo->user_id)
+        $atualizacoes = CalculoAtualizacao::doUsuario($processo->user_id)
             ->whereRaw("regexp_replace(coalesce(numero_processo, ''), '\\D', '', 'g') = ?", [$processo->numero_cnj])
-            ->orderByDesc('updated_at')
-            ->limit(20)
-            ->get(['id', 'titulo', 'data_correcao', 'updated_at']);
+            ->orderByDesc('updated_at')->limit(20)
+            ->get(['id', 'titulo', 'data_correcao', 'updated_at'])
+            ->each(fn ($calculo) => $calculo->setAttribute('tipo', 'atualizacao'));
+        $custos = \App\Models\CalculoCustoProcesso::doUsuario($processo->user_id)
+            ->whereRaw("regexp_replace(coalesce(numero_processo, ''), '\\D', '', 'g') = ?", [$processo->numero_cnj])
+            ->orderByDesc('updated_at')->limit(20)
+            ->get(['id', 'titulo', 'updated_at'])
+            ->each(function ($calculo) {
+                $calculo->setAttribute('tipo', 'custo');
+                $calculo->setAttribute('data_correcao', null);
+            });
+
+        return $atualizacoes->toBase()->concat($custos)->sortByDesc('updated_at')->take(20)->values();
     }
 
     /**

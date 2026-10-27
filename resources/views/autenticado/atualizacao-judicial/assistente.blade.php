@@ -17,6 +17,12 @@
      data-url-pdf="{{ route('app.atualizacao-judicial.exportar.pdf') }}"
      data-url-excel="{{ route('app.atualizacao-judicial.exportar.excel') }}">
 
+    @if(!empty($processoVinculado))
+        <p class="ca-ajuda" style="margin-bottom:1rem">
+            <a href="{{ route('app.processos.show', $processoVinculado['id']) }}" data-link data-calculo-retorno
+               style="display:inline-flex;align-items:center;min-height:44px;color:var(--ui-action)">Voltar ao processo {{ $processoVinculado['numero'] }}</a>
+        </p>
+    @endif
     <script type="application/json" id="assistente-dados">{!! json_encode([
         'salvo' => $salvo, 'sugestoes' => $sugestoes, 'descricoes' => $descricoes,
         // Dia em São Paulo: o Laravel roda em UTC e, depois das 21h, "hoje" viraria amanhã
@@ -316,6 +322,9 @@
                 <label class="ca-valor-inicial"><span class="ca-rotulo">Valor original (R$)</span>
                     <input type="text" inputmode="decimal" data-r="valor_cents" data-moeda placeholder="0,00" aria-describedby="ca-valor-ajuda" class="auth-control w-full px-3 border border-gray-300 rounded font-mono"></label>
                 <p id="ca-valor-ajuda" class="ca-ajuda">Informe o valor antes da correção e dos juros.</p>
+                @if(!empty($processoVinculado))
+                    <p class="ca-ajuda">O valor sugerido é o valor da causa na distribuição. Confira a base e as datas antes de calcular.</p>
+                @endif
             </div>
             <div class="ca-bloco space-y-3">
                 <h3 class="text-base font-semibold text-gray-900">Período da atualização</h3>
@@ -460,10 +469,7 @@
             </div>
         </details>
 
-        <p class="text-sm text-gray-500">
-            Precisa lançar parcelas, abater pagamentos parciais ou definir fases de índice?
-            <a href="#" data-acao="avancado" class="underline text-gray-700">Abrir no modo avançado</a>
-        </p>
+
             {{-- Nome OBRIGATÓRIO, digitado pelo usuário (2026-09-25): o título sugerido virava
                  nome sem ninguém ver, e a listagem de /app/calculos enchia de "Cumprimento de
                  sentença — 25/09/2026". A sugestão fica só no placeholder. --}}
@@ -476,6 +482,10 @@
                 </div>
                 <p data-el="titulo-erro" class="hidden text-sm mt-1" style="color:#b91c1c">Você pode dar um nome ao cálculo.</p>
                 <p class="ca-ajuda mt-1">Salvo, ele aparece em <a href="/app/calculos" data-link class="underline">Cálculos</a>.</p>
+                @if(!empty($processoVinculado))
+                    <a href="{{ route('app.processos.show', $processoVinculado['id']) }}" data-link data-calculo-retorno data-calculo-concluir
+                       class="auth-control inline-flex items-center mt-3 underline" style="color:var(--ui-action)">Concluir e voltar ao processo</a>
+                @endif
                 <div class="flex flex-wrap items-center gap-2 mt-3">
                     <button type="button" data-acao="pdf" data-modelo-pdf="simples" title="Identificação, resumo dos valores e total devido" class="auth-control px-4 bg-white border border-gray-300 text-gray-700 rounded text-sm hover:bg-gray-50 disabled:opacity-50">PDF simples</button>
                     <button type="button" data-acao="pdf" data-modelo-pdf="completo" title="Inclui lançamentos, índices e fatores de correção" class="auth-control px-4 bg-white border border-gray-300 text-gray-700 rounded text-sm hover:bg-gray-50 disabled:opacity-50">PDF completo</button>

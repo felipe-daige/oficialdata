@@ -292,7 +292,7 @@ it('abre a tela de novo cálculo de custo', function () {
     $this->actingAs(usuarioCusto())
         ->get(route('app.custo-processo.create'))
         ->assertOk()
-        ->assertSee('Novo cálculo de custo de processo');
+        ->assertSee('Custo de processo');
 });
 
 it('/novo não é confundido com um ID', function () {
@@ -351,7 +351,7 @@ it('cada calculadora mostra só o seu "Como funciona"', function () {
     $this->actingAs($usuario)
         ->get(route('app.atualizacao-judicial.create'))
         ->assertOk()
-        ->assertSee('Como funciona a Atualização de Débito Judicial')
+        ->assertSee('Qual valor você quer atualizar?')
         ->assertDontSee('Como funciona o Cálculo de Custo de Processo');
 });
 

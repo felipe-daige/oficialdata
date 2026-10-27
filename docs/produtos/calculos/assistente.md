@@ -1,11 +1,14 @@
 ---
 status: concluido
-atualizado: 2026-10-08
+atualizado: 2026-10-27
 owner: Felipe
 tags: [produtos, calculos, assistente, cumprimento-de-sentenca]
 ---
 
 # Assistente de cálculo — cumprimento de sentença e atualização simples
+
+> **Contrato vigente em 27/10/2026:** editor anterior removido (view, JS e inicializador SPA). Criação sempre em etapas; cálculos do assistente reabrem nele mesmo com `?avancado=1`. Memórias importadas sem respostas preservam leitura/PDF/Excel. Descrições abaixo da entrega histórica do modo avançado foram superadas por essa retirada. Ver [percurso pelo processo](README.md#cálculos-vinculados-ao-processo--27102026).
+
 
 > Parte da área **Cálculos** ([README.md](README.md)). Reaproveita o motor da
 > [Atualização de Débito Judicial](atualizacao-judicial.md) — não é calculadora nova, é uma
@@ -336,8 +339,7 @@ linha "Total devido". Rotas, controller, `previa`, exports e rascunho: inalterad
 | Rotas | `/app/atualizacao-judicial/novo?fluxo=sentenca\|atualizacao` (literal antes de `/{calculo}`); `route:cache` em app-1 |
 | Atalho | `app/Support/PaletteRegistry.php` |
 
-A URL `/app/atualizacao-judicial/novo` sem `fluxo` continua abrindo o modo avançado (links
-existentes, inclusive o "Atualizar este valor" do processo, até a parte 3).
+Desde 27/10/2026, `/app/atualizacao-judicial/novo` sem `fluxo` abre atualização no assistente, inclusive nos links existentes da ficha do processo.
 
 ## 9. Testes
 
@@ -350,7 +352,7 @@ existentes, inclusive o "Atualizar este valor" do processo, até a parte 3).
 - **Feature:** `previa`/`store`/exports com `respostas_assistente` (payload derivado vence o
   enviado); reabertura no resultado × no avançado; salvar pelo avançado zera as respostas;
   `versao` desconhecida abre no avançado; escopo por usuário e anti-IDOR de `cliente_id`;
-  cálculos antigos abrem intactos; `/novo` sem `fluxo` segue no avançado.
+  cálculos antigos abrem intactos; `/novo` sem `fluxo` abre atualização desde 27/10/2026.
 - **Tela, em Chrome real:** cumprimento de sentença de ponta a ponta, F5 no meio (volta à etapa),
   chips voltando à etapa, PDF exportado.
 
@@ -400,3 +402,6 @@ Suíte: `docker exec oficialdata-app-test-1 sh -c './vendor/bin/pest tests/Unit/
 - [x] 2026-10-03 — Campos monetários do assistente interpretam inteiros em reais (10000 → R$ 10.000,00), com vírgula para centavos e teclado decimal; formatação ao sair preserva a digitação e o autosave continua em centavos.
 
 - [x] 2026-10-03 — Etapa 2 simplificada para “Valores”: descrição, valor e datas, com custas e pagamentos opcionais em grupos separados; removidos os seletores por item e recolhida a ajuda.
+
+
+Atualização 27/10/2026: a ponte de identificação/valor da causa e retorno ao processo está implementada; classificação de marcos processuais permanece pendente. O resultado não oferece mais passagem ao editor anterior. Contrato vigente no [README](README.md#cálculos-vinculados-ao-processo--27102026).

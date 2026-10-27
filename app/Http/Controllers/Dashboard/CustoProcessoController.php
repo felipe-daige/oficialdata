@@ -83,6 +83,7 @@ class CustoProcessoController extends Controller
         }
 
         return $this->render($request, 'editor', [
+            'processoVinculado' => $processo,
             'calculo' => null,
             'estado' => $estado,
             'memoria' => $this->motor->calcular($estado),
@@ -97,6 +98,9 @@ class CustoProcessoController extends Controller
         $estado = $modelo->rascunho['dados'] ?? $this->estadoInicial($modelo, $modelo->cliente_id);
 
         return $this->render($request, 'editor', [
+            'processoVinculado' => strlen($numero = Processo::normalizarNumero($estado['numero_processo'] ?? '')) === 20
+                ? Processo::where('user_id', $request->user()->id)->where('numero_cnj', $numero)->first()
+                : null,
             'calculo' => $modelo,
             'estado' => $estado,
             'memoria' => $modelo->rascunho ? null : $this->motor->calcular($estado),

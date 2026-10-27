@@ -106,7 +106,7 @@ it('salvar pelo assistente guarda as respostas e reabre no assistente', function
     $this->actingAs($user)->get(route('app.atualizacao-judicial.show', $calc->id))
         ->assertOk()->assertSee('id="calc-assistente"', false);
     $this->actingAs($user)->get(route('app.atualizacao-judicial.show', $calc->id).'?avancado=1')
-        ->assertOk()->assertSee('id="calc-judicial"', false);
+        ->assertOk()->assertSee('id="calc-assistente"', false);
 });
 
 it('salvar pelo avançado zera as respostas: passa a abrir no editor', function () {
@@ -123,7 +123,7 @@ it('salvar pelo avançado zera as respostas: passa a abrir no editor', function 
 
     expect($calc->fresh()->respostas_assistente)->toBeNull();
     $this->actingAs($user)->get(route('app.atualizacao-judicial.show', $calc->id))
-        ->assertOk()->assertSee('id="calc-judicial"', false);
+        ->assertOk()->assertSee('Memória preservada com os parâmetros originais', false);
 });
 
 it('show sem respostas (cálculo antigo) e com versão desconhecida abre o editor, sem 500', function () {
@@ -135,19 +135,19 @@ it('show sem respostas (cálculo antigo) e com versão desconhecida abre o edito
     $calc = CalculoAtualizacao::where('user_id', $user->id)->firstOrFail();
 
     $this->actingAs($user)->get(route('app.atualizacao-judicial.show', $calc->id))
-        ->assertOk()->assertSee('id="calc-judicial"', false);
+        ->assertOk()->assertSee('Memória preservada com os parâmetros originais', false);
 
     $calc->forceFill(['respostas_assistente' => ['versao' => 99, 'fluxo' => 'sentenca', 'respostas' => []]])->save();
     $this->actingAs($user)->get(route('app.atualizacao-judicial.show', $calc->id))
-        ->assertOk()->assertSee('id="calc-judicial"', false);
+        ->assertOk()->assertSee('Memória preservada com os parâmetros originais', false);
 });
 
-it('novo?fluxo= abre o assistente; sem fluxo segue no editor', function () {
+it('novo abre o assistente com e sem fluxo', function () {
     $user = User::factory()->create();
     $this->actingAs($user)->get('/app/atualizacao-judicial/novo?fluxo=sentenca')
         ->assertOk()->assertSee('id="calc-assistente"', false)->assertSee('data-fluxo="sentenca"', false);
     $this->actingAs($user)->get('/app/atualizacao-judicial/novo')
-        ->assertOk()->assertSee('id="calc-judicial"', false);
+        ->assertOk()->assertSee('id="calc-assistente"', false);
 });
 
 it('assistente de sentença renderiza as 4 etapas e a frase do padrão legal vinda do preset', function () {
@@ -201,12 +201,12 @@ it('PDF e Excel exportam direto das respostas, sem salvar', function () {
     expect(CalculoAtualizacao::where('user_id', $user->id)->count())->toBe(0);
 });
 
-it('a tela de resultado tem o total e o caminho para o avançado', function () {
+it('a tela de resultado tem o total sem caminho para o editor antigo', function () {
     $html = $this->actingAs(User::factory()->create())
         ->get('/app/atualizacao-judicial/novo?fluxo=sentenca')->assertOk()->getContent();
 
     expect($html)->toContain('data-el="total"')
-        ->and($html)->toContain('data-acao="avancado"')
+        ->and($html)->not->toContain('data-acao="avancado"')
         ->and($html)->toContain('Memória de cálculo');
 });
 
@@ -238,11 +238,15 @@ it('modal "Novo cálculo" oferece Cumprimento de sentença e Atualizar um valor'
         ->and($html)->toContain('Atualizar um valor');
 });
 
-it('modo avançado não tem mais o bloco de presets de sentença e tem honorários do 523', function () {
-    $html = $this->actingAs(User::factory()->create())->get('/app/atualizacao-judicial/novo')->getContent();
-
-    expect($html)->not->toContain('data-preset=')
-        ->and($html)->toContain('data-campo="pct_cumprimento"');
+it('memória importada é apresentada sem reabrir formulário de edição', function () {
+    $user = User::factory()->create();
+    $calculo = new CalculoAtualizacao(['titulo' => 'Memória anterior', 'pct_cumprimento' => 10]);
+    $calculo->user_id = $user->id;
+    $calculo->save();
+    $this->actingAs($user)->get('/app/atualizacao-judicial/'.$calculo->id)
+        ->assertOk()->assertSee('Memória preservada com os parâmetros originais')
+        ->assertDontSee('data-campo=', false);
+    expect((float) $calculo->fresh()->pct_cumprimento)->toBe(10.0);
 });
 
 it('palette tem os atalhos do assistente', function () {
@@ -250,13 +254,6 @@ it('palette tem os atalhos do assistente', function () {
 
     expect($hrefs)->toContain('/app/atualizacao-judicial/novo?fluxo=sentenca')
         ->and($hrefs)->toContain('/app/atualizacao-judicial/novo?fluxo=atualizacao');
-});
-
-it('editor avançado oferece taxa_legal e poupanca_juros nas fases (senão salvar apagaria o juros da fase)', function () {
-    $html = $this->actingAs(User::factory()->create())->get('/app/atualizacao-judicial/novo')->getContent();
-
-    expect($html)->toContain('<option value="taxa_legal"')
-        ->and($html)->toContain('<option value="poupanca_juros"');
 });
 
 it('"hoje" do assistente é o dia em São Paulo, não em UTC (depois das 21h)', function () {

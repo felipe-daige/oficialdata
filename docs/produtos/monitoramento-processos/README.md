@@ -5,6 +5,16 @@ owner: Felipe
 tags: [produtos, monitoramento-processos]
 ---
 
+## Cards, Pasta e Cliente — correções de 27/10/2026
+
+- [x] Seletor Pasta mostra, junto ao nome de cada pasta já vinculada, **Abrir pasta** e **Desvincular**, removendo somente o vínculo do processo selecionado e preservando a pasta. Teclado alcança os atalhos e Esc fecha.
+
+Log 27/10/2026 — Atalhos da pasta atual: quatro cenários Chromium com dados sintéticos e rede simulada (1440/390 px, claro/escuro), abertura, payload de desvínculo e teclado aprovados; capturas em `assets-privados/pasta-atalhos-20261027/`. Revisão visual desktop claro/celular escuro. Limite: componente isolado; Docker indisponível no sandbox, sem validação integrada de backend nesta rodada.
+
+- [x] Área livre dos cards de prazo/novidade do painel e das prévias abre a ficha pelo SPA, preservando controles e seleção de texto. Pasta carrega seu próprio CSS pelo componente, inclusive no painel e na busca. Essas telas agora incluem o modal de Cliente; X e Esc funcionam, sugestão de vínculo aparece quando disponível e o texto diferencia cliente de pasta. A caixa de entrada mostra “Clique para ver a cobertura”.
+
+Log 27/10/2026 — 28 testes/129 asserções de pasta e vínculo aprovados; Chromium com Blade real e rede simulada: painel/carteira clicáveis, criar/adicionar pasta e abrir/fechar/vincular cliente em 1440/390 px, claro/escuro. Regressão do acervo Sem pasta: 8/8 cenários. Evidências em `assets-privados/processos-card-20261027/`; sem escrita de produção ou chamada paga.
+
 ## Linha clicável e atalhos canônicos Pasta/Cliente — 27/10/2026
 
 - [x] Clicar em qualquer ponto livre da linha abre o processo; Pasta (em toda linha, marcando onde já está) e Cliente (sem cliente) visíveis em acervo, painel e busca. Detalhe em [acervo-por-cliente.md](acervo-por-cliente.md).
@@ -1968,3 +1978,13 @@ Verificação final TJGO em10/10: 122 testes/628 asserções, Pint e estados doc
 - [x] 2026-10-13 — Continuação TJGO além de40 páginas implementada/testada; texto OAB revisado em desktop/celular claro/escuro. Log:21 testes/136 asserções; homologação real e escopo na [ficha TJGO](../../provedores/tjgo/README.md#continuação-da-carteira-além-de-40--13102026).
 
 - [x] 2026-10-14 — Persistência SEEU conserva sequência de eventos distintos no mesmo dia/texto e exclui invalidados da trilha; regressão e replay real sem duplicação. Cobertura e dependências exclusivamente na [ficha TJGO](../../provedores/tjgo/README.md#homologação-real-de-carteira-e-seeu--14102026) e no [contrato CNJ](../../provedores/cnj/README.md#seeu-público-próprio-por-cnj--14102026).
+
+
+## Cálculos vinculados ao processo — 27/10/2026
+
+- [x] Entradas da ficha usam assistentes de atualização e cumprimento de sentença; criação sem `fluxo` também abre atualização. Removido o atalho do resultado para o editor anterior.
+- [x] Retorno aguarda o autosave e permanece na calculadora se salvar falhar; vínculo por CNJ normalizado e usuário preservado ao reabrir. Custos salvos também aparecem na ficha, com rota própria.
+- Atualização iniciada pela ficha sugere valor da causa/data de distribuição e começa sem juros; cumprimento exige os valores da condenação informados pelo usuário. Recuperação de rascunho tem prioridade sobre sugestões.
+- [x] Removidos a view, o JavaScript e o inicializador SPA do editor anterior; novos rascunhos desse editor são recusados. Memórias importadas sem respostas ficam disponíveis para leitura/exportação sem alterar os parâmetros originais. Contagem de produção em 27/10: zero memórias concluídas e zero rascunhos do editor retirado; um rascunho do assistente sem resultado.
+
+Log 2026-10-27 — Corrigido percurso processo → assistente/custo → salvar → processo; regressão por conta e revisão de partials em Chromium em 16 cenários (390/1440 px, claro/escuro, três calculadoras e memória registrada), incluindo foco e alternância. Build Vite, Pint, quatro suítes Node e regressões PHP aprovados. Sem consultas pagas; não equivale a sessão autenticada real.

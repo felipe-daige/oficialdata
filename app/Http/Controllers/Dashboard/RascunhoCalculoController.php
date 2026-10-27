@@ -23,7 +23,7 @@ class RascunhoCalculoController extends Controller
             'chave' => ['required', 'uuid'],
             'revisao' => ['required', 'integer', 'min:0'],
             'rascunho' => ['required', 'array:editor,etapa,dados'],
-            'rascunho.editor' => ['required', 'in:sentenca,atualizacao,avancado,custo'],
+            'rascunho.editor' => ['required', 'in:sentenca,atualizacao,custo'],
             'rascunho.etapa' => ['required', 'string', 'max:30'],
             'rascunho.dados' => ['required', 'array'],
             'rascunho.dados.titulo' => ['nullable', 'string', 'max:255'],
@@ -54,7 +54,7 @@ class RascunhoCalculoController extends Controller
                 $modelo->chave_rascunho = $dados['chave'];
             }
             $form = $dados['rascunho']['dados'];
-            $nomes = ['sentenca' => 'Cumprimento de sentença', 'atualizacao' => 'Atualização de valor', 'avancado' => 'Atualização judicial', 'custo' => 'Custo do processo'];
+            $nomes = ['sentenca' => 'Cumprimento de sentença', 'atualizacao' => 'Atualização de valor', 'custo' => 'Custo do processo'];
             $modelo->titulo = trim($form['titulo'] ?? '') ?: $nomes[$editor].' — '.now('America/Sao_Paulo')->format('d/m/Y');
             $modelo->numero_processo = $form['numero_processo'] ?? null;
             $modelo->cliente_id = $form['cliente_id'] ?? null;

@@ -1,11 +1,14 @@
 ---
 status: concluido
-atualizado: 2026-10-09
+atualizado: 2026-10-27
 owner: OficialData
 tags: [produtos, calculos, atualizacao-judicial]
 ---
 
 # Atualização de Débito Judicial
+
+> **Contrato vigente em 27/10/2026:** editor anterior removido (view, JS e inicializador SPA). Criação sempre em etapas; cálculos do assistente reabrem nele mesmo com `?avancado=1`. Memórias importadas sem respostas preservam leitura/PDF/Excel. Descrições abaixo da entrega histórica do modo avançado foram superadas por essa retirada. Ver [percurso pelo processo](README.md#cálculos-vinculados-ao-processo--27102026).
+
 
 - [x] 2026-10-09 — Identificação ampliada fora da grade e separada dos valores; revisão e validação no [README](README.md#downloads-e-juntada--2026-10-09).
 

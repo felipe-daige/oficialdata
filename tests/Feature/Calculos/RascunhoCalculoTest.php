@@ -111,4 +111,32 @@ it('conclui atualização no mesmo registro e usa somente a entrada validada pel
     if ($editor !== 'avancado') {
         expect($modelo->respostas_assistente['fluxo'])->toBe($editor);
     }
-})->with(['avancado', 'atualizacao', 'sentenca']);
+})->with(['atualizacao', 'sentenca']);
+
+it('conclui assistente associado e retorna à ficha com o mesmo cálculo reaberto', function (string $fluxo) {
+    $usuario = User::factory()->create();
+    $processo = App\Models\Processo::create([
+        'user_id' => $usuario->id, 'numero_cnj' => '10018942920198260357',
+        'numero_formatado' => '1001894-29.2019.8.26.0357', 'tribunal' => '8.26',
+    ]);
+    $this->actingAs($usuario)->get('/app/atualizacao-judicial/novo?fluxo='.$fluxo.'&processo='.$processo->id, ['X-Requested-With' => 'XMLHttpRequest'])
+        ->assertOk()->assertSee('data-calculo-retorno', false);
+    $corpo = ['titulo' => 'Cálculo associado '.$fluxo, 'numero_processo' => $processo->numero_formatado,
+        'respostas_assistente' => ['versao' => 1, 'fluxo' => $fluxo, 'etapa' => 'resultado', 'respostas' => [
+            'valor_cents' => 10000, 'data_base' => '2024-01-01', 'data_calculo' => '2024-01-02',
+            'indice' => 'ipca', 'juros' => 'nao', 'reu' => 'particular', 'caso' => 'outro',
+            'sentenca_fixou' => true, 'juros_taxa_mensal' => 0, 'virada_legal' => false,
+        ]]];
+    $id = $this->postJson('/app/calculos/rascunho', rascunhoHttp($fluxo, $corpo))->assertOk()->json('id');
+    $this->putJson('/app/atualizacao-judicial/'.$id, $corpo + ['automatico' => true, 'revisao' => 1])->assertOk();
+    expect(CalculoAtualizacao::findOrFail($id)->rascunho)->toBeNull();
+    $this->get('/app/processos/'.$processo->id, ['X-Requested-With' => 'XMLHttpRequest'])
+        ->assertOk()->assertSee($corpo['titulo'])->assertSee('/app/atualizacao-judicial/'.$id, false);
+    $this->get('/app/atualizacao-judicial/'.$id, ['X-Requested-With' => 'XMLHttpRequest'])
+        ->assertOk()->assertSee('calc-assistente')->assertSee('/app/processos/'.$processo->id, false);
+})->with(['atualizacao', 'sentenca']);
+
+it('recusa criar rascunho de editor retirado', function () {
+    $this->actingAs(User::factory()->create())->postJson('/app/calculos/rascunho', rascunhoHttp('avancado'))
+        ->assertUnprocessable()->assertJsonValidationErrors('rascunho.editor');
+});

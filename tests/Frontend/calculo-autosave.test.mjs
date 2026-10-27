@@ -7,7 +7,7 @@ const codigo = readFileSync(new URL('../../public/js/calculo-autosave.js', impor
 const tick = () => new Promise(resolve => setImmediate(resolve));
 function setup(fetchImpl, dataset = {}) {
     const calls = [], storage = new Map(), eventos = {}, status = {};
-    const root = { isConnected: true, dataset: { usuario: '7', ...dataset }, querySelector: s => s.includes('status') ? status : { addEventListener() {} } };
+    const root = { addEventListener: (e, f) => { eventos['root:' + e] = f; }, isConnected: true, dataset: { usuario: '7', ...dataset }, querySelector: s => s.includes('status') ? status : { addEventListener() {} } };
     const location = { href: 'https://teste.local/app/custo-processo/novo' };
     let data = { editor: 'custo', etapa: '1', dados: { titulo: '', numero_processo: '123' } }, revision = 0;
     const window = { dispatchEvent() {}, addEventListener: (e, f) => { eventos[e] = f; }, removeEventListener() {} };
@@ -63,4 +63,32 @@ test('resposta de página removida não muda URL da próxima tela', async () => 
     const a = setup(async () => { await new Promise(r => { resolve = r; }); return { ok: true, json: async () => ({ id: 42, revisao: 1 }) }; });
     a.api.changed(); const p = a.api.flush(); a.root.isConnected = false; a.location.href = 'https://teste.local/app/calculos';
     resolve(); await p; assert.equal(a.location.href, 'https://teste.local/app/calculos');
+});
+
+test('retorno aguarda salvar e só então navega ao processo', async () => {
+    const a = setup(); a.api.changed();
+    const link = { dataset: {}, href: '/app/processos/19' };
+    let prevented = false;
+    await a.eventos['root:click']({ target: { closest: () => link }, button: 0, preventDefault() { prevented = true; }, stopPropagation() {} });
+    assert.equal(prevented, true);
+    assert.equal(a.calls.length, 1);
+    assert.equal(a.location.href, '/app/processos/19');
+});
+test('falha no salvamento impede retorno e mantém alterações locais', async () => {
+    const a = setup(async () => { throw Error('offline'); }); a.api.changed();
+    const link = { dataset: {}, href: '/app/processos/19' };
+    await a.eventos['root:click']({ target: { closest: () => link }, button: 0, preventDefault() {}, stopPropagation() {} });
+    assert.notEqual(a.location.href, '/app/processos/19');
+    assert.equal(a.storage.size, 1);
+});
+
+test('concluir não deixa rascunho aparecer como cálculo terminado', async () => {
+    const a = setup(); a.api.changed();
+    const link = { dataset: { calculoConcluir: '' }, href: '/app/processos/19' };
+    await a.eventos['root:click']({ target: { closest: () => link }, button: 0, preventDefault() {}, stopPropagation() {} });
+    assert.notEqual(a.location.href, '/app/processos/19');
+    assert.match(a.status.textContent, /Aguarde o resultado/);
+    a.api.valid(a.api.snapshot()); await tick();
+    await a.eventos['root:click']({ target: { closest: () => link }, button: 0, preventDefault() {}, stopPropagation() {} });
+    assert.equal(a.location.href, '/app/processos/19');
 });
