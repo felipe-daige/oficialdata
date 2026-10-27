@@ -225,3 +225,20 @@ test('nota do rodapé: em andamento promete a busca; concluída só cita a pasta
     const andandoSemPasta = tela({ ...retrato('andamento'), pasta: { ...base.pasta, id: null, url: null } });
     assert.equal(andandoSemPasta.root.querySelector('[data-colagem-nota]').textContent, 'Pode sair desta tela: a busca continua em segundo plano.');
 });
+
+// ── Mais recente primeiro (26/10/2026) ───────────────────────────────────────────────────────────
+test('linha pronta diz o último andamento, inclusive a religada; a ordem é a do servidor', () => {
+    const item = (numero, extra) => ({ numero_formatado: numero, tribunal: 'TJSP', grupo: 'prontos', etapa: null, motivo: null,
+        valor_devolvido: null, classe: 'Procedimento Comum', polos: null, movimentacoes: 3, url: '/app/processos/1', ...extra });
+    const t = tela(retrato('concluida', { itens: [
+        item('1000001-00.2026.8.26.0100', { ultimo_andamento: 'há 2 dias' }),
+        item('1000002-00.2026.8.26.0100', { etapa: 'já tinha histórico · monitoramento religado', ultimo_andamento: 'há 1 mês' }),
+        item('1000003-00.2026.8.26.0100', { movimentacoes: 0, ultimo_andamento: null }),
+    ] }));
+    const detalhes = t.root.querySelector('[data-colagem-lista]').children.map((li) => li.children[1].children[1].textContent);
+    assert.deepEqual(detalhes, [
+        'Procedimento Comum · 3 movimentações · último andamento há 2 dias',
+        'já tinha histórico · monitoramento religado · último andamento há 1 mês',
+        'Procedimento Comum · 0 movimentações',
+    ]);
+});

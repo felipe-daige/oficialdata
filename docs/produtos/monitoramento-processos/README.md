@@ -1730,6 +1730,7 @@ Teste da conta u583 (19/10): 11 de 24 processos terminaram em "o tribunal não r
 
 ## Log de progresso
 
+- 2026-10-26 — Lista colada: processos do último andamento mais recente para o mais antigo, com "último andamento há X" na linha. Testes em `AcompanhamentoColagemTest` e `processos-colagem.test.mjs`.
 - 2026-10-26 — Ficha no celular: ações em barra fixa no rodapé, valor corrigido e verificações compactos, faixa de prazo encurtada e atalho Equipe; a trilha sobe de 1.764 para 1.383 px a 390 px. Testes em `FichaProcessoRedesenhoTest`.
 - 2026-10-26 — Cabeçalho da ficha: classe/assunto limpos, um lado por coluna com papel escrito e advogados com OAB separada, onde tramita numa linha, último andamento com data no rótulo; nomes de parte, juiz e advogado sem caixa alta. Testes em `CabecalhoProcessoTest`.
 - 2026-10-25 — Sistema do tribunal (PJe, eproc, e-SAJ, Projudi...) com logo na ficha, na listagem e no modal de cobertura, que passa a agrupar por justiça e filtrar por sistema; regra única em `SistemaProcessual`. Testes em `SistemaProcessualTest`.

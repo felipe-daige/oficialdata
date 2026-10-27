@@ -5,6 +5,7 @@ namespace App\Services\Monitoramento;
 use App\Models\Processo;
 use App\Models\ProcessoColagem;
 use App\Support\LogoTribunal;
+use App\Support\Monitoramento\RecenciaMovimentacao;
 use App\Support\Monitoramento\TribunalCnj;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -45,7 +46,10 @@ class AcompanhamentoColagem
 
         $ids = array_values(array_unique(array_filter(array_map(fn (array $i) => $i['processo_id'] ?? null, $itens))));
         $processos = $ids === [] ? collect() : Processo::comArquivados()
-            ->where('user_id', $userId)->whereIn('id', $ids)->withCount('movimentacoes')->get()->keyBy('id');
+            ->where('user_id', $userId)->whereIn('id', $ids)
+            // A data do último andamento é a mesma da linha do acervo (fora do ruído quando há).
+            ->select('processos.*')->selectRaw(RecenciaMovimentacao::sqlUltimaData().' as ultima_data')
+            ->withCount('movimentacoes')->get()->keyBy('id');
         $execucoes = $ids === [] ? collect() : DB::table('monitoramento_execucoes')
             ->where('tipo', RegistroExecucaoMonitoramento::TIPO_PROCESSO)
             ->where('user_id', $userId)
@@ -89,7 +93,7 @@ class AcompanhamentoColagem
             'tribunais' => $this->tribunais($publicos, $this->nomesDosTribunais($itens)),
             // Logo de todo tribunal da lista (cartões do mapa e linhas), inclusive dos que ficaram fora.
             'logos' => LogoTribunal::mapaDe(array_column($itens, 'tribunal')),
-            'itens' => $publicos,
+            'itens' => $this->maisRecentesPrimeiro($publicos),
             'eventos' => $this->eventos($linhas, $contagem, $desde, (float) $colagem->cobrado, $encerrada),
         ];
     }
@@ -104,6 +108,7 @@ class AcompanhamentoColagem
         $pid = isset($item['processo_id']) ? (int) $item['processo_id'] : null;
         $processo = $pid !== null ? $processos->get($pid) : null;
         $existe = $processo instanceof Processo && $processo->excluido_em === null;
+        $ultima = $existe && $processo->ultima_data !== null ? Carbon::parse($processo->ultima_data) : null;
         $saida = fn (string $grupo, ?string $etapa = null, ?string $motivo = null, ?float $devolvido = null) => [
             'numero_formatado' => (string) ($item['numero_formatado'] ?? $item['numero']),
             'tribunal' => $item['tribunal'] ?? null,
@@ -114,6 +119,8 @@ class AcompanhamentoColagem
             'classe' => $grupo === 'prontos' && $existe ? $processo->classe : null,
             'polos' => $grupo === 'prontos' && $existe ? $this->polosEmTexto($processo) : null,
             'movimentacoes' => $grupo === 'prontos' && $existe ? (int) $processo->movimentacoes_count : null,
+            'ultimo_andamento_em' => $grupo === 'prontos' ? $ultima?->toDateString() : null,
+            'ultimo_andamento' => $grupo === 'prontos' && $ultima !== null ? RecenciaMovimentacao::relativo($ultima) : null,
             'url' => $existe ? route('app.processos.show', $processo->id) : null,
         ];
 
@@ -160,6 +167,20 @@ class AcompanhamentoColagem
         };
 
         return ['item' => $item, 'execucao' => null];
+    }
+
+    /**
+     * Andamento mais recente primeiro. Sem andamento (e quem não está pronto) vai para o fim; o empate
+     * mantém a ordem colada, porque `usort` é estável desde o PHP 8.0.
+     *
+     * @param  list<array<string, mixed>>  $itens
+     * @return list<array<string, mixed>>
+     */
+    private function maisRecentesPrimeiro(array $itens): array
+    {
+        usort($itens, fn (array $a, array $b) => strcmp((string) $b['ultimo_andamento_em'], (string) $a['ultimo_andamento_em']));
+
+        return $itens;
     }
 
     private function polosEmTexto(Processo $processo): ?string

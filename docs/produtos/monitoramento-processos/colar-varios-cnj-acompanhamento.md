@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-10-25
+atualizado: 2026-10-26
 owner: Felipe
 tags: [produtos, monitoramento-processos, cnj, lote, pasta, rede-oficial, progresso]
 ---
@@ -72,9 +72,10 @@ O lote colado é a operação mais longa de Processos (10–30 min) e tem a pior
   aprovado.
 - **Rodapé do mapa:** "12 de 34 processos concluídos · N movimentações registradas".
 - **Processos da lista:** filtro Todos / Em busca / Prontos / Atenção / Na fila, com contagem.
-  Ordem: em busca, atenção, prontos, fila. Cada linha: número, tribunal, estado ou etapa
-  (Assinatura confirmada → Consultando o tribunal → Registrando movimentações), e nos prontos
-  classe, partes (polos), quantidade de movimentações e "Abrir".
+  Ordem: em busca, atenção, prontos, fila; dentro do grupo, do último andamento mais recente para o
+  mais antigo (sem andamento por último, empate na ordem colada). Cada linha: número, tribunal,
+  estado ou etapa (Assinatura confirmada → Consultando o tribunal → Registrando movimentações), e
+  nos prontos classe, partes (polos), quantidade de movimentações, "último andamento há X" e "Abrir".
 - **O que já aconteceu:** linha do tempo com horário, só de fatos registrados (confirmação,
   desfecho de cada processo, devolução de valor, conclusão). Não inventar eventos que o sistema não
   grava.
@@ -230,3 +231,4 @@ Rede Oficial desenha fontes de um alvo; aqui são tribunais de uma lista), e com
 
 Log 24/10/2026 — Desenho aprovado (opção B, botão com ondas contínuas) e entregue em 6 tarefas; sem chamada paga.
 Log 24/10/2026 — Logo do tribunal nos cartões do mapa e nas linhas da lista: o retrato traz `logos` (sigla → arquivo local, `App\Support\LogoTribunal`). Ver [colar-varios-cnj-conferencia.md](colar-varios-cnj-conferencia.md).
+Log 26/10/2026 — Processos da lista do último andamento mais recente para o mais antigo, com "último andamento há X" na linha (mesma data da linha do acervo, `RecenciaMovimentacao`); a linha do tempo já era do mais novo para o mais antigo.

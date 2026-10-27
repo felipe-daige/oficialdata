@@ -244,7 +244,9 @@
         } else if (item.grupo === 'prontos') {
             var movs = item.movimentacoes === null || item.movimentacoes === undefined ? null
                 : item.movimentacoes + ' ' + plural(item.movimentacoes, 'movimentação', 'movimentações');
-            detalhe = item.etapa ? [item.etapa] : [item.classe, item.polos, movs];
+            // A lista sai do andamento mais recente para o mais antigo; a data diz por quê.
+            var ultimo = item.ultimo_andamento ? 'último andamento ' + item.ultimo_andamento : null;
+            detalhe = item.etapa ? [item.etapa, ultimo] : [item.classe, item.polos, movs, ultimo];
         } else if (item.grupo === 'atencao') {
             detalhe = [item.motivo, item.valor_devolvido ? reais(item.valor_devolvido) + ' devolvido' : null];
         } else {

@@ -353,3 +353,30 @@ test('retrato traz a logo de cada tribunal da lista, também dos que ficaram de 
         'TJMG' => ['logo' => '/images/orgaos/tjmg.png', 'fundo' => '#ffffff', 'simbolo_largura' => null],
     ]);
 });
+
+test('processos saem do andamento mais recente para o mais antigo; sem andamento fica por último', function () {
+    // Mesma data da linha do acervo (`RecenciaMovimentacao`): a do ato mais recente fora do ruído.
+    $hoje = now('America/Sao_Paulo');
+    $antigo = acProcesso($this->user, '95123456720238260100');
+    $recente = acProcesso($this->user, '96123456720238260100');
+    $semAto = acProcesso($this->user, '97123456720238260100');
+    foreach ([[$antigo, 40], [$recente, 2]] as [$p, $dias]) {
+        $data = $hoje->copy()->subDays($dias)->toDateString();
+        ProcessoMovimentacao::create(['processo_id' => $p->id, 'data' => $data, 'texto' => 'Juntada',
+            'hash' => ProcessoMovimentacao::hashDe($data, 'Juntada'.$p->id), 'tier' => ProcessoMovimentacao::TIER_RELEVANTE]);
+    }
+    foreach ([$antigo, $recente, $semAto] as $p) {
+        acExecucao($p, 'sem_novidade', $this->confirmada->copy()->addMinute());
+    }
+
+    // Colados na ordem contrária à da recência.
+    $s = acSnapshot(acColagem($this, [
+        acItem($semAto->numero_cnj, ProcessoColagem::BUSCANDO, $semAto->id),
+        acItem($antigo->numero_cnj, ProcessoColagem::BUSCANDO, $antigo->id),
+        acItem($recente->numero_cnj, ProcessoColagem::BUSCANDO, $recente->id),
+    ]));
+
+    expect(array_column($s['itens'], 'numero_formatado'))
+        ->toBe([$recente->numero_formatado, $antigo->numero_formatado, $semAto->numero_formatado])
+        ->and(array_column($s['itens'], 'ultimo_andamento'))->toBe(['há 2 dias', 'há 1 mês', null]);
+});
