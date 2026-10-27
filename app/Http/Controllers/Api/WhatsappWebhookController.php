@@ -29,6 +29,9 @@ use Throwable;
  */
 class WhatsappWebhookController extends Controller
 {
+    /** Progresso de entrega de uma mensagem enviada; status fora da lista segue gravando como antes. */
+    private const ORDEM_STATUS = ['enviada' => 0, 'server_ack' => 1, 'delivery_ack' => 2, 'read' => 3, 'played' => 4];
+
     private ?User $dono = null;
 
     private bool $donoResolvido = false;
@@ -167,6 +170,14 @@ class WhatsappWebhookController extends Controller
             $mensagem = WhatsappMensagem::where('remote_message_id', $remoteMessageId)->first();
             if (! $mensagem) {
                 continue; // ack de mensagem que ainda não vimos no upsert — ignora
+            }
+
+            // A Evolution entrega os acks fora de ordem: o SERVER_ACK chegava depois do
+            // DELIVERY_ACK/READ e a bolha voltava para um tique (27/10/2026). Só avança.
+            $atual = self::ORDEM_STATUS[(string) $mensagem->status_entrega] ?? null;
+            $novo = self::ORDEM_STATUS[strtolower($status)] ?? null;
+            if ($atual !== null && $novo !== null && $novo <= $atual) {
+                continue;
             }
 
             $dados = ['status_entrega' => strtolower($status)];

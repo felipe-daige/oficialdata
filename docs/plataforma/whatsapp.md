@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-18
+atualizado: 2026-10-27
 owner: felipe
 tags: [whatsapp, evolution, chat, comercial, suporte]
 ---
@@ -12,8 +12,104 @@ tags: [whatsapp, evolution, chat, comercial, suporte]
 - [x] Depois da pergunta sobre custo (801) e da mensagem do responsável oferecendo catálogo (803), enviada a resposta de preço aprovada: R$ 2,99 por consulta CAR sem assinatura; nos planos, CAR dentro da cota mensal (15/35/100/320), sem custo adicional. Mensagem804, `delivery_ack` em 20/10 às 16:21:55 UTC. ⚠️ Promessa comercial ainda sem suporte no sistema: `EscadaPlanos::ordinaria()` exclui CAR (custo R$ 0,20/0,24 > `planos.reserva_ordinaria` R$ 0,05), então um assinante pagaria o preço com desconto. Ajustar antes de ele assinar. → 20/10: `car_imovel` migrou para o WFS próprio (R$ 0) e entrou em `planos.ordinarias` (commit 8303d71d); `car_demonstrativo` segue fora da cota até sair da revenda.
 
 - [x] 21/10/2026 — Com as duas APIs do CAR provadas, enviados com aprovação do responsável: texto dos planos (cota mensal valendo na plataforma e na API, um plano por linha), portfólio `GERAL__SEM-FONTES-PRIVADAS__Portfolio-OficialData__2026-10-21.pdf` (seção de API corrigida) e o texto com os links das docs `car-imovel`/`car-demonstrativo` e o caminho cadastro → liberação → token → saldo, sem recarga mínima. Mensagens840/841/842 com `delivery_ack` às 05:10 UTC. Aguardando o e-mail do cadastro para liberar a API.
+  Conferido em 27/10: `entregue_em` gravado nas três (05:10 UTC). O `server_ack` que a coluna
+  `status_entrega` mostra é regressão do webhook (ack atrasado sobrescreve entrega/leitura), não falha.
+
+- [x] 27/10/2026 — Sem resposta nem cadastro desde 21/10, enviada retomada aprovada pelo responsável:
+  links das duas APIs do CAR, R$ 2,99 sem plano e, nos planos, CAR dentro da cota sem débito de saldo,
+  inclusive pela API (conferido em `ExecutarLoteAvulsoService`: a cota vale no canal API desde 16/10),
+  mais a lista dos quatro planos e o caminho cadastro → liberação → token. Mensagem956, enviada como
+  ator1 por `WhatsappController::enviar`, `delivery_ack` às 10:16 UTC. Aguardando resposta.
 
 Log: 2026-10-20 — Respondida a dúvida de Djalma sobre consultas do CAR e enviado o preço (avulso R$ 2,99; plano = dentro da cota).
+Log: 2026-10-27 — Retomado o contato com Djalma sobre o CAR; destacado que nos planos a consulta sai de graça dentro da cota.
+
+## Alessandro Luis Ferres — resposta em 19/10/2026
+
+- [x] Resposta expressamente autorizada pelo responsável: informado que não temos informações sobre o telefone da Construtora Ubiratan nem o contato deles. Envio por `WhatsappController::enviar`, ator1, conversa53, mensagem781, em19/10 às15:28:10UTC, com ID confirmado pela Evolution; sem reenvio ou anexo.
+
+Log: 2026-10-19 — Respondida a pergunta de Alessandro sobre o contato da Construtora Ubiratan.
+
+## Germano — retorno em 19/10/2026
+
+- [x] Histórico conferido: proposta e PDFs757–761 constavam lidos em18/10 às22:42:40UTC, sem nova resposta. Responsável aprovou dois textos separados: “Bom dia!” e retorno sobre os comparativos, condição R$109/mês para três CPFs e três CNPJs semanais e convite para esclarecer cobertura/funcionamento. Envio por `WhatsappController::enviar`, ator1, conversa46, mensagens775/776 com `delivery_ack` em19/10 às13:50:50UTC, sem leitura confirmada nessa conferência. Sem novos anexos, reenvio ou ativação de plano. Recibo privado `assets-privados/comercial/propostas-historicas/germano/GERMANO__WhatsApp-retorno-2026-10-19.json`.
+
+- [x] 27/10/2026 — Sem resposta desde 19/10. Último toque aprovado pelo responsável: pergunta se avaliou o
+  monitoramento dos três CPFs e três CNPJs, oferta de deixar configurado (busca inicial + verificação
+  semanal) e abertura para ajustar cobertura ou valor. Mensagem957, ator1, conversa46, `delivery_ack`
+  confirmado minutos depois. Sem anexo, sem oferta grátis.
+
+Log: 2026-10-19 — Enviadas ao Germano a saudação e a mensagem de retorno aprovadas, em duas mensagens e com entrega confirmada.
+Log: 2026-10-27 — Último toque ao Germano sobre o monitoramento de partes (mensagem957).
+
+## Nelson Assouf — retomada em 27/10/2026
+
+- [x] Lead de matrícula por endereço na região de Campinas (16/10: prometido piloto do mapa ONR). Conta
+  630 já criada, API liberada e token `consultas:todas` gerado em 16/10, usado uma vez, zero consultas,
+  saldo R$ 0. Texto aprovado pelo responsável: pesquisa prévia, visualização e inteiro teor prontos na
+  plataforma e na API (conferido em `CatalogoApisProprias::abertaPara` para a conta 88), busca por
+  endereço em desenvolvimento, lembrete de que as consultas de cartório pedem saldo e oferta de ajuda na
+  integração. Mensagem958, ator1, conversa44, `delivery_ack` às 10:36 UTC.
+
+Log: 2026-10-27 — Atualizado o Nelson sobre as APIs do registro de imóveis e oferecida ajuda na integração.
+
+## Diego Simas — decisão em 27/10/2026
+
+- [x] Não retomar. Ele pede certidão estadual de TJ pela API a R$ 0,20–0,30; a InfoSimples custa
+  R$ 0,24–0,28 por chamada (TJSP sai por ela), então o preço não fecha. Decisão do responsável.
+
+Log: 2026-10-27 — Diego descartado: preço-alvo abaixo do custo da revenda.
+
+## Henrique Fernandes — retomada em 27/10/2026
+
+- [x] App de avaliação imobiliária, 50+ corretores, quer API de cartório; respondeu "Fechou" aos planos
+  em 22/10. Conta 99 sem API liberada e sem consultas. Texto aprovado: pergunta sobre os planos, oferta
+  de liberar a API hoje para testar pesquisa prévia, visualização e inteiro teor, e pergunta de como
+  o app chega ao imóvel (endereço, matrícula ou CPF) — inteiro teor/visualização pedem matrícula e
+  cartório, e a busca por endereço não existe ainda. Mensagem959, ator1, conversa61.
+
+Log: 2026-10-27 — Retomado o Henrique com oferta de liberar a API.
+
+## Jonatas Soares — retomada em 27/10/2026
+
+- [x] Advogado que usava Assertiva; recebeu em 13/10 planos personalizados de investigação e oferta da
+  semana do Comercial. As 5 fontes de localização já estavam liberadas na conta 81 desde 13/10, zero
+  consultas. Texto aprovado: pergunta sobre a conversa com os sócios e oferta de **uma semana do
+  Investigação 50 sem custo** (o Comercial não cobre investigação na cota). Se aceitar: assinatura
+  `investigacao_50` a R$ 0 com fim em 7 dias pela ficha admin. Mensagem960, ator1, conversa37, lida.
+
+Log: 2026-10-27 — Oferecida ao Jonatas uma semana do Investigação 50 sem custo.
+
+## Marvin (n-sights) — em espera desde 27/10/2026
+
+- [ ] Depositou R$ 1.000 no cartão em 08/10 e usou só R$ 40 (6 lotes pela tela, no mesmo dia). API
+  liberada em 08/10, mas nenhum token gerado. Lembrete adiado pelo responsável até o crédito do cartão
+  liberar para depósito na ONR. Texto pronto: visualização e inteiro teor agora na API + token ainda
+  não gerado (`/app/apis/tokens`) + oferta de ajuda.
+
+## Status de entrega só avança — 27/10/2026
+
+- [x] 🔴 A Evolution entrega os acks de `messages.update` fora de ordem, e
+  `WhatsappWebhookController::tratarAtualizacaoStatus` gravava o último que chegava: um `SERVER_ACK`
+  atrasado devolvia ao "um tique" mensagem já entregue ou lida. Medido em 27/10: 91 de 92 mensagens em
+  `server_ack` tinham `entregue_em`, e a leitura da conversa do Djalma concluiu errado que 840–842 não
+  chegaram. Agora `ORDEM_STATUS` (`enviada` < `server_ack` < `delivery_ack` < `read` < `played`) só
+  deixa avançar; status fora da lista grava como antes. `entregue_em`/`lida_em` sempre foram
+  confiáveis — para auditar entrega, ler as colunas de data, não a do status.
+- [x] Dados corrigidos pelas próprias datas: 46 mensagens → `read` (tinham `lida_em`), 83 →
+  `delivery_ack` (tinham `entregue_em`); zero `server_ack` restantes. Lista anterior guardada fora do
+  repositório. Teste: `tests/Feature/Whatsapp/StatusEntregaTest.php`.
+
+Log: 2026-10-27 — Status de entrega do inbox deixou de andar para trás; 129 mensagens corrigidas.
+
+## Victoria Suica — envio em 19/10/2026
+
+- [x] Responsável autorizou liberação das cinco fontes privadas para user564/conta45 e envio de três textos aprovados, seguido do catálogo sem preços de19/10 e portfólio geral com fontes privadas de15/10. `AdminAcaoService::definirFontesSensiveis`, ator1, auditoria125; cinco acessos relidos e confirmados, sem alterar preço, saldo ou assinatura.
+- [x] Tentativa inicial interrompida antes da reconexão: a primeira mensagem foi recusada com HTTP500 `Connection Closed`; GET `connectionState` confirmou `close`. Nenhuma conversa vinculada ao lead foi criada, nenhum ID de mensagem confirmado e nenhum PDF enviado. Histórico conferido novamente na retomada abaixo, para evitar duplicação. Textos aprovados nesta sessão; arquivos em `assets-privados/comercial/catalogo-consultas-20261019-sem-preco.pdf` e `assets-privados/comercial/portfolio-atual/GERAL__COM-FONTES-PRIVADAS__Portfolio-OficialData__2026-10-15.pdf`.
+
+- [x] Após o responsável reconectar, `connectionState=open` e ausência de conversa confirmadas. Enviadas as três mensagens na divisão aprovada, seguidas dos dois PDFs, uma única vez, pelos serviços existentes, ator1, conversa52, mensagens770–774 às13:42:37–42UTC. Cinco mensagens com `delivery_ack` às13:42:39–43UTC, sem leitura confirmada. Liberação anterior preservada (auditoria125), sem novo ajuste de acesso. Abordagem registrada automaticamente no marketing. Sem reenvio da tentativa recusada; temporários removidos após envio.
+
+Log: 2026-10-19 — Cinco fontes privadas liberadas à Victoria; após reconexão, três textos e dois PDFs enviados na conversa52 (770–774).
 
 ## Atualização vigente — 09/10/2026
 
