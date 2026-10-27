@@ -256,4 +256,4 @@
     </div>
 </div>
 
-<script src="{{ asset('js/clearance.js') }}"></script>
+<script src="{{ asset('js/clearance.js') }}?v={{ filemtime(public_path('js/clearance.js')) }}"></script>

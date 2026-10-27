@@ -809,5 +809,5 @@
 </div>
 
 {{-- ApexCharts (local) --}}
-<script src="/js/apexcharts.min.js"></script>
+@include('partials.apexcharts-adiado')
 <script src="{{ asset('js/bi.js') }}?v={{ filemtime(public_path('js/bi.js')) }}"></script>

@@ -343,6 +343,16 @@ html[data-theme="dark"] body {
     background-image: linear-gradient(90deg, var(--ui-surface-strong), #314158, var(--ui-surface-strong));
 }
 
+/* Esqueleto de BLOCO (`.esqueleto`, de `motion.css`) — o irmão do de navegação acima, usado
+   por `x-esqueleto` e `x-bloco-adiado`. Os valores de `motion.css` são claros (#eef1f5 com
+   brilho branco): no escuro virariam uma barra acesa dentro do card. Entrou em 2026-10-27, com
+   o primeiro bloco adiado de verdade (atividade recente do painel).
+   Medições: docs/plataforma/carregamento.md */
+[data-theme="dark"] .esqueleto {
+    --esqueleto-base: var(--ui-surface-strong);
+    --esqueleto-brilho: rgba(148, 177, 216, 0.22);
+}
+
 /* ApexCharts: texto, tooltip, grade e séries neutras que sumiriam no fundo escuro. */
 [data-theme="dark"] .apexcharts-text,
 [data-theme="dark"] .apexcharts-legend-text { fill: var(--ui-text-muted) !important; color: var(--ui-text-muted) !important; }

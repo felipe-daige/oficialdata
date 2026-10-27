@@ -117,4 +117,4 @@
 {{-- Apex só aqui: é o script pesado da tela e só este painel desenha gráfico. dashboard.js fica no
      shell (index.blade.php) porque o SPA procura `window.initDashboard` em toda visita a
      /app/dashboard, inclusive nas visões sem cockpit. --}}
-<script src="/js/apexcharts.min.js"></script>
+@include('partials.apexcharts-adiado')

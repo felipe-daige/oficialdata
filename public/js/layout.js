@@ -1,4 +1,54 @@
 // JavaScript do layout (menu mobile, sidebar BEM, etc.)
+
+/**
+ * Carrega uma biblioteca pesada UMA vez, fora do caminho crítico.
+ *
+ * Existe porque `<script src>` no corpo da view bloqueia o parser na primeira carga: o
+ * ApexCharts sozinho são 509 KB antes do primeiro pixel, em quatro telas. Injetado, o HTML
+ * pinta primeiro e a biblioteca chega enquanto a pessoa já está lendo.
+ *
+ * Mora no layout.js (global, já em cache) para que o SPA reaproveite a mesma promessa entre
+ * telas: a segunda visita a um painel não rebaixa nem re-parseia nada.
+ *
+ * Quem consome espera a promessa OU continua com o próprio retry — `bi.js`, `dashboard.js`,
+ * `notas/dashboard` e `alertas/central` já tinham guarda de "ApexCharts ainda não chegou",
+ * porque na navegação por SPA esses scripts sempre foram assíncronos.
+ *
+ * Medições e o que mais saiu do head: docs/plataforma/carregamento.md
+ */
+window._bibliotecasEmCarga = window._bibliotecasEmCarga || {};
+window.carregarBiblioteca = function (src) {
+    // Chave sem o `?v=`: a mesma biblioteca com versão nova em outra tela não baixa de novo
+    // dentro da mesma sessão de SPA.
+    const chave = String(src).split('?')[0];
+    if (window._bibliotecasEmCarga[chave]) return window._bibliotecasEmCarga[chave];
+
+    const promessa = new Promise((resolve, reject) => {
+        // Tag igual já no DOM (view que ainda carrega à moda antiga): não duplicar o download.
+        const existente = document.querySelector(`script[src^="${chave}"]`);
+        if (existente) {
+            if (existente.dataset.carregada === '1') { resolve(); return; }
+            existente.addEventListener('load', () => resolve(), { once: true });
+            existente.addEventListener('error', () => reject(new Error(chave)), { once: true });
+            return;
+        }
+
+        const tag = document.createElement('script');
+        tag.src = src;
+        tag.async = true;
+        tag.addEventListener('load', () => { tag.dataset.carregada = '1'; resolve(); }, { once: true });
+        tag.addEventListener('error', () => {
+            // Falha não fica em cache: a tela seguinte tenta de novo em vez de herdar o erro.
+            delete window._bibliotecasEmCarga[chave];
+            reject(new Error(chave));
+        }, { once: true });
+        document.head.appendChild(tag);
+    });
+
+    window._bibliotecasEmCarga[chave] = promessa;
+    return promessa;
+};
+
 let _layoutInitialized = false;
 let _mobileMenuHandler = null;
 let _dropdownClickHandler = null;

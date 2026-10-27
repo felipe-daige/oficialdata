@@ -322,6 +322,8 @@ Route::middleware([
 
     Route::get('/app/dashboard', [DashboardController::class, 'dashboard'])->name('dashboard');
     Route::get('/app/dashboard/dados', [DashboardController::class, 'dados'])->name('app.dashboard.dados');
+    // Miolo da atividade recente, buscado pelo `x-bloco-adiado` do painel perto da dobra.
+    Route::get('/app/dashboard/atividade', [DashboardController::class, 'atividade'])->name('app.dashboard.atividade');
     // MINHA CONTA — Perfil · Equipe · Privacidade · Notificações moram sob /app/perfil, e a
     // troca entre elas é a faixa de abas (`x-abas-pagina` + `App\Support\AbasConta`), não quatro
     // linhas no rodapé da sidebar. Cada aba segue rota server-side de verdade: deep link, botão

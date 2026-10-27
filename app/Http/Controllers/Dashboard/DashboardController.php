@@ -132,9 +132,10 @@ class DashboardController extends Controller
 
         // Comum às três visões. Saldo, trial e atividade recente não são de nenhuma persona —
         // são da conta.
+        // `atividadeRecente` saiu daqui em 2026-10-27: o bloco é adiado e busca as próprias
+        // linhas em `/app/dashboard/atividade` quando chega perto da dobra.
         $data = [
             'visao' => $visao,
-            'atividadeRecente' => $this->dashboardDataService->getAtividadeRecente($userId),
             'isUsuarioNovo' => $this->dashboardDataService->isUsuarioNovo($userId),
             'trialResumo' => $this->buildTrialResumo($user),
             // Convite do bônus de qualificação: só o dono vê (cobrança é dele).
@@ -168,6 +169,28 @@ class DashboardController extends Controller
         return view(self::AUTH_LAYOUT_VIEW, array_merge([
             'initialView' => $dashboardView,
         ], $data));
+    }
+
+    /**
+     * Linhas da atividade recente, buscadas pelo bloco adiado quando ele chega perto da dobra.
+     *
+     * Devolve o MIOLO (`partials.atividade-lista`), nunca a página: o `x-bloco-adiado` injeta o
+     * HTML dentro da moldura que já está na tela, e um layout completo aqui aninharia header
+     * dentro do card. O bloco nasce abaixo da dobra nas três visões, então as consultas de
+     * `getAtividadeRecente()` deixaram de pesar no primeiro byte do painel (2026-10-27).
+     */
+    public function atividade(Request $request)
+    {
+        if (! Auth::check()) {
+            return $this->isAjaxRequest($request)
+                ? response()->json(['success' => false, 'redirect' => '/login'], 401)
+                : redirect('/login');
+        }
+
+        return response()
+            ->view('autenticado.dashboard.partials.atividade-lista', [
+                'atividadeRecente' => $this->dashboardDataService->getAtividadeRecente((int) Auth::id()),
+            ]);
     }
 
     /** JSON do cockpit (KPIs + triagem + tendência), filtrável por cliente/período. */

@@ -178,6 +178,7 @@ dentro.
 | [`plataforma/topbar.md`](plataforma/topbar.md) | Faixa do topo: trilha, saldo, tour, novidades (+ console admin), alertas |
 | [`plataforma/tour-guiado.md`](plataforma/tour-guiado.md) | Tour guiado (holofote + passos de fazer): motor, regras e o tour da consulta pelo alvo |
 | [`plataforma/spa.md`](plataforma/spa.md) · [`plataforma/sidebar.md`](plataforma/sidebar.md) | Interceptor `data-link`, ordem de scripts, navegação e Ctrl+K |
+| [`plataforma/carregamento.md`](plataforma/carregamento.md) | **O que cada tela paga antes do primeiro pixel.** Medição por arquivo, o que saiu do head (Leaflet, Swiper, ApexCharts), cache imutável por `?v=`, `gzip_static` do `/build/` e o contrato do bloco adiado |
 | [`plataforma/emails/`](plataforma/emails/README.md) | Disparos transacionais, matriz e dark mode |
 | [`plataforma/telegram.md`](plataforma/telegram.md) | Canal de **plantão** do operador (saldo de provedor, fonte fora da venda, canário do RPA). Não é canal de cliente |
 | [`plataforma/whatsapp.md`](plataforma/whatsapp.md) | **Inbox de WhatsApp (Evolution/Baileys)** — contrato, webhook, anexos, `@lid` sem telefone, nova conversa e busca de contatos. 🔴 O `55` que faltava em todo envio e por que falha de envio não pode virar bolha na tela |

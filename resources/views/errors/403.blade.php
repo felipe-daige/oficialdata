@@ -40,7 +40,7 @@
     <link rel="icon" type="image/png" href="{{ asset('binary_files/logo/oficialdata-icon-256.png') }}">
     <meta name="color-scheme" content="light dark">
     <script>try{var t=localStorage.getItem('oficialdata-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
-    <link rel="stylesheet" href="{{ asset('css/tipografia.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/tipografia.css') }}?v={{ filemtime(public_path('css/tipografia.css')) }}">
     <style>
         /* Autocontido: renderiza mesmo sem banco, sessão ou manifest do Vite.
            Contrato visual: docs/plataforma/design-system/README.md. */

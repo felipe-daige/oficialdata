@@ -47,6 +47,14 @@ services:
       # ⚠️ Bind de ARQUIVO: save atômico no host troca o inode e o container congela na versão
       # antiga — depois de editar, `docker compose up -d --force-recreate app worker scheduler`.
       - /var/www/html/bootstrap/app.php:/var/www/html/bootstrap/app.php:ro
+      # Config do nginx (o servidor roda DENTRO deste container, `fastcgi_pass 127.0.0.1:9000`).
+      # A imagem herda a dela de outra imagem (`COPY --from=antiga` em docker/app/Dockerfile.php8336),
+      # então sem este bind a config vive só lá dentro e o `docker/nginx/default.conf` do repositório
+      # era documentação de um nginx avulso que ninguém sobe. Montado, o arquivo do repositório é o
+      # que vale, e um recreate não desfaz o cache imutável nem o `gzip_static` de 2026-10-27.
+      # ⚠️ Bind de ARQUIVO: save atômico troca o inode — depois de editar,
+      # `docker compose up -d --force-recreate app`, com `nginx -t` antes de confiar.
+      - ./docker/nginx/default.conf:/etc/nginx/sites-available/default:ro
       - ./.env:/var/www/html/.env:ro
       # Certificado A1 (e-CNPJ) da nossa conta PJ no RI Digital do ONR — segredo, não código.
       #

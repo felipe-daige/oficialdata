@@ -359,4 +359,4 @@
     </div>
 </div>
 
-<script src="{{ asset('js/risk-score.js') }}"></script>
+<script src="{{ asset('js/risk-score.js') }}?v={{ filemtime(public_path('js/risk-score.js')) }}"></script>

@@ -48,8 +48,12 @@
 
     @vite(['resources/css/app.css', 'resources/js/spa.js'])
     @include('partials.layout-canonico')
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css">
-    <script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
+    {{-- Swiper saiu daqui em 2026-10-27: o bundle do jsdelivr (~170 KB + CSS) era síncrono no head
+         de TODA rota autenticada para um único `new Swiper` (`consulta-lote.js`, modal de planos)
+         cujo markup `#swiper-planos-lote` não existe em view nenhuma — código morto pagando banda
+         e uma conexão externa em cada tela. Carrossel novo carrega a biblioteca sob demanda, como
+         o ApexCharts faz em `carregarBiblioteca()` (`public/js/layout.js`).
+         Medições: docs/plataforma/carregamento.md --}}
     <script src="{{ asset('js/layout.js') }}?v={{ filemtime(public_path('js/layout.js')) }}"></script>
     <script src="{{ asset('js/toast.js') }}?v={{ filemtime(public_path('js/toast.js')) }}"></script>
     {{-- Spinner + dim padrão das telas que recarregam via AJAX (componente status-carregando).
@@ -96,8 +100,11 @@
          ficaria mudo — a falha pior, porque o usuário acha que gravou. --}}
     <script src="{{ asset('js/bem-classificacao.js') }}?v={{ filemtime(public_path('js/bem-classificacao.js')) }}"></script>
     <script src="{{ asset('js/bem-associacao.js') }}?v={{ filemtime(public_path('js/bem-associacao.js')) }}"></script>
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    {{-- Leaflet saiu daqui em 2026-10-27: CSS + JS (~160 KB) síncronos no head de toda rota
+         autenticada, sem UM consumidor no código (`L.map`, `L.tileLayer`, `L.marker`, `window.L`
+         não aparecem em app/, resources/ nem public/). Mapa novo carrega por
+         `carregarBiblioteca()`, no bloco que o desenha — nunca no layout.
+         Medições: docs/plataforma/carregamento.md --}}
 </head>
 <body class="{{ $themeClass ?? 'bg-surface text-slate-900 font-sans antialiased' }} {{ request()->is('app/admin*', 'app/marketing*', 'app/whatsapp*') ? 'admin-console-shell' : '' }}">
     {{-- Progresso de navegação. Cobre o clique que resolve antes do esqueleto aparecer. --}}

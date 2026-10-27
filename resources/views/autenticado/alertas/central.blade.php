@@ -552,7 +552,7 @@
 {{-- Overlay "baixando documento" dos exports inline (PDF · XLSX · CSV no header) --}}
 <x-download-overlay id="download-overlay-alertas" texto="Gerando relatório…" />
 
-<script src="/js/apexcharts.min.js"></script>
+@include('partials.apexcharts-adiado')
 <script>
 (function() {
     'use strict';

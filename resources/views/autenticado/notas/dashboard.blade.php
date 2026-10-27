@@ -828,7 +828,7 @@
 </div>
 
 {{-- ApexCharts (local) --}}
-<script src="/js/apexcharts.min.js"></script>
+@include('partials.apexcharts-adiado')
 <script>
 (function() {
     'use strict';
