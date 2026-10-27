@@ -101,15 +101,16 @@ it('assinante com cota sobrando orça o cartório como a venda cobra', function 
     // Cartório ONR na cota (2026-10-15): pela API também, dentro da cota sai o emolumento puro
     // (MS R$ 16,90), sem a taxa do canal e sem o piso de R$ 0,30 — quem paga a operação é a cota
     // (2026-10-16). Orçar com a taxa seria anunciar R$ 10 a mais que a fatura. Desde 2026-10-27,
-    // só do Escritório para cima: o Profissional paga emolumento + a taxa do canal.
+    // a cota cobra a taxa reduzida do degrau: Essencial 5, Profissional 2, Escritório+ 1.
     [, , $texto] = contaOrcamento(plano: $plano);
 
     $this->withHeader('Authorization', "Bearer {$texto}")
         ->postJson('/v1/orcamento/pesquisa-previa-bens', ['cpf_cnpj' => '19131243000197', 'uf' => 'MS'])
         ->assertOk()->assertJsonPath('data.0.preco.total', $total);
 })->with([
-    'Escritório: só o emolumento' => ['escritorio', 16.90],
-    'Profissional: emolumento + R$ 10' => ['profissional', 26.90],
+    'Essencial: emolumento + R$ 5' => ['essencial', 21.90],
+    'Profissional: emolumento + R$ 2' => ['profissional', 18.90],
+    'Escritório: emolumento + R$ 1' => ['escritorio', 17.90],
 ]);
 
 /** Plano do teste sem cota: o preço volta a ser emolumento + taxa fixa do canal. */

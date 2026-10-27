@@ -34,7 +34,7 @@ class AplicabilidadeMatriz
             $alvo = (array) $alvo;
             // A marca de cartório na cota (`PrecoOnr::condicao`) só nasce no débito, depois da
             // alocação da cota. Vinda de fora, baratearia o cartório sem gastar cota.
-            unset($alvo['_cota_onr']);
+            unset($alvo['_cota_onr'], $alvo['_cota_onr_taxa']);
             $chaveAlvo = Matriz::chaveDe($alvo);
             $ordem[] = $chaveAlvo;
 

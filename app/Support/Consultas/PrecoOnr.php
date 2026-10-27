@@ -24,10 +24,13 @@ final class PrecoOnr
             ? max(0.0, (float) config('api.preco_consulta', 0.30))
             : 0.0;
 
+        // Desde 2026-10-27 a cota cobra a taxa reduzida do degrau (`taxaNaCota`), congelada no alvo
+        // em `_cota_onr_taxa` pelo débito; marca sem a taxa (pedido anterior) segue só emolumento.
         if (in_array($fonte, (array) ($alvo['_cota_onr'] ?? []), true)) {
-            $explicacao['motivo'] = 'somente_emolumentos';
+            $taxa = max(0.0, (float) ($alvo['_cota_onr_taxa'][$fonte] ?? 0.0));
+            $explicacao['motivo'] = $taxa > 0 ? 'taxa_na_cota' : 'somente_emolumentos';
 
-            return ['taxa' => 0.0, 'cobertura_pct' => 0.0, 'operacional' => 0.0, 'so_emolumento' => true];
+            return ['taxa' => $taxa, 'cobertura_pct' => 0.0, 'operacional' => 0.0, 'na_cota' => true, 'so_emolumento' => $taxa <= 0];
         }
 
         $userId = (int) ($alvo['user_id'] ?? 0);
@@ -82,6 +85,26 @@ final class PrecoOnr
             && \App\Support\AcessoApi::emPiloto($conta) ? $taxas : null;
     }
 
+    /**
+     * Taxa do cartório DENTRO da cota para este usuário (tela e API): a do degrau do plano
+     * (`planos.onr.taxas_na_cota`), zero nas contas com promessa de custo. `null` = o plano não
+     * põe cartório na cota.
+     */
+    public static function taxaNaCota(string $fonte, User|int|null $user): ?float
+    {
+        $user = is_int($user) ? User::find($user) : $user;
+        $degrau = \App\Support\Planos\EscadaPlanos::degrauCartorio(\App\Support\Planos\EscadaPlanos::caps($user));
+        if ($user === null || $degrau === null) {
+            return null;
+        }
+        $conta = $user->accountOwner()->ownedAccount()->first();
+        if ($conta !== null && in_array($conta->id, array_map('intval', (array) config('planos.onr.cota_sem_taxa_contas', [])), true)) {
+            return 0.0;
+        }
+
+        return (float) config("planos.onr.taxas_na_cota.{$degrau}.{$fonte}", 0.0);
+    }
+
     /** A taxa da tela para um plano do catálogo, pelo `desconto` do plano em `config/planos.php`. */
     public static function paraPlano(string $fonte, string $codigo): array
     {
@@ -119,7 +142,8 @@ final class PrecoOnr
     public static function detalhar(string $fonte, float $emolumento, float $execucao = 0.0, array $alvo = [], ?array $condicao = null): array
     {
         $condicao ??= self::condicao($fonte, $alvo);
-        if ($condicao['so_emolumento'] ?? false) {
+        // Na cota a execução é nossa: o assinante paga emolumento + a taxa do degrau.
+        if (($condicao['na_cota'] ?? false) || ($condicao['so_emolumento'] ?? false)) {
             $execucao = 0.0;
         }
         if (isset($condicao['percentual_legado'])) {

@@ -112,7 +112,7 @@ class ExecutarLoteAvulsoService
         foreach ($alvos as $alvo) {
             $alvosPorChave[Matriz::chaveDe($alvo)] = $alvo;
         }
-        ['precos_por_alvo' => $precosPorAlvo, 'cobertas' => $celulasCobertas, 'cota_onr' => $cotaOnr] =
+        ['precos_por_alvo' => $precosPorAlvo, 'cobertas' => $celulasCobertas, 'cota_onr' => $cotaOnr, 'cota_onr_taxa' => $cotaOnrTaxa] =
             $this->aplicarFranquia($user, $precosPorAlvo, $semCota, $alvosPorChave);
 
         $custoTotal = round(array_sum(array_column($precosPorAlvo, 'total')), 2);
@@ -272,6 +272,7 @@ class ExecutarLoteAvulsoService
                 $preconsultas,
                 $precosPorAlvo,
                 $cotaOnr,
+                $cotaOnrTaxa,
                 $modo,
             ) {
                 $chaveAlvo = Matriz::chaveDe($alvo);
@@ -282,6 +283,7 @@ class ExecutarLoteAvulsoService
                 // emolumento debitado, não o preço com taxa (`PrecoOnr::condicao`).
                 if (($cotaOnr[$chaveAlvo] ?? []) !== []) {
                     $alvo['_cota_onr'] = $cotaOnr[$chaveAlvo];
+                    $alvo['_cota_onr_taxa'] = $cotaOnrTaxa[$chaveAlvo] ?? [];
                 }
 
                 return new ProcessarConsultaJob(
@@ -458,7 +460,7 @@ class ExecutarLoteAvulsoService
      *
      * @param  array<string, array<string, mixed>>  $precosPorAlvo  chave do alvo => `precificar()`
      * @param  list<string>  $semCota  chaves de alvo que não disputam a cota (canal API, F7)
-     * @return array{precos_por_alvo: array<string, array<string, mixed>>, cobertas: list<array{alvo: string, fonte: string}>}
+     * @return array{precos_por_alvo: array<string, array<string, mixed>>, cobertas: list<array{alvo: string, fonte: string}>, cota_onr: array<string, list<string>>, cota_onr_taxa: array<string, array<string, float>>}
      */
     public function aplicarFranquia(User $user, array $precosPorAlvo, array $semCota = [], array $alvos = []): array
     {
@@ -489,16 +491,27 @@ class ExecutarLoteAvulsoService
             );
         }
 
+        // Taxa do cartório dentro da cota, pelo degrau do plano (2026-10-27): calculada uma vez por
+        // fonte e congelada no alvo do job, para o estorno devolver o que foi debitado.
+        $taxasCota = [];
+        foreach ($celulas as $c) {
+            if (($cobertas[$c['alvo'].'|'.$c['fonte']] ?? false) && in_array($c['fonte'], \App\Support\Consultas\PrecoOnr::FONTES, true)) {
+                $taxasCota[$c['fonte']] ??= (float) (\App\Support\Consultas\PrecoOnr::taxaNaCota($c['fonte'], $user) ?? 0.0);
+            }
+        }
+
         foreach ($precosPorAlvo as $chaveAlvo => $precoAlvo) {
-            $precosPorAlvo[$chaveAlvo] = $this->aplicarCota($user, $precoAlvo, (string) $chaveAlvo, $cobertas, $alvos[$chaveAlvo] ?? []);
+            $precosPorAlvo[$chaveAlvo] = $this->aplicarCota($user, $precoAlvo, (string) $chaveAlvo, $cobertas, $alvos[$chaveAlvo] ?? [], $taxasCota);
         }
 
         $cobertasLista = array_values(array_filter($celulas, fn ($c) => $cobertas[$c['alvo'].'|'.$c['fonte']] ?? false));
         // Fontes ONR que a cota cobriu, por alvo: o débito põe isto no alvo do job (`_cota_onr`).
         $cotaOnr = [];
+        $cotaOnrTaxa = [];
         foreach ($cobertasLista as $c) {
             if (in_array($c['fonte'], \App\Support\Consultas\PrecoOnr::FONTES, true)) {
                 $cotaOnr[$c['alvo']][] = $c['fonte'];
+                $cotaOnrTaxa[$c['alvo']][$c['fonte']] = $taxasCota[$c['fonte']] ?? 0.0;
             }
         }
 
@@ -506,6 +519,7 @@ class ExecutarLoteAvulsoService
             'precos_por_alvo' => $precosPorAlvo,
             'cobertas' => $cobertasLista,
             'cota_onr' => $cotaOnr,
+            'cota_onr_taxa' => $cotaOnrTaxa,
         ];
     }
 
@@ -537,18 +551,20 @@ class ExecutarLoteAvulsoService
      *
      * @param  array<string, mixed>  $preco  saída de `precificarAlvo()`
      * @param  array<string, bool>  $cobertas  `"{alvo}|{fonte}" => coberta` (`FranquiaCota::alocar`)
+     * @param  array<string, float>  $taxasCota  taxa do cartório na cota, por fonte ONR
      * @return array<string, mixed>
      */
-    private function aplicarCota(User $user, array $preco, string $chaveAlvo, array $cobertas, array $alvo = []): array
+    private function aplicarCota(User $user, array $preco, string $chaveAlvo, array $cobertas, array $alvo = [], array $taxasCota = []): array
     {
         $mudou = false;
         foreach (array_keys($preco['precos']) as $fonte) {
             if ($cobertas[$chaveAlvo.'|'.$fonte] ?? false) {
-                // Cartório coberto paga o emolumento (dinheiro de terceiro), nunca R$ 0.
+                // Cartório coberto paga o emolumento (dinheiro de terceiro) + a taxa do degrau, nunca R$ 0.
                 $onr = in_array((string) $fonte, \App\Support\Consultas\PrecoOnr::FONTES, true);
                 $condicao = null;
+                $marca = ['_cota_onr' => [(string) $fonte], '_cota_onr_taxa' => [(string) $fonte => $taxasCota[$fonte] ?? 0.0]];
                 $preco['precos'][$fonte] = $onr
-                    ? round($this->catalogo->precoDe((string) $fonte, ['_cota_onr' => [(string) $fonte]] + $alvo, (int) $user->id, $condicao), 2)
+                    ? round($this->catalogo->precoDe((string) $fonte, $marca + $alvo, (int) $user->id, $condicao), 2)
                     : 0.0;
                 if (isset($preco['condicoes'][$fonte])) {
                     $preco['condicoes'][$fonte] = $onr ? $condicao : [

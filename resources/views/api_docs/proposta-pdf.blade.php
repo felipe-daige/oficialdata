@@ -114,7 +114,7 @@
                         <div class="card-slate">
                             <div class="ident-k">Com assinatura</div>
                             <div class="ident-v">As consultas do plano valem na API</div>
-                            <div class="small muted" style="margin-top:3px;">Na cota, a chamada não é cobrada (cartório: só o emolumento, do Escritório em diante). Depois, a partir de R$ 0,30.</div>
+                            <div class="small muted" style="margin-top:3px;">Na cota, a chamada não é cobrada (cartório: emolumento + taxa de R$ 1 a R$ 10, conforme o plano). Depois, a partir de R$ 0,30.</div>
                         </div>
                     </td>
                 </tr>
@@ -208,7 +208,7 @@
     <div class="secao" style="page-break-before:always;">
         <div class="secao-header">Planos da plataforma <span class="meta">{{ preg_replace('#^https?://#', '', $site) }}/precos</span></div>
         <div class="secao-body">
-            <p class="prop-lead">A assinatura não é exigida para a API, mas as consultas do plano valem nela: enquanto houver cota, a chamada sai sem custo. Pedidos de cartório entram na cota do Escritório em diante, pagando só o emolumento. O Empresarial é oferta negociada.</p>
+            <p class="prop-lead">A assinatura não é exigida para a API, mas as consultas do plano valem nela: enquanto houver cota, a chamada sai sem custo. Pedidos de cartório também gastam a cota, com o emolumento e uma taxa reduzida: R$ 5 a R$ 10 no Essencial, R$ 2 a R$ 5 no Profissional e R$ 1 a R$ 3 do Escritório em diante. O Empresarial é oferta negociada.</p>
             <table class="table prop-planos">
                 <thead><tr><th style="width:26%;">Plano</th><th style="width:16%;" class="right">Mensal</th><th style="width:58%;">Na plataforma e na API</th></tr></thead>
                 <tbody>

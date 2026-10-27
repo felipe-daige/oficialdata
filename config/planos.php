@@ -6,6 +6,18 @@ return [
     // fixo (Cartório Fácil), visualização ~R$ 74 e inteiro teor SP R$ 169,90 nos intermediários.
     'onr' => [
         'taxas' => ['pesquisa_previa_bens' => 30.0, 'registradores_matricula' => 30.0, 'registradores_certidao' => 40.0],
+        // Taxa DENTRO da cota (Felipe, 2026-10-27), tela e API, pelo degrau da escada: vale o maior
+        // degrau cuja cota o plano alcança (`EscadaPlanos::degrauCartorio`). Soma-se o emolumento;
+        // a execução fica por nossa conta.
+        'taxas_na_cota' => [
+            'essencial' => ['pesquisa_previa_bens' => 5.0, 'registradores_matricula' => 8.0, 'registradores_certidao' => 10.0],
+            'profissional' => ['pesquisa_previa_bens' => 2.0, 'registradores_matricula' => 4.0, 'registradores_certidao' => 5.0],
+            'escritorio' => ['pesquisa_previa_bens' => 1.0, 'registradores_matricula' => 2.0, 'registradores_certidao' => 3.0],
+        ],
+        // Contas com promessa de cartório ao custo na cota: só o emolumento, sem a taxa acima.
+        'cota_sem_taxa_contas' => [
+            86, // José (Escritório) — preço de custo prometido na proposta da API (15/10/2026)
+        ],
     ],
     'legado_acordos' => ['fontes_inclusas' => ['participacao_societaria', 'tjsp_esaj_primeiro_grau', 'tjsp_esaj_segundo_grau', 'tjal_esaj_primeiro_grau', 'tjce_esaj_primeiro_grau', 'tjac_esaj_primeiro_grau', 'tjam_esaj_primeiro_grau', 'cndt', 'certidao_tjmg_civel', 'certidao_tjmg_criminal', 'cetesb_licenciamento', 'cetesb_areas_contaminadas', 'siam_processos', 'cnd_municipal_direta', 'cnd_estadual_direta_mg', 'cnd_federal', 'certidao_tcu', 'tcu_cni_inidoneo', 'tcu_cni_inabilitado', 'ceaf'], 'oabs_monitoradas' => 10, 'certidoes_inclusas_mes' => 200, 'consultas_inclusas_mes' => 200, 'protesto_divida_inclusas_mes' => 100, 'processos_monitorados_inclusos' => 150],
     // Decisão comercial de 09/10/2026: não incluir futuras fontes automaticamente.

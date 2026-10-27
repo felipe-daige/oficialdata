@@ -14,6 +14,7 @@
             'preco_negociado' => 'Aplica-se uma condição negociada para a conta.',
             'preco_ao_custo' => 'Aplica-se a condição de preço ao custo da conta, com o piso do canal quando indicado.',
             'somente_emolumentos' => 'A cota cobre o serviço; permanece o emolumento do cartório.',
+            'taxa_na_cota' => 'A cota cobre o pedido com a taxa reduzida do plano; soma-se o emolumento do cartório.',
             'emolumentos_e_servico' => 'O valor inclui emolumentos do cartório e a cobrança pelo serviço.',
         ] as $motivoPreco => $descricaoPreco)
             <div>

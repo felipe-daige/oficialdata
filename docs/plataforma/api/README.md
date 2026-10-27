@@ -14,7 +14,8 @@ tags: [api, integracao, catalogo, produto, indice]
   A condição acompanha o cálculo em `CatalogoFontesAvulsas` e a aplicação efetiva da franquia;
   o apresentador `JustificativaOrcamento` não recalcula preços nem deduz gratuidade pelo valor zero.
 - [x] Slugs de preço: `coberto_pela_cota`, `fonte_gratuita`, `cortesia`, `cobranca_avulsa`,
-  `preco_negociado`, `preco_ao_custo`, `somente_emolumentos`, `emolumentos_e_servico`.
+  `preco_negociado`, `preco_ao_custo`, `somente_emolumentos`, `taxa_na_cota`, `emolumentos_e_servico`.
+  `taxa_na_cota` (2026-10-27): cartório dentro da cota paga emolumento + taxa do degrau do plano.
   A cota efetivamente aplicada prevalece; exceção fixa por fonte conserva o motivo negociado.
   Cortesia/custo/tabela gratuita podem continuar pagando o mínimo do canal: o booleano do piso
   e o texto informam essa condição. Custo zero da origem e administrador não significam preço zero.

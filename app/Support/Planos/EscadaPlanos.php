@@ -53,22 +53,38 @@ final class EscadaPlanos
         return (self::caps($user)['categoria'] ?? null) === \App\Models\SubscriptionPlan::CATEGORIA_INVESTIGATIVO;
     }
 
-    /**
-     * Cartório ONR gasta a cota e, dentro dela, sai só pelo emolumento? Do Escritório para cima
-     * (Felipe, 2026-10-27): plano na escada com cota de pelo menos a do Escritório. Essencial e
-     * Profissional pagam a taxa com o desconto do plano (`PrecoOnr`). `cartorio_na_cota` explícito
-     * na capability vence a regra.
-     */
+    /** Cartório ONR gasta a cota do plano? Sim quando há degrau ({@see degrauCartorio}). */
     public static function cartorioNaCota(array $caps): bool
     {
+        return self::degrauCartorio($caps) !== null;
+    }
+
+    /**
+     * Degrau que dá a taxa do cartório DENTRO da cota (`planos.onr.taxas_na_cota`, Felipe,
+     * 2026-10-27): o maior degrau da escada cuja cota o plano alcança — Comercial, Empresarial e
+     * acordo com cota grande ficam no do Escritório; cota menor que a do Essencial fica sem
+     * cartório na cota. `cartorio_na_cota` explícito vence: `false` tira, `true` põe no topo.
+     */
+    public static function degrauCartorio(array $caps): ?string
+    {
         if (($caps['escada_ordinarias'] ?? false) !== true) {
-            return false;
+            return null;
         }
+        $degraus = array_keys((array) config('planos.onr.taxas_na_cota', []));
         if (array_key_exists('cartorio_na_cota', $caps)) {
-            return (bool) $caps['cartorio_na_cota'];
+            return $caps['cartorio_na_cota'] ? (end($degraus) ?: null) : null;
         }
 
-        return (int) ($caps['consultas_inclusas_mes'] ?? 0) >= (int) config('planos.escada.escritorio.consultas', 100);
+        $cota = (int) ($caps['consultas_inclusas_mes'] ?? 0);
+        $degrau = null;
+        foreach ($degraus as $codigo) {
+            $minimo = config("planos.escada.{$codigo}.consultas");
+            if ($minimo !== null && $cota >= (int) $minimo) {
+                $degrau = $codigo;
+            }
+        }
+
+        return $degrau;
     }
 
     public static function ordinaria(string $chave): bool

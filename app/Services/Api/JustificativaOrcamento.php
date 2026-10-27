@@ -10,7 +10,7 @@ class JustificativaOrcamento
 {
     public const MOTIVOS = [
         'coberto_pela_cota', 'fonte_gratuita', 'cortesia', 'cobranca_avulsa',
-        'preco_negociado', 'preco_ao_custo', 'somente_emolumentos', 'emolumentos_e_servico',
+        'preco_negociado', 'preco_ao_custo', 'somente_emolumentos', 'taxa_na_cota', 'emolumentos_e_servico',
     ];
 
     public const STATUS_COTA = [
@@ -42,6 +42,7 @@ class JustificativaOrcamento
             'preco_negociado' => 'Aplica-se o preço negociado para sua conta.',
             'preco_ao_custo' => 'Aplica-se a condição de preço ao custo da sua conta.',
             'somente_emolumentos' => 'A cota cobre o serviço; o valor corresponde somente aos emolumentos do cartório.',
+            'taxa_na_cota' => 'A cota cobre o pedido com a taxa reduzida do seu plano; somam-se os emolumentos do cartório.',
             'emolumentos_e_servico' => 'O valor inclui os emolumentos do cartório e a cobrança pelo serviço.',
             default => 'Aplica-se o preço avulso desta consulta na API.',
         };
