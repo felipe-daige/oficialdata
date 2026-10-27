@@ -1906,11 +1906,15 @@
                                     // O tribunal respondeu sem o número: não é "sem resposta".
                                     : (p.estado === 'nao_localizado'
                                         ? 'O tribunal não localizou este processo.'
-                                        : 'A consulta ao tribunal foi interrompida.')),
+                                        // Respondeu, mas o número não abriu (outro sistema, em geral).
+                                        : (p.estado === 'sem_leitura'
+                                            ? 'O tribunal não abriu este processo.'
+                                            : 'A consulta ao tribunal foi interrompida.'))),
                             p.mensagem || '',
                             ok
                                 ? {}
-                                : { tom: 'atencao', rotulo: p.estado === 'nao_localizado' ? 'Não localizado' : 'Sem resposta', atual: p.etapa, pct: p.pct },
+                                : { tom: 'atencao', rotulo: p.estado === 'nao_localizado' ? 'Não localizado'
+                                    : (p.estado === 'sem_leitura' ? 'Não aberto' : 'Sem resposta'), atual: p.etapa, pct: p.pct },
                         );
                         return;
                     }

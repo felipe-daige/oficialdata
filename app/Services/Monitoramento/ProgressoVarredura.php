@@ -126,6 +126,22 @@ class ProgressoVarredura
     }
 
     /**
+     * A origem RESPONDEU ("não tenho" num sistema ou pelo CNPJ), mas a leitura do número falhou.
+     * Dizer "não respondeu" aqui foi o que a conta u583 viu por um mês com o tribunal no ar
+     * (20–23/10/2026): o processo estava em outro sistema e o eproc devolvia `retry` ao número.
+     * Terminal para a espera; a assinatura continua.
+     */
+    public function semLeitura(Collection|array $processos): void
+    {
+        $this->emitir($processos, self::ETAPA_CONSULTA, 'Processo não aberto', 45,
+            'O tribunal respondeu, mas não abriu este processo no sistema consultado. Ele pode '
+                .'tramitar em outro sistema do tribunal. O monitoramento segue ativo e tentamos de novo '
+                .'automaticamente — nada foi cobrado por esta tentativa.',
+            estado: 'sem_leitura',
+        );
+    }
+
+    /**
      * A origem não respondeu (erro, timeout, resposta inutilizável) ou o job caiu. Terminal para a
      * espera; a assinatura continua e a varredura volta no próximo ciclo.
      */

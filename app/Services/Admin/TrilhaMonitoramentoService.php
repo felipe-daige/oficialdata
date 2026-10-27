@@ -165,6 +165,7 @@ class TrilhaMonitoramentoService
                 (array_agg(desfecho ORDER BY created_at DESC, id DESC))[1] AS ultimo_desfecho,
                 (array_agg(novidades ORDER BY created_at DESC, id DESC))[1] AS ultimas_novidades,
                 (array_agg(cobranca ORDER BY created_at DESC, id DESC))[1] AS ultima_cobranca,
+                (array_agg(detalhes ORDER BY created_at DESC, id DESC))[1] AS ultimos_detalhes,
                 coalesce(sum(coalesce(valor_cobrado, 0) - valor_estornado), 0) AS cobrado')
             ->when(filled($filtros['de'] ?? null), fn ($q) => $q->where('created_at', '>=', $filtros['de'].' 00:00:00'))
             ->when(filled($filtros['ate'] ?? null), fn ($q) => $q->where('created_at', '<=', $filtros['ate'].' 23:59:59'))
@@ -173,7 +174,7 @@ class TrilhaMonitoramentoService
         $pagina = $this->baseMonitoramentos($filtros)
             ->leftJoinSub($verificacoes, 'ex', fn ($j) => $j->on('ex.tipo', '=', 'm.tipo')->on('ex.alvo_id', '=', 'm.alvo_id'))
             ->select('m.*', 'u.name as user_nome', 'u.email as user_email', 'ex.ultima_verificacao', 'ex.ultimo_desfecho',
-                'ex.ultimas_novidades', 'ex.ultima_cobranca')
+                'ex.ultimas_novidades', 'ex.ultima_cobranca', 'ex.ultimos_detalhes')
             ->selectRaw('coalesce(ex.verificacoes, 0) AS verificacoes, coalesce(ex.cobrado, 0) AS cobrado')
             // Quem ativou (21/10/2026): a linha guarda o dono; o membro que clicou vem do log da conta.
             ->selectRaw(AutoriaMonitoramento::atorSql(
@@ -202,7 +203,8 @@ class TrilhaMonitoramentoService
             $m->fim_aproximado = (bool) $m->fim_aproximado;
             $m->cobrado = round((float) $m->cobrado, 2);
             $m->ultimo_rotulo = $m->ultimo_desfecho !== null
-                ? $this->rotuloDesfecho($m->tipo, $m->ultimo_desfecho, (int) $m->ultimas_novidades, [])
+                ? $this->rotuloDesfecho($m->tipo, $m->ultimo_desfecho, (int) $m->ultimas_novidades,
+                    json_decode((string) $m->ultimos_detalhes, true) ?: [])
                 : null;
             $m->cobranca_rotulo = $m->ultima_cobranca !== null ? $this->rotuloCobranca($m->ultima_cobranca) : null;
 
@@ -549,7 +551,9 @@ class TrilhaMonitoramentoService
             Execucao::NOVIDADE => $novas,
             Execucao::SEM_NOVIDADE => 'sem novidade',
             Execucao::NAO_LOCALIZADO => 'não localizado no tribunal',
-            Execucao::SEM_RESPOSTA => ($tipo === Execucao::TIPO_OAB ? 'DJEN não respondeu' : 'tribunal não respondeu')
+            Execucao::SEM_RESPOSTA => ($tipo === Execucao::TIPO_OAB ? 'DJEN não respondeu'
+                // O tribunal disse "não tenho" pelo CNPJ ou num sistema, e o número não abriu.
+                : (($detalhes['tribunal_respondeu'] ?? false) ? 'tribunal respondeu, processo não aberto' : 'tribunal não respondeu'))
                 .($novidades > 0 ? " · {$novas} antes da falha" : ''),
             Execucao::INDISPONIVEL => 'tribunal fora do ar · adiado',
             Execucao::SEM_PROCESSOS => 'nenhum processo retornado',

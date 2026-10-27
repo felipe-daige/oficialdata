@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-10-26
+atualizado: 2026-10-27
 owner: Felipe
 tags: [produtos, monitoramento-processos, cnj, lote, pasta, rede-oficial, progresso]
 ---
@@ -138,8 +138,10 @@ navegação "anteriores/próximos" do mapa da Rede Oficial. Claro e escuro com t
   com a etiqueta "já tinha histórico · monitoramento religado"; esperar a execução dele deixaria a
   tela "em andamento" por dias. *(Decisão de quem desenhou.)*
 - **Desfecho → grupo da tela** *(decisão de quem desenhou)*: `novidade` e `sem_novidade` = pronto;
-  `nao_localizado` = atenção ("Não localizado", com o valor devolvido); `sem_resposta` e
-  `indisponivel` = atenção ("Tribunal fora do ar · tentamos de novo na próxima verificação");
+  `nao_localizado` = atenção ("Não localizado", com o valor devolvido); `sem_resposta` = atenção
+  ("Tribunal sem resposta · tentamos de novo na próxima verificação", ou, com
+  `detalhes.tribunal_respondeu`, "Tribunal não abriu o processo · pode estar em outro sistema do
+  tribunal"); `indisponivel` = atenção ("Tribunal fora do ar · tentamos de novo na próxima verificação");
   `nao_executada` = atenção ("Não verificado"). Antes de confiar nisso, conferir que a primeira
   leitura do lote colado (`VarrerLoteMonitoradoJob`) grava sua linha em `monitoramento_execucoes`.
 - **Concluída** = todo processo ativado tem desfecho registrado, ou é religado sem leitura nova, ou
@@ -232,3 +234,4 @@ Rede Oficial desenha fontes de um alvo; aqui são tribunais de uma lista), e com
 Log 24/10/2026 — Desenho aprovado (opção B, botão com ondas contínuas) e entregue em 6 tarefas; sem chamada paga.
 Log 24/10/2026 — Logo do tribunal nos cartões do mapa e nas linhas da lista: o retrato traz `logos` (sigla → arquivo local, `App\Support\LogoTribunal`). Ver [colar-varios-cnj-conferencia.md](colar-varios-cnj-conferencia.md).
 Log 26/10/2026 — Processos da lista do último andamento mais recente para o mais antigo, com "último andamento há X" na linha (mesma data da linha do acervo, `RecenciaMovimentacao`); a linha do tempo já era do mais novo para o mais antigo.
+Log 27/10/2026 — "Fora do ar" ficou só para a fonte desligada: sem resposta diz "Tribunal sem resposta", e o tribunal que respondeu sem abrir o número diz "Tribunal não abriu o processo" (resumo do cartão: "N não aberto", "N sem resposta").

@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Cliente;
 use App\Models\Processo;
 use App\Models\User;
 use App\Services\Consultas\Contracts\ConsultaProvider;
@@ -8,6 +9,7 @@ use App\Services\Consultas\FonteRegistry;
 use App\Services\Monitoramento\ProgressoVarredura;
 use App\Services\Monitoramento\TribunalRouter;
 use App\Services\Monitoramento\VarreduraProcessos;
+use Illuminate\Support\Facades\DB;
 
 uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
 
@@ -150,6 +152,45 @@ test('sem resposta de verdade continua dizendo que o tribunal não respondeu', f
     $p = ProgressoVarredura::ler($processo->user_id, $processo->id);
 
     expect($p['estado'])->toBe('erro')->and($p['mensagem'])->toContain('não respondeu');
+});
+
+// Conta u583, 20–23/10/2026: o eproc respondia "nada consta" ao CNPJ do cliente e `retry` ao número,
+// que estava em outro sistema do tribunal. A tela dizia "o tribunal não respondeu" e a colagem,
+// "tribunal fora do ar", por um mês, com o tribunal no ar.
+test('tribunal que diz "não tenho" num sistema e falha no outro não vira "não respondeu"', function () {
+    nfsProvider(['tjba-pje/primeiro-grau' => nfsVazio()]); // PJe 2º grau e os demais caem no `retry`
+    $processo = nfsMonitorado(NFS_PJE);
+
+    app(VarreduraProcessos::class)->executar(collect([$processo]));
+    $p = ProgressoVarredura::ler($processo->user_id, $processo->id);
+    $execucao = DB::table('monitoramento_execucoes')->where('alvo_id', $processo->id)->first();
+
+    expect($p['estado'])->toBe('sem_leitura')
+        ->and($p['concluido'])->toBeTrue()
+        ->and($p['mensagem'])->toContain('outro sistema do tribunal')
+        ->and($p['mensagem'])->not->toContain('não respondeu')
+        ->and($execucao->desfecho)->toBe('sem_resposta')
+        ->and(json_decode($execucao->detalhes, true)['tribunal_respondeu'] ?? null)->toBeTrue();
+});
+
+test('nada consta pelo CNPJ e retry pelo número (o caso do Marcello) também não é "não respondeu"', function () {
+    $chamadas = 0;
+    nfsProvider(['eproc/tjba/primeiro-grau' => function () use (&$chamadas) {
+        return $chamadas++ === 0
+            ? nfsVazio()()
+            : new RespostaProvider('retry', 200, [], 'O eproc não respondeu num formato reconhecido.');
+    }]);
+    $processo = nfsMonitorado(NFS_EPROC);
+    $cliente = Cliente::create(['user_id' => $processo->user_id, 'documento' => '44230464000321',
+        'razao_social' => 'Cliente Exemplo Ltda.', 'ativo' => true]);
+    $processo->update(['cliente_id' => $cliente->id]);
+
+    app(VarreduraProcessos::class)->executar(collect([$processo->fresh()]));
+    $p = ProgressoVarredura::ler($processo->user_id, $processo->id);
+
+    expect($chamadas)->toBe(2, 'uma busca pelo CNPJ e uma pelo número')
+        ->and($p['estado'])->toBe('sem_leitura')
+        ->and($p['mensagem'])->not->toContain('não respondeu');
 });
 
 // ------------------------------------------------------------------ C: grau pela origem 0000

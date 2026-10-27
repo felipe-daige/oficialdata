@@ -40,11 +40,11 @@ function acColagem(object $t, array $itens): ProcessoColagem
         'itens' => $itens, 'cobrado' => 2.4, 'confirmada_em' => $t->confirmada]);
 }
 
-function acExecucao(Processo $p, string $desfecho, DateTimeInterface $em, float $estornado = 0): void
+function acExecucao(Processo $p, string $desfecho, DateTimeInterface $em, float $estornado = 0, ?array $detalhes = null): void
 {
     DB::table('monitoramento_execucoes')->insert(['user_id' => $p->user_id, 'tipo' => 'processo', 'alvo_id' => $p->id,
         'alvo_rotulo' => $p->numero_formatado, 'desfecho' => $desfecho, 'novidades' => 0,
-        'valor_estornado' => $estornado, 'created_at' => $em]);
+        'valor_estornado' => $estornado, 'created_at' => $em, 'detalhes' => $detalhes === null ? null : json_encode($detalhes)]);
 }
 
 function acSnapshot(ProcessoColagem $c): array
@@ -99,8 +99,26 @@ test('tribunal sem resposta vai para atenção com a promessa da próxima verifi
 
     $s = acSnapshot(acColagem($this, [acItem('31123456720238260100', ProcessoColagem::BUSCANDO, $p->id)]));
 
+    // "Fora do ar" é só a fonte desligada (`indisponivel`); sem resposta não prova queda do tribunal.
     expect($s['itens'][0]['grupo'])->toBe('atencao')
-        ->and($s['itens'][0]['motivo'])->toBe('Tribunal fora do ar · tentamos de novo na próxima verificação');
+        ->and($s['itens'][0]['motivo'])->toBe('Tribunal sem resposta · tentamos de novo na próxima verificação');
+});
+
+test('tribunal que respondeu mas não abriu o processo não aparece como fora do ar', function () {
+    $p = acProcesso($this->user, '31223456720238260100');
+    acExecucao($p, 'sem_resposta', $this->confirmada->copy()->addMinutes(3), 0, ['tribunal_respondeu' => true]);
+    $q = acProcesso($this->user, '31323456720238260100');
+    acExecucao($q, 'indisponivel', $this->confirmada->copy()->addMinutes(3));
+
+    $s = acSnapshot(acColagem($this, [
+        acItem($p->numero_cnj, ProcessoColagem::BUSCANDO, $p->id),
+        acItem($q->numero_cnj, ProcessoColagem::BUSCANDO, $q->id),
+    ]));
+    $motivos = collect($s['itens'])->pluck('motivo', 'numero_formatado');
+
+    expect($motivos[$p->numero_formatado])->toBe('Tribunal não abriu o processo · pode estar em outro sistema do tribunal')
+        ->and($motivos[$q->numero_formatado])->toBe('Tribunal fora do ar · tentamos de novo na próxima verificação')
+        ->and($s['tribunais'][0]['resumo'])->toBe('0 de 2 · 1 não aberto, 1 fora do ar');
 });
 
 test('sem execução e cache na etapa 2 fica em busca com o rótulo da etapa', function () {
@@ -289,7 +307,7 @@ test('tribunal na fila depois de algum desfecho mantém o N de M', function () {
     expect($s['tribunais'][0]['resumo'])->toBe('1 de 2 · aguardando a vez');
 });
 
-test('atenção no tribunal diz o motivo: não localizado e fora do ar', function () {
+test('atenção no tribunal diz o motivo: não localizado e sem resposta', function () {
     $a = acProcesso($this->user, '98123456720238260100');
     $b = acProcesso($this->user, '99123456720238260100');
     $c = acProcesso($this->user, '99223456720238260100');
@@ -303,7 +321,7 @@ test('atenção no tribunal diz o motivo: não localizado e fora do ar', functio
         acItem($c->numero_cnj, ProcessoColagem::BUSCANDO, $c->id),
     ]));
 
-    expect($s['tribunais'][0]['resumo'])->toBe('0 de 3 · 2 não localizados, 1 fora do ar');
+    expect($s['tribunais'][0]['resumo'])->toBe('0 de 3 · 2 não localizados, 1 sem resposta');
 });
 
 test('lista só de já monitorados: a confirmação conta os processos que entraram na pasta', function () {

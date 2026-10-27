@@ -633,3 +633,14 @@ test('trocar de aba não leva a página da outra lista', function () {
         ->not->toContain('pagina_monitorados=2&amp;aba=')
         ->not->toMatch('/aba=fora[^"]*pagina_monitorados/');
 });
+
+test('processo que o tribunal respondeu sem abrir não aparece como "tribunal não respondeu"', function () {
+    $admin = User::factory()->create(['is_admin' => true]);
+    $cliente = User::factory()->create();
+    tmRegistro($cliente->id, 'processo', 'sem_resposta', '5001619-10.2026.8.13.0460', 0, null,
+        ['detalhes' => json_encode(['monitorado' => true, 'tribunal_respondeu' => true])]);
+
+    $this->actingAs($admin)->get('/app/admin/consultas?aba=processos')->assertOk()
+        ->assertSee('tribunal respondeu, processo não aberto')
+        ->assertDontSee('tribunal não respondeu');
+});

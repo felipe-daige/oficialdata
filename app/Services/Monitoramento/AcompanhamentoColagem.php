@@ -26,7 +26,13 @@ use Illuminate\Support\Facades\DB;
  */
 class AcompanhamentoColagem
 {
+    /** Só a fonte desligada (`indisponivel`). Sem resposta não prova que o tribunal caiu. */
     private const FORA_DO_AR = 'Tribunal fora do ar · tentamos de novo na próxima verificação';
+
+    private const SEM_RESPOSTA = 'Tribunal sem resposta · tentamos de novo na próxima verificação';
+
+    /** O tribunal respondeu e o número não abriu: em geral, processo em outro sistema (u583, 10/2026). */
+    private const NAO_ABERTO = 'Tribunal não abriu o processo · pode estar em outro sistema do tribunal';
 
     private const EXCLUIDO = 'Processo excluído do acervo';
 
@@ -56,7 +62,7 @@ class AcompanhamentoColagem
             ->whereIn('alvo_id', $ids)
             ->where('created_at', '>=', $desde)
             ->orderBy('created_at')->orderBy('id')
-            ->get(['alvo_id', 'desfecho', 'valor_estornado', 'created_at'])
+            ->get(['alvo_id', 'desfecho', 'valor_estornado', 'created_at', 'detalhes'])
             ->groupBy('alvo_id')->map(fn (Collection $g) => $g->first());
 
         // Andamento ao vivo só de quem ainda não tem desfecho, numa leitura só do cache.
@@ -151,7 +157,9 @@ class AcompanhamentoColagem
             return ['execucao' => $execucao, 'item' => match ($execucao->desfecho) {
                 RegistroExecucaoMonitoramento::NOVIDADE, RegistroExecucaoMonitoramento::SEM_NOVIDADE => $saida('prontos'),
                 RegistroExecucaoMonitoramento::NAO_LOCALIZADO => $saida('atencao', null, 'Não localizado', $devolvido),
-                RegistroExecucaoMonitoramento::SEM_RESPOSTA, RegistroExecucaoMonitoramento::INDISPONIVEL => $saida('atencao', null, self::FORA_DO_AR, $devolvido),
+                RegistroExecucaoMonitoramento::SEM_RESPOSTA => $saida('atencao', null,
+                    self::tribunalRespondeu($execucao) ? self::NAO_ABERTO : self::SEM_RESPOSTA, $devolvido),
+                RegistroExecucaoMonitoramento::INDISPONIVEL => $saida('atencao', null, self::FORA_DO_AR, $devolvido),
                 default => $saida('atencao', null, 'Não verificado', $devolvido),
             }];
         }
@@ -161,7 +169,9 @@ class AcompanhamentoColagem
             $ao === null => $saida('na_fila'),
             ($ao['estado'] ?? 'andamento') === 'concluido' => $saida('prontos'),
             ($ao['estado'] ?? 'andamento') === 'nao_localizado' => $saida('atencao', null, 'Não localizado'),
-            ($ao['estado'] ?? 'andamento') !== 'andamento' => $saida('atencao', null, self::FORA_DO_AR),
+            ($ao['estado'] ?? 'andamento') === 'indisponivel' => $saida('atencao', null, self::FORA_DO_AR),
+            ($ao['estado'] ?? 'andamento') === 'sem_leitura' => $saida('atencao', null, self::NAO_ABERTO),
+            ($ao['estado'] ?? 'andamento') !== 'andamento' => $saida('atencao', null, self::SEM_RESPOSTA),
             (int) ($ao['etapa'] ?? 1) >= ProgressoVarredura::ETAPA_CONSULTA => $saida('em_busca', (string) ($ao['etapa_label'] ?? 'Consultando o tribunal')),
             default => $saida('na_fila'),
         };
@@ -292,10 +302,12 @@ class AcompanhamentoColagem
      */
     private function motivosEmTexto(array $motivos): string
     {
-        $contagem = ['nao_localizado' => 0, 'fora_do_ar' => 0, 'outros' => 0];
+        $contagem = ['nao_localizado' => 0, 'nao_aberto' => 0, 'sem_resposta' => 0, 'fora_do_ar' => 0, 'outros' => 0];
         foreach ($motivos as $motivo) {
             $contagem[match ($motivo) {
                 'Não localizado' => 'nao_localizado',
+                self::NAO_ABERTO => 'nao_aberto',
+                self::SEM_RESPOSTA => 'sem_resposta',
                 self::FORA_DO_AR => 'fora_do_ar',
                 default => 'outros',
             }]++;
@@ -303,6 +315,12 @@ class AcompanhamentoColagem
         $partes = [];
         if ($contagem['nao_localizado'] > 0) {
             $partes[] = $contagem['nao_localizado'].($contagem['nao_localizado'] === 1 ? ' não localizado' : ' não localizados');
+        }
+        if ($contagem['nao_aberto'] > 0) {
+            $partes[] = $contagem['nao_aberto'].($contagem['nao_aberto'] === 1 ? ' não aberto' : ' não abertos');
+        }
+        if ($contagem['sem_resposta'] > 0) {
+            $partes[] = $contagem['sem_resposta'].' sem resposta';
         }
         if ($contagem['fora_do_ar'] > 0) {
             $partes[] = $contagem['fora_do_ar'].' fora do ar';
@@ -353,7 +371,10 @@ class AcompanhamentoColagem
                     default => 'com '.(int) $item['movimentacoes'].' movimentações',
                 },
                 RegistroExecucaoMonitoramento::NAO_LOCALIZADO => "{$numero} não localizado no {$tribunal}{$devolvido}",
-                RegistroExecucaoMonitoramento::SEM_RESPOSTA, RegistroExecucaoMonitoramento::INDISPONIVEL => "{$tribunal} não respondeu para {$numero}; fica para a próxima verificação",
+                RegistroExecucaoMonitoramento::SEM_RESPOSTA => self::tribunalRespondeu($linha['execucao'])
+                    ? "{$tribunal} não abriu {$numero} no sistema consultado; fica para a próxima verificação"
+                    : "{$tribunal} não respondeu para {$numero}; fica para a próxima verificação",
+                RegistroExecucaoMonitoramento::INDISPONIVEL => "{$tribunal} fora do ar; {$numero} fica para a próxima verificação",
                 default => "{$numero} não verificado{$devolvido}",
             };
             $eventos[] = ['em' => Carbon::parse($linha['execucao']->created_at)->toIso8601String(), 'texto' => $texto];
@@ -371,5 +392,11 @@ class AcompanhamentoColagem
     private function reais(float $valor): string
     {
         return 'R$ '.number_format($valor, 2, ',', '.');
+    }
+
+    /** "Sem resposta" em que o tribunal falou (`VarreduraProcessos`, marca `tribunal_respondeu`). */
+    private static function tribunalRespondeu(object $execucao): bool
+    {
+        return (bool) ((json_decode((string) ($execucao->detalhes ?? ''), true) ?: [])['tribunal_respondeu'] ?? false);
     }
 }

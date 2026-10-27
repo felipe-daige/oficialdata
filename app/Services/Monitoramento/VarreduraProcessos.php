@@ -210,13 +210,17 @@ class VarreduraProcessos
         // Todo alvo sem resposta útil terminou em `nao_encontrado`? Então a origem FALOU — só não tem
         // o número — e a tela não pode dizer que o tribunal não respondeu.
         $naoLocalizado = true;
+        // Alguma chamada ouviu "não tenho" da origem (pelo CNPJ ou num dos sistemas)? Com a leitura
+        // do número falhando depois, o tribunal falou: o processo é que não abriu (u583, 20–23/10).
+        $respondeu = false;
         // Quem já tinha trilha ANTES desta varredura. Processo recém-monitorado faz linha de base nos
         // dois graus — o outro grau não é "mudança", é a primeira foto (ver `acompanharOutroGrau`).
         $comTrilha = ProcessoMovimentacao::whereIn('processo_id', $grupo->pluck('id'))->distinct()->pluck('processo_id')->flip()->all();
 
         foreach ($alvos as $alvo) {
-            [$lida, $raw, $chamadas, $status] = $this->consultarNosDoisSistemas($fonte, $alvo);
+            [$lida, $raw, $chamadas, $status, $ouviu] = $this->consultarNosDoisSistemas($fonte, $alvo);
             $resultado['chamadas'] += $chamadas;
+            $respondeu = $respondeu || $ouviu;
 
             if ($raw === null) {
                 $naoLocalizado = $naoLocalizado && $status === 'nao_encontrado';
@@ -262,13 +266,14 @@ class VarreduraProcessos
                     continue;
                 }
 
-                [$lida, $raw, $chamadas, $status] = $this->consultarNosDoisSistemas($fonte, [
+                [$lida, $raw, $chamadas, $status, $ouviu] = $this->consultarNosDoisSistemas($fonte, [
                     'documento' => null,
                     'processo' => $p->numero_cnj,
                     'grau' => $p->grau,
                     'eproc_chave' => $p->eproc_chave,
                 ]);
                 $resultado['chamadas'] += $chamadas;
+                $respondeu = $respondeu || $ouviu;
 
                 if ($raw === null) {
                     $naoLocalizado = $naoLocalizado && $status === 'nao_encontrado';
@@ -299,10 +304,17 @@ class VarreduraProcessos
         // Desfecho EXPLÍCITO, sempre — inclusive quando a passada não trouxe movimentação nova.
         // A tela deduzia o fim da contagem de movimentações, e por isso a varredura silenciosa
         // deixava o spinner girando até o usuário dar F5.
+        $detalhes = [];
         if ($respostas === 0 && $naoLocalizado) {
             $this->estornar($grupo, 'o tribunal não localizou o processo');
             $this->progresso->naoLocalizado($grupo);
             $desfecho = RegistroExecucaoMonitoramento::NAO_LOCALIZADO;
+        } elseif ($respostas === 0 && $respondeu) {
+            // Mesmo desfecho de "sem resposta" (a trilha conta junto), com a marca que muda o texto.
+            $this->estornar($grupo, 'o tribunal não abriu o processo');
+            $this->progresso->semLeitura($grupo);
+            $desfecho = RegistroExecucaoMonitoramento::SEM_RESPOSTA;
+            $detalhes['tribunal_respondeu'] = true;
         } elseif ($respostas === 0) {
             $this->estornar($grupo, 'o tribunal não respondeu');
             $this->progresso->falhar($grupo);
@@ -312,7 +324,7 @@ class VarreduraProcessos
             $desfecho = RegistroExecucaoMonitoramento::SEM_NOVIDADE;
         }
 
-        $this->execucoes->processos($grupo, $fonte instanceof Fonte ? $fonte->chave() : null, $desfecho, $inicio, [
+        $this->execucoes->processos($grupo, $fonte instanceof Fonte ? $fonte->chave() : null, $desfecho, $inicio, $detalhes + [
             'chamadas' => $resultado['chamadas'],
             'por_documento' => $porDocumento !== null,
         ], ['duracao_ms' => RegistroExecucaoMonitoramento::decorridoMs($relogio), 'custo' => $custos->fecharMedicao($medicao)]);
@@ -574,16 +586,17 @@ class VarreduraProcessos
      * respondeu, o `raw` (ou `null`) e quantas chamadas foram feitas.
      *
      * O quarto item é o status do ÚLTIMO desfecho — `nao_encontrado` separa "o tribunal não tem" de
-     * "o tribunal não respondeu" na espera do detalhe.
+     * "o tribunal não respondeu" na espera do detalhe. O quinto diz se ALGUMA chamada ouviu
+     * `nao_encontrado` — o tribunal falou, mesmo que o sistema seguinte tenha falhado.
      *
-     * @return array{0: FonteProcessual, 1: ?array, 2: int, 3: ?string}
+     * @return array{0: FonteProcessual, 1: ?array, 2: int, 3: ?string, 4: bool}
      */
     private function consultarNosDoisSistemas(FonteProcessual $fonte, array $alvo): array
     {
         $raw = $this->consultar($fonte, $alvo, $status);
 
         if ($raw !== null || $status !== 'nao_encontrado' || empty($alvo['processo'])) {
-            return [$fonte, $raw, 1, $status];
+            return [$fonte, $raw, 1, $status, $status === 'nao_encontrado'];
         }
 
         // A chave de acesso e o sistema são do processo naquele sistema — não viajam para o outro.
@@ -592,14 +605,15 @@ class VarreduraProcessos
             $raw = $this->consultar($outra, ['eproc_chave' => null, 'sistema' => null] + $alvo, $status);
             $chamadas++;
             if ($raw !== null) {
-                return [$outra, $raw, $chamadas, $status];
+                return [$outra, $raw, $chamadas, $status, true];
             }
             if ($status !== 'nao_encontrado') {
                 break;
             }
         }
 
-        return [$fonte, null, $chamadas, $status];
+        // O primeiro sistema já disse "não tenho": a origem respondeu, mesmo que o seguinte falhe.
+        return [$fonte, null, $chamadas, $status, true];
     }
 
     private function consultar(FonteProcessual $fonte, array $alvo, ?string &$status = null): ?array
