@@ -249,3 +249,49 @@ it('com preço continua imprimindo o preço de tabela', function () {
     expect($html)->toContain('R$')
         ->and($html)->toContain('Quanto custa a consulta');
 });
+
+/**
+ * Mapa chave da fonte → slug da API, só das APIs que um cliente consegue chamar hoje. Derivado do
+ * catálogo da API, nunca de lista fixa: API que abre ou fecha muda a peça sem editar teste.
+ *
+ * @return array<string, string>
+ */
+function apisAbertasNaPeca(): array
+{
+    return collect(app(\App\Services\Api\CatalogoApisProprias::class)->publicas())
+        ->filter(fn ($spec) => $spec->integravel() && $spec->chaveFonte() !== null)
+        ->mapWithKeys(fn ($spec) => [$spec->chaveFonte() => $spec->slug()])
+        ->all();
+}
+
+it('marca com o slug da API só as fontes cuja API está aberta a cliente', function () {
+    // Até 27/10/2026 a peça dizia "as mesmas fontes por API" e imprimia a chave interna como se
+    // fosse o identificador da chamada — com 6 APIs abertas de mais de 200 fontes.
+    $abertas = apisAbertasNaPeca();
+    expect($abertas)->not->toBeEmpty('nenhuma API aberta no ambiente — o teste virou tautologia');
+
+    $peca = app(CatalogoPecaComercial::class)->montar();
+    $linhas = collect($peca['grupos'])->flatMap(fn ($g) => [...$g['fontes'], ...$g['em_breve']]);
+
+    $marcadas = $linhas->filter(fn ($f) => $f['api_slug'] !== null)->mapWithKeys(fn ($f) => [$f['chave'] => $f['api_slug']]);
+    $esperadas = collect($abertas)->only($linhas->pluck('chave')->all());
+
+    expect($marcadas->sortKeys()->all())->toBe($esperadas->sortKeys()->all())
+        ->and($peca['total_api'])->toBe(
+            collect($peca['grupos'])->flatMap(fn ($g) => $g['fontes'])->whereNotNull('api_slug')->count()
+        );
+});
+
+it('não promete API para o catálogo inteiro', function () {
+    $peca = app(CatalogoPecaComercial::class)->montar();
+    $html = view('reports.catalogo-comercial', ['peca' => $peca])->render();
+
+    $comApi = collect($peca['grupos'])->flatMap(fn ($g) => [...$g['fontes'], ...$g['em_breve']])->whereNotNull('api_slug');
+    $semApi = collect($peca['grupos'])->flatMap(fn ($g) => $g['fontes'])->whereNull('api_slug')->first();
+
+    expect($html)->not->toContain('As mesmas fontes por API')
+        ->and($html)->not->toContain('mesmo nome que o seu sistema chama por token')
+        ->and(substr_count($html, 'class="linha__slug'))->toBe($comApi->count())
+        ->and($html)->toContain($comApi->first()['api_slug'])
+        ->and($html)->not->toContain('>'.$semApi['chave'].'<');
+});

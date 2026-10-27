@@ -2,6 +2,8 @@
 
 namespace App\Services\Advocacia;
 
+use App\Services\Api\CatalogoApisProprias;
+use App\Services\Api\Contracts\EspecificacaoApi;
 use App\Services\Consultas\FonteRegistry;
 use App\Support\EsferaFonte;
 use App\Support\SiglaFonte;
@@ -66,6 +68,7 @@ class CatalogoPecaComercial
     public function __construct(
         private CatalogoFontesAvulsas $catalogo,
         private FonteRegistry $registry,
+        private CatalogoApisProprias $apis,
     ) {}
 
     /**
@@ -84,13 +87,15 @@ class CatalogoPecaComercial
      *     manchete: array{preco: float, total: int, pct: int},
      *     oferta: array{dias: int, plano: string, aprovacao_manual: bool},
      *     faixas: list<array{label: string, total: int, nota: string|null}>,
-     *     marcas: list<string>
+     *     marcas: list<string>,
+     *     total_api: int
      * }
      */
     public function montar(bool $comPreco = true): array
     {
         $grupos = [];
         $todas = [];
+        $apiPorChave = $this->apisAbertas();
 
         foreach ($this->catalogo->grupos() as $chaveGrupo => $grupo) {
             $fontes = [];
@@ -102,7 +107,7 @@ class CatalogoPecaComercial
                     continue;
                 }
 
-                $linha = $this->linha($fonte);
+                $linha = $this->linha($fonte, $apiPorChave);
 
                 if (($fonte['estado'] ?? null) === self::ESTADO_VENDAVEL) {
                     $fontes[] = $linha;
@@ -144,6 +149,8 @@ class CatalogoPecaComercial
             'manchete' => $this->manchete($todas),
             'oferta' => $this->oferta(),
             'faixas' => $this->faixas($todas),
+            // Quantas fontes PUBLICADAS respondem por API hoje — o número que a peça anuncia.
+            'total_api' => count(array_filter(array_column($todas, 'api_slug'))),
             // A capa desenha os brasões de quem emite. São os das fontes PUBLICADAS, não os 51 do
             // `config('orgaos.marcas')`: a capa não pode exibir marca de órgão que a peça não
             // oferece — seria vitrine de coisa que não está à venda.
@@ -151,6 +158,27 @@ class CatalogoPecaComercial
                 array_column($todas, 'orgao_logo')
             ))),
         ];
+    }
+
+    /**
+     * Chave da fonte → slug da API, só das APIs que um cliente chama hoje (`integravel()`).
+     *
+     * Admin-only e cards em prospecção ficam de fora: material que circula fora da plataforma não
+     * anuncia porta que responde 404. `publicas()` já tira as investigativas.
+     *
+     * @return array<string, string>
+     */
+    private function apisAbertas(): array
+    {
+        $mapa = [];
+        foreach ($this->apis->publicas() as $spec) {
+            /** @var EspecificacaoApi $spec */
+            if ($spec->integravel() && $spec->chaveFonte() !== null) {
+                $mapa[$spec->chaveFonte()] = $spec->slug();
+            }
+        }
+
+        return $mapa;
     }
 
     /**
@@ -179,9 +207,10 @@ class CatalogoPecaComercial
      * segunda consulta de preço aqui — `precoDe()` sem `userId` devolveria o mesmo número.
      *
      * @param  array<string, mixed>  $fonte
+     * @param  array<string, string>  $apiPorChave
      * @return array<string, mixed>
      */
-    private function linha(array $fonte): array
+    private function linha(array $fonte, array $apiPorChave): array
     {
         $chave = (string) $fonte['chave'];
         $nome = (string) $fonte['nome'];
@@ -206,6 +235,10 @@ class CatalogoPecaComercial
             'estado' => (string) $fonte['estado'],
             'estado_label' => (string) $fonte['estado_label'],
             'tipos_pessoa' => array_values((array) $fonte['tipos_pessoa']),
+            // Slug da chamada `/v1/consultas/{slug}`, só quando a API está aberta a cliente. A chave
+            // interna NÃO é o identificador da API (`registradores_matricula` ≠
+            // `visualizacao-matricula`), e imprimi-la como tal prometia API para o catálogo inteiro.
+            'api_slug' => $apiPorChave[$chave] ?? null,
         ];
     }
 

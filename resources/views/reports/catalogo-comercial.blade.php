@@ -247,7 +247,8 @@ h1,h2,h3{margin:0;font-weight:inherit}
 }
 /* O slug fica sob o preço porque a coluna da direita responde uma pergunta só: como eu compro
    isto? O preço é a resposta comercial; o slug é a resposta técnica — é o identificador que o
-   cliente escreve na chamada de API. Não é ornamento de "dado em monoespaçada". */
+   cliente escreve na chamada de API. Só aparece nas fontes com API ABERTA (27/10/2026): antes a
+   peça imprimia a chave interna em todas e prometia API para o catálogo inteiro. */
 .linha__slug{
   font-family:"IBM Plex Mono",ui-monospace,monospace;
   font-size:9pt;color:var(--suave);margin-top:.9mm;
@@ -575,10 +576,13 @@ h1,h2,h3{margin:0;font-weight:inherit}
             municipal são certidões independentes, emitidas por órgãos diferentes — faltar uma é o
             furo mais comum de um dossiê.
         </p>
-        <p>
-            Cada fonte traz, {{ $peca['com_preco'] ? 'ao lado do preço' : 'à direita do nome' }}, o <strong>identificador que a API usa</strong>. O que
-            você lê nesta lista é o mesmo nome que o seu sistema chama por token.
-        </p>
+        @if($peca['total_api'] > 0)
+            <p>
+                {{ $peca['total_api'] }} {{ $peca['total_api'] === 1 ? 'fonte também responde' : 'fontes também respondem' }} por <strong>API</strong>, para integrar ao
+                seu sistema: vêm marcadas com o identificador da chamada {{ $peca['com_preco'] ? 'ao lado do preço' : 'à direita do nome' }}. As demais
+                rodam na plataforma.
+            </p>
+        @endif
     </div>
 </section>
 
@@ -633,7 +637,9 @@ h1,h2,h3{margin:0;font-weight:inherit}
                         @endif
                         <div class="linha__preco">{{ $brl($fonte['preco']) }}</div>
                     @endif
-                    <div class="linha__slug">{{ $fonte['chave'] }}</div>
+                    @if($fonte['api_slug'])
+                        <div class="linha__slug">API · {{ $fonte['api_slug'] }}</div>
+                    @endif
                 </td>
             </tr>
         @endforeach
@@ -680,7 +686,9 @@ h1,h2,h3{margin:0;font-weight:inherit}
                                 {{ $fonte['a_partir_de'] ? 'a partir de ' : '' }}{{ $brl($fonte['preco']) }}
                             </div>
                         @endif
-                        <div class="linha__slug">{{ $fonte['chave'] }}</div>
+                        @if($fonte['api_slug'])
+                        <div class="linha__slug">API · {{ $fonte['api_slug'] }}</div>
+                    @endif
                     </td>
                 </tr>
             @endforeach
@@ -755,11 +763,13 @@ h1,h2,h3{margin:0;font-weight:inherit}
                 <p>O comprovante emitido pela origem é arquivado junto do resultado e continua
                    acessível depois, inclusive no PDF do dossiê.</p>
             </div>
-            <div class="cta__razao">
-                <h3>As mesmas fontes por API</h3>
-                <p>Respondem por token, com escopo por fonte e webhook de conclusão para as que
-                   levam horas. O identificador de cada uma está {{ $peca['com_preco'] ? 'ao lado do preço' : 'ao lado do nome' }}.</p>
-            </div>
+            @if($peca['total_api'] > 0)
+                <div class="cta__razao">
+                    <h3>Também por API</h3>
+                    <p>{{ $peca['total_api'] }} {{ $peca['total_api'] === 1 ? 'fonte responde' : 'fontes respondem' }} por token, com escopo por fonte e webhook de
+                       conclusão para as que levam horas. Vêm marcadas com API na lista.</p>
+                </div>
+            @endif
         </div>
 
         <div class="cta__assinatura">
