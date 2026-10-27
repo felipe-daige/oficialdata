@@ -5,6 +5,12 @@ owner: Felipe
 tags: [produtos, monitoramento-processos]
 ---
 
+## Orçamento de tempo por lote da varredura — 27/10/2026
+
+- [x] `VarrerLoteMonitoradoJob` passa a ler grupo a grupo, cobrando cada processo logo antes de ler o grupo dele, e não começa grupo novo depois de 300 s: o resto segue num job de continuação, sem cobrança e com a marca de despacho mantida. Antes o lote inteiro era cobrado no início, e o job morto em 900 s deixava cobrado quem não foi lido. Conta do limite e caso real em [fila-varredura.md](fila-varredura.md).
+
+Log 27/10/2026 — Dois testes novos em `FilaVarreduraTest` (lote normal e pré-pago); fila, pré-pago e lote colado: 53/53.
+
 ## Troca de sistema não vira alerta — 27/10/2026
 
 - [x] Leitura por um SISTEMA diferente do da leitura anterior (`SistemaProcessual::daFonte` da `fonte_chave` gravada × da fonte de agora; PJe → eproc, e-SAJ → PJe, DCP → eproc) não gera `processo_alteracoes`, grava como histórico o ato com data até a última conhecida e não declara lacuna. Cada sistema escreve a mesma ficha do seu jeito ("Juízo da 1ª Vara…" × "1ª Vara…", "[CÍVEL] EXECUÇÃO FISCAL (1116)" × "EXECUÇÃO FISCAL", ato do PJe reescrito no eproc como "Juntado(a) - … - ID no PJe"), e o diff mandava "Mudança de vara" por e-mail e devolvia o processo inteiro como novidade. Mesma régua de "outra instância", que já pulava o diff. 1º e 2º grau do mesmo sistema não contam como troca. Preço aceito: mudança real de vara no exato dia da troca de sistema passa sem alerta. Caso real (11403/11404, 4 e-mails falsos) e correção do dado: [ledger TJMG](../../provedores/tjmg/smokes.md).

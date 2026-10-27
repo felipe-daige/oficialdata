@@ -55,6 +55,15 @@ class VarrerLoteMonitoradoJob implements ShouldQueue
     /** Quanto a marca de despacho segura o processo fora da seleção. */
     public const MARCA_TTL_SEGUNDOS = 3 * 3600;
 
+    /**
+     * Orçamento do job: passado ele, nenhum grupo NOVO começa — o resto segue num job de
+     * continuação. Conta: o worker mata o job em `$timeout` (900 s) e um grupo com o portal travado
+     * leva até ~576 s (PJe do TJMG: 3 tentativas × 3 repetições × 60 s, mais as pausas), então
+     * 300 + 576 cabe. Medido em 27/10/2026: o lote do PJe do TJMG levou 271 s, com uma leitura de
+     * 1,8 s em 162,8 s. Spec: docs/produtos/monitoramento-processos/fila-varredura.md.
+     */
+    public const ORCAMENTO_SEGUNDOS = 300;
+
     /** Esperar a vez da origem conta como tentativa; o teto real é `retryUntil()`. */
     public int $tries = 0;
 
@@ -103,110 +112,96 @@ class VarrerLoteMonitoradoJob implements ShouldQueue
     public function handle(VarreduraProcessos $varredura, CobrancaMonitoramento $cobranca, RegistroCustoProvedor $custo): void
     {
         $inicio = microtime(true);
-
-        if ($this->prepago) {
-            $this->handlePrepago($varredura, $cobranca, $custo, $inicio);
-
-            return;
-        }
+        $restantes = [];
 
         try {
-            $processos = Processo::query()
-                ->whereIn('id', $this->processoIds)
-                ->with(['participante', 'cliente', 'user'])
-                ->get();
+            $lote = $this->lerPorGrupo($varredura, $cobranca, $custo);
+            $restantes = $lote['restantes'];
 
-            // Cobra cada um antes de consultar; só quem pagou entra na chamada. Quem não pagou
-            // (saldo, cobertura, desligado no meio) já foi reagendado pela própria cobrança.
-            $aptos = $processos
-                ->filter(fn (Processo $p) => $cobranca->cobrarProcesso($p) === CobrancaMonitoramento::COBRADO)
-                ->map(fn (Processo $p) => $p->fresh(['participante', 'cliente', 'user']))
-                ->values();
-
-            $resultado = ['chamadas' => 0, 'movimentacoes_novas' => 0];
-
-            if ($aptos->isNotEmpty()) {
-                // Origem no ledger de custo. `accountId` fica de fora: a varredura agrupa contas.
-                $custo->contexto('monitoramento');
-
-                try {
-                    $resultado = $varredura->executar($aptos);
-                } finally {
-                    $custo->esquecerContexto();
+            if ($this->prepago) {
+                // Pago e nunca lido porque não vai mais ser monitorado (desligado, arquivado ou
+                // excluído antes da vez): devolve o valor guardado. Tribunal sem cobertura conserva o
+                // pré-pago.
+                foreach ($this->idsComPrepago() as $id) {
+                    $this->devolverPrepago($id, 'o monitoramento foi desligado antes da consulta', soDesligados: true);
                 }
             }
 
-            Log::info('monitoramento.fila.lote', [
-                'origem' => $this->origem,
-                'processos' => count($this->processoIds),
-                'cobrados' => $aptos->count(),
-                'chamadas' => $resultado['chamadas'],
-                'movimentacoes_novas' => $resultado['movimentacoes_novas'],
-                'segundos' => round(microtime(true) - $inicio, 1),
-            ]);
+            Log::info('monitoramento.fila.lote', ['origem' => $this->origem, 'processos' => count($this->processoIds)]
+                + ($this->prepago ? ['prepago' => true, 'lidos' => $lote['lidos']] : ['cobrados' => $lote['lidos']])
+                + [
+                    'adiados' => count($restantes),
+                    'chamadas' => $lote['chamadas'],
+                    'movimentacoes_novas' => $lote['movimentacoes_novas'],
+                    'segundos' => round(microtime(true) - $inicio, 1),
+                ]);
         } finally {
-            $this->soltarMarcas();
+            $this->soltarMarcas(exceto: $restantes);
         }
     }
 
     /**
-     * Lote colado: a confirmação já debitou e gravou o pré-pago. Um grupo por vez, cada processo
-     * pela `cobrarProcesso` (que consome o pré-pago sem debitar), e só quem volta `COBRADO` vai
-     * para `executar` — o mesmo filtro do caminho normal. O pré-pago só sai da linha quando o grupo
-     * vai ser lido: a nova tentativa depois de um timeout lê só o que faltou, e quem outro executor
-     * já leu volta `AGENDADA` e é pulado.
+     * Um grupo de varredura por vez: cobra cada processo logo antes de ler o grupo dele, e só quem
+     * volta `COBRADO` entra na chamada. Quem não pagou (saldo, cobertura, desligado no meio) já foi
+     * reagendado pela própria cobrança. No lote colado a `cobrarProcesso` consome o pré-pago sem
+     * debitar, e ele só sai da linha quando o grupo vai ser lido: a nova tentativa depois de um
+     * timeout lê só o que faltou, e quem outro executor já leu volta `AGENDADA` e é pulado.
+     *
+     * Passado o `ORCAMENTO_SEGUNDOS`, nenhum grupo novo começa. O primeiro roda sempre (o job
+     * avança), e o resto segue num job de continuação na ordem do despacho, sem ter sido cobrado nem
+     * ter consumido o pré-pago. Antes, a cobrança vinha toda no início: o job morto no meio deixava
+     * cobrado quem nunca foi lido.
+     *
+     * @return array{chamadas: int, movimentacoes_novas: int, lidos: int, restantes: list<int>}
      */
-    private function handlePrepago(VarreduraProcessos $varredura, CobrancaMonitoramento $cobranca, RegistroCustoProvedor $custo, float $inicio): void
+    private function lerPorGrupo(VarreduraProcessos $varredura, CobrancaMonitoramento $cobranca, RegistroCustoProvedor $custo): array
     {
-        try {
-            $processos = Processo::query()
-                ->whereIn('id', $this->processoIds)
-                ->with(['participante', 'cliente', 'user'])
-                ->get();
+        $prazo = now()->addSeconds(self::ORCAMENTO_SEGUNDOS);
+        $ordem = array_flip($this->processoIds);
+        $grupos = Processo::query()
+            ->whereIn('id', $this->processoIds)
+            ->with(['participante', 'cliente', 'user'])
+            ->get()
+            ->sortBy(fn (Processo $p) => $ordem[$p->id] ?? PHP_INT_MAX)
+            ->groupBy(fn (Processo $p) => $p->chaveDeVarredura())
+            ->values();
+        $lote = ['chamadas' => 0, 'movimentacoes_novas' => 0, 'lidos' => 0, 'restantes' => []];
 
-            $resultado = ['chamadas' => 0, 'movimentacoes_novas' => 0];
-            $lidos = 0;
-
-            foreach ($processos->groupBy(fn (Processo $p) => $p->chaveDeVarredura()) as $grupo) {
-                $aLer = $grupo
-                    ->filter(fn (Processo $p) => $cobranca->cobrarProcesso($p) === CobrancaMonitoramento::COBRADO)
-                    ->map(fn (Processo $p) => $p->fresh(['participante', 'cliente', 'user']))
-                    ->values();
-
-                if ($aLer->isEmpty()) {
-                    continue;
-                }
-
-                $lidos += $aLer->count();
-                $custo->contexto('monitoramento');
-
-                try {
-                    $r = $varredura->executar($aLer);
-                    $resultado['chamadas'] += $r['chamadas'] ?? 0;
-                    $resultado['movimentacoes_novas'] += $r['movimentacoes_novas'] ?? 0;
-                } finally {
-                    $custo->esquecerContexto();
-                }
+        foreach ($grupos as $i => $grupo) {
+            if ($i > 0 && now()->greaterThanOrEqualTo($prazo)) {
+                $lote['restantes'] = $grupos->slice($i)->flatten(1)->map(fn (Processo $p) => $p->id)->values()->all();
+                break;
             }
 
-            // Pago e nunca lido porque não vai mais ser monitorado (desligado, arquivado ou excluído
-            // antes da vez): devolve o valor guardado. Tribunal sem cobertura conserva o pré-pago.
-            foreach ($this->idsComPrepago() as $id) {
-                $this->devolverPrepago($id, 'o monitoramento foi desligado antes da consulta', soDesligados: true);
+            $aLer = $grupo
+                ->filter(fn (Processo $p) => $cobranca->cobrarProcesso($p) === CobrancaMonitoramento::COBRADO)
+                ->map(fn (Processo $p) => $p->fresh(['participante', 'cliente', 'user']))
+                ->values();
+
+            if ($aLer->isEmpty()) {
+                continue;
             }
 
-            Log::info('monitoramento.fila.lote', [
-                'origem' => $this->origem,
-                'processos' => count($this->processoIds),
-                'prepago' => true,
-                'lidos' => $lidos,
-                'chamadas' => $resultado['chamadas'],
-                'movimentacoes_novas' => $resultado['movimentacoes_novas'],
-                'segundos' => round(microtime(true) - $inicio, 1),
-            ]);
-        } finally {
-            $this->soltarMarcas();
+            $lote['lidos'] += $aLer->count();
+            // Origem no ledger de custo. `accountId` fica de fora: a varredura agrupa contas.
+            $custo->contexto('monitoramento');
+
+            try {
+                $r = $varredura->executar($aLer);
+                $lote['chamadas'] += $r['chamadas'] ?? 0;
+                $lote['movimentacoes_novas'] += $r['movimentacoes_novas'] ?? 0;
+            } finally {
+                $custo->esquecerContexto();
+            }
         }
+
+        // A marca de despacho dos restantes fica (ver `soltarMarcas`): sem ela o scheduler os
+        // despacharia de novo enquanto a continuação espera a vez da origem.
+        if ($lote['restantes'] !== []) {
+            self::dispatch($this->origem, $lote['restantes'], $this->prepago);
+        }
+
+        return $lote;
     }
 
     public function failed(?\Throwable $e): void
@@ -336,9 +331,10 @@ class VarrerLoteMonitoradoJob implements ShouldQueue
             ->all();
     }
 
-    private function soltarMarcas(): void
+    /** @param  list<int>  $exceto  os que seguem num job de continuação, ainda despachados */
+    private function soltarMarcas(array $exceto = []): void
     {
-        foreach ($this->processoIds as $id) {
+        foreach (array_diff($this->processoIds, $exceto) as $id) {
             Cache::forget(self::MARCA.$id);
         }
     }

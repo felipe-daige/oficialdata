@@ -108,3 +108,64 @@ test('uma origem por vez, e a marca de despacho some no fim do job', function ()
 
     expect(Cache::has('monitoramento:despachado:'.$p->id))->toBeFalse();
 });
+
+/**
+ * Varredura que anota os grupos lidos e gasta, em cada um, mais que o orçamento do job inteiro —
+ * o PJe do TJMG em 27/10/2026, quando uma leitura de 1,8 s levou 162,8 s.
+ */
+function filaVarreduraLenta(array &$lidos): void
+{
+    $mock = Mockery::mock(App\Services\Monitoramento\VarreduraProcessos::class);
+    $mock->shouldReceive('executar')->andReturnUsing(function ($grupo) use (&$lidos) {
+        $lidos[] = $grupo->pluck('id')->all();
+        Illuminate\Support\Carbon::setTestNow(now()->addSeconds(VarrerLoteMonitoradoJob::ORCAMENTO_SEGUNDOS + 1));
+
+        return ['chamadas' => 1, 'movimentacoes_novas' => 0];
+    });
+    app()->instance(App\Services\Monitoramento\VarreduraProcessos::class, $mock);
+}
+
+test('estourado o orçamento, o job não começa outro grupo: o resto segue num job novo, sem cobrança', function () {
+    Illuminate\Support\Facades\Bus::fake();
+    $user = User::factory()->create();
+    app(App\Services\SaldoService::class)->add($user, 100, 'manual_add');
+    $a = filaVencido($user, '10034807520248260115');
+    $b = filaVencido($user, '10034817520248260115');
+    $c = filaVencido($user, '10034827520248260115');
+    foreach ([$a, $b, $c] as $p) {
+        Cache::put(VarrerLoteMonitoradoJob::MARCA.$p->id, true, 3600);
+    }
+    $lidos = [];
+    filaVarreduraLenta($lidos);
+
+    app()->call([new VarrerLoteMonitoradoJob('esaj:8.26', [$a->id, $b->id, $c->id]), 'handle']);
+
+    expect($lidos)->toHaveCount(1)
+        ->and(App\Models\SaldoTransacao::where('type', 'monitoramento_processo')->count())->toBe(1)
+        ->and(Cache::has(VarrerLoteMonitoradoJob::MARCA.$lidos[0][0]))->toBeFalse();
+    $restantes = array_values(array_diff([$a->id, $b->id, $c->id], $lidos[0]));
+    foreach ($restantes as $id) {
+        expect(Cache::has(VarrerLoteMonitoradoJob::MARCA.$id))->toBeTrue();
+    }
+    Illuminate\Support\Facades\Bus::assertDispatched(VarrerLoteMonitoradoJob::class, fn ($j) => $j->origem === 'esaj:8.26'
+        && $j->prepago === false && $j->processoIds == $restantes);
+});
+
+test('no lote pré-pago o resto também segue pré-pago, com o valor guardado na linha', function () {
+    Illuminate\Support\Facades\Bus::fake();
+    $user = User::factory()->create();
+    $a = filaVencido($user, '10034807520248260115');
+    $b = filaVencido($user, '10034817520248260115');
+    VarrerLoteMonitoradoJob::marcarPrepago($a, 1.0, false);
+    VarrerLoteMonitoradoJob::marcarPrepago($b, 1.0, false);
+    $lidos = [];
+    filaVarreduraLenta($lidos);
+
+    app()->call([new VarrerLoteMonitoradoJob('esaj:8.26', [$a->id, $b->id], true), 'handle']);
+
+    $resto = $lidos[0] === [$a->id] ? $b : $a;
+    expect($lidos)->toHaveCount(1)
+        ->and((float) $resto->fresh()->prepago_valor)->toBe(1.0);
+    Illuminate\Support\Facades\Bus::assertDispatched(VarrerLoteMonitoradoJob::class, fn ($j) => $j->prepago === true
+        && $j->processoIds === [$resto->id]);
+});
