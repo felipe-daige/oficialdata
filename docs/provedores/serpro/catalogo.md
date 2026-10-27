@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-25
+atualizado: 2026-10-27
 owner: OficialData
 tags: [provedor, serpro, catalogo, preco, cnd, divida-ativa, cpf]
 ---
@@ -31,7 +31,7 @@ servidor). As tabelas abaixo foram **coladas pelo Felipe do navegador em 2026-09
 | Consulta Dívida Ativa | [consulta-divida-ativa](https://loja.serpro.gov.br/consulta-divida-ativa) · [preços](https://www.loja.serpro.gov.br/pin/biblioteca/consulta-divida-ativa/precos.html) | [API Center](https://apicenter.estaleiro.serpro.gov.br/documentacao/consulta-divida-ativa/pt/) | ❌ **não localizada** (nem no navegador, 2026-09-25) |
 | Consulta CNPJ v2 (Básica/QSA/Empresa) | loja → Consulta CNPJ | [API Center](https://apicenter.estaleiro.serpro.gov.br/documentacao/consulta-cnpj/pt/) | não levantada |
 | Consulta NF-e | [consultanfe](https://loja.serpro.gov.br/consultanfe) | — | não levantada (contrato coletivo ABRAFESC chegou a R$ 0,03) |
-| Integra Contador (~44 serviços e-CAC) | loja | — | não levantada — só alcança quem deu procuração eletrônica |
+| Integra Contador (~44 serviços e-CAC) | loja | [API Center](https://apicenter.estaleiro.serpro.gov.br/documentacao/api-integra-contador/pt/solucoes/integra-sitfis/) | ⚠️ só por fonte secundária — ver [SITFIS](#integra-contador--sitfis-situação-fiscal) |
 
 ### Consulta CND — preço por requisição
 
@@ -84,3 +84,26 @@ Só **HTTP 200/201** é bilhetado; `202` (em processamento) e erros não.
 
 **Uso possível da CND SERPRO:** reserva oficial para quando o robô falhar, numa fonte de preço
 próprio. Como caminho padrão, não.
+
+## Integra Contador — SITFIS (Situação Fiscal)
+
+Levantado em 2026-10-27 para o lead CADDI (software house contábil, >500/mês). **Sem tabela
+oficial:** a Loja dá 403 e os números vêm de fontes secundárias. Conferir no navegador antes de
+cotar.
+
+- Fluxo assíncrono em duas chamadas: `apoiar` (solicitar, devolve `protocoloRelatorio`) e
+  `RELATORIOSITFIS92` (emitir). `200` traz `dados.pdf` em base64; `202` traz `dados.tempoEspera`.
+  Sai **só PDF**, sem dado estruturado. Fonte: API Center (página do serviço emitir).
+- Preço: **~R$ 0,32 por relatório na faixa 1**, categoria Emissão; o protocolo é grátis, e o
+  `202` de quem pede antes da hora é cobrado. Fonte: PR público de uma integração
+  (`kauanfunaki/connect-41#239`) e o exemplo da Domínio (faixa 1: declaração R$ 0,40, emissão
+  R$ 0,32, consulta R$ 0,24). A tabela tem 8 faixas; o preço cai com o volume.
+- Alcance: só contribuintes com procuração eletrônica ao autor do pedido, e o contratante entra
+  pelo termo de autorização (XML assinado pelo procurador). Ver o README da CND federal, §Integra
+  Contador.
+
+**Veredito (2026-10-27): não revender.** Quem pede SITFIS por API é software house com certificado
+dos escritórios, e ela contrata o SERPRO direto pelo mesmo preço. Pelo critério da API
+(`docs/plataforma/api/`: o cliente troca a base URL e obtém o mesmo resultado?), é revenda pura.
+A InfoSimples (`receita-federal/situacao`, R$ 0,28) está pausada no painel e exige login de
+procurador.
