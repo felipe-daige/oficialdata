@@ -337,6 +337,13 @@ class PersistenciaProcessos
             $dados['extras'] = (array) ($dados['extras'] ?? []);
             $dados['extras']['graus_lidos'] = $processo->extras['graus_lidos'];
         }
+        // Migração de sistema (ver `marcarMigracao`): é o que manda a varredura ao sistema de destino.
+        // Sem isto a primeira leitura no destino regravava `extras` sem a marca, e a seguinte voltava
+        // à trilha congelada da origem — o 11391 do TJMG em 26/10/2026.
+        if (isset($dados['extras'])) {
+            $dados['extras'] = (array) $dados['extras']
+                + array_intersect_key((array) $processo->extras, array_flip(['migrado_para', 'migrado_em']));
+        }
         // Abrir pelo CNJ confirma o processo, não a identidade do alvo de uma busca nominal.
         if ($porNumero && ! $novo && (((array) $processo->extras)['busca_nominal'] ?? false)
             && (((array) $processo->extras)['identidade_confirmada'] ?? null) === false) {

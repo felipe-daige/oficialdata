@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-25
+atualizado: 2026-10-27
 owner: OficialData
 tags: [provedor, evidencias, tjmg]
 ---
@@ -60,3 +60,14 @@ privada, resultado, custo de origem/solver e limitações. Nunca salvar segredo 
 - Ficha com logo TJMG, PJe/eproc, grau, foro/vara e portal do sistema; migração declarada para eproc tem precedência.
 - Testes focados de partes/localização e tabela: 16 aprovados/212 asserções em banco exclusivo. Chromium: 24 cenários (TJMG PJe/eproc, TJCE e TRF1 × 1440/390/320 × claro/escuro), contraste mínimo 8,16:1 no bloco novo, foco/hover/alternância, sem overflow/erro JS. HTML sintético e rede interceptada, sem navegação ao tribunal; evidências em `assets-privados/partes-localizacao-20261025/`.
 - Custo de origem/solver/cliente: R$ 0. Esta conferência não amplia a homologação judicial.
+
+## 2026-10-27 — marca de migrado apagada pela leitura no eproc (correção de dado, sem consulta externa)
+
+- **Achado:** a varredura de 26/10 08:00 leu o `5003496-19.2025` (id 11391) no eproc e regravou
+  `extras` sem `migrado_para`/`migrado_em` (marcados em 23/10, entrada acima). Sem a marca, a varredura
+  seguinte (30/10) voltaria ao PJe, de trilha congelada.
+- **Correção:** `PersistenciaProcessos` passa a preservar a marca na leitura; teste em
+  `TjmgPjeEprocTest`. Marca devolvida à mão no 11391 (`migrado_para = eproc`, `migrado_em = 2026-07-06`,
+  só essas duas chaves); roteador conferido em produção: `tjmg_eproc_primeiro_grau`. Workers reciclados
+  (PIDs novos conferidos).
+- Custo de origem/solver/cliente: R$ 0.

@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-25
+atualizado: 2026-10-27
 owner: OficialData
 tags: [judicial, tjmg, pje, contrato]
 ---
@@ -41,7 +41,9 @@ sem nenhum andamento lido; no PJe, as três estavam com atos de outubro.
 - Migrado: a ficha do PJe registra **"Migrada a tramitação do processo do sistema eletrônico
   originário para o outro sistema eletrônico"** (sem nomear o destino). `MigracaoDeSistema` lê a
   frase como `eproc`, a gravação marca `extras.migrado_para = eproc` e a varredura seguinte vai ao
-  eproc. Medido: `5003496-19.2025` (06/07/2026) e `5007521-64.2019.8.13.0079` (24/07/2026). Também
+  eproc. A marca sobrevive à leitura no eproc (`PersistenciaProcessos`, 27/10/2026): antes, a ficha do
+  eproc regravava `extras` sem ela e a varredura seguinte voltava ao PJe.
+  Medido: `5003496-19.2025` (06/07/2026) e `5007521-64.2019.8.13.0079` (24/07/2026). Também
   existe "Juntada de Petição de certidão de erro de migração" (`5001651-15.2026`, 18/09): o processo
   ficou no PJe.
 - PJe sem o número devolve a vez ao eproc (`TribunalRouter::outrosSistemas`).

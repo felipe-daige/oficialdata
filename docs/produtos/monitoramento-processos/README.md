@@ -5,6 +5,12 @@ owner: Felipe
 tags: [produtos, monitoramento-processos]
 ---
 
+## Marca de migração sobrevive à leitura no destino — 27/10/2026
+
+- [x] `PersistenciaProcessos` preserva `extras.migrado_para`/`migrado_em` quando a ficha regrava `extras`, como já fazia com `graus_lidos`. Sem isto a primeira leitura no sistema de destino apagava a marca e a varredura seguinte voltava ao de origem, de trilha congelada — uma verificação perdida a cada duas. Vale para todo migrado (e-SAJ → eproc e PJe → eproc do TJMG). Caso real e correção do dado: [ledger TJMG](../../provedores/tjmg/smokes.md).
+
+Log 27/10/2026 — Teste novo em `TjmgPjeEprocTest` (11/11). Vizinhança (Monitoramento + testes de persistência/migração, 125 arquivos): falhas de preço/vigilância/textos de painel já conhecidas da linha de base; `VinculosENumerosTest` passa inteiro isolado (28/28). Mudança é no-op para processo sem a marca.
+
 ## Ficha redesenhada — 26/10/2026
 
 Prévias A (dossiê), C (capa) e D (caixa de movimentações) comparadas num canvas; aprovada a combinação **A + teor da D + resumo da C** (Felipe, 25/10/2026).

@@ -66,10 +66,13 @@ function tjmgProvider(array $porSlug): object
     return $fake;
 }
 
-/** @param  list<array{0: string, 1: string}>  $movimentos */
-function tjmgAchado(string $numero, array $movimentos, string $sistema = 'PJe'): Closure
+/**
+ * @param  list<array{0: string, 1: string}>  $movimentos
+ * @param  array<string, mixed>  $ficha  campos a mais do registro (ex.: `situacao`, que vira `extras`)
+ */
+function tjmgAchado(string $numero, array $movimentos, string $sistema = 'PJe', array $ficha = []): Closure
 {
-    return fn () => new RespostaProvider('sucesso', 200, ['data' => [['processos' => [[
+    return fn () => new RespostaProvider('sucesso', 200, ['data' => [['processos' => [$ficha + [
         'processo' => Processo::formatarNumero($numero),
         'classe' => '[CÍVEL] EXECUÇÃO FISCAL (1116)',
         'vara' => '1ª Vara Cível, Criminal e de Execuções Penais da Comarca de Ouro Fino',
@@ -188,6 +191,27 @@ test('o PJe que mostra a migração marca o processo e a varredura seguinte vai 
     app(VarreduraProcessos::class)->executar(collect([$marcado]));
 
     expect(array_column($fake->chamadas, 'slug'))->toBe(['tjmg-pje/primeiro-grau', 'eproc/tjmg/primeiro-grau']);
+});
+
+test('a leitura no eproc não apaga a marca de migrado, e a varredura seguinte segue no eproc', function () {
+    // Produção, 26/10/2026 (id 11391): a ficha do eproc trouxe `situacao` e o `extras` inteiro foi
+    // regravado sem `migrado_para` — a varredura seguinte voltaria ao PJe, de trilha congelada.
+    $fake = tjmgProvider([
+        'eproc/tjmg/primeiro-grau' => tjmgAchado(TJMG_MIGRADO, [['15/10/2026 10:00:00', 'Juntada de petição']], 'eproc', ['situacao' => 'MOVIMENTO']),
+    ]);
+    $user = User::factory()->create();
+    $processo = tjmgMonitorado($user, TJMG_MIGRADO, ['migrado_para' => 'eproc', 'migrado_em' => '06/07/2026 17:47:05']);
+
+    app(VarreduraProcessos::class)->executar(collect([$processo]));
+    $lido = $processo->fresh();
+
+    expect($lido->extras['situacao'] ?? null)->toBe('MOVIMENTO')
+        ->and($lido->extras['migrado_para'] ?? null)->toBe('eproc')
+        ->and($lido->extras['migrado_em'] ?? null)->toBe('06/07/2026 17:47:05');
+
+    app(VarreduraProcessos::class)->executar(collect([$lido]));
+
+    expect(array_column($fake->chamadas, 'slug'))->toBe(['eproc/tjmg/primeiro-grau', 'eproc/tjmg/primeiro-grau']);
 });
 
 test('o 1… nativo do eproc não passa pelo PJe quando o eproc acha', function () {
