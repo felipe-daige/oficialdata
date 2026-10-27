@@ -2,22 +2,13 @@
  * Painel de processos (aba Processos), redesenho de 2026-10-25.
  *
  * O que pede ação hoje fica no alto (prazos, novidades, o que movimentou sem acompanhamento); a
- * carteira monitorada vem na mesma tabela do acervo. A busca continua com os mesmos ids que o
- * `busca-processos.js` lê — só mudou de lugar. Cores de etiqueta: `acervo-tabela.css`.
+ * carteira monitorada vem na mesma tabela do acervo. A busca é a caixa única compartilhada com o
+ * acervo (`x-processos.caixa-adicionar`, 27/10/2026). Cores de etiqueta: `acervo-tabela.css`.
  */
 .processos-painel .painel-topo { display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:16px 24px; padding:8px 0 20px; text-align:left; }
 .painel-topo__titulo { min-width:0; }
 .processos-painel .painel-topo__titulo h1 { margin:0; font-size:26px; line-height:1.2; font-weight:700; letter-spacing:-.01em; color:var(--ui-text); }
 .processos-painel .painel-topo__titulo p { margin-top:6px; margin-bottom:0; font-size:15px; color:var(--ui-text-muted); }
-.painel-topo__busca { flex:0 1 600px; min-width:0; display:flex; flex-direction:column; gap:6px; }
-.painel-topo .processos-busca { max-width:none; margin:0; gap:8px; }
-.painel-topo .processos-busca__campo { padding:0 12px; }
-.painel-topo .processos-busca input { padding:11px 0; font-size:15px; }
-.painel-topo .processos-busca button { min-height:44px; padding:0 18px; font-size:15px; }
-.painel-topo .processos-busca__ajuda { min-height:0; margin:0; font-size:13px; }
-.painel-topo__links { display:flex; flex-wrap:wrap; align-items:center; gap:4px 18px; }
-#processos-page .painel-topo__links button { min-height:32px; padding:0; border:0; background:none; font-size:14px; font-weight:500; color:var(--ui-action); cursor:pointer; }
-#processos-page .painel-topo__links button:hover { text-decoration:underline; }
 
 .painel-aviso { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px 16px; margin-bottom:16px; padding:10px 16px; border-radius:8px; font-size:15px; }
 .painel-aviso--saldo { background:var(--ui-tint-amber-bg); border:1px solid var(--ui-tint-amber-border); color:var(--ui-tint-amber-text); }
@@ -80,7 +71,6 @@
 #processos-page .painel-custos__acoes button { min-height:32px; padding:0; border:0; background:none; color:var(--ui-action); font-size:14px; text-decoration:underline; cursor:pointer; }
 
 @media (max-width:767px) {
- .painel-topo__busca { flex-basis:100%; }
  .painel-numeros { grid-template-columns:minmax(0,1fr); gap:8px; }
  .painel-numero { flex-direction:row; align-items:center; justify-content:space-between; padding:10px 14px; }
  .painel-numero strong { font-size:20px; }

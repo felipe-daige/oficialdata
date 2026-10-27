@@ -35,18 +35,19 @@ test('a busca usa entrada inline no painel e no acervo', function (string $url) 
     }
 })->with(['/app/processos', '/app/processos/acervo']);
 
-test('o topo do acervo e uma caixa e um botao, sem a fileira de botoes de antes', function () {
-    $html = $this->actingAs($this->user)->get('/app/processos/acervo')->assertOk()->getContent();
-    $inicio = strpos($html, 'acervo-hibrido__topo');
+test('o topo e uma caixa e um botao, a mesma no painel e no acervo', function (string $url) {
+    $html = $this->actingAs($this->user)->get($url)->assertOk()->getContent();
+    $inicio = strpos($html, 'data-caixa-adicionar');
     expect($inicio)->not->toBeFalse();
+    expect(substr_count($html, 'data-caixa-adicionar'))->toBe(1);
     $topo = substr($html, $inicio, strpos($html, '</section>', $inicio) - $inicio);
 
     expect($topo)->toContain('id="input-buscar-processos"')
         ->toContain('data-rotulo="Buscar"')
         ->toContain('PROAD')
         ->toContain('Cobertura')
-        // Monitorar parte, Colar vários números e Buscar processos saíram do topo.
+        // Monitorar parte, Colar vários números, Buscar processos e os links do painel saíram.
         ->not->toContain('data-monitorar-parte')
         ->not->toContain('id="link-lote-cnj"')
-        ->not->toContain('acervo-hibrido__acoes');
-});
+        ->not->toContain('Tribunais e cobertura');
+})->with(['/app/processos', '/app/processos/acervo']);

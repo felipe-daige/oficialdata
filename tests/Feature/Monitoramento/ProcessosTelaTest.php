@@ -40,11 +40,12 @@ test('a listagem renderiza com acervo vazio sem quebrar', function () {
         ->assertSee('Nenhum processo ainda');
 });
 
-test('o painel traz o drawer de colar varios numeros e o botao que o abre', function () {
+test('o painel cola lista na propria caixa: o drawer e o script do lote estao na tela', function () {
+    // Mesma caixa do acervo (27/10/2026): colar 2+ números abre o drawer do lote, sem link próprio.
     $this->actingAs($this->user)->get('/app/processos')
         ->assertOk()
+        ->assertSee('ou cole vários números', false)
         ->assertSee('id="modal-lote-cnj"', false)
-        ->assertSee('id="link-lote-cnj"', false)
         ->assertSee('/js/processos-lote-cnj.js', false);
 });
 

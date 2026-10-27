@@ -108,7 +108,8 @@ test('fragmento parcial apresenta a lista antes de encerrar e nao inclui a pagin
 test('painel prioriza monitoramentos e permite retomar buscas depois da carteira', function () {
     $html = $this->actingAs($this->user)->get('/app/processos')->assertOk()->getContent();
     expect(strpos($html, 'id="processos-monitoramentos"'))->toBeLessThan(strpos($html, 'id="processos-recentes"'));
-    expect($html)->toContain('CPF, CNPJ, CNJ ou OAB');
+    // Caixa única (27/10/2026), a mesma do acervo.
+    expect($html)->toContain('data-caixa-adicionar')->toContain('Número do processo, CPF/CNPJ, OAB');
 });
 
 test('a busca lista em tabela e preserva monitorar, relatorio e partes', function () {

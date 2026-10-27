@@ -66,30 +66,16 @@
         $seta = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
     @endphp
 
-    {{-- Topo: título e busca na mesma faixa. Os ids da busca são os que o busca-processos.js lê. --}}
+    {{-- Topo: título e, abaixo, a mesma caixa única do acervo (27/10/2026). Os links "Colar vários
+         números" e "Tribunais e cobertura" saíram: lista colada na caixa abre o lote, e a cobertura
+         é o link da própria caixa. --}}
     <header class="processos-entrada painel-topo">
         <div class="painel-topo__titulo">
             <h1 id="processos-titulo">Processos</h1>
             <p>{{ $totaisTopo['monitorados'] }} {{ $totaisTopo['monitorados'] === 1 ? 'monitorado' : 'monitorados' }}@if($verificadoRef ?? null) · última varredura {{ $verificadoRef->format('d/m, H:i') }}@endif</p>
         </div>
-        <div class="painel-topo__busca">
-            <div class="processos-busca" data-oab-liberado="{{ \App\Support\MonitoramentoOab::liberado() ? '1' : '0' }}">
-                <label class="sr-only" for="input-buscar-processos">Buscar processo por CPF, CNPJ, CNJ ou OAB</label>
-                <div class="processos-busca__campo">
-                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
-                    <input id="input-buscar-processos" type="text" autocomplete="off" placeholder="CPF, CNPJ, número CNJ ou OAB" aria-describedby="reconhecido-buscar-processos">
-                </div>
-                <button type="button" id="btn-continuar-buscar-processos" disabled>Continuar</button>
-            </div>
-            <p id="reconhecido-buscar-processos" class="processos-busca__ajuda" aria-live="polite">Identificamos o tipo de busca automaticamente.</p>
-            <p id="bloco-oab-buscar-processos" hidden>Revise os estados e tribunais para acompanhar sua OAB.</p>
-            <div class="painel-topo__links">
-                <button type="button" id="link-lote-cnj">Colar vários números</button>
-                <button type="button" class="processos-cobertura" aria-haspopup="dialog" aria-controls="modal-cobertura-busca-processos" onclick="coberturaModal('modal-cobertura-busca-processos', true)">Tribunais e cobertura</button>
-            </div>
-            <x-processos.acoes-cabecalho :fontes-busca="$fontesBusca" :inline="true" />
-        </div>
     </header>
+    <x-processos.caixa-adicionar :fontes-busca="$fontesBusca" />
 
     {{-- Pausa: silêncio indistinguível de "nada aconteceu" é o defeito mais caro do produto. --}}
     @if($pausados > 0)

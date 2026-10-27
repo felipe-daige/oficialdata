@@ -1,0 +1,17 @@
+/*
+ * Caixa única "Adicionar processos" (27/10/2026), a mesma no painel e no acervo.
+ * Componente: resources/views/components/processos/caixa-adicionar.blade.php
+ * A base de `.processos-busca` vem de processos-redesign.css; aqui só o cartão e os ajustes.
+ */
+.processos-caixa {display:grid;gap:10px;margin-bottom:16px;padding:16px 20px;border:1px solid var(--ui-border);border-radius:8px;background:var(--ui-surface)}
+.processos-caixa__rotulo {font-size:15px;font-weight:600;color:var(--ui-text)}
+.processos-caixa .processos-busca {max-width:none;margin:0;gap:10px}
+.processos-caixa .processos-busca__campo {padding:0 14px}
+.processos-caixa .processos-busca input {padding:13px 0;font-size:16px}
+.processos-caixa .processos-busca button {min-height:50px;min-width:140px;padding:0 24px;font-size:16px}
+.processos-caixa__ajuda {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 16px}
+.processos-caixa__ajuda p, .processos-caixa__oab {margin:0;font-size:14px;color:var(--ui-text-muted)}
+.processos-caixa__cobertura {min-height:44px;padding:0;border:0;background:none;color:var(--ui-action);font-size:14px;font-weight:500;cursor:pointer}
+.processos-caixa__cobertura:hover {text-decoration:underline}
+.processos-caixa__cobertura:focus-visible {outline:2px solid var(--ui-focus);outline-offset:2px;border-radius:4px}
+@media (max-width:639px){.processos-caixa{padding:14px}.processos-caixa .processos-busca button{min-width:0;min-height:48px}}

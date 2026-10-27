@@ -67,33 +67,9 @@
      data-acervo-usuario="{{ auth()->id() }}" data-acervo-alvo="{{ $alvoSelecionado['chave'] ?? ($grupoInicial ?? '') }}"
      data-filtro="{{ $filtro ?? '' }}" data-acervo-filtros="{{ json_encode($queryFiltros) }}">
 
-    {{-- ═══ Caixa única (27/10/2026) ═══
-         Uma caixa e um botão no lugar de Monitorar parte / Cobertura / Buscar processos / Colar
-         vários números (pedido do Felipe: "uma caixa só, sem esse monte de opção e botão"). O
-         `busca-processos.js` reconhece o que entrou: número CNJ e CPF/CNPJ abrem os fluxos de
-         sempre, OAB vai para o acompanhamento, lista colada abre o lote e número PROAD vai para a
-         consulta administrativa do TJGO. Vigiar uma parte continua no grupo da carteira e na aba
-         Vigilância. Os ids são o contrato com o JS — os mesmos do painel. --}}
-    <section class="acervo-entrada acervo-hibrido__topo" aria-label="Adicionar processos">
-        <label class="acervo-entrada__rotulo" for="input-buscar-processos">Adicionar processos</label>
-        <div class="processos-busca" data-oab-liberado="{{ \App\Support\MonitoramentoOab::liberado() ? '1' : '0' }}">
-            <div class="processos-busca__campo">
-                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
-                <input id="input-buscar-processos" type="text" autocomplete="off"
-                       placeholder="Número do processo, CPF/CNPJ, OAB — ou cole vários números"
-                       aria-describedby="reconhecido-buscar-processos">
-            </div>
-            <button type="button" id="btn-continuar-buscar-processos" data-rotulo="Buscar" disabled>Buscar</button>
-        </div>
-        <div class="acervo-entrada__ajuda">
-            <p id="reconhecido-buscar-processos" aria-live="polite"
-               data-vazio="Reconhecemos o tipo sozinhos. Também aceita o número PROAD do TJGO.">Reconhecemos o tipo sozinhos. Também aceita o número PROAD do TJGO.</p>
-            <button type="button" class="acervo-entrada__cobertura" aria-haspopup="dialog" aria-controls="modal-cobertura-busca-processos"
-                    onclick="coberturaModal('modal-cobertura-busca-processos', true)">Cobertura</button>
-        </div>
-        <p id="bloco-oab-buscar-processos" class="acervo-entrada__oab" hidden>Você passa a receber toda intimação publicada no DJEN para esta OAB, sem custo.</p>
-        <x-processos.acoes-cabecalho :fontes-busca="$fontesBusca" :inline="true" />
-    </section>
+    {{-- Caixa única (27/10/2026): a mesma do painel. Monitorar parte fica no grupo da carteira e na
+         aba Vigilância. --}}
+    <x-processos.caixa-adicionar :fontes-busca="$fontesBusca" class="acervo-hibrido__topo" />
 
     {{-- ═══ Oferta: processos que movimentaram e ninguém está acompanhando ═══
          Fica ACIMA da lista porque é a única informação da tela que perde valor com o tempo — um

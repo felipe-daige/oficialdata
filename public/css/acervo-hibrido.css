@@ -99,15 +99,3 @@
 .acervo-hibrido .acervo-grupo__resultados {max-height:none;overflow:visible}
 @media(max-width:1100px){.acervo-hibrido#processos-page .acervo-clientes .acervo-clientes__voltar{display:none}.acervo-hibrido#processos-page .acervo-clientes__nav{border-right:0}.acervo-hibrido#processos-page .acervo-clientes__opcoes{display:none}}
 @media(max-width:1100px){.acervo-hibrido .acervo-clientes,.acervo-hibrido .acervo-clientes--escolha{grid-template-columns:1fr}.acervo-hibrido .acervo-clientes__nav{border-right:0;border-bottom:1px solid var(--ui-border)}.acervo-hibrido .acervo-clientes__opcoes,.acervo-hibrido .acervo-clientes__intro>label:not(.acervo-carteira-mobile),.acervo-hibrido .acervo-clientes__voltar{display:none}.acervo-hibrido .acervo-carteira-mobile{display:grid!important}.acervo-cadastro__lista{max-height:none}.acervo-resumo,.acervo-cadastro{padding:16px}.acervo-cadastro dl{grid-template-columns:1fr}.acervo-cadastro dd{text-align:left}.acervo-hibrido .acervo-grupo__cabecalho{flex-wrap:wrap}.acervo-resumo__parte{flex-direction:column}}
-/* Caixa única do topo (27/10/2026): uma caixa e um botão; ajuda e Cobertura numa linha discreta. */
-.acervo-entrada {display:grid;gap:10px;margin-bottom:16px;padding:16px 20px;border:1px solid var(--ui-border);border-radius:8px;background:var(--ui-surface)}
-.acervo-entrada__rotulo {font-size:15px;font-weight:600;color:var(--ui-text)}
-.acervo-entrada .processos-busca {max-width:none;margin:0}
-.acervo-entrada .processos-busca input {padding:13px 0}
-.acervo-entrada .processos-busca button {min-height:50px;min-width:140px;padding:0 24px}
-.acervo-entrada__ajuda {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 16px}
-.acervo-entrada__ajuda p, .acervo-entrada__oab {margin:0;font-size:14px;color:var(--ui-text-muted)}
-.acervo-entrada__cobertura {min-height:32px;padding:0;border:0;background:none;color:var(--ui-action);font-size:14px;font-weight:500;cursor:pointer}
-.acervo-entrada__cobertura:hover {text-decoration:underline}
-.acervo-entrada__cobertura:focus-visible {outline:2px solid var(--ui-focus);outline-offset:2px;border-radius:4px}
-@media (max-width:639px){.acervo-entrada{padding:14px}.acervo-entrada .processos-busca button{min-width:0;min-height:48px}}

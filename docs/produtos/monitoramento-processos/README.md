@@ -111,9 +111,10 @@ Mockup "Resultados da busca ideal" aprovado pelo Felipe (mesmo canvas do painel)
 
 Mockup "Painel ideal" aprovado pelo Felipe (canvas https://claude.ai/artifact/PMiSJEC3LrqnSAGxim3ndZ).
 
-- [x] Topo: "Processos" + monitorados/última varredura à esquerda, busca inline à direita (mesmos
-  ids do `busca-processos.js`), "Colar vários números" e "Tribunais e cobertura" como links. Os
-  quatro atalhos saíram: as abas de cima já levam ao acervo, prazos e vigilância.
+- [x] Topo: "Processos" + monitorados/última varredura e, abaixo, a caixa única "Adicionar
+  processos" do acervo (`x-processos.caixa-adicionar`, 27/10/2026; antes busca à direita com os
+  links "Colar vários números" e "Tribunais e cobertura"). Os quatro atalhos saíram: as abas de
+  cima já levam ao acervo, prazos e vigilância.
 - [x] Avisos de pausa (vermelho) e de saldo (âmbar) em faixa com ação; três números clicáveis:
   prazos em aberto, novidades não vistas, movimentaram sem acompanhamento.
 - [x] "Precisa de você" diz QUAL processo: etiqueta, distância do prazo (cor por token, legível no
@@ -1729,6 +1730,7 @@ Teste da conta u583 (19/10): 11 de 24 processos terminaram em "o tribunal não r
 
 ## Log de progresso
 
+- 2026-10-27 — Painel com a mesma caixa única do acervo: componente `x-processos.caixa-adicionar` e CSS `processos-caixa.css` compartilhados; os links "Colar vários números" e "Tribunais e cobertura" saíram do painel. Testes em `BuscaUnicaTest` (painel e acervo) e `ProcessosTelaTest`.
 - 2026-10-27 — Topo do acervo enxuto: uma caixa e um botão ("Adicionar processos") no lugar de Monitorar parte / Cobertura / Buscar processos / Colar vários números; a caixa reconhece CNJ, CPF/CNPJ, OAB, lista colada e número PROAD do TJGO (vai para a consulta grátis). Pasta aberta virou o chip ativo da fileira de pastas (⋯ e ×). "Buscar em todo o acervo" virou "Filtrar o acervo". Testes em `BuscaUnicaTest`, `PastaAcervoTest`, `ProcessosTelaTest`, `busca-processos.test.mjs` e `processos-pastas.test.mjs`.
 - 2026-10-26 — Acervo mais recente primeiro em lista, pasta e cliente: novidade (ato ou alteração) no topo pelo sim/não, depois o último andamento mais recente; pastas pelo andamento mais recente. Ver `acervo-por-cliente.md`.
 - 2026-10-26 — Lista colada: processos do último andamento mais recente para o mais antigo, com "último andamento há X" na linha. Testes em `AcompanhamentoColagemTest` e `processos-colagem.test.mjs`.

@@ -199,8 +199,8 @@ exceção ao "nunca ligar pela metade" desta spec, aceita na revisão porque o c
 - `public/js/processos-pastas.js` registra a limpeza do SPA por chave (`_cleanupFunctions.pastas`):
   o objeto é zerado para `{}` a cada navegação, e o `push` de array lançava TypeError.
 - Partial `resources/views/autenticado/processos/_modal-lote-cnj.blade.php`, incluído por `_modais`.
-- Entradas: colar vários números no campo de busca (painel e, desde 27/10/2026, a caixa única do
-  acervo, que não tem mais botão próprio); link "Colar vários números" no painel. Pasta no acervo:
+- Entradas: colar vários números na caixa única de painel e acervo (27/10/2026: os botões/links
+  próprios saíram) e o link da tela de lista colada. Pasta no acervo:
   chip ativo na fileira de pastas (⋯ com renomear/excluir, × para sair) e filtro `?pasta=`.
 - "Vincular os N processos deste recorte" (grupo sem cliente e grupo de OAB) leva a `pasta` ativa: o
   botão a serializa e `vincularParteLote` a valida (`recorte.pasta`) e a aplica pela mesma

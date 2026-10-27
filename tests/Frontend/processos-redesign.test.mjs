@@ -37,7 +37,7 @@ for(const width of (process.env.PROCESSOS_LARGURAS?.split(',').map(Number)||[144
  const mask=page.locator('#input-buscar-processos');await mask.pressSequentially('10007440420268260022');assert.equal(await mask.inputValue(),'1000744-04.2026.8.26.0022');await mask.fill('12abc34501de35');assert.equal(await mask.inputValue(),'12.ABC.345/01DE-35');await mask.fill('OAB/SP 0017177');assert.equal(await mask.inputValue(),'SP 0017177');await mask.fill('');
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
  await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:`${out}/inicio-${width}-${theme}.png`,fullPage:true});
- const coverage=page.locator('#modal-cobertura-busca-processos'),trigger=page.locator('.processos-cobertura');
+ const coverage=page.locator('#modal-cobertura-busca-processos'),trigger=page.locator('.processos-caixa__cobertura');
  await trigger.click();await coverage.waitFor({state:'visible'});assert.ok((await coverage.innerText()).includes('ordinárias disponíveis'));assert.equal(await coverage.locator('.cobertura-preco').filter({hasText:'R$'}).count(),0);
  assert.equal(await coverage.locator('input[type=search]').evaluate(e=>e===document.activeElement),true);
  await coverage.getByRole('button',{name:'Fechar cobertura',exact:true}).focus();await page.keyboard.press('Shift+Tab');assert.equal(await coverage.getByRole('button',{name:'Entendi',exact:true}).evaluate(e=>e===document.activeElement),true);
