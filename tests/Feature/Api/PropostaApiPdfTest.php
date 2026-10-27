@@ -77,3 +77,11 @@ it('gera o PDF no design system, com capa e conteúdo', function () {
     expect(substr($pdf, 0, 5))->toBe('%PDF-')
         ->and(strlen($pdf))->toBeGreaterThan(20000);
 });
+
+it('não pede Idempotency-Key ao cliente', function () {
+    // Decisão do Felipe (18–20/10/2026): chamada = token + dados; o header não aparece em material nenhum.
+    $html = view('api_docs.proposta-pdf', app(PropostaApiPdf::class)->dados('Cliente de teste'))->render();
+
+    expect($html)->toContain('POST /v1/consultas/{serviço}')
+        ->and($html)->not->toContain('Idempotency-Key');
+});

@@ -64,7 +64,6 @@ final class PropostaApiPdf
                 'por_conta' => (int) config('api.rate_limit.por_conta_minuto', 120),
                 'em_voo_conta' => (int) config('api.em_voo.por_conta', 5),
                 'em_voo_total' => (int) config('api.em_voo.global', 15),
-                'idempotencia_h' => (int) config('api.idempotencia.janela_horas', 24),
                 'tokens' => (int) config('api.tokens.maximo_por_conta', 20),
                 'janela_matricula_dias' => (int) config('consultas.registradores.janela_bloqueio_dias', 7),
             ],

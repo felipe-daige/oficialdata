@@ -165,7 +165,7 @@
         <div class="secao-body">
             <div class="prop-passo"><span class="n">1.</span> <span class="semi">Crie o token</span> na conta liberada, com acesso só aos serviços que vai usar. <span class="small muted">Guarde-o no servidor da sua aplicação.</span></div>
             <div class="prop-passo"><span class="n">2.</span> <span class="semi">Peça o orçamento</span> — <span class="prop-code">POST /v1/orcamento/{serviço}</span> — preço e disponibilidade, sem cobrar.</div>
-            <div class="prop-passo"><span class="n">3.</span> <span class="semi">Faça o pedido</span> — <span class="prop-code">POST /v1/consultas/{serviço}</span> com o cabeçalho <span class="prop-code">Idempotency-Key</span>, que impede cobrança em dobro por {{ $limites['idempotencia_h'] }} h.</div>
+            <div class="prop-passo"><span class="n">3.</span> <span class="semi">Faça o pedido</span> — <span class="prop-code">POST /v1/consultas/{serviço}</span> — o token e os dados do alvo bastam.</div>
             <div class="prop-passo"><span class="n">4.</span> <span class="semi">Acompanhe o protocolo</span> — <span class="prop-code">GET /v1/consultas/{protocolo}</span> — e baixe o documento pelo nosso link, que não expira. Acompanhar não cobra.</div>
         </div>
     </div>
@@ -200,7 +200,7 @@
                     <tr><td>Consultas em andamento no total da API</td><td class="right">{{ $limites['em_voo_total'] }}</td></tr>
                 </tbody>
             </table>
-            <p class="small muted" style="margin-top:6px;">Acima do limite a API responde HTTP 429 com Retry-After, sem cobrar; repita com a mesma Idempotency-Key. Guia completo: {{ preg_replace('#^https?://#', '', $base) }}/guia</p>
+            <p class="small muted" style="margin-top:6px;">Acima do limite a API responde HTTP 429 com Retry-After, sem cobrar; repita depois do tempo indicado. Guia completo: {{ preg_replace('#^https?://#', '', $base) }}/guia</p>
         </div>
     </div>
 
