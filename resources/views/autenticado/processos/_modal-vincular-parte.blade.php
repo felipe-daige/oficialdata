@@ -18,7 +18,7 @@
                 largura="32rem"
                 fechar-id="btn-fechar-vincular"
                 :esc-externo="true"
-                :fundo="false">
+                fundo="confirma">
 
     <div class="space-y-3">
         <div class="border border-gray-200 rounded px-3 py-2 bg-gray-50">

@@ -21,8 +21,7 @@
                 subtitulo="O que para de acontecer, e o que continua na sua conta."
                 largura="32rem"
                 fechar-id="btn-fechar-parar"
-                :esc-externo="true"
-                :fundo="false">
+                :esc-externo="true">
 
         <div class="space-y-3">
             {{-- Identidade primeiro, e em mono: é a única coisa que o usuário confere antes de

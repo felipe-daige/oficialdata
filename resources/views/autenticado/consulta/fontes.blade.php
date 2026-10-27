@@ -703,10 +703,14 @@
     {{-- ============ MODAL: corrigir CPF de alvo recém-criado ============ --}}
     {{-- Documento é identidade, não campo comum. O servidor só aceita a troca quando o alvo nasceu
          neste painel e ainda não possui consulta, certidão, monitoramento ou outro histórico. --}}
+    {{-- Clique no fundo fecha CLICANDO NO X (`corrigir-cpf-fechar`), que é quem o
+         `consulta-fontes.js` escuta. Como há CPF digitado aqui, o primeiro clique só avisa:
+         reusa `modalPainelFundoArmado`/`Desarmar`, os mesmos helpers do `x-modal-painel`. --}}
     <div id="modal-corrigir-cpf" class="fixed inset-0 z-[60] hidden">
-        <div class="absolute inset-0 bg-black/50 overflow-y-auto">
+        <div class="absolute inset-0 bg-black/50 overflow-y-auto"
+             onclick="if (event.target.closest('[data-mp-caixa]')) { window.modalPainelFundoDesarmar(this) } else if (window.modalPainelFundoArmado(this)) { document.getElementById('corrigir-cpf-fechar').click() }">
             <div class="flex min-h-full items-start sm:items-center justify-center p-0 sm:p-4">
-                <div class="relative w-full max-w-md bg-white mc-caixa mc-caixa--centro shadow-2xl flex flex-col" style="max-height: 88vh">
+                <div data-mp-caixa class="relative w-full max-w-md bg-white mc-caixa mc-caixa--centro shadow-2xl flex flex-col" style="max-height: 88vh">
                     <x-modal-cabecalho titulo="Corrigir CPF do cadastro" :alca="false" fecharId="corrigir-cpf-fechar"
                                        subtitulo="Use somente quando o documento foi digitado errado ao criar este alvo." />
 
@@ -729,6 +733,12 @@
 
                         <p id="corrigir-cpf-erro" class="hidden rounded px-3 py-2 text-sm" style="background-color:var(--ui-tint-red-bg);color:var(--ui-tint-red-text);"></p>
                     </div>
+
+                    <p data-mp-aviso-fundo hidden role="status"
+                       class="flex-shrink-0 border-t border-gray-200 px-5 py-2 text-sm leading-relaxed"
+                       style="background-color: var(--ui-tint-amber-bg); color: var(--ui-tint-amber-text)">
+                        Fechar agora descarta o que você preencheu. Clique fora de novo para sair.
+                    </p>
 
                     <div class="flex items-center justify-end gap-2 px-5 py-3 border-t border-gray-200 flex-shrink-0">
                         <button type="button" id="corrigir-cpf-cancelar" class="rounded border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">Cancelar</button>
@@ -808,7 +818,7 @@
         @media (max-width: 767px) { .modal-linha-botoes > #alvo-dados-proximo { flex: 1; } }
     </style>
     <x-modal-painel id="modal-alvo-dados" data-modal-linha largura="720px" :z="55"
-                    fechar-id="alvo-dados-fechar" :fundo="false" :esc-externo="true">
+                    fechar-id="alvo-dados-fechar" fundo="confirma" :esc-externo="true">
         {{-- O ASSUNTO da janela é a pessoa, não a categoria: o nome era `text-sm font-bold` abaixo de
              um rótulo cinza que pesava igual. O propósito desceu para o subtítulo, junto do progresso
              que o `pintarChromeModalAlvo` escreve. --}}

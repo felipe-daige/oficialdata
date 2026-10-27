@@ -623,8 +623,7 @@
                     titulo="Confirmar"
                     largura="28rem"
                     :z="60"
-                    fechar="window.vigilanciaConfirmaFechar && window.vigilanciaConfirmaFechar()"
-                    :fundo="false">
+                    fechar="window.vigilanciaConfirmaFechar && window.vigilanciaConfirmaFechar()">
         <div id="vigilancia-confirma-corpo" class="vig-confirma"></div>
 
         <x-slot:rodape>

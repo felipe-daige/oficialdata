@@ -456,7 +456,7 @@ saía da tela sem jeito de alcançar.
 
 | Peça | Componente |
 |---|---|
-| Esqueleto do modal | `<x-modal-painel id titulo subtitulo largura z fechar fechar-id :fundo :esc-externo>` (slots `titulo`, `subtitulo`, `chip`, `corpo`, `rodape`) |
+| Esqueleto do modal | `<x-modal-painel id titulo subtitulo largura z fechar fechar-id fundo :esc-externo>` (slots `titulo`, `subtitulo`, `chip`, `corpo`, `rodape`); `fundo` = `true` (padrão) · `"confirma"` · `false` |
 | Botão do rodapé | `<x-botao-modal variante="principal\|saida\|perigo\|perigo-saida" tipo href>` |
 | Fileira do rodapé | `<x-acoes-modal fechar\|fechar-id rotulo-cancelar>` |
 | Botão na faixa navy | `<x-botao-faixa variante="principal\|secundaria" href>` |
@@ -476,9 +476,32 @@ JS (`monitorar-do-card.js`). 🔴 O indicador é irmão ABSOLUTO da área, com `
 dela; nunca `sticky` dentro do corpo — o `padding` do corpo o descolava 16px do rodapé. Não
 desenhar aviso próprio por tela (o da janela de dados do alvo da consulta foi removido).
 
-🔴 **Confirmação destrutiva leva `:fundo="false"`** — sair sem responder é a saída ambígua entre
-"cancelei" e "cliquei fora sem querer" — e o **peso visual fica no botão que PRESERVA**: excluir sai
-em contorno (`perigo-saida`), manter é a navy sólida que ocupa a linha.
+#### Contrato de fechamento — três portas (2026-10-27, pedido do Felipe)
+
+Toda caixa que o usuário consegue abrir, ele fecha por **X, clique no fundo e Esc**, e as três
+fazem a mesma coisa: desistir, sem efeito colateral. Antes disso 34 pontos passavam
+`:fundo="false"` e prendiam o usuário na caixa — o argumento era a ambiguidade entre "cancelei" e
+"cliquei fora sem querer". Ele caiu por um motivo simples: **o fundo nunca CONFIRMA nada, só
+desiste**, e desistir é a saída segura. Fechar por engano custa um reabrir; ficar preso numa folha
+de celular, onde o X está no topo e o polegar na base, custa mais.
+
+| `fundo` | Comportamento | Onde usar |
+|---|---|---|
+| **`true`** (padrão, omitir) | Clique no fundo fecha, igual ao X | Tudo, **inclusive confirmação destrutiva**: excluir, estornar, parar monitoramento, cancelar assinatura |
+| **`fundo="confirma"`** | 1º clique mostra a faixa âmbar "Fechar agora descarta o que você preencheu", 2º fecha; qualquer clique DENTRO desarma, e o aviso some sozinho em 6s | Só formulário com dado já digitado — documento, senha, lista colada, número de processo |
+| **`:fundo="false"`** | Ignora o clique | Só o painel que traz `onclick` PRÓPRIO no bag: os 6 de cobertura, que precisam de `stopPropagation` por abrirem sobre outro modal (e que **fecham no fundo** pelo handler deles) |
+
+**Quem não tem controlador próprio mas tem `fechar-id`, o fundo e o Esc CLICAM no X** — aquele id
+é o do próprio botão X, e o JS da tela já pendurou nele a limpeza (devolver scroll, zerar estado,
+resolver a promessa do importador EFD). Chamar `modalPainel()` cru pularia tudo isso.
+
+Independente do fundo, o **peso visual fica no botão que PRESERVA**: excluir sai em contorno
+(`perigo-saida`), manter é a navy sólida que ocupa a linha.
+
+⚠️ **Modal montado à mão reusa os mesmos helpers.** `window.modalPainelFundoArmado(caixa)` e
+`window.modalPainelFundoDesarmar(caixa)` são globais do `x-modal-painel`; a caixa marca o cartão com
+`data-mp-caixa` e a faixa com `data-mp-aviso-fundo` (atributo `hidden`, nunca a classe). Referência:
+`#modal-corrigir-cpf` em `consulta/fontes.blade.php`.
 
 ⚠️ **`form=` para o submit.** Corpo e rodapé são divs IRMÃS no esqueleto: um `<form>` não pode abrir
 no corpo e fechar no rodapé. O botão fica no rodapé e alcança o formulário pelo atributo `form` do

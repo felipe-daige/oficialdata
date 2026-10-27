@@ -111,10 +111,15 @@
         </div>
 
         {{-- Sucesso Overlay (hidden) --}}
+        {{-- Comprovante: tem X e fecha no fundo como qualquer modal (2026-10-27). Até então era a
+             única caixa da área logada sem saída nenhuma — só o "Ir para o dashboard". O pagamento
+             já entrou quando ela aparece, então fechar não desfaz nada: devolve a tela do checkout
+             com o saldo já atualizado. --}}
         <div id="ck-success-overlay" role="dialog" aria-modal="true" aria-labelledby="ck-comprovante-titulo" tabindex="-1"
-             class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+             class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
+             onclick="if (event.target === this) { document.getElementById('ck-comprovante-fechar').click() }">
             <div class="bg-white mc-caixa mc-caixa--centro max-w-sm w-full ck-scale-in">
-                <x-modal-cabecalho titulo="Pagamento confirmado" :alca="false" />
+                <x-modal-cabecalho titulo="Pagamento confirmado" :alca="false" fecharId="ck-comprovante-fechar" />
                 <div class="p-6 sm:p-8 text-center">
                 <div class="w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4" style="background-color: var(--ui-tint-green-bg)">
                     <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="color: var(--ui-tint-green-text)">
@@ -215,8 +220,25 @@ window.initCheckout = function() {
     };
 
     var successOverlay = root.querySelector('#ck-success-overlay');
+    var successFechar = root.querySelector('#ck-comprovante-fechar');
+
+    function fecharComprovante() {
+        hide('ck-success-overlay');
+    }
+
+    if (successFechar) successFechar.addEventListener('click', fecharComprovante);
+
     successOverlay.addEventListener('keydown', function (e) {
-        if (e.key === 'Tab') { e.preventDefault(); successLink.focus(); }
+        if (e.key === 'Escape') { fecharComprovante(); return; }
+        // Tab circula entre as DUAS saídas da caixa (X e "Ir para o dashboard") e não escapa
+        // para a tela de checkout atrás dela.
+        if (e.key !== 'Tab') return;
+        e.preventDefault();
+        var foco = [successFechar, successLink].filter(Boolean);
+        if (!foco.length) return;
+        var atual = foco.indexOf(document.activeElement);
+        var passo = e.shiftKey ? -1 : 1;
+        foco[(atual + passo + foco.length) % foco.length].focus();
     });
 
     function brl(value) {

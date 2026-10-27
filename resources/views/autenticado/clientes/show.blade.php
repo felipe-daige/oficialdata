@@ -109,7 +109,7 @@
 
         @if(!$cliente->is_empresa_propria)
             <x-modal-painel id="modal-excluir-show" titulo="Excluir cliente?" largura="28rem"
-                            :fundo="false" fechar-id="btn-cancelar-excluir-show">
+                            fechar-id="btn-cancelar-excluir-show">
                 <p class="text-sm text-gray-700 leading-relaxed">
                     Confirmar exclusão de <strong>{{ $clienteNome }}</strong>? Esta ação remove o cadastro da carteira.
                 </p>

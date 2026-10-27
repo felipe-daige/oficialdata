@@ -190,7 +190,7 @@
             window.topbarConsole = @json(\App\Support\AdminNav::telasParaTrilha());
         @endif
     </script>
-    <x-modal-painel id="modal-colaboracao" titulo="Criar tarefa" largura="46rem" fechar="fecharColaboracao()" :fundo="false" :z="80">
+    <x-modal-painel id="modal-colaboracao" titulo="Criar tarefa" largura="46rem" fechar="fecharColaboracao()" fundo="confirma" :z="80">
         <div id="colaboracao-modal-corpo" aria-live="polite"></div>
         <x-slot:rodape>
             <div class="colab colab-modal-footer colab-actions">

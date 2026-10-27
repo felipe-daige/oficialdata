@@ -12,7 +12,8 @@
 {{-- Modal: monitorar processo.
 
      Chrome do componente canônico (faixa navy, corpo rolável, rodapé fixo); o `id` do X é o que o
-     `processos.js` já liga, e o clique no fundo continua com o handler da tela. --}}
+     `processos.js` já liga, e o clique no fundo pede confirmação (`fundo="confirma"`: há número
+     de processo digitado aqui dentro). --}}
 <style>
     .cnj-identificacao { padding: 18px; border: 1px solid var(--ui-border); border-radius: 6px; background: var(--ui-surface-muted); }
     .cnj-configuracao { padding: 4px 0; }
@@ -32,7 +33,7 @@
                 largura="640px"
                 fechar-id="btn-fechar-processo"
                 :esc-externo="true"
-                :fundo="false">
+                fundo="confirma">
 
     {{-- Ordem deliberada: o campo que o usuário veio preencher vem PRIMEIRO. A escada de preço
          estava no topo, empurrando o número do processo para o meio do modal — quem abriu isto
@@ -270,7 +271,7 @@
                 largura="580px"
                 fechar-id="btn-fechar-busca"
                 :esc-externo="true"
-                :fundo="false">
+                fundo="confirma">
 
     <x-slot:corpo>
     <div class="odf-layout">

@@ -241,7 +241,7 @@ A origem não entregou e o valor fica retido enquanto o sistema tenta de novo.
      `x-modal-painel` no lugar do `confirm()` nativo: faixa navy, folha no celular, fundo que NÃO
      fecha (sair sem responder é ambíguo) e peso visual no botão que PRESERVA. Um modal por tipo de
      ação, preenchido pelo gatilho da linha — N linhas não viram N modais no DOM. --}}
-<x-modal-painel id="pf-modal-estornar" titulo="Estornar pendência" largura="28rem" :fundo="false">
+<x-modal-painel id="pf-modal-estornar" titulo="Estornar pendência" largura="28rem">
     <p class="text-sm text-gray-700">
         <strong data-pf="efeito"></strong>
         A consulta <span data-pf="descricao"></span> não será mais tentada.
@@ -255,7 +255,7 @@ A origem não entregou e o valor fica retido enquanto o sistema tenta de novo.
     </x-slot:rodape>
 </x-modal-painel>
 
-<x-modal-painel id="pf-modal-liberar" titulo="Encerrar sem estornar" largura="28rem" :fundo="false">
+<x-modal-painel id="pf-modal-liberar" titulo="Encerrar sem estornar" largura="28rem">
     <p class="text-sm text-gray-700">
         A consulta <span data-pf="descricao"></span> deixa de ser tentada e a cobrança é mantida.
         Use só quando o resultado já chegou ao cliente por outro caminho.
@@ -270,7 +270,7 @@ A origem não entregou e o valor fica retido enquanto o sistema tenta de novo.
 </x-modal-painel>
 
 @if($filtroFonte !== '' && $resumo['aguardando'] > 0)
-    <x-modal-painel id="pf-modal-massa" titulo="Estornar todas" :subtitulo="$nomeFonte($filtroFonte)" largura="28rem" :fundo="false">
+    <x-modal-painel id="pf-modal-massa" titulo="Estornar todas" :subtitulo="$nomeFonte($filtroFonte)" largura="28rem">
         <p class="text-sm text-gray-700">
             Todas as pendências desta fonte que ainda aguardam serão encerradas, e o valor retido volta
             ao saldo de cada cliente. Nenhuma delas será tentada de novo.

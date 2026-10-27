@@ -47,7 +47,7 @@ $r2->id = 202;
 $r2->setRelation('autor', $ator);
 $fixtures['show_atualizado'] = view('autenticado.colaboracao.show', array_merge($dados, ['versao' => 202, 'registros' => new LengthAwarePaginator([$r2, $r], 2, 30), 'transicoes' => ['em_revisao', 'cancelada']]))->render();
 $fixtures['mensagens'] = view('autenticado.colaboracao.mensagens', ['pessoa' => null, 'abrir' => false, 'somenteLeitura' => false])->render();
-$fixtures['modal'] = Illuminate\Support\Facades\Blade::render('<x-modal-painel id="modal-colaboracao" titulo="Criar tarefa" largura="46rem" fechar="fecharColaboracao()" :fundo="false" :z="80"><div id="colaboracao-modal-corpo" aria-live="polite"></div><x-slot:rodape><div class="colab colab-modal-footer colab-actions"><button type="button" class="colab-btn" onclick="fecharColaboracao()">Cancelar</button><button type="button" class="colab-btn colab-btn-primary" id="colaboracao-modal-salvar">Criar tarefa</button></div></x-slot:rodape></x-modal-painel>');
+$fixtures['modal'] = Illuminate\Support\Facades\Blade::render('<x-modal-painel id="modal-colaboracao" titulo="Criar tarefa" largura="46rem" fechar="fecharColaboracao()" fundo="confirma" :z="80"><div id="colaboracao-modal-corpo" aria-live="polite"></div><x-slot:rodape><div class="colab colab-modal-footer colab-actions"><button type="button" class="colab-btn" onclick="fecharColaboracao()">Cancelar</button><button type="button" class="colab-btn colab-btn-primary" id="colaboracao-modal-salvar">Criar tarefa</button></div></x-slot:rodape></x-modal-painel>');
 $tarefa = clone $a;
 $tarefa->titulo = 'Preparar parecer sobre a matrícula';
 $tarefa->descricao = 'Confira a titularidade e os ônus. Entregue o parecer com as evidências para revisão.';

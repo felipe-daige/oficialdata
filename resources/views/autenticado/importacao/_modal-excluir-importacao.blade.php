@@ -7,7 +7,7 @@
      fecha e o peso visual fica em MANTER: apagar importação leva junto participantes e notas, e
      não há desfazer. --}}
 <x-modal-painel id="modal-excluir-importacao" titulo="Excluir importação" largura="28rem"
-                :fundo="false" fechar-id="excluir-cancelar" :esc-externo="true">
+                fechar-id="excluir-cancelar" :esc-externo="true">
     <x-slot:subtitulo><span id="excluir-arquivo"></span></x-slot:subtitulo>
 
     <div class="text-sm text-gray-700">

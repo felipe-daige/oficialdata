@@ -460,8 +460,9 @@
     </x-modal-painel>
 
     {{-- ── Confirmar senha ───────────────────────────────────────────────────────────────────── --}}
-    {{-- Sem fechar no fundo: sair sem responder é ambíguo entre "cancelei" e "cliquei fora". --}}
-    <x-modal-painel id="modal-confirmar-senha" titulo="Confirme sua senha" largura="28rem" :fundo="false">
+    {{-- `fundo="confirma"`: há senha digitada, então o clique fora pede um segundo clique antes
+         de descartar o que foi escrito. --}}
+    <x-modal-painel id="modal-confirmar-senha" titulo="Confirme sua senha" largura="28rem" fundo="confirma">
         <form id="form-confirmar-senha" data-senha-form style="display: flex; flex-direction: column; gap: 8px;">
             <p class="tk-texto" style="margin: 0 0 8px;">
                 Para ver <strong data-senha-alvo>o token</strong>, digite a senha da sua conta. A confirmação

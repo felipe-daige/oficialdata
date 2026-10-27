@@ -310,7 +310,7 @@
 @include('autenticado.partials.modal-novo-calculo')
 
 <x-modal-painel id="modal-excluir-calculo" titulo="Excluir cálculo?" largura="30rem"
-    fechar="window.fecharExclusaoCalculo()" :fundo="false" aria-describedby="calculo-excluir-aviso">
+    fechar="window.fecharExclusaoCalculo()" aria-describedby="calculo-excluir-aviso">
     <style>
         #modal-excluir-calculo .ce-intro { display:flex; gap:12px; align-items:flex-start; margin-bottom:20px; }
         #modal-excluir-calculo .ce-icone { display:flex; align-items:center; justify-content:center; flex:0 0 44px; height:44px; border-radius:12px; background-color:#fee2e2; color:#b91c1c; }

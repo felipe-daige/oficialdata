@@ -4,15 +4,14 @@
      variável nenhuma: o `processos.js` preenche identidade e o aviso de monitoramento a partir do
      botão clicado. Ver `ExcluirProcessos` (dormência com `excluido_em`, nunca `delete`).
 
-     Clique no fundo desligado, como no "Parar de monitorar": sair sem responder é a saída ambígua
-     entre "cancelei" e "cliquei fora sem querer". --}}
+     O fundo fecha, como o X e o Esc: ele nunca exclui nada, só desiste — e o processo segue no
+     acervo igual estava. --}}
 <x-modal-painel id="modal-excluir-processos"
                 titulo="Excluir do acervo"
                 subtitulo="Some do acervo, da agenda de prazos e do painel."
                 largura="32rem"
                 fechar-id="btn-fechar-excluir"
-                :esc-externo="true"
-                :fundo="false">
+                :esc-externo="true">
 
         <div class="space-y-3">
             <div class="border border-gray-200 rounded px-3 py-2 bg-gray-50">

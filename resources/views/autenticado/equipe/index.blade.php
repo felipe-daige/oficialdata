@@ -311,7 +311,7 @@
 </div>
 
 @if($assentoAddon['is_owner'] && $assentoAddon['tem_assinatura'])
-    <x-modal-painel id="modal-assentos" titulo="Confirmar contratação" largura="28rem" :fundo="false"
+    <x-modal-painel id="modal-assentos" titulo="Confirmar contratação" largura="28rem"
                     fechar="fecharModalAssentos()">
         <div class="space-y-3 text-sm">
             <div class="flex items-center justify-between">

@@ -95,7 +95,7 @@
                 largura="640px"
                 fechar-id="btn-fechar-lote-cnj"
                 :esc-externo="true"
-                :fundo="false">
+                fundo="confirma">
     {{-- Dados para o JS: pastas da conta (busca do campo "Pasta"), logos dos tribunais (arquivos
          locais, `App\Support\LogoTribunal`) e a chave do rascunho. --}}
     <div id="lote-cnj-dados" hidden

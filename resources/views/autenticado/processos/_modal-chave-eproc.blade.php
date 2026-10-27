@@ -5,7 +5,7 @@
                 largura="40rem"
                 fechar-id="btn-fechar-chave"
                 :esc-externo="true"
-                :fundo="false">
+                fundo="confirma">
     <x-slot:chip>
         <span class="ml-2 text-sm font-semibold rounded px-2 py-0.5"
               style="background-color: var(--ui-tint-action-bg); color: var(--ui-tint-action-text)">Beta</span>

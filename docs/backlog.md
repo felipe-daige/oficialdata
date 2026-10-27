@@ -1,9 +1,11 @@
 ---
 status: em-andamento
-atualizado: 2026-10-26
+atualizado: 2026-10-27
 owner: OficialData
 tags: [backlog]
 ---
+
+- [x] 2026-10-27 — Modal: contrato único de fechamento — X, clique no fundo e Esc em toda a área logada; os 34 `:fundo="false"` saíram (9 viraram `fundo="confirma"`, para formulário com dado digitado) e o comprovante do checkout ganhou X. [Contrato](plataforma/design-system/README.md#contrato-de-fechamento--três-portas-2026-10-27-pedido-do-felipe).
 
 - [x] 2026-10-26 — Consulta e Investigação: campo com visual de placa Mercosul compartilhado, responsivo e conferido nos dois temas. [Registro](produtos/consulta-cnpj/README.md#campo-de-placa-mercosul--26102026).
 

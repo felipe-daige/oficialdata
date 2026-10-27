@@ -305,10 +305,11 @@
     </x-modal-painel>
 
     @if($temAssinaturaAtiva)
-        {{-- Cancelamento: o fundo não fecha, e o peso visual fica em MANTER a assinatura. --}}
+        {{-- Cancelamento: o peso visual fica em MANTER a assinatura; o fundo fecha pelo mesmo
+             botão do X, sem cancelar coisa nenhuma. --}}
         <x-modal-painel id="assinatura-cancel-modal" titulo="Cancelar assinatura?" largura="32rem"
                         subtitulo="Plano {{ $assinaturaAtual->plan->nome ?? 'atual' }} · ciclo {{ $assinaturaAtual->ciclo }}"
-                        :fundo="false" fechar-id="assinatura-cancel-fechar" :esc-externo="true">
+                        fechar-id="assinatura-cancel-fechar" :esc-externo="true">
             <div class="space-y-3">
                 {{-- Mesma regra de AccountSubscription::cancelarNoFimDoPeriodo(): ativa com renovação
                      futura vale até ela; pendente ou sem data, encerra na hora. --}}

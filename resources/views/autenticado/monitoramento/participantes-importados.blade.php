@@ -459,10 +459,9 @@
 {{-- Modais (fora do container para overlay correto) --}}
 
 {{-- Modal de confirmacao de exclusao --}}
-{{-- Confirmação de exclusão. Clique no fundo NÃO fecha (`:fundo="false"`): numa decisão sem
-     desfazer, sair sem responder é a saída ambígua entre "cancelei" e "cliquei fora sem querer".
-     O peso visual fica no botão que PRESERVA — excluir é a saída de contorno. --}}
-<x-modal-painel id="modal-excluir-participante" titulo="Excluir participante?" largura="28rem" :fundo="false"
+{{-- Confirmação de exclusão. O peso visual fica no botão que PRESERVA — excluir é a saída de
+     contorno. O fundo fecha (padrão de 2026-10-27), clicando no mesmo X que a tela já escuta. --}}
+<x-modal-painel id="modal-excluir-participante" titulo="Excluir participante?" largura="28rem"
                 fechar-id="btn-cancelar-exclusao">
     <div class="space-y-2">
         <p class="text-sm text-gray-700">
@@ -483,7 +482,7 @@
 </x-modal-painel>
 
 {{-- Modal de confirmacao de exclusao em lote --}}
-<x-modal-painel id="modal-bulk-delete" largura="28rem" :fundo="false" fechar-id="btn-cancelar-bulk-delete">
+<x-modal-painel id="modal-bulk-delete" largura="28rem" fechar-id="btn-cancelar-bulk-delete">
     {{-- Contagem no título vem do JS, então o título é SLOT (elementos próprios dentro do h2). --}}
     <x-slot:titulo>Excluir <span id="modal-bulk-delete-count">0</span> <span id="modal-bulk-delete-label">participantes</span>?</x-slot:titulo>
 

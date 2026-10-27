@@ -403,8 +403,9 @@
 </div>
 </div>
 
-{{-- Exclusão: o fundo não fecha e o peso visual fica no botão que PRESERVA — não há desfazer. --}}
-<x-modal-painel id="modal-excluir" titulo="Excluir cliente?" largura="28rem" :fundo="false"
+{{-- Exclusão: o peso visual fica no botão que PRESERVA — não há desfazer. O fundo FECHA
+     (padrão de 2026-10-27): ele nunca confirma, só desiste, e desistir aqui não perde nada. --}}
+<x-modal-painel id="modal-excluir" titulo="Excluir cliente?" largura="28rem"
                 fechar-id="btn-cancelar-exclusao">
     <div class="space-y-2">
         <p class="text-sm text-gray-700"><span class="font-medium" id="modal-excluir-documento"></span> — <span id="modal-excluir-nome"></span></p>
@@ -419,7 +420,7 @@
     </x-slot:rodape>
 </x-modal-painel>
 
-<x-modal-painel id="modal-bulk-delete" largura="28rem" :fundo="false" fechar-id="btn-cancelar-bulk-delete">
+<x-modal-painel id="modal-bulk-delete" largura="28rem" fechar-id="btn-cancelar-bulk-delete">
     <x-slot:titulo>Excluir <span id="modal-bulk-delete-count">0</span> <span id="modal-bulk-delete-label">clientes</span>?</x-slot:titulo>
     <div class="space-y-2">
         <p class="text-sm text-gray-500 leading-relaxed">Os clientes serão removidos permanentemente. Os participantes vinculados serão mantidos.</p>

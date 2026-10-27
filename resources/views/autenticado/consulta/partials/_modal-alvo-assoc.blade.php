@@ -17,7 +17,7 @@
      na altura da tela; quando não cabe (celular, notebook baixo) quem rola é o FUNDO, e o card
      inteiro desce junto — nunca um corpo rolável de 300px com o botão escondido embaixo.
 
-     `:fundo="false"` porque clicar fora perde o documento já digitado; `:esc-externo` porque quem
+     `fundo="confirma"` porque clicar fora perde o documento já digitado; `:esc-externo` porque quem
      fecha é `fecharAssocModal()`, que recusa enquanto há chamada PAGA em voo.
      ═══════════════════════════════════════════════════════════════════════════════════════════ --}}
 <x-estilo-modal />
@@ -56,7 +56,7 @@
 </style>
 
 <x-modal-painel id="modal-alvo-assoc" data-modal-linha largura="960px" :z="50"
-                fechar-id="alvo-assoc-fechar" :fundo="false" :esc-externo="true">
+                fechar-id="alvo-assoc-fechar" fundo="confirma" :esc-externo="true">
     <x-slot:titulo>
         <span id="alvo-assoc-titulo">Novo alvo de consulta</span>
     </x-slot:titulo>

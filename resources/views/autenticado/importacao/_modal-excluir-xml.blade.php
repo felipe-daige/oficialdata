@@ -4,7 +4,7 @@
 {{-- Mesmo esqueleto do modal de exclusão do EFD (`_modal-excluir-importacao`): faixa navy, folha
      no celular, fundo que não fecha e o peso visual em MANTER. --}}
 <x-modal-painel id="modal-excluir-xml" titulo="Excluir importação XML" largura="28rem"
-                :fundo="false" fechar-id="excluir-xml-cancelar" :esc-externo="true">
+                fechar-id="excluir-xml-cancelar" :esc-externo="true">
     <x-slot:subtitulo><span id="excluir-xml-arquivo"></span></x-slot:subtitulo>
 
     <div class="text-sm text-gray-700">

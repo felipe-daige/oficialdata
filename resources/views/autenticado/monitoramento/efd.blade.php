@@ -271,10 +271,10 @@
 </div>
 
 {{-- Modal de duplicidade de importação (padrão design system, tom âmbar = atenção/substituir) --}}
-{{-- Confirmação de substituição: o fundo NÃO fecha (`:fundo="false"`) — reimportar apaga a
-     importação anterior, e sair sem responder seria a saída ambígua entre desistir e clicar fora
-     sem querer. O título e o rótulo do botão mudam no JS conforme o caso (idêntico × período). --}}
-<x-modal-painel id="modal-duplicidade-efd" largura="28rem" :fundo="false"
+{{-- Confirmação de substituição. O fundo fecha pelo mesmo caminho do X (`fechar-id`), então a
+     promessa do importador é resolvida com `false` e nada é reimportado. O título e o rótulo do
+     botão mudam no JS conforme o caso (idêntico × período). --}}
+<x-modal-painel id="modal-duplicidade-efd" largura="28rem"
                 fechar-id="modal-duplicidade-cancelar">
     <x-slot:titulo><span id="modal-duplicidade-titulo">Importação duplicada</span></x-slot:titulo>
 
@@ -557,7 +557,7 @@
         window.modalPainel('modal-duplicidade-efd', true);
 
         return new Promise(function (resolve) {
-            // Duas saídas: o X da faixa e o botão do rodapé. O fundo não fecha (decisão que apaga
+            // Saídas: o X da faixa, o botão do rodapé e o clique no fundo (que CLICA no X, pelo
             // a importação anterior), e o Esc continua sendo tratado aqui porque ele precisa
             // RESOLVER a promessa com `false` — o Esc genérico do componente só esconderia a caixa
             // e o `await` do importador ficaria pendurado para sempre.

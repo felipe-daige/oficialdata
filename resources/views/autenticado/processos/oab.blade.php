@@ -513,13 +513,12 @@
      Mesmo desenho do `_modal-parar-monitoramento` (substitui o `confirm()` nativo, que não dizia QUAL
      OAB nem o que se perde). Quem para uma OAB arrisca a intimação FUTURA — é isso que o bloco âmbar
      diz primeiro. Os números vêm do servidor no botão de cada OAB e o `public/js/oab.js` preenche.
-     Clique no fundo desligado: numa decisão que desliga o aviso de prazo, sair sem responder é a
-     saída ambígua entre "cancelei" e "cliquei fora sem querer". --}}
+     O fundo fecha, como o X e o Esc: nada é desligado ao sair daqui, a OAB continua acompanhada
+     e o botão reabre a caixa. --}}
 <x-modal-painel id="modal-remover-oab"
                 titulo="Parar de acompanhar a OAB"
                 subtitulo="O que para de acontecer, e o que continua na sua conta."
-                largura="32rem"
-                :fundo="false">
+                largura="32rem">
     <div class="space-y-3">
         <div class="border border-gray-200 rounded px-3 py-2 bg-gray-50">
             <p class="font-mono text-sm font-bold text-gray-900" id="remover-oab-rotulo">…</p>

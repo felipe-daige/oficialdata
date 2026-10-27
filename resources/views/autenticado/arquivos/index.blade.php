@@ -452,7 +452,7 @@
 
     @if(($espacoAddon['is_owner'] ?? false) && ($espacoAddon['tem_assinatura'] ?? false))
         <x-modal-painel id="modal-espaco" titulo="Confirmar espaço adicional" largura="28rem"
-                        :fundo="false" fechar="fecharModalEspaco()">
+                        fechar="fecharModalEspaco()">
             <div class="space-y-3 text-sm">
                 <div class="flex items-center justify-between"><span class="text-gray-600">Pacotes de espaço</span><strong id="modal-espaco-qtd" class="text-gray-900"></strong></div>
                 <div class="flex items-center justify-between"><span class="text-gray-600">Espaço adicional</span><strong id="modal-espaco-gb" class="text-gray-900"></strong></div>

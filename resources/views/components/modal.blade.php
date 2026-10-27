@@ -16,7 +16,27 @@
     `@starting-style` + `allow-discrete`) justamente para não tocar neste contrato: continua
     sendo um `classList.toggle('hidden')`, e navegador sem suporte abre seco como antes.
 --}}
-<div id="{{ $id }}"
+@once
+    <script>
+        // O `onkeydown` da caixa só dispara com o foco DENTRO dela, e nada a foca ao abrir — o Esc
+        // era só promessa de comentário. Listener em `document`, flag GLOBAL porque o SPA reinjeta
+        // a view sem recarregar a página. Fecha a caixa curta mais recente do DOM, e sai de cena
+        // quando há painel-modal aberto por cima — o Esc daquele é do `x-modal-painel`.
+        if (!window.__modalCurtoEscLigado) {
+            window.__modalCurtoEscLigado = true;
+            document.addEventListener('keydown', function (e) {
+                if (e.key !== 'Escape') return;
+                if (document.querySelector('[data-trava-scroll]:not(.hidden)')) return;
+
+                const abertos = document.querySelectorAll('[data-modal-curto]:not(.hidden)');
+                if (!abertos.length) return;
+
+                abertos[abertos.length - 1].classList.add('hidden');
+            });
+        }
+    </script>
+@endonce
+<div id="{{ $id }}" data-modal-curto
      class="motion-modal hidden fixed inset-0 z-50 flex items-center justify-center px-4"
      style="background-color: rgba(0,0,0,0.5);"
      onclick="if(event.target===this)this.classList.add('hidden')"

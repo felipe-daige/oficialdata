@@ -17,8 +17,14 @@
     // também para quem só nomeia o X (`fecharId`) mas tem o próprio handler de tecla — é o caso das
     // telas de processos, cujo Esc fecha o modal de cima da pilha e devolve o scroll junto.
     'escExterno' => null,
-    // Clique no fundo fecha. Desligado em modal de confirmação, onde sair sem responder é a saída
-    // ambígua entre "cancelei" e "cliquei fora sem querer".
+    // Como o clique no FUNDO se comporta (decisão de 2026-10-27, pedido do Felipe):
+    //   true        — fecha, igual ao X e ao Esc. É o padrão, inclusive em confirmação destrutiva:
+    //                 o fundo nunca CONFIRMA nada, ele desiste, e desistir é a saída segura.
+    //   'confirma'  — pede um segundo clique. Só para formulário com dado já digitado (documento,
+    //                 senha, lista colada), onde fechar não é desistir, é apagar trabalho.
+    //   false       — ignora o clique. Sobrou para o painel que traz `onclick` PRÓPRIO no bag
+    //                 (os de cobertura, que precisam de `stopPropagation` por abrirem sobre outro
+    //                 modal). Não usar para prender o usuário na caixa.
     'fundo' => true,
     // Rótulo opcional em caixa-alta pequena ACIMA do título (padrão do "Cotar monitoramento",
     // `public/js/monitorar-do-card.js`): usado quando o título é o OBJETO da decisão (nº do
@@ -27,7 +33,12 @@
 ])
 @php
     $externo = $escExterno === null ? (bool) $fechar : (bool) $escExterno;
-    $fecharJs = $fechar ?: "modalPainel('".$id."', false)";
+    // Sem controlador próprio mas COM `fecharId`, quem sabe fechar é o botão da tela: o X carrega
+    // aquele id e o JS da tela já pendurou nele a limpeza (devolver scroll, zerar estado). Chamar
+    // `modalPainel()` cru pelo fundo pularia essa limpeza — então o fundo e o Esc CLICAM no X.
+    $fecharJs = $fechar
+        ?: ($fecharId ? "document.getElementById('".$fecharId."').click()" : "modalPainel('".$id."', false)");
+    $fundoModo = $fundo === 'confirma' ? 'confirma' : ($fundo ? 'fecha' : 'preso');
 @endphp
 
 @once
@@ -62,6 +73,7 @@
 
             caixa.classList.toggle('hidden', !abrir);
             caixa.classList.toggle('flex', abrir);
+            window.modalPainelFundoDesarmar(caixa);
 
             if (abrir) {
                 const sidebar = document.querySelector('.sidebar');
@@ -70,6 +82,38 @@
             }
 
             window.modalPainelScroll();
+        };
+
+        /**
+         * Clique no fundo de um painel `fundo="confirma"`: o PRIMEIRO só avisa, o segundo fecha.
+         *
+         * Vale apenas para formulário com dado já digitado, onde fechar apaga trabalho. Devolve
+         * `true` quando o chamador pode fechar. Sem o aviso no DOM (painel montado antes desta
+         * versão) devolve `true` na hora — o fundo fecha, que é o padrão.
+         */
+        window.modalPainelFundoArmado = function (caixa) {
+            const aviso = caixa.querySelector('[data-mp-aviso-fundo]');
+
+            if (!aviso || caixa.dataset.fundoArmado === '1') return true;
+
+            caixa.dataset.fundoArmado = '1';
+            aviso.hidden = false;
+            clearTimeout(caixa.__mpFundoTimer);
+            // Some sozinho: o aviso que fica de pé vira moldura do modal e para de ser aviso.
+            caixa.__mpFundoTimer = setTimeout(function () { window.modalPainelFundoDesarmar(caixa); }, 6000);
+
+            return false;
+        };
+
+        /** Volta ao estado "um clique ainda não basta" — ao abrir, ao fechar e a cada clique DENTRO. */
+        window.modalPainelFundoDesarmar = function (caixa) {
+            if (!caixa || caixa.dataset.fundoArmado !== '1') return;
+
+            clearTimeout(caixa.__mpFundoTimer);
+            caixa.dataset.fundoArmado = '';
+
+            const aviso = caixa.querySelector('[data-mp-aviso-fundo]');
+            if (aviso) aviso.hidden = true;
         };
 
         /** Devolve (ou mantém) a trava do corpo conforme o que ainda está aberto na pilha. */
@@ -134,7 +178,12 @@
      {{ $attributes->except(['class']) }}
      class="hidden fixed inset-0 items-end sm:items-center justify-center p-0 sm:p-4"
      style="z-index: {{ (int) $z }}; background-color: rgba(17, 24, 39, 0.55)"
-     @if($fundo) onclick="if (event.target === event.currentTarget) { {{ $fecharJs }} }" @endif
+     @if($fundoModo === 'fecha')
+         onclick="if (event.target === event.currentTarget) { {{ $fecharJs }} }"
+     @elseif($fundoModo === 'confirma')
+         {{-- Clique DENTRO desarma: quem voltou a mexer no formulário não está mais saindo. --}}
+         onclick="if (event.target !== event.currentTarget) { window.modalPainelFundoDesarmar(this) } else if (window.modalPainelFundoArmado(this)) { {{ $fecharJs }} }"
+     @endif
      role="dialog" aria-modal="true" aria-labelledby="{{ $id }}-titulo">
     {{-- `dvh` depois de `vh`: no Safari a barra de endereço entra na conta do `vh` e o rodapé com o
          botão principal fica atrás dela. --}}
@@ -157,6 +206,17 @@
         <div data-mp-corpo @class(['flex-1 overflow-y-auto', 'px-4 sm:px-5 py-4' => ! isset($corpo)])>
             {{ $corpo ?? $slot }}
         </div>
+
+        @if($fundoModo === 'confirma')
+            {{-- Faixa do segundo clique. `hidden` ATRIBUTO (não a classe `hidden`, que perde para
+                 utilitária de display no CSS buildado) e `role="status"` para o leitor de tela
+                 anunciar sem roubar o foco de onde o usuário estava digitando. --}}
+            <p data-mp-aviso-fundo hidden role="status"
+               class="shrink-0 border-t border-gray-200 px-4 sm:px-5 py-2 text-sm leading-relaxed"
+               style="background-color: var(--ui-tint-amber-bg); color: var(--ui-tint-amber-text)">
+                Fechar agora descarta o que você preencheu. Clique fora de novo para sair.
+            </p>
+        @endif
 
         @isset($rodape)
             {{-- Zona de compromisso: o que se paga e o que executa. `safe-area-inset-bottom` porque
