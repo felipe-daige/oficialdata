@@ -207,30 +207,35 @@
 .vig-secao-contratar__topo h3 small { font-size: 14px; font-weight: 400; color: var(--ui-text-muted); }
 .vig-cota { display: inline-flex; align-items: center; padding: 4px 12px; border: 1px solid var(--ui-tint-green-border); border-radius: 999px; background: var(--ui-tint-green-bg); color: var(--ui-tint-green-text); font-size: 14px; font-weight: 600; }
 .vig-cota--esgotada { border-color: var(--ui-tint-amber-border); background: var(--ui-tint-amber-bg); color: var(--ui-tint-amber-text); }
-.vig-frequencias { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-.vig-frequencia { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 12px; padding: 10px 14px; border: 1px solid var(--ui-border); border-radius: var(--vig-raio-controle); background: var(--ui-surface); cursor: pointer; }
+.vig-frequencias { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px; }
+.vig-frequencia { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "radio nome vezes" "radio preco preco"; align-items: center; gap: 0 10px; padding: 8px 12px; border: 1px solid var(--ui-border); border-radius: var(--vig-raio-controle); background: var(--ui-surface); cursor: pointer; }
 .vig-frequencia:hover { border-color: var(--ui-border-strong); }
 .vig-frequencia:has(input:checked) { border-color: var(--ui-action); background: var(--ui-tint-action-bg); box-shadow: inset 0 0 0 1px var(--ui-action); }
 .vig-frequencia:focus-within { outline: 2px solid var(--ui-action); outline-offset: 1px; }
-.vig-frequencia input { grid-row: 1 / span 2; width: 18px; height: 18px; margin: 0; accent-color: var(--ui-action-solido); }
-.vig-frequencia__linha { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 8px; min-width: 0; }
-.vig-frequencia__nome { font-size: 15px; font-weight: 600; }
-.vig-frequencia__preco { font-size: 15px; font-weight: 700; color: var(--ui-text); font-variant-numeric: tabular-nums; }
+.vig-frequencia input { grid-area: radio; width: 18px; height: 18px; margin: 0; accent-color: var(--ui-action-solido); }
+.vig-frequencia__nome { grid-area: nome; min-width: 0; overflow: hidden; font-size: 15px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.vig-frequencia__vezes { grid-area: vezes; font-size: 14px; color: var(--ui-text-muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.vig-frequencia__preco { grid-area: preco; min-width: 0; overflow: hidden; font-size: 14px; font-weight: 600; color: var(--ui-text-soft); text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .vig-frequencia__preco--cota { color: var(--ui-tint-green-text); }
-.vig-frequencia__info { font-size: 14px; color: var(--ui-text-muted); }
 .vig-tribunais__acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .vig-busca--mini { width: 220px; }
 .vig-busca--mini svg { left: 10px; }
 .vig-busca--mini input { min-height: 36px; padding: 6px 10px 6px 34px; font-size: 14px; }
 .vig-mini { min-height: 36px; padding: 0 12px; border: 1px solid var(--ui-border); border-radius: var(--vig-raio-controle); background: var(--ui-surface); color: var(--ui-text-soft); font-size: 14px; font-weight: 600; white-space: nowrap; cursor: pointer; }
 .vig-mini:hover { border-color: var(--ui-action); color: var(--ui-text); }
-.vig-tribunais { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); gap: 8px; align-content: start; list-style: none; margin: 0; padding: 2px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
-.vig-tribunal { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; min-height: 54px; padding: 6px 8px 6px 12px; border: 1px solid var(--ui-border); border-radius: var(--vig-raio-controle); background: var(--ui-surface); }
+.vig-mini__curto { display: none; }
+.vig-tribunais { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; padding: 2px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.vig-tribunais__grupo { display: grid; gap: 6px; }
+.vig-tribunais__titulo { margin: 0; font-size: 14px; font-weight: 600; color: var(--ui-text-soft); }
+.vig-tribunais__titulo span { margin-left: 2px; font-weight: 500; color: var(--ui-text-muted); }
+.vig-tribunais__lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(232px, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.vig-tribunal { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 58px; padding: 8px; border: 1px solid var(--ui-border); border-radius: var(--vig-raio-controle); background: var(--ui-surface); }
 .vig-tribunal:has(input:checked) { border-color: var(--ui-action); background: var(--ui-tint-action-bg); }
-.vig-tribunal__id { display: grid; min-width: 0; }
+.vig-tribunal__id { flex: 1; display: grid; min-width: 0; }
 .vig-tribunal__id strong { display: flex; align-items: center; gap: 6px; font-size: 15px; }
 .vig-tribunal__id small { overflow: hidden; font-size: 14px; color: var(--ui-text-muted); text-overflow: ellipsis; white-space: nowrap; }
 .vig-tribunal__graus { flex: none; display: flex; gap: 4px; }
+.vig-grau__extenso { display: none; }
 .vig-grau { position: relative; display: grid; place-items: center; width: 38px; height: 38px; border: 1px solid var(--ui-border); border-radius: 6px; background: var(--ui-surface); color: var(--ui-text-soft); font-size: 14px; font-weight: 600; cursor: pointer; }
 /* O checkbox cobre o botão inteiro, invisível: clique, teclado e leitor de tela continuam nele. */
 .vig-grau input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
@@ -350,7 +355,6 @@
     .vig-carteira { grid-template-columns: 260px minmax(0, 1fr); }
     .vig-destino { grid-template-columns: minmax(0, 1fr); }
     .vig-destino__dados { justify-content: flex-start; }
-    .vig-frequencias { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .vig-tribunais__acoes { width: 100%; }
 }
 /* Tablet e notebook estreito: a revisão segue em duas colunas, mais estreitas. */
@@ -400,15 +404,20 @@
     .vig-chips { overflow-x: auto; scrollbar-width: none; }
     .vig-opcoes { grid-template-columns: minmax(0, 1fr); overflow: visible; }
     .vig-opcao { min-height: 60px; }
-    .vig-frequencia { align-items: start; column-gap: 10px; padding: 10px 12px; }
-    .vig-frequencia input { margin-top: 2px; }
-    .vig-frequencia__linha { flex-direction: column; align-items: flex-start; }
+    .vig-frequencias { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+    .vig-frequencia { grid-template-areas: "radio nome preco" "radio vezes preco"; min-height: 52px; }
+    .vig-frequencia__nome { white-space: normal; }
+    .vig-frequencia__preco { max-width: 150px; text-align: right; white-space: normal; }
     .vig-secao-contratar--cresce { flex: none; }
     .vig-busca--mini { width: 100%; }
     .vig-busca--mini input { min-height: 44px; }
-    .vig-mini { flex: 1; min-height: 40px; padding: 0 8px; }
-    .vig-tribunais { grid-template-columns: repeat(2, minmax(0, 1fr)); overflow: visible; }
-    .vig-grau { width: 40px; height: 40px; }
+    .vig-mini { flex: 1 1 auto; min-height: 40px; padding: 0 8px; }
+    .vig-mini__longo { display: none; }
+    .vig-mini__curto { display: inline; }
+    .vig-tribunais { overflow: visible; }
+    .vig-tribunais__lista { grid-template-columns: minmax(0, 1fr); }
+    .vig-grau { width: auto; height: 40px; padding: 0 12px; }
+    .vig-grau__extenso { display: inline; }
     .vig-nota-cobertura { flex-direction: column; align-items: flex-start; }
     .vig-etapa--revisao { display: flex; flex-direction: column; gap: 12px; }
     .vig-rev-lado { display: contents; }
@@ -445,9 +454,13 @@
     .vig-campo-mini select { flex: 1; max-width: 220px; }
     .vig-destino__processos { white-space: normal; }
 }
-/* Celular estreito: tribunal e frequência em uma coluna, para a sigla não encostar nos botões. */
+/* Celular estreito: graus voltam a "1º/2º" para a sigla não encostar nos botões. */
 @media (max-width: 380px) {
-    .vig-tribunais, .vig-frequencias { grid-template-columns: minmax(0, 1fr); }
+    .vig-grau { width: 40px; padding: 0; }
+    .vig-grau__extenso { display: none; }
+    /* O total ganha linha própria e os dois botões dividem a de baixo. */
+    .vig-rodape__acoes { flex-wrap: wrap; }
+    .vig-rodape__total { flex: 1 1 100%; }
 }
 @media (max-width: 360px) {
     .vig-etapas li + li::before { display: none; }
@@ -466,4 +479,4 @@
 .vig-item[aria-current="true"] :is(.vig-item__doc, .vig-item__estado),
 .vig-opcao:has(input:checked) .vig-opcao__texto small,
 .vig-tribunal:has(input:checked) .vig-tribunal__id small,
-.vig-frequencia:has(input:checked) .vig-frequencia__info { color: var(--ui-text-soft); }
+.vig-frequencia:has(input:checked) .vig-frequencia__vezes { color: var(--ui-text-soft); }

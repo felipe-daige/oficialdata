@@ -522,13 +522,13 @@
                 <div class="vig-frequencias" role="radiogroup" aria-labelledby="vig-bloco-frequencia">
                     @foreach($cadencias as $cadencia)
                         @php [$cadMin, $cadMax] = $faixaCadencia($cadencia['dias'], (float) $cadencia['preco']); @endphp
+                        {{-- Duas linhas: nome e ritmo, depois o preço. Faixa entre tribunais vira
+                             "a partir de"; o detalhe (cota, preço fora dela) fica no `title`. --}}
                         <label class="vig-frequencia" data-cadencia-opcao="{{ $cadencia['dias'] }}" title="{{ ucfirst($cadencia['rotulo']) }}">
                             <input type="radio" name="vig-frequencia" value="{{ $cadencia['dias'] }}" @checked($cadencia['dias'] === $cadenciaPadrao)>
-                            <span class="vig-frequencia__linha">
-                                <span class="vig-frequencia__nome">{{ $nomeCadencia($cadencia) }}</span>
-                                <span class="vig-frequencia__preco" data-vig-faixa="{{ $cadencia['dias'] }}">{{ $cadMin === $cadMax ? $rotuloPreco($cadMax) : ($cadMin <= 0 ? 'sem custo' : $brl($cadMin)).' a '.$brl($cadMax).'/mês' }}</span>
-                            </span>
-                            <span class="vig-frequencia__info" data-vig-faixa-info="{{ $cadencia['dias'] }}">~{{ $cadencia['varreduras'] }} {{ $cadencia['varreduras'] === 1 ? 'verificação' : 'verificações' }} por mês</span>
+                            <span class="vig-frequencia__nome">{{ $nomeCadencia($cadencia) }}</span>
+                            <span class="vig-frequencia__vezes"><span aria-hidden="true">{{ $cadencia['dias'] === 1 ? '~' : '' }}{{ $cadencia['varreduras'] }}×/mês</span><span class="sr-only">, {{ $cadencia['varreduras'] }} {{ $cadencia['varreduras'] === 1 ? 'verificação' : 'verificações' }} por mês</span></span>
+                            <span class="vig-frequencia__preco" data-vig-faixa="{{ $cadencia['dias'] }}">{{ $cadMax <= 0 ? 'sem custo' : ($cadMin === $cadMax ? '' : 'a partir de ').$brl($cadMin).'/mês' }}</span>
                         </label>
                     @endforeach
                 </div>
@@ -543,36 +543,56 @@
                             <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path stroke-linecap="round" d="m20 20-3.5-3.5"/></svg>
                             <input type="search" data-vig-busca-destino placeholder="Filtrar: TJSP, Bahia…" autocomplete="off">
                         </label>
-                        <button type="button" class="vig-mini" data-vig-marcar="destino" data-grau="1">1º grau em todos</button>
-                        <button type="button" class="vig-mini" data-vig-marcar="destino">1º e 2º em todos</button>
+                        {{-- Rótulo curto no celular, para os três atalhos caberem numa linha. --}}
+                        <button type="button" class="vig-mini" data-vig-marcar="destino" data-grau="1" aria-label="Marcar 1º grau em todos"><span class="vig-mini__longo">1º grau em todos</span><span class="vig-mini__curto" aria-hidden="true">Todos no 1º</span></button>
+                        <button type="button" class="vig-mini" data-vig-marcar="destino" aria-label="Marcar 1º e 2º grau em todos"><span class="vig-mini__longo">1º e 2º em todos</span><span class="vig-mini__curto" aria-hidden="true">Todos 1º e 2º</span></button>
                         <button type="button" class="vig-mini" data-vig-limpar="destino">Limpar</button>
                     </div>
                 </div>
-                <ul class="vig-tribunais">
-                    @foreach($cobertura as $item)
-                        @php
-                            $foraCota = $cotaPartes['limite'] > 0
-                                && collect($item['graus'])->contains(fn ($g) => ! ($elegiveisCota[$item['segmento'].'|'.$g] ?? false));
-                        @endphp
-                        <li class="vig-tribunal" data-vig-tribunal-linha data-busca="{{ mb_strtolower($item['sigla'].' '.$item['descricao']) }}" title="{{ $item['sigla'] }} — {{ $item['descricao'] }}">
-                            <span class="vig-tribunal__id">
-                                <strong>{{ $item['sigla'] }}@if($foraCota)<span class="vig-ponto-cota"><span class="sr-only">, fora da cota do plano</span></span>@endif</strong>
-                                <small>{{ $item['descricao'] }}</small>
-                            </span>
-                            <span class="vig-tribunal__graus">
-                                @foreach($item['graus'] as $grau)
-                                    @php $chaveDestino = $item['segmento'].'|'.$grau; @endphp
-                                    <label class="vig-grau" title="{{ $grau }}º grau">
-                                        <input type="checkbox" data-vig-destino-opcao value="{{ $chaveDestino }}"
-                                               data-rotulo="{{ $item['sigla'] }} · {{ $grau }}º grau" aria-label="{{ $item['sigla'] }} {{ $grau }}º grau">
-                                        <span aria-hidden="true">{{ $grau }}º</span>
-                                        <small class="sr-only" data-vig-ja-destino="{{ $chaveDestino }}" hidden></small>
-                                    </label>
+                {{-- Agrupado por Justiça, com o logo do tribunal: a sigla sozinha não se reconhece
+                     de relance. O título do grupo some quando o filtro esvazia o grupo. --}}
+                @php
+                    $gruposTribunais = [
+                        'Justiça Estadual' => array_values(array_filter($cobertura, fn ($i) => str_starts_with((string) $i['segmento'], '8.'))),
+                        'Justiça Federal' => array_values(array_filter($cobertura, fn ($i) => ! str_starts_with((string) $i['segmento'], '8.'))),
+                    ];
+                @endphp
+                <div class="vig-tribunais">
+                    @foreach($gruposTribunais as $nomeGrupo => $itensGrupo)
+                        @continue($itensGrupo === [])
+                        <section class="vig-tribunais__grupo" data-vig-grupo aria-label="{{ $nomeGrupo }}">
+                            <h4 class="vig-tribunais__titulo">{{ $nomeGrupo }} <span>{{ count($itensGrupo) }}</span></h4>
+                            <ul class="vig-tribunais__lista">
+                                @foreach($itensGrupo as $item)
+                                    @php
+                                        $foraCota = $cotaPartes['limite'] > 0
+                                            && collect($item['graus'])->contains(fn ($g) => ! ($elegiveisCota[$item['segmento'].'|'.$g] ?? false));
+                                        // No grupo federal o prefixo "Federal — " só repete o título.
+                                        $jurisdicao = \Illuminate\Support\Str::after($item['descricao'], 'Federal — ');
+                                    @endphp
+                                    <li class="vig-tribunal" data-vig-tribunal-linha data-busca="{{ mb_strtolower($item['sigla'].' '.$item['descricao']) }}" title="{{ $item['sigla'] }} — {{ $item['descricao'] }}">
+                                        <x-logo-tribunal :sigla="$item['sigla']" />
+                                        <span class="vig-tribunal__id">
+                                            <strong>{{ $item['sigla'] }}@if($foraCota)<span class="vig-ponto-cota"><span class="sr-only">, fora da cota do plano</span></span>@endif</strong>
+                                            <small>{{ $jurisdicao }}</small>
+                                        </span>
+                                        <span class="vig-tribunal__graus">
+                                            @foreach($item['graus'] as $grau)
+                                                @php $chaveDestino = $item['segmento'].'|'.$grau; @endphp
+                                                <label class="vig-grau" title="{{ $grau }}º grau">
+                                                    <input type="checkbox" data-vig-destino-opcao value="{{ $chaveDestino }}"
+                                                           data-rotulo="{{ $item['sigla'] }} · {{ $grau }}º grau" aria-label="{{ $item['sigla'] }} {{ $grau }}º grau">
+                                                    <span aria-hidden="true">{{ $grau }}º<span class="vig-grau__extenso"> grau</span></span>
+                                                    <small class="sr-only" data-vig-ja-destino="{{ $chaveDestino }}" hidden></small>
+                                                </label>
+                                            @endforeach
+                                        </span>
+                                    </li>
                                 @endforeach
-                            </span>
-                        </li>
+                            </ul>
+                        </section>
                     @endforeach
-                </ul>
+                </div>
                 <p class="vig-lista__vazia" data-vig-destinos-vazia hidden>Nenhum tribunal com esse termo.</p>
             </section>
 

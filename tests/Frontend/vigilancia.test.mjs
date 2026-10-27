@@ -223,8 +223,12 @@ try {
         assert.equal(await page.locator('label:has([data-vig-destino-opcao][value="8.26|1"])').getAttribute('data-ja'), 'parcial');
         // O bug de 27/10/2026: semanal mostrava o preço da tabela e a revisão dizia R$ 0,00. Com vaga
         // na cota e destino elegível, o cartão já diz R$ 0 — e o diário, que não usa cota, não.
-        assert.equal(await page.locator('[data-vig-faixa="7"]').innerText(), 'R$ 0 na cota');
-        assert.ok(!(await page.locator('[data-vig-faixa="1"]').innerText()).includes('na cota'));
+        assert.ok((await page.locator('[data-vig-faixa="7"]').innerText()).startsWith('Na cota'));
+        assert.ok(!(await page.locator('[data-vig-faixa="1"]').innerText()).toLowerCase().includes('na cota'));
+        // O preço fora da cota não some: fica na dica do cartão.
+        assert.ok((await page.locator('[data-cadencia-opcao="7"]').getAttribute('title')).includes('fora dela'));
+        // Tribunal com logo, agrupado por Justiça.
+        assert.ok(await page.locator('[data-vig-grupo] [data-vig-tribunal-linha] [data-logo-tribunal]').count() > 0);
         assert.ok((await page.locator('[data-vig-resumo]').innerText()).includes('na cota'));
         await semRolagemLateral('etapa 2');
         await semRolagemDaPagina('etapa 2');

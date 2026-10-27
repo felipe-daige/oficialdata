@@ -474,18 +474,21 @@
             const base = estado.destinos.size ? Array.from(estado.destinos) : Object.keys(dados.precosDestino || {});
             const algumElegivel = base.some((d) => elegiveis[d]);
             const vagas = vagasCota();
+            // O cartão diz uma coisa só: o preço (ou "a partir de", se varia entre tribunais) ou a
+            // cota. O preço fora da cota vai para o `title`, e a conta exata, para o rodapé.
             qsa('[data-vig-faixa]').forEach((el) => {
                 const dias = Number(el.dataset.vigFaixa);
                 const valores = base.map((d) => precoDestino(d, dias));
                 if (!valores.length) return;
                 const min = Math.min(...valores), max = Math.max(...valores);
-                const faixa = min === max ? brl(max) : brl(min) + ' a ' + brl(max);
+                const preco = max <= 0 ? 'sem custo' : (min === max ? '' : 'a partir de ') + brl(min) + '/mês';
                 const naCota = dias >= 7 && vagas > 0 && algumElegivel;
-                el.textContent = naCota ? 'R$ 0 na cota' : (max <= 0 ? 'sem custo' : faixa + '/mês');
+                el.textContent = naCota ? 'Na cota · ' + plural(vagas, 'vaga', 'vagas') : preco;
                 el.classList.toggle('vig-frequencia__preco--cota', naCota);
-                const info = qs('[data-vig-faixa-info="' + dias + '"]');
-                if (info) info.textContent = naCota ? plural(vagas, 'vaga', 'vagas') + ' · depois ' + faixa + '/mês'
-                    : '~' + plural(verificacoesNoMes(dias), 'verificação', 'verificações') + ' por mês';
+                const cartao = el.closest('[data-cadencia-opcao]');
+                if (cartao) cartao.title = maiuscula(rotuloCadencia(dias)) + ' · ' + (naCota
+                    ? 'sem custo na cota do plano (' + plural(vagas, 'vaga livre', 'vagas livres') + '); fora dela, ' + preco + ' por combinação'
+                    : preco + ' por combinação');
             });
             const conta = qs('[data-vig-conta-destinos]');
             if (conta) conta.textContent = estado.destinos.size ? plural(estado.destinos.size, 'tribunal/grau marcado', 'tribunais/graus marcados') : '1º e 2º grau por tribunal';
@@ -591,6 +594,7 @@
                 l.hidden = !bate;
                 if (bate) visiveis++;
             });
+            qsa('[data-vig-grupo]').forEach((g) => { g.hidden = !g.querySelector('[data-vig-tribunal-linha]:not([hidden])'); });
             const vazio = qs('[data-vig-destinos-vazia]'); if (vazio) vazio.hidden = visiveis > 0;
         });
         on(telaContratar, 'click', (e) => {

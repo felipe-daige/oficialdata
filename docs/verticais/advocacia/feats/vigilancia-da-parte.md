@@ -17,6 +17,8 @@ Desenho aprovado pelo Felipe em canvas antes da implementação (notebook e celu
 - [x] Custo e condições numa coluna que rola sozinha em janela baixa; três condições à vista e o restante (inclusive o aviso legal) em "Todas as condições"; aceite no rodapé, ao lado de Ativar.
 - [x] **Celular:** empilha (custo → mapa e lista → condições) com o rodapé preso à base; volta ao fluxo com o teclado aberto na busca. Revoga a decisão de 16/10 de manter o rodapé no fluxo no celular — o pedido de 27/10 foi rodapé fixo.
 
+- [x] **Refino do mesmo dia:** cartões de frequência em duas linhas (nome e "N×/mês"; preço ou "Na cota · N vagas"); preço que varia entre tribunais vira "a partir de"; o preço fora da cota foi para o `title` do cartão e a conta exata fica no rodapé. No celular, cada frequência é uma linha. Tribunais agrupados em Justiça Estadual/Federal, com logo (`<x-logo-tribunal>`), sigla e jurisdição; no celular, uma coluna com "1º grau"/"2º grau" por extenso e atalhos com rótulo curto.
+
 Validação: `tests/Frontend/vigilancia.test.mjs` passou em 1440×960, 1366×640, 1024×768, 390×844 e 320×640, claro e escuro (busca, filtros, etiquetas, cota na etapa 2, mapa e filtro por estado, condições, sem rolagem da página no desktop, contraste AA, 409, recibo sem reenvio, duplo clique). Fixture passou a ter cadastro completo (sem a faixa "complete seu cadastro") e teto de custo da cota acima do catálogo de teste, para reproduzir o TJSP de produção na cota. `VigilanciaContratacaoTest`, `VigilanciaPrecoPorVerificacaoTest` e `CoberturaTribunaisTest` verdes. Sem contratação real.
 
 ## Acompanhamento visual — 25/10/2026
