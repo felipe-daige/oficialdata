@@ -46,9 +46,11 @@ try {
         return $r instanceof Illuminate\View\View ? $r->render() : $r->getContent();
     };
     $vigilancia = app(App\Http\Controllers\Dashboard\VigilanciaController::class);
-    $out = ['cliente' => $cliente->id, 'acervo' => $render('/app/processos/acervo', 'acervo'),
-        'fragment' => $render('/app/processos/acervo?fragmento_spa=1', 'acervo'),
-        'vazio' => $render('/app/processos/acervo?busca=sem-resultado-fixture', 'acervo'),
+    // A conta da fixture tem pasta, então sem `modo` o acervo abre por pasta (27/10/2026): a visão
+    // por cliente é pedida explícita.
+    $out = ['cliente' => $cliente->id, 'acervo' => $render('/app/processos/acervo?modo=clientes', 'acervo'),
+        'fragment' => $render('/app/processos/acervo?modo=clientes&fragmento_spa=1', 'acervo'),
+        'vazio' => $render('/app/processos/acervo?modo=clientes&busca=sem-resultado-fixture', 'acervo'),
         'grupo' => $render('/app/processos/grupo?alvo=cliente:'.$cliente->id, 'grupo')];
     $out['opcoes'] = json_decode($vigilancia->opcoesAcervo(Illuminate\Http\Request::create('/app/vigilancia/opcoes-acervo'))->getContent(), true);
     $out['pastaId'] = $pasta->id;

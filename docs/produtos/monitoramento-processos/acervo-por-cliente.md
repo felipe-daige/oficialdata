@@ -7,6 +7,17 @@ tags: [produtos, monitoramento-processos, acervo-por-cliente]
 
 # Acervo por cliente
 
+## Por pasta como padrão e ações na lista de pastas — 27/10/2026
+
+- [x] Sem `modo` na URL, o acervo abre **Por pasta** quando a conta tem ao menos uma pasta. Sem pasta nenhuma, ou chegando com `?alvo=` (busca por documento, vigilância), abre **Por cliente**. `ProcessosController::acervo` calcula `modoPadrao` e aceita `?modo=clientes`; só o modo que difere do padrão viaja nas URLs internas (`queryFiltros`, campo oculto do Filtrar).
+- [x] Os links do seletor de visões levam `modo` **sempre explícito**: o `acervo-hibrido.js` acrescenta `alvo` neles ao abrir uma parte, e com `alvo` o padrão vira por cliente — "Por pasta" sem `modo` cairia na visão errada.
+- [x] Cada linha da lista de pastas tem **Renomear** e **Excluir** à vista (`_pastas.blade.php`, `processos-pastas.js` → `iniciarListaPastas`). Renomear troca o nome por campo + Salvar/Cancelar na própria linha (Enter salva, Esc cancela, erro 422 fica na linha); Excluir pede confirmação na linha, lembrando que processos e monitoramento permanecem. A linha inteira continua abrindo a pasta (link esticado). No celular os botões ficam só com ícone e nome acessível.
+- [x] Testes: 3 novos em `PastaAcervoTest` (padrão por pasta, fallback por cliente, ações na lista); `acervo-visoes.test.mjs` cobre renomear/excluir na lista em 1440/1024/390/320 × claro/escuro (8 cenários aprovados, revisão visual das capturas). Fixture `acervo-hibrido.php` passa a pedir `?modo=clientes` para a visão por cliente.
+
+Limite: `acervo-canonico.test.mjs` e `acervo-hibrido.test.mjs` já falhavam antes desta entrega (clicam o "Monitorar parte" do topo, removido em `11723c76`).
+
+Log 27/10/2026 — Acervo abre por pasta por padrão (conta com pasta); renomear/excluir direto na lista de pastas.
+
 ## Seletor canônico e retorno SPA — 25/10/2026
 
 - [x] `resources/views/components/processos/acervo-visoes.blade.php` reúne título, três opções e total; `public/css/processos-acervo-visoes.css` define a apresentação única, sem depender do modo. Links usam `data-link` e `data-no-active`: o estado pertence ao componente. Cores vêm dos tokens claro/escuro, com texto branco sobre `--ui-action-solido`, foco visível e alvos de pelo menos 44 px. O CSS base do acervo é carregado na entrada, inclusive por pasta e por processo.
@@ -27,7 +38,7 @@ Log 26/10/2026 — Mais recente primeiro nas três visões. Ordem padrão ("Util
 
 - [x] Ações transferidas dos atalhos para a faixa da pasta aberta: **Ver última busca** leva à colagem mais recente, **Renomear** edita o nome visível, **Mais ações** abriga **Excluir pasta** e explica que processos/monitoramento permanecem. Menu nativo com Esc/clique externo, foco devolvido e controles de pelo menos 44 px; edição bloqueia reenvio durante o salvamento e permite corrigir erro 422. Chromium em 1440/1024/390/320 px, claro/escuro, com revisão visual desktop/celular, tema e SPA; 20 testes PHP/106 asserções, suíte Node e Pint aprovados. Evidências em `assets-privados/acervo-acoes-20261025/`; dados sintéticos/rede interceptada, sem consulta ou exclusão real; limite: headless.
 - [x] **Sair da pasta** é um botão em destaque na faixa “Pasta aberta”, antes dos atalhos das outras pastas, nas três visões e em “Sem pasta”. No celular fica na largura inteira; remove `pasta` e mantém visão/parte/demais filtros, reiniciando a paginação. Revisão Chromium em 1440/1024/390/320 × claro/escuro: toque, hover/foco, saída por SPA e desaparecimento da faixa após sair; 15 testes/87 asserções aprovados. Evidências no mesmo diretório privado abaixo.
-- [x] Seletor com **Por pasta**, **Por cliente** e **Por processo**. O padrão continua por cliente; `?modo=pastas` lista pastas paginadas pelo andamento mais recente (nome no empate) e `?modo=lista` lista processos. `?modo=pastas&pasta=ID` abre os processos da pasta; `pasta=sem-pasta` reúne apenas processos sem pasta. Pastas vazias continuam acessíveis.
+- [x] Seletor com **Por pasta**, **Por cliente** e **Por processo**. O padrão era por cliente até 27/10/2026 (hoje é por pasta quando a conta tem pasta, ver acima); `?modo=pastas` lista pastas paginadas pelo andamento mais recente (nome no empate) e `?modo=lista` lista processos. `?modo=pastas&pasta=ID` abre os processos da pasta; `pasta=sem-pasta` reúne apenas processos sem pasta. Pastas vazias continuam acessíveis.
 - [x] Contagem das pastas respeita busca, situação, área, grau, tribunal, parte e recência, sem alcançar outra conta. Troca de visão e paginação preservam os filtros. A exclusão da pasta só solta os vínculos; processos e monitoramento permanecem.
 - [x] Rótulos, atributos DOM, JS, contratos e estrutura física usam pasta. O cliente cadastral da linha é identificado como “Cliente”/“Participante”, separado da pasta de organização. `ProcessoPasta` e relações `pastas()`/`pasta()` são canônicos.
 - [x] `processos:migrar-pastas` mostra a prévia; `--aplicar` executa `migrarNomesPastasProcessos()` na migration existente `2026_07_31_000003`. PostgreSQL renomeia tabelas/colunas, índices, constraints e sequência em transação, com timeout de lock de 5s; colisão de nomes aborta. Reexecução é idempotente. Aplicado em produção, preservando 1 pasta, 41 itens e 1 colagem.
@@ -190,7 +201,8 @@ movimentações travadas; o badge âmbar informa “1.246 processos sem monitora
 | Rota | Função |
 |---|---|
 | `GET /app/processos` | Painel e carteira monitorada |
-| `GET /app/processos/acervo` | Navegação por cliente (padrão) |
+| `GET /app/processos/acervo` | Por pasta quando a conta tem pasta; senão por cliente (27/10/2026) |
+| `GET /app/processos/acervo?modo=clientes` | Navegação por cliente, explícita |
 | `GET /app/processos/acervo?modo=lista` | Lista plana, 25 processos por página |
 | `GET /app/processos/acervo?alvo=cliente:5` | Carteira com parte selecionada e grupo carregado sob demanda; `modo=lista` conserva o recorte plano |
 | `GET /app/processos/grupo` | Leitura paginada dos processos de uma parte, HTML |

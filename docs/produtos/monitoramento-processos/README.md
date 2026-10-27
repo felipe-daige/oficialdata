@@ -5,6 +5,12 @@ owner: Felipe
 tags: [produtos, monitoramento-processos]
 ---
 
+## Acervo abre por pasta; renomear/excluir na lista — 27/10/2026
+
+- [x] Sem `modo`, `/app/processos/acervo` abre **Por pasta** quando a conta tem pasta (sem pasta, ou com `?alvo=`, segue por cliente). Cada linha da lista de pastas ganhou **Renomear** e **Excluir** à vista, editando na própria linha. Detalhe em [acervo-por-cliente.md](acervo-por-cliente.md).
+
+Log 27/10/2026 — Padrão por pasta e ações na lista; 3 testes novos em `PastaAcervoTest`, visual Chromium claro/escuro desktop/celular aprovado.
+
 ## Orçamento de tempo por lote da varredura — 27/10/2026
 
 - [x] `VarrerLoteMonitoradoJob` passa a ler grupo a grupo, cobrando cada processo logo antes de ler o grupo dele, e não começa grupo novo depois de 300 s: o resto segue num job de continuação, sem cobrança e com a marca de despacho mantida. Antes o lote inteiro era cobrado no início, e o job morto em 900 s deixava cobrado quem não foi lido. Conta do limite e caso real em [fila-varredura.md](fila-varredura.md).

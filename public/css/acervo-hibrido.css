@@ -27,13 +27,33 @@
 .acervo-hibrido button:disabled {opacity:.55;cursor:not-allowed}
 .acervo-hibrido [hidden],.acervo-hibrido .acervo-carteira-mobile {display:none!important}
 .acervo-pastas {background:var(--ui-surface);padding:8px 16px}
-.acervo-pasta {display:grid;grid-template-columns:28px minmax(0,1fr) auto auto;align-items:center;gap:16px;padding:18px 8px;border-bottom:1px solid var(--ui-border);color:var(--ui-text);font-size:16px;min-width:0}
+/* Linha da pasta (27/10/2026): o link se estica sobre a linha inteira (::after) e as ações ficam
+   por cima dele. Colunas fixas para "Sem pasta", que não tem ações, alinhar com as outras. */
+.acervo-pasta {position:relative;display:grid;grid-template-columns:28px minmax(0,1fr) auto auto auto;align-items:center;gap:16px;padding:12px 8px;min-height:72px;border-bottom:1px solid var(--ui-border);color:var(--ui-text);font-size:16px;min-width:0}
 .acervo-pasta:last-child {border-bottom:0}
 .acervo-pasta strong {overflow-wrap:anywhere}
-.acervo-pasta>span {font-size:14px;color:var(--ui-text-soft)}
-.acervo-pasta .acervo-pasta__abrir {color:var(--ui-action);font-weight:600}
+.acervo-hibrido .acervo-pasta__link {grid-column:2;min-width:0;color:var(--ui-text);text-decoration:none}
+.acervo-pasta__link::after {content:"";position:absolute;inset:0}
+/* `#processos-page :is(a…):focus-visible` (processos-redesign.css) pinta o link; o anel é da linha. */
+#processos-page .acervo-pasta__link:focus-visible, .acervo-hibrido .acervo-pasta__link:focus-visible {outline:none}
+.acervo-pasta__link:focus-visible::after {outline:2px solid var(--ui-action);outline-offset:-2px;border-radius:4px}
+.acervo-pasta__total {grid-column:3;font-size:14px;color:var(--ui-text-soft);white-space:nowrap}
+.acervo-pasta__acoes {grid-column:4;position:relative;z-index:1;display:flex;gap:4px}
+.acervo-hibrido .acervo-pasta__acao {display:inline-flex;align-items:center;gap:6px;min-height:44px;min-width:44px;justify-content:center;padding:0 10px;border:1px solid transparent;border-radius:6px;background:none;color:var(--ui-text-soft);font:inherit;font-size:14px;font-weight:500;cursor:pointer}
+.acervo-pasta__acao svg {width:18px;height:18px;flex-shrink:0}
+.acervo-hibrido .acervo-pasta__acao:hover {border-color:var(--ui-border);background:var(--ui-surface);color:var(--ui-text)}
+.acervo-hibrido .acervo-pasta__acao--excluir:hover {border-color:var(--ui-tint-red-border);background:var(--ui-tint-red-bg);color:var(--ui-tint-red-text)}
+.acervo-pasta .acervo-pasta__abrir {grid-column:5;font-size:14px;color:var(--ui-action);font-weight:600;white-space:nowrap}
 .acervo-pasta:hover {background:var(--ui-surface-muted)}
 .acervo-pasta__icone {width:26px;height:26px;color:var(--ui-action)}
+/* Renomeando ou confirmando a exclusão: o painel toma o lugar do nome, do total e das ações. */
+.acervo-pasta__painel {grid-column:2/-1;min-width:0}
+.acervo-pasta--editando > :not(.acervo-pasta__icone, .acervo-pasta__painel) {display:none}
+.acervo-pasta--editando, .acervo-pasta--editando:hover {background:var(--ui-surface-muted)}
+.acervo-pasta-confirmacao__texto {flex:1 1 260px;min-width:0;font-size:15px;line-height:1.5;color:var(--ui-text)}
+.acervo-hibrido .acervo-pasta-edicao .acervo-pasta-acao--perigo {border-color:var(--ui-tint-red-border);background:var(--ui-tint-red-bg);color:var(--ui-tint-red-text);font-weight:600}
+.acervo-pasta__painel :is(button,input):focus-visible {outline:2px solid var(--ui-action);outline-offset:2px}
+.acervo-pasta__painel :disabled {opacity:.6;cursor:wait}
 .acervo-pastas__vazio {padding:24px 8px;font-size:16px;line-height:1.6;color:var(--ui-text-soft)}
 .acervo-pastas__vazio strong {color:var(--ui-text)}
 /* Fileira de pastas (27/10/2026): a pasta aberta é o chip ativo, com ⋯ e ×; sem faixa própria. */
@@ -67,7 +87,9 @@
 .acervo-pasta-atual :disabled {opacity:.6;cursor:wait}
 /* No celular o menu abre sob a fileira inteira: preso ao ⋯ ele saía da tela. */
 @media(max-width:639px){.acervo-pastas-faixa{padding:8px 12px}.acervo-pastas-faixa .acervo-pasta-menu{position:static}.acervo-pastas-faixa .acervo-pasta-menu__conteudo{left:12px;right:12px;width:auto;max-width:none}}
-@media(max-width:600px){.acervo-pasta{grid-template-columns:28px minmax(0,1fr);gap:8px 12px}.acervo-pasta>span{grid-column:2}}
+/* Celular: nome e ações (só ícone, o nome acessível fica no aria-label) na 1ª linha; total e
+   "Abrir" na 2ª. */
+@media(max-width:600px){.acervo-pasta{grid-template-columns:28px minmax(0,1fr) auto;gap:4px 12px}.acervo-pasta__icone{grid-row:1/span 2}.acervo-pasta__acoes{grid-column:3;grid-row:1}.acervo-pasta__acao span{display:none}.acervo-hibrido .acervo-pasta__acao{padding:0}.acervo-pasta__total{grid-column:2;grid-row:2}.acervo-pasta .acervo-pasta__abrir{grid-column:3;grid-row:2;justify-self:end}.acervo-pasta__painel{grid-row:1/span 2}}
 .acervo-resumo,.acervo-cadastro {padding:24px;min-width:0;background:var(--ui-surface);color:var(--ui-text)}
 .acervo-resumo h2,.acervo-cadastro h2 {font-size:22px;font-weight:700;margin:16px 0 8px;line-height:1.4}
 .acervo-resumo p,.acervo-cadastro p {font-size:16px;line-height:1.6;overflow-wrap:anywhere}

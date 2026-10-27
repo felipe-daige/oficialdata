@@ -25,7 +25,8 @@ try {
                 return existsSync(path) ? route.fulfill({ path }) : route.fulfill({ body: '' });
             }
             if (url.pathname === '/app/processos/acervo') {
-                const mode = url.searchParams.get('modo');
+                // Sem `modo`, a conta com pasta abre por pasta (27/10/2026).
+                const mode = url.searchParams.get('modo') || (url.searchParams.has('alvo') ? 'clientes' : 'pastas');
                 let key = mode === 'pastas' ? 'pastas' : mode === 'lista' ? 'lista' : 'acervo';
                 if (key === 'pastas' && url.searchParams.has('pasta')) key = 'pasta';
                 return route.fulfill({ contentType: 'text/html', body: req.headers()['x-requested-with'] ? fx[key === 'acervo' ? 'fragment' : key + 'Fragment'] : fx[key] });
@@ -39,7 +40,7 @@ try {
             if (url.pathname === '/app/acervo-saida') return route.fulfill({ contentType: 'text/html', body: '<h1 data-saida>Outra tela</h1>' });
             return route.fulfill({ json: {} });
         });
-        await page.goto('https://processos.test/app/processos/acervo');
+        await page.goto('https://processos.test/app/processos/acervo?modo=clientes');
         await page.waitForFunction(() => typeof window.navigateTo === 'function');
         await page.mouse.move(width - 20, 100);
         await page.waitForTimeout(350);
@@ -48,7 +49,7 @@ try {
             await page.evaluate(path => window.navigateTo(path), path);
             await page.waitForTimeout(180);
         };
-        for (const [label, mode] of [['Por pasta', 'pastas'], ['Por processo', 'lista'], ['Por cliente', '']]) {
+        for (const [label, mode] of [['Por pasta', 'pastas'], ['Por processo', 'lista'], ['Por cliente', 'clientes']]) {
             await tabs.getByRole('link', { name: label, exact: true }).click();
             await tabs.locator('[aria-current=true]').filter({ hasText: label }).waitFor();
             assert.equal(new URL(page.url()).searchParams.get('modo') || '', mode);
@@ -61,7 +62,7 @@ try {
             await page.keyboard.press('Shift+Tab');
             assert.equal(await active.evaluate(e => getComputedStyle(e).outlineStyle), 'solid');
             await tabs.getByRole('link', { name: 'Por pasta', exact: true }).hover();
-            await page.screenshot({ path: `${out}/${mode || 'clientes'}-${width}-${theme}.png`, fullPage: true });
+            await page.screenshot({ path: `${out}/${mode}-${width}-${theme}.png`, fullPage: true });
             const overflow = await page.locator('#processos-page').evaluate(e => ({ width: e.clientWidth, scroll: e.scrollWidth }));
             assert.ok(overflow.scroll <= overflow.width + 1, `${width}/${theme}/${mode}: ${JSON.stringify(overflow)}`);
         }
@@ -90,7 +91,7 @@ try {
         await page.locator('.acervo-hibrido').waitFor();
         await page.goForward();
         await page.locator('[data-saida]').waitFor();
-        await navigate('/app/processos/acervo');
+        await navigate('/app/processos/acervo?modo=clientes');
         optionsDelay = 300;
         const before = optionsRequests;
         await page.locator('[data-monitorar-parte]').first().click();

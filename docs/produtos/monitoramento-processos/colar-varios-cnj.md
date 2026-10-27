@@ -62,7 +62,9 @@ Um **nome livre** que agrupa processos no acervo, por exemplo "Carteira escritó
   parte). **Pasta** diz *como o usuário quer ver*.
 - No acervo, **Por pasta** lista os grupos; clicar mostra só os processos da pasta, com os filtros e
   a barra de seleção de sempre.
-- Renomear e excluir. **Excluir a pasta não exclui processo nem desliga monitoramento.**
+- Renomear e excluir, direto em cada linha da lista **Por pasta** (27/10/2026) ou no ⋯ da pasta
+  aberta. **Excluir a pasta não exclui processo nem desliga monitoramento.**
+- Desde 27/10/2026 o acervo **abre por pasta** quando a conta tem pasta (ver `acervo-por-cliente.md`).
 - Pertence à conta (mesmo `user_id` dono que `processos`), visível a todos os membros.
 
 ## Decisões tomadas

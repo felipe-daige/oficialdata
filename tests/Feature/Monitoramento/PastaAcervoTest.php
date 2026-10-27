@@ -46,7 +46,8 @@ test('por pasta inclui processos sem pasta e conserva o recorte ao filtrar e vin
         ->assertOk()->assertSee('Sem pasta')->assertSee('pasta=sem-pasta', false);
     $html = $this->get('/app/processos/acervo?modo=pastas&pasta=sem-pasta')
         ->assertOk()->assertSee($solto->numero_formatado)->assertDontSee($guardado->numero_formatado)
-        ->assertSee('value="pastas"', false)->getContent();
+        // Por pasta é o default desta conta (tem pasta): o Filtrar não precisa carregar `modo`.
+        ->assertDontSee('<input type="hidden" name="modo"', false)->getContent();
     expect(preg_match('/data-vincular-recorte="([^"]*)"/', $html, $m))->toBe(1);
     $recorte = json_decode(html_entity_decode($m[1], ENT_QUOTES), true);
     expect($recorte['pasta'])->toBe('sem-pasta');
@@ -322,4 +323,58 @@ test('sem pasta aparece como chip aberto na fileira, com saida', function () {
 
     expect($faixa)->toContain('Sem pasta')->toContain('aria-label="Sair da pasta"')->toContain('Guardados')
         ->not->toContain('btn-renomear-pasta');
+});
+
+/**
+ * Default por pasta (27/10/2026): sem `modo` na URL o acervo abre POR PASTA quando a conta tem
+ * pasta. Sem pasta nenhuma, ou chegando com `?alvo=`, continua por cliente. Por cliente passa a
+ * viajar explícito na URL (`modo=clientes`), senão recarregar a tela trocaria de visão.
+ */
+test('sem modo na URL o acervo abre por pasta quando a conta tem pasta', function () {
+    $p = processoDaPastaAcervo($this->user, '10083157920198260019');
+    ProcessoPasta::paraNome($this->user->id, 'Carteira Aurora', null)->processos()->attach($p->id);
+
+    $resposta = $this->actingAs($this->user)->get('/app/processos/acervo')->assertOk()
+        ->assertSee('data-pastas-lista', false)->assertSee('Carteira Aurora');
+    expect($resposta->viewData('modo'))->toBe('pastas')
+        ->and($resposta->viewData('listarPastas'))->toBeTrue();
+
+    $html = $resposta->getContent();
+    expect(preg_match('/href="([^"]*)"[^>]*>Por cliente</', $html, $porCliente))->toBe(1)
+        ->and(html_entity_decode($porCliente[1]))->toContain('modo=clientes');
+    // As visões levam `modo` explícito: o JS acrescenta `alvo` nelas, e com `alvo` o default muda.
+    expect(preg_match('/href="([^"]*)"[^>]*>Por pasta</', $html, $porPasta))->toBe(1)
+        ->and(html_entity_decode($porPasta[1]))->toContain('modo=pastas');
+
+    // Por cliente continua alcançável e o Filtrar não volta para a visão por pasta.
+    $this->get('/app/processos/acervo?modo=clientes')->assertOk()
+        ->assertSee('name="modo" value="clientes"', false)
+        ->assertDontSee('data-pastas-lista', false);
+});
+
+test('sem pasta nenhuma, ou com recorte por parte, o default continua por cliente', function () {
+    processoDaPastaAcervo($this->user, '10083157920198260019');
+    expect($this->actingAs($this->user)->get('/app/processos/acervo')->assertOk()->viewData('modo'))->toBe('clientes');
+
+    ProcessoPasta::paraNome($this->user->id, 'Qualquer', null);
+    $cliente = clienteDaPastaAcervo($this->user);
+    $resposta = $this->get('/app/processos/acervo?alvo=cliente:'.$cliente->id)->assertOk();
+    expect($resposta->viewData('modo'))->toBe('clientes')
+        ->and($resposta->viewData('modoPadrao'))->toBe('clientes');
+});
+
+test('cada pasta da lista oferece renomear e excluir ali mesmo, e a sem pasta não', function () {
+    $solto = processoDaPastaAcervo($this->user, '50012345620208130024');
+    $p = processoDaPastaAcervo($this->user, '10083157920198260019');
+    $pasta = ProcessoPasta::paraNome($this->user->id, 'Carteira Aurora', null);
+    $pasta->processos()->attach($p->id);
+
+    $html = $this->actingAs($this->user)->get('/app/processos/acervo?modo=pastas')->assertOk()
+        ->assertSee('data-url-pasta="'.route('app.processos.pastas.update', $pasta->id).'"', false)
+        ->assertSee('aria-label="Renomear a pasta Carteira Aurora"', false)
+        ->assertSee('aria-label="Excluir a pasta Carteira Aurora"', false)
+        ->assertSee('Sem pasta')
+        ->getContent();
+    expect(substr_count($html, 'data-pasta-renomear'))->toBe(1)
+        ->and(substr_count($html, 'data-pasta-excluir'))->toBe(1);
 });

@@ -159,12 +159,11 @@ class ProcessosController extends Controller
     /**
      * O acervo: a lista de processos com filtros, em duas leituras da mesma massa.
      *
-     * A visão por PARTE (uma linha por cliente, que expande sob demanda) é o **default**: o acervo
-     * de um escritório mistura processos de dezenas de clientes, e uma lista plana de números CNJ
-     * não diz de quem é nada — obriga a abrir um a um só para se localizar. Quem chegou com um
-     * número na mão usa a busca, que é caminho direto; quem chegou sem nada pensa em cliente.
+     * Três leituras: por pasta, por PARTE (uma linha por cliente, que expande sob demanda) e lista
+     * plana. Desde 27/10/2026 o **default é por pasta** quando a conta tem pasta; sem pasta, ou
+     * chegando com `?alvo=`, abre por parte — uma lista plana de números CNJ não diz de quem é nada.
      *
-     * `?modo=lista` volta à lista plana e o `<select>` de modo preserva a escolha na URL.
+     * `?modo=clientes|pastas|lista` escolhe a leitura; só o que difere do default viaja na URL.
      */
     public function acervo(Request $request)
     {
@@ -215,16 +214,23 @@ class ProcessosController extends Controller
 
         $perPage = 25;
         $page = max(1, (int) $request->get('page', 1));
+        // Default (27/10/2026): POR PASTA quando a conta tem pasta. Sem nenhuma, a visão por pasta
+        // seria um cartão "Sem pasta" sozinho; e quem chega com `?alvo=` (busca, vigilância) vem
+        // ver uma parte, que é a pergunta da visão por cliente. O modo que viaja na URL é o que
+        // difere deste default (`modoPadrao` na view).
+        $modoPadrao = $pastas->isNotEmpty() && ! $request->filled('alvo') ? 'pastas' : 'clientes';
         $modo = match ($request->get('modo')) {
             'pastas' => 'pastas',
             'lista', 'processos' => 'lista',
-            default => 'clientes',
+            'clientes' => 'clientes',
+            default => $modoPadrao,
         };
         $semPasta = $request->get('pasta') === 'sem-pasta';
         $listarPastas = $modo === 'pastas' && ! $pasta && ! $semPasta;
 
         $data = $this->dadosComuns($userId) + [
             'modo' => $modo,
+            'modoPadrao' => $modoPadrao,
             'listarPastas' => $listarPastas,
             'semPasta' => $semPasta,
             'ordem' => $this->ordemDaRequest($request),

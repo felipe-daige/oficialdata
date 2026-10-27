@@ -14,9 +14,11 @@
     $processos = $processos ?? collect();
     $ultimas = $ultimas ?? collect();
     $grupos = $grupos ?? [];
-    // Default = por cliente (ver `ProcessosController::acervo`). O parâmetro que viaja na URL
-    // é o NÃO-default (`modo=lista`) — carregar o default faria toda URL do acervo nascer suja.
+    // Default = por pasta quando a conta tem pasta, senão por cliente (ver
+    // `ProcessosController::acervo`). Só o modo que difere do default viaja na URL — carregar o
+    // default faria toda URL do acervo nascer suja.
     $modo = $modo ?? 'clientes';
+    $modoPadrao = $modoPadrao ?? 'clientes';
     $totaisTopo = $totaisTopo ?? ['monitorados' => 0, 'nao_vistas' => 0, 'travados' => 0];
     $travados = (int) ($totaisTopo['travados'] ?? 0);
     $paginacao = $paginacao ?? ['total' => 0, 'page' => 1, 'per_page' => 25, 'total_pages' => 1, 'total_processos' => 0];
@@ -43,7 +45,7 @@
         'recencia' => $modo === 'clientes' ? '' : ($recencia ?? ''),
         'alvo' => $alvoSelecionado['chave'] ?? '',
         'pasta' => $semPasta ? 'sem-pasta' : (($pasta ?? null)?->id ?? ''),
-        'modo' => $modo === 'clientes' ? '' : $modo,
+        'modo' => $modo === $modoPadrao ? '' : $modo,
     ];
     // Na lista os filtros cabem numa linha: os rótulos ficam só para leitor de tela.
     // Filtros numa linha nas duas visões: os rótulos ficam só para leitor de tela.
@@ -241,11 +243,11 @@
                 @if($semPasta && $pastas->isEmpty())
                     <input type="hidden" name="pasta" value="sem-pasta">
                 @endif
-                @if($modo !== 'clientes')
+                @if($queryFiltros['modo'] !== '')
                     <input type="hidden" name="modo" value="{{ $modo }}">
-                    @if($queryFiltros['recencia'] !== '')
-                        <input type="hidden" name="recencia" value="{{ $queryFiltros['recencia'] }}" data-filtro>
-                    @endif
+                @endif
+                @if($modo !== 'clientes' && $queryFiltros['recencia'] !== '')
+                    <input type="hidden" name="recencia" value="{{ $queryFiltros['recencia'] }}" data-filtro>
                 @endif
                 <div class="acervo-filtros">
                     <div class="acervo-filtros__busca {{ $areasDisponiveis ? '' : 'lg:col-span-2' }}">
