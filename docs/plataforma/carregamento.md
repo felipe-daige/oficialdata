@@ -119,6 +119,11 @@ docker exec oficialdata-app-1 sh -c 'curl -sI "http://127.0.0.1/js/layout.js?v=1
 ⚠️ Bind de ARQUIVO: save atômico no host troca o inode. Depois de editar com ferramenta que
 reescreve o arquivo, `docker compose up -d --force-recreate app`.
 
+🔴 **Todo recreate do `app` zera `bootstrap/cache/`** (o diretório mora na imagem, não no host):
+rodar `php artisan config:cache` e `route:cache` como `www-data` logo em seguida, senão cada
+requisição relê `config/` e `routes/`. Conferido no recreate de 27/10/2026, que aplicou o bind:
+`nginx -t` ok, `/login` 200, `?v=` imutável e `/build/` em `Content-Encoding: gzip`.
+
 ## Fase 2 — medido, decidido, não feito
 
 | # | Técnica | Por que ficou |
