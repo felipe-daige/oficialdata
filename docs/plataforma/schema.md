@@ -162,6 +162,12 @@ As tabelas tipadas de CT-e e NFS-e (`xml_cte_detalhes`, `xml_nfse_detalhes` e fi
 | `eproc_distribuicao_coletas` | Não instalada em produção (18/10/2026) | `EprocDistribuicaoColeta` | Unique tribunal×grau×dia, status da coleta, contagens declarada/gravada/partes, tentativas, hash, início/fim e última conclusão completa. Delta na migration existente `2026_07_31_000003`; calendário não é inferido da primeira/última distribuição |
 | `djen_comunicacoes` | 0 (2026-09-29) | `DjenComunicacao` | Comunicação do DJEN por OAB. ⚠️ Unique `(oab_monitorada_id, djen_id)`, não global: a mesma publicação para duas OABs da conta são duas linhas. `status` `P`/`C` (cancelada) |
 
+Delta CEAT de28/10/2026 (não instalado em produção): `vigilancias_parte.certidao_estado` JSONB nullable
+guarda `veredito`, `numeros` CNJ e `versao` do último resultado válido. Incluído na migration
+existente `2026_07_31_000003`; comando aditivo/idempotente `vigilancia:preparar-certidao --aplicar`.
+Nenhuma migration nova. Erro/indeterminado não sobrescrevem o estado; alerta e estado compartilham transação.
+
+
 Delta TJMT de25/10/2026, instalado em produção: `oabs_monitoradas.carteira_tjmt` e
 `vigilancias_parte.tjmt_coleta` JSONB nullable guardam checkpoints de enumeração da consulta
 pública (execução/alvo, próxima página, vistos, totais, conclusão, restritos e limites).

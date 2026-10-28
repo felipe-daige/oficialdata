@@ -1713,3 +1713,4 @@ tags: [backlog]
 - [ ] 2026-10-27 — Carregamento da área logada, fase 2 ([medições e o que já saiu](plataforma/carregamento.md)): `defer` nas 122 tags de view, quebrar os 24 globais (~145 KB), minificar `public/js`, preload/subset da Inter, esqueleto no swap parcial e `content-visibility` nas listas; brotli espera rebuild da imagem do app.
 
 - [x] 2026-10-27 — RPA pós-reboot: JUCESE integrada ao vigia sem reconexão; Chrome92/SIGEF recuperados, venda SIGEF retida até login/prova funcional ([handoff](plataforma/rpa/handoff-pos-reboot.md)).
+- [x] 2026-10-28 — Mecanismo CEAT recorrente implementado com TDD, cota por destino e alertas; instalação do delta em produção pendente. Cadências 15/60 fora ([contrato](produtos/monitoramento-processos/README.md#vigilância-por-certidão-ceat--28102026)).

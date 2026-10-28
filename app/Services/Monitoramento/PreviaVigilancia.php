@@ -60,8 +60,8 @@ final class PreviaVigilancia
                     $linhas[] = ['alvo' => $alvo, 'destino' => $destino, 'rotulo' => TribunalCnj::sigla($tribunal).' · '.$grau.'º grau',
                         'estado' => $existente ? 'existente' : 'nova', 'inclusa' => (bool) $inclusa,
                         'mensal' => $existente || $inclusa ? 0.0 : $this->servico->precoMensal($dias, $user, $tribunal, (int) $grau, $documento),
-                        'por_verificacao' => $this->servico->novaCobrancaPorVerificacao(),
-                        'preco_verificacao' => $existente || $inclusa || ! $this->servico->novaCobrancaPorVerificacao() ? 0.0
+                        'por_verificacao' => $this->servico->novaCobrancaPorVerificacao() && ! str_starts_with($tribunal, 'TRT'),
+                        'preco_verificacao' => $existente || $inclusa || (! $this->servico->novaCobrancaPorVerificacao() || str_starts_with($tribunal, 'TRT')) ? 0.0
                             : $this->servico->precoPorVerificacao($user, $tribunal, (int) $grau, $documento)];
                 } catch (\RuntimeException $e) {
                     $linhas[] = ['alvo' => $alvo, 'destino' => $destino, 'rotulo' => TribunalCnj::sigla($tribunal).' · '.$grau.'º grau', 'estado' => 'recusada', 'motivo' => $e->getMessage(), 'mensal' => 0.0, 'inclusa' => false];
@@ -72,13 +72,15 @@ final class PreviaVigilancia
         // `parte` continua sendo a identidade da entrada de parte única (acervo); o lote lê `partes`.
         $identidade = count($alvos) === 1 ? ($identidades[$alvos[0]] ?? null) : null;
 
-        $porVerificacao = $this->servico->novaCobrancaPorVerificacao();
+        $porVerificacao = $this->servico->novaCobrancaPorVerificacao()
+            && collect($linhas)->contains(fn ($l) => $l['por_verificacao'] ?? false);
+        $mensalContratado = array_sum(array_map(fn ($l) => ($l['por_verificacao'] ?? false) ? 0.0 : $l['mensal'], $linhas));
         $unitario = round(array_sum(array_column($linhas, 'preco_verificacao')), 2);
 
         return ['parte' => $identidade, 'partes' => array_values($identidades), 'linhas' => $linhas, 'frequencia_dias' => $dias,
             'por_verificacao' => $porVerificacao, 'preco_verificacao' => $unitario,
             'cadencia' => $this->servico->rotuloCadencia($dias), 'mensal_novo' => $mensal,
-            'primeiro_ciclo' => $porVerificacao ? $unitario : $mensal, 'incluidas' => $restante - $vagas,
+            'primeiro_ciclo' => round($unitario + $mensalContratado, 2), 'incluidas' => $restante - $vagas,
             'novas' => count(array_filter($linhas, fn ($l) => $l['estado'] === 'nova')),
             'existentes' => count(array_filter($linhas, fn ($l) => $l['estado'] === 'existente')),
             'recusadas' => count(array_filter($linhas, fn ($l) => $l['estado'] === 'recusada')),

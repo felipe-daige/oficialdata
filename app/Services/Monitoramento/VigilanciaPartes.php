@@ -12,6 +12,7 @@ use App\Models\VigilanciaParte;
 use App\Services\AlertaCentralService;
 use App\Services\Consultas\Contracts\ConsultaProvider;
 use App\Services\Consultas\Contracts\Fonte;
+use App\Services\Consultas\Contracts\FonteCertidaoPorParte;
 use App\Services\Consultas\Contracts\FonteProcessual;
 use App\Services\Consultas\Persistencia\PersistenciaProcessos;
 use App\Services\Provedores\RegistroCustoProvedor;
@@ -73,7 +74,7 @@ class VigilanciaPartes
     public function precoPorVerificacao(?User $user, string $tribunal, int $grau, ?string $documento = null): float
     {
         $fonte = $this->fonteDe($tribunal, $grau, $documento);
-        if (! $fonte instanceof FonteProcessual) {
+        if ($fonte === null) {
             throw new \RuntimeException('Este destino não permite consulta por documento.');
         }
         $catalogo = app(\App\Services\Advocacia\CatalogoFontesAvulsas::class);
@@ -94,7 +95,7 @@ class VigilanciaPartes
      */
     public function precos(?User $user = null, ?string $tribunal = null, ?int $grau = null): array
     {
-        if ($tribunal !== null && $this->novaCobrancaPorVerificacao()) {
+        if ($tribunal !== null && $this->novaCobrancaPorVerificacao() && ! $this->fonteDe($tribunal, $grau ?? 1) instanceof FonteCertidaoPorParte) {
             $unitario = $this->precoPorVerificacao($user, $tribunal, $grau ?? 1);
             $precos = [];
             foreach (array_keys($this->precosLegados()) as $dias) {
@@ -219,7 +220,8 @@ class VigilanciaPartes
         // outra venderia como grátis um destino que sai pela InfoSimples a R$ 0,20 a chamada.
         $chave = $this->fonteDe($tribunal, $grau)?->chave();
 
-        return $chave !== null && (array) config("advocacia.precos_por_plano.{$chave}", []) !== [];
+        return $this->fonteDe($tribunal, $grau) instanceof FonteCertidaoPorParte
+            || $chave !== null && (array) config("advocacia.precos_por_plano.{$chave}", []) !== [];
     }
 
     /**
@@ -302,7 +304,7 @@ class VigilanciaPartes
     /** Projeção mensal no contrato por uso; mensalidade contratada no modo anterior. */
     public function precoMensal(?int $frequenciaDias = null, ?User $user = null, ?string $tribunal = null, ?int $grau = null, ?string $documento = null): float
     {
-        if ($tribunal !== null && $this->novaCobrancaPorVerificacao()) {
+        if ($tribunal !== null && $this->novaCobrancaPorVerificacao() && ! $this->fonteDe($tribunal, $grau ?? 1) instanceof FonteCertidaoPorParte) {
             return round($this->precoPorVerificacao($user, $tribunal, $grau ?? 1, $documento)
                 * $this->verificacoesNoMes($this->cadenciaValida($frequenciaDias)), 2);
         }
@@ -318,10 +320,11 @@ class VigilanciaPartes
     public function custoCombinacao(string $tribunal, int $grau, ?string $documento = null): ?float
     {
         $fonte = $this->fonteDe($tribunal, $grau, $documento);
-        if (! $fonte instanceof FonteProcessual) {
+        if ($fonte === null) {
             return null;
         }
-        $fontes = [$fonte, ...$this->router->outrosAcervosPorDocumento($fonte, $tribunal, $grau)];
+        $fontes = $fonte instanceof FonteCertidaoPorParte ? [$fonte]
+            : [$fonte, ...$this->router->outrosAcervosPorDocumento($fonte, $tribunal, $grau)];
         $total = 0.0;
         foreach ($fontes as $atual) {
             $chave = $atual->chave();
@@ -516,7 +519,7 @@ class VigilanciaPartes
                     // e é aqui que ela entra — a assinatura já sabe tribunal e grau.
                     'inclusa_plano' => $inclusa,
                     'preco_mensal' => $inclusa ? 0 : $this->precoMensal($frequenciaDias, $user, $tribunal, $grau, Documento::normalizar((string) $parte->documento)),
-                    ...($this->novaCobrancaPorVerificacao() ? ['cobranca_por_verificacao' => true] : []),
+                    'cobranca_por_verificacao' => $this->novaCobrancaPorVerificacao() && ! $this->fonteDe($tribunal, $grau) instanceof FonteCertidaoPorParte,
                     // Primeira varredura AGORA: a assinatura só faz sentido depois de ter a linha de
                     // base do que já existe — sem ela, tudo pareceria processo novo.
                     'proxima_varredura_em' => now(),
@@ -694,7 +697,7 @@ class VigilanciaPartes
 
         $fonte = $this->fonteDe($vigilancia->tribunal, $vigilancia->grau, $vigilancia->documento());
 
-        if (! $fonte instanceof FonteProcessual) {
+        if ($fonte === null) {
             // Tribunal saiu do ar depois da assinatura: adia sem cobrar e sem alarmar — a fonte
             // volta por env, sem deploy. Mesmo padrão do monitoramento de processo.
             $vigilancia->update([
@@ -732,6 +735,10 @@ class VigilanciaPartes
             $vigilancia->update(['pausada_motivo' => 'documento']);
 
             return $resultado;
+        }
+
+        if ($fonte instanceof FonteCertidaoPorParte) {
+            return app(VigilanciaCertidao::class)->executar($vigilancia, $fonte, $this->providerDe($fonte));
         }
 
         if ($vigilancia->inclusa_plano && ! app(FranquiaPartes::class)->reservarVerificacao($vigilancia)) {
@@ -1003,10 +1010,18 @@ class VigilanciaPartes
         if ($documento === '') {
             throw new \RuntimeException('Esta parte não tem CPF/CNPJ cadastrado.');
         }
-        if (! $this->fonteDe($tribunal, $grau, $documento) instanceof FonteProcessual) {
+        if ($this->fonteDe($tribunal, $grau, $documento) === null) {
             throw new \RuntimeException($this->router->cobreDestino($tribunal, $grau)
                 ? 'Neste tribunal só conseguimos acompanhar processo pelo número — não dá para vigiar a parte.'
                 : 'Ainda não atendemos este tribunal.');
+        }
+
+        $fonte = $this->fonteDe($tribunal, $grau, $documento);
+        if ($fonte instanceof FonteCertidaoPorParte) {
+            if (! \Illuminate\Support\Facades\Schema::hasColumn('vigilancias_parte', 'certidao_estado')) {
+                throw new \RuntimeException('Estrutura da vigilância por certidão ainda não instalada.');
+            }
+            $fonte->paramsParaParte($this->alvoCertidao($parte, $user), $tribunal);
         }
 
         return $parte;
@@ -1026,6 +1041,9 @@ class VigilanciaPartes
      */
     public function cobreFonte(string $chaveFonte): bool
     {
+        if (in_array($chaveFonte, ['ceat_trt_direta', 'ceat_trt_digital_direta'], true)) {
+            return $chaveFonte === 'ceat_trt_direta' && $this->fonteDe('TRT15', 1) !== null;
+        }
         // Lista resolvida UMA vez: `fontesPorDocumento()` refiltra o catálogo inteiro chamando
         // `pronta()` em cada fonte, e `fonteDe()` a pedia de novo por tribunal × grau.
         $fontes = $this->router->fontesPorDocumento();
@@ -1045,9 +1063,32 @@ class VigilanciaPartes
         return false;
     }
 
-    /** @param  list<FonteProcessual>|null  $fontes  lista já resolvida pelo chamador, para não refiltrar o catálogo */
-    private function fonteDe(string $tribunal, int $grau, ?string $documento = null, ?array $fontes = null): ?FonteProcessual
+    public function cobreDestinoPorDocumento(string $tribunal, int $grau): bool
     {
+        return $this->fonteDe($tribunal, $grau) !== null;
+    }
+
+    public function alvoCertidao(Participante|Cliente $parte, User $user): array
+    {
+        return \App\Support\SolicitanteConta::injetar([
+            'documento' => Documento::normalizar((string) $parte->documento),
+            'tipo_pessoa' => strlen(Documento::normalizar((string) $parte->documento)) === 11 ? 'PF' : 'PJ',
+            'nome' => $parte->nome ?: $parte->razao_social,
+            'razao_social' => $parte->razao_social ?: $parte->nome,
+            'uf' => $parte->uf,
+            'municipio' => $parte->municipio,
+        ], $user->id);
+    }
+
+    /** @param  list<FonteProcessual>|null  $fontes  lista já resolvida pelo chamador, para não refiltrar o catálogo */
+    private function fonteDe(string $tribunal, int $grau, ?string $documento = null, ?array $fontes = null): FonteProcessual|FonteCertidaoPorParte|null
+    {
+        if (preg_match('/^TRT([1-9]|1[0-9]|2[0-4])$/D', $tribunal) && $grau === 1) {
+            // Allowlist fechada: nenhuma revenda ou certidão com emolumento entra no ciclo.
+            $ceat = app(\App\Services\Consultas\Fontes\Advocacia\CeatTrtDiretaFonte::class);
+
+            return $ceat->pronta() ? $ceat : null;
+        }
         foreach ($fontes ?? $this->router->fontesPorDocumento() as $fonte) {
             if (in_array($tribunal, $fonte->tribunaisAtendidos(), true)
                 && in_array($grau, $fonte->grausAtendidos(), true)
@@ -1084,7 +1125,7 @@ class VigilanciaPartes
      * gratuita que o `TribunalRouter` escolhesse saía pelo provedor pago e voltava `code 602`, em
      * silêncio. A vigilância varre as MESMAS fontes da varredura e tinha o mesmo defeito.
      */
-    private function providerDe(FonteProcessual $fonte): ConsultaProvider
+    private function providerDe(FonteProcessual|FonteCertidaoPorParte $fonte): ConsultaProvider
     {
         $nome = $fonte instanceof Fonte ? $fonte->provider() : 'infosimples';
 

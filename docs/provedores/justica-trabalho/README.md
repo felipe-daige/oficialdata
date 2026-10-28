@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-07
+atualizado: 2026-10-28
 owner: OficialData
 tags: [provedor, origem, justica-trabalho]
 ---
@@ -37,3 +37,18 @@ estão no catálogo operacional. Nenhuma homologação foi inventada por esta or
 ## Log
 
 - 2026-10-07 — Organização institucional baseada no registry e catálogo reais; sem consulta externa ou mudança de gates.
+
+## Uso recorrente da CEAT — 28/10/2026
+
+- [x] `FonteCertidaoPorParte` implementado nas quatro fontes CEAT por herança/trait. `paramsParaParte`
+  valida cadastro, gates/estratégia/egresso do TRT pedido e parâmetros do requerente quando exigidos.
+  O regional explícito pode diferir da sede, mas SP sem município continua indisponível.
+- [x] Vigilância habilita somente `ceat_trt_direta`; não troca acervo físico por digital, não usa
+  revenda nem emolumento. A disponibilidade global não substitui a validação regional na assinatura
+  e antes da cobrança. Custo da vigilância usa teto conservador R$ 0,015 em `advocacia.custo_maximo`.
+- [x] `processosDe` consome os blocos já normalizados, inclusive números extraídos pelos providers
+  dos documentos, e exclui grupos de homônimos; não há segundo leitor de formato/PDF.
+
+Log 28/10/2026 — Contrato e mecanismo recorrente testados com dados sintéticos/fixtures locais;
+nenhuma nova prova paga ou ampliação de homologação. Uso em produção depende do delta descrito
+no [produto](../../produtos/monitoramento-processos/README.md#vigilância-por-certidão-ceat--28102026).

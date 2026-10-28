@@ -58,11 +58,12 @@ class VigilanciaParte extends Model
         'preco_mensal', 'proxima_varredura_em', 'ultima_varredura_em', 'cobrado_ate',
         'pausada_motivo', 'varreduras_total', 'inclusa_plano', 'cobranca_por_verificacao',
         'inicio_vigilancia_em', 'tjsp_ultima_tentativa_em', 'tjsp_ultima_valida_em', 'tjsp_ultima_completa_em',
-        'tjmt_coleta',
+        'tjmt_coleta', 'certidao_estado',
     ];
 
     protected $casts = [
         'tjmt_coleta' => 'array',
+        'certidao_estado' => 'array',
         'inclusa_plano' => 'boolean',
         'cobranca_por_verificacao' => 'boolean',
         'inicio_vigilancia_em' => 'datetime',

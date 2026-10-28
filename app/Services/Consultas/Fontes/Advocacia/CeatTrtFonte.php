@@ -17,8 +17,10 @@ use App\Services\Consultas\Fontes\FonteCertidaoInfoSimples;
  * negativa FALSA (o tribunal não enxerga os processos da outra região), então sem município a
  * fonte fica INDISPONÍVEL em vez de chutar.
  */
-class CeatTrtFonte extends FonteCertidaoInfoSimples implements \App\Services\Consultas\Contracts\FonteLeComprovante
+class CeatTrtFonte extends FonteCertidaoInfoSimples implements \App\Services\Consultas\Contracts\FonteCertidaoPorParte, \App\Services\Consultas\Contracts\FonteLeComprovante
 {
+    use \App\Services\Consultas\CertidaoCeatPorParte;
+
     /** UF → nº do TRT regional. SP fica de fora: resolve por município (ver SP_TRT2_MUNICIPIOS). */
     public const UF_TRT = [
         'RJ' => 1, 'MG' => 3, 'RS' => 4, 'BA' => 5, 'PE' => 6, 'CE' => 7,

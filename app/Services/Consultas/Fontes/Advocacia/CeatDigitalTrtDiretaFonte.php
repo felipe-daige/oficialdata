@@ -25,8 +25,10 @@ use App\Support\Egresso\Egresso;
  * Mesmas regras da vendida onde elas vêm do produto: PJ consulta pela RAIZ (grupo econômico) e o
  * TRT sai da UF, em SP do município. Certidão em nome de OUTRO documento é INDETERMINADO.
  */
-class CeatDigitalTrtDiretaFonte implements Fonte
+class CeatDigitalTrtDiretaFonte implements \App\Services\Consultas\Contracts\FonteCertidaoPorParte, Fonte
 {
+    use \App\Services\Consultas\CertidaoCeatPorParte;
+
     /** Teto de números gravados no bloco. A contagem segue completa em `total_processos`. */
     public const MAX_PROCESSOS_GRAVADOS = 500;
 
@@ -127,7 +129,7 @@ class CeatDigitalTrtDiretaFonte implements Fonte
         $consultado = (string) ($dados['documento_consultado'] ?? '');
         $trt = is_int($dados['trt'] ?? null) ? $dados['trt'] : null;
 
-        if ($veredito === null || $naCertidao === '' || $naCertidao !== $consultado) {
+        if (! in_array($veredito, [CeatPjeDocumento::NEGATIVA, CeatPjeDocumento::POSITIVA], true) || $naCertidao === '' || $naCertidao !== $consultado) {
             return $this->bloco([
                 'status' => 'INDETERMINADO',
                 'status_consulta' => 'INDETERMINADO',

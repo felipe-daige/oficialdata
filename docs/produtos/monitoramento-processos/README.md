@@ -1,9 +1,36 @@
 ---
 status: em-andamento
-atualizado: 2026-10-27
+atualizado: 2026-10-28
 owner: Felipe
 tags: [produtos, monitoramento-processos]
 ---
+
+## Vigilância por certidão CEAT — 28/10/2026
+
+- [x] Contrato `FonteCertidaoPorParte` nas quatro CEATs; ciclo restrito à `ceat_trt_direta`,
+  sem revenda automática, paginação, busca de ficha ou emolumento. Não altera cards/cobertura da
+  busca processual nem adiciona destinos à tela; o mecanismo aceita `TRT2|1`, `TRT15|1` etc.
+  nos endpoints de contratação/prévia. A CEAT digital conserva seu acervo distinto e não é fallback.
+- [x] Cada destino reserva uma unidade de `partes`, inclusive TRT2/TRT15 separados. Custo
+  conservador de R$ 0,015 em `advocacia.custo_maximo`, teto R$ 0,08. Vitrine usa
+  `precos_robo_proprio` existente; CEAT conserva ciclo mensal, sem criar preço/cadência.
+- [x] Estado durável `vigilancias_parte.certidao_estado` (veredito, conjunto CNJ, versão),
+  diff e alerta atômicos: novos números com regional/grau, positiva sem número e baixa.
+  Indeterminado/erro/regional divergente preservam o último estado válido. A lista é limitada
+  pelo normalizador existente (até 500 números na direta); isto não prova cobertura integral.
+- [x] UF e município em SP continuam obrigatórios antes da assinatura, reserva ou débito;
+  regional contratado é explícito e não é substituído pelo regional da sede. Homônimos são excluídos.
+- [ ] Instalar o delta aditivo em produção: `php artisan vigilancia:preparar-certidao --aplicar`
+  dentro do container. Sem a coluna, contratação/cobrança/ciclo recusam CEAT. Não rodar novamente
+  a migration inteira; o comando chama só `prepararCertidaoVigilancia()` na migration existente.
+
+Cadências de 15 e 60 dias e operação manual provisória ficam fora. Para futura cadência de 15,
+Felipe fixou somente `precos[15]=1.50` e `precos_robo_proprio[15]=0.75`; tabelas por plano
+mantêm apenas a chave 1. 60 dias sem data. [Contrato e ledger](../../provedores/justica-trabalho/README.md).
+
+Log 28/10/2026 — TDD RED→GREEN do mecanismo CEAT com provider simulado e rede bloqueada;
+17 testes CEAT/67 asserções e 51 regressões de contratação/cobrança/normalização aprovados, sem chamada paga. Sem alteração de interface;
+nenhum ciclo real ou homologação de origem executado. Delta de schema entregue, não aplicado em produção.
 
 ## Cards, Pasta e Cliente — correções de 27/10/2026
 

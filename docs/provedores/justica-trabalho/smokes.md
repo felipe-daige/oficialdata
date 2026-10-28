@@ -22,3 +22,11 @@ não autoriza afirmar que o serviço nunca foi testado.
 
 Acrescentar, sem reescrever entradas anteriores: data, operação e escopo, referência de evidência
 privada, resultado, custo de origem/solver e limitações. Nunca salvar segredo ou sessão aqui.
+
+## 2026-10-28 — mecanismo de vigilância CEAT, sem chamada externa
+
+TDD local no app-test: contrato próprio, diff, positiva sem número, baixa, regional explícito,
+recusa de SP sem município, erro/indeterminado, exclusão de homônimos e cota por destino.
+Provider simulado, `Http::preventStrayRequests`, credenciais/guardas do container preservadas.
+Custo desta validação: R$ 0. Não é smoke de emissão nem homologação de cobertura. Delta de
+estado entregue na migration existente, instalação de produção pendente.

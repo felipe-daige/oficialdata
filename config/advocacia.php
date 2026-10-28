@@ -6162,6 +6162,9 @@ return [
     // adicional quando o resumo dá positivo. Fonte nova aqui muda o pior caso de todos os planos.
     'cesta_protesto_divida' => ['protestos_resumo', 'cadin_nacional'],
     'custo_maximo' => [
+        // CEAT em ciclo: custo medido de solver; não confundir com preço do produto.
+        'ceat_trt_direta' => 0.015,
+        'ceat_trt_digital_direta' => 0.015,
         // PJe TJBA por partes: até 40 captchas Tencent (~R$ 1,60) num advogado grande.
         'tjba_pje_primeiro_grau' => 1.60,
         'tjba_pje_segundo_grau' => 1.60,

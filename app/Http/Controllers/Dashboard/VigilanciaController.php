@@ -246,7 +246,7 @@ class VigilanciaController extends Controller
             'alvos.*' => ['string', 'regex:/^(participante|cliente):\d+$/'],
             'destinos' => ['required', 'array', 'min:1', 'max:60'],
             // `segmento|grau` — o mesmo par que a tela oferece (ex.: `8.26|2`).
-            'destinos.*' => ['string', 'regex:/^[0-9.]{2,8}\|[12]$/'],
+            'destinos.*' => ['string', 'regex:/^(?:[0-9.]{2,8}\|[12]|TRT(?:[1-9]|1[0-9]|2[0-4])\|1)$/'],
             'frequencia_dias' => ['nullable', 'integer', Rule::in(array_keys($this->vigilancias->precos()))],
         ]);
 
@@ -465,7 +465,7 @@ class VigilanciaController extends Controller
             'alvos' => ['required', 'array', 'min:1', 'max:'.$maxAlvos],
             'alvos.*' => ['required', 'string', 'regex:/^(participante|cliente):\d+$/'],
             'destinos' => ['required', 'array', 'min:1', 'max:60'],
-            'destinos.*' => ['required', 'string', 'distinct', 'regex:/^[0-9.]{2,8}\|[12]$/'],
+            'destinos.*' => ['required', 'string', 'distinct', 'regex:/^(?:[0-9.]{2,8}\|[12]|TRT(?:[1-9]|1[0-9]|2[0-4])\|1)$/'],
             'frequencia_dias' => ['required', 'integer', Rule::in(array_keys($this->vigilancias->precos()))],
         ]);
         $r['frequencia_dias'] = (int) $r['frequencia_dias'];

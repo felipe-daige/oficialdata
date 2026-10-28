@@ -301,6 +301,7 @@ return new class extends Migration
             // Contratos anteriores conservam a mensalidade; novos pagam cada consulta avulsa.
             $table->boolean('cobranca_por_verificacao')->default(false);
             $table->jsonb('tjmt_coleta')->nullable();
+            $table->jsonb('certidao_estado')->nullable();
             $table->string('status', 16)->default('ativa');   // ativa | pausada | cancelada
             $table->unsignedSmallInteger('frequencia_dias')->default(1);
             // Teto de páginas por varredura. Página extra é chamada PAGA (R$ 0,50) e a relação
@@ -777,6 +778,14 @@ return new class extends Migration
             if (! Schema::hasColumn($tabela, $coluna)) {
                 Schema::table($tabela, fn (Blueprint $table) => $table->jsonb($coluna)->nullable());
             }
+        }
+    }
+
+    /** Delta aditivo do estado da CEAT, independente dos motores processuais. */
+    public function prepararCertidaoVigilancia(): void
+    {
+        if (! Schema::hasColumn('vigilancias_parte', 'certidao_estado')) {
+            Schema::table('vigilancias_parte', fn (Blueprint $table) => $table->jsonb('certidao_estado')->nullable());
         }
     }
 

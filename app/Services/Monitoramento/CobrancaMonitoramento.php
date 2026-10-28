@@ -269,13 +269,28 @@ class CobrancaMonitoramento
                 return ['estado' => self::INATIVO];
             }
 
-            if (! $this->router->cobreDestinoPorDocumento($atual->tribunal, $atual->grau)) {
+            if (! (str_starts_with($atual->tribunal, 'TRT')
+                ? app(VigilanciaPartes::class)->cobreDestinoPorDocumento($atual->tribunal, $atual->grau)
+                : $this->router->cobreDestinoPorDocumento($atual->tribunal, $atual->grau))) {
                 $atual->update([
                     'pausada_motivo' => 'cobertura',
                     'proxima_varredura_em' => now()->addDay(),
                 ]);
 
                 return ['estado' => self::SEM_COBERTURA];
+            }
+
+            if (str_starts_with($atual->tribunal, 'TRT')) {
+                try {
+                    app(VigilanciaPartes::class)->validarParteDestino($atual->user, [
+                        'tipo' => $atual->participante_id ? 'participante' : 'cliente',
+                        'id' => $atual->participante_id ?? $atual->cliente_id,
+                    ], $atual->tribunal, $atual->grau);
+                } catch (\RuntimeException) {
+                    $atual->update(['pausada_motivo' => 'cobertura', 'proxima_varredura_em' => now()->addDay()]);
+
+                    return ['estado' => self::SEM_COBERTURA];
+                }
             }
 
             // O par do guard de `VigilanciaPartes::varrerUma()`, e ele precisa estar AQUI e não
