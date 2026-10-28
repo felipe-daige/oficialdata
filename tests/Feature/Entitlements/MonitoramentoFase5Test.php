@@ -69,11 +69,11 @@ it('soma o consumo do auto-monitor no ciclo e detecta o cap estourado', function
     expect($svc->monitoramentoCapEstourado($user, 0))->toBeFalse();  // 5+0 > 5 = false
 });
 
-it('cap <= 0 (Free sem inclusos) não aciona o freio', function () {
-    $user = User::factory()->create(); // sem assinatura → Free, creditos_inclusos = 0
+it('sem assinatura o teto é o piso (150), e um ciclo abaixo dele não aciona o freio', function () {
+    $user = User::factory()->create(); // sem assinatura ativa: vale o piso, nunca 0 (= sem teto)
     $svc = app(EntitlementService::class);
 
-    expect($svc->consumptionCap($user))->toBe(0.0);
+    expect($svc->consumptionCap($user))->toBe(150.0);
     expect($svc->monitoramentoCapEstourado($user, 10))->toBeFalse();
 });
 
@@ -173,7 +173,7 @@ it('o contador define o cap de consumo na assinatura', function () {
 it('o contador limpa o teto personalizado e recebe o cap padrão para atualizar a tela', function () {
     $user = User::factory()->create();
     fase5Assinar($user, 'essencial', ['limite_consumo_automatico' => 42]);
-    $capPadrao = 0;
+    $capPadrao = 150; // Essencial R$ 49: 3x = 147, abaixo do piso de R$ 150
 
     actingAs($user)->postJson(route('app.monitoramento.limite-consumo'), ['limite' => null])
         ->assertOk()
@@ -222,7 +222,8 @@ it('painel mostra versão informativa do freio para usuário sem assinatura', fu
         ->assertSee('<details id="painel-trava"', false)
         ->assertSee('Como funciona')
         ->assertSee('Limite de gastos automáticos')        // cabeçalho sempre visível
-        ->assertSee('O freio se ativa com uma assinatura')     // nota informativa
+        ->assertSee('Sua conta usa o limite padrão')           // nota informativa
+        ->assertSee('Padrão da conta')                          // o teto (piso) é mostrado
         ->assertDontSee('Teto personalizado (R$)');      // sem o campo editável
 });
 

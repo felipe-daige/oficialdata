@@ -12,12 +12,15 @@
      (ConsultaLote + ProcessarConsultaJob); o link "ver lote" abre o resultado padrão. --}}
 @inject('entitlements', 'App\Services\Entitlements\EntitlementService')
 @php
-    // Freio de consumo do auto-monitor: só faz sentido com assinatura da conta (o cap vive nela).
+    // Freio de consumo do auto-monitor. O teto vale para toda conta (sem assinatura ativa vale o
+    // piso), então o bloco aparece sempre que há teto. Só a EDIÇÃO exige a assinatura ativa da
+    // conta (a do dono), a mesma linha que o freio lê e que o POST grava.
     $u = auth()->user();
-    $assinaturaConta = $u ? $u->subscription()->first() : null;
+    $assinaturaConta = $u ? $entitlements->assinaturaDoFreio($u) : null;
     $capEfetivo = $u ? $entitlements->consumptionCap($u) : 0;
+    $freioVisivel = $assinaturaConta !== null || $capEfetivo > 0;
     $consumoCiclo = $u ? $entitlements->consumoMonitoramentoNoCiclo($u) : 0;
-    $capPadrao = $u ? (int) $entitlements->planFor($u)->creditos_inclusos : 0;
+    $capPadrao = $u ? $entitlements->tetoPadraoDoFreio($u) : 0;
     $limiteAtual = $assinaturaConta?->limite_consumo_automatico;
     $precos = app(\App\Services\PricingCatalogService::class);
     $projecaoCiclo = $consumoCiclo + collect($assinaturas)->where('vence_no_ciclo', true)->sum('custo_ciclo');
@@ -694,7 +697,7 @@
             <div class="flex items-center justify-between gap-4">
                 <div class="min-w-0">
                     <span class="block text-base font-semibold text-gray-900">Limite de gastos automáticos</span>
-                    @if($assinaturaConta)
+                    @if($freioVisivel)
                         <span class="block mt-1 text-sm text-gray-600">
                             @if($capEfetivo > 0)
                                 {{ \App\Support\Dinheiro::brl(($consumoCiclo)) }} de {{ \App\Support\Dinheiro::brl(($capEfetivo)) }} usados neste ciclo · {{ $pctConsumo }}%
@@ -713,7 +716,7 @@
                     </svg>
                 </div>
             </div>
-            @if($assinaturaConta && $capEfetivo > 0)
+            @if($capEfetivo > 0)
                 <div class="mt-2 h-1 w-full overflow-hidden rounded bg-gray-200" aria-hidden="true">
                     <div class="h-1 rounded" style="width: {{ $pctConsumo }}%; background-color: {{ $corBarra }}"></div>
                 </div>
@@ -721,16 +724,7 @@
         </summary>
         <div class="border-t border-gray-200 p-4">
             <p class="text-sm text-gray-500 mb-4 max-w-2xl">Escolha quanto o acompanhamento automático pode gastar durante o ciclo. Quando esse valor for atingido, as próximas verificações esperam o ciclo seguinte e retomam sozinhas. Nenhum monitoramento é cancelado.</p>
-            @if(! $assinaturaConta)
-                <div class="bg-blue-50 border border-blue-200 rounded p-3 text-sm text-gray-700 flex items-start gap-2">
-                    <svg class="w-4 h-4 text-blue-500 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-                    <div>
-                        <p class="font-semibold text-gray-800 mb-0.5">O freio se ativa com uma assinatura de monitoramento</p>
-                        <p>Planos pagos de monitoramento incluem uma cota mensal em R$, e é sobre ela que o freio atua. No seu plano atual, o monitoramento automático básico (cadastral) não tem custo adicional — então não há limite a definir.</p>
-                        <a href="/app/planos" data-link class="inline-block mt-1 text-blue-600 hover:underline font-semibold">Ver planos de monitoramento →</a>
-                    </div>
-                </div>
-            @else
+            @if($freioVisivel)
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
                     <div class="bg-gray-50 border border-gray-200 rounded p-3">
                         <p class="text-sm font-semibold text-gray-600">Teto efetivo</p>
@@ -741,7 +735,7 @@
                         <p class="text-base font-bold text-gray-900">{{ \App\Support\Dinheiro::brl(($consumoCiclo)) }}</p>
                     </div>
                     <div class="bg-gray-50 border border-gray-200 rounded p-3">
-                        <p class="text-sm font-semibold text-gray-600">Padrão do plano</p>
+                        <p class="text-sm font-semibold text-gray-600">{{ $assinaturaConta ? 'Padrão do plano' : 'Padrão da conta' }}</p>
                         <p class="text-base font-bold text-gray-900">{{ \App\Support\Dinheiro::brl(($capPadrao)) }}</p>
                     </div>
                 </div>
@@ -754,6 +748,7 @@
                         <div id="consumo-ciclo-barra" class="h-2 rounded" style="width: {{ $pctConsumo }}%; background-color: {{ $corBarra }}"></div>
                     </div>
                 </div>
+                @if($assinaturaConta)
                 <div class="flex flex-wrap items-end gap-3">
                     <div>
                         <label class="block text-sm text-gray-500 mb-1">Teto personalizado (R$)</label>
@@ -766,7 +761,17 @@
                     <button id="btn-salvar-limite" type="button" class="auth-control rounded bg-gray-800 hover:bg-gray-700 text-white transition">Salvar</button>
                     <span id="limite-feedback" class="text-sm"></span>
                 </div>
-                <p class="text-sm text-gray-500 mt-2">Deixe em branco para usar o padrão do plano ({{ \App\Support\Dinheiro::brl(($capPadrao)) }} em saldo incluso). Use <span class="font-semibold">0</span> para não impor limite (o saldo passa a ser o único controle).</p>
+                <p class="text-sm text-gray-500 mt-2">Deixe em branco para usar o padrão da conta: três vezes a mensalidade do plano, com mínimo de {{ \App\Support\Dinheiro::brl((float) config('monitoramento.freio.piso', 150)) }} (hoje {{ \App\Support\Dinheiro::brl(($capPadrao)) }}). Use <span class="font-semibold">0</span> para não impor limite (o saldo passa a ser o único controle).</p>
+                @else
+                <div class="bg-blue-50 border border-blue-200 rounded p-3 text-sm text-gray-700 flex items-start gap-2">
+                    <svg class="w-4 h-4 text-blue-500 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    <div>
+                        <p class="font-semibold text-gray-800 mb-0.5">Sua conta usa o limite padrão</p>
+                        <p>Sem assinatura ativa, o gasto automático do monitoramento fica limitado a {{ \App\Support\Dinheiro::brl(($capPadrao)) }} por ciclo. Com uma assinatura ativa o limite passa a ser de três vezes a mensalidade e pode ser personalizado aqui.</p>
+                        <a href="/app/planos" data-link class="inline-block mt-1 text-blue-600 hover:underline font-semibold">Ver planos de monitoramento →</a>
+                    </div>
+                </div>
+                @endif
             @endif
         </div>
     </details>

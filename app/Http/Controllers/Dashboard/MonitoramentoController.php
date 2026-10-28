@@ -953,7 +953,7 @@ class MonitoramentoController extends Controller
 
     /**
      * Freio de consumo do auto-monitor (§6.2): o contador define o teto de saldo que o
-     * monitoramento automático pode gastar por ciclo. Armazenado em
+     * monitoramento automático pode gastar por ciclo. Armazenado na assinatura ATIVA do dono da conta, em
      * account_subscriptions.limite_consumo_automatico (null = volta ao default do plano).
      */
     public function definirLimiteConsumo(Request $request)
@@ -967,12 +967,16 @@ class MonitoramentoController extends Controller
         ]);
 
         $user = Auth::user();
-        $subscription = $user->subscription()->first();
+        // A MESMA linha que consumptionCap() lê: assinatura ATIVA do dono da conta. Gravar no
+        // registro do próprio usuário (ou num cancelado) devolvia "atualizado" sem efeito algum.
+        $subscription = $this->entitlements->assinaturaDoFreio($user);
 
         if ($subscription === null) {
             return response()->json([
                 'success' => false,
-                'error' => 'Sem assinatura ativa. O limite de consumo automático segue o padrão do plano.',
+                'error' => 'Sua conta não tem assinatura ativa. O limite automático fica no padrão de '
+                    .Dinheiro::brl($this->entitlements->tetoPadraoDoFreio($user))
+                    .' por ciclo e só pode ser personalizado com uma assinatura ativa.',
             ], Response::HTTP_CONFLICT);
         }
 

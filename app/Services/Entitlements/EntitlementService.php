@@ -622,12 +622,37 @@ class EntitlementService
         return $this->tetoDaAssinatura($this->assinaturaAtivaDaConta($user));
     }
 
+    /**
+     * A assinatura ATIVA da conta (a do dono) de onde o teto é lido, ou null. É a única linha que
+     * `consumptionCap()` consulta; tela e gravação do limite usam esta mesma, para que o que o
+     * usuário vê, o que salva e o que o freio aplica sejam sempre o mesmo registro.
+     */
+    public function assinaturaDoFreio(User $user): ?AccountSubscription
+    {
+        return $this->assinaturaAtivaDaConta($user);
+    }
+
+    /**
+     * Teto que vale quando o campo `limite_consumo_automatico` está em branco: o mesmo caminho de
+     * derivação do `consumptionCap()`, ignorando o valor gravado. É o número que a tela mostra
+     * como "padrão".
+     */
+    public function tetoPadraoDoFreio(User $user): float
+    {
+        return $this->derivarTeto($this->assinaturaAtivaDaConta($user));
+    }
+
     private function tetoDaAssinatura(?AccountSubscription $subscription): float
     {
         if ($subscription !== null && $subscription->limite_consumo_automatico !== null) {
             return round((float) $subscription->limite_consumo_automatico, 2);
         }
 
+        return $this->derivarTeto($subscription);
+    }
+
+    private function derivarTeto(?AccountSubscription $subscription): float
+    {
         // Campo null: deriva o default da mensalidade do plano que a assinatura aponta.
         // Sem assinatura ativa ou com mensalidade 0 (Gratuito) vale o piso, nunca 0, que é o
         // sentinela de "sem teto".

@@ -1,0 +1,139 @@
+<?php
+
+use App\Models\AccountMember;
+use App\Models\AccountSubscription;
+use App\Models\SubscriptionPlan;
+use App\Models\User;
+use App\Services\Accounts\AccountService;
+use App\Services\Entitlements\EntitlementService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
+
+use function Pest\Laravel\actingAs;
+
+uses(RefreshDatabase::class);
+
+beforeEach(fn () => Cache::flush());
+
+function freioVisivelAssinar(User $user, float $mensalidade, string $status, ?float $limite = null): AccountSubscription
+{
+    $plano = SubscriptionPlan::create([
+        'codigo' => 'fv_'.uniqid(),
+        'nome' => 'Plano FV',
+        'preco_mensal_centavos' => (int) round($mensalidade * 100),
+        'preco_anual_centavos' => 0,
+        'creditos_inclusos' => 0,
+        'faixa_slug' => 'free',
+        'is_active' => true,
+        'ordem' => 98,
+    ]);
+
+    return AccountSubscription::create([
+        'user_id' => $user->id,
+        'subscription_plan_id' => $plano->id,
+        'status' => $status,
+        'ciclo' => 'mensal',
+        'limite_consumo_automatico' => $limite,
+    ]);
+}
+
+function freioVisivelMembro(User $dono): User
+{
+    $membro = User::factory()->create();
+    AccountMember::create([
+        'account_id' => app(AccountService::class)->ensureForOwner($dono)->account_id,
+        'user_id' => $membro->id,
+        'papel' => AccountMember::PAPEL_OPERADOR,
+        'permissoes' => array_fill_keys(AccountMember::MODULOS, true),
+        'entrou_em' => now(),
+    ]);
+
+    return $membro->fresh();
+}
+
+it('conta sem assinatura ativa ve o freio no painel, com o piso, e sem campo de edicao', function () {
+    $user = User::factory()->create();
+
+    $html = actingAs($user)->get(route('app.monitoramento.painel'))->assertOk()->getContent();
+    $html = str_replace("\u{A0}", ' ', $html);
+
+    expect(app(EntitlementService::class)->consumptionCap($user))->toBe(150.00)
+        ->and($html)->toContain('id="teto-efetivo-valor">R$ 150,00')
+        ->and($html)->not->toContain('id="input-limite-consumo"')
+        ->and($html)->not->toContain('não há limite a definir');
+});
+
+it('setter recusa com mensagem honesta quando a conta nao tem assinatura ativa', function () {
+    $user = User::factory()->create();
+
+    actingAs($user)->postJson(route('app.monitoramento.limite-consumo'), ['limite' => 1000])
+        ->assertStatus(409)
+        ->assertJsonPath('success', false);
+
+    expect(app(EntitlementService::class)->consumptionCap($user))->toBe(150.00);
+});
+
+it('assinatura cancelada: painel nao oferece o campo e o setter nao finge gravar', function () {
+    $user = User::factory()->create();
+    $cancelada = freioVisivelAssinar($user, 109.00, AccountSubscription::STATUS_CANCELADA);
+
+    $html = actingAs($user)->get(route('app.monitoramento.painel'))->assertOk()->getContent();
+    $html = str_replace("\u{A0}", ' ', $html);
+    expect($html)->not->toContain('id="input-limite-consumo"')
+        ->and($html)->toContain('id="teto-efetivo-valor">R$ 150,00');
+
+    actingAs($user)->postJson(route('app.monitoramento.limite-consumo'), ['limite' => 1000])
+        ->assertStatus(409);
+
+    expect($cancelada->fresh()->limite_consumo_automatico)->toBeNull()
+        ->and(app(EntitlementService::class)->consumptionCap($user))->toBe(150.00);
+});
+
+it('membro grava na assinatura do DONO, a mesma que o getter le, e o painel mostra o mesmo teto', function () {
+    $dono = User::factory()->create();
+    $assinatura = freioVisivelAssinar($dono, 109.00, AccountSubscription::STATUS_ATIVA);
+    $membro = freioVisivelMembro($dono);
+
+    $resp = actingAs($membro)->postJson(route('app.monitoramento.limite-consumo'), ['limite' => 500])
+        ->assertOk()
+        ->assertJsonPath('cap_efetivo', 500);
+
+    expect($assinatura->fresh()->limite_consumo_automatico)->toEqual(500)
+        ->and($membro->subscription()->count())->toBe(0)
+        ->and(app(EntitlementService::class)->consumptionCap($membro->fresh()))->toBe(500.00);
+
+    $html = actingAs($membro->fresh())->get(route('app.monitoramento.painel'))->assertOk()->getContent();
+    $html = str_replace("\u{A0}", ' ', $html);
+    expect($html)->toContain('id="teto-efetivo-valor">R$ 500,00')
+        ->and($html)->toContain('id="input-limite-consumo"');
+});
+
+it('dono com assinatura ativa: setter, getter e painel concordam', function () {
+    $user = User::factory()->create();
+    $assinatura = freioVisivelAssinar($user, 109.00, AccountSubscription::STATUS_ATIVA);
+
+    actingAs($user)->postJson(route('app.monitoramento.limite-consumo'), ['limite' => 900])->assertOk();
+
+    expect($assinatura->fresh()->limite_consumo_automatico)->toEqual(900)
+        ->and(app(EntitlementService::class)->consumptionCap($user->fresh()))->toBe(900.00);
+});
+
+it('o padrao exibido e o que o campo em branco realmente aplica (3x a mensalidade), nao o saldo incluso', function () {
+    $user = User::factory()->create();
+    $assinatura = freioVisivelAssinar($user, 109.00, AccountSubscription::STATUS_ATIVA, limite: null);
+
+    $html = actingAs($user)->get(route('app.monitoramento.painel'))->assertOk()->getContent();
+    $html = str_replace("\u{A0}", ' ', $html);
+
+    expect(app(EntitlementService::class)->tetoPadraoDoFreio($user))->toBe(327.00)
+        ->and($html)->toContain('id="teto-efetivo-valor">R$ 327,00')
+        ->and($html)->not->toContain('em saldo incluso')
+        ->and($html)->toContain('três vezes a mensalidade');
+
+    // O "padrão" mostrado no cartão é o mesmo número do teto efetivo com o campo nulo.
+    expect($html)->toMatch('/Padrão do plano<\/p>\s*<p[^>]*>\s*R\$ 327,00/');
+
+    // E o padrão ignora um teto explícito: não vira o próprio valor gravado.
+    $assinatura->update(['limite_consumo_automatico' => 900]);
+    expect(app(EntitlementService::class)->tetoPadraoDoFreio($user->fresh()))->toBe(327.00);
+});
