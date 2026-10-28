@@ -25,10 +25,11 @@ use App\Support\CertidaoBadge;
  * identificadores novos a cada execução; um hash do payload acusaria mudança em todo ciclo, e
  * um alerta que sempre dispara é igual a um alerta que nunca dispara.
  *
- * CONTAGEM é a exceção que NÃO contradiz isso ({@see contagens()}): `total_registros` é um inteiro
- * estável, que só se mexe quando a origem se mexe — não carrega data, protocolo nem id novo a cada
- * execução. Por isso comparar a contagem não vira o "alerta que sempre dispara", e a regra não foi
- * esquecida: ela vale só onde NÃO existe bucket, para fonte de dado que de outro modo ficaria muda.
+ * CONTAGEM é diferente ({@see contagens()}): o total (`total_registros`, `total_processos`,
+ * `total_areas`... conforme a fonte) é um inteiro sem data, protocolo nem id novo a cada execução,
+ * então não vira o "alerta que sempre dispara". Isso NÃO garante que só mude quando o alvo muda:
+ * resposta parcial ou paginada da origem também move o número. A regra vale só onde NÃO existe
+ * bucket, para fonte de dado que de outro modo ficaria muda.
  */
 class DiffPorFonte
 {
@@ -114,11 +115,18 @@ class DiffPorFonte
             return [];
         }
 
-        $comBucket = array_keys($this->bucketsDe($antes) + $this->bucketsDe($agora));
-        $titulos = $this->titulosDe($resAgora);
+        // Blocos calculados UMA vez por ciclo e reusados para bucket e título.
+        $blocosAntes = $this->blocosDe($resAntes);
+        $blocosAgora = $this->blocosDe($resAgora);
+        $comBucket = array_keys($this->bucketsDosBlocos($blocosAntes) + $this->bucketsDosBlocos($blocosAgora));
+        $titulos = $this->titulosDe($blocosAgora);
 
         $mudancas = [];
         foreach (ResultadoDetalhePresenter::chavesComContagem() as $chave) {
+            // Defensivo: INALCANÇÁVEL hoje, porque o presenter entrega bloco de fonte de contagem com
+            // badge null por construção — logo ela nunca produz bucket. Protege o dia em que alguém
+            // der badge a uma fonte de contagem: sem isto o mesmo ciclo geraria dois alertas. Não há
+            // teste cobrindo este ramo (forçá-lo exigiria um estado que o presenter não produz).
             if (in_array($chave, $comBucket, true) || ! isset($titulos[$chave])) {
                 continue;
             }
@@ -138,11 +146,14 @@ class DiffPorFonte
         return $mudancas;
     }
 
-    /** @return array<string, string> título de cada bloco do resultado, por chave */
-    private function titulosDe(ConsultaResultado $resultado): array
+    /**
+     * @param  list<array<string, mixed>>  $blocos
+     * @return array<string, string> título de cada bloco, por chave
+     */
+    private function titulosDe(array $blocos): array
     {
         $out = [];
-        foreach ($this->presenter->blocos($resultado) as $bloco) {
+        foreach ($blocos as $bloco) {
             $chave = $bloco['chave'] ?? null;
             if (is_string($chave) && $chave !== '') {
                 $out[$chave] = (string) ($bloco['titulo'] ?? $chave);
@@ -155,6 +166,12 @@ class DiffPorFonte
     private function totalDe(ConsultaResultado $resultado, string $chave, ?string $campo): ?int
     {
         $dados = $resultado->resultado_dados;
+        // Mesma regra da fita do presenter: falha da origem não é fato sobre o alvo.
+        $situacao = is_array($dados[$chave] ?? null) ? ($dados[$chave]['status_consulta'] ?? null) : null;
+        if ($situacao !== null && ! in_array($situacao, ['SUCESSO', 'NAO_ENCONTRADO'], true)) {
+            return null;
+        }
+
         $valor = is_array($dados) && $campo !== null && is_array($dados[$chave] ?? null)
             ? ($dados[$chave][$campo] ?? null)
             : null;
@@ -174,12 +191,29 @@ class DiffPorFonte
     private function bucketsDe(MonitoramentoConsulta $consulta): array
     {
         $resultado = $this->resultadoDe($consulta);
-        if (! $resultado) {
-            return [];
-        }
 
+        return $resultado ? $this->bucketsDosBlocos($this->blocosDe($resultado)) : [];
+    }
+
+    /**
+     * Só a classificação: o diff lê chave, título e badge, e o modo completo carrega o cruzamento
+     * (consulta ao banco) que aqui não serve para nada.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function blocosDe(ConsultaResultado $resultado): array
+    {
+        return $this->presenter->blocos($resultado, [], true);
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $blocos
+     * @return array<string, array{bucket: string, titulo: string}>
+     */
+    private function bucketsDosBlocos(array $blocos): array
+    {
         $out = [];
-        foreach ($this->presenter->blocos($resultado) as $bloco) {
+        foreach ($blocos as $bloco) {
             $chave = $bloco['chave'] ?? null;
             // `cadastro` não tem veredito de regularidade — é a ficha da Receita, e a mudança
             // dela já é coberta por `situacao_cadastral` no resumo do ciclo.

@@ -101,7 +101,7 @@ it('nao trata contagem ausente ou nao numerica como zero', function (mixed $ruim
     ))->toBe([]);
 })->with([[null], [''], ['tres'], [[]]]);
 
-it('nao duplica aviso para fonte que tem bucket', function () {
+it('fonte de bucket (cndt) muda de bucket e nao gera mudanca de contagem', function () {
     // cndt tem badge de regularidade: muda de bucket, nao de contagem.
     $antes = cicloComDados(['cndt' => ['status' => 'Negativa']]);
     $agora = cicloComDados(['cndt' => ['status' => 'Positiva']]);
@@ -115,6 +115,22 @@ it('ciclo em que a fonte falhou nao produz mudanca de contagem', function () {
         cicloComDados(['participacao_societaria' => ['total_registros' => 3]]),
         cicloComDados(['participacao_societaria' => ['status_consulta' => 'falha']]),
     ))->toBe([]);
+});
+
+it('origem indisponivel com total zero nao vira "4 -> 0"', function () {
+    expect(app(DiffPorFonte::class)->contagens(
+        cicloComDados(['siam_processos' => ['status_consulta' => 'SUCESSO', 'total_processos' => 4]]),
+        cicloComDados(['siam_processos' => ['status_consulta' => 'INDISPONIVEL', 'total_processos' => 0]]),
+    ))->toBe([]);
+});
+
+it('NAO_ENCONTRADO com total zero e fato: 4 -> 0', function () {
+    $d = app(DiffPorFonte::class)->contagens(
+        cicloComDados(['siam_processos' => ['status_consulta' => 'SUCESSO', 'total_processos' => 4]]),
+        cicloComDados(['siam_processos' => ['status_consulta' => 'NAO_ENCONTRADO', 'total_processos' => 0]]),
+    );
+
+    expect($d)->toHaveCount(1)->and($d[0]['para'])->toBe(0);
 });
 
 it('entre() segue devolvendo so mudanca de bucket, nunca de contagem', function () {
