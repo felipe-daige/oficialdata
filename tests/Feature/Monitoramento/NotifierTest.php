@@ -38,7 +38,7 @@ it('registra alerta in-app quando a situação piora', function () {
 it('freioAtuou registra alerta de conta 1 linha por usuário', function () {
     $user = User::factory()->create();
 
-    app(MonitoramentoNotifier::class)->freioAtuou($user, 3, now()->addDays(10));
+    app(MonitoramentoNotifier::class)->freioAtuou($user, 3, now()->addDays(10), 149.5, 150.0);
 
     assertDatabaseHas('alertas', [
         'user_id' => $user->id,

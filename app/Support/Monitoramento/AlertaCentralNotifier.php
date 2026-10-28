@@ -45,14 +45,17 @@ class AlertaCentralNotifier implements MonitoramentoNotifier
         ]);
     }
 
-    public function freioAtuou(User $user, int $assinaturasAdiadas, Carbon $proximoCiclo): void
+    public function freioAtuou(User $user, int $assinaturasAdiadas, Carbon $proximoCiclo, float $consumoCiclo, float $capCiclo): void
     {
+        $consumoBrl = Dinheiro::brl($consumoCiclo);
+        $capBrl = Dinheiro::brl($capCiclo);
+
         $this->alertas->registrarAlertaMonitoramento([
             'user_id' => $user->id,
             'tipo' => 'monitoramento_freio_atuou',
             'severidade' => 'media',
             'titulo' => 'Freio de consumo atuou no monitoramento automático',
-            'descricao' => "{$assinaturasAdiadas} assinatura(s) de monitoramento aguardando o próximo ciclo (a partir de {$proximoCiclo->format('d/m/Y')}): o consumo automático atingiu o limite definido. Nada foi pausado — as consultas retomam sozinhas. Aumente o limite no painel de monitoramento se quiser antecipar.",
+            'descricao' => "{$assinaturasAdiadas} assinatura(s) de monitoramento aguardando o próximo ciclo (a partir de {$proximoCiclo->format('d/m/Y')}): o consumo automático atingiu o limite definido, {$consumoBrl} de {$capBrl} neste ciclo. Nada foi pausado — as consultas retomam sozinhas. Aumente o limite no painel de monitoramento se quiser antecipar.",
         ]);
     }
 
@@ -67,20 +70,6 @@ class AlertaCentralNotifier implements MonitoramentoNotifier
             'severidade' => 'media',
             'titulo' => 'Monitoramento automático chegou a 80% do limite do ciclo',
             'descricao' => "O monitoramento automático já consumiu {$consumoBrl} de {$capBrl} neste ciclo. Ao atingir o limite, as próximas consultas aguardam o próximo ciclo.",
-        ]);
-    }
-
-    public function cicloAdiadoPorLimite(User $user, int $assinaturasAdiadas, float $consumoCiclo, float $capCiclo): void
-    {
-        $consumoBrl = Dinheiro::brl($consumoCiclo);
-        $capBrl = Dinheiro::brl($capCiclo);
-
-        $this->alertas->registrarAlertaMonitoramento([
-            'user_id' => $user->id,
-            'tipo' => 'monitoramento_ciclo_adiado',
-            'severidade' => 'media',
-            'titulo' => 'Monitoramento automático: consultas adiadas para o próximo ciclo',
-            'descricao' => "O monitoramento automático já consumiu {$consumoBrl} do limite de {$capBrl} deste ciclo. Para não passar do limite, {$assinaturasAdiadas} assinatura(s) ficou(ram) para o próximo ciclo, sem cobrança. Nada foi cancelado: a verificação é retomada sozinha quando o ciclo virar, ou assim que o limite for aumentado.",
         ]);
     }
 

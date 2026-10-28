@@ -55,7 +55,7 @@ function avisaAntesAssinaturaVencida(User $user, string $doc, array $overrides =
     ], $overrides));
 }
 
-it('avisa que o ciclo foi adiado pelo limite, sem dizer que chegou a 80%', function () {
+it('avisa o adiamento com consumo e teto, sem dizer que chegou a 80%', function () {
     $user = avisaAntesUsuarioNoTetoDefault(149.50);
     $assinatura = avisaAntesAssinaturaVencida($user, '11222333000181');
 
@@ -64,8 +64,10 @@ it('avisa que o ciclo foi adiado pelo limite, sem dizer que chegou a 80%', funct
 
     artisan('monitoramento:executar-pendentes');
 
-    $notifier->shouldHaveReceived('cicloAdiadoPorLimite')->once();
-    $notifier->shouldHaveReceived('freioAtuou')->once();
+    // um aviso so, com o consumo e o teto do ciclo
+    $notifier->shouldHaveReceived('freioAtuou')
+        ->withArgs(fn ($u, $n, $prox, $consumo, $cap) => $u->is($user) && $n === 1 && $consumo === 149.5 && $cap === 150.0)
+        ->once();
     expect($assinatura->fresh()->status)->toBe('ativo'); // adia, nao pausa
 });
 
@@ -80,8 +82,9 @@ it('uma conta com varias assinaturas adiadas recebe um aviso so', function () {
 
     artisan('monitoramento:executar-pendentes');
 
-    $notifier->shouldHaveReceived('cicloAdiadoPorLimite')->once();
-    $notifier->shouldHaveReceived('freioAtuou')->once();
+    $notifier->shouldHaveReceived('freioAtuou')
+        ->withArgs(fn ($u, $n) => $n === 3)
+        ->once();
 });
 
 it('avisa tambem quando quem adia e a renovacao por vencimento', function () {
@@ -102,7 +105,6 @@ it('avisa tambem quando quem adia e a renovacao por vencimento', function () {
     artisan('monitoramento:executar-pendentes', ['--modo' => MonitoramentoAssinatura::MODO_VENCIMENTO]);
 
     $notifier->shouldHaveReceived('freioAtuou')->once();
-    $notifier->shouldHaveReceived('cicloAdiadoPorLimite')->once();
 });
 
 it('nao avisa quem esta longe do teto e nao teve ciclo adiado', function () {
@@ -114,7 +116,9 @@ it('nao avisa quem esta longe do teto e nao teve ciclo adiado', function () {
 
     artisan('monitoramento:executar-pendentes');
 
-    $notifier->shouldNotHaveReceived('freioAtuou');
+    foreach (['freioAtuou', 'consumoProximoDoLimite', 'assinaturaPausadaSemSaldo', 'assinaturaPausadaPorFalhas'] as $metodo) {
+        $notifier->shouldNotHaveReceived($metodo);
+    }
 });
 
 it('adiar abaixo de 80% do teto avisa o adiamento e nao o alerta de 80%', function () {
@@ -129,7 +133,7 @@ it('adiar abaixo de 80% do teto avisa o adiamento e nao o alerta de 80%', functi
 
     artisan('monitoramento:executar-pendentes');
 
-    $notifier->shouldHaveReceived('cicloAdiadoPorLimite')->once();
+    $notifier->shouldHaveReceived('freioAtuou')->once();
     $notifier->shouldNotHaveReceived('consumoProximoDoLimite');
 });
 
@@ -144,16 +148,18 @@ it('o aviso de adiamento sai mesmo quando o alerta de 80% ja foi enviado neste c
 
     artisan('monitoramento:executar-pendentes');
 
-    $notifier->shouldHaveReceived('cicloAdiadoPorLimite')->once();
+    $notifier->shouldHaveReceived('freioAtuou')->once();
+    $notifier->shouldNotHaveReceived('consumoProximoDoLimite');
 });
 
-it('o texto do aviso de adiamento nao afirma 80% e nao tem emoji', function () {
+it('o texto do aviso de adiamento traz consumo e teto, nao afirma 80% e nao tem emoji', function () {
     $user = User::factory()->create();
-    app(\App\Support\Monitoramento\AlertaCentralNotifier::class)->cicloAdiadoPorLimite($user, 2, 149.5, 150.0);
+    app(\App\Support\Monitoramento\AlertaCentralNotifier::class)->freioAtuou($user, 2, now()->addDays(5), 149.5, 150.0);
 
     $alerta = DB::table('alertas')->where('user_id', $user->id)->first();
-    expect($alerta->titulo)->toBe('Monitoramento automático: consultas adiadas para o próximo ciclo')
-        ->and($alerta->descricao)->toContain('2 assinatura(s) ficou(ram) para o próximo ciclo, sem cobrança')
-        ->and($alerta->titulo.$alerta->descricao)->not->toContain('80%')
-        ->and(preg_match('/[\x{1F000}-\x{1FFFF}\x{2600}-\x{27BF}]/u', $alerta->titulo.$alerta->descricao))->toBe(0);
+    $texto = $alerta->titulo.$alerta->descricao;
+    expect($alerta->tipo)->toBe('monitoramento_freio_atuou')
+        ->and($alerta->descricao)->toContain("o consumo automático atingiu o limite definido, R\$\u{A0}149,50 de R\$\u{A0}150,00 neste ciclo. Nada foi pausado")
+        ->and($texto)->not->toContain('80%')
+        ->and(preg_match('/[\x{1F000}-\x{1FFFF}\x{2600}-\x{27BF}]/u', $texto))->toBe(0);
 });

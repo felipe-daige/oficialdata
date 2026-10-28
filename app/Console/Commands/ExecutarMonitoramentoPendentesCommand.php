@@ -192,10 +192,7 @@ class ExecutarMonitoramentoPendentesCommand extends Command
         }
     }
 
-    /**
-     * Consolida as adiadas do run e avisa cada usuário 1×/ciclo. Cobre os três pontos que adiam
-     * (ciclo, retry e renovação): quem adia sem avisar degrada o serviço em silêncio.
-     */
+    /** Consolida as adiadas do run e avisa cada usuário 1×/ciclo (cobre ciclo, retry e renovação). */
     private function notificarFreio(MonitoramentoNotifier $notifier, EntitlementService $entitlements): void
     {
         foreach ($this->adiadasPorUsuario as $userId => $adiadas) {
@@ -207,34 +204,15 @@ class ExecutarMonitoramentoPendentesCommand extends Command
 
             $ciclo = $entitlements->cicloInicioMonitoramento($user);
 
-            $this->avisarCicloAdiado($notifier, $entitlements, $user, $adiadas, $ciclo);
-
             if ($this->umaVezPorCiclo("monitor_freio:{$userId}:{$ciclo->timestamp}", $entitlements, $user)) {
-                $notifier->freioAtuou($user, $adiadas, $entitlements->fimCicloMonitoramento($user));
+                $notifier->freioAtuou(
+                    $user,
+                    $adiadas,
+                    $entitlements->fimCicloMonitoramento($user),
+                    $entitlements->consumoMonitoramentoNoCiclo($user),
+                    $entitlements->consumptionCap($user),
+                );
             }
-        }
-    }
-
-    /**
-     * Aviso de que o limite adiou ciclos, em qualquer percentual de consumo (um ciclo caro pode
-     * ser adiado abaixo de 80%). Chave PRÓPRIA 1×/ciclo: quem já recebeu o alerta de 80% ainda
-     * precisa saber que seus ciclos foram adiados.
-     */
-    private function avisarCicloAdiado(
-        MonitoramentoNotifier $notifier,
-        EntitlementService $entitlements,
-        User $user,
-        int $adiadas,
-        \Carbon\Carbon $ciclo,
-    ): void {
-        $cap = $entitlements->consumptionCap($user);
-
-        if ($cap <= 0) {
-            return;
-        }
-
-        if ($this->umaVezPorCiclo("monitor_ciclo_adiado:{$user->id}:{$ciclo->timestamp}", $entitlements, $user)) {
-            $notifier->cicloAdiadoPorLimite($user, $adiadas, $entitlements->consumoMonitoramentoNoCiclo($user), $cap);
         }
     }
 
