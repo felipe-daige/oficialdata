@@ -574,13 +574,25 @@ class EntitlementService
      */
     private function assinaturaAtivaDaConta(User $user): ?AccountSubscription
     {
+        return $this->contaDoFreio($user)[1];
+    }
+
+    /**
+     * Dono + assinatura ativa, resolvidos UMA vez. `accountOwner()` não memoiza fora de GET em
+     * /app/processos (console/scheduler relê sempre), então quem encadeia teto, ciclo e consumo
+     * resolve aqui e repassa, em vez de cada método refazer as consultas.
+     *
+     * @return array{0: User, 1: ?AccountSubscription}
+     */
+    private function contaDoFreio(User $user): array
+    {
         $dono = $user->accountOwner();
 
         $subscription = $dono->relationLoaded('subscription')
             ? $dono->subscription
             : $dono->subscription()->where('status', AccountSubscription::STATUS_ATIVA)->first();
 
-        return $subscription?->status === AccountSubscription::STATUS_ATIVA ? $subscription : null;
+        return [$dono, $subscription?->status === AccountSubscription::STATUS_ATIVA ? $subscription : null];
     }
 
     /**
@@ -607,8 +619,11 @@ class EntitlementService
      */
     public function consumptionCap(User $user): float
     {
-        $subscription = $this->assinaturaAtivaDaConta($user);
+        return $this->tetoDaAssinatura($this->assinaturaAtivaDaConta($user));
+    }
 
+    private function tetoDaAssinatura(?AccountSubscription $subscription): float
+    {
         if ($subscription !== null && $subscription->limite_consumo_automatico !== null) {
             return round((float) $subscription->limite_consumo_automatico, 2);
         }
@@ -628,8 +643,11 @@ class EntitlementService
     /** Início do ciclo de consumo do monitor: âncora do grant da assinatura, senão o mês corrente. */
     public function cicloInicioMonitoramento(User $user): \Illuminate\Support\Carbon
     {
-        $subscription = $this->assinaturaAtivaDaConta($user);
+        return $this->cicloInicioDaAssinatura($this->assinaturaAtivaDaConta($user));
+    }
 
+    private function cicloInicioDaAssinatura(?AccountSubscription $subscription): \Illuminate\Support\Carbon
+    {
         $anchor = $subscription?->ultimo_grant_em ?? $subscription?->iniciada_em;
 
         return $anchor ? \Illuminate\Support\Carbon::parse($anchor) : now()->startOfMonth();
@@ -648,10 +666,15 @@ class EntitlementService
      */
     public function consumoMonitoramentoNoCiclo(User $user): float
     {
-        $desde = $this->cicloInicioMonitoramento($user);
+        [$dono, $subscription] = $this->contaDoFreio($user);
 
+        return $this->consumoDoDono($dono, $this->cicloInicioDaAssinatura($subscription));
+    }
+
+    private function consumoDoDono(User $dono, \Illuminate\Support\Carbon $desde): float
+    {
         return abs((float) \Illuminate\Support\Facades\DB::table('credit_transactions')
-            ->where('user_id', $user->accountOwner()->id)
+            ->where('user_id', $dono->id)
             ->where('type', 'monitoramento_assinatura')
             ->where('amount', '<', 0)
             ->where('created_at', '>=', $desde)
@@ -664,13 +687,18 @@ class EntitlementService
      */
     public function monitoramentoCapEstourado(User $user, float $custo): bool
     {
-        $cap = $this->consumptionCap($user);
+        // Dono e assinatura resolvidos uma vez para teto, ciclo e consumo (sem cache entre chamadas:
+        // o serviço não é singleton e o scheduler muta a assinatura entre ciclos).
+        [$dono, $subscription] = $this->contaDoFreio($user);
+        $cap = $this->tetoDaAssinatura($subscription);
 
         if ($cap <= 0) {
             return false;
         }
 
-        return ($this->consumoMonitoramentoNoCiclo($user) + max(0, $custo)) > $cap;
+        $consumo = $this->consumoDoDono($dono, $this->cicloInicioDaAssinatura($subscription));
+
+        return ($consumo + max(0, $custo)) > $cap;
     }
 
     /** Teto de CNPJs monitorados ativos do tier. null = ilimitado (inclui trial ativo). */

@@ -137,3 +137,25 @@ it('plano com preco e acordo sem mensalidade segue derivando do plano', function
 
     expect(app(EntitlementService::class)->consumptionCap($user))->toBe(327.00);
 });
+
+it('avaliar o freio de varias assinaturas da mesma conta nao repete as consultas de dono, assinatura e plano', function () {
+    $user = usuarioComPlanoMensalidade(109.00, limite: null);
+    $svc = app(EntitlementService::class);
+
+    // Cada chamada nova parte de um User "frio" (como a assinatura->user do scheduler).
+    $contar = function () use ($user, $svc): int {
+        $frio = User::find($user->id);
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $svc->monitoramentoCapEstourado($frio, 1.00);
+        $n = count(DB::getQueryLog());
+        DB::disableQueryLog();
+
+        return $n;
+    };
+
+    // Conta: account_members (dono) + subscription ativa + plano + SUM do extrato = 4 consultas.
+    // Antes da correcao eram ~3 lookups de dono + 2 de assinatura + plano, em cada chamada.
+    expect($contar())->toBe(4)
+        ->and($contar())->toBe(4); // a 2a avaliacao nao cresce
+});
