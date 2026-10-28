@@ -584,10 +584,26 @@ class EntitlementService
     }
 
     /**
+     * Mensalidade em R$ da assinatura: o maior entre o preço do plano e o valor negociado no acordo.
+     * O plano Personalizado é UMA linha de preço 0 compartilhada; o valor real mora em
+     * `acordo_personalizado.mensalidade_centavos`. Chave ausente, null ou não numérica vale 0.
+     */
+    private function mensalidadeDaAssinatura(AccountSubscription $subscription): float
+    {
+        $doPlano = (int) ($subscription->plan?->preco_mensal_centavos ?? 0);
+        $acordo = $subscription->acordo_personalizado;
+        $negociado = is_array($acordo) && is_numeric($acordo['mensalidade_centavos'] ?? null)
+            ? (int) $acordo['mensalidade_centavos']
+            : 0;
+
+        return max($doPlano, $negociado, 0) / 100;
+    }
+
+    /**
      * Teto de consumo do monitoramento no ciclo, em R$. 0 = SEM teto (só se gravado explicitamente).
      *
      * Valor explícito em `limite_consumo_automatico` vence sempre, inclusive 0. Campo null deriva
-     * max(piso, multiplicador x `preco_mensal_centavos` do plano da assinatura) — ver config/monitoramento.php.
+     * max(piso, multiplicador x mensalidade), mensalidade = max(plano, acordo personalizado) — ver config/monitoramento.php.
      */
     public function consumptionCap(User $user): float
     {
@@ -602,9 +618,7 @@ class EntitlementService
         // sentinela de "sem teto".
         $piso = (float) config('monitoramento.freio.piso', 150.00);
         $multiplicador = (float) config('monitoramento.freio.multiplicador_mensalidade', 3);
-        $mensalidade = $subscription !== null
-            ? ((int) ($subscription->plan?->preco_mensal_centavos ?? 0)) / 100
-            : 0.0;
+        $mensalidade = $subscription !== null ? $this->mensalidadeDaAssinatura($subscription) : 0.0;
 
         return round(max($piso, $multiplicador * $mensalidade), 2);
     }

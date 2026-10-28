@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 
 uses(RefreshDatabase::class);
 
-function usuarioComPlanoMensalidade(float $mensalidade, ?float $limite): User
+function usuarioComPlanoMensalidade(float $mensalidade, ?float $limite, mixed $acordo = null): User
 {
     $user = User::factory()->create();
 
@@ -32,6 +32,7 @@ function usuarioComPlanoMensalidade(float $mensalidade, ?float $limite): User
         'status' => AccountSubscription::STATUS_ATIVA,
         'ciclo' => 'mensal',
         'limite_consumo_automatico' => $limite,
+        'acordo_personalizado' => $acordo,
     ]);
 
     return $user;
@@ -111,4 +112,28 @@ it('membro sem assinatura propria herda o teto derivado do dono, e o gasto e con
     gastoDeMonitoramento($dono, 3890.00);
     expect($svc->monitoramentoCapEstourado($membro->fresh(), 7.00))->toBeFalse()
         ->and($svc->monitoramentoCapEstourado($membro->fresh(), 7.01))->toBeTrue();
+});
+
+it('plano de preco 0 com mensalidade negociada no acordo deriva do acordo', function () {
+    $user = usuarioComPlanoMensalidade(0.00, limite: null, acordo: ['mensalidade_centavos' => 69900]);
+
+    expect(app(EntitlementService::class)->consumptionCap($user))->toBe(2097.00);
+});
+
+it('plano de preco 0 sem valor util no acordo cai no piso e nao quebra', function (mixed $acordo) {
+    $user = usuarioComPlanoMensalidade(0.00, limite: null, acordo: $acordo);
+
+    expect(app(EntitlementService::class)->consumptionCap($user))->toBe(150.00);
+})->with([
+    'sem acordo' => [null],
+    'acordo sem a chave' => [['rotulo' => 'X']],
+    'mensalidade zero' => [['mensalidade_centavos' => 0]],
+    'mensalidade null' => [['mensalidade_centavos' => null]],
+    'mensalidade nao numerica' => [['mensalidade_centavos' => 'abc']],
+]);
+
+it('plano com preco e acordo sem mensalidade segue derivando do plano', function () {
+    $user = usuarioComPlanoMensalidade(109.00, limite: null, acordo: ['rotulo' => 'X']);
+
+    expect(app(EntitlementService::class)->consumptionCap($user))->toBe(327.00);
 });
