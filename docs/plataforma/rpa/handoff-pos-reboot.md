@@ -280,3 +280,48 @@ Atualização21:04 — CCC mantenedor10261 VIVO/relato ok; atendente VIVA, lease
 Consulta gratuita pelo Laravel:1registro/3,03s. Venda operacional/auto desde21:03:35.
 VNC10172, regras e timer removidos. MTE segunda sonda20:59:57 HTTP200/95ms, prazo
 ainda igual (nenhuma renovação comprovada nesta janela inicial). Próxima frenteJUCESE.
+
+### 21:08–21:11 — abas e JUCESE
+
+- Chrome90: agora removidas com segurança2 abas excedentes (about:blank inicial e
+  aba do CCC antigo), via IDs exatos/registro e confirmação de que o processo779670
+  excluiCCC. Nenhum fechamento por posição. Restam5 abas das fontes ainda inscritas.
+- JUCEES: GETs anônimos para certidao-online (com/semwww) e s/meus-dados retornaram302
+  para login, sem erro de rede. Isso não valida sua sessão nem a falha técnica histórica.
+- TJTO: DNS local voltou e mudou para eproc1=177.0.107.47/eproc2=177.0.107.48.
+  HTTPS continua timeout6s nos dois graus, host e nóRPA. O antigo177.0.107.33 também
+  não conectou; não confundir DNS recuperado com fonte disponível. Suspensões preservadas.
+- JUCESE: VNC5904 só para IP179.151.0.81 por30min, timer
+  `rpa-vnc-jucese-noite-20261027-fechar.timer`. Mesmo container/perfil/display94.
+  Catálogo real `/estado/diagnostico/catalogo.json`, estado `/estado/diagnostico/estado`;
+  não usar caminhos doCCC. Mantenedor338 estava pausado; iniciou-se4423 após ver tela
+  autenticada, mas operador pediu esperar;4423 encerrado seletivamente e pausa restaurada.
+  Após nova instrução de seguir, `/s/meus-dados` visualmente autenticado, retomado4599
+  com uma conexão consentida. Registro de4423 já mostrou VIVO21:09:32;4599 ainda
+  aguardava confirmação na leitura21:11. Login não autoriza emissão/geração de boleto.
+- MTE continua HTTP200/formulário confirmado em21:09:58; prazo ainda igual ao inicial.
+
+### 21:21 — JUCESE retomada com consentimento confirmado
+
+- A tentativa4599 expirou em60s às21:11 e persistiu pausa humana. O clique posterior
+  não comprovou conexão recuperada; às21:19 o mantenedor ainda relatava pausa.
+- Confirmados tela autenticada, leases vazios e PID4599 ocioso. Encerrado somente esse
+  consumidor; Chrome/perfil preservados. Pausa retirada e único mantenedor4812 iniciado.
+  Operador permitiu na nova tentativa; rodada21:21:08 BRT confirmou `VIVO`, sem reentrada,
+  após as duas páginas de manutenção da JUCESE. Nenhuma emissão ou boleto solicitado.
+- Mantenedor isolado ainda usa intervalo2min e não possui RPA_TOKEN. Seu VIVO é prova
+  local de sessão, não recuperação do sinal central: principal779670 ainda inscreve
+  JUCESE no perfil90. Próximo passo é transferir o produtor e relato de forma coordenada,
+  como feito noCCC, sem publicar estados concorrentes nem tocar código do monitor.
+- A cópia JUCESE usa consentimento60s; não presumir os180s do arquivo no repositório.
+  Reconexão requer operador presente. Não reiniciar consumidor saudável só para atualizar
+  cópia: a conexão atual deve ser preservada. Duas abas mantidas, sem abrir novas.
+- VNC5904 encerrado às21:22: processo4216, regras específicas e timer removidos.
+  Conferência sem regras5902/5903/5904 e sem x11vnc JUCESE. Navegador e4812 preservados.
+- Handoff para frente monitor: `app/Support/Rpa/CatalogoSessoes.php` ainda descreve
+  MTE600s/repetição de consentimento e juntas no perfil eproc. A execução atual difere
+  (MTE300s e tentativa consentida por ativação; JUCESE isolada). Arquivo não alterado
+  nesta frente; atualizar instruções do painel com base nas provas acima.
+- Validação após fechar VNC: segunda rodada21:23:21 confirmou `VIVO`, sem reentrada,
+  leases vazios. CCC também VIVO às21:22:14; última sonda MTE21:19:58 confirmou
+  formulário novo/HTTP200, ainda sem avanço do prazo bruto nesta janela inicial.

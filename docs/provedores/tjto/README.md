@@ -90,7 +90,12 @@ Log20/10 22:10BRT — DNS dos dois eproc resolveu177.0.107.33; TCP443 expirou em
 
 Log21/10 — Comparação independente no nó próprio Hetzner: ambos eproc com timeout, portal institucional com TLS1.3 OK. DNS público/local concordam177.0.107.33 e ambos sem AAAA; OUTPUT ACCEPT, rota sai da VPS. Sem causa exata comprovada ou mudança comercial.
 
+
 ## Conectividade após reboot — 27/10/2026
+
+Atualização21:08 BRT: DNS local voltou, eproc1=177.0.107.47/eproc2=177.0.107.48;
+HTTPS permanece em timeout6s em ambos, no host e no nóRPA. Não reabrir fontes pela
+recuperação isolada deDNS; suspensões preservadas. Detalhes no ledger.
 
 - [x] DNS local/Docker falha com EAI_AGAIN; resolvedor local informa SERVFAIL/No Reachable Authority na delegação tjto.jus.br. DNS1.1.1.1 ainda devolve177.0.107.33 para eproc1;8.8.4.4 falhou para www.tjto.
 - [ ] Os dois eproc continuam excedendo6s antes do TCP mesmo com resolução explícita só na requisição. Falha DNS adicional confirmada; causa remota/rota/firewall não isolada. Chrome92/atendente ausentes após boot.

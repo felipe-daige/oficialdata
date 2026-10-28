@@ -21,8 +21,9 @@ com foco corrigido na aba própria e mantenedor VIVO. Catálogo CCC ainda fora p
 antigo; reconciliação pendente. VNC encerrado; pausa solicitada antes da próxima fonte.
 Retomada noturna27/10 — MTE passou de3h antes de cair; nova manutençãoGET sem reload
 implantada e validada após login, com prova por rodada e playbook do provedor. CCC isolado
-passou a relatar pelo endpoint existente; produtor antigo removido do perfil90. Recuperação
-CCC aguarda consentimento; demais logins pendentes. Sem alteração do código do monitor.
+passou a relatar pelo endpoint existente; produtor antigo removido do perfil90. CCC validado
+às21:04 com consulta gratuita e venda operacional. JUCESE autenticada e mantenedor VIVO
+às21:21; relato ao vigia ainda pendente. Sem alteração do código do monitor.
 
 **ONR — estado vigente em19/10/2026:** inteiro teor próprio funcionando E2E e disponível
 no sistema e na API a todos os usuários elegíveis. Contrato, configuração, prova e limites
