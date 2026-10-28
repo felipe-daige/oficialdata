@@ -59,8 +59,9 @@ it('classifica o motivo de cada barrada: sensível, requer dados, indisponível'
 
     // Sensível (LGPD art. 11): sem humano declarando finalidade a cada ciclo, não recorre.
     expect($catalogo->motivoNaoMonitoravel('antecedentes_pf'))->toBe('sensivel')
-        // Exige `imovel_matricula`/`imovel_cartorio`: a assinatura não tem onde guardar o campo.
-        ->and($catalogo->motivoNaoMonitoravel('registradores_matricula'))->toBe('requer_dados')
+        // Exige `imovel_matricula`/`imovel_cartorio` E é repasse de emolumento: o repasse é dito
+        // primeiro (precedência), porque destravar o dado do alvo não resolveria nada.
+        ->and($catalogo->motivoNaoMonitoravel('registradores_matricula'))->toBe('repasse')
         // Nem registrada no catálogo.
         ->and($catalogo->motivoNaoMonitoravel('fonte_que_nao_existe'))->toBe('indisponivel')
         // Só precisa do CNPJ: o ciclo já carrega tudo que ela pede.
@@ -88,7 +89,8 @@ it('fonte sensível entra na repetição quando há finalidade declarada para ac
         // `antecedentes_pf` é sensível E pede nome/nascimento/filiação — destravar um motivo não
         // apaga o outro.
         ->and($catalogo->motivoNaoMonitoravel('antecedentes_pf', null, true))->toBe('requer_dados')
-        ->and($catalogo->motivoNaoMonitoravel('registradores_matricula', null, true))->toBe('requer_dados')
+        // Repasse também não é destravado pela finalidade: emolumento não é questão de LGPD.
+        ->and($catalogo->motivoNaoMonitoravel('registradores_matricula', null, true))->toBe('repasse')
         ->and($catalogo->motivoNaoMonitoravel('fonte_que_nao_existe', null, true))->toBe('indisponivel');
 });
 
@@ -104,11 +106,11 @@ it('fontesNaoMonitoraveis mapeia só as barradas, com o motivo de cada uma', fun
     $catalogo = app(CatalogoFontesAvulsas::class);
 
     expect($catalogo->fontesNaoMonitoraveis(['cndt', 'antecedentes_pf', 'registradores_matricula']))
-        ->toBe(['antecedentes_pf' => 'sensivel', 'registradores_matricula' => 'requer_dados'])
+        ->toBe(['antecedentes_pf' => 'sensivel', 'registradores_matricula' => 'repasse'])
         ->and($catalogo->fontesNaoMonitoraveis(['cndt']))->toBe([]);
 });
 
-it('store rejeita (422) fonte que exige dado do alvo, nomeando a fonte', function () {
+it('store rejeita (422) fonte de repasse, nomeando a fonte', function () {
     habilitaFontesDoGateMonitoravel();
     $user = User::factory()->create();
     $p = participanteMonitoravelDe($user);
@@ -120,7 +122,7 @@ it('store rejeita (422) fonte que exige dado do alvo, nomeando a fonte', functio
     ]);
 
     $resposta->assertStatus(422)
-        ->assertJsonPath('fontes_barradas.registradores_matricula', 'requer_dados');
+        ->assertJsonPath('fontes_barradas.registradores_matricula', 'repasse');
 
     expect(MonitoramentoAssinatura::where('user_id', $user->id)->count())->toBe(0);
 });

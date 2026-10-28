@@ -41,6 +41,7 @@ class RenovacaoCertidao
         'indisponivel' => 'A fonte está fora do ar ou fora do seu plano neste momento.',
         'sensivel' => 'Fonte com dado sensível: a renovação automática ainda não está disponível para ela.',
         'requer_dados' => 'A fonte precisa de um dado do alvo que a renovação automática ainda não guarda.',
+        'repasse' => 'Paga emolumento de cartório a cada ciclo. Faça a consulta quando precisar.',
         'pedido' => 'O pedido ao tribunal não foi concluído e o valor voltou ao saldo. Peça de novo pela consulta.',
         'nao_emitida' => 'Só dá para acompanhar a emissão de certidão que a origem deixou de emitir.',
         'falha' => 'A consulta não chegou a uma resposta da origem. Consulte de novo.',

@@ -1539,7 +1539,16 @@ class CatalogoFontesAvulsas
         'sensivel' => 'Dado sensível: exige declaração de finalidade a cada consulta',
         'requer_dados' => 'Precisa de um dado do alvo (matrícula, CAR, ano, nascimento) que a assinatura ainda não guarda',
         'indisponivel' => 'Indisponível para consulta no momento',
+        'repasse' => 'Paga emolumento de cartório a cada ciclo. Faça a consulta quando precisar.',
     ];
+
+    /** Um dos dois modos conhecidos; qualquer outro valor vira frequência (limita também o memo). */
+    private static function normalizarModo(string $modo): string
+    {
+        return $modo === MonitoramentoAssinatura::MODO_VENCIMENTO
+            ? MonitoramentoAssinatura::MODO_VENCIMENTO
+            : MonitoramentoAssinatura::MODO_FREQUENCIA;
+    }
 
     /**
      * Por que esta fonte NÃO entra em monitoramento recorrente, ou null se entra.
@@ -1548,11 +1557,24 @@ class CatalogoFontesAvulsas
      * leem daqui. Sem isso a regra vivia espalhada — o controller barrava só o sensível e a tela
      * só oferecia kit, então "o que dá pra monitorar" não tinha resposta em lugar nenhum.
      *
-     * Três motivos, e a diferença entre eles importa porque os donos são diferentes:
+     * Quatro motivos, e a diferença entre eles importa porque os donos são diferentes:
      *
      * - `indisponivel` : não é vendável nem avulsa hoje (fonte em manutenção, pausada na origem ou
      *                    despublicada pelo admin). Volta junto com a consulta avulsa, nada a fazer
      *                    aqui.
+     * - `repasse`      : fonte `FontePrecoDinamico` — o valor cobrado é emolumento de terceiro que a
+     *                    NOSSA conta paga, com margem fina por cima. Barrada em AMBOS os modos, de
+     *                    propósito: a regra "nenhum robô gasta emolumento sem pedido de usuário"
+     *                    (CLAUDE.md) não admite que o pedido aconteça uma vez e o gasto se repita
+     *                    sozinho. Medido em produção: `cetesb_cnd` custa R$ 165,68 por ciclo — em
+     *                    cadência diária (mínimo permitido) são R$ 4.970/mês numa só assinatura,
+     *                    quase tudo dinheiro de terceiro; `certidao_florestal_mg` R$ 79,80,
+     *                    `certidao_obito` R$ 29,50, `obito_registro` R$ 8,00. Também é absurdo
+     *                    semântico: óbito é fato imutável, renová-lo é pagar taxa em loop.
+     *                    Decisão do dono do produto, sabendo que ela tira uma capacidade:
+     *                    `certidao_florestal_mg` era renovável (validade default 120 dias) e deixa
+     *                    de ser na Renovação. A decisão é pela interface, nunca por lista de chaves:
+     *                    fonte de repasse nova nasce barrada.
      * - `sensivel`     : dado sensível (LGPD art. 11) SEM finalidade declarada para acompanhar a
      *                    assinatura. O safeguard do `executarFontes` exige declaração POR consulta
      *                    e o disparo agendado não tem humano digitando — então quem destrava é
@@ -1566,13 +1588,27 @@ class CatalogoFontesAvulsas
      *                    nosso, não decisão de terceiro.
      *
      * `$modo` (`MonitoramentoAssinatura::MODO_FREQUENCIA` | `MODO_VENCIMENTO`) diz de qual produto
-     * se pergunta: a repetição por frequência ou a Renovação por vencimento. Hoje os dois modos
-     * respondem igual; o parâmetro existe para regras que valham só para um deles.
+     * se pergunta: a repetição por frequência ou a Renovação por vencimento. Hoje todos os motivos
+     * valem nos dois modos; o parâmetro existe para regras que valham só para um deles. Valor
+     * desconhecido (typo) é normalizado para frequência, nunca aceito em silêncio.
+     *
+     * Precedência: indisponivel > repasse > sensivel > requer_dados. O repasse vem ANTES de
+     * sensível e de requer_dados porque dizer "precisa de matrícula" quando a verdade é "isto gasta
+     * dinheiro de terceiro a cada ciclo" é a pior das duas mensagens: destravar o dado não
+     * resolveria nada.
      */
     public function motivoNaoMonitoravel(string $chave, ?string $tipoPessoa = null, bool $finalidadeDeclarada = false, string $modo = MonitoramentoAssinatura::MODO_FREQUENCIA): ?string
     {
+        $modo = self::normalizarModo($modo);
+
         if (! in_array($chave, $this->chavesDisponiveis($tipoPessoa), true)) {
             return 'indisponivel';
+        }
+
+        // Repasse de emolumento nunca entra em ciclo automático, em nenhum modo, e vem antes de
+        // `sensivel`/`requer_dados` (ver precedência no docblock).
+        if ($this->registry->get($chave) instanceof FontePrecoDinamico) {
+            return 'repasse';
         }
 
         // Sensível entra na repetição QUANDO existe finalidade declarada para carregar junto: é a
@@ -1606,6 +1642,7 @@ class CatalogoFontesAvulsas
      */
     public function chavesMonitoraveis(?string $tipoPessoa = null, bool $finalidadeDeclarada = false, string $modo = MonitoramentoAssinatura::MODO_FREQUENCIA): array
     {
+        $modo = self::normalizarModo($modo);
         $memo = ($tipoPessoa !== null ? strtoupper($tipoPessoa) : 'TODOS')
             .($finalidadeDeclarada ? '|LGPD' : '')
             .'|'.$modo;
@@ -1623,7 +1660,7 @@ class CatalogoFontesAvulsas
      * Fontes da seleção que não podem ser monitoradas, mapeadas pelo motivo. Não-vazio => o
      * `criarAssinatura` rejeita (422) e a mensagem nomeia a fonte e o porquê.
      *
-     * @return array<string, string> chave da fonte => motivo (`indisponivel`|`sensivel`|`requer_dados`)
+     * @return array<string, string> chave da fonte => motivo (`indisponivel`|`repasse`|`sensivel`|`requer_dados`)
      */
     public function fontesNaoMonitoraveis(array $chaves, ?string $tipoPessoa = null, bool $finalidadeDeclarada = false, string $modo = MonitoramentoAssinatura::MODO_FREQUENCIA): array
     {
