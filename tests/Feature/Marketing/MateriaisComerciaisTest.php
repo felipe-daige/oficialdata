@@ -19,10 +19,18 @@ uses(RefreshDatabase::class);
 beforeEach(function () {
     $this->raiz = sys_get_temp_dir().'/materiais-'.uniqid();
     config()->set('marketing.materiais.raiz', $this->raiz);
-    File::ensureDirectoryExists($this->raiz.'/propostas-api');
-    File::ensureDirectoryExists($this->raiz.'/portfolio-comercial/20261021');
-    File::put($this->raiz.'/propostas-api/Proposta-API-cliente-2026-10-27.pdf', '%PDF-proposta');
-    File::put($this->raiz.'/portfolio-comercial/20261021/GERAL__Portfolio.pdf', '%PDF-portfolio');
+    // Dois de cada material: o atual (27/10) e uma versão anterior com data de arquivo mais velha.
+    $pdf = function (string $relativo, string $quando) {
+        File::ensureDirectoryExists(dirname($this->raiz.'/'.$relativo));
+        File::put($this->raiz.'/'.$relativo, '%PDF-'.$relativo);
+        touch($this->raiz.'/'.$relativo, strtotime($quando));
+    };
+    $pdf('propostas-api/Proposta-API-gustavo-oliveira-2026-10-27.pdf', '2026-10-27 19:00');
+    $pdf('catalogo/catalogo-consultas-20261019.pdf', '2026-10-19 10:00');
+    $pdf('catalogo/catalogo-consultas-20261027.pdf', '2026-10-27 20:00');
+    $pdf('catalogo/sem-preco/catalogo-consultas-20261027.pdf', '2026-10-27 20:01');
+    $pdf('portfolio-comercial/20261021/GERAL__SEM-FONTES-PRIVADAS__Portfolio-OficialData__2026-10-21.pdf', '2026-10-21 02:00');
+    $pdf('portfolio-comercial/20261027/GERAL__SEM-FONTES-PRIVADAS__Portfolio-OficialData__2026-10-27.pdf', '2026-10-27 22:00');
     File::put($this->raiz.'/propostas-api/anotacao.txt', 'não é PDF');
     File::put($this->raiz.'/segredo.pdf', '%PDF-fora-das-pastas');
 
@@ -39,25 +47,25 @@ it('admin e marketing veem os PDFs por pasta; o resto fica de fora', function (s
     actingAs($this->{$quem})->get('/app/marketing/materiais')
         ->assertOk()
         ->assertSee('Propostas da API')
-        ->assertSee('Proposta-API-cliente-2026-10-27.pdf')
-        ->assertSee('Portfólio comercial')
-        ->assertSee('GERAL__Portfolio.pdf')
+        ->assertSee('Proposta da API — Gustavo Oliveira')
+        ->assertSee('Catálogo de consultas — com preço')
+        ->assertSee('Portfólio — geral')
         ->assertDontSee('anotacao.txt')
         ->assertDontSee('segredo.pdf');
 })->with(['admin', 'marketing']);
 
 it('cliente comum não entra', function () {
     actingAs($this->cliente)->get('/app/marketing/materiais')->assertForbidden();
-    actingAs($this->cliente)->get('/app/marketing/materiais/baixar?arquivo=propostas-api/Proposta-API-cliente-2026-10-27.pdf')->assertForbidden();
+    actingAs($this->cliente)->get('/app/marketing/materiais/baixar?arquivo=propostas-api/Proposta-API-gustavo-oliveira-2026-10-27.pdf')->assertForbidden();
 });
 
 it('abre no navegador e baixa como anexo', function () {
-    $abrir = actingAs($this->marketing)->get('/app/marketing/materiais/abrir?arquivo=propostas-api/Proposta-API-cliente-2026-10-27.pdf')->assertOk();
+    $abrir = actingAs($this->marketing)->get('/app/marketing/materiais/abrir?arquivo=propostas-api/Proposta-API-gustavo-oliveira-2026-10-27.pdf')->assertOk();
     expect($abrir->headers->get('content-type'))->toBe('application/pdf')
         ->and($abrir->headers->get('content-disposition'))->toContain('inline');
 
-    $baixar = actingAs($this->marketing)->get('/app/marketing/materiais/baixar?arquivo=portfolio-comercial/20261021/GERAL__Portfolio.pdf')->assertOk();
-    expect($baixar->headers->get('content-disposition'))->toContain('attachment')->toContain('GERAL__Portfolio.pdf');
+    $baixar = actingAs($this->marketing)->get('/app/marketing/materiais/baixar?arquivo=portfolio-comercial/20261021/GERAL__SEM-FONTES-PRIVADAS__Portfolio-OficialData__2026-10-21.pdf')->assertOk();
+    expect($baixar->headers->get('content-disposition'))->toContain('attachment')->toContain('GERAL__SEM-FONTES-PRIVADAS');
 });
 
 it('recusa caminho fora das pastas, subida de diretório e arquivo que não é PDF', function (string $arquivo) {
@@ -96,7 +104,7 @@ it('valida o destinatário e a data da proposta', function () {
 });
 
 it('só admin exclui', function () {
-    $arquivo = 'propostas-api/Proposta-API-cliente-2026-10-27.pdf';
+    $arquivo = 'propostas-api/Proposta-API-gustavo-oliveira-2026-10-27.pdf';
 
     actingAs($this->marketing)->delete('/app/marketing/materiais?arquivo='.urlencode($arquivo))->assertForbidden();
     expect(File::exists($this->raiz.'/'.$arquivo))->toBeTrue();
@@ -115,4 +123,31 @@ it('a Central do admin tem o atalho para os PDFs', function () {
     actingAs($this->admin)->get('/app/admin')
         ->assertOk()
         ->assertSee('href="/app/marketing/materiais"', false);
+});
+
+it('mostra só a versão atual de cada material; as outras ficam em versões anteriores', function () {
+    $materiais = app(App\Services\Marketing\MateriaisComerciais::class);
+    $atuais = collect($materiais->atuais())->mapWithKeys(fn ($m, $chave) => [$chave => $m['arquivo']['caminho'] ?? null]);
+
+    expect($atuais['catalogo_com_preco'])->toBe('catalogo/catalogo-consultas-20261027.pdf')
+        ->and($atuais['catalogo_sem_preco'])->toBe('catalogo/sem-preco/catalogo-consultas-20261027.pdf')
+        ->and($atuais['portfolio_geral'])->toBe('portfolio-comercial/20261027/GERAL__SEM-FONTES-PRIVADAS__Portfolio-OficialData__2026-10-27.pdf')
+        ->and($atuais['portfolio_geral_privadas'])->toBeNull();
+
+    $anteriores = collect($materiais->anteriores())->flatMap(fn ($g) => $g['arquivos'])->pluck('caminho');
+    expect($anteriores->sort()->values()->all())->toBe([
+        'catalogo/catalogo-consultas-20261019.pdf',
+        'portfolio-comercial/20261021/GERAL__SEM-FONTES-PRIVADAS__Portfolio-OficialData__2026-10-21.pdf',
+    ]);
+
+    actingAs($this->admin)->get('/app/marketing/materiais')->assertOk()
+        ->assertSeeInOrder(['Catálogo de consultas — com preço', 'Portfólio — geral', 'Versões anteriores', 'catalogo-consultas-20261019.pdf']);
+});
+
+it('baixa o material atual e a proposta com nome legível', function () {
+    $catalogo = actingAs($this->marketing)->get('/app/marketing/materiais/baixar?arquivo=catalogo/catalogo-consultas-20261027.pdf')->assertOk();
+    expect($catalogo->headers->get('content-disposition'))->toContain('Catalogo de Consultas OficialData - 27-10-2026.pdf');
+
+    $proposta = actingAs($this->marketing)->get('/app/marketing/materiais/baixar?arquivo=propostas-api/Proposta-API-gustavo-oliveira-2026-10-27.pdf')->assertOk();
+    expect($proposta->headers->get('content-disposition'))->toContain('Proposta API OficialData - Gustavo Oliveira.pdf');
 });

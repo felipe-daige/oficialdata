@@ -24,7 +24,9 @@ class MateriaisComerciaisController extends Controller
     {
         $view = 'autenticado.marketing.materiais';
         $data = [
-            'grupos' => $this->materiais->grupos(),
+            'atuais' => $this->materiais->atuais(),
+            'propostas' => $this->materiais->propostas(),
+            'anteriores' => $this->materiais->anteriores(),
             'podeExcluir' => (bool) $this->ator()?->is_admin,
         ];
 
@@ -41,7 +43,7 @@ class MateriaisComerciaisController extends Controller
 
         return response()->file($caminho, [
             'Content-Type' => 'application/pdf',
-            'Content-Disposition' => 'inline; filename="'.basename($caminho).'"',
+            'Content-Disposition' => 'inline; filename="'.addcslashes($this->materiais->nomeDownload((string) $request->query('arquivo', '')), '"\\').'"',
         ]);
     }
 
@@ -49,7 +51,7 @@ class MateriaisComerciaisController extends Controller
     {
         $caminho = $this->materiais->resolver((string) $request->query('arquivo', '')) ?? abort(404);
 
-        return response()->download($caminho, basename($caminho), ['Content-Type' => 'application/pdf']);
+        return response()->download($caminho, $this->materiais->nomeDownload((string) $request->query('arquivo', '')), ['Content-Type' => 'application/pdf']);
     }
 
     public function gerarPropostaApi(Request $request)

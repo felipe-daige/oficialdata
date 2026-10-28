@@ -24,7 +24,139 @@ final class MateriaisComerciais
         'catalogo' => 'Catálogo de consultas',
     ];
 
+    /**
+     * Os materiais que a equipe manda a cliente, cada um com UMA versão atual: o PDF mais novo que
+     * casa o padrão (27/10/2026). Gerar de novo não exige mexer aqui — a versão nova vira a atual e
+     * a de antes desce para "Versões anteriores". Nome legível na tela e no arquivo baixado.
+     *
+     * @var array<string, array{rotulo: string, descricao: string, padrao: string, arquivo: string}>
+     */
+    public const MATERIAIS = [
+        'catalogo_com_preco' => [
+            'rotulo' => 'Catálogo de consultas — com preço',
+            'descricao' => 'Todas as fontes, com o preço de tabela de cada uma.',
+            'padrao' => '#^catalogo/catalogo-consultas-\d{8}\.pdf$#',
+            'arquivo' => 'Catalogo de Consultas OficialData',
+        ],
+        'catalogo_sem_preco' => [
+            'rotulo' => 'Catálogo de consultas — sem preço',
+            'descricao' => 'A mesma lista, sem valores. Para a primeira conversa.',
+            'padrao' => '#^catalogo/sem-preco/catalogo-consultas-\d{8}\.pdf$#',
+            'arquivo' => 'Catalogo de Consultas OficialData (sem precos)',
+        ],
+        'portfolio_geral' => [
+            'rotulo' => 'Portfólio — geral',
+            'descricao' => 'Planos, API, cartórios e fontes oficiais. Sem fontes privadas.',
+            'padrao' => '#^portfolio-comercial/[^/]+/GERAL__SEM-FONTES-PRIVADAS__[^/]+\.pdf$#',
+            'arquivo' => 'Portfolio OficialData',
+        ],
+        'portfolio_geral_privadas' => [
+            'rotulo' => 'Portfólio — geral, com fontes privadas',
+            'descricao' => 'Inclui crédito, renda presumida e localização. Só para quem pediu.',
+            'padrao' => '#^portfolio-comercial/[^/]+/GERAL__COM-FONTES-PRIVADAS__[^/]+\.pdf$#',
+            'arquivo' => 'Portfolio OficialData (com fontes privadas)',
+        ],
+        'portfolio_bs' => [
+            'rotulo' => 'Portfólio — Brasil Salomão',
+            'descricao' => 'Com as condições exclusivas da parceria. Sem fontes privadas.',
+            'padrao' => '#^portfolio-comercial/[^/]+/BRASIL-SALOMAO__SEM-FONTES-PRIVADAS__[^/]+\.pdf$#',
+            'arquivo' => 'Portfolio OficialData - Brasil Salomao',
+        ],
+        'portfolio_bs_privadas' => [
+            'rotulo' => 'Portfólio — Brasil Salomão, com fontes privadas',
+            'descricao' => 'Condições da parceria e as fontes privadas.',
+            'padrao' => '#^portfolio-comercial/[^/]+/BRASIL-SALOMAO__COM-FONTES-PRIVADAS__[^/]+\.pdf$#',
+            'arquivo' => 'Portfolio OficialData - Brasil Salomao (com fontes privadas)',
+        ],
+    ];
+
+    /** Proposta gerada por {@see gerarPropostaApi()}: `Proposta-API-{cliente}-{AAAA-MM-DD}.pdf`. */
+    private const PADRAO_PROPOSTA = '#^propostas-api/Proposta-API-(.+)-(\d{4}-\d{2}-\d{2})\.pdf$#';
+
     public function __construct(private readonly PropostaApiPdf $proposta) {}
+
+    /**
+     * A versão atual de cada material (`null` quando ainda não foi gerado).
+     *
+     * @return array<string, array{rotulo: string, descricao: string, arquivo: ?array<string, mixed>}>
+     */
+    public function atuais(): array
+    {
+        $todos = $this->todosArquivos();
+        $out = [];
+        foreach (self::MATERIAIS as $chave => $material) {
+            $atual = collect($todos)->first(fn (array $a) => preg_match($material['padrao'], $a['caminho']) === 1);
+            $out[$chave] = ['rotulo' => $material['rotulo'], 'descricao' => $material['descricao'], 'arquivo' => $atual];
+        }
+
+        return $out;
+    }
+
+    /**
+     * Propostas da API, uma por cliente, com o nome legível do cliente.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function propostas(): array
+    {
+        return collect($this->todosArquivos())
+            ->filter(fn (array $a) => preg_match(self::PADRAO_PROPOSTA, $a['caminho']) === 1)
+            ->map(fn (array $a) => $a + ['rotulo' => 'Proposta da API — '.$this->clienteDaProposta($a['caminho'])])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Tudo o que não é versão atual nem proposta, por pasta — fica recolhido na tela.
+     *
+     * @return list<array{chave: string, rotulo: string, arquivos: list<array<string, mixed>>}>
+     */
+    public function anteriores(): array
+    {
+        $usados = collect($this->atuais())->pluck('arquivo.caminho')->filter()
+            ->merge(collect($this->propostas())->pluck('caminho'))
+            ->flip();
+
+        return collect($this->grupos())
+            ->map(fn (array $g) => ['arquivos' => array_values(array_filter($g['arquivos'], fn ($a) => ! $usados->has($a['caminho'])))] + $g)
+            ->filter(fn (array $g) => $g['arquivos'] !== [])
+            ->values()
+            ->all();
+    }
+
+    /** Nome do arquivo baixado: legível para material atual e proposta; o original no resto. */
+    public function nomeDownload(string $relativo): string
+    {
+        $relativo = ltrim(str_replace('\\', '/', trim($relativo)), '/');
+
+        if (preg_match(self::PADRAO_PROPOSTA, $relativo) === 1) {
+            return 'Proposta API OficialData - '.$this->clienteDaProposta($relativo).'.pdf';
+        }
+
+        foreach ($this->atuais() as $chave => $material) {
+            if (($material['arquivo']['caminho'] ?? null) === $relativo) {
+                return self::MATERIAIS[$chave]['arquivo'].' - '.$material['arquivo']['modificado_em']->setTimezone('America/Sao_Paulo')->format('d-m-Y').'.pdf';
+            }
+        }
+
+        return basename($relativo);
+    }
+
+    private function clienteDaProposta(string $relativo): string
+    {
+        preg_match(self::PADRAO_PROPOSTA, $relativo, $m);
+
+        return Str::title(str_replace('-', ' ', $m[1] ?? 'cliente'));
+    }
+
+    /** @return list<array<string, mixed>> Todos os PDFs das pastas, do mais novo ao mais velho. */
+    private function todosArquivos(): array
+    {
+        $todos = collect($this->grupos())->flatMap(fn (array $g) => $g['arquivos'])->all();
+        usort($todos, fn ($a, $b) => $b['modificado_em'] <=> $a['modificado_em']);
+
+        return $todos;
+    }
 
     /** Raiz das pastas; o teste aponta para um diretório temporário. */
     public function raiz(): string

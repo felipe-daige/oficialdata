@@ -18,10 +18,19 @@ tags: [plataforma, marketing, whatsapp]
 - [x] Caminho vindo do navegador resolvido por `realpath` dentro da pasta (`MateriaisComerciais::resolver`):
   `../`, caminho absoluto, outra pasta e não-PDF dão 404. Raiz configurável (`marketing.materiais.raiz`)
   para o teste nunca tocar o storage real. Portfólio e catálogo seguem gerados pelo terminal.
-- [x] 15 testes (`tests/Feature/Marketing/MateriaisComerciaisTest.php`); revisão em Chrome headless
+- [x] 17 testes (`tests/Feature/Marketing/MateriaisComerciaisTest.php`); revisão em Chrome headless
   1440/390 px, claro e escuro, sem overflow nem erro de JS.
 
+- [x] **Só o necessário (mesmo dia):** a tela mostra a VERSÃO ATUAL de cada material com nome legível
+  (`MateriaisComerciais::MATERIAIS`: catálogo com e sem preço, portfólio geral e Brasil Salomão, com e
+  sem fontes privadas), as propostas da API por cliente e o resto recolhido em "Versões anteriores".
+  Versão atual = PDF mais novo que casa o padrão; gerar de novo troca sozinho. O arquivo baixado sai com
+  nome legível (`Catalogo de Consultas OficialData - 27-10-2026.pdf`, `Proposta API OficialData - Cliente.pdf`).
+  61 arquivos velhos (catálogos de 14/09 a 19/10, portfólios e revisões de 15 e 21/10, propostas do
+  Jonatas e do José Vitor, HTMLs) foram MOVIDOS para `storage/app/arquivo-materiais-20261027/`, fora da tela.
+
 Log: 27/10/2026 — PDFs comerciais na Comunicação, com geração da proposta da API e atalho na Central.
+Log: 27/10/2026 — Tela reduzida às versões atuais, nomes legíveis no download e arquivos velhos arquivados.
 
 ## Refino da tela e da fila de contatos — 18/10/2026
 
