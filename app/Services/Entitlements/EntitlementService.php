@@ -568,6 +568,12 @@ class EntitlementService
         return $this->planFor($user)->faixa_slug;
     }
 
+    /**
+     * Teto de consumo do monitoramento no ciclo, em R$. 0 = SEM teto (só se gravado explicitamente).
+     *
+     * Valor explícito em `limite_consumo_automatico` vence sempre, inclusive 0. Campo null deriva
+     * max(piso, multiplicador x `preco_mensal_centavos` do plano da assinatura) — ver config/monitoramento.php.
+     */
     public function consumptionCap(User $user): float
     {
         $subscription = $user->relationLoaded('subscription')
@@ -582,8 +588,16 @@ class EntitlementService
             return round((float) $subscription->limite_consumo_automatico, 2);
         }
 
-        // Sem valor explícito, não existe teto oculto do tier: o saldo é o limite real.
-        return 0;
+        // Campo null: deriva o default da mensalidade do plano que a assinatura aponta.
+        // Sem assinatura ativa ou com mensalidade 0 (Gratuito) vale o piso, nunca 0, que é o
+        // sentinela de "sem teto".
+        $piso = (float) config('monitoramento.freio.piso', 150.00);
+        $multiplicador = (float) config('monitoramento.freio.multiplicador_mensalidade', 3);
+        $mensalidade = $subscription !== null
+            ? ((int) ($subscription->plan?->preco_mensal_centavos ?? 0)) / 100
+            : 0.0;
+
+        return round(max($piso, $multiplicador * $mensalidade), 2);
     }
 
     // ---- Fase 5: freio de consumo do auto-monitor (§6.2) + gating de CNPJs monitorados ----
