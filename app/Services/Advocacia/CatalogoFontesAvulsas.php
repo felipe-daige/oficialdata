@@ -6,6 +6,7 @@ use App\Models\MonitoramentoAssinatura;
 use App\Services\Consultas\Contracts\FontePrecoDinamico;
 use App\Services\Consultas\Contracts\FonteVendaBloqueada;
 use App\Services\Consultas\FonteRegistry;
+use App\Services\Consultas\ResultadoDetalhePresenter;
 use App\Support\Consultas\FontesInclusasResolver;
 use App\Support\Consultas\MetadadosFonte;
 
@@ -1540,6 +1541,7 @@ class CatalogoFontesAvulsas
         'requer_dados' => 'Precisa de um dado do alvo (matrícula, CAR, ano, nascimento) que a assinatura ainda não guarda',
         'indisponivel' => 'Indisponível para consulta no momento',
         'repasse' => 'Paga emolumento de cartório a cada ciclo. Faça a consulta quando precisar.',
+        'muda' => 'Esta fonte não produz veredito comparável: o ciclo não teria o que avisar.',
     ];
 
     /**
@@ -1602,10 +1604,13 @@ class CatalogoFontesAvulsas
      *
      * `$modo` (`MonitoramentoAssinatura::MODO_FREQUENCIA` | `MODO_VENCIMENTO`) diz de qual produto
      * se pergunta: a repetição por frequência ou a Renovação por vencimento. Hoje todos os motivos
-     * valem nos dois modos; o parâmetro existe para regras que valham só para um deles. Valor
+     * valem nos dois modos, exceto `muda` (só frequência). Valor
      * desconhecido lança `InvalidArgumentException`.
      *
-     * Precedência: indisponivel > repasse > sensivel > requer_dados. O repasse vem ANTES de
+     * - `muda`        : (só frequência) fonte sem veredito e sem chip de contagem — o diff não tem
+     *                    o que comparar, então o aviso de mudança não dispararia nunca.
+     *
+     * Precedência: indisponivel > repasse > muda > sensivel > requer_dados. O repasse vem ANTES de
      * sensível e de requer_dados porque dizer "precisa de matrícula" quando a verdade é "isto gasta
      * dinheiro de terceiro a cada ciclo" é a pior das duas mensagens: destravar o dado não
      * resolveria nada.
@@ -1622,6 +1627,16 @@ class CatalogoFontesAvulsas
         // `sensivel`/`requer_dados` (ver precedência no docblock).
         if ($this->registry->get($chave) instanceof FontePrecoDinamico) {
             return 'repasse';
+        }
+
+        // Só na frequência: o produto vende o AVISO de mudança, e a fonte sem veredito e sem chip de
+        // contagem não tem sinal que o diff compare. Vencimento é guiado pela validade do documento.
+        // Derivado dos mapas do presenter, nunca de lista escrita aqui. (`tem_vigilancia` entra
+        // ENTRE `repasse` e este ramo.)
+        if ($modo === MonitoramentoAssinatura::MODO_FREQUENCIA
+            && in_array($chave, ResultadoDetalhePresenter::chavesSemVeredito(), true)
+            && ! in_array($chave, ResultadoDetalhePresenter::chavesComContagem(), true)) {
+            return 'muda';
         }
 
         // Sensível entra na repetição QUANDO existe finalidade declarada para carregar junto: é a

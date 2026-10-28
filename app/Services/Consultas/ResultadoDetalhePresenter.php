@@ -1304,6 +1304,27 @@ class ResultadoDetalhePresenter
     private const CERTIDOES_BADGE = ['cnd_federal', 'cnd_federal_direta', 'cnd_estadual', 'cnd_estadual_direta_mg', 'cnd_municipal', 'cnd_municipal_direta', 'crf_fgts', 'cndt'];
 
     /**
+     * Fontes que por construção não têm badge de regularidade (alias de {@see FonteSemVeredito}).
+     * Público para o gate de monitoramento e o diff por contagem derivarem daqui, sem lista própria.
+     *
+     * @return list<string>
+     */
+    public static function chavesSemVeredito(): array
+    {
+        return array_values(self::SEM_VEREDITO);
+    }
+
+    /**
+     * Fontes cujo chip mostra uma contagem (união de `CONTAGEM_STRIP` e `CONTAGEM_LISTA`).
+     *
+     * @return list<string>
+     */
+    public static function chavesComContagem(): array
+    {
+        return array_values(array_unique(array_merge(array_keys(self::CONTAGEM_STRIP), array_keys(self::CONTAGEM_LISTA))));
+    }
+
+    /**
      * Certidões de regularidade (dentre as canônicas) que um plano inclui — usar como
      * `$esperadas` em blocos()/certidoes() para não marcar como "erro na integração" uma
      * certidão que nunca fez parte do plano contratado (nunca foi consultada). Fonte única
