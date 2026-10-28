@@ -9,6 +9,7 @@
 use App\Jobs\VarrerVigilanciasParteJob;
 use App\Models\Cliente;
 use App\Models\MonitoramentoAssinatura;
+use App\Models\MonitoramentoConsulta;
 use App\Models\User;
 use App\Models\VigilanciaParte;
 use App\Services\Advocacia\CatalogoFontesAvulsas;
@@ -92,12 +93,18 @@ it('e seco por padrao e nao toca em nada', function () {
 it('preserva o historico de consultas da assinatura', function () {
     $user = User::factory()->create();
     $a = migAssinatura($user, migCliente($user), ['tjmg_eproc_primeiro_grau']);
-    $antes = $a->consultas()->count();
+    foreach ([1, 2] as $i) {
+        MonitoramentoConsulta::create([
+            'user_id' => $user->id, 'cliente_id' => $a->cliente_id, 'assinatura_id' => $a->id,
+            'tipo' => 'assinatura', 'status' => 'sucesso', 'executado_em' => now()->subDays($i),
+        ]);
+    }
+    expect($a->consultas()->count())->toBe(2);
 
     artisan("monitoramento:migrar-para-vigilancia {$a->id} --enviar")->assertSuccessful();
 
     expect(MonitoramentoAssinatura::find($a->id))->not->toBeNull()
-        ->and($a->consultas()->count())->toBe($antes);
+        ->and($a->consultas()->count())->toBe(2);
 });
 
 it('repasse nao tem vigilancia: encerra a assinatura e avisa que a consulta e sob demanda', function () {
@@ -131,4 +138,33 @@ it('nao mexe em assinatura sem fonte barrada', function () {
 
 it('recusa assinatura inexistente', function () {
     artisan('monitoramento:migrar-para-vigilancia 999999')->assertFailed();
+});
+
+it('recusa assinatura pausada e nao cria Vigilancia', function () {
+    $user = User::factory()->create();
+    $a = migAssinatura($user, migCliente($user), ['tjmg_eproc_primeiro_grau']);
+    $a->pausar('saldo');
+
+    artisan("monitoramento:migrar-para-vigilancia {$a->id} --enviar")
+        ->expectsOutputToContain('pausa')
+        ->assertFailed();
+
+    expect($a->fresh()->status)->toBe('pausado');
+    $this->assertDatabaseCount('vigilancias_parte', 0);
+});
+
+it('mista cuja unica sobra e sensivel sem finalidade encerra, nao deixa ciclo vazio', function () {
+    $catalogo = app(CatalogoFontesAvulsas::class);
+    $sensivel = collect($catalogo->chavesSensiveis())
+        ->first(fn ($c) => $catalogo->motivoNaoMonitoravel($c, 'PJ') === 'sensivel');
+    expect($sensivel)->not->toBeNull();
+
+    $user = User::factory()->create();
+    $a = migAssinatura($user, migCliente($user), ['tjmg_eproc_primeiro_grau', $sensivel]);
+    expect($a->fontesDoCiclo())->toBe(['tjmg_eproc_primeiro_grau']);
+
+    artisan("monitoramento:migrar-para-vigilancia {$a->id} --enviar")->assertSuccessful();
+
+    expect($a->fresh()->status)->toBe('cancelado');
+    $this->assertDatabaseHas('vigilancias_parte', ['user_id' => $user->id, 'tribunal' => '8.13']);
 });

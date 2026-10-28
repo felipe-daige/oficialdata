@@ -44,8 +44,8 @@ class MigrarAssinaturaParaVigilanciaCommand extends Command
 
             return self::FAILURE;
         }
-        if ($a->modo !== MonitoramentoAssinatura::MODO_FREQUENCIA || $a->grupo_id || ! in_array($a->status, ['ativo', 'pausado'], true)) {
-            $this->error('Só migro assinatura de frequência, individual e ainda viva (ativo/pausado).');
+        if ($a->modo !== MonitoramentoAssinatura::MODO_FREQUENCIA || $a->grupo_id || $a->status !== 'ativo') {
+            $this->error('Só migro assinatura de frequência, individual e ATIVA. Se está pausada (saldo ou decisão do dono), resolva a pausa antes: a Vigilância nasce ativa e cobraria na hora.');
 
             return self::FAILURE;
         }
@@ -90,6 +90,7 @@ class MigrarAssinaturaParaVigilanciaCommand extends Command
         foreach ($paraVigilancia as $chave) {
             $fonte = $catalogo->fonteDe($chave);
             $pares = [];
+            $motivoRecusa = null;
             foreach ($fonte?->tribunaisAtendidos() ?? [] as $t) {
                 foreach ($fonte->grausAtendidos() as $g) {
                     try {
@@ -123,9 +124,13 @@ class MigrarAssinaturaParaVigilanciaCommand extends Command
             $this->warn('Repasse: '.$chave.' paga emolumento de terceiros a cada ciclo e não tem Vigilância. Sai da assinatura; a consulta passa a ser sob demanda e o cliente precisa ser avisado.');
         }
 
+        // O que o ciclo REALMENTE roda é `fontesDoCiclo()`: sensível sem finalidade declarada sai.
+        // Se nada sobra depois desse filtro, deixar a assinatura ativa a faria cair em marcarErro e
+        // se autopausar na 3ª falha — então é o caso de fonte única e ela é encerrada.
         $resto = $fica;
+        $roda = $declarada ? $fica : array_values(array_diff($fica, $catalogo->chavesSensiveis()));
         $this->newLine();
-        if ($resto === []) {
+        if ($roda === []) {
             $this->line('Resultado: a assinatura #'.$a->id.' seria ENCERRADA (fonte única). Histórico de consultas preservado.');
         } else {
             $this->line('Resultado: a assinatura #'.$a->id.' continua ATIVA só com: '.implode(', ', $resto).'. Histórico de consultas preservado.');
@@ -153,7 +158,7 @@ class MigrarAssinaturaParaVigilanciaCommand extends Command
             return self::FAILURE;
         }
 
-        if ($resto === []) {
+        if ($roda === []) {
             $a->cancelar();
             $this->info('Assinatura #'.$a->id.' encerrada.');
         } else {
