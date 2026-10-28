@@ -192,7 +192,10 @@ class ExecutarMonitoramentoPendentesCommand extends Command
         }
     }
 
-    /** Consolida as adiadas do run e avisa cada usuário 1×/ciclo. */
+    /**
+     * Consolida as adiadas do run e avisa cada usuário 1×/ciclo. Cobre os três pontos que adiam
+     * (ciclo, retry e renovação): quem adia sem avisar degrada o serviço em silêncio.
+     */
     private function notificarFreio(MonitoramentoNotifier $notifier, EntitlementService $entitlements): void
     {
         foreach ($this->adiadasPorUsuario as $userId => $adiadas) {
@@ -204,9 +207,33 @@ class ExecutarMonitoramentoPendentesCommand extends Command
 
             $ciclo = $entitlements->cicloInicioMonitoramento($user);
 
+            $this->avisarConsumoAntesDeAdiar($notifier, $entitlements, $user, $ciclo);
+
             if ($this->umaVezPorCiclo("monitor_freio:{$userId}:{$ciclo->timestamp}", $entitlements, $user)) {
                 $notifier->freioAtuou($user, $adiadas, $entitlements->fimCicloMonitoramento($user));
             }
+        }
+    }
+
+    /**
+     * Aviso de consumo próximo do limite SEM o piso de 80% de alertarConsumoAlto: um ciclo caro
+     * pode ser adiado com o consumo ainda abaixo de 80%, e adiar sem ter avisado é o defeito.
+     * Mesma chave 1×/ciclo do aviso de 80% — quem já foi avisado não recebe de novo.
+     */
+    private function avisarConsumoAntesDeAdiar(
+        MonitoramentoNotifier $notifier,
+        EntitlementService $entitlements,
+        User $user,
+        \Carbon\Carbon $ciclo,
+    ): void {
+        $cap = $entitlements->consumptionCap($user);
+
+        if ($cap <= 0) {
+            return;
+        }
+
+        if ($this->umaVezPorCiclo("monitor_consumo80:{$user->id}:{$ciclo->timestamp}", $entitlements, $user)) {
+            $notifier->consumoProximoDoLimite($user, $entitlements->consumoMonitoramentoNoCiclo($user), $cap);
         }
     }
 
