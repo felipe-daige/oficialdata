@@ -24,6 +24,11 @@ use App\Support\CertidaoBadge;
  * O que NÃO compara: o payload cru. Quase toda fonte devolve data de consulta, protocolo e
  * identificadores novos a cada execução; um hash do payload acusaria mudança em todo ciclo, e
  * um alerta que sempre dispara é igual a um alerta que nunca dispara.
+ *
+ * CONTAGEM é a exceção que NÃO contradiz isso ({@see contagens()}): `total_registros` é um inteiro
+ * estável, que só se mexe quando a origem se mexe — não carrega data, protocolo nem id novo a cada
+ * execução. Por isso comparar a contagem não vira o "alerta que sempre dispara", e a regra não foi
+ * esquecida: ela vale só onde NÃO existe bucket, para fonte de dado que de outro modo ficaria muda.
  */
 class DiffPorFonte
 {
@@ -78,6 +83,87 @@ class DiffPorFonte
         usort($mudancas, fn (array $a, array $b) => ($b['piorou'] <=> $a['piorou']) ?: strcmp($a['titulo'], $b['titulo']));
 
         return $mudancas;
+    }
+
+    /**
+     * Mudança de CONTAGEM entre dois ciclos, só para fonte de dado que não tem bucket.
+     *
+     * Fonte sem veredito de regularidade nunca aparece em `entre()`: roda, cobra e não pode
+     * alertar. Quatro delas (sociedades, marcas, processos SIAM, áreas contaminadas) trazem um
+     * chip de contagem, e "3 → 5 participações" é exatamente o aviso que se contrata.
+     *
+     * 🔴 Sem `piorou`, de propósito. Contagem não é veredito: achar nem sempre é má notícia e não
+     * achar nem sempre é boa (verde sobre "1 óbito registrado" foi o bug do lote 401). Sem a chave,
+     * o consumidor não tem como pintar cor a partir disto.
+     *
+     * Só entra fonte que (a) tem contagem declarada pelo presenter, (b) não produziu bucket em
+     * NENHUM dos lados (senão um ciclo geraria dois alertas) e (c) tem inteiro de verdade nos dois
+     * ciclos. Ausente ou não numérico NÃO vira 0: fabricaria "3 → 0" a partir de uma falha.
+     *
+     * @return list<array{chave: string, titulo: string, de: int, para: int}>
+     */
+    public function contagens(?MonitoramentoConsulta $antes, ?MonitoramentoConsulta $agora): array
+    {
+        if (! $antes || ! $agora) {
+            return [];
+        }
+
+        $resAntes = $this->resultadoDe($antes);
+        $resAgora = $this->resultadoDe($agora);
+        if (! $resAntes || ! $resAgora) {
+            return [];
+        }
+
+        $comBucket = array_keys($this->bucketsDe($antes) + $this->bucketsDe($agora));
+        $titulos = $this->titulosDe($resAgora);
+
+        $mudancas = [];
+        foreach (ResultadoDetalhePresenter::chavesComContagem() as $chave) {
+            if (in_array($chave, $comBucket, true) || ! isset($titulos[$chave])) {
+                continue;
+            }
+
+            $campo = ResultadoDetalhePresenter::campoContagem($chave);
+            $de = $this->totalDe($resAntes, $chave, $campo);
+            $para = $this->totalDe($resAgora, $chave, $campo);
+            if ($de === null || $para === null || $de === $para) {
+                continue;
+            }
+
+            $mudancas[] = ['chave' => $chave, 'titulo' => $titulos[$chave], 'de' => $de, 'para' => $para];
+        }
+
+        usort($mudancas, fn (array $a, array $b) => strcmp($a['titulo'], $b['titulo']));
+
+        return $mudancas;
+    }
+
+    /** @return array<string, string> título de cada bloco do resultado, por chave */
+    private function titulosDe(ConsultaResultado $resultado): array
+    {
+        $out = [];
+        foreach ($this->presenter->blocos($resultado) as $bloco) {
+            $chave = $bloco['chave'] ?? null;
+            if (is_string($chave) && $chave !== '') {
+                $out[$chave] = (string) ($bloco['titulo'] ?? $chave);
+            }
+        }
+
+        return $out;
+    }
+
+    private function totalDe(ConsultaResultado $resultado, string $chave, ?string $campo): ?int
+    {
+        $dados = $resultado->resultado_dados;
+        $valor = is_array($dados) && $campo !== null && is_array($dados[$chave] ?? null)
+            ? ($dados[$chave][$campo] ?? null)
+            : null;
+
+        if (is_int($valor)) {
+            return $valor >= 0 ? $valor : null;
+        }
+
+        return is_string($valor) && ctype_digit($valor) ? (int) $valor : null;
     }
 
     /**

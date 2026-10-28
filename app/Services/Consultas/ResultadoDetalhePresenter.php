@@ -1325,6 +1325,20 @@ class ResultadoDetalhePresenter
     }
 
     /**
+     * Campo do payload que carrega o total daquela fonte de contagem, ou null se a fonte não tem
+     * contagem. `CONTAGEM_STRIP` declara o campo por fonte; `CONTAGEM_LISTA` sempre usa
+     * `total_registros`.
+     */
+    public static function campoContagem(string $chave): ?string
+    {
+        if (isset(self::CONTAGEM_STRIP[$chave])) {
+            return self::CONTAGEM_STRIP[$chave][0];
+        }
+
+        return isset(self::CONTAGEM_LISTA[$chave]) ? 'total_registros' : null;
+    }
+
+    /**
      * Certidões de regularidade (dentre as canônicas) que um plano inclui — usar como
      * `$esperadas` em blocos()/certidoes() para não marcar como "erro na integração" uma
      * certidão que nunca fez parte do plano contratado (nunca foi consultada). Fonte única
