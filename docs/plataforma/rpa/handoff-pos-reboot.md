@@ -404,3 +404,14 @@ anterior para operação. Não houve novo reboot. Quatro timers ativos, systemd 
   e consulta funcional pendentes. JUCEMG/PDPJ seguem na manutenção do90, aguardando login.
 - Monitor central transporta as falhas/pausas atuais, não o VIVO histórico. A sessão
   humana é a pendência; instalação do transportador não autoriza venda ou consulta paga.
+
+Atualização28/10,12:52 — Correções registradas em `41c618b3` (18 caminhos próprios).
+Outra sessão mudou a branch compartilhada para `gate-monitoramento` durante o trabalho;
+o commit está nessa branch. Não houve checkout/reset desta frente. Primeiro commit foi
+recusado por avanço concorrente doHEAD; repetido sobre oHEAD novo. Três arquivos staged
+alheios continuam preservados. Não voltar a main nem mover commits sem coordenação.
+
+A correção de navegação também foi preparada em disco nas cópias principal/CCC, com
+backup `.antes-navegacao-20261028`; os consumidores ativos não foram reiniciados e ainda
+carregam a versão anterior. Nos isolados JUCESE/JUCEES, a próxima retomada consentida
+carregará os hunks. MTE continua aguardando login no mesmo atendente, sem novo Permitir.
