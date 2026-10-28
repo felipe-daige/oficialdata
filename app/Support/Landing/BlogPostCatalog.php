@@ -7,6 +7,35 @@ class BlogPostCatalog
     public static function all(): array
     {
         return [
+            // Os dois primeiros conteúdos fora do eixo fiscal (28/10/2026). O catálogo tinha 22
+            // artigos, todos para contador, enquanto a ordem de comunicação do produto é advogado,
+            // depois imobiliária — quem busca "réu não localizado" ou "como analisar fiador" não
+            // achava nada nosso. Ficam no tema `consultas` de propósito: cluster de dois artigos é
+            // raso, e vale abrir um próprio quando houver uns quatro.
+            [
+                'slug' => 'reu-nao-localizado-o-que-fazer-antes-da-citacao-por-edital',
+                'title' => 'Réu não localizado: o que fazer antes de pedir citação por edital',
+                'excerpt' => 'O edital é o último recurso, não o atalho. Veja o que o juízo espera ver como tentativa de localização, e por que o pedido apressado volta indeferido ou é anulado depois.',
+                'meta_description' => 'Réu não localizado: o que o art. 256 do CPC exige antes da citação por edital, o que conta como tentativa de localização e como instruir o pedido.',
+                'categoria' => 'Advocacia',
+                'tema' => 'consultas',
+                'tags' => ['advocacia', 'citacao', 'localizacao', 'processo'],
+                'data' => '2026-10-28',
+                'tempo_leitura' => '7 min',
+                'view' => 'landing_page.blog.posts.reu-nao-localizado-citacao-por-edital',
+            ],
+            [
+                'slug' => 'inquilino-e-fiador-o-que-conferir-antes-de-assinar',
+                'title' => 'Inquilino e fiador: o que conferir antes de assinar o contrato',
+                'excerpt' => 'Capacidade de pagamento, patrimônio que a fiança realmente alcança e histórico processual — o que cada verificação prova, e o que ela não prova.',
+                'meta_description' => 'O que conferir de inquilino e fiador antes da locação: capacidade de pagamento, penhorabilidade do imóvel do fiador, processos e validade das certidões.',
+                'categoria' => 'Imobiliária',
+                'tema' => 'consultas',
+                'tags' => ['imobiliaria', 'locacao', 'fiador', 'analise-de-risco'],
+                'data' => '2026-10-28',
+                'tempo_leitura' => '7 min',
+                'view' => 'landing_page.blog.posts.inquilino-e-fiador-o-que-conferir',
+            ],
             [
                 'slug' => 'efd-icms-ipi-x-efd-contribuicoes-diferencas-que-o-contador-precisa-dominar',
                 'title' => 'EFD ICMS/IPI x EFD Contribuições: Diferenças que o Contador Precisa Dominar',
