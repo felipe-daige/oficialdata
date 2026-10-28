@@ -20,9 +20,10 @@ return [
     /*
     | Gate de criação do monitoramento por frequência (CatalogoFontesAvulsas::motivoNaoMonitoravel).
     |
-    | `excecoes`: chaves de fonte que o gate deve deixar entrar na frequência mesmo barradas
-    | (tem_vigilancia, muda, sensivel, requer_dados). Reabre sem deploy, como CONSULTAS_FONTES_PAUSADAS.
-    | 🔴 NÃO alcança `repasse` (emolumento de cartório) nem `indisponivel`: esses nunca reabrem por config.
+    | `excecoes`: chaves de fonte que o gate deve deixar entrar na frequência mesmo barradas por
+    | `tem_vigilancia` ou `muda` (juízos de produto). Reabre sem deploy, como CONSULTAS_FONTES_PAUSADAS.
+    | 🔴 NÃO alcança `repasse` (emolumento de cartório) nem `indisponivel`, e também não `sensivel`
+    | (LGPD art. 11) nem `requer_dados` (ciclo falharia sempre): esses nunca reabrem por config.
     | Env: lista separada por vírgula, ex.: MONITORAMENTO_GATE_EXCECOES=ccc_ie,carf_processo
     */
     'gate' => [

@@ -1623,8 +1623,11 @@ class CatalogoFontesAvulsas
      * só da frequência. Valor desconhecido lança `InvalidArgumentException`.
      *
      * Exceção por config (`monitoramento.gate.excecoes`, lista de chaves): reabre para a frequência
-     * uma fonte barrada, sem deploy — mesmo mecanismo de `CONSULTAS_FONTES_PAUSADAS`. 🔴 NUNCA
-     * alcança `repasse` nem `indisponivel`: é consultada depois deles. Se alcançasse, uma variável de
+     * uma fonte barrada por `tem_vigilancia` ou `muda` (juízos de produto), sem deploy — mesmo
+     * mecanismo de `CONSULTAS_FONTES_PAUSADAS`. 🔴 NUNCA alcança `repasse` nem `indisponivel` (é
+     * consultada depois deles), nem `sensivel` (gate LGPD art. 11: a finalidade declarada congelada na
+     * assinatura é o único destrave) nem `requer_dados` (inviabilidade: o ciclo falharia sempre e a
+     * assinatura se pausaria sozinha). Se alcançasse, uma variável de
      * ambiente restauraria o cenário de R$ 4.970/mês de emolumento e a garantia mais dura do produto
      * passaria a depender de config.
      *
@@ -1657,16 +1660,15 @@ class CatalogoFontesAvulsas
             return 'repasse';
         }
 
-        // Exceção operacional por config, DEPOIS do repasse (e do indisponivel) de propósito: ver
-        // docblock. Vale só para a frequência — o vencimento nunca teve estes motivos.
-        if ($modo === MonitoramentoAssinatura::MODO_FREQUENCIA
-            && in_array($chave, array_map('strval', (array) config('monitoramento.gate.excecoes', [])), true)) {
-            return null;
-        }
+        // Exceção operacional por config: pula SÓ `tem_vigilancia` e `muda` (juízos de produto) e
+        // segue para `sensivel` e `requer_dados` (gate LGPD e inviabilidade), que ela não reabre.
+        // Vem DEPOIS do repasse/indisponivel de propósito: ver docblock.
+        $excecao = $modo === MonitoramentoAssinatura::MODO_FREQUENCIA
+            && in_array($chave, array_map('strval', (array) config('monitoramento.gate.excecoes', [])), true);
 
         // Só na frequência, e só onde a Vigilância realmente cobre: processual sem a interface ou sem
         // cobertura por documento não tem para onde ir e fica na repetição.
-        if ($modo === MonitoramentoAssinatura::MODO_FREQUENCIA
+        if (! $excecao && $modo === MonitoramentoAssinatura::MODO_FREQUENCIA
             && $this->registry->get($chave) instanceof FonteProcessual
             && app(VigilanciaPartes::class)->habilitada()
             && app(VigilanciaPartes::class)->cobreFonte($chave)) {
@@ -1676,7 +1678,7 @@ class CatalogoFontesAvulsas
         // Só na frequência: o produto vende o AVISO de mudança, e a fonte sem veredito e sem chip de
         // contagem não tem sinal que o diff compare. Vencimento é guiado pela validade do documento.
         // Derivado dos mapas do presenter, nunca de lista escrita aqui.
-        if ($modo === MonitoramentoAssinatura::MODO_FREQUENCIA
+        if (! $excecao && $modo === MonitoramentoAssinatura::MODO_FREQUENCIA
             && in_array($chave, ResultadoDetalhePresenter::chavesSemVeredito(), true)
             && ! in_array($chave, ResultadoDetalhePresenter::chavesComContagem(), true)) {
             return 'muda';

@@ -67,6 +67,20 @@ it('a lista de excecao em config reabre uma fonte barrada, MENOS repasse', funct
         ->and($c->motivoNaoMonitoravel('cetesb_cnd', null, false, 'frequencia'))->toBe('repasse');
 });
 
+it('a excecao NAO reabre sensivel nem requer_dados', function () {
+    $c = app(CatalogoFontesAvulsas::class);
+    $sensivel = collect($c->chavesDisponiveis())->first(fn ($k) => $c->motivoNaoMonitoravel($k, null, false, 'frequencia') === 'sensivel');
+    $requer = collect($c->chavesDisponiveis())->first(fn ($k) => $c->motivoNaoMonitoravel($k, null, false, 'frequencia') === 'requer_dados');
+    expect($sensivel)->not->toBeNull('sem fonte sensivel disponivel: o guard nao esta sendo exercitado')
+        ->and($requer)->not->toBeNull('sem fonte requer_dados disponivel: o guard nao esta sendo exercitado');
+
+    config()->set('monitoramento.gate.excecoes', [$sensivel, $requer]);
+    $c = app(CatalogoFontesAvulsas::class);
+
+    expect($c->motivoNaoMonitoravel($sensivel, null, false, 'frequencia'))->toBe('sensivel')
+        ->and($c->motivoNaoMonitoravel($requer, null, false, 'frequencia'))->toBe('requer_dados');
+});
+
 it('sem a chave na lista, a processual segue barrada', function () {
     config()->set('monitoramento.gate.excecoes', []);
 
