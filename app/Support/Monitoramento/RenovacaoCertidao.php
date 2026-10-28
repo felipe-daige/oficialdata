@@ -295,15 +295,17 @@ class RenovacaoCertidao
      * A fonte EMITE certidão — o mesmo gate que grava em `certidoes` (`FonteDocumentoVigente` +
      * `documentoComVigencia()` no `ProcessarConsultaJob`). Busca de processos e fonte de lista
      * também dizem INDETERMINADO, mas lá quer dizer "não dá para afirmar", não "não emitiu".
-     * Duas etapas fica de fora: o INDETERMINADO é o pedido que o tribunal não concluiu, estornado.
+     * Duas etapas ENTRAM: o documento chega horas depois do pedido, mas a antecedência assíncrona
+     * (8 dias úteis, `AgendaRenovacao`) cobre esse atraso, e o fechamento (pedido, conclusão,
+     * estorno, documento provisório) é do `CertidaoPedidoService`, não do ciclo. Deixá-las de fora
+     * mandava um documento com vigência para a frequência, que reemite por calendário.
      */
     public static function fonteEmiteCertidao(string $chave): bool
     {
         $fonte = app(\App\Services\Consultas\FonteRegistry::class)->get($chave);
 
         return $fonte instanceof \App\Services\Consultas\Contracts\FonteDocumentoVigente
-            && $fonte->documentoComVigencia()
-            && ! $fonte instanceof \App\Services\Consultas\Contracts\FonteDuasEtapas;
+            && $fonte->documentoComVigencia();
     }
 
     public static function origemRespondeu(?string $statusResposta): bool

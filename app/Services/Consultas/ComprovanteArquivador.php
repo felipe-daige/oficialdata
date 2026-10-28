@@ -3,6 +3,7 @@
 namespace App\Services\Consultas;
 
 use App\Services\Consultas\Contracts\FonteDocumentoEntrega;
+use App\Services\Consultas\Contracts\FonteDuasEtapas;
 use App\Support\Documento;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -322,7 +323,7 @@ class ComprovanteArquivador
 
     /**
      * A origem respondeu e NÃO EMITIU (INDETERMINADO), e a peça de arquivo é NOSSA quando não há
-     * documento da origem — qualquer fonte que emita certidão (menos duas etapas, cujo
+     * documento da origem — qualquer fonte que emita certidão (menos duas etapas, que a Renovação aceita mas cujo
      * INDETERMINADO é o pedido estornado). Ver `RenovacaoCertidao::fonteEmiteCertidao()`.
      */
     public static function pedeComprovanteSemEmissao(string $chave, array $bloco, ?string $statusResposta = null): bool
@@ -331,7 +332,8 @@ class ComprovanteArquivador
         // falso. Ver `RenovacaoCertidao::origemRespondeu()` e `blocoSemEmissao()`.
         return \App\Support\Monitoramento\RenovacaoCertidao::blocoSemEmissao($bloco)
             && \App\Support\Monitoramento\RenovacaoCertidao::origemRespondeu($statusResposta)
-            && \App\Support\Monitoramento\RenovacaoCertidao::fonteEmiteCertidao($chave);
+            && \App\Support\Monitoramento\RenovacaoCertidao::fonteEmiteCertidao($chave)
+            && ! app(FonteRegistry::class)->get($chave) instanceof FonteDuasEtapas;
     }
 
     /**
