@@ -1,11 +1,17 @@
-{{-- Dispara eventos de conversão enfileirados pelo backend via
-     session()->flash('tracking_events', [['name' => 'trial_start'], ...]).
+{{-- Dispara eventos de conversão enfileirados pelo backend.
+     Duas origens, reunidas em App\Support\Tracking\EventosDeConversao::pendentes():
+     - session()->flash('tracking_events', [['name' => 'trial_start'], ...]), da própria requisição;
+     - a COMPRA guardada quando o webhook do Asaas confirmou o pagamento, que não tinha navegador
+       para disparar nada na hora.
+     Ler consome a compra da fila, então este partial só pode viver dentro do layout completo —
+     resposta parcial de AJAX não o renderiza e por isso não perde o evento.
      No-op sem odTracking (tracking desligado) ou sem consentimento.
      Ver docs/comercial/instrumentacao-tracking.md --}}
-@if(session('tracking_events'))
+@php($eventosDeConversao = \App\Support\Tracking\EventosDeConversao::pendentes())
+@if($eventosDeConversao)
 <script>
 (function () {
-    var events = @json(session('tracking_events'));
+    var events = @json($eventosDeConversao);
     function run() {
         if (!window.odTracking || !Array.isArray(events)) return;
         events.forEach(function (ev) {

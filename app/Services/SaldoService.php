@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\SaldoTransacao;
 use App\Models\User;
 use App\Support\Financeiro\TipoSaldo;
+use App\Support\Tracking\EventosDeConversao;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
@@ -221,6 +222,14 @@ class SaldoService
             $freshUser->save();
 
             $transacao = $this->logTransaction($user, $amount, (float) $freshUser->credits, $type, $description, $source);
+
+            // Dinheiro de verdade entrando: enfileira a conversão para o próximo navegador daquela
+            // conta. Aqui é o ponto único — depósito Asaas, 1ª mensalidade cobrada como compra e o
+            // legado do Mercado Pago passam todos por este `add`. Não dispara nada agora: o webhook
+            // que confirma o pagamento não tem navegador. Ver `Support\Tracking\EventosDeConversao`.
+            if ($type === 'purchase') {
+                EventosDeConversao::registrarCompra((int) $freshUser->id, $amount);
+            }
 
             // Estorno repõe no balde SÓ a fatia promocional do próprio estorno (a mesma que o ledger
             // rateou pelo débito de origem): devolver consulta paga com dinheiro do Mercado Pago ao
