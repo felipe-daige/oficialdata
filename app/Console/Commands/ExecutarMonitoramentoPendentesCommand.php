@@ -207,7 +207,7 @@ class ExecutarMonitoramentoPendentesCommand extends Command
 
             $ciclo = $entitlements->cicloInicioMonitoramento($user);
 
-            $this->avisarConsumoAntesDeAdiar($notifier, $entitlements, $user, $ciclo);
+            $this->avisarCicloAdiado($notifier, $entitlements, $user, $adiadas, $ciclo);
 
             if ($this->umaVezPorCiclo("monitor_freio:{$userId}:{$ciclo->timestamp}", $entitlements, $user)) {
                 $notifier->freioAtuou($user, $adiadas, $entitlements->fimCicloMonitoramento($user));
@@ -216,14 +216,15 @@ class ExecutarMonitoramentoPendentesCommand extends Command
     }
 
     /**
-     * Aviso de consumo próximo do limite SEM o piso de 80% de alertarConsumoAlto: um ciclo caro
-     * pode ser adiado com o consumo ainda abaixo de 80%, e adiar sem ter avisado é o defeito.
-     * Mesma chave 1×/ciclo do aviso de 80% — quem já foi avisado não recebe de novo.
+     * Aviso de que o limite adiou ciclos, em qualquer percentual de consumo (um ciclo caro pode
+     * ser adiado abaixo de 80%). Chave PRÓPRIA 1×/ciclo: quem já recebeu o alerta de 80% ainda
+     * precisa saber que seus ciclos foram adiados.
      */
-    private function avisarConsumoAntesDeAdiar(
+    private function avisarCicloAdiado(
         MonitoramentoNotifier $notifier,
         EntitlementService $entitlements,
         User $user,
+        int $adiadas,
         \Carbon\Carbon $ciclo,
     ): void {
         $cap = $entitlements->consumptionCap($user);
@@ -232,8 +233,8 @@ class ExecutarMonitoramentoPendentesCommand extends Command
             return;
         }
 
-        if ($this->umaVezPorCiclo("monitor_consumo80:{$user->id}:{$ciclo->timestamp}", $entitlements, $user)) {
-            $notifier->consumoProximoDoLimite($user, $entitlements->consumoMonitoramentoNoCiclo($user), $cap);
+        if ($this->umaVezPorCiclo("monitor_ciclo_adiado:{$user->id}:{$ciclo->timestamp}", $entitlements, $user)) {
+            $notifier->cicloAdiadoPorLimite($user, $adiadas, $entitlements->consumoMonitoramentoNoCiclo($user), $cap);
         }
     }
 

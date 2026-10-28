@@ -70,6 +70,20 @@ class AlertaCentralNotifier implements MonitoramentoNotifier
         ]);
     }
 
+    public function cicloAdiadoPorLimite(User $user, int $assinaturasAdiadas, float $consumoCiclo, float $capCiclo): void
+    {
+        $consumoBrl = Dinheiro::brl($consumoCiclo);
+        $capBrl = Dinheiro::brl($capCiclo);
+
+        $this->alertas->registrarAlertaMonitoramento([
+            'user_id' => $user->id,
+            'tipo' => 'monitoramento_ciclo_adiado',
+            'severidade' => 'media',
+            'titulo' => 'Monitoramento automático: consultas adiadas para o próximo ciclo',
+            'descricao' => "O monitoramento automático já consumiu {$consumoBrl} do limite de {$capBrl} deste ciclo. Para não passar do limite, {$assinaturasAdiadas} assinatura(s) ficou(ram) para o próximo ciclo, sem cobrança. Nada foi cancelado: a verificação é retomada sozinha quando o ciclo virar, ou assim que o limite for aumentado.",
+        ]);
+    }
+
     public function situacaoPiorou(MonitoramentoConsulta $consulta, ?MonitoramentoConsulta $anterior): void
     {
         $de = $anterior?->situacao_geral ?? 'desconhecida';

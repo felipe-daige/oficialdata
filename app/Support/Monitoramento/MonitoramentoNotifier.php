@@ -18,6 +18,9 @@ interface MonitoramentoNotifier
     /** Freio §6.2 v2: N assinaturas adiadas neste ciclo (nada pausado; retomam no próximo ciclo). */
     public function freioAtuou(\App\Models\User $user, int $assinaturasAdiadas, \Illuminate\Support\Carbon $proximoCiclo): void;
 
+    /** O limite do ciclo adiou assinaturas (qualquer percentual de consumo): avisa o que aconteceu. */
+    public function cicloAdiadoPorLimite(\App\Models\User $user, int $assinaturasAdiadas, float $consumoCiclo, float $capCiclo): void;
+
     /** Consumo automático do ciclo atingiu >= 80% do cap. */
     public function consumoProximoDoLimite(\App\Models\User $user, float $consumoCreditos, float $capCreditos): void;
 

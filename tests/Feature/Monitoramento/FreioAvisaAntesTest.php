@@ -55,7 +55,7 @@ function avisaAntesAssinaturaVencida(User $user, string $doc, array $overrides =
     ], $overrides));
 }
 
-it('avisa que o consumo esta perto do limite antes de adiar qualquer ciclo', function () {
+it('avisa que o ciclo foi adiado pelo limite, sem dizer que chegou a 80%', function () {
     $user = avisaAntesUsuarioNoTetoDefault(149.50);
     $assinatura = avisaAntesAssinaturaVencida($user, '11222333000181');
 
@@ -64,7 +64,7 @@ it('avisa que o consumo esta perto do limite antes de adiar qualquer ciclo', fun
 
     artisan('monitoramento:executar-pendentes');
 
-    $notifier->shouldHaveReceived('consumoProximoDoLimite')->once();
+    $notifier->shouldHaveReceived('cicloAdiadoPorLimite')->once();
     $notifier->shouldHaveReceived('freioAtuou')->once();
     expect($assinatura->fresh()->status)->toBe('ativo'); // adia, nao pausa
 });
@@ -80,7 +80,7 @@ it('uma conta com varias assinaturas adiadas recebe um aviso so', function () {
 
     artisan('monitoramento:executar-pendentes');
 
-    $notifier->shouldHaveReceived('consumoProximoDoLimite')->once();
+    $notifier->shouldHaveReceived('cicloAdiadoPorLimite')->once();
     $notifier->shouldHaveReceived('freioAtuou')->once();
 });
 
@@ -102,7 +102,7 @@ it('avisa tambem quando quem adia e a renovacao por vencimento', function () {
     artisan('monitoramento:executar-pendentes', ['--modo' => MonitoramentoAssinatura::MODO_VENCIMENTO]);
 
     $notifier->shouldHaveReceived('freioAtuou')->once();
-    $notifier->shouldHaveReceived('consumoProximoDoLimite')->once();
+    $notifier->shouldHaveReceived('cicloAdiadoPorLimite')->once();
 });
 
 it('nao avisa quem esta longe do teto e nao teve ciclo adiado', function () {
@@ -115,4 +115,45 @@ it('nao avisa quem esta longe do teto e nao teve ciclo adiado', function () {
     artisan('monitoramento:executar-pendentes');
 
     $notifier->shouldNotHaveReceived('freioAtuou');
+});
+
+it('adiar abaixo de 80% do teto avisa o adiamento e nao o alerta de 80%', function () {
+    // teto explicito 7, gasto 3,40 (48%): o ciclo de R$ 4 estoura (7,40 > 7) com consumo bem abaixo de 80%.
+    $user = avisaAntesUsuarioNoTetoDefault(3.40);
+    DB::table('account_subscriptions')->where('user_id', $user->id)->update(['limite_consumo_automatico' => 7]);
+    $assinatura = avisaAntesAssinaturaVencida($user, '11222333000181');
+    expect(app(\App\Services\Entitlements\EntitlementService::class)->monitoramentoCapEstourado($user, $assinatura->custoCiclo()))->toBeTrue();
+
+    $notifier = Mockery::spy(MonitoramentoNotifier::class);
+    app()->instance(MonitoramentoNotifier::class, $notifier);
+
+    artisan('monitoramento:executar-pendentes');
+
+    $notifier->shouldHaveReceived('cicloAdiadoPorLimite')->once();
+    $notifier->shouldNotHaveReceived('consumoProximoDoLimite');
+});
+
+it('o aviso de adiamento sai mesmo quando o alerta de 80% ja foi enviado neste ciclo', function () {
+    $user = avisaAntesUsuarioNoTetoDefault(149.50);
+    avisaAntesAssinaturaVencida($user, '11222333000181');
+    $svc = app(\App\Services\Entitlements\EntitlementService::class);
+    Cache::put("monitor_consumo80:{$user->id}:{$svc->cicloInicioMonitoramento($user)->timestamp}", true, 3600);
+
+    $notifier = Mockery::spy(MonitoramentoNotifier::class);
+    app()->instance(MonitoramentoNotifier::class, $notifier);
+
+    artisan('monitoramento:executar-pendentes');
+
+    $notifier->shouldHaveReceived('cicloAdiadoPorLimite')->once();
+});
+
+it('o texto do aviso de adiamento nao afirma 80% e nao tem emoji', function () {
+    $user = User::factory()->create();
+    app(\App\Support\Monitoramento\AlertaCentralNotifier::class)->cicloAdiadoPorLimite($user, 2, 149.5, 150.0);
+
+    $alerta = DB::table('alertas')->where('user_id', $user->id)->first();
+    expect($alerta->titulo)->toBe('Monitoramento automático: consultas adiadas para o próximo ciclo')
+        ->and($alerta->descricao)->toContain('2 assinatura(s) ficou(ram) para o próximo ciclo, sem cobrança')
+        ->and($alerta->titulo.$alerta->descricao)->not->toContain('80%')
+        ->and(preg_match('/[\x{1F000}-\x{1FFFF}\x{2600}-\x{27BF}]/u', $alerta->titulo.$alerta->descricao))->toBe(0);
 });
