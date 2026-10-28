@@ -94,3 +94,21 @@ retornou mte_certidao_debitos a operacional/auto às14:16:07Z. Sem escrita manua
 catálogo, emissão de certidão ou gasto. Evidência privada `mte-formulario-consentido.png`
 no diretório desta retomada. Primeiro acesso validado; nova prova temporal além de1h
 ainda pendente. Contador da aba humana pode conservar prazo antigo, conforme medição19/10.
+
+## 27/10/2026 à noite — manutenção contínua com evidência por rodada
+
+Auditoria20:42 BRT: atendente704749 ainda ativo, sessão EXPIRADA; vigia registra último
+VIVO14:31:52 e queda14:37:35, venda fora/auto14:37:36. Houve acesso por mais de3h
+desde o login da manhã. Não há prova da causa da queda; não atribuir a teto fixo1h.
+
+Melhoria: GET no navegador, sem redirect/reload, intervalo máximo5min e teto10s,
+formulário novo obrigatório, log sanitizado `manutencao.jsonl`, metadados no heartbeat.
+18 testes aprovados. Só hunks próprios aplicados na versão implantada, com backup;
+fila vazia, encerramento seletivo704749, novo atendente780462, mesmo Chrome93.
+
+Humano consentiu e fez login; durante login, sonda registrou FORA_DA_ORIGEM e não
+navegou a aba. Às20:54:57.273 BRT: HTTP200, FORMULARIO_CONFIRMADO,43ms,
+prazoBruto63928745637000, VIVA/atendidos0. Comercial operacional/auto20:55:21.
+Sonda confirma acesso atual; ainda não medido avanço deste novo prazo ou duração4h/8h.
+Nenhuma emissão/consulta documental, solver, cobrança ou escrita manual no catálogo.
+VNC e regras encerrados; uma aba preservada. CustoR$0.

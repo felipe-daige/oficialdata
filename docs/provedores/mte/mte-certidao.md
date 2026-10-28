@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-15
+atualizado: 2026-10-27
 owner: OficialData
 tags: [rpa, mte, sit, certidao, govbr, turnstile, caminho-direto]
 ---
@@ -137,4 +137,58 @@ Detalhes e pendências na [matriz de sessões e intervenção](../origens.md#aud
 
 ## Limite da sessão: contador não é autoridade — 19/10/2026
 
+> Para operação atual, seguir o playbook abaixo de27/10. Os registros de19/10 são
+> evidência histórica, não fotografia do processo atualmente implantado.
+
 O estado histórico “keep-alive ligado” não descreve o incidente atual: perfil novo autenticado manualmente, depuração ativada em tempo de execução pelo humano e atendente ainda não integrado. Fonte segue fora/manual. Bundle da origem usa timestamp com provável época.NET e contador de minutos módulo1h; tela expirada não comprova invalidação servidor. GET de formulário confirma acesso naquele instante, sem provar emissão ou renovação. Resultados, protocolo de medição e limites na [fichaMTE](README.md#contador-de-sessão-e-depuração-sem-restart--19102026). Não reativar por `pronta()` nem pelo contador.
+
+## Playbook de manutenção contínua — 27/10/2026
+
+Objetivo: renovar enquanto a origem aceitar, sem prazo artificial de encerramento do
+atendente. **Não existe garantia de sessão ilimitada:** revogação, teto absoluto,
+alteração de autenticação ou reinício da origem podem exigir novo login humano.
+
+- Um atendente, uma conexão consentida e uma aba própria no perfil93. Não executar
+  segundo mantenedor MTE no mesmo perfil, exportar cookies ou recriar navegador vivo.
+- Em modo `--browser-ws-perfil`, a sonda faz GET de `/Certidao/Emitir` pelo próprio
+  Chrome, `credentials:same-origin`, `cache:no-store`, `redirect:manual`, teto10s.
+  Não emite certidão, não segue SSO e não recarrega a aba durante login humano.
+- Intervalo padrão e máximo5min (`--renovar-s 300`); falha volta a ser observada em60s.
+  Sonda só ocorre com fila ociosa, nunca em paralelo à emissão. Pedidos continuam no
+  fluxo existente. Transporte legado por porta mantém navegação; não confundir modos.
+- `VIVA` exige HTTP200 e os três elementos do formulário na resposta nova. HTML antigo,
+  contador visual ou processo vivo não bastam. Redirect/403/429/5xx/rede ficam técnicos
+  (`SEM_CONEXAO`);401 indica expiração. Não interpretar falha técnica como falta de débitos.
+- A leitura coleta somente estado, motivo, HTTP e prazo literal `dtExpiraMs`, quando
+  presente. Comparar avanços brutos, sem assumir época/fuso como contrato. A resposta
+  que renova cookie pode ainda mostrar prazo anterior; observar a próxima rodada.
+
+### Inspeção e intervenção
+
+1. Ler `/dados/app/private/rpa/mte/status.json`: `sessao`, `ultima_sonda`,
+   `ultima_sonda_ok`, `motivo_sonda`, `renovacoes_observadas`. Batimento renova30s;
+   `ultima_sonda_ok` é a prova funcional recente. Contador de renovações reinicia com
+   o processo; a sequência em `/estado/mte-atendente/manutencao.jsonl` é persistente.
+2. Conferir log JSONL: horárioUTC, HTTP, motivo, duração total da sonda (inclui conexão
+   inicial/consentimento) e prazo bruto. Nenhum HTML, documento, senha ou cookie no log.
+   `FORA_DA_ORIGEM` durante login humano é esperado; a sonda não navega essa aba.
+3. Rede/HTTP transitório: preservar Chrome e conexão; observar rodada seguinte em60s.
+   `FALHA_CDP`: conferir processo/conexão. Não iniciar laço de reconexão que acumule
+   pedidos “Permitir”. Reativar uma vez, com operador presente, apenas após drenar fila.
+4. Login requerido: abrir VNC autenticado, temporário, restrito ao IP atual ou túnelSSH.
+   Humano autentica; sonda reconhecerá o formulário em até60s. Fechar VNC e regras
+   após confirmar. Não clicar em autenticação/captcha pelo agente.
+5. Após alteração, comprovar formulário novo, novo avanço de prazo e acesso depois
+   da janela inicial; depois observar4h/8h. Não marcar duração ilimitada como homologada.
+   Vigia existente decide recuperação comercial; bloqueios manuais permanecem preservados.
+
+### Evidência e rollback
+
+Em27/10, login da manhã≈11:09 BRT ainda tinha sinal VIVO às14:31:52; queda registrada
+às14:37:35. Isso comprova duração superior à janela inicial, sem identificar causa da
+expiração posterior. Nova manutenção implantada à noite após testes; consultar o
+[ledger](smokes.md) para prova real e duração efetivamente observada.
+
+Implantação por hunks, backup `/estado/mte-atendente/atendente.mjs.antes-manutencao-noite-20261027`.
+Rollback exige fila vazia, parada só do atendente, revisão do diff e reversão só desta
+mudança. Não copiar backup antigo sobre alterações posteriores. Chrome/perfil permanecem.

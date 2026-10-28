@@ -22,7 +22,7 @@
  */
 
 import { execFileSync } from 'node:child_process';
-import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
+import { appendFile, mkdir, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 const ORIGEM = 'https://eprocesso.sit.trabalho.gov.br';
@@ -82,6 +82,42 @@ export const interpretar = ({ caminho, resposta = null, erroTela = '' }) => {
  */
 export const deveSondar = ({ sessao, agora, ultimaSonda, renovarMs }) =>
   agora - ultimaSonda > (sessao === 'VIVA' ? renovarMs : 60000);
+
+/** Somente GET no navegador: cookies ficam no Chrome e nenhum redirecionamento é seguido. */
+export async function lerSondaMteNoBrowser() {
+  try {
+    const resposta = await fetch('/Certidao/Emitir', { credentials: 'same-origin', cache: 'no-store',
+      redirect: 'manual', signal: AbortSignal.timeout(10000) });
+    if (resposta.type === 'opaqueredirect') return { sessao: 'SEM_CONEXAO', motivo: 'REDIRECIONAMENTO', http: 0 };
+    if (resposta.status === 401) return { sessao: 'EXPIRADA', motivo: 'HTTP_401', http: 401 };
+    if (resposta.status !== 200) return { sessao: 'SEM_CONEXAO', motivo: 'HTTP_NAO_OK', http: resposta.status };
+    const html = await resposta.text();
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    const formulario = Boolean(doc.querySelector('[name="Consulta.NrInscricao"]')
+      && doc.querySelector('#inscricaoEmpregadorDropdownList') && doc.querySelector('#btnConsultarInscricaoCertidao'));
+    if (!formulario) return { sessao: 'SEM_CONEXAO', motivo: 'FORMULARIO_AUSENTE', http: 200 };
+    // Apenas valor literal; nunca executar scripts da resposta nem exportar HTML/cookies.
+    const prazo = html.match(/window\.dtExpiraMs\s*=\s*(?:JSON\.parse\s*\()?\s*["']*\s*(\d{10,17})/);
+    const numero = prazo ? Number(prazo[1]) : null;
+    return { sessao: 'VIVA', motivo: 'FORMULARIO_CONFIRMADO', http: 200,
+      prazoBruto: Number.isSafeInteger(numero) ? numero : null };
+  } catch {
+    return { sessao: 'SEM_CONEXAO', motivo: 'REDE_OU_TIMEOUT', http: null };
+  }
+}
+
+export async function sondarSessaoMte(page) {
+  let origem = await page.avaliar('location.origin');
+  if (origem === 'null') {
+    // Inicialização de aba própria vazia. Não mover aba que esteja em autenticação.
+    await page.goto(ENTRADA, { timeout: 15000 });
+    origem = await page.avaliar('location.origin');
+  }
+  if (origem !== ORIGEM) return { sessao: 'SEM_CONEXAO', motivo: 'FORA_DA_ORIGEM', http: null };
+  const resultado = await page.avaliar(`(${lerSondaMteNoBrowser.toString()})()`);
+  if (!resultado || !['VIVA', 'EXPIRADA', 'SEM_CONEXAO'].includes(resultado.sessao)) throw Error('SONDA_INVALIDA');
+  return resultado;
+}
 
 /**
  * Conexão ao Chrome falhou: Chrome morto ou "Permitir" pendente na tela (o websocket consentido pede
@@ -177,7 +213,7 @@ const gravarPdf = async (dados, documento, pdfBase64) => {
 export const executar = async (argv) => {
   const porta = Number(argumento(argv, 'porta'));
   const browserWsPerfil = argumento(argv, 'browser-ws-perfil');
-  const renovarMs = Math.max(60, Number(argumento(argv, 'renovar-s', '600')) || 600) * 1000;
+  const renovarMs = Math.max(60, Math.min(300, Number(argumento(argv, 'renovar-s', '300')) || 300)) * 1000;
   if (!Number.isInteger(porta) || porta < 1024 || porta > 65535) throw new Error('--porta CDP inválida');
   const dados = argumento(argv, 'dados', '/dados');
   const fila = argumento(argv, 'fila', join(dados, 'app', 'private', 'rpa', 'mte'));
@@ -193,10 +229,14 @@ export const executar = async (argv) => {
   let atendidos = 0;
   let ultimoBatimento = 0;
   let ultimaSonda = 0;
+  let ultimaSondaOk = null, detalheSonda = null, prazoAnterior = null, renovacoesObservadas = 0;
 
   for (;;) {
     if (Date.now() - ultimoBatimento > 30000) {
       const batimento = { ts: new Date().toISOString(), sessao, atendidos };
+      Object.assign(batimento, { ultima_sonda: ultimaSonda ? new Date(ultimaSonda).toISOString() : null,
+        ultima_sonda_ok: ultimaSondaOk, motivo_sonda: detalheSonda?.motivo ?? null,
+        renovacoes_observadas: renovacoesObservadas });
       await gravarAtomico(join(dirEstado, 'status.json'), batimento).catch(() => undefined);
       // Cópia na fila: é por ela que o Laravel sabe se há atendente vivo antes de deixar pedido.
       await gravarAtomico(join(fila, 'status.json'), batimento).catch(() => undefined);
@@ -214,15 +254,33 @@ export const executar = async (argv) => {
         try {
           if (!browser) browser = await conectar({ porta, tetoMs: 20000, browserWsPerfil });
           if (!page) page = await browser.newPage();
-          await page.goto(ENTRADA, { timeout: 45000 });
-          sessao = CAMINHO_EMITIR.test(new URL(page.url()).pathname) ? 'VIVA' : 'EXPIRADA';
+          if (browserWsPerfil) {
+            detalheSonda = await sondarSessaoMte(page);
+          } else {
+            // Transporte por porta legado não aguarda Promise de Runtime.evaluate.
+            await page.goto(ENTRADA, { timeout: 45000 });
+            detalheSonda = { sessao: CAMINHO_EMITIR.test(new URL(page.url()).pathname) ? 'VIVA' : 'EXPIRADA', motivo: 'SONDA_LEGADA' };
+          }
+          sessao = detalheSonda.sessao;
+          if (sessao === 'VIVA') {
+            ultimaSondaOk = new Date().toISOString();
+            if (Number.isSafeInteger(detalheSonda.prazoBruto)) {
+              if (prazoAnterior !== null && detalheSonda.prazoBruto > prazoAnterior) renovacoesObservadas++;
+              prazoAnterior = detalheSonda.prazoBruto;
+            }
+          }
           ultimoBatimento = 0; // publica o estado novo já
         } catch {
           browser = null;
           page = null;
           sessao = sessaoAposFalhaDeConexao();
+          detalheSonda = { sessao, motivo: 'FALHA_CDP' };
           ultimoBatimento = 0;
         }
+        await appendFile(join(dirEstado, 'manutencao.jsonl'), JSON.stringify({
+          ts: new Date().toISOString(), ...detalheSonda, duracao_ms: Date.now() - ultimaSonda,
+          renovacoes_observadas: renovacoesObservadas,
+        }) + '\n', { mode: 0o640 }).catch(() => console.error('[mte] falha ao persistir diagnóstico de manutenção'));
       }
       await dormir(500);
       continue;

@@ -103,3 +103,9 @@ Log27/10 11:30 — Sessão preservada, consulta ainda não validada; evidência 
 - [x] Atendente central reconectado com consentimento humano; VIVA/atendidos1 e mantenedor VIVO às11:51, leases vazios. Marcador anti-legado mantido. VNC e regras temporárias encerrados; pausa de trabalho solicitada antes da próxima fonte.
 
 Log27/10 — Perfil e autenticação visual preservados; infraestrutura recuperada, integração funcional aguardando humano. [Handoff](../../plataforma/rpa/handoff-pos-reboot.md).
+
+Atualização noturna27/10 — Mantenedor isolado ficou VIVO até19:59:08; timeout de navegação20:01:31 acionou pausa. Produtor antigoCCC removido do mantenedor90 e do espelho; isolado passou a relatar pelo endpoint existente. Estado local de pausa traduzido para INDEFINIDO no contratoHTTP. Sem alterar código do monitor; consentimento e recuperação atual pendentes.
+
+Validação21:04 — Consentimento/login humano concluído, mantenedor VIVO com `relato ok`,
+atendente VIVA. Consulta gratuita SP/CNPJ homologado: sucesso1registro/3,03s. Catálogo
+ccc_ie operacional/auto desde21:03:35, sem forçar gate. VNC encerrado; duas abas necessárias.

@@ -175,3 +175,12 @@ Contrato, limites e rollback: [serviço central](../../plataforma/rpa/contrato-s
 - [ ] Acompanhar renovação nesta retomada além da primeira janela; atendente existente retomado com `--renovar-s 600`. Renovação deslizante foi comprovada em19/10, mas não implica sessão eterna nem recuperação automática após reboot.
 
 Log27/10 — Infra, login e conexão recuperados; VIVA e operacional/auto confirmados. [Handoff compartilhado](../../plataforma/rpa/handoff-pos-reboot.md), evidência e limites no ledger.
+
+## Manutenção contínua — 27/10/2026 (noite)
+
+- [x] Linha do tempo real: login≈11:09, último VIVO14:31:52, queda14:37:35. Sessão superou1h; causa da expiração posterior não comprovada. Atendente antigo não registrava cada sonda.
+- [x] Implantada sonda leve no próprio Chrome, sem reload/redirect, máximo5min, teto10s, confirmação do formulário em resposta nova e registro de prazo/HTTP/causa/duração. Uma aba e uma conexão; não emitir nem exportar cookies.
+- [x] Login humano e consentimento noturnos concluídos; primeira prova20:54:57 BRT: HTTP200, formulário confirmado,43ms, prazo bruto63928745637000. Atendente780462 VIVA, atendidos0. Comercial retornou a operacional/auto às20:55:21.
+- [ ] Observar avanços de prazo e acesso além da janela inicial,4h/8h. Operação contínua não equivale a garantia de sessão ilimitada; origem pode revogar acesso.
+
+Log27/10 à noite —18 testes MTE aprovados; implantação por hunks próprios e Chrome preservado. [Playbook](mte-certidao.md#playbook-de-manutenção-contínua--27102026) e ledger atualizados. VNC encerrado após prova inicial.

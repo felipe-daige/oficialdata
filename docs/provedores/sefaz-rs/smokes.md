@@ -120,3 +120,22 @@ cobrança ou alteração comercial. CCC ainda fora no catálogo; produtor antigo
 no govbr90 não representa o perfil isolado. Atendente1684 VIVA e mantenedor770 VIVO,
 leases{} às11:51. Aba humana inicial redundante fechada a pedido; restam2 abas próprias.
 VNC encerrado e regras removidas. Trabalho pausado por solicitação do usuário.
+
+### 20:42–20:55 BRT — retorno da pausa e produtor correto do sinal
+
+Última leitura VIVO19:59:08;20:01:31 CDP_TIMEOUT/goto no mantenedor isolado, pausa
+persistente. Aba antiga de resultado não comprova sessão atual. Central SEM_CONEXAO.
+Mantenedor principal166 drenado e substituído por779670, semCCC; espelho conferido
+sem a chave. Histórico preservado; lançador respeita marcador de adoção já existente.
+Produtor isolado usa endpoint existente com credencial privada; primeiro envio de pausa
+local recebeu422, corrigido para INDEFINIDO no contratoHTTP. Relato200 comprovado e
+log periódico `relato ok`, mantenedor10109 ainda pausado.17 testes aprovados. Sem
+consulta documental, cobrança, alteração manual de catálogo ou código do monitor.
+
+### 21:03–21:04 BRT — recuperação CCC e comercial confirmada
+
+Usuário confirmou login/consentimento. Mantenedor10261 VIVO00:03:34Z, relatoHTTP aceito,
+atendente VIVA. Consulta pelo CccConsultaService, SP/CNPJ61301776000136: sucesso,
+1registro,3,03s, mensagem nula. Catálogo operacional/auto às00:03:35Z por reconciliação
+existente; sem escrita manual. CustoR$0, sem emissão/cobrança. VNC10172 e regras
+temporárias removidos após prova; duas abas próprias preservadas.

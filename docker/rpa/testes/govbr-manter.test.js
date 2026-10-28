@@ -7,6 +7,14 @@ const { ALVOS } = await import('../ferramentas/govbr-encadear.mjs');
 
 const zero = { broker: 0, entrada: 0, depois: 0 };
 
+test('perfil antigo não republica sinal histórico de alvo migrado', async () => {
+  const { resumoDosAlvos } = await import('../ferramentas/govbr-manter.mjs');
+  const historico = { ccc: { estado: 'CAIU' }, jucemg: { estado: 'VIVO' } };
+  assert.deepEqual(resumoDosAlvos(historico, ['jucemg']), { jucemg: { estado: 'VIVO' } });
+  assert.deepEqual(historico.ccc, { estado: 'CAIU' });
+  assert.deepEqual(resumoDosAlvos(historico, ['ccc']), { ccc: { estado: 'CAIU' } });
+});
+
 test('autenticado encerra a visita como VIVO', () => {
   assert.deepEqual(proximoPasso(ALVOS.jucees, 'AUTENTICADO', zero, 0), { fim: 'VIVO' });
 });
@@ -61,6 +69,11 @@ test('relato ao Laravel leva so estado e reentrada, por junta', () => {
   ]);
   assert.deepEqual(corpo, { alvos: { jucees: { estado: 'VIVO', reentrou: false }, jucemg: { estado: 'CAIU', reentrou: true } } });
   assert.ok(!JSON.stringify(corpo).includes('acesso.gov.br'));
+});
+
+test('pausa humana preserva contrato HTTP sem declarar sessão expirada', () => {
+  assert.deepEqual(montarRelato([{ alvo: 'ccc', estado: 'AGUARDANDO_INTERVENCAO_HUMANA' }]),
+    { alvos: { ccc: { estado: 'INDEFINIDO', reentrou: false } } });
 });
 
 test('relato ao Laravel leva juntas e ccc; alvo que o Laravel nao vigia fica de fora (senao 422)', () => {

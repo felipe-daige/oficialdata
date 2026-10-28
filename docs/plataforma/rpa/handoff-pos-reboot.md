@@ -240,3 +240,43 @@ Não distingue causa remota/rota/firewall; nenhum DNS, proxy, firewall de saída
 - **Pausa:** não iniciar próxima fonte nem pedir novos logins. Preservar consumidores
   ativos. Retomada: sinal comercialCCC; depois JUCESE/JUCEES/JUCEMG/PDPJ e investigação
   JUCEES, respeitando consentimentos, capacidade e frentes eproc/monitor.
+
+## Retomada noturna — 27/10, 20:42 BRT
+
+- Operador retomou trabalho; IP atual179.151.0.81, acesso anterior removido. VNC MTE5902
+  temporário30min, timer `rpa-vnc-mte-noite-20261027-fechar.timer`, mesmo perfil93.
+- Main avançou por commits de outras frentes até1b347510; preservados working tree e
+  três caminhos já staged. Containers RPA e três timers ativos, systemd sem failed.
+- **MTE caiu durante a pausa:** último VIVO registrado14:31:52, falha14:37:35 e venda
+  fora/auto14:37:36. Tela atual `/Entrar`, atendente704749 ativo. Não foi simplesmente
+  expiração em1h; houve mais de3h de acesso. Sem log de sondas antigo, causa não provada.
+- **CCC:** leituras VIVO até19:59:08; timeout `goto`20:01:31 acionou pausa persistente
+  e fechou somente aba própria de manutenção. Aba de resultado anterior permanece;
+  isto não comprova autenticação atual. Central SEM_CONEXAO, sem nova consulta.
+- **Produtor CCC:** principal drenado e166 encerrado ocioso. Substituto779670 excluiCCC;
+  espelho agora contém só JUCEES/JUCESE/JUCEMG/PDPJprocessos/PDPJseeu. Lançador usa
+  marcador existente `ccc-central-adotado`. Histórico mantido; filtro impede republicar
+  alvo migrado após reinício.17 testes manter aprovados.
+- CCC isolado passou a usar `relato-operacional.env` privado,600/UID33, com token já
+  existente e endpointHTTPS da própria aplicação. Sem duplicar token na documentação.
+  Endpoint recusou estado local AGUARDANDO_INTERVENCAO_HUMANA com422; produtor agora
+  traduz para INDEFINIDO no contratoHTTP, preservando pausa detalhada local. Relato
+  técnico200 confirmado; mantenedor reiniciado ainda pausado, log `relato ok`.
+  Nenhum código do monitor alterado. Principal recebeu mapeamento em disco, carregará
+  no próximo reinício; seu processo atual já aplica filtro e não publicaCCC.
+- **MTE melhorado:** sondaGET same-origin sem redirect/reload,5min, evidência estruturada
+  por rodada e confirmação de formulário novo.18 testes MTE aprovados; implantação só
+  dos hunks próprios, preservando versões locais anteriores. Atendente704749 drenado
+  e substituído, sem reiniciar Chrome. Consentimento aceito; login humano concluído
+  às20:54. Primeira prova de acesso nova ainda aguardada nesta entrada.
+  [Playbook operacional](../../provedores/mte/mte-certidao.md#playbook-de-manutenção-contínua--27102026).
+
+Atualização20:55 — MTE780462 confirmou HTTP200/formulário em43ms às20:54:57,
+prazo63928745637000; comercial operacional/auto20:55:21. VNC MTE778736 encerrado,
+regras e timer removidos; uma aba mantida. CCC mantenedor10109 relata pausa corretamente
+viaHTTP; VNC5903 disponível20min só ao IP atual, aguardando operador para consentimento.
+
+Atualização21:04 — CCC mantenedor10261 VIVO/relato ok; atendente VIVA, leases{}.
+Consulta gratuita pelo Laravel:1registro/3,03s. Venda operacional/auto desde21:03:35.
+VNC10172, regras e timer removidos. MTE segunda sonda20:59:57 HTTP200/95ms, prazo
+ainda igual (nenhuma renovação comprovada nesta janela inicial). Próxima frenteJUCESE.

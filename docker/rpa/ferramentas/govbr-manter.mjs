@@ -68,6 +68,12 @@ export const resumirManter = (medicoes) => {
   return por;
 };
 
+// O histórico é preservado, mas alvos migrados para outro perfil não publicam
+// mais estado por este produtor, inclusive após reinício ou cache:clear.
+export const resumoDosAlvos = (resumo, chaves) => Object.fromEntries(
+  chaves.filter(chave => Object.hasOwn(resumo, chave)).map(chave => [chave, resumo[chave]])
+);
+
 /**
  * Corpo do relato ao Laravel (`POST /api/rpa/juntas/sessao`): só estado e se reentrou — nunca URL,
  * cookie ou HTML. Quem decide avisar o operador é o Laravel (`JuntasSessaoVigia`).
@@ -77,7 +83,9 @@ export const montarRelato = (linhas) => ({
   // (422) se vier outra chave, e a vigilância de todos ficaria cega por causa de um alvo só.
   alvos: Object.fromEntries(linhas
     .filter((l) => ['sigfacil', 'portal-servicos', 'ccc', 'mte', 'pdpj'].includes(ALVOS[l.alvo]?.familia))
-    .map((l) => [l.alvo, { estado: l.estado, reentrou: Boolean(l.reentrou) }])),
+    // Pausa é detalhe local da infraestrutura; o contrato HTTP existente aceita
+    // INDEFINIDO para falha técnica, sem afirmar expiração da autenticação.
+    .map((l) => [l.alvo, { estado: l.estado === 'AGUARDANDO_INTERVENCAO_HUMANA' ? 'INDEFINIDO' : l.estado, reentrou: Boolean(l.reentrou) }])),
 });
 
 // Rede do compose: o rpa-1 resolve `app`. Token é o mesmo RPA_TOKEN que o Laravel usa para chamar o RPA.
@@ -202,7 +210,7 @@ export const executar = async (argv) => {
   const resumo = resumirManter(await lerMedicoes(dir));
   for (const alvo of chaves) resumo[alvo] = { ...resumo[alvo], estado: 'INICIANDO', ultimaLeitura: new Date().toISOString() };
   const persistir = async () => {
-    const json = JSON.stringify(resumo, null, 2);
+    const json = JSON.stringify(resumoDosAlvos(resumo, chaves), null, 2);
     await writeFile(join(dir, 'status.json'), json);
     // Não expõe URL, cookie, token ou HTML. O Laravel pode reconstruir o monitor sem cache.
     await writeFile(statusCompartilhado + '.tmp', json, { mode: 0o640 });
