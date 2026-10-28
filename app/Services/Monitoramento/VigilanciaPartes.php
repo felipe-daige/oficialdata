@@ -1026,13 +1026,16 @@ class VigilanciaPartes
      */
     public function cobreFonte(string $chaveFonte): bool
     {
-        foreach ($this->router->fontesPorDocumento() as $fonte) {
+        // Lista resolvida UMA vez: `fontesPorDocumento()` refiltra o catálogo inteiro chamando
+        // `pronta()` em cada fonte, e `fonteDe()` a pedia de novo por tribunal × grau.
+        $fontes = $this->router->fontesPorDocumento();
+        foreach ($fontes as $fonte) {
             if ($fonte->chave() !== $chaveFonte || ($fonte instanceof Fonte && ! $fonte->pronta())) {
                 continue;
             }
             foreach ($fonte->tribunaisAtendidos() as $tribunal) {
                 foreach ($fonte->grausAtendidos() as $grau) {
-                    if ($this->fonteDe((string) $tribunal, (int) $grau) !== null) {
+                    if ($this->fonteDe((string) $tribunal, (int) $grau, null, $fontes) !== null) {
                         return true;
                     }
                 }
@@ -1042,9 +1045,10 @@ class VigilanciaPartes
         return false;
     }
 
-    private function fonteDe(string $tribunal, int $grau, ?string $documento = null): ?FonteProcessual
+    /** @param  list<FonteProcessual>|null  $fontes  lista já resolvida pelo chamador, para não refiltrar o catálogo */
+    private function fonteDe(string $tribunal, int $grau, ?string $documento = null, ?array $fontes = null): ?FonteProcessual
     {
-        foreach ($this->router->fontesPorDocumento() as $fonte) {
+        foreach ($fontes ?? $this->router->fontesPorDocumento() as $fonte) {
             if (in_array($tribunal, $fonte->tribunaisAtendidos(), true)
                 && in_array($grau, $fonte->grausAtendidos(), true)
                 && ($documento === null || ! $fonte instanceof Fonte || in_array(strlen($documento) === 11 ? 'PF' : 'PJ', $fonte->aceitaPessoa(), true))

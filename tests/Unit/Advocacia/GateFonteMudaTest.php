@@ -15,7 +15,7 @@ it('barra a fonte sem veredito e sem contagem', function () {
 
 it('NAO barra fonte sem veredito que tem contagem — essa o diff passa a comparar', function (string $chave) {
     expect(catalogoComDisponiveis(DISPONIVEIS_DO_MUDA)->motivoNaoMonitoravel($chave, null, false, MonitoramentoAssinatura::MODO_FREQUENCIA))
-        ->not->toBe('muda');
+        ->toBeNull();
 })->with(['participacao_societaria', 'inpi_marcas_titular', 'siam_processos', 'cetesb_areas_contaminadas']);
 
 it('muda nao se aplica ao modo vencimento', function () {

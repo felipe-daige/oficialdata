@@ -139,21 +139,31 @@ class MigrarAssinaturaParaVigilanciaCommand extends Command
         if (! $this->option('enviar')) {
             $this->newLine();
             $this->info('SECO — nada foi alterado. Para executar, repita com --enviar.');
+            $this->warn('Atenção: --enviar contrata a Vigilância e dispara UMA verificação paga imediatamente por destino listado acima (o preço por verificação é o mostrado), antes do primeiro ciclo.');
 
             return self::SUCCESS;
         }
 
         // Vigilância primeiro: se falhar aqui, a assinatura original segue intacta e o comando pode
         // ser repetido (`assinar` devolve a Vigilância viva sem recontratar).
+        // Cada `assinar` dispara uma varredura PAGA na hora, e uma transação não desfaz isso. Por
+        // isso o que já foi criado é lembrado e NOMEADO se a seguinte falhar: dizer "nada foi
+        // alterado" com uma Vigilância cobrando por baixo seria falso.
+        $criadas = [];
         try {
             foreach ($destinos as $pares) {
                 foreach ($pares as $p) {
                     $v = $vigilancia->assinar($a->user, $parteRef, $p['tribunal'], $p['grau'], (int) $a->frequencia_dias);
+                    $criadas[] = '#'.$v->id.' ('.$p['tribunal'].' grau '.$p['grau'].')';
                     $this->info('Vigilância #'.$v->id.' ativa ('.$p['tribunal'].' grau '.$p['grau'].').');
                 }
             }
-        } catch (\RuntimeException $e) {
-            $this->error('Vigilância não criada: '.$e->getMessage().' A assinatura não foi alterada.');
+        } catch (\Throwable $e) {
+            $this->error('Vigilância não criada: '.$e->getMessage());
+            $this->error($criadas === []
+                ? 'Nenhuma Vigilância foi criada e a assinatura #'.$a->id.' não foi alterada.'
+                : 'A assinatura #'.$a->id.' não foi alterada, mas já existem Vigilâncias ativas e cobrando: '.implode(', ', $criadas)
+                    .'. Repita o comando (ele reaproveita as que já existem) ou cancele essas pelo painel.');
 
             return self::FAILURE;
         }

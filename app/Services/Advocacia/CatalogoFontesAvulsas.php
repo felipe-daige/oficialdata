@@ -97,6 +97,9 @@ class CatalogoFontesAvulsas
     /** @var array<string, list<string>> Memo por tipo (TODOS|PF|PJ). */
     private array $chavesDisponiveisMemo = [];
 
+    /** @var array<string, bool> `cobreFonte()` da Vigilância por chave, nesta instância. */
+    private array $vigilanciaCobreMemo = [];
+
     /** @var array<string, list<string>> Memo das monitoráveis por tipo (TODOS|PF|PJ). */
     private array $chavesMonitoraveisMemo = [];
 
@@ -1579,6 +1582,21 @@ class CatalogoFontesAvulsas
     }
 
     /**
+     * A Vigilância está ligada E cobre a fonte? Um só `app()` por chamada (cada build arrasta o
+     * `TribunalRouter` e um provider) e `cobreFonte()` memoizado por chave nesta instância: este
+     * gate roda a cada clique de `calcular-custo-fontes`, uma vez por fonte processual.
+     */
+    private function vigilanciaCobre(string $chave): bool
+    {
+        $vigilancia = app(VigilanciaPartes::class);
+        if (! $vigilancia->habilitada()) {
+            return false;
+        }
+
+        return $this->vigilanciaCobreMemo[$chave] ??= $vigilancia->cobreFonte($chave);
+    }
+
+    /**
      * Por que esta fonte NÃO entra em monitoramento recorrente, ou null se entra.
      *
      * Autoridade única do gate de CRIAÇÃO: a tela de monitoramento, o `criarAssinatura`, a
@@ -1670,8 +1688,7 @@ class CatalogoFontesAvulsas
         // cobertura por documento não tem para onde ir e fica na repetição.
         if (! $excecao && $modo === MonitoramentoAssinatura::MODO_FREQUENCIA
             && $this->registry->get($chave) instanceof FonteProcessual
-            && app(VigilanciaPartes::class)->habilitada()
-            && app(VigilanciaPartes::class)->cobreFonte($chave)) {
+            && $this->vigilanciaCobre($chave)) {
             return 'tem_vigilancia';
         }
 

@@ -5,6 +5,10 @@ use App\Services\Advocacia\CatalogoFontesAvulsas;
 use App\Services\Consultas\Contracts\FonteProcessual;
 use App\Services\Monitoramento\VigilanciaPartes;
 
+// O ambiente de teste so deixa `cadastro` pronta; sem fixar a disponibilidade o gate devolveria
+// `indisponivel` e a asserção de "continua monitoravel" nunca exercitaria o gate de verdade.
+require_once __DIR__.'/../../Unit/Advocacia/Apoio/catalogoComDisponiveis.php';
+
 // Classifica, nunca executa: nenhum teste aqui chama provedor.
 
 beforeEach(function () {
@@ -22,9 +26,9 @@ it('barra a processual que a Vigilancia cobre', function () {
 });
 
 it('PRESERVA as 3 processuais sem a interface — anti-meta nº 1', function (string $chave) {
-    $catalogo = app(CatalogoFontesAvulsas::class);
+    $catalogo = catalogoComDisponiveis(['mp_sp_inquerito_civil', 'carf_processo', 'cvm_processo_administrativo']);
     expect($catalogo->fonteDe($chave))->not->toBeInstanceOf(FonteProcessual::class)
-        ->and(motivoFreq($chave))->not->toBe('tem_vigilancia');
+        ->and($catalogo->motivoNaoMonitoravel($chave, null, false, MonitoramentoAssinatura::MODO_FREQUENCIA))->toBeNull();
 })->with(['mp_sp_inquerito_civil', 'carf_processo', 'cvm_processo_administrativo']);
 
 it('nao barra quando a Vigilancia esta desligada', function () {

@@ -82,6 +82,7 @@ it('e seco por padrao e nao toca em nada', function () {
     artisan("monitoramento:migrar-para-vigilancia {$a->id}")
         ->expectsOutputToContain('SECO')
         ->expectsOutputToContain('8.13')
+        ->expectsOutputToContain('verificação paga imediatamente')
         ->assertSuccessful();
 
     expect($a->fresh()->isAtiva())->toBeTrue()
