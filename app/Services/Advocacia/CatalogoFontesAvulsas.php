@@ -1542,19 +1542,32 @@ class CatalogoFontesAvulsas
         'repasse' => 'Paga emolumento de cartório a cada ciclo. Faça a consulta quando precisar.',
     ];
 
-    /** Um dos dois modos conhecidos; qualquer outro valor vira frequência (limita também o memo). */
+    /**
+     * Aceita só os dois modos conhecidos; qualquer outro valor (typo) lança, em vez de ser
+     * coagido. Coagir para frequência faria a Renovação recusar o que vende. Também limita o memo
+     * de `chavesMonitoraveis` às duas chaves válidas.
+     *
+     * @throws \InvalidArgumentException
+     */
     private static function normalizarModo(string $modo): string
     {
-        return $modo === MonitoramentoAssinatura::MODO_VENCIMENTO
-            ? MonitoramentoAssinatura::MODO_VENCIMENTO
-            : MonitoramentoAssinatura::MODO_FREQUENCIA;
+        if ($modo !== MonitoramentoAssinatura::MODO_FREQUENCIA && $modo !== MonitoramentoAssinatura::MODO_VENCIMENTO) {
+            throw new \InvalidArgumentException(sprintf(
+                'Modo de monitoramento inválido "%s": use "%s" ou "%s".',
+                $modo, MonitoramentoAssinatura::MODO_FREQUENCIA, MonitoramentoAssinatura::MODO_VENCIMENTO,
+            ));
+        }
+
+        return $modo;
     }
 
     /**
      * Por que esta fonte NÃO entra em monitoramento recorrente, ou null se entra.
      *
-     * Autoridade única do gate: a tela de monitoramento, o `criarAssinatura` e o disparo do ciclo
-     * leem daqui. Sem isso a regra vivia espalhada — o controller barrava só o sensível e a tela
+     * Autoridade única do gate de CRIAÇÃO: a tela de monitoramento, o `criarAssinatura`, a
+     * contratação (`ContratarRecorrencia`, `ConsultaController`) e a Renovação leem daqui. O gate
+     * guarda a criação, NÃO o ciclo: o disparo do ciclo não o consulta, então assinatura já criada
+     * não é reavaliada. Sem isso a regra vivia espalhada — o controller barrava só o sensível e a tela
      * só oferecia kit, então "o que dá pra monitorar" não tinha resposta em lugar nenhum.
      *
      * Quatro motivos, e a diferença entre eles importa porque os donos são diferentes:
@@ -1590,7 +1603,7 @@ class CatalogoFontesAvulsas
      * `$modo` (`MonitoramentoAssinatura::MODO_FREQUENCIA` | `MODO_VENCIMENTO`) diz de qual produto
      * se pergunta: a repetição por frequência ou a Renovação por vencimento. Hoje todos os motivos
      * valem nos dois modos; o parâmetro existe para regras que valham só para um deles. Valor
-     * desconhecido (typo) é normalizado para frequência, nunca aceito em silêncio.
+     * desconhecido lança `InvalidArgumentException`.
      *
      * Precedência: indisponivel > repasse > sensivel > requer_dados. O repasse vem ANTES de
      * sensível e de requer_dados porque dizer "precisa de matrícula" quando a verdade é "isto gasta

@@ -52,14 +52,14 @@ it('fontesNaoMonitoraveis responde igual nos dois modos para esses motivos', fun
     }
 });
 
-it('modo desconhecido cai na frequencia e nao cria entrada no memo', function () {
-    $c = catalogoComDisponiveis(['cndt', 'mandado_prisao', 'registradores_matricula']);
+it('modo desconhecido lanca em vez de ser aceito em silencio', function () {
+    $c = catalogoComDisponiveis(['mandado_prisao']);
 
-    expect($c->motivoNaoMonitoravel('mandado_prisao', null, false, 'vencimeto'))
-        ->toBe($c->motivoNaoMonitoravel('mandado_prisao', null, false, MonitoramentoAssinatura::MODO_FREQUENCIA));
+    expect(fn () => $c->motivoNaoMonitoravel('mandado_prisao', null, false, 'vencimeto'))
+        ->toThrow(InvalidArgumentException::class, 'vencimeto')
+        ->and(fn () => $c->chavesMonitoraveis(null, false, 'vencimeto'))
+        ->toThrow(InvalidArgumentException::class);
 
-    $c->chavesMonitoraveis(null, false, 'vencimeto');
     $memo = (new ReflectionProperty(CatalogoFontesAvulsas::class, 'chavesMonitoraveisMemo'))->getValue($c);
-    expect(array_keys($memo))->not->toContain('TODOS|vencimeto')
-        ->and(array_keys($memo))->toContain('TODOS|frequencia');
+    expect($memo)->toBe([]);
 });
