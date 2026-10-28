@@ -72,6 +72,14 @@ class ParticipacaoSocietaria
      *
      * Banco fora do ar responde `false`, não exceção: indisponibilidade da NOSSA base é motivo
      * para a fonte não aparecer no catálogo, nunca para derrubar a montagem de um kit de 5 fontes.
+     *
+     * 🔴 Pergunta se há LINHA, não se a view existe. As tabelas de carga são `unlogged` e a
+     * recuperação de crash do Postgres as TRUNCA sem tocar na view: em 2026-10-24 uma parada suja
+     * zerou os 28,5 milhões de sócios, `to_regclass` seguiu respondendo "existe", e a fonte
+     * devolveu "Nenhuma participação societária encontrada no quadro da Receita Federal" — com
+     * comprovante arquivado e cobrança, porque `nao_encontrado` é resposta. Falso negativo
+     * assinado por nós num produto de litígio. `exists` para na primeira linha: é instantâneo
+     * mesmo com a base cheia, e `pronta()` ainda tem o cache de 5 minutos por cima.
      */
     public function disponivel(): bool
     {
@@ -83,8 +91,8 @@ class ParticipacaoSocietaria
 
         try {
             return (bool) (DB::connection('rfb')
-                ->selectOne("select to_regclass('public.socios') is not null as existe")
-                ->existe ?? false);
+                ->selectOne('select exists(select 1 from socios) as tem')
+                ->tem ?? false);
         } catch (\Throwable) {
             return false;
         }

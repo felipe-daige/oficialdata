@@ -32,8 +32,15 @@ class DevedoresPgfn
             return (bool) $forcado;
         }
 
+        // 🔴 Tabela publicada E com linha. O snapshot é `unlogged` e crash do Postgres o trunca sem
+        // apagar o registro da carga nem a view: em 2026-10-24 isso aconteceu, e a fonte passaria a
+        // dizer "não consta na dívida ativa" sobre base vazia — e cobrar pelo nada consta. Ver o
+        // docblock de `App\Services\Rfb\ParticipacaoSocietaria::disponivel()`.
         try {
-            return $this->sincronizacao->tabelaPublicada() !== null;
+            return $this->sincronizacao->tabelaPublicada() !== null
+                && (bool) (DB::connection('rfb')
+                    ->selectOne('select exists(select 1 from pgfn_inscricoes) as tem')
+                    ->tem ?? false);
         } catch (\Throwable) {
             return false;
         }

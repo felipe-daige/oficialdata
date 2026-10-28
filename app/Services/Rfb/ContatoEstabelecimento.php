@@ -17,10 +17,14 @@ class ContatoEstabelecimento
             return (bool) $forcado;
         }
 
+        // 🔴 Há LINHA, não "a view existe": tabela de carga é `unlogged` e crash do Postgres a
+        // trunca deixando a view de pé (2026-10-24, 60,5 milhões de contatos sumiram em silêncio).
+        // Ver o incidente completo no docblock de `ParticipacaoSocietaria::disponivel()`.
         return Cache::remember('rfb:estabelecimentos-contatos:disponivel', 300, function (): bool {
             try {
-                return DB::connection('rfb')
-                    ->selectOne("select to_regclass('public.estabelecimentos_contatos') as tabela")?->tabela !== null;
+                return (bool) (DB::connection('rfb')
+                    ->selectOne('select exists(select 1 from estabelecimentos_contatos) as tem')
+                    ->tem ?? false);
             } catch (\Throwable) {
                 return false;
             }

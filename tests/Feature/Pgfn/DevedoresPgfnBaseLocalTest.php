@@ -188,6 +188,27 @@ it('responde nada consta para CNPJ fora da base', function () {
     expect(app(DevedoresPgfn::class)->buscar('11222333000181')['status'])->toBe('nada_consta');
 });
 
+/**
+ * 🔴 O incidente de 2026-10-24: o snapshot era `unlogged`, a recuperação de crash do Postgres o
+ * TRUNCOU e a view ficou de pé. `disponivel()` olhava só o registro da carga, então a base vazia
+ * se declarava pronta e respondia "nada consta" — dizer que ninguém deve nada à União quando a
+ * resposta certa é "não sei". O `truncate` aqui é o crash: mesma tabela publicada, zero linha.
+ */
+it('base publicada mas vazia se declara indisponível, em vez de jurar que ninguém deve', function () {
+    sincronizarPgfn(['2026_trimestre_02' => trimestrePgfn()]);
+    $base = app(DevedoresPgfn::class);
+
+    expect($base->disponivel())->toBeTrue()
+        ->and($base->buscar('11222333000181')['status'])->toBe('nada_consta');
+
+    $publicada = app(SincronizacaoDevedoresPgfn::class)->tabelaPublicada();
+    DB::connection('rfb')->statement('truncate table "'.$publicada.'"');
+
+    expect($publicada)->not->toBeNull()
+        ->and($base->disponivel())->toBeFalse()
+        ->and($base->buscar('11222333000181')['status'])->toBe('base_indisponivel');
+});
+
 it('no trimestre seguinte apura entradas e saídas e descarta o snapshot velho', function () {
     $t2 = trimestrePgfn();
     $t3 = trimestrePgfn(['11.222.333/0001-81;Pessoa jurídica;PRINCIPAL;NOVA DEVEDORA LTDA;MG;BH;80626000001;Em cobrança;ATIVA EM COBRANCA;Receita da dívida ativa - IRPJ;05/05/2026;NAO;999.99']);

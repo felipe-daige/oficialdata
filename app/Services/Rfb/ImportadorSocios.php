@@ -52,14 +52,23 @@ class ImportadorSocios
         SQL;
 
     /**
-     * Cria a tabela do snapshot. `unlogged` de propósito: o conteúdo se rebaixa da origem pública
-     * em minutos, e escrever 3 GB de WAL para um dado descartável é o que faria a carga mensal
-     * derrubar a produção que divide este disco.
+     * Cria a tabela do snapshot.
+     *
+     * Era `unlogged` para poupar 3 GB de WAL por carga no disco que a produção divide — o conteúdo
+     * se reconstrói da origem pública, então parecia descartável. 🔴 **Não era:** recuperação de
+     * crash do Postgres TRUNCA tabela `unlogged` e deixa a view de pé, e em 2026-10-24 uma parada
+     * suja zerou os 28,5 milhões de sócios em silêncio. A fonte `participacao_societaria` seguiu
+     * se declarando pronta e passou a assinar "Nenhuma participação societária encontrada no
+     * quadro da Receita Federal", com comprovante e cobrança. Reconstruir custa ~7 GB de download
+     * da Receita e meia hora; o falso negativo não tem como ser desfeito depois de entregue.
+     * LOGGED por decisão do Felipe em 2026-10-28 ("não ligo de pesar o disco, desde que tenha
+     * retorno; eu contrato mais espaço"). O `disponivel()` passou a exigir linha de todo jeito —
+     * cinto e suspensório, porque a próxima perda pode ter outra causa.
      */
     public function criarTabela(string $tabela): void
     {
         $this->conexao()->statement('drop table if exists '.$this->ident($tabela));
-        $this->conexao()->statement('create unlogged table '.$this->ident($tabela).' ('.self::COLUNAS.')');
+        $this->conexao()->statement('create table '.$this->ident($tabela).' ('.self::COLUNAS.')');
     }
 
     /** @return int linhas importadas */

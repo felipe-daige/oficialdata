@@ -23,10 +23,11 @@ class ImportadorEstabelecimentos
         email       text
         SQL;
 
+    /** LOGGED pelo mesmo motivo do `ImportadorSocios::criarTabela()` — ver o incidente lá. */
     public function criarTabela(string $tabela): void
     {
         $this->conexao()->statement('drop table if exists '.$this->ident($tabela));
-        $this->conexao()->statement('create unlogged table '.$this->ident($tabela).' ('.self::COLUNAS.')');
+        $this->conexao()->statement('create table '.$this->ident($tabela).' ('.self::COLUNAS.')');
     }
 
     /** @return int número de linhas com contato importadas */

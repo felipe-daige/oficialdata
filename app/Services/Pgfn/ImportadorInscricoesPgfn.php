@@ -67,13 +67,14 @@ class ImportadorInscricoesPgfn
         SQL;
 
     /**
-     * `unlogged` pelo mesmo motivo do `ImportadorSocios`: o conteúdo se reconstrói da origem
-     * pública, e 9 GB de WAL a cada trimestre disputariam disco com a produção.
+     * LOGGED pelo mesmo motivo do `ImportadorSocios::criarTabela()` — ver o incidente lá. São 9 GB
+     * de WAL por carga, mas a carga é TRIMESTRAL, e uma base de dívida ativa vazia que se declara
+     * pronta responde "não consta" sobre devedor que consta.
      */
     public function criarTabela(string $tabela): void
     {
         $this->conexao()->statement('drop table if exists '.$this->ident($tabela));
-        $this->conexao()->statement('create unlogged table '.$this->ident($tabela).' ('.self::COLUNAS.')');
+        $this->conexao()->statement('create table '.$this->ident($tabela).' ('.self::COLUNAS.')');
     }
 
     /**
