@@ -79,6 +79,23 @@
         <div><p class="iv-eyebrow">Busca de bens</p><h2>Encontrar um apontamento<br>é o início da análise.</h2><p>Os bens encontrados nas fontes consultadas entram no contexto do alvo. Examine o vínculo e a origem antes de concluir o que aquele resultado representa.</p><a class="iv-text-link" href="{{ route('signup') }}">Começar minha investigação ↗</a></div>
         <div class="iv-reading"><p class="iv-eyebrow">Na leitura de um imóvel</p><div><strong>Apontamento na pesquisa</strong><p>Indica um caminho para aprofundar. Não confirma, por si só, a propriedade atual.</p></div><div><strong>Documento do registro</strong><p>Visualização de matrícula e certidão de inteiro teor são pedidos distintos, com cotação antes da solicitação.</p></div><a class="iv-text-link" href="{{ route('precos') }}">Conhecer planos e condições ↗</a></div>
     </section>
+
+    {{-- 🔴 Localização e renda anunciadas pelo RESULTADO, nunca pela fonte nem pelo campo devolvido,
+         e com a trava na mesma tela que a capacidade — é o que separa ferramenta profissional de
+         venda de dado pessoal ao público. As duas ficam em seções SEPARADAS porque têm bases
+         legais diferentes: localização vem de agregador privado e exige liberação por conta
+         (`advocacia.fontes_liberacao_por_conta`); renda vem de bureau com contrato e exige só
+         finalidade e depósito. Âncoras `#localizacao` e `#renda` são citadas pelo `llms.txt`, que
+         deriva de `FerramentasPublicas` — renomear uma aqui quebra o link lá. Decisão 2026-10-28. --}}
+    <section id="localizacao" class="iv-shell iv-assets">
+        <div><p class="iv-eyebrow">Localização da parte</p><h2>Saber quem é não basta.<br>É preciso alcançar.</h2><p>Reúna contato, endereço e pessoas relacionadas à parte do caso, para citação, cobrança, due diligence ou conferência antes de fechar negócio. O resultado entra no mesmo quadro da investigação, com origem e data.</p><a class="iv-text-link" href="{{ route('signup') }}">Criar conta grátis ↗</a></div>
+        <div class="iv-reading"><p class="iv-eyebrow">Como o acesso funciona</p><div><strong>Conta aprovada para esse uso</strong><p>A liberação é individual, por conta, com motivo registrado. Não é liberada por plano nem por compra.</p></div><div><strong>Finalidade declarada a cada consulta</strong><p>Você informa para que vai usar, e isso fica na trilha junto de quem consultou e quando.</p></div><div><strong>Uso profissional</strong><p>Destinada a advogados, imobiliárias e contadores. Não atendemos uso pessoal nem consulta sobre terceiros sem finalidade legítima.</p></div></div>
+    </section>
+
+    <section id="renda" class="iv-shell iv-assets">
+        <div><p class="iv-eyebrow">Renda presumida</p><h2>Capacidade de pagamento,<br>antes de assinar.</h2><p>Estime faixa de renda e classe econômica de um CPF para avaliar inquilino, fiador ou devedor, e decida com um número na mão em vez de impressão.</p><a class="iv-text-link" href="{{ route('precos') }}">Conhecer planos e condições ↗</a></div>
+        <div class="iv-reading"><p class="iv-eyebrow">O que o número é, e o que não é</p><div><strong>Estimativa, não renda declarada</strong><p>É um indicador estatístico de faixa e classe. Não substitui holerite, declaração nem análise de crédito.</p></div><div><strong>A cobertura varia</strong><p>Há CPF sem informação na base. A consulta é cobrada mesmo quando a resposta é "sem informação", e isso é dito antes de executar.</p></div><div><strong>Requisitos</strong><p>Finalidade declarada e primeiro depósito na conta.</p></div></div>
+    </section>
 </div>
 
 <script>

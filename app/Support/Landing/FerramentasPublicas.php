@@ -22,11 +22,18 @@ final class FerramentasPublicas
             'investigacao' => [
                 'nome' => 'Investigação',
                 'titulo' => 'Investigação de CPF e CNPJ: pessoas, empresas e bens.',
-                'resumo' => 'Conecte pessoas, empresas e bens em um mapa de investigação com origem, contexto e anotações.',
+                'resumo' => 'Conecte pessoas, empresas e bens em um mapa de investigação com origem, contexto e anotações, e localize a parte quando o caso exige citação, cobrança ou conferência.',
                 'icone' => '<circle cx="12" cy="12" r="3"/><circle cx="4" cy="4" r="2"/><circle cx="20" cy="4" r="2"/><circle cx="4" cy="20" r="2"/><circle cx="20" cy="20" r="2"/><path d="m6 6 4 4m4 4 4 4M18 6l-4 4m-4 4-4 4"/>',
-                'nota' => 'Vínculos e matches são insumos de análise, não prova automática de identidade, propriedade ou irregularidade. Consultas adicionais têm disponibilidade e cobrança próprias.',
+                // 🔴 A trava anda junto da capacidade, e não é adorno jurídico: é o que separa
+                // ferramenta profissional de venda de dado pessoal ao público. Localização e renda
+                // ficam em itens SEPARADOS de propósito — a primeira vem de agregador privado e
+                // exige liberação por conta (`advocacia.fontes_liberacao_por_conta`), a segunda vem
+                // de bureau com contrato e exige só finalidade e depósito. Numa linha só, a mais
+                // frágil contaminaria a mais defensável. Decisão de 2026-10-28; anunciar a
+                // CAPACIDADE pelo resultado, nunca a fonte nem o campo devolvido.
+                'nota' => 'Vínculos, matches e estimativas são insumos de análise, não prova de identidade, propriedade, renda ou irregularidade. A localização de pessoas é destinada ao exercício profissional de advogados, imobiliárias e contadores: exige conta aprovada para esse uso, finalidade declarada a cada consulta e fica registrada em trilha. Não atendemos uso pessoal nem consulta sobre terceiros sem finalidade legítima. Consultas adicionais têm disponibilidade, cobertura e cobrança próprias.',
                 'etapas' => ['Comece por uma pessoa ou empresa', 'Explore os vínculos e consulte as fontes', 'Salve a investigação e suas anotações'],
-                'opcoes' => [['vinculos', 'Vínculos societários', 'A rede de um CPF ou CNPJ', 'Explore participações societárias, empresas e sócios em um canvas relacional. Cada ligação mantém o contexto que explica por que os alvos estão conectados.'], ['bens', 'Busca de bens', 'Patrimônio com origem identificada', 'Reúna os bens e apontamentos das fontes consultadas. A cobertura varia por tipo de bem e origem; um apontamento não equivale à confirmação de propriedade.'], ['canvas', 'Canvas relacional', 'Uma investigação que você pode continuar', 'Organize nós, relações e anotações, expanda os alvos relevantes e retome a investigação salva.']],
+                'opcoes' => [['vinculos', 'Vínculos societários', 'A rede de um CPF ou CNPJ', 'Explore participações societárias, empresas e sócios em um canvas relacional. Cada ligação mantém o contexto que explica por que os alvos estão conectados.'], ['bens', 'Busca de bens', 'Patrimônio com origem identificada', 'Reúna os bens e apontamentos das fontes consultadas. A cobertura varia por tipo de bem e origem; um apontamento não equivale à confirmação de propriedade.'], ['localizacao', 'Localização da parte', 'Encontre quem você precisa citar, cobrar ou conferir', 'Reúna contato, endereço e pessoas relacionadas à parte do caso, para citação, cobrança, due diligence ou conferência antes de fechar negócio. Disponível para conta aprovada para esse uso, com finalidade declarada a cada consulta e registro de quem consultou.'], ['renda', 'Renda presumida', 'Capacidade de pagamento antes de assinar', 'Estime faixa de renda e classe econômica de um CPF para avaliar inquilino, fiador ou devedor. É estimativa estatística, não renda declarada, e a cobertura varia: há CPF sem informação na base. Exige finalidade declarada e primeiro depósito.'], ['canvas', 'Canvas relacional', 'Uma investigação que você pode continuar', 'Organize nós, relações e anotações, expanda os alvos relevantes e retome a investigação salva.']],
             ],
             'calculadoras' => [
                 'nome' => 'Calculadoras',
