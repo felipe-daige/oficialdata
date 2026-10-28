@@ -165,3 +165,35 @@ it('dois avisos de contagem na mesma consulta nao se sobrescrevem', function () 
 
     expect(Alerta::where('tipo', 'monitoramento_contagem_mudou')->count())->toBe(2);
 });
+
+it('duas fontes de bucket na mesma direcao no mesmo ciclo geram DOIS alertas gravados', function () {
+    [$user, $p, $a] = contagemCenario();
+    $consulta = contagemCiclo($user, $p, $a, []);
+    $notifier = app(MonitoramentoNotifier::class);
+
+    foreach (['cenprot_sp_protestos' => 'Protestos', 'pref_sp_cadin' => 'CADIN'] as $chave => $titulo) {
+        $notifier->fonteMudou($consulta, [
+            'chave' => $chave, 'titulo' => $titulo, 'de' => 'regular', 'para' => 'atencao', 'piorou' => true,
+        ]);
+    }
+
+    // Linhas gravadas, nao chamadas ao notifier: a sobrescrita acontece dentro de
+    // registrarAlertaMonitoramento, entao um spy passaria com ou sem o bug.
+    expect(Alerta::where('user_id', $user->id)->where('tipo', 'monitoramento_fonte_piorou')->count())->toBe(2);
+});
+
+it('com tudo gravado de verdade, bucket e contagem somam 10 alertas persistidos, nao mais', function () {
+    [$user, $p, $a] = contagemCenario();
+    $antes = contagemCiclo($user, $p, $a, []);
+    $agora = contagemCiclo($user, $p, $a, []);
+
+    $diff = Mockery::mock(DiffPorFonte::class);
+    $diff->shouldReceive('entre')->andReturn(mudancasDeBucket(8));
+    $diff->shouldReceive('contagens')->andReturn(mudancasDeContagem(6));
+
+    (new AvaliarMudancaSituacao(app(MonitoramentoNotifier::class), $diff))->execute($agora);
+
+    expect(Alerta::where('user_id', $user->id)->where('categoria', 'monitoramento')->count())->toBe(10)
+        ->and(Alerta::where('user_id', $user->id)->where('tipo', 'monitoramento_fonte_piorou')->count())->toBe(8)
+        ->and(Alerta::where('user_id', $user->id)->where('tipo', 'monitoramento_contagem_mudou')->count())->toBe(2);
+});

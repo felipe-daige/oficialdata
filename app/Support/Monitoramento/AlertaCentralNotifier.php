@@ -159,6 +159,9 @@ class AlertaCentralNotifier implements MonitoramentoNotifier
             'participante_id' => $consulta->participante_id,
             'cliente_id' => $consulta->cliente_id,
             'monitoramento_consulta_id' => $consulta->id,
+            // Sem isto, duas fontes na mesma direcao no mesmo ciclo davam o mesmo hash (tipo +
+            // alvo + consulta) e a segunda sobrescrevia a primeira em silencio.
+            'dedup_extra' => 'fonte:'.($mudanca['chave'] ?? ''),
         ]);
     }
 
