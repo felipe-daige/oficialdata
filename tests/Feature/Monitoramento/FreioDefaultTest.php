@@ -1,8 +1,10 @@
 <?php
 
+use App\Models\AccountMember;
 use App\Models\AccountSubscription;
 use App\Models\SubscriptionPlan;
 use App\Models\User;
+use App\Services\Accounts\AccountService;
 use App\Services\Entitlements\EntitlementService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -88,4 +90,25 @@ it('nao adia o ciclo que empata exatamente com o teto', function () {
     $svc = app(EntitlementService::class);
     expect($svc->monitoramentoCapEstourado($user, 50.00))->toBeFalse()
         ->and($svc->monitoramentoCapEstourado($user, 50.01))->toBeTrue();
+});
+
+it('membro sem assinatura propria herda o teto derivado do dono, e o gasto e contado no dono', function () {
+    $dono = usuarioComPlanoMensalidade(1299.00, limite: null);
+    $membro = User::factory()->create();
+    AccountMember::create([
+        'account_id' => app(AccountService::class)->ensureForOwner($dono)->account_id,
+        'user_id' => $membro->id,
+        'papel' => AccountMember::PAPEL_OPERADOR,
+        'permissoes' => array_fill_keys(AccountMember::MODULOS, false),
+        'entrou_em' => now(),
+    ]);
+    $svc = app(EntitlementService::class);
+
+    // 3 x 1299 = 3897, nao o piso de 150
+    expect($svc->consumptionCap($membro->fresh()))->toBe(3897.00);
+
+    // o debito do monitor cai no dono (SaldoService): o membro enxerga o consumo da conta
+    gastoDeMonitoramento($dono, 3890.00);
+    expect($svc->monitoramentoCapEstourado($membro->fresh(), 7.00))->toBeFalse()
+        ->and($svc->monitoramentoCapEstourado($membro->fresh(), 7.01))->toBeTrue();
 });

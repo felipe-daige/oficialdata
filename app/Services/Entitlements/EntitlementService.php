@@ -569,6 +569,21 @@ class EntitlementService
     }
 
     /**
+     * Assinatura ativa da CONTA (a do dono): membro herda as condições do dono. Usuário sem conta
+     * compartilhada é o próprio dono, e aí vale a relação já carregada (sem query extra por chamada).
+     */
+    private function assinaturaAtivaDaConta(User $user): ?AccountSubscription
+    {
+        $dono = $user->accountOwner();
+
+        $subscription = $dono->relationLoaded('subscription')
+            ? $dono->subscription
+            : $dono->subscription()->where('status', AccountSubscription::STATUS_ATIVA)->first();
+
+        return $subscription?->status === AccountSubscription::STATUS_ATIVA ? $subscription : null;
+    }
+
+    /**
      * Teto de consumo do monitoramento no ciclo, em R$. 0 = SEM teto (só se gravado explicitamente).
      *
      * Valor explícito em `limite_consumo_automatico` vence sempre, inclusive 0. Campo null deriva
@@ -576,13 +591,7 @@ class EntitlementService
      */
     public function consumptionCap(User $user): float
     {
-        $subscription = $user->relationLoaded('subscription')
-            ? $user->subscription
-            : $user->subscription()->where('status', AccountSubscription::STATUS_ATIVA)->first();
-
-        if ($subscription?->status !== AccountSubscription::STATUS_ATIVA) {
-            $subscription = null;
-        }
+        $subscription = $this->assinaturaAtivaDaConta($user);
 
         if ($subscription !== null && $subscription->limite_consumo_automatico !== null) {
             return round((float) $subscription->limite_consumo_automatico, 2);
@@ -605,13 +614,7 @@ class EntitlementService
     /** Início do ciclo de consumo do monitor: âncora do grant da assinatura, senão o mês corrente. */
     public function cicloInicioMonitoramento(User $user): \Illuminate\Support\Carbon
     {
-        $subscription = $user->relationLoaded('subscription')
-            ? $user->subscription
-            : $user->subscription()->where('status', AccountSubscription::STATUS_ATIVA)->first();
-
-        if ($subscription?->status !== AccountSubscription::STATUS_ATIVA) {
-            $subscription = null;
-        }
+        $subscription = $this->assinaturaAtivaDaConta($user);
 
         $anchor = $subscription?->ultimo_grant_em ?? $subscription?->iniciada_em;
 
@@ -624,13 +627,17 @@ class EntitlementService
         return $this->cicloInicioMonitoramento($user)->copy()->addMonth();
     }
 
-    /** Saldo já consumido pelo auto-monitor no ciclo corrente (deduções type=monitoramento_assinatura). */
+    /**
+     * Saldo já consumido pelo auto-monitor no ciclo corrente (deduções type=monitoramento_assinatura).
+     * Soma o extrato do DONO da conta: o `SaldoService` debita sempre no dono, então o gasto de todos
+     * os membros cai ali e o teto (também do dono) é da conta inteira.
+     */
     public function consumoMonitoramentoNoCiclo(User $user): float
     {
         $desde = $this->cicloInicioMonitoramento($user);
 
         return abs((float) \Illuminate\Support\Facades\DB::table('credit_transactions')
-            ->where('user_id', $user->id)
+            ->where('user_id', $user->accountOwner()->id)
             ->where('type', 'monitoramento_assinatura')
             ->where('amount', '<', 0)
             ->where('created_at', '>=', $desde)
