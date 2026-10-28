@@ -4,9 +4,11 @@ namespace App\Services\Advocacia;
 
 use App\Models\MonitoramentoAssinatura;
 use App\Services\Consultas\Contracts\FontePrecoDinamico;
+use App\Services\Consultas\Contracts\FonteProcessual;
 use App\Services\Consultas\Contracts\FonteVendaBloqueada;
 use App\Services\Consultas\FonteRegistry;
 use App\Services\Consultas\ResultadoDetalhePresenter;
+use App\Services\Monitoramento\VigilanciaPartes;
 use App\Support\Consultas\FontesInclusasResolver;
 use App\Support\Consultas\MetadadosFonte;
 
@@ -1541,6 +1543,7 @@ class CatalogoFontesAvulsas
         'requer_dados' => 'Precisa de um dado do alvo (matrícula, CAR, ano, nascimento) que a assinatura ainda não guarda',
         'indisponivel' => 'Indisponível para consulta no momento',
         'repasse' => 'Paga emolumento de cartório a cada ciclo. Faça a consulta quando precisar.',
+        'tem_vigilancia' => 'Acompanhamento de processos é na Vigilância',
         'muda' => 'Esta fonte não produz veredito comparável: o ciclo não teria o que avisar.',
     ];
 
@@ -1607,10 +1610,13 @@ class CatalogoFontesAvulsas
      * valem nos dois modos, exceto `muda` (só frequência). Valor
      * desconhecido lança `InvalidArgumentException`.
      *
+     * - `tem_vigilancia`: (só frequência) `FonteProcessual` cuja parte a Vigilância acompanha de fato
+     *                    (flag ligada + `cobreFonte()`). Condicional: processual sem a interface
+     *                    (MP-SP, CARF, CVM) e processual que a Vigilância não cobre seguem na frequência.
      * - `muda`        : (só frequência) fonte sem veredito e sem chip de contagem — o diff não tem
      *                    o que comparar, então o aviso de mudança não dispararia nunca.
      *
-     * Precedência: indisponivel > repasse > muda > sensivel > requer_dados. O repasse vem ANTES de
+     * Precedência: indisponivel > repasse > tem_vigilancia > muda > sensivel > requer_dados. O repasse vem ANTES de
      * sensível e de requer_dados porque dizer "precisa de matrícula" quando a verdade é "isto gasta
      * dinheiro de terceiro a cada ciclo" é a pior das duas mensagens: destravar o dado não
      * resolveria nada.
@@ -1629,10 +1635,18 @@ class CatalogoFontesAvulsas
             return 'repasse';
         }
 
+        // Só na frequência, e só onde a Vigilância realmente cobre: processual sem a interface ou sem
+        // cobertura por documento não tem para onde ir e fica na repetição.
+        if ($modo === MonitoramentoAssinatura::MODO_FREQUENCIA
+            && $this->registry->get($chave) instanceof FonteProcessual
+            && app(VigilanciaPartes::class)->habilitada()
+            && app(VigilanciaPartes::class)->cobreFonte($chave)) {
+            return 'tem_vigilancia';
+        }
+
         // Só na frequência: o produto vende o AVISO de mudança, e a fonte sem veredito e sem chip de
         // contagem não tem sinal que o diff compare. Vencimento é guiado pela validade do documento.
-        // Derivado dos mapas do presenter, nunca de lista escrita aqui. (`tem_vigilancia` entra
-        // ENTRE `repasse` e este ramo.)
+        // Derivado dos mapas do presenter, nunca de lista escrita aqui.
         if ($modo === MonitoramentoAssinatura::MODO_FREQUENCIA
             && in_array($chave, ResultadoDetalhePresenter::chavesSemVeredito(), true)
             && ! in_array($chave, ResultadoDetalhePresenter::chavesComContagem(), true)) {

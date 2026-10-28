@@ -1012,6 +1012,30 @@ class VigilanciaPartes
         return $parte;
     }
 
+    /**
+     * A Vigilância acompanha, de fato, a parte nesta fonte? Verdadeiro quando a fonte consulta por
+     * documento (`fontesPorDocumento()`), está pronta e algum dos seus tribunais (código CNJ, ex.
+     * `8.13`, não sigla) × graus é resolvido pela MESMA `fonteDe()` que a varredura usa — uma
+     * só régua, para o gate do catálogo e a vigilância não divergirem. Só classifica; nunca consulta.
+     */
+    public function cobreFonte(string $chaveFonte): bool
+    {
+        foreach ($this->router->fontesPorDocumento() as $fonte) {
+            if ($fonte->chave() !== $chaveFonte || ($fonte instanceof Fonte && ! $fonte->pronta())) {
+                continue;
+            }
+            foreach ($fonte->tribunaisAtendidos() as $tribunal) {
+                foreach ($fonte->grausAtendidos() as $grau) {
+                    if ($this->fonteDe((string) $tribunal, (int) $grau) !== null) {
+                        return true;
+                    }
+                }
+            }
+        }
+
+        return false;
+    }
+
     private function fonteDe(string $tribunal, int $grau, ?string $documento = null): ?FonteProcessual
     {
         foreach ($this->router->fontesPorDocumento() as $fonte) {

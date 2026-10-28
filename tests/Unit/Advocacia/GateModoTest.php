@@ -11,9 +11,9 @@ it('o memo de chavesMonitoraveis separa por modo', function () {
     $freq = $c->chavesMonitoraveis(null, false, MonitoramentoAssinatura::MODO_FREQUENCIA);
     $venc = $c->chavesMonitoraveis(null, false, MonitoramentoAssinatura::MODO_VENCIMENTO);
 
-    // Com o catalogo real do teste (so `cadastro` pronta) os dois coincidem; o que se prova e que a SEGUNDA chamada
-    // nao devolve o cache da primeira.
-    expect($venc)->toEqual($freq)
+    // `tem_vigilancia` vale so na frequencia, entao o vencimento e um SUPERCONJUNTO; o que se prova e que a
+    // SEGUNDA chamada nao devolve o cache da primeira.
+    expect(array_diff($freq, $venc))->toBe([])
         ->and($c->chavesMonitoraveis(null, false, MonitoramentoAssinatura::MODO_FREQUENCIA))->toEqual($freq);
 
     $memo = (new ReflectionProperty($c, 'chavesMonitoraveisMemo'))->getValue($c);
