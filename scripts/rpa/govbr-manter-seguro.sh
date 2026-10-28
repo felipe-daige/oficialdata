@@ -6,10 +6,16 @@ repo="$(cd "$(dirname "$0")/../.." && pwd)"
 container=oficialdata-rpa-1
 perfil=/tmp/login-humano-govbr/perfil
 catalogo=
+espelho=/dados/app/private/rpa/govbr-manter/status.json
 alvos=jucees,jucese,jucemg,ccc,pdpjprocessos,pdpjseeu
 # O perfil isolado passa a ser o único produtor do sinal CCC após o cutover.
 if docker exec "$container" test -f /estado/infra-sessoes/ccc-central-adotado; then
   alvos=jucees,jucese,jucemg,pdpjprocessos,pdpjseeu
+fi
+# O transportador central reúne os produtores isolados mantendo os horários originais.
+if docker exec "$container" test -f /estado/infra-sessoes/espelho-central-adotado; then
+  alvos=jucemg,pdpjprocessos,pdpjseeu
+  espelho=/estado/govbr-manter/espelho-principal.json
 fi
 # Adoção explícita: somente arquivo privado instalado depois de validar a cópia fechada.
 if docker exec "$container" test -f /estado/infra-sessoes/govbr-adotado; then
@@ -25,5 +31,5 @@ for arquivo in govbr-manter.mjs govbr-encadear.mjs govbr-relogar.mjs cdp-cru.mjs
   [ "$arquivo" != govbr-manter.mjs ] || destino=manter.mjs
   docker exec -i -u www-data "$container" sh -c "cat > /estado/govbr-manter/$destino" < "$repo/docker/rpa/ferramentas/$arquivo"
 done
-docker exec -d -u www-data -e TWOCAPTCHA_KEY= -e GOVBR_PERFIL="$perfil" -e RPA_INFRA_CATALOGO="$catalogo" -e GOVBR_ALVOS="$alvos" "$container" sh -c \
-  'exec node /estado/govbr-manter/manter.mjs --manter --porta 9222 --perfil "$GOVBR_PERFIL" --alvos "$GOVBR_ALVOS" --intervalo 5 >> /estado/govbr-manter/manter.log 2>&1'
+docker exec -d -u www-data -e TWOCAPTCHA_KEY= -e GOVBR_PERFIL="$perfil" -e RPA_INFRA_CATALOGO="$catalogo" -e GOVBR_ALVOS="$alvos" -e GOVBR_ESPELHO="$espelho" "$container" sh -c \
+  'exec node /estado/govbr-manter/manter.mjs --manter --porta 9222 --perfil "$GOVBR_PERFIL" --alvos "$GOVBR_ALVOS" --intervalo 5 --status-compartilhado "$GOVBR_ESPELHO" >> /estado/govbr-manter/manter.log 2>&1'

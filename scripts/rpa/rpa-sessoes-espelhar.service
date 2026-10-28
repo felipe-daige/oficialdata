@@ -1,0 +1,10 @@
+[Unit]
+Description=Transporta sinais dos mantenedores existentes ao espelho central
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /var/www/html/scripts/rpa/sessoes-espelhar.py
+TimeoutStartSec=55
+Nice=10

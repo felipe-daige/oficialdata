@@ -78,6 +78,21 @@ test('timeout invalida conexão, libera lease e recupera na próxima chamada', a
   a.page.content = async () => 'recuperada';
   assert.equal(await s.comLease('piloto', p => p.content()), 'recuperada'); await s.encerrar();
 });
+test('erro de navegação concluído conserva conexão consentida e permite próxima rodada', async t => {
+  const a = await ambiente(t, { modo: 'externo', sessao: 'humana', cdp: 'consentido', adocao_abas: true });
+  const acoes = []; let fechadas = 0;
+  a.opts.travar = async () => async () => {};
+  a.opts.comandar = async ([,, acao]) => { acoes.push(acao); return { lease: 'um' }; };
+  a.page.close = async () => { fechadas++; };
+  a.page.goto = async () => { throw Object.assign(Error('origem indisponível'), { code: 'CDP_NAVEGACAO' }); };
+  const s = await criarServicoSessoes(a.opts);
+  await assert.rejects(s.comLease('piloto', p => p.goto('https://origem.test')), e => e.code === 'CDP_NAVEGACAO');
+  assert.equal(await s.comLease('piloto', p => p.content()), 'ok');
+  assert.deepEqual(acoes, ['adquirir', 'liberar', 'adquirir', 'liberar']);
+  assert.equal(a.stats().conexoes, 1); assert.equal(a.stats().disconnects, 0);
+  assert.equal(fechadas, 0);
+  await s.encerrar();
+});
 test('drena operação não aguardada antes de liberar proteção', async t => {
   const a = await ambiente(t), s = await criarServicoSessoes(a.opts);
   a.page.content = async () => { await new Promise(r => setTimeout(r, 10)); assert.equal(a.stats().leases, 1); };

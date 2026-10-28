@@ -325,3 +325,82 @@ ainda igual (nenhuma renovação comprovada nesta janela inicial). Próxima fren
 - Validação após fechar VNC: segunda rodada21:23:21 confirmou `VIVO`, sem reentrada,
   leases vazios. CCC também VIVO às21:22:14; última sonda MTE21:19:58 confirmou
   formulário novo/HTTP200, ainda sem avanço do prazo bruto nesta janela inicial.
+
+## Continuação após93880b52 — 27/10, 22:24–22:40 BRT
+
+- **JUCESE integrada ao monitor sem reconexão:** processo4812 e Chrome preservados.
+  `scripts/rpa/sessoes-espelhar.py` transporta os status existentes para o espelho que
+  `JuntasSessaoVigia` já lê; não faz sondas, não usa token e não renova timestamps.
+  Timer `rpa-sessoes-espelhar.timer` habilitado, intervalo60s, escrita atômica e trava.
+  Fonte inacessível conserva última leitura datada; o vigia pode detectar silêncio.
+  Provas pelo serviço Laravel: JUCESE VIVO/em01:27:30.735Z, depois01:34:14.321Z,
+  exatamente as medições do isolado. Não houve nova consulta nem liberação comercial.
+- **Produtores exclusivos:** principal mantém somente JUCEMG/PDPJprocessos/PDPJseeu,
+  com espelho local `/estado/govbr-manter/espelho-principal.json`; CCC, JUCESE e JUCEES
+  vêm exclusivamente dos isolados. Marcador `espelho-central-adotado` torna o lançador
+  persistente após reinício. Removidas as abas antigas JUCESE/JUCEES por registros exatos;
+  Chrome90 agora3 abas. Dois mantenedores antigos foram trocados ociosos sob trava,
+  sem pausa global, sem encerrar Chrome e sem interromper os mantenedores autenticados.
+- **MTE:** VIVA/HTTP200 desde20:54; três avanços de `prazoBruto` observados até22:30,
+  último63928751101000. Acesso validado além da primeira janela. Não equivale a duração
+  ilimitada; observar4h/8h continua pendente. CCC VIVO no central às22:34, sem restart.
+- **Chrome92:** perfil original1,5GiB preservado em
+  `/estado/recuperacao-92-20261027/perfil-original.tar` (privado). Xvfb793390 e
+  Chrome793455 recuperados no mesmo perfil; CDP ok e sem duplicata. Tentativa de mover
+  locks antigos entre filesystems falhouEXDEV sem alterar arquivos; Xvfb/Chrome depois
+  recuperaram seus locks nativamente. Não houve remoção de perfil ou cookies.
+  Instância `eproc-processos` adicionada ao catálogo central, limite2 (90/92), marcador
+  `eproc-processos-adotado`; supervisor existente cobre92, nunca93/isolados humanos.
+- Limite principal ampliado2→3GiB via `docker update`, persistido no compose sem
+  recriar container; host tinha≈7GiB disponíveis. Uso após recuperação≈1,85GiB,
+  oom/oom_kill0. Observador privado passou a apontar o perfil90 realmente adotado.
+- **SIGEF:** atendente793738 recuperado, batimento novo a cada10s, atendidos0.
+  Central reconhece processoVIVO, mas formulário exige login: rota real
+  `/consultar/parcelas` redirecionou à raiz; botão oficial levou a `sso.acesso.gov.br/login`
+  com campo humano. Nenhum captcha/consulta/documento submetido. As duas fontes foram
+  mantidas `fora`, agora `origem=manual`, antes de iniciar o atendente: o vigia vigente
+  poderia reabrir apenas pelo batimento. Não remover essa retenção sem prova funcional.
+- **JUCEES:** transporte ao monitor já aponta seu isolado; login/consentimento em
+  execução. VNC5905 temporário até23:00BRT, IP corrigido para200.96.129.254 após pedido;
+  regra179.151.0.81 removida. Perfil preservado, nenhum solver ou nova certidão.
+- **JUCEMG/PDPJ:** sondas atuais chegam ao login, CAIU; não foi identificada falha
+  técnica de navegação nesta rodada. Autenticação humana continua pendente.
+- Religador em modo simulado: SIGEF/transporte eproc/mantenedor/CCC `ok`; TJTO pausado
+  por2h durante recuperação92, conectividade ainda não comprovada. Suspensões TJTO e
+  CETESB intactas. Containers humanos têm política `no` e ciclo de vida externo:
+  não prometer recuperação autônoma de consentimento após outro boot. Sem teste de reboot.
+- Testes:5 casos do transportador/lançador (incluindo três modos e preservação de PID),
+  16 decisões/pausas do religador, sintaxe Bash e unidades systemd aprovados.
+  Código do painel/monitor e provider eproc não alterados; três arquivos staged alheios
+  preservados. O monitor preenche `falha_desde` com a leitura quando o espelho traz null,
+  mesmo VIVO; registrar para frente monitor, sem corrigir seu código nesta frente.
+
+## Retomada diurna — 28/10, 12:42 BRT
+
+Os estados do dia27 não permaneceram todos válidos; esta entrada substitui a fotografia
+anterior para operação. Não houve novo reboot. Quatro timers ativos, systemd sem failed.
+
+- **CCC:** VIVO contínuo, última leitura12:41:49; sem reinício do Chrome/consumidores.
+- **MTE:** seis avanços de prazo, último formulário novoVIVA00:25:07BRT (28/10),
+  aproximadamente3h30 após login. De00:30:07 a08:38, sondas HTTP502; desde08:39:46,
+  redirect sem seguir SSO (`SEM_CONEXAO/REDIRECIONAMENTO`). Tela antiga expirada não
+  foi usada para manterVIVA. Falha HTTP confirmada; causa do502 não isolada.
+  Atendente780462 e Chrome93 preservados. Precisa login; VNC5902 reaberto por30min,
+  restrito200.96.129.254, timer `rpa-recuperacao-20261028-5902-fechar.timer`.
+- **JUCESE:** últimoVIVO03:19:27; navegação falhou03:24:52 (`CDP_NAVEGACAO`),
+  seguida de tentativa de conexão que expirou03:27:52 e persistiu pausa. SemOOM.
+  Mantinha sessão por quase6h, mas a pausa atual não comprova validade da autenticação.
+- **Correção causal:** erro concluído de navegação descartava conexão CDP consentida.
+  Núcleo agora preserva conexão nesse caso; timeout continua descartando e pausando.
+  Teste reproduziu antes e18 casos passaram depois. JUCESE/JUCEES receberam apenas
+  hunks próprios, com backup; processos ainda pausados precisam retomada consentida.
+  Corrigidos também180s de consentimento/300s da visita (cópias tinham60s/120s).
+  Mantenedor:17 testes aprovados. Não provocar novos modais enquanto humano ausente.
+- **JUCEES:** login informado pelo operador em27/10 não foi comprovado no portal;
+  captura mostrava página inicial. Consentimento expirou22:40 e4931 continua pausado.
+  VNC5905/regras expiraram normalmente; nenhum acesso antigo ainda exposto.
+- **SIGEF/92:** continuam ativos. TJTO foi retomado pelo religador após pausa temporária,
+  mas os dois graus continuam false com timeout45s. SIGEF segue fora/manual; autenticação
+  e consulta funcional pendentes. JUCEMG/PDPJ seguem na manutenção do90, aguardando login.
+- Monitor central transporta as falhas/pausas atuais, não o VIVO histórico. A sessão
+  humana é a pendência; instalação do transportador não autoriza venda ou consulta paga.

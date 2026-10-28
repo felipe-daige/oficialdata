@@ -112,3 +112,11 @@ prazoBruto63928745637000, VIVA/atendidos0. Comercial operacional/auto20:55:21.
 Sonda confirma acesso atual; ainda não medido avanço deste novo prazo ou duração4h/8h.
 Nenhuma emissão/consulta documental, solver, cobrança ou escrita manual no catálogo.
 VNC e regras encerrados; uma aba preservada. CustoR$0.
+
+## 2026-10-27 — continuidade noturna além da primeira janela
+
+Log existente do atendente, sem reinício ou nova emissão: formulário novo HTTP200
+com avanço do prazo bruto em21:29:58.850BRT (63928747498000),22:00:01.181
+(63928749300000) e22:30:02.909 (63928751101000). São três avanços após o login20:54;
+última sonda22:40:03 continuava VIVA/HTTP200. Evidência de renovação observada, sem
+prometer duração ilimitada; janelas4h/8h ainda pendentes. Custo novoR$0.

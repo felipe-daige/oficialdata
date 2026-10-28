@@ -673,7 +673,8 @@ services:
     image: felipedaige/oficialdata:rpa-20260923-a-amostra-amd64
     restart: unless-stopped
     init: true
-    mem_limit: 2g
+    # Três perfis preservados (:90, :92 e :93); limite ampliado sem recriar o container.
+    mem_limit: 3g
     shm_size: 512m
     networks:
       - postgres-internal

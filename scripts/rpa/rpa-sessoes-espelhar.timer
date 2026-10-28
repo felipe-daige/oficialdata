@@ -1,0 +1,10 @@
+[Unit]
+Description=Espelho central de sessoes sem novas sondas
+
+[Timer]
+OnBootSec=90s
+OnUnitInactiveSec=60s
+Unit=rpa-sessoes-espelhar.service
+
+[Install]
+WantedBy=timers.target

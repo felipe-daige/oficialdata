@@ -117,7 +117,11 @@ export async function criarServicoSessoes({ catalogo, consumidor, tetoMs = 20000
         await Promise.allSettled([...operacoes]);
         try {
           // Mantém a aba e storage no navegador; só solta o attachment CDP.
-          if (falha) {
+          // Page.navigate respondeu com errorText: navegação falhou, mas o CDP
+          // concluiu o comando. Preservar a conexão consentida para a próxima rodada.
+          // Timeout/erro de protocolo continua exigindo descarte e intervenção.
+          const invalidarConexao = falha && falha.code !== 'CDP_NAVEGACAO';
+          if (invalidarConexao) {
             // Invalidar CDP consentido exige intervenção antes de qualquer reconexão.
             if (externoAdotado) await comando(instancia, 'pausar-humano');
             // Um comando que excedeu o teto pode continuar no renderer. Encerrar apenas
@@ -127,7 +131,7 @@ export async function criarServicoSessoes({ catalogo, consumidor, tetoMs = 20000
           }
           else if (page) await page.soltar().catch(() => invalidar(instancia));
           // Se cleanup técnico falhou, mantém evidência para descartar a aba no próximo lease.
-          if (preparada && !falha) await unlink(marcador).catch(e => { if (e.code !== 'ENOENT') throw e; });
+          if (preparada && !invalidarConexao) await unlink(marcador).catch(e => { if (e.code !== 'ENOENT') throw e; });
         } finally {
           try { if (lease) await comando(instancia, 'liberar', lease); }
           finally { if (destravar) await destravar(); ocupadas.delete(instancia); }

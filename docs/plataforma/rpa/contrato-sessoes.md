@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-27
+atualizado: 2026-10-28
 owner: Codex-infra
 tags: [rpa, sessoes, chrome, contrato]
 ---
@@ -374,3 +374,21 @@ O núcleo agora persiste pausa humana antes de invalidar conexão por falha de o
 
 Log27/10 — Corrigida corrida reproduzida com Chrome real na recuperação de aba interrompida;
 perfis preservados e retomada humana registrada no handoff, sem consulta paga.
+
+## Navegação recusada não invalida conexão consentida — 28/10/2026
+
+`CDP_NAVEGACAO` significa que `Page.navigate` respondeu com `errorText`: o comando
+terminou, embora a navegação tenha falhado. O lease devolve a falha ao consumidor,
+solta o attachment e limpa o marcador da tarefa, preservando a conexão e a aba própria.
+Na próxima rodada pode tentar novamente sem novo consentimento. Timeout/protocolo
+desconhecido continuam invalidando conexão e pausando antes de qualquer nova tentativa.
+
+Regressão reproduziu a pausa indevida antes da correção;18 testes do núcleo passaram
+depois, incluindo timeout, concorrência e recuperação de aba interrompida. O mantenedor
+consentido tem orçamento de3min para conexão mais2min para visita; o teto antigo2min
+podia abandonar a visita enquanto o núcleo ainda aguardava consentimento.
+
+Implantação seletiva em JUCESE/JUCEES, então pausadas: preservar versões locais,
+adicionar também pausa prévia em timeout nas cópias antigas que ainda não a tinham.
+Consumidores saudáveis não foram reiniciados. A correção passa a valer na retomada
+consentida; não afirmar recuperação da sessão apenas pela instalação do arquivo.

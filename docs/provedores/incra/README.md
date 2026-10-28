@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-19
+atualizado: 2026-10-27
 owner: OficialData
 tags: [provedor, origem, incra]
 ---
@@ -52,3 +52,14 @@ Log 15/10/2026: sinal do atendente sigef revisado com implementação e produç�
 - [x] Atendente bloqueia `sigef_parcelas`/`sigef_detalhes_parcela` somente com o respectivo provider próprio selecionado e habilitado. Revenda preservada. Recuperação só solta bloqueio do vigia.
 
 Log: 19/10/2026 — TDD reproduziu duas falhas antes da correção; 90 testes/205 asserções aprovados (vigia+breaker), Pint aprovado. Sem consulta externa, solver, cobrança ou estorno.
+
+## Recuperação após reboot — 27/10/2026
+
+- [x] Chrome92 recuperado no perfil original após backup fechado; CDP e supervisor ativos.
+- [x] Atendente SIGEF retomado, batimento reconhecido pelo vigia; nenhuma consulta executada.
+- [ ] Login humano gov.br: entrada oficial voltou a `/login`, com campo de autenticação.
+- [ ] Prova funcional de consulta ainda pendente. As duas fontes seguem fora/manual para
+  impedir que o mero batimento do atendente as reabra. Preservar essa retenção até validação.
+
+Log27/10 — Recuperados Chrome92/atendente, sem reiniciar host/container. Evidências no
+[ledger SIGEF](sigef-smokes.md#2026-10-27--recuperação-de-infraestrutura-sem-consulta).

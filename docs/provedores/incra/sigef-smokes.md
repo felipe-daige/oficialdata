@@ -476,3 +476,19 @@ Job de reparo via `RetryConsultaService::montarJob` só com `sigef_parcelas`, `p
 Material preservado integralmente, com SHA-256 conferido, fora da pasta de ativos. Os registros de execução anteriores permanecem intactos. Caminhos atuais:
 
 - `assets-privados/referencias/sigef` → `storage/app/arquivo-assets-20261015/historico-referencia/referencias/sigef`.
+
+## 2026-10-27 — recuperação de infraestrutura, sem consulta
+
+Às22:31BRT, Xvfb92/Chrome recuperados no perfil original
+`/tmp/login-humano-tjsp-eproc-processos/perfil`, após backup fechado privado no volume
+de estado. Núcleo central confirmou processo vivo/CDP ok; supervisor existente adotou92.
+Atendente793738 iniciou com fila vazia e atendidos0; vigia recebeu batimento22:34:27.
+GET da rota `/consultar/parcelas` levou à raiz; clique somente no botão oficial Entrar
+levou a `sso.acesso.gov.br/login`, exigindo autenticação humana. Não foram submetidos
+documento, desafio, pesquisa ou emissão. Uma tentativa inicial de caminho inexistente
+`/geo/parcela/pesquisar/` não foi tratada como prova de autenticação.
+
+Fontes `sigef_parcelas` e `sigef_detalhes_parcela` já estavam fora/auto; mantidas fora,
+agora com retenção manual, antes de restaurar batimentos. Motivo: regra vigente do vigia
+poderia reabrir pelo processo, sem validar sessão/consulta. Custo novoR$0; solver não
+acionado. Login e smoke funcional ainda pendentes; não declarar homologação recuperada.

@@ -162,7 +162,10 @@ const manterAlvo = async (browser, chave) => {
   const alvo = ALVOS[chave];
   let resultado = { estado: 'VIVO', reentrou: false, onde: '' };
   for (const url of alvo.manter) {
-    const r = await comTeto(visitar(browser, alvo, url), 120000, { estado: 'TRAVADA', reentrou: false, onde: caminhoSeguro(url) });
+    // A primeira visita inclui até3min de consentimento humano; não abandoná-la
+    // aos2min enquanto o núcleo ainda aguarda o operador e conserva o lease.
+    const tetoVisita = browser.comPagina && process.env.RPA_INFRA_CONSENTIDO === '1' ? 300000 : 120000;
+    const r = await comTeto(visitar(browser, alvo, url), tetoVisita, { estado: 'TRAVADA', reentrou: false, onde: caminhoSeguro(url) });
     resultado = { estado: r.estado, reentrou: resultado.reentrou || r.reentrou, onde: r.onde };
     if (r.estado !== 'VIVO') break;
   }
