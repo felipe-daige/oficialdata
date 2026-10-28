@@ -122,7 +122,7 @@ it('store rejeita (422) fonte de repasse, nomeando a fonte', function () {
     ]);
 
     $resposta->assertStatus(422)
-        ->assertJsonPath('fontes_barradas.registradores_matricula', 'repasse');
+        ->assertJsonPath('fontes_barradas.registradores_matricula.motivo', 'repasse');
 
     expect(MonitoramentoAssinatura::where('user_id', $user->id)->count())->toBe(0);
 });
@@ -140,7 +140,7 @@ it('store rejeita fonte desconhecida em vez de descartá-la em silêncio', funct
     ]);
 
     $resposta->assertStatus(422)
-        ->assertJsonPath('fontes_barradas.fonte_que_nao_existe', 'indisponivel');
+        ->assertJsonPath('fontes_barradas.fonte_que_nao_existe.motivo', 'indisponivel');
 
     expect(MonitoramentoAssinatura::where('user_id', $user->id)->count())->toBe(0);
 });

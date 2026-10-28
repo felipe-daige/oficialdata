@@ -466,6 +466,10 @@
                                style="background-color:var(--ui-tint-action-bg);border-color:var(--ui-tint-action-border);color:var(--ui-tint-action-text)"></p>
                             <div id="freq-barradas" class="hidden rounded border px-3 py-2 text-sm leading-snug"
                                  style="background-color:var(--ui-tint-amber-bg);border-color:var(--ui-tint-red-border);color:var(--ui-tint-amber-text)"></div>
+                            {{-- Sugestão de renovação por vencimento: só texto, nunca recusa fonte.
+                                 Preenchido por `atualizarRecorrencia` com `monitoravel.renovaveis`. --}}
+                            <p id="freq-renovacao" class="hidden rounded border px-3 py-2 text-sm leading-snug"
+                               style="background-color:var(--ui-tint-action-bg);border-color:var(--ui-tint-action-border);color:var(--ui-tint-action-text)"></p>
                             {{-- Alvo que já tem assinatura viva: a contratação SOMA as consultas
                                  novas à existente (merge no servidor), não cria uma segunda —
                                  duas assinaturas do mesmo CNPJ cobrariam dois ciclos para sempre. --}}

@@ -2066,6 +2066,9 @@ class ConsultaController extends Controller
                     ],
                     $catalogo->descreverNaoMonitoraveis($barradasMonitor),
                 ),
+                // Só sugestão: certidão que entra na repetição e TAMBÉM pode renovar por vencimento.
+                // Nunca barra nada (a frequência segue aceitando todas).
+                'renovaveis' => $catalogo->sugerirRenovacao(array_keys($monitoravelEmAlvos)),
                 'freq_min_dias' => $this->entitlements->frequenciaMinimaMonitoramento($user),
             ],
         ]);

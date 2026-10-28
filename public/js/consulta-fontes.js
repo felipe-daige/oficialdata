@@ -2924,6 +2924,8 @@
             if (!repete) {
                 caixa.classList.add('hidden');
                 if (barradasEl) barradasEl.classList.add('hidden');
+                var renovOcultoEl = document.getElementById('freq-renovacao');
+                if (renovOcultoEl) renovOcultoEl.classList.add('hidden');
                 if (jaEl) jaEl.classList.add('hidden');
                 return;
             }
@@ -2973,11 +2975,32 @@
                             var onde = b.parcial
                                 ? ' <em>(em ' + b.alvos_barrados + ' de ' + nAlvosTotal + ' alvos)</em>'
                                 : '';
-                            return esc(b.nome) + onde + ' — ' + esc(b.motivo_label);
+                            // Recusa com saída: o servidor diz para onde ir (hoje, a Vigilância). `href`
+                            // sai do servidor e só aceita caminho interno; cor herdada do bloco, que já
+                            // troca com o tema.
+                            var destino = (b.destino_url && String(b.destino_url).charAt(0) === '/')
+                                ? ' <a href="' + esc(b.destino_url) + '" data-link style="color:inherit;font-weight:600;text-decoration:underline;text-underline-offset:2px;">'
+                                    + esc(b.destino_label || 'Abrir') + '</a>'
+                                : '';
+                            return esc(b.nome) + onde + ' — ' + esc(b.motivo_label) + destino;
                         }).join('<br>');
                     barradasEl.classList.remove('hidden');
                 } else {
                     barradasEl.classList.add('hidden');
+                }
+            }
+
+            // Sugestão (nunca recusa): certidão que entra na repetição e também renova por vencimento.
+            var renovEl = document.getElementById('freq-renovacao');
+            if (renovEl) {
+                var renovaveis = (mon && mon.renovaveis) || [];
+                if (renovaveis.length) {
+                    renovEl.textContent = 'Também pode renovar por vencimento: '
+                        + renovaveis.map(function (r) { return r.nome; }).join(', ')
+                        + '. A renovação emite a certidão de novo quando ela vence.';
+                    renovEl.classList.remove('hidden');
+                } else {
+                    renovEl.classList.add('hidden');
                 }
             }
 

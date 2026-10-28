@@ -1017,6 +1017,12 @@ class VigilanciaPartes
      * documento (`fontesPorDocumento()`), está pronta e algum dos seus tribunais (código CNJ, ex.
      * `8.13`, não sigla) × graus é resolvido pela MESMA `fonteDe()` que a varredura usa — uma
      * só régua, para o gate do catálogo e a vigilância não divergirem. Só classifica; nunca consulta.
+     *
+     * ⚠️ Assimetria medida (2026-10-28): chama `fonteDe()` com `documento = null`, o que PULA o filtro
+     * PF/PJ (`aceitaPessoa`) — a varredura real, com o documento da parte, o aplica. Medido: nenhum
+     * tribunal × grau é coberto apenas por fontes que recusam PF, então hoje não existe botão sem
+     * saída (o gate manda à Vigilância e ela aceita o alvo). Se um dia surgir tribunal só-PJ, esta
+     * pergunta passa a dizer "cobre" para um CPF que a Vigilância recusa: repetir a medição antes.
      */
     public function cobreFonte(string $chaveFonte): bool
     {

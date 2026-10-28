@@ -1548,6 +1548,18 @@ class CatalogoFontesAvulsas
     ];
 
     /**
+     * Para onde a recusa manda o cliente. Mora junto do rótulo para os dois nunca divergirem: a
+     * tela lê `destino_url`/`destino_label` do `descreverNaoMonitoraveis`, sem segunda cópia em
+     * Blade. Só `tem_vigilancia` tem destino hoje; os demais motivos não têm onde ir (repasse
+     * é consulta avulsa, e nada a destrava na tela). Motivo ausente aqui = recusa sem botão.
+     *
+     * @var array<string, array{url: string, label: string}>
+     */
+    public const MOTIVO_NAO_MONITORAVEL_DESTINO = [
+        'tem_vigilancia' => ['url' => '/app/vigilancia', 'label' => 'Abrir a Vigilância'],
+    ];
+
+    /**
      * Aceita só os dois modos conhecidos; qualquer outro valor (typo) lança, em vez de ser
      * coagido. Coagir para frequência faria a Renovação recusar o que vende. Também limita o memo
      * de `chavesMonitoraveis` às duas chaves válidas.
@@ -1607,8 +1619,18 @@ class CatalogoFontesAvulsas
      *
      * `$modo` (`MonitoramentoAssinatura::MODO_FREQUENCIA` | `MODO_VENCIMENTO`) diz de qual produto
      * se pergunta: a repetição por frequência ou a Renovação por vencimento. Hoje todos os motivos
-     * valem nos dois modos, exceto `muda` (só frequência). Valor
-     * desconhecido lança `InvalidArgumentException`.
+     * valem nos dois modos, exceto `tem_vigilancia` e `muda`, que são
+     * só da frequência. Valor desconhecido lança `InvalidArgumentException`.
+     *
+     * Exceção por config (`monitoramento.gate.excecoes`, lista de chaves): reabre para a frequência
+     * uma fonte barrada, sem deploy — mesmo mecanismo de `CONSULTAS_FONTES_PAUSADAS`. 🔴 NUNCA
+     * alcança `repasse` nem `indisponivel`: é consultada depois deles. Se alcançasse, uma variável de
+     * ambiente restauraria o cenário de R$ 4.970/mês de emolumento e a garantia mais dura do produto
+     * passaria a depender de config.
+     *
+     * Certidão renovável (`RenovacaoCertidao::fonteEmiteCertidao`) NÃO é motivo de recusa: a regra
+     * da frequência é oferta, e `cnd_estadual`, `cnd_municipal`, `crf_fgts` e `cndt` são as únicas
+     * entradas monitoráveis de `situacao_geral`. A tela só SUGERE a renovação (`sugerirRenovacao`).
      *
      * - `tem_vigilancia`: (só frequência) `FonteProcessual` cuja parte a Vigilância acompanha de fato
      *                    (flag ligada + `cobreFonte()`). Condicional: processual sem a interface
@@ -1633,6 +1655,13 @@ class CatalogoFontesAvulsas
         // `sensivel`/`requer_dados` (ver precedência no docblock).
         if ($this->registry->get($chave) instanceof FontePrecoDinamico) {
             return 'repasse';
+        }
+
+        // Exceção operacional por config, DEPOIS do repasse (e do indisponivel) de propósito: ver
+        // docblock. Vale só para a frequência — o vencimento nunca teve estes motivos.
+        if ($modo === MonitoramentoAssinatura::MODO_FREQUENCIA
+            && in_array($chave, array_map('strval', (array) config('monitoramento.gate.excecoes', [])), true)) {
+            return null;
         }
 
         // Só na frequência, e só onde a Vigilância realmente cobre: processual sem a interface ou sem
@@ -1722,7 +1751,7 @@ class CatalogoFontesAvulsas
      * MESMA frase — cada um formatando por conta própria é como "sensível" vira três textos.
      *
      * @param  array<string, string>  $barradas  chave => motivo
-     * @return list<array{chave: string, nome: string, motivo: string, motivo_label: string}>
+     * @return list<array{chave: string, nome: string, motivo: string, motivo_label: string, destino_url: ?string, destino_label: ?string}>
      */
     public function descreverNaoMonitoraveis(array $barradas): array
     {
@@ -1733,7 +1762,29 @@ class CatalogoFontesAvulsas
                 'nome' => \App\Support\NomeFonte::de($chave),
                 'motivo' => (string) $motivo,
                 'motivo_label' => self::MOTIVO_NAO_MONITORAVEL_LABEL[$motivo] ?? (string) $motivo,
+                'destino_url' => self::MOTIVO_NAO_MONITORAVEL_DESTINO[$motivo]['url'] ?? null,
+                'destino_label' => self::MOTIVO_NAO_MONITORAVEL_DESTINO[$motivo]['label'] ?? null,
             ];
+        }
+
+        return $out;
+    }
+
+    /**
+     * Das fontes dadas, as certidões que também podem ser renovadas por vencimento. SÓ sugestão de
+     * tela: nada aqui recusa fonte, e a frequência segue aceitando todas (ver o docblock de
+     * `motivoNaoMonitoravel`). Ordem e chaves da entrada preservadas.
+     *
+     * @param  list<string>  $chaves
+     * @return list<array{chave: string, nome: string}>
+     */
+    public function sugerirRenovacao(array $chaves): array
+    {
+        $out = [];
+        foreach (array_unique(array_map('strval', $chaves)) as $chave) {
+            if (\App\Support\Monitoramento\RenovacaoCertidao::fonteEmiteCertidao($chave)) {
+                $out[] = ['chave' => $chave, 'nome' => \App\Support\NomeFonte::de($chave)];
+            }
         }
 
         return $out;
