@@ -64,8 +64,21 @@ window.odTracking = (function () {
         window.dataLayer = window.dataLayer || [];
         window.gtag = function () { window.dataLayer.push(arguments); };
         window.gtag('js', new Date());
-        if (cfg.ga4Id) window.gtag('config', cfg.ga4Id);
-        if (cfg.googleAdsId) window.gtag('config', cfg.googleAdsId);
+        // O endereço vai MASCARADO: `/consulta/00000000000191` identifica uma empresa, e num MEI o
+        // CNPJ identifica a pessoa física por trás dele — exportar isso para o Google é tratamento
+        // de dado pessoal que o consentimento de cookie não cobre. O molde (`/consulta/{documento}`)
+        // preserva a contagem por TIPO de página, que é tudo o que se mede aqui.
+        var pagina = { page_location: enderecoAnonimo() };
+        if (cfg.ga4Id) window.gtag('config', cfg.ga4Id, pagina);
+        if (cfg.googleAdsId) window.gtag('config', cfg.googleAdsId, pagina);
+    }
+
+    /** Caminho e query sem documento: qualquer corrida de 11+ dígitos (CPF, CNPJ, chave DF-e). */
+    function enderecoAnonimo() {
+        var loc = window.location;
+        var mascarar = function (trecho) { return trecho.replace(/\d{11,}/g, '{documento}'); };
+
+        return loc.origin + mascarar(loc.pathname) + mascarar(loc.search);
     }
 
     function fire(name, params) {

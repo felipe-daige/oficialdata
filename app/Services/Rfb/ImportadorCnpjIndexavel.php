@@ -57,8 +57,14 @@ class ImportadorCnpjIndexavel
         $db->statement('drop table if exists '.$this->ident($final));
         // Desempate por CNPJ: capital repetido é comum (R$ 1.000.000,00), e sem ordem total a
         // posição de uma empresa mudaria a cada carga sem nada ter mudado nela.
+        // 🔴 Esta é a ÚNICA tabela LOGGED da carga, e as transitórias acima seguem `unlogged` de
+        // propósito. São 100 mil linhas (alguns MB de WAL, não os 3 GB de sócios/contatos) e é o
+        // que o Googlebot lê: em 2026-10-24 uma parada suja do Postgres truncou as unlogged, o
+        // `/sitemap-empresas.xml` passou a devolver índice vazio e as duas URLs já enviadas ao
+        // Search Console viraram 404 — sem erro em log nenhum, porque a leitura degrada para
+        // "lista vazia" de propósito. Refazer custa ~7 GB de download da Receita.
         $db->statement(
-            'create unlogged table '.$this->ident($final).' as '
+            'create table '.$this->ident($final).' as '
             .'select m.cnpj, row_number() over (order by e.capital desc, m.cnpj) as posicao, e.capital, m.uf '
             .'from '.$this->ident($matrizes).' m join '.$this->ident($empresas).' e on e.basico = m.basico '
             .'order by e.capital desc, m.cnpj limit '.max(1, $limite),
