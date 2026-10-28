@@ -111,6 +111,9 @@ class CatalogoAlertas
         // alerta de monitoramento nenhum antes disto.
         'monitoramento_fonte_piorou' => ['label' => 'Consulta mudou para pior', 'classe' => 'monitoramento', 'verticais' => ['contador', 'advogado', 'imobiliaria']],
         'monitoramento_fonte_melhorou' => ['label' => 'Consulta voltou ao normal', 'classe' => 'monitoramento', 'verticais' => ['contador', 'advogado', 'imobiliaria']],
+        // Contagem de fonte sem veredito (participações, marcas, processos ambientais). Sem
+        // "piorou/melhorou" de propósito: contagem não é veredito.
+        'monitoramento_contagem_mudou' => ['label' => 'Contagem de consulta mudou', 'classe' => 'monitoramento', 'verticais' => ['contador', 'advogado', 'imobiliaria']],
         // Renovação automática de certidão (2026-10-14): serviço CONTRATADO, então serve às três
         // verticais — e nunca sai em e-mail imediato, só no resumo das 18h.
         'certidao_renovada' => ['label' => 'Certidão renovada', 'classe' => 'monitoramento', 'verticais' => ['contador', 'advogado', 'imobiliaria']],

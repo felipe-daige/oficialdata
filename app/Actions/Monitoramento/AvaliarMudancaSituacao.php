@@ -87,8 +87,19 @@ class AvaliarMudancaSituacao
         // monitoramento — não move aquele escalar: sem isto o ciclo detectava o protesto, cobrava
         // por ele e não avisava ninguém.
         $mudancas = $this->diffPorFonte->entre($anterior, $consulta);
-        foreach (array_slice($mudancas, 0, self::MAX_ALERTAS_POR_CICLO) as $mudanca) {
+        $mudancas = array_slice($mudancas, 0, self::MAX_ALERTAS_POR_CICLO);
+        foreach ($mudancas as $mudanca) {
             $this->notifier->fonteMudou($consulta, $mudanca);
+        }
+
+        // Fonte sem veredito de regularidade só tem contagem a dizer ("3 → 5 participações").
+        // 🔴 O teto é do CICLO, não de cada tipo: cortar um e outro em 10 faria a constante valer
+        // 20 em silêncio. Vagas = o que sobrou depois dos avisos de bucket, que têm prioridade.
+        $vagas = self::MAX_ALERTAS_POR_CICLO - count($mudancas);
+        if ($vagas > 0) {
+            foreach (array_slice($this->diffPorFonte->contagens($anterior, $consulta), 0, $vagas) as $contagem) {
+                $this->notifier->contagemMudou($consulta, $contagem);
+            }
         }
     }
 }

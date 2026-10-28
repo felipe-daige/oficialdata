@@ -162,6 +162,35 @@ class AlertaCentralNotifier implements MonitoramentoNotifier
         ]);
     }
 
+    public function contagemMudou(MonitoramentoConsulta $consulta, array $mudanca): void
+    {
+        $titulo = (string) ($mudanca['titulo'] ?? $mudanca['chave'] ?? 'Consulta');
+        $de = (int) ($mudanca['de'] ?? 0);
+        $para = (int) ($mudanca['para'] ?? 0);
+        $subiu = $para > $de;
+
+        $this->alertas->registrarAlertaMonitoramento([
+            'user_id' => $consulta->user_id,
+            // Um tipo só e severidade fixa: contagem não é veredito, então a direção não vira
+            // cor nem urgência (verde sobre "1 óbito registrado" foi o bug do lote 401). O verbo
+            // do título diz o que aconteceu; o significado é de quem lê.
+            'tipo' => 'monitoramento_contagem_mudou',
+            'severidade' => 'media',
+            'titulo' => "{$titulo}: total ".($subiu ? 'subiu' : 'caiu')." de {$de} para {$para}",
+            // "registros" é o teto do que a fonte afirma: não é "empresas do alvo" nem "marcas
+            // do titular" — a fonte achou associações, não provou titularidade.
+            'descricao' => "{$titulo} passou de {$de} ".($de === 1 ? 'registro' : 'registros')
+                ." para {$para} ".($para === 1 ? 'registro' : 'registros')
+                .' na última consulta do monitoramento contínuo. Abra a consulta para ver o que mudou.',
+            'participante_id' => $consulta->participante_id,
+            'cliente_id' => $consulta->cliente_id,
+            'monitoramento_consulta_id' => $consulta->id,
+            // Várias fontes de contagem podem mudar no mesmo ciclo; sem isto o hash (tipo +
+            // alvo + consulta) colidia e a segunda sobrescrevia a primeira.
+            'dedup_extra' => 'contagem:'.($mudanca['chave'] ?? ''),
+        ]);
+    }
+
     /** Bucket do badge em palavra de usuário — ninguém fora do código lê "atencao". */
     private const BUCKET_LABEL = [
         'regular' => 'regular',

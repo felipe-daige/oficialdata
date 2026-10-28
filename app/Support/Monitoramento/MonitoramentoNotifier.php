@@ -39,4 +39,16 @@ interface MonitoramentoNotifier
      * @param  array{chave: string, titulo: string, de: string, para: string, piorou: bool}  $mudanca
      */
     public function fonteMudou(MonitoramentoConsulta $consulta, array $mudanca): void;
+
+    /**
+     * A CONTAGEM de uma fonte sem veredito de regularidade mudou entre dois ciclos (ex.:
+     * participações societárias de 3 para 5).
+     *
+     * Sem direção de propósito: `$mudanca` não traz `piorou`, e o canal não pode inferir cor de
+     * a contagem ter subido ou descido — achar nem sempre é má notícia, e não achar nem sempre é
+     * boa. Quem decide o que a mudança significa é quem lê.
+     *
+     * @param  array{chave: string, titulo: string, de: int, para: int}  $mudanca
+     */
+    public function contagemMudou(MonitoramentoConsulta $consulta, array $mudanca): void;
 }
