@@ -87,7 +87,7 @@ class RenovacaoCertidao
         $chave = $vendida.'|'.$tipoPessoa;
 
         if (! array_key_exists($chave, $this->motivoCatalogo)) {
-            $this->motivoCatalogo[$chave] = $this->catalogo->motivoNaoMonitoravel($vendida, $tipoPessoa);
+            $this->motivoCatalogo[$chave] = $this->catalogo->motivoNaoMonitoravel($vendida, $tipoPessoa, false, MonitoramentoAssinatura::MODO_VENCIMENTO);
         }
 
         return $this->motivoCatalogo[$chave];
@@ -350,7 +350,7 @@ class RenovacaoCertidao
         $tipoPessoa = strlen($documento) === 14 ? 'PJ' : 'PF';
         $memo = $vendida.'|'.$tipoPessoa;
         if (! array_key_exists($memo, $this->motivoCatalogo)) {
-            $this->motivoCatalogo[$memo] = $this->catalogo->motivoNaoMonitoravel($vendida, $tipoPessoa);
+            $this->motivoCatalogo[$memo] = $this->catalogo->motivoNaoMonitoravel($vendida, $tipoPessoa, false, MonitoramentoAssinatura::MODO_VENCIMENTO);
         }
 
         return $this->motivoCatalogo[$memo];

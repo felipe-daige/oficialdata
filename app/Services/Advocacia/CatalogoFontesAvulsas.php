@@ -2,6 +2,7 @@
 
 namespace App\Services\Advocacia;
 
+use App\Models\MonitoramentoAssinatura;
 use App\Services\Consultas\Contracts\FontePrecoDinamico;
 use App\Services\Consultas\Contracts\FonteVendaBloqueada;
 use App\Services\Consultas\FonteRegistry;
@@ -1563,8 +1564,12 @@ class CatalogoFontesAvulsas
      *                    ano, nascimento). O ciclo só conhece `cnpj/uf/crt`, e a assinatura não tem
      *                    onde guardar esse campo congelado — falta a coluna. Destravável: é trabalho
      *                    nosso, não decisão de terceiro.
+     *
+     * `$modo` (`MonitoramentoAssinatura::MODO_FREQUENCIA` | `MODO_VENCIMENTO`) diz de qual produto
+     * se pergunta: a repetição por frequência ou a Renovação por vencimento. Hoje os dois modos
+     * respondem igual; o parâmetro existe para regras que valham só para um deles.
      */
-    public function motivoNaoMonitoravel(string $chave, ?string $tipoPessoa = null, bool $finalidadeDeclarada = false): ?string
+    public function motivoNaoMonitoravel(string $chave, ?string $tipoPessoa = null, bool $finalidadeDeclarada = false, string $modo = MonitoramentoAssinatura::MODO_FREQUENCIA): ?string
     {
         if (! in_array($chave, $this->chavesDisponiveis($tipoPessoa), true)) {
             return 'indisponivel';
@@ -1599,17 +1604,18 @@ class CatalogoFontesAvulsas
      *
      * @return list<string>
      */
-    public function chavesMonitoraveis(?string $tipoPessoa = null, bool $finalidadeDeclarada = false): array
+    public function chavesMonitoraveis(?string $tipoPessoa = null, bool $finalidadeDeclarada = false, string $modo = MonitoramentoAssinatura::MODO_FREQUENCIA): array
     {
         $memo = ($tipoPessoa !== null ? strtoupper($tipoPessoa) : 'TODOS')
-            .($finalidadeDeclarada ? '|LGPD' : '');
+            .($finalidadeDeclarada ? '|LGPD' : '')
+            .'|'.$modo;
         if (isset($this->chavesMonitoraveisMemo[$memo])) {
             return $this->chavesMonitoraveisMemo[$memo];
         }
 
         return $this->chavesMonitoraveisMemo[$memo] = array_values(array_filter(
             $this->chavesDisponiveis($tipoPessoa),
-            fn (string $chave) => $this->motivoNaoMonitoravel($chave, $tipoPessoa, $finalidadeDeclarada) === null,
+            fn (string $chave) => $this->motivoNaoMonitoravel($chave, $tipoPessoa, $finalidadeDeclarada, $modo) === null,
         ));
     }
 
@@ -1619,11 +1625,11 @@ class CatalogoFontesAvulsas
      *
      * @return array<string, string> chave da fonte => motivo (`indisponivel`|`sensivel`|`requer_dados`)
      */
-    public function fontesNaoMonitoraveis(array $chaves, ?string $tipoPessoa = null, bool $finalidadeDeclarada = false): array
+    public function fontesNaoMonitoraveis(array $chaves, ?string $tipoPessoa = null, bool $finalidadeDeclarada = false, string $modo = MonitoramentoAssinatura::MODO_FREQUENCIA): array
     {
         $out = [];
         foreach (array_unique(array_map('strval', $chaves)) as $chave) {
-            if ($motivo = $this->motivoNaoMonitoravel($chave, $tipoPessoa, $finalidadeDeclarada)) {
+            if ($motivo = $this->motivoNaoMonitoravel($chave, $tipoPessoa, $finalidadeDeclarada, $modo)) {
                 $out[$chave] = $motivo;
             }
         }
