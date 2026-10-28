@@ -134,14 +134,6 @@ class EspecificacaoPesquisaPreviaBens implements EspecificacaoApi
                     .'solicitante É titular de direito real. Ver a nota "Finalidade é declaração legal".',
                 'exemplo' => 2,
             ],
-            [
-                'nome' => 'Idempotency-Key',
-                'tipo' => 'header (UUID)',
-                'obrigatorio' => false,
-                'descricao' => 'Opcional para identificar reenvios do mesmo pedido. Sem este cabeçalho, '
-                    .'cada POST inicia uma nova consulta, mesmo com dados iguais. Acompanhe o protocolo por GET.',
-                'exemplo' => 'a3f1c9e2-7b40-4c11-9d8e-2f6b5a0c1d33',
-            ],
         ];
     }
 
@@ -233,9 +225,8 @@ class EspecificacaoPesquisaPreviaBens implements EspecificacaoApi
                 'nivel' => 'critico',
                 'paragrafos' => [
                     'O POST inicia a pesquisa e desconta o valor do saldo. O GET apenas acompanha o pedido, sem nova cobrança.',
-                    'Basta enviar token e dados. Cada POST sem identificador opcional inicia uma nova consulta. '
-                        .'Se a resposta se perder, confira o histórico antes de reenviar. Integrações que enviam '
-                        .'`Idempotency-Key` podem reutilizar a mesma chave e os mesmos dados para recuperar o aceite.',
+                    'Basta enviar token e dados. Cada POST inicia uma nova consulta. '
+                        .'Se a resposta se perder, confira o histórico antes de reenviar.',
                     'Recebeu o protocolo? Acompanhe pelo GET. Não reenvie o CPF/CNPJ.',
                 ],
             ],

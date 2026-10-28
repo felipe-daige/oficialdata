@@ -104,9 +104,8 @@ abstract class EspecificacaoCertidaoTjmg extends EspecificacaoApiBase
                 'paragrafos' => [
                     'Cada chamada abre uma solicitação real num tribunal, assinada em nome de uma pessoa '
                         .'nossa, e põe um servidor público a trabalhar. Não existe cancelar.',
-                    'Cada POST sem identificador opcional inicia uma nova consulta, mesmo com dados iguais. '
-                        .'Timeout de rede não prova que o pedido falhou; confira o histórico antes de reenviar '
-                        .'e acompanhe o protocolo por GET. `Idempotency-Key` é opcional para identificar reenvios.',
+                    'Cada POST inicia uma nova consulta, mesmo com dados iguais. Timeout de rede não prova '
+                        .'que o pedido falhou; confira o histórico antes de reenviar e acompanhe o protocolo por GET.',
                     'Há teto diário nosso, além do freio do tribunal: serviço público gratuito com trabalho '
                         .'humano atrás não se consome em rajada.',
                 ],

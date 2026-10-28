@@ -56,9 +56,8 @@ abstract class EspecificacaoSkynetBase extends EspecificacaoApiBase
                 'paragrafos' => [
                     'A origem recebe a pergunta como MENSAGEM, e mensagem é at-most-once. Silêncio não '
                         .'significa que a pergunta não chegou — significa só que a resposta não voltou.',
-                    'Em caso de timeout, confira o histórico antes de reenviar: cada POST sem identificador '
-                        .'opcional inicia uma nova consulta. Se enviou `Idempotency-Key`, preserve a mesma chave '
-                        .'e os mesmos dados para recuperar o aceite original dentro da janela configurada.',
+                    'Em caso de timeout, confira o histórico antes de reenviar: cada POST inicia uma nova '
+                        .'consulta.',
                 ],
             ],
         ];

@@ -90,7 +90,7 @@ class EspecificacaoProcessosTjgo extends EspecificacaoApiBase
     public function notas(): array
     {
         return [['titulo' => 'Cobertura e cobrança', 'nivel' => 'info', 'paragrafos' => [
-            'Cada POST sem identificador opcional inicia uma consulta nova e retorna protocolo; acompanhamento usa GET. Exige conta liberada, escopo e saldo. Idempotency-Key é opcional para identificar reenvios do mesmo pedido.',
+            'Cada POST inicia uma consulta nova e retorna protocolo; acompanhamento usa GET. Exige conta liberada, escopo e saldo.',
             'Uma página por chamada. Não há varredura automática de todas as páginas nesta API; orçamento e execução usam o mesmo critério.',
             'Esta versão aceita CPF/CNPJ. OAB e número são consultas disponíveis na tela/admin, fora deste contrato de API.',
         ]]];

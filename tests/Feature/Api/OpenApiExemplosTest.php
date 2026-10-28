@@ -2,13 +2,11 @@
 
 use App\Services\Api\GeradorOpenApi;
 
-it('todas as APIs dispensam chave externa nas specs e no OpenAPI publicado', function () {
+it('nenhuma API publica Idempotency-Key nas specs nem no OpenAPI', function () {
+    // Decisão de 27/10/2026: a chamada documentada é Bearer + corpo. O servidor ainda aceita o
+    // header de quem já manda, mas a documentação não o oferece nem como opcional.
     foreach (app(App\Services\Api\CatalogoApisProprias::class)->todas() as $slug => $spec) {
-        foreach ($spec->parametros() as $parametro) {
-            if ($parametro['nome'] === 'Idempotency-Key') {
-                expect($parametro['obrigatorio'])->toBeFalse($slug);
-            }
-        }
+        expect(collect($spec->parametros())->pluck('nome'))->not->toContain('Idempotency-Key');
     }
     $doc = app(GeradorOpenApi::class)->documento();
     $consultas = 0;
@@ -17,28 +15,9 @@ it('todas as APIs dispensam chave externa nas specs e no OpenAPI publicado', fun
             continue;
         }
         $consultas++;
-        $header = collect($operacoes['post']['parameters'])->firstWhere('name', 'Idempotency-Key');
-        expect($header['required'])->toBeFalse($path);
+        expect(collect($operacoes['post']['parameters'] ?? [])->pluck('name'))->not->toContain('Idempotency-Key');
     }
     expect($consultas)->toBeGreaterThan(0);
-});
-
-it('CNDT e inteiro teor publicam a chave como opcional no OpenAPI', function () {
-    $specs = [
-        Mockery::mock(App\Services\Api\EspecificacaoCndt::class)->makePartial(),
-        Mockery::mock(App\Services\Api\EspecificacaoRegistradoresCertidao::class)->makePartial(),
-    ];
-    foreach ($specs as $spec) {
-        $spec->shouldReceive('integravel')->andReturnTrue();
-    }
-    $catalogo = Mockery::mock(App\Services\Api\CatalogoApisProprias::class);
-    $catalogo->shouldReceive('publicas')->andReturn(collect($specs)->keyBy(fn ($spec) => $spec->slug())->all());
-    $doc = (new GeradorOpenApi($catalogo))->documento();
-    foreach (['cndt', 'certidao-inteiro-teor'] as $slug) {
-        $header = collect($doc['paths']['/v1/consultas/'.$slug]['post']['parameters'])->firstWhere('name', 'Idempotency-Key');
-        expect($header['required'])->toBeFalse()
-            ->and($header['description'])->toContain('Opcional');
-    }
 });
 
 /**

@@ -119,7 +119,10 @@ it('passou do teto de consultas em andamento da conta: 429 com Retry-After, sem 
     $r->assertStatus(429)->assertJsonPath('header.billable', false);
     expect($r->headers->get('Retry-After'))->not->toBeNull()
         ->and(ConsultaLote::where('user_id', $owner->id)->count())->toBe(2)
-        ->and(app(SaldoService::class)->getBalance($owner))->toBe($saldo);
+        ->and(app(SaldoService::class)->getBalance($owner))->toBe($saldo)
+        // A recusa não manda o cliente usar cabeçalho que não pedimos (27/10/2026).
+        ->and($r->getContent())->not->toContain('Idempotency')
+        ->and($r->getContent())->not->toContain('identificador opcional');
 });
 
 it('a recusa por teto não fica gravada na chave: repetir depois que liberar executa', function () {
@@ -163,8 +166,9 @@ it('o teto global da API vale somando todas as contas', function () {
     pedirPesquisaPreviaApi($a)->assertStatus(202);
     pedirPesquisaPreviaApi($b)->assertStatus(202);
 
-    pedirPesquisaPreviaApi($c)->assertStatus(429);
-    expect(ConsultaLote::where('user_id', $ownerC->id)->count())->toBe(0);
+    $r = pedirPesquisaPreviaApi($c)->assertStatus(429);
+    expect(ConsultaLote::where('user_id', $ownerC->id)->count())->toBe(0)
+        ->and($r->getContent())->not->toContain('Idempotency');
 });
 
 // ---------------------------------------------------------------- 3. balde por conta

@@ -399,22 +399,22 @@ curl {{ $base }}/v1/token \
     <section id="idempotencia">
       <h2>Nova consulta e acompanhamento</h2>
       <p><strong>Todas as consultas:</strong> basta enviar o token e os dados.
-        Cada POST sem identificador opcional inicia uma nova consulta, mesmo com dados iguais,
+        Cada POST inicia uma nova consulta, mesmo com dados iguais,
         com protocolo e cobrança próprios. Não há reaproveitamento automático por CPF/CNPJ ou imóvel.</p>
       <p>O protocolo identifica o pedido aceito. As travas internas protegem seu processamento.
-        Use GET para acompanhar esse pedido sem iniciar outra consulta. Não há chave adicional obrigatória.</p>
+        Use GET para acompanhar esse pedido sem iniciar outra consulta.</p>
       <div class="note note--danger">
         <span class="note-label">Repetir custa dinheiro de verdade</span>
         <p>
           Um pedido novo de cartório <strong>protocola um ato</strong> e debita o emolumento.
-          Não existe estorno do ato já praticado. Outro POST sem identificador opcional é outro pedido.
+          Não existe estorno do ato já praticado. Outro POST é outro pedido.
         </p>
       </div>
 
       <p><strong>Exemplo:</strong> o ERP envia um POST, recebe o protocolo e acompanha por GET.
         Se precisar consultar novamente o mesmo alvo, envia outro POST e recebe outro protocolo.</p>
       <p>Guarde o protocolo no seu sistema. O token fica somente no backend; estes exemplos não são
-        para rodar no navegador. Não há geração de UUID nem arquivo de chave no fluxo básico.</p>
+        para rodar no navegador.</p>
       @foreach ($exemplosGuia as $exemplo)
       <details>
         <summary>{{ $exemplo['rotulo'] }} — token, dados e acompanhamento</summary>
@@ -423,10 +423,9 @@ curl {{ $base }}/v1/token \
       @endforeach
 
       <ul>
-        <li><strong>POST sem identificador opcional</strong> → nova consulta, mesmo com dados iguais, sujeita a nova cobrança.</li>
+        <li><strong>POST</strong> → nova consulta, mesmo com dados iguais, sujeita a nova cobrança.</li>
         <li><strong>GET com protocolo</strong> → acompanha o pedido existente, sem nova consulta ou cobrança.</li>
         <li>Se a resposta do POST se perder, confira o histórico antes de reenviar.</li>
-        <li>Integrações que já enviam <code>Idempotency-Key</code> continuam compatíveis. Mesma chave e mesmos dados recuperam o aceite original por {{ (int) config('api.idempotencia.janela_horas', 24) }} horas; o cabeçalho é opcional. Aceite simultâneo com a mesma chave pode responder <code>409</code> e <code>Retry-After</code>.</li>
       </ul>
 
       <div class="note note--money">
@@ -434,7 +433,6 @@ curl {{ $base }}/v1/token \
         <p>
           Um timeout de rede <em>do seu lado</em> não significa que o pedido não foi protocolado do
           nosso — significa apenas que você não viu a resposta. Confira o histórico antes de reenviar.
-          Se usou um identificador opcional, preserve-o junto com os mesmos dados.
         </p>
       </div>
     </section>
@@ -592,7 +590,6 @@ X-OficialData-Timestamp: 2026-09-01T14:32:07-03:00
             <tr><td>Pesquisa Prévia, por conta</td><td class="num">~{{ $tetoHora }} / hora</td><td>Atendidas em ordem, uma por vez</td></tr>
             <tr><td>Tokens vivos por conta</td><td class="num">{{ $maxTokens }}</td><td>Revogue os que não usa</td></tr>
             <tr><td>Validade do token</td><td class="num">{{ $validadeDias }} dias</td><td>Máximo por emissão</td></tr>
-            <tr><td>Janela do identificador opcional</td><td class="num">{{ $janelaIdem }} h</td><td>Somente com Idempotency-Key; sem header, cada POST é novo</td></tr>
           </tbody>
         </table>
       </div>

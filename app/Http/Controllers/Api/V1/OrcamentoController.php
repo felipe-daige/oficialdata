@@ -151,11 +151,6 @@ class OrcamentoController extends Controller
             'cota' => $explicacao['cota'],
             // Invariante 7: o que não foi medido é `null`, e a doc escreve "não medido".
             'limites' => $spec->limites(),
-            'idempotencia' => [
-                'header' => (string) config('api.idempotencia.header', 'Idempotency-Key'),
-                'janela_horas' => (int) config('api.idempotencia.janela_horas', 24),
-                'formato' => 'UUID. Nunca CPF/CNPJ: documento pessoal em header fica em log de acesso.',
-            ],
         ]], $request);
     }
 

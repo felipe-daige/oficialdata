@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-20
+atualizado: 2026-10-27
 owner: OficialData
 tags: [api, padrao, implementacao, invariantes, contrato, checklist]
 ---
@@ -313,6 +313,12 @@ vigente da UF para a conta ilustrativa sem cota, sem executar consulta para rend
 motivo do endpoint existir; quem segura rajada é o `throttle:api`.
 
 ### 3.2 Idempotência — ✅ IMPLEMENTADA em 2026-08-22
+
+**Fora da documentação desde 27/10/2026 (decisão do Felipe):** nada que o cliente lê cita o header —
+guia, página de cada API, OpenAPI, resposta do orçamento (o bloco `idempotencia` saiu) e mensagens de
+`429`. A chamada documentada é `Authorization: Bearer` + corpo. O servidor continua ACEITANDO o header
+de quem já manda (`ExigeIdempotencia` intacto); tirá-lo do código seria quebra de contrato. Trava:
+`tests/Feature/Api/DocsSemIdempotencyKeyTest.php`.
 
 **Vigente desde 18/10/2026, em todas as consultas:** `Idempotency-Key` não é obrigatória. Sem o header,
 `ExigeIdempotencia` segue para o controller: cada POST inicia uma consulta nova, com protocolo e

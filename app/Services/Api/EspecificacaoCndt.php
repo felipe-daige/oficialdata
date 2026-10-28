@@ -125,14 +125,6 @@ class EspecificacaoCndt extends EspecificacaoApiBase
                     .'consulta de um CPF que ainda não está no seu cadastro (LGPD); depois disso, opcional.',
                 'exemplo' => 'Due diligence do vendedor na compra do imóvel da matrícula 21916',
             ],
-            [
-                'nome' => 'Idempotency-Key',
-                'tipo' => 'header (UUID)',
-                'obrigatorio' => false,
-                'descricao' => 'Opcional para identificar reenvios do mesmo pedido. Sem este cabeçalho, '
-                    .'cada POST inicia uma nova consulta, mesmo com dados iguais. Acompanhe o protocolo por GET.',
-                'exemplo' => 'a3f1c9e2-7b40-4c11-9d8e-2f6b5a0c1d33',
-            ],
         ];
     }
 
@@ -249,12 +241,10 @@ class EspecificacaoCndt extends EspecificacaoApiBase
                 'titulo' => 'Nova consulta e acompanhamento do pedido',
                 'nivel' => 'atencao',
                 'paragrafos' => [
-                    'Basta enviar o token e os dados. Cada POST sem cabeçalho opcional inicia uma nova '
-                        .'consulta, mesmo com CPF/CNPJ igual, com protocolo e cobrança próprios.',
+                    'Basta enviar o token e os dados. Cada POST inicia uma nova consulta, mesmo com '
+                        .'CPF/CNPJ igual, com protocolo e cobrança próprios.',
                     'Depois de receber o protocolo, acompanhe por GET, sem outra cobrança. Se a resposta '
                         .'do POST se perder, confira o histórico antes de reenviar: outro POST é outro pedido.',
-                    'Integrações que enviam `Idempotency-Key` continuam compatíveis: mesma chave e mesmos '
-                        .'dados recuperam o aceite original dentro da janela configurada. O header é opcional.',
                     'Quando o TST falha ou o desafio anti-robô não é resolvido no teto de tentativas, a resposta '
                         .'é um `6xx` de falha transitória, o valor volta ao saldo e nada é dito sobre o alvo.',
                 ],

@@ -133,7 +133,7 @@ abstract class EspecificacaoRiDigital extends EspecificacaoApiBase
                     'O preço não é tarifa nossa: é o emolumento que o registro de imóveis cobra, fixado por '
                         .'tabela estadual, mais a nossa margem. Ele sai da nossa conta pré-paga no portal no '
                         .'momento do pedido, e ato registral não estorna.',
-                    'Basta enviar token e dados. Cada POST sem identificador opcional inicia uma nova consulta, '
+                    'Basta enviar token e dados. Cada POST inicia uma nova consulta, '
                         .'mesmo para o mesmo imóvel. As travas internas protegem o processamento do pedido aceito. '
                         .'Para acompanhar, use GET no protocolo recebido.',
                     'Cuidado com retry automático de biblioteca HTTP: um timeout do SEU lado não significa '

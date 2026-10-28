@@ -435,8 +435,7 @@ class GeradorOpenApi
     /**
      * Cabeçalhos declarados pela spec, como `parameters` de OpenAPI.
      *
-     * Só a operação que cobra recebe `Idempotency-Key` opcional: o middleware que lê o header
-     * está apenas em `POST /v1/consultas/{slug}`. O orçamento não passa por ele.
+     * Só os cabeçalhos que a spec declarar. Nenhuma declara hoje — a chamada é Bearer + corpo.
      *
      * @return list<array<string, mixed>>
      */
@@ -470,18 +469,8 @@ class GeradorOpenApi
             ];
         }
 
-        // Header avançado opcional em todas as consultas. Sem ele, cada POST inicia nova consulta.
-        if ($headers === []) {
-            $headers[] = [
-                'name' => (string) config('api.idempotencia.header', 'Idempotency-Key'),
-                'in' => 'header',
-                'required' => false,
-                'description' => 'Opcional para identificar reenvios do mesmo pedido. Sem este cabeçalho, '
-                    .'cada POST inicia uma nova consulta, mesmo com dados iguais. Acompanhe o protocolo por GET.',
-                'schema' => ['type' => 'string', 'maxLength' => 255],
-            ];
-        }
-
+        // 🔴 `Idempotency-Key` NÃO é publicado (decisão do Felipe, 18 e 27/10/2026): o servidor
+        // ainda aceita o header de quem já manda, mas a chamada documentada é Bearer + corpo.
         return $headers;
     }
 

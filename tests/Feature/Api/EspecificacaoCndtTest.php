@@ -53,7 +53,7 @@ it('documenta os parâmetros que o endpoint lê e os campos v1 da resposta', fun
     // 🔴 O endpoint valida `cpf_cnpj`; a doc publicava `documento` e quem a seguisse levava 422.
     expect($parametros->get('cpf_cnpj')['obrigatorio'] ?? null)->toBeTrue()
         ->and($parametros->has('documento'))->toBeFalse()
-        ->and($parametros->get('Idempotency-Key')['obrigatorio'] ?? null)->toBeFalse()
+        ->and($parametros->has('Idempotency-Key'))->toBeFalse()
         ->and($parametros->has('finalidade'))->toBeTrue();
 
     $campos = collect($spec->camposResposta())->pluck('caminho');
@@ -86,6 +86,6 @@ it('as notas descrevem a API como ela é: 202, polling e proteção interna', fu
         ->flatMap(fn ($n) => [$n['titulo'], ...$n['paragrafos']])
         ->implode(' ');
 
-    expect($texto)->toContain('202', 'Idempotency-Key')
-        ->not->toContain('Síncrona', 'Não há `Idempotency-Key` obrigatória');
+    expect($texto)->toContain('202')
+        ->not->toContain('Síncrona', 'Idempotency-Key');
 });
