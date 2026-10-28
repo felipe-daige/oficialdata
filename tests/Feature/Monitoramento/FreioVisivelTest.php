@@ -89,23 +89,35 @@ it('assinatura cancelada: painel nao oferece o campo e o setter nao finge gravar
         ->and(app(EntitlementService::class)->consumptionCap($user))->toBe(150.00);
 });
 
-it('membro grava na assinatura do DONO, a mesma que o getter le, e o painel mostra o mesmo teto', function () {
+it('membro VE o teto da conta mas nao o altera: 403 e o limite gravado nao muda', function () {
+    $dono = User::factory()->create();
+    $assinatura = freioVisivelAssinar($dono, 109.00, AccountSubscription::STATUS_ATIVA, limite: 400);
+    $membro = freioVisivelMembro($dono);
+
+    actingAs($membro)->postJson(route('app.monitoramento.limite-consumo'), ['limite' => 5000])
+        ->assertForbidden();
+
+    expect($assinatura->fresh()->limite_consumo_automatico)->toEqual(400)
+        ->and($membro->subscription()->count())->toBe(0)
+        ->and(app(EntitlementService::class)->consumptionCap($membro->fresh()))->toBe(400.00);
+
+    $html = actingAs($membro->fresh())->get(route('app.monitoramento.painel'))->assertOk()->getContent();
+    $html = str_replace("\u{A0}", ' ', $html);
+    expect($html)->toContain('id="teto-efetivo-valor">R$ 400,00')
+        ->and($html)->not->toContain('id="input-limite-consumo"')
+        ->and($html)->toContain('Só o dono da conta pode alterar');
+});
+
+it('dono grava na assinatura ativa e o membro passa a ver o novo teto', function () {
     $dono = User::factory()->create();
     $assinatura = freioVisivelAssinar($dono, 109.00, AccountSubscription::STATUS_ATIVA);
     $membro = freioVisivelMembro($dono);
 
-    $resp = actingAs($membro)->postJson(route('app.monitoramento.limite-consumo'), ['limite' => 500])
-        ->assertOk()
-        ->assertJsonPath('cap_efetivo', 500);
+    actingAs($dono)->postJson(route('app.monitoramento.limite-consumo'), ['limite' => 500])
+        ->assertOk()->assertJsonPath('cap_efetivo', 500);
 
     expect($assinatura->fresh()->limite_consumo_automatico)->toEqual(500)
-        ->and($membro->subscription()->count())->toBe(0)
         ->and(app(EntitlementService::class)->consumptionCap($membro->fresh()))->toBe(500.00);
-
-    $html = actingAs($membro->fresh())->get(route('app.monitoramento.painel'))->assertOk()->getContent();
-    $html = str_replace("\u{A0}", ' ', $html);
-    expect($html)->toContain('id="teto-efetivo-valor">R$ 500,00')
-        ->and($html)->toContain('id="input-limite-consumo"');
 });
 
 it('dono com assinatura ativa: setter, getter e painel concordam', function () {

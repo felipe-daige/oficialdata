@@ -967,6 +967,8 @@ class MonitoramentoController extends Controller
         ]);
 
         $user = Auth::user();
+        // Teto de gasto da CONTA: só o dono altera (mesmo idioma do ApiTokenController). O membro vê.
+        abort_unless(app(\App\Support\AccountContext::class)->isOwner(), 403, 'Só o dono da conta altera o limite de gastos automáticos.');
         // A MESMA linha que consumptionCap() lê: assinatura ATIVA do dono da conta. Gravar no
         // registro do próprio usuário (ou num cancelado) devolvia "atualizado" sem efeito algum.
         $subscription = $this->entitlements->assinaturaDoFreio($user);

@@ -748,7 +748,7 @@
                         <div id="consumo-ciclo-barra" class="h-2 rounded" style="width: {{ $pctConsumo }}%; background-color: {{ $corBarra }}"></div>
                     </div>
                 </div>
-                @if($assinaturaConta)
+                @if($assinaturaConta && app(\App\Support\AccountContext::class)->isOwner())
                 <div class="flex flex-wrap items-end gap-3">
                     <div>
                         <label class="block text-sm text-gray-500 mb-1">Teto personalizado (R$)</label>
@@ -762,6 +762,8 @@
                     <span id="limite-feedback" class="text-sm"></span>
                 </div>
                 <p class="text-sm text-gray-500 mt-2">Deixe em branco para usar o padrão da conta: três vezes a mensalidade do plano, com mínimo de {{ \App\Support\Dinheiro::brl((float) config('monitoramento.freio.piso', 150)) }} (hoje {{ \App\Support\Dinheiro::brl(($capPadrao)) }}). Use <span class="font-semibold">0</span> para não impor limite (o saldo passa a ser o único controle).</p>
+                @elseif($assinaturaConta)
+                <p class="text-sm text-gray-500 mt-2">Só o dono da conta pode alterar o limite de gastos automáticos.</p>
                 @else
                 <div class="bg-blue-50 border border-blue-200 rounded p-3 text-sm text-gray-700 flex items-start gap-2">
                     <svg class="w-4 h-4 text-blue-500 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
