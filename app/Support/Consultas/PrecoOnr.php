@@ -105,6 +105,33 @@ final class PrecoOnr
         return (float) config("planos.onr.taxas_na_cota.{$degrau}.{$fonte}", 0.0);
     }
 
+    /** Nome de cada degrau nos textos ao cliente. O último vale "do X em diante" (é o topo da escada). */
+    private const NOMES_DEGRAU = ['essencial' => 'Essencial', 'profissional' => 'Profissional', 'escritorio' => 'Escritório'];
+
+    /**
+     * As taxas dentro da cota, por degrau, em uma frase — pesquisa prévia, visualização e inteiro
+     * teor, nessa ordem. Fonte ÚNICA do texto de guia, notas, PDF e vitrine: a config muda e todos
+     * acompanham, em vez de cada tela repetir números à mão.
+     */
+    public static function textoTaxasNaCota(): string
+    {
+        $real = fn (float $v): string => 'R$ '.(floor($v) == $v ? (string) (int) $v : number_format($v, 2, ',', '.'));
+        $taxas = (array) config('planos.onr.taxas_na_cota', []);
+        $ultimo = array_key_last($taxas);
+
+        $partes = [];
+        foreach ($taxas as $degrau => $porFonte) {
+            $valores = array_map(fn (string $f) => $real((float) ($porFonte[$f] ?? 0)), self::FONTES);
+            $nome = self::NOMES_DEGRAU[$degrau] ?? ucfirst((string) $degrau);
+            $partes[] = $valores[0].', '.$valores[1].' e '.$valores[2]
+                .($degrau === $ultimo ? " do {$nome} em diante" : " no {$nome}");
+        }
+
+        $fim = array_pop($partes);
+
+        return $partes === [] ? (string) $fim : implode(', ', $partes).' e '.$fim;
+    }
+
     /** A taxa da tela para um plano do catálogo, pelo `desconto` do plano em `config/planos.php`. */
     public static function paraPlano(string $fonte, string $codigo): array
     {

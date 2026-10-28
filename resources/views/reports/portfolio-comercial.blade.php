@@ -192,7 +192,7 @@
             <td>{{ $topo['consultas'] }}</td><td>{{ $topo['oabs'] }}</td><td>{{ $topo['partes'] }}</td><td>{{ $topo['essencial'] }} Essencial<br>{{ $topo['completo'] }} Completo</td><td>Condição própria⁴</td></tr>
     </tbody></table>
     <p class="port-note">¹ Combinação = cliente × tribunal × grau; verificação semanal, apenas nos destinos elegíveis.<br>² Por ciclo, uma UF e sem adicionais. Não cobre emolumentos nem extras.<br>³ Extras elegíveis, excedentes e relatórios adicionais, respeitados os pisos e regras da fonte.<br>⁴ Empresarial: extras a custo + {{ $reais(($topo['extraordinarias_margem_centavos'] ?? 10)/100) }} + impostos; demais relatórios com {{ $topo['desconto_relatorios'] }}% de desconto.</p>
-    <div class="port-box port-gold"><h3>Uma fonte × um alvo = uma consulta</h3><p>Três fontes ordinárias para um comprador e as mesmas três para o vendedor usam seis unidades. Fontes públicas gratuitas permanecem gratuitas; cartórios ficam fora da cota.</p></div>
+    <div class="port-box port-gold"><h3>Uma fonte × um alvo = uma consulta</h3><p>Três fontes ordinárias para um comprador e as mesmas três para o vendedor usam seis unidades. Fontes públicas gratuitas permanecem gratuitas; pedidos de cartório também gastam a cota, com o emolumento e uma taxa reduzida do plano.</p></div>
 
     <div class="port-page"></div>
     <div class="port-kicker">03 · INVESTIGAÇÃO</div>
@@ -273,7 +273,7 @@
     <div class="port-page"></div>
     <div class="port-kicker">07 · REGISTRO DE IMÓVEIS</div>
     <h1 class="port-title" id="cartorios">Cartórios têm<br>uma trilha própria.</h1>
-    <p class="port-lead">Emolumento do cartório + taxa do serviço + execução aplicável. Fora da cota ordinária.</p>
+    <p class="port-lead">Emolumento do cartório + taxa do serviço + execução aplicável. Com assinatura, o pedido gasta 1 consulta da cota e a taxa cai para {{ \App\Support\Consultas\PrecoOnr::textoTaxasNaCota() }} (pesquisa prévia, visualização e inteiro teor), sem execução.</p>
     <table class="table port-table"><thead><tr><th style="width:48%;">Taxa por pedido</th><th style="width:26%;">API padrão</th><th style="width:26%;">Plataforma web</th></tr></thead><tbody>
         @foreach(['pesquisa_previa_bens'=>'Pesquisa Prévia','registradores_matricula'=>'Visualização de Matrícula','registradores_certidao'=>'Certidão de Inteiro Teor'] as $chave=>$nome)<tr><td>{{ $nome }}</td><td class="port-money">{{ $reais($taxasApi[$chave] ?? 0) }}</td><td class="port-money">{{ $reais($taxasTela[$chave] ?? 0) }}</td></tr>@endforeach
     </tbody></table>
@@ -320,7 +320,7 @@
             <p class="port-note">Consultas e certidões compartilham a franquia. A disponibilidade pode depender do alvo, dados obrigatórios, sistema, UF, município, horário e grau.</p>
         @elseif($id==='extraordinarias')
             <p class="port-lead">{{ $secao['total'] }} fontes selecionáveis fora da cota ordinária. Cada pedido segue o orçamento e a condição do plano ou da conta.</p>
-            <p class="port-note">Os planos investigativos têm cotas próprias para localização e crédito. Cartórios e serviços com repasses têm regras específicas.</p>
+            <p class="port-note">Os planos investigativos têm cotas próprias para localização e crédito. Exceção: pesquisa prévia, visualização de matrícula e inteiro teor gastam a cota ordinária dos planos, com o emolumento e uma taxa reduzida. Demais cartórios e serviços com repasses têm regras específicas.</p>
         @else
             <p class="port-lead">{{ $secao['total'] }} fontes com atendimento sob consulta, em manutenção ou em preparação. Confira o estado de cada serviço na lista.</p>
             <p class="port-note">Serviços sob consulta exigem alinhamento comercial e operacional. Fontes em preparação ou manutenção não têm promessa de liberação.</p>

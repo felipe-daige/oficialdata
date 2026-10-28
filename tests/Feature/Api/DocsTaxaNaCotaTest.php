@@ -1,0 +1,43 @@
+<?php
+
+use App\Models\User;
+use App\Services\Api\EspecificacaoPesquisaPreviaBens;
+use App\Support\Consultas\PrecoOnr;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+
+uses(RefreshDatabase::class);
+
+/**
+ * Cartório na cota (27/10/2026): dentro da cota do plano, o pedido de registro de imóveis paga o
+ * emolumento e uma taxa REDUZIDA por degrau, na tela e na API. A documentação dizia "não há
+ * desconto adicional por plano" — verdade até a véspera. A frase sai da config, nunca à mão.
+ */
+it('resume as taxas na cota por plano a partir da config', function () {
+    expect(PrecoOnr::textoTaxasNaCota())
+        ->toBe('R$ 5, R$ 8 e R$ 10 no Essencial, R$ 2, R$ 4 e R$ 5 no Profissional e R$ 1, R$ 2 e R$ 3 do Escritório em diante');
+
+    config()->set('planos.onr.taxas_na_cota.profissional.registradores_matricula', 3.5);
+
+    expect(PrecoOnr::textoTaxasNaCota())->toContain('R$ 2, R$ 3,50 e R$ 5 no Profissional');
+});
+
+it('o guia da API explica a taxa reduzida dentro da cota', function () {
+    $html = $this->get('https://api.oficialdata.com.br/guia')->assertOk()->getContent();
+
+    expect($html)->toContain(e(PrecoOnr::textoTaxasNaCota()))
+        ->not->toContain('nem desconto adicional por plano');
+});
+
+it('a nota de preço da pesquisa prévia cita a taxa reduzida na cota', function () {
+    $texto = collect(app(EspecificacaoPesquisaPreviaBens::class)->notas())
+        ->flatMap(fn ($n) => $n['paragrafos'])
+        ->implode(' ');
+
+    expect($texto)->toContain(PrecoOnr::textoTaxasNaCota());
+});
+
+it('a vitrine de APIs diz que o cartório na cota paga emolumento e taxa reduzida', function () {
+    $html = $this->actingAs(User::factory()->create())->get('/app/apis')->assertOk()->getContent();
+
+    expect($html)->toContain(e(PrecoOnr::textoTaxasNaCota()));
+});

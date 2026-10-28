@@ -235,7 +235,8 @@ class EspecificacaoPesquisaPreviaBens implements EspecificacaoApi
                 'nivel' => 'critico',
                 'paragrafos' => [
                     'Cada pedido pesquisa um estado. Para pesquisar em outro, faça um novo pedido, com cobrança separada.',
-                    'Confira o valor no orçamento antes de iniciar. O preço é o emolumento do cartório mais a taxa fixa do canal API; acordos vigentes prevalecem.',
+                    'Confira o valor no orçamento antes de iniciar. O preço é o emolumento do cartório mais a taxa fixa do canal API; '
+                        .'dentro da cota do plano, a taxa é reduzida: '.\App\Support\Consultas\PrecoOnr::textoTaxasNaCota().'. Acordos vigentes prevalecem.',
                     'O Maranhão está fora da venda: a origem devolve emolumento R$ 0,00, que é preço desconhecido, não gratuito.',
                 ],
             ],

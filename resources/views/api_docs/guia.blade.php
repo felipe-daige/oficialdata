@@ -133,7 +133,7 @@
             sem depósito mínimo</strong>. O saldo é pré-pago, consumido nas próprias consultas, a partir de
             R$ 0,30 cada; quem assina usa primeiro as consultas do plano, sem pagar.
             O trial não concede saldo para consultas: adicione saldo antes de executar pedidos pagos.
-            Pesquisa prévia, visualização e inteiro teor têm taxas fixas, mais emolumentos e execução aplicável.
+            Pesquisa prévia, visualização e inteiro teor têm taxas fixas, mais emolumentos e execução aplicável; dentro da cota do plano, a taxa é reduzida.
           </p>
         </div>
       </div>
@@ -440,10 +440,12 @@ curl {{ $base }}/v1/token \
     <section id="precos">
       <h2>Preços</h2>
       <p>
-        A taxa é fixa por pedido: R$ {{ number_format($taxasOnr['pesquisa_previa_bens'], 2, ',', '.') }}
+        Fora da cota, a taxa é fixa por pedido: R$ {{ number_format($taxasOnr['pesquisa_previa_bens'], 2, ',', '.') }}
         na Pesquisa Prévia, R$ {{ number_format($taxasOnr['registradores_matricula'], 2, ',', '.') }}
         na Visualização e R$ {{ number_format($taxasOnr['registradores_certidao'], 2, ',', '.') }} no Inteiro Teor.
-        Some o emolumento e o custo de execução aplicável. Não há faixas mensais nem desconto adicional por plano.
+        Some o emolumento e o custo de execução aplicável. Com assinatura, o pedido gasta 1 consulta da cota
+        e paga o emolumento mais uma taxa reduzida, sem custo de execução: {{ \App\Support\Consultas\PrecoOnr::textoTaxasNaCota() }}
+        (pesquisa prévia, visualização e inteiro teor). Não há faixas de volume.
         Acordos vigentes podem alterar o orçamento da conta. Orçamento e acompanhamento não cobram novamente.
         O emolumento é fixado por lei estadual, e é por isso que a mesma consulta custa 16× mais no
         Rio de Janeiro que em São Paulo.

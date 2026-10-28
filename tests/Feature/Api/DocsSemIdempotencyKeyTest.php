@@ -30,7 +30,8 @@ it('nenhuma spec publica o cabeçalho nos parâmetros nem nas notas', function (
 
 it('o OpenAPI, o guia e as páginas de cada API não citam o cabeçalho', function () {
     semTermoDeIdempotencia($this->get('https://api.oficialdata.com.br/openapi.json')->assertOk()->getContent(), 'openapi.json');
-    semTermoDeIdempotencia($this->get('https://api.oficialdata.com.br/docs')->assertOk()->getContent(), 'guia');
+    semTermoDeIdempotencia($this->get('https://api.oficialdata.com.br/docs')->assertOk()->getContent(), 'índice da doc');
+    semTermoDeIdempotencia($this->get('https://api.oficialdata.com.br/guia')->assertOk()->getContent(), 'guia');
 
     $paginas = 0;
     foreach (array_keys(app(CatalogoApisProprias::class)->publicas()) as $slug) {

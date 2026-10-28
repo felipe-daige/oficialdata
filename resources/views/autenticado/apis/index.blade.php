@@ -146,7 +146,7 @@
             @elseif ($pilotoDiasAposUso ?? null)
                 <p class="text-sm mt-3" style="color: var(--ui-tint-green-text);"><strong>Piloto ativo: {{ $pilotoDiasAposUso }} dias a partir da primeira consulta paga pela API.</strong> Os preços abaixo já consideram a condição vigente da sua conta.</p>
             @endif
-            <p class="text-sm text-gray-600 mt-3">Criar token, consultar o orçamento e acompanhar o protocolo não consomem saldo. Cada consulta custa a partir de R$ 0,30; quem assina usa primeiro as consultas do plano, sem pagar. Documentos de cartório somam o emolumento.</p>
+            <p class="text-sm text-gray-600 mt-3">Criar token, consultar o orçamento e acompanhar o protocolo não consomem saldo. Cada consulta custa a partir de R$ 0,30; quem assina usa primeiro as consultas do plano, sem pagar. Documentos de cartório também usam a cota, com o emolumento e uma taxa reduzida: {{ \App\Support\Consultas\PrecoOnr::textoTaxasNaCota() }}.</p>
             @if (! empty($limitesApi))
                 <div class="api-limits" aria-label="Limites da API">
                     <span><strong>{{ $limitesApi['por_token'] }}</strong> requisições/min por token</span>

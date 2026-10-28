@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-21
+atualizado: 2026-10-27
 owner: OficialData
 tags: [api, integracao, catalogo, produto, indice]
 ---
@@ -477,7 +477,7 @@ declarar para ser vendável por API. É lá que está o bloqueio nº 1.
 | Autenticação | `Authorization: Bearer` + escopo por fonte (Sanctum implementa) |
 | Formato | Um endpoint por fonte: `POST /v1/consultas/{slug}` |
 | Tempo | Síncrona com `timeout` do cliente; `202` + protocolo por marcador da fonte |
-| Idempotência | `Idempotency-Key` do cliente, janela de 24 h em config |
+| Idempotência | Não documentada desde 27/10/2026: a chamada é Bearer + corpo. O servidor ainda aceita `Idempotency-Key` de quem já manda (janela de 24 h em config) |
 | Envelope | Compatível InfoSimples, campo a campo |
 
 Detalhe e justificativa em [`padrao-de-implementacao.md`](padrao-de-implementacao.md).
@@ -535,6 +535,8 @@ Detalhe e justificativa em [`padrao-de-implementacao.md`](padrao-de-implementaca
 - 2026-10-20 — [x] **CAR imóvel aberta** (`/v1/consultas/car-imovel`, beta): a fonte saiu da revenda para o WFS público do SICAR e `integravel()` segue o provider (volta à InfoSimples fecha a porta). Primeira API com preço próprio de canal: `api.precos_por_fonte`, R$ 2,99, nunca abaixo do piso; assinante gasta 1 da cota (CAR é ordinária). Entrega o polígono GeoJSON. Demonstrativo do CAR entra quando sair da InfoSimples. [Contrato](../../provedores/sicar/README.md).
 - 2026-10-20 — [x] **CAR demonstrativo aberta** (`/v1/consultas/car-demonstrativo`, beta, R$ 2,99): a fonte saiu da InfoSimples para o car.gov.br + reCAPTCHA v2 nosso. Exemplo de resposta é o demonstrativo real de Araçuaí/MG; o passivo segue o sinal do SICAR (negativo = passivo).
 - 2026-10-20 — [x] Doc de API com preço único (`BR`) deixa de publicar "a partir de… varia por UF", a grade Mais barata/Mediana/Mais cara e o texto de emolumento de cartório (afetava CAR, CNDT e TJGO). Validado na doc pública em claro/escuro × desktop/celular. Nota de tempo do demonstrativo do CAR (reCAPTCHA, 95 s medidos).
+- 2026-10-27 — [x] **Documentação pública sem `Idempotency-Key`**: guia, página de cada API, OpenAPI, resposta do orçamento (sem o bloco `idempotencia`) e mensagens de `429` deixam de citar o cabeçalho; o servidor segue aceitando. Trava: `DocsSemIdempotencyKeyTest`.
+- 2026-10-27 — [x] **Cartório na cota com taxa por degrau** escrito no guia (`/guia`, seção Preços), no PDF de preços, na vitrine `/app/apis` e na nota da Pesquisa Prévia, numa frase única gerada da config (`PrecoOnr::textoTaxasNaCota`). Trava: `DocsTaxaNaCotaTest`.
 
 - 2026-10-14 — [x] Preços indefinidos retirados da apresentação do TJGO e das APIs em preparação, incluindo fichas/doc pública e PDF; serviços de imóveis preservados. Escopo confirmado pelo Felipe: apenas apresentação, sem alterar cobrança. Oito testes e Chromium claro/escuro desktop/celular aprovados.
 

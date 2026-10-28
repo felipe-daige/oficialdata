@@ -183,3 +183,16 @@ it('integração: APIs abertas do catálogo, acesso só por liberação e cota v
         @unlink($arquivo);
     }
 });
+
+it('cartório na cota: o portfólio diz que o pedido gasta a cota com taxa reduzida do plano', function () {
+    // Até 27/10/2026 a peça dizia "cartórios ficam fora da cota". HTML direto da view: o
+    // container de teste não tem `pdftotext`, e a frase é a mesma antes de virar PDF.
+    $servico = app(PortfolioComercialPdf::class);
+    $html = view('reports.portfolio-comercial', $servico->preparar($servico->dados()))->render();
+    $texto = preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags($html)));
+
+    expect($texto)->toContain(App\Support\Consultas\PrecoOnr::textoTaxasNaCota())
+        ->not->toContain('cartórios ficam fora da cota')
+        ->not->toContain('Fora da cota ordinária')
+        ->toContain('pesquisa prévia, visualização de matrícula e inteiro teor gastam a cota ordinária');
+});
