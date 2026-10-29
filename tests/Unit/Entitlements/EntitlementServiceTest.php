@@ -108,10 +108,12 @@ it('faixaFor reflete a faixa comprada pelo tier', function () {
     expect($this->svc->faixaFor($user))->toBe('y');
 });
 
-it('consumptionCap sem valor explícito não cria teto escondido', function () {
+it('consumptionCap sem valor explícito deriva o teto da mensalidade do plano', function () {
+    // Desde o freio de 2026-10-28 o campo em branco não significa "sem teto": deriva
+    // max(piso, 3 x mensalidade). Essencial R$ 49 => 147, abaixo do piso de 150.
     $user = User::factory()->create();
     assinar($user, 'essencial');
-    expect($this->svc->consumptionCap($user))->toBe(0.0);
+    expect($this->svc->consumptionCap($user))->toBe(150.0);
 });
 
 it('consumptionCap respeita o limite explícito do cliente', function () {

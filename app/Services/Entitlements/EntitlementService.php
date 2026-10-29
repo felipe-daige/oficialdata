@@ -616,6 +616,7 @@ class EntitlementService
      *
      * Valor explícito em `limite_consumo_automatico` vence sempre, inclusive 0. Campo null deriva
      * max(piso, multiplicador x mensalidade), mensalidade = max(plano, acordo personalizado) — ver config/monitoramento.php.
+     * Conta sem assinatura ativa não tem teto derivado: o saldo é o limite.
      */
     public function consumptionCap(User $user): float
     {
@@ -653,9 +654,16 @@ class EntitlementService
 
     private function derivarTeto(?AccountSubscription $subscription): float
     {
-        // Campo null: deriva o default da mensalidade do plano que a assinatura aponta.
-        // Sem assinatura ativa ou com mensalidade 0 (Gratuito) vale o piso, nunca 0, que é o
-        // sentinela de "sem teto".
+        // Conta SEM assinatura ativa (pré-pago puro) não recebe teto: não há mensalidade de onde
+        // derivar, o painel só mostra o editor para quem tem assinatura, e o aviso do freio mandaria
+        // o cliente ajustar um limite que ele não alcança. Aqui o saldo é o limite real.
+        if ($subscription === null) {
+            return 0.0;
+        }
+
+        // Campo null com assinatura ativa: deriva da mensalidade do plano que ela aponta.
+        // Mensalidade 0 (Gratuito, ou Personalizado sem valor no acordo) vale o piso, nunca 0,
+        // que é o sentinela de "sem teto".
         $piso = (float) config('monitoramento.freio.piso', 150.00);
         $multiplicador = (float) config('monitoramento.freio.multiplicador_mensalidade', 3);
         $mensalidade = $subscription !== null ? $this->mensalidadeDaAssinatura($subscription) : 0.0;

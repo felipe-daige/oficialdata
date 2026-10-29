@@ -51,16 +51,18 @@ function freioVisivelMembro(User $dono): User
     return $membro->fresh();
 }
 
-it('conta sem assinatura ativa ve o freio no painel, com o piso, e sem campo de edicao', function () {
+it('conta sem assinatura ativa nao tem teto, e o painel diz isso em vez de mostrar um numero', function () {
+    // Sem assinatura não há mensalidade de onde derivar nem campo para gravar: o painel anuncia a
+    // condição em vez de exibir um teto que o cliente não escolheu e não pode mudar.
     $user = User::factory()->create();
 
     $html = actingAs($user)->get(route('app.monitoramento.painel'))->assertOk()->getContent();
     $html = str_replace("\u{A0}", ' ', $html);
 
-    expect(app(EntitlementService::class)->consumptionCap($user))->toBe(150.00)
-        ->and($html)->toContain('id="teto-efetivo-valor">R$ 150,00')
-        ->and($html)->not->toContain('id="input-limite-consumo"')
-        ->and($html)->not->toContain('não há limite a definir');
+    expect(app(EntitlementService::class)->consumptionCap($user))->toBe(0.0)
+        ->and($html)->toContain('Disponível com uma assinatura de monitoramento')
+        ->and($html)->not->toContain('id="teto-efetivo-valor"')
+        ->and($html)->not->toContain('id="input-limite-consumo"');
 });
 
 it('setter recusa com mensagem honesta quando a conta nao tem assinatura ativa', function () {
@@ -70,7 +72,7 @@ it('setter recusa com mensagem honesta quando a conta nao tem assinatura ativa',
         ->assertStatus(409)
         ->assertJsonPath('success', false);
 
-    expect(app(EntitlementService::class)->consumptionCap($user))->toBe(150.00);
+    expect(app(EntitlementService::class)->consumptionCap($user))->toBe(0.0);
 });
 
 it('assinatura cancelada: painel nao oferece o campo e o setter nao finge gravar', function () {
@@ -80,13 +82,13 @@ it('assinatura cancelada: painel nao oferece o campo e o setter nao finge gravar
     $html = actingAs($user)->get(route('app.monitoramento.painel'))->assertOk()->getContent();
     $html = str_replace("\u{A0}", ' ', $html);
     expect($html)->not->toContain('id="input-limite-consumo"')
-        ->and($html)->toContain('id="teto-efetivo-valor">R$ 150,00');
+        ->and($html)->not->toContain('id="teto-efetivo-valor"');
 
     actingAs($user)->postJson(route('app.monitoramento.limite-consumo'), ['limite' => 1000])
         ->assertStatus(409);
 
     expect($cancelada->fresh()->limite_consumo_automatico)->toBeNull()
-        ->and(app(EntitlementService::class)->consumptionCap($user))->toBe(150.00);
+        ->and(app(EntitlementService::class)->consumptionCap($user))->toBe(0.0);
 });
 
 it('membro VE o teto da conta mas nao o altera: 403 e o limite gravado nao muda', function () {

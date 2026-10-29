@@ -71,10 +71,13 @@ it('respeita o teto explicito da conta acima do default', function () {
     expect(app(EntitlementService::class)->consumptionCap($user))->toBe(1000.00);
 });
 
-it('usa o piso de 150 quando nao ha assinatura de plano ativa', function () {
+it('nao poe teto em conta sem assinatura ativa: nao ha mensalidade de onde derivar nem tela para mudar', function () {
     $user = User::factory()->create(); // sem AccountSubscription ativa
+    $svc = app(EntitlementService::class);
 
-    expect(app(EntitlementService::class)->consumptionCap($user))->toBe(150.00);
+    expect($svc->consumptionCap($user))->toBe(0.0)
+        ->and($svc->tetoPadraoDoFreio($user))->toBe(0.0)
+        ->and($svc->monitoramentoCapEstourado($user, 9999.00))->toBeFalse();
 });
 
 it('usa o piso quando a mensalidade do plano e zero', function () {

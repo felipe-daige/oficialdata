@@ -69,12 +69,13 @@ it('soma o consumo do auto-monitor no ciclo e detecta o cap estourado', function
     expect($svc->monitoramentoCapEstourado($user, 0))->toBeFalse();  // 5+0 > 5 = false
 });
 
-it('sem assinatura o teto é o piso (150), e um ciclo abaixo dele não aciona o freio', function () {
-    $user = User::factory()->create(); // sem assinatura ativa: vale o piso, nunca 0 (= sem teto)
+it('sem assinatura ativa não há teto derivado: o saldo é o limite', function () {
+    $user = User::factory()->create(); // pré-pago puro: sem mensalidade de onde derivar
     $svc = app(EntitlementService::class);
 
-    expect($svc->consumptionCap($user))->toBe(150.0);
+    expect($svc->consumptionCap($user))->toBe(0.0);
     expect($svc->monitoramentoCapEstourado($user, 10))->toBeFalse();
+    expect($svc->monitoramentoCapEstourado($user, 9999))->toBeFalse();
 });
 
 it('o motor ADIA a assinatura sem pausar ao estourar o cap de consumo', function () {
@@ -221,10 +222,11 @@ it('painel mostra versão informativa do freio para usuário sem assinatura', fu
         ->assertOk()
         ->assertSee('<details id="painel-trava"', false)
         ->assertSee('Como funciona')
-        ->assertSee('Limite de gastos automáticos')        // cabeçalho sempre visível
-        ->assertSee('Sua conta usa o limite padrão')           // nota informativa
-        ->assertSee('Padrão da conta')                          // o teto (piso) é mostrado
-        ->assertDontSee('Teto personalizado (R$)');      // sem o campo editável
+        ->assertSee('Limite de gastos automáticos')                        // cabeçalho sempre visível
+        ->assertSee('Disponível com uma assinatura de monitoramento')      // a condição, não um número
+        ->assertDontSee('Sua conta usa o limite padrão')                   // não há padrão sem mensalidade
+        ->assertDontSee('Padrão da conta')
+        ->assertDontSee('Teto personalizado (R$)');                        // sem o campo editável
 });
 
 // ---- Fase 5.1: gating de frequência e profundidade ----
