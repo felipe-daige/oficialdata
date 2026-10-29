@@ -67,11 +67,20 @@ it('esconde a vigilância da parte quando a venda está desligada', function () 
         ->assertDontSee('por parte vigiada / mês, por tribunal e grau', false);
 });
 
+/**
+ * 🔴 Reposicionada em 28/10/2026: a página abre pela ROTINA do escritório e trata o motor de dados
+ * como o que a sustenta. O H1 era "Processos acompanhados. Escritório organizado." e o chip do hero
+ * era "Busca por CPF ou CNPJ" — o teste acompanhou a troca. O que ele protege não mudou: a rotina
+ * precisa aparecer antes, o contencioso inteiro precisa continuar descrito, e honorários segue
+ * proibido porque não existe motor para ele.
+ */
 it('descreve o contencioso na página de advogados sem prometer o que não existe', function () {
     get('/solucoes/advogados')
         ->assertOk()
-        ->assertSee('Processos acompanhados.', false)
-        ->assertSee('Busca por CPF ou CNPJ')
+        ->assertSee('O escritório inteiro.', false)
+        ->assertSee('O dia do escritório cabe num sistema só.', false)
+        ->assertSee('Clientes, tarefas e chat da equipe')
+        ->assertSee('Busca processual por CPF ou CNPJ', false)
         ->assertSee('A descoberta é caução, não uma segunda receita.', false)
         ->assertSee('Agenda de prazos')
         ->assertSee('Atualização de débito judicial')

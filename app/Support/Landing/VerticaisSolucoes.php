@@ -38,12 +38,16 @@ final class VerticaisSolucoes
                 'slug' => 'advogados',
                 'persona' => 'advogado',
                 'nav' => 'Para advogados',
+                // 🔴 Reposicionado em 28/10/2026: a rotina do escritório vem primeiro e o motor de
+                // dados é o que a sustenta — a ordem inversa fazia a página ler como ferramenta de
+                // consulta que também organiza o escritório. A HOME segue vendendo o motor, que é o
+                // que as pessoas buscam; esta vertical é a peça de software de escritório.
                 'card_titulo' => 'Escritórios de advocacia',
-                'card_resumo' => 'Consulte CPF/CNPJ, investigue vínculos e acompanhe processos. Prepare cálculos e relatórios, organize clientes e delegue tarefas com revisão e conversas da equipe.',
-                'card_itens' => ['Busca processual por CPF/CNPJ', 'Monitoramento de movimentações', 'Vigilância da parte', 'Agenda de prazos e feed .ics', 'Cálculos judiciais e relatórios', 'Clientes, tarefas e chat da equipe'],
-                'seo_title' => 'OficialData para Advogados | Monitoramento Processual, Prazos e Cálculos',
-                'seo_description' => 'Sistema para advogados: consultas de CPF/CNPJ, investigação, monitoramento de processos, cálculos judiciais, relatórios, clientes, tarefas e conversas da equipe.',
-                'og_title' => 'Processos, informação e rotina do advogado — OficialData',
+                'card_resumo' => 'A rotina do escritório — clientes, tarefas, prazos e conversas da equipe — com consulta às fontes oficiais, certidão, investigação, busca processual e cálculo por dentro, em vez de contratados à parte.',
+                'card_itens' => ['Clientes, tarefas e chat da equipe', 'Agenda de prazos e feed .ics', 'Busca processual por CPF/CNPJ', 'Monitoramento e vigilância da parte', 'Certidões e investigação', 'Cálculos judiciais e relatórios'],
+                'seo_title' => 'Sistema para Escritório de Advocacia | Rotina, Processos e Consultas — OficialData',
+                'seo_description' => 'Sistema para escritório de advocacia: clientes, tarefas, prazos e chat da equipe, com busca processual, monitoramento, certidões, investigação, cálculos e relatórios na mesma conta.',
+                'og_title' => 'O escritório inteiro, com o motor de dados por dentro — OficialData',
             ],
             'imobiliarias' => [
                 'slug' => 'imobiliarias',

@@ -67,18 +67,19 @@
         <div class="sol-shell sol-hero-grid">
             <div>
                 <span class="sol-kicker sol-kicker--light">OficialData para escritórios de advocacia</span>
-                <h1 id="solutions-title" class="sol-serif">Processos acompanhados.<br><em>Escritório organizado.</em></h1>
+                <h1 id="solutions-title" class="sol-serif">O escritório inteiro.<br><em>Com o motor de dados por dentro.</em></h1>
                 <p class="sol-hero-copy">
-                    Quem só acompanha o processo que já conhece não descobre o desconhecido — e é o
-                    desconhecido que gera revelia. Aqui a parte é vigiada, a movimentação chega no
-                    e-mail, o prazo entra no calendário e o cálculo sai pronto para a petição.
+                    Clientes, tarefas, prazos, conversas da equipe e arquivos no mesmo lugar — e,
+                    por baixo, a consulta às fontes oficiais, a certidão, a investigação, a busca
+                    processual e o cálculo que o seu sistema de gestão manda você buscar fora.
+                    O trabalho e a informação que o sustenta param de morar em dois sistemas.
                 </p>
                 <div class="sol-hero-actions">
                     <a href="{{ route('signup', ['persona' => 'advogado']) }}" class="btn-cta">Criar conta e solicitar trial</a>
-                    <a href="#descoberta" class="sol-btn-secondary">Ver como funciona <svg width="17" height="17" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg></a>
+                    <a href="#gestao" class="sol-btn-secondary">Ver como funciona <svg width="17" height="17" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg></a>
                 </div>
                 <div class="sol-hero-facts">
-                    <span class="sol-hero-fact">Busca por CPF ou CNPJ</span>
+                    <span class="sol-hero-fact">Clientes, tarefas e chat da equipe</span>
                     <span class="sol-hero-fact">{{ $fontesProcessuais + $fontesJudiciais }} fontes processuais e de certidão</span>
                     <span class="sol-hero-fact">Sem plano: paga por fonte</span>
                 </div>
@@ -119,19 +120,44 @@
         </div>
     </section>
 
+    {{-- 🔴 Hierarquia invertida em 28/10/2026 (decisão do Felipe): a página passa a abrir pela
+         ROTINA do escritório e trata o motor de dados como o que a sustenta, não o contrário.
+         Antes, a gestão era a seção 06, depois de descoberta, monitoramento, prazos e cálculos, e
+         a página lia como ferramenta de consulta que também organiza o escritório. A home segue
+         vendendo o motor — é o que as pessoas buscam e foi o que trouxe cliente; esta página é a
+         peça de software de escritório, para onde apontam outbound e proposta. Mexer na ordem
+         daqui sem mexer nas âncoras quebra a navegação lateral. --}}
     @include('landing_page.solucoes._nav-ancoras', ['links' => [
+        ['gestao', 'Rotina do escritório'],
         ['descoberta', 'Descoberta'],
         ['monitoramento', 'Monitoramento'],
         ['prazos', 'Prazos'],
         ['calculos', 'Cálculos'],
         ['fontes', 'Certidões e fontes'],
-        ['gestao', 'Escritório'],
     ]])
+
+    @include('landing_page.solucoes._atlas', [
+        'id' => 'gestao',
+        'kicker' => '01 — A rotina do escritório',
+        'titulo' => 'O dia do escritório cabe num sistema só.',
+        'texto' => 'Carteira de clientes, tarefas com responsável, conversas da equipe, prazos, arquivos e permissões — a mesma base que as consultas, os processos e os cálculos alimentam. Não são dois sistemas conversando: é um só, e por isso o resultado de uma consulta já nasce no cliente certo, com a trilha de quem a pediu.',
+        'cards' => [
+            ['Tarefas', 'Responsáveis e revisão', 'Delegue tarefas avulsas ou ligadas a cliente, consulta, investigação e processo. Prioridade, prazo de entrega, execução e revisão com histórico.'],
+            ['Conversas', 'Chat interno da equipe', 'Converse sobre o caso, mencione colegas e compartilhe anexos privados sem precisar abrir tarefa.'],
+            ['Carteira', 'Clientes e partes', 'Cada parte consultada nasce vinculada ao cliente dono, e o acervo pode ser lido por cliente ou pelo escritório inteiro.'],
+            ['Equipe', 'Assentos e permissões', 'Convide advogados e estagiários sob uma conta, com a mesma carteira, o mesmo saldo e acesso por papel.'],
+            ['Prazos', 'Agenda do escritório', 'O prazo lido no teor do ato entra no calendário por feed, sem exigir login de quem só precisa ver a data.'],
+            ['Arquivos', 'Documento ligado à origem', 'Todo PDF de certidão e todo relatório fica em Meus Arquivos, ligado ao cliente e à consulta que o gerou.'],
+            ['Alertas', 'Uma fila de trabalho', 'Movimentação, prazo, certidão vencendo e processo novo da parte chegam na mesma lista priorizada.'],
+            ['Governança', 'LGPD e rastreabilidade', 'Finalidade declarada nas fontes sensíveis, centro de privacidade, exportação e trilha de quem consultou o quê.'],
+            ['Saldo', 'Pré-pago em reais', 'Sem mensalidade obrigatória: recarrega, consulta e vê o consumo por lote, com estorno quando a origem falha.'],
+        ],
+    ])
 
     <section id="descoberta" class="sol-section sol-section--soft">
         <div class="sol-shell">
             <header class="sol-section-head" data-sol-reveal>
-                <div><span class="sol-kicker">01 — Descoberta</span><h2 class="sol-heading">Comece pelo documento da parte, não pelo número do processo.</h2></div>
+                <div><span class="sol-kicker">02 — Descoberta</span><h2 class="sol-heading">Comece pelo documento da parte, não pelo número do processo.</h2></div>
                 <p>Informe CPF ou CNPJ e receba a relação de processos nos tribunais cobertos. A cobertura é declarada por tribunal e grau — o que não está coberto aparece dito, em vez de sumir num resultado vazio.</p>
             </header>
 
@@ -158,7 +184,7 @@
     <section id="monitoramento" class="sol-section">
         <div class="sol-shell">
             <header class="sol-section-head" data-sol-reveal>
-                <div><span class="sol-kicker">02 — Monitoramento</span><h2 class="sol-heading">Dois produtos, duas perguntas diferentes.</h2></div>
+                <div><span class="sol-kicker">03 — Monitoramento</span><h2 class="sol-heading">Dois produtos, duas perguntas diferentes.</h2></div>
                 <p>Monitorar processo responde “o que aconteceu no processo X?”. Vigiar a parte responde “entrou ação nova contra ela?”. São cobranças separadas porque são varreduras diferentes — e a segunda é a que evita revelia.</p>
             </header>
 
@@ -231,7 +257,7 @@
     <section id="prazos" class="sol-section sol-section--paper">
         <div class="sol-shell sol-split">
             <div data-sol-reveal>
-                <span class="sol-kicker">03 — Agenda de prazos</span>
+                <span class="sol-kicker">04 — Agenda de prazos</span>
                 <h2 class="sol-heading">O prazo vai até onde você já organiza o dia.</h2>
                 <p class="sol-lead">O classificador extrai a data de publicação do teor do ato — um dado que é futuro em relação à movimentação. Dá para avisar antes de o prazo começar a correr, em vez de depois.</p>
                 <div class="sol-reform-bullets" style="color:var(--sol-ink)">
@@ -253,7 +279,7 @@
     <section id="calculos" class="sol-section">
         <div class="sol-shell">
             <header class="sol-section-head" data-sol-reveal>
-                <div><span class="sol-kicker">04 — Cálculos judiciais</span><h2 class="sol-heading">Duas perguntas, dois motores. Nenhum total cruza para o outro.</h2></div>
+                <div><span class="sol-kicker">05 — Cálculos judiciais</span><h2 class="sol-heading">Duas perguntas, dois motores. Nenhum total cruza para o outro.</h2></div>
                 <p>Quanto vale hoje um valor de outra data é uma pergunta. Quanto custa tocar o processo é outra, com insumos próprios. Somar as duas produziria um número que não significa nada.</p>
             </header>
             <div class="sol-feature-grid" data-sol-reveal>
@@ -288,26 +314,13 @@
         </div>
     </section>
 
-    @include('landing_page.solucoes._atlas', [
-        'id' => 'gestao',
-        'kicker' => '06 — O escritório',
-        'titulo' => 'O que sustenta a rotina depois da primeira consulta.',
-        'texto' => 'Carteira de clientes, equipe, saldo e trilha existem uma vez só e servem às três operações — não é um módulo à parte para o contencioso.',
-        'cards' => [
-            ['Carteira', 'Clientes e partes', 'Cada parte consultada nasce vinculada ao cliente dono, e o acervo pode ser lido por cliente ou pelo escritório inteiro.'],
-            ['Tarefas', 'Responsáveis e revisão', 'Delegue tarefas vinculadas a clientes e processos, acompanhe a execução e revise a entrega com histórico.'],
-            ['Conversas', 'Chat interno da equipe', 'Converse com colegas, mencione pessoas e compartilhe anexos privados sem precisar criar tarefa.'],
-            ['Equipe', 'Assentos e convites', 'Convide advogados e estagiários, com a mesma carteira e o mesmo saldo sob uma conta.'],
-            ['Arquivos', 'Comprovantes guardados', 'Todo PDF de certidão e todo relatório fica em Meus Arquivos, ligado ao cliente e à consulta que o gerou.'],
-            ['Alertas', 'Central priorizada', 'Movimentação, prazo, certidão vencendo e processo novo chegam na mesma fila de trabalho.'],
-            ['Saldo', 'Pré-pago em reais', 'Sem mensalidade obrigatória: recarrega, consulta e vê o consumo por lote, com estorno quando a origem falha.'],
-            ['Cobertura', 'Declarada, não presumida', 'A plataforma diz em quais tribunais e graus a parte está coberta — e onde ainda não está.'],
-            ['Governança', 'LGPD e rastreabilidade', 'Finalidade declarada nas fontes sensíveis, centro de privacidade, exportação e trilha de acesso.'],
-            ['PDF', 'Relatórios para revisão', 'Exporte processos, consultas e cálculos com origem e contexto. Conheça os formatos e a disponibilidade em /solucoes/relatorios.'],
-        ],
-    ])
-
-    <section class="sol-section"><div class="sol-shell"><h2>Relatórios e organização do escritório</h2><p>Conheça os <a href="/solucoes/relatorios" class="sol-text-link">relatórios e dossiês</a> e os recursos de <a href="/solucoes/escritorio" class="sol-text-link">clientes, tarefas e conversas da equipe</a>.</p></div></section>
+    <section class="sol-section">
+        <div class="sol-shell">
+            <div class="sol-note" data-sol-reveal>Cobertura é declarada, não presumida: a plataforma diz em quais tribunais e graus a parte está coberta — e onde ainda não está.</div>
+            <h2>Relatórios e organização do escritório</h2>
+            <p>Conheça os <a href="/solucoes/relatorios" class="sol-text-link">relatórios e dossiês</a> e o detalhe de <a href="/solucoes/escritorio" class="sol-text-link">clientes, tarefas e conversas da equipe</a>.</p>
+        </div>
+    </section>
 
     @include('landing_page.solucoes._outras-verticais', ['atual' => 'advogados'])
 
