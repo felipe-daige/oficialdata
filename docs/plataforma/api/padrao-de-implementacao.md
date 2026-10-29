@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-27
+atualizado: 2026-10-29
 owner: OficialData
 tags: [api, padrao, implementacao, invariantes, contrato, checklist]
 ---
@@ -945,6 +945,17 @@ Nenhuma. As decisões que bloqueavam a primeira venda estão fechadas — o que 
 tocaram é justamente o que só a origem real exercita.
 
 ## Log
+
+- **2026-10-29 (o campo exigido que a tabela não publicava)** — `POST /v1/consultas/pesquisa-previa-bens`
+  de cliente real (conta 101) com `imovel_finalidade: 2` correto levou `422` em 40 ms: o CPF era novo
+  no cadastro da conta, e o passo **2b** desta tabela (`cadastrar PF exige finalidade`) nunca apareceu
+  na tabela de parâmetros da spec — só em `notas()`. O orçamento do mesmo payload respondeu `200` um
+  segundo antes, então o pedido parecia aceito. Nada cobrado. Conserto: `finalidade` publicada em
+  `pesquisa-previa-bens`, `visualizacao-matricula`, `certidao-inteiro-teor` e `processos-tjgo` —
+  as 6 APIs abertas a cliente agora a publicam (as 2 do CAR já publicavam), `obrigatorio = false`
+  com a condição na `descricao`, como no `nome`. 🔴 **Regra que fica: gate de entrada que recusa
+  `422` tem de ter parâmetro na tabela da spec.** Nota explicativa não é contrato — quem escreve
+  cliente lê a tabela, e o OpenAPI é gerado dela. Vale para todo passo da §2 que leia campo do corpo.
 
 - **2026-10-14 (isolamento da API e a 1ª matrícula pela API)** — Fila `api` + `worker-api`, teto de
   consultas em andamento (5/conta, 15 total), balde de 120/min por conta, `429` fora da idempotência

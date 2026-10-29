@@ -101,6 +101,41 @@ it('toda spec de fonte sensível exige finalidade nos parâmetros documentados',
     expect($vistas)->toBeGreaterThan(0);
 });
 
+/**
+ * O irmão do teste acima, para o gate que NÃO é de fonte sensível: cadastrar pessoa física exige
+ * `finalidade` declarada (passo 2b do padrão), e quem recusa é o `ExecutarConsultaController`,
+ * valendo para QUALQUER fonte.
+ *
+ * 🔴 Escrito depois do 422 de cliente real de 2026-10-29 (conta 101, `pesquisa-previa-bens`): o
+ * payload estava certo em tudo o que a tabela de parâmetros publicava, e o campo que faltava
+ * existia só dentro de `notas()`. Nota não é contrato — o OpenAPI é gerado de `parametros()`.
+ */
+it('toda API aberta a cliente documenta `finalidade`, que o cadastro de PF nova exige', function () {
+    $catalogo = app(CatalogoApisProprias::class);
+    $vistas = 0;
+
+    foreach ($catalogo->todas() as $slug => $spec) {
+        if (! $catalogo->roteavel($spec)) {
+            continue;
+        }
+
+        $nomes = collect($spec->parametros())->pluck('nome');
+
+        // Toda consulta da API endereça o alvo por documento, e documento pode ser CPF.
+        expect($nomes)->toContain('cpf_cnpj');
+
+        $vistas++;
+
+        // `toContain` é variádico no Pest — a segunda string viraria um segundo valor esperado, e o
+        // teste falharia pela mensagem em vez do campo. Daí a asserção sobre o booleano.
+        expect($nomes->contains('finalidade'))->toBeTrue(
+            "`{$slug}` recusa com 422 o CPF novo sem `finalidade` e não publica o parâmetro",
+        );
+    }
+
+    expect($vistas)->toBeGreaterThan(0);
+});
+
 it('token novo (todas as APIs) não abre card sem endpoint: a rota não existe', function () {
     [$conta, $owner] = contaComSaldo();
 

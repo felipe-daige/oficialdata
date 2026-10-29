@@ -246,8 +246,15 @@ it('o parâmetro publicado pela spec vira campo de alvo de verdade', function ()
     $spec = app(App\Services\Api\CatalogoApisProprias::class)->porSlug('pesquisa-previa-bens');
 
     $publicados = array_column($spec->parametros(), 'nome');
-    expect($publicados)->toContain('imovel_finalidade')
-        ->and($publicados)->not->toContain('finalidade');
+    expect($publicados)->toContain('imovel_finalidade');
+
+    // 🔴 `finalidade` voltou à tabela em 29/10/2026, mas como o que ela sempre foi no controller:
+    // o TEXTO de LGPD do cadastro de PF nova. O defeito de 2026-09-03 era publicá-la como o
+    // *integer* da declaração ao cartório — esse é `imovel_finalidade`, e é o que estas duas
+    // asserções guardam: tipo string, e fora dos campos de alvo.
+    $finalidade = collect($spec->parametros())->firstWhere('nome', 'finalidade');
+    expect($finalidade['tipo'])->toBe('string')
+        ->and(App\Support\Api\CamposDeAlvo::nomes($spec))->not->toContain('finalidade');
 
     $request = Illuminate\Http\Request::create('/v1/consultas/pesquisa-previa-bens', 'POST', [
         'cpf_cnpj' => '44227304873', 'uf' => 'SP', 'imovel_finalidade' => 3,

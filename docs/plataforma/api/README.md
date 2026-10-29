@@ -1,11 +1,30 @@
 ---
 status: em-andamento
-atualizado: 2026-10-27
+atualizado: 2026-10-29
 owner: OficialData
 tags: [api, integracao, catalogo, produto, indice]
 ---
 
 # API pública — vender as consultas por integração
+
+## `finalidade` publicada nas 4 APIs que a exigiam sem documentar — 29/10/2026
+
+- [x] `finalidade` (texto de LGPD, mínimo 10 caracteres) entra na tabela de parâmetros de
+  `pesquisa-previa-bens`, `visualizacao-matricula`, `certidao-inteiro-teor` e `processos-tjgo`.
+  As 6 APIs abertas a cliente passam a publicar o campo — as 2 do CAR já publicavam.
+- Defeito medido em produção: conta 101, 29/10/2026 19:23 UTC, `POST /v1/consultas/pesquisa-previa-bens`
+  com `{cpf_cnpj: <CPF>, uf: MG, nome: ..., imovel_finalidade: 2}` devolveu `422` em 40 ms — o CPF era
+  novo no cadastro da conta e a LGPD exige `finalidade` para criar pessoa física
+  (`ExecutarConsultaController`). O orçamento do MESMO payload tinha respondido `200` um segundo
+  antes, que é o que fez o pedido parecer aceito. Nada foi cobrado (`billable: false`, `price: 0.0`).
+- 🔴 O integrador não tinha como prever o campo: ele só existia em `notas()` ("`finalidade` é outro
+  campo..."), nunca na tabela de parâmetros nem no OpenAPI. Nota não é contrato — quem escreve
+  cliente lê a tabela.
+- `obrigatorio` segue `false`, porque a exigência é CONDICIONAL (CPF que ainda não está no cadastro
+  da conta); a condição mora na `descricao`, como já era no `nome` da pesquisa prévia. O OpenAPI
+  lista a propriedade e não a põe em `required`.
+- `finalidade` continua fora do alvo (`CamposDeAlvo::PROPRIOS`), então publicar o parâmetro não cria
+  um segundo valor para o mesmo conceito. `imovel_finalidade` segue sendo a declaração ao cartório.
 
 ## Justificativa do orçamento e situação da cota — 20/10/2026
 

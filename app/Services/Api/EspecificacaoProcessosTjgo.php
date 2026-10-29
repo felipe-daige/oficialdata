@@ -62,6 +62,9 @@ class EspecificacaoProcessosTjgo extends EspecificacaoApiBase
             ['nome' => 'cpf_cnpj', 'tipo' => 'string', 'obrigatorio' => true, 'descricao' => 'Documento completo e válido da parte.', 'exemplo' => '00000000000191'],
             ['nome' => 'pagina', 'tipo' => 'integer', 'obrigatorio' => false, 'descricao' => 'Página1–40; padrão1. Cada página é uma consulta cobrada.', 'exemplo' => 1],
             ['nome' => 'status_processo', 'tipo' => 'string', 'obrigatorio' => false, 'descricao' => 'arquivado para o recorte explícito; omita para padrão. Situação individual vem da ficha atual.', 'exemplo' => 'arquivado'],
+            // `finalidade` é exigida pelo cadastro de PF nova (LGPD), não pela origem. Ficou fora
+            // desta tabela até 29/10/2026 e era `422` que o integrador não tinha como prever.
+            ['nome' => 'finalidade', 'tipo' => 'string', 'obrigatorio' => false, 'descricao' => 'Motivo da consulta, em texto livre. Obrigatória (mínimo 10 caracteres) quando cpf_cnpj é um CPF que ainda não está no seu cadastro; sem ela a chamada é recusada com 422, sem cobrança. Para CNPJ, e para CPF já cadastrado, é opcional.', 'exemplo' => 'Localização de bens de réu em execução de título judicial'],
         ];
     }
 

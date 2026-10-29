@@ -81,6 +81,24 @@ class EspecificacaoRegistradoresCertidao extends EspecificacaoRiDigital
                     .'3 = o solicitante é titular de direito real sobre o imóvel.',
                 'exemplo' => 2,
             ],
+            [
+                // 🔴 Campo DIFERENTE do `imovel_finalidade` acima — e é o que faltou no relatório de
+                // 29/10/2026 (lote recusado em `pesquisa-previa-bens`): o cliente mandou
+                // `imovel_finalidade` certo e levou `422` porque a spec nunca publicou `finalidade`,
+                // que o cadastro de PF nova exige
+                // ({@see \App\Http\Controllers\Api\V1\ExecutarConsultaController}). É campo de
+                // LGPD, texto livre, e não vira campo de alvo
+                // ({@see \App\Support\Api\CamposDeAlvo::PROPRIOS}).
+                'nome' => 'finalidade',
+                'tipo' => 'string',
+                'obrigatorio' => false,
+                'descricao' => 'Motivo da consulta, em texto livre. **Obrigatória (mínimo 10 caracteres) quando '
+                    .'`cpf_cnpj` é um CPF que ainda não está no seu cadastro**: cadastrar uma pessoa física exige '
+                    .'finalidade declarada, e a chamada sem ela é recusada com `422`, sem cobrança. Para CNPJ, e '
+                    .'para CPF já cadastrado, é opcional. Não confundir com `imovel_finalidade`, que é a '
+                    .'declaração ao cartório.',
+                'exemplo' => 'Instrução de ação de usucapião do imóvel matriculado',
+            ],
         ]);
     }
 
