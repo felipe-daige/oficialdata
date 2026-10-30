@@ -1733,6 +1733,15 @@ Route::middleware([
             $request->getQueryString() ? '/app/consultas?'.$request->getQueryString() : '/app/consultas',
             301
         ))->name('nova.legado');
+        // `/app/consulta` seco (singular) caía em 404: o resto do produto é singular
+        // (`/app/consulta/lote/1058`, `/app/consulta/historico`) e só a tela do catálogo é
+        // plural, então quem digita o endereço erra por simetria. 301 para o plural em vez de
+        // renomear a família: `/app/consultas/*` tem 90 referências no código, em JS e em
+        // e-mail já entregue ao cliente.
+        Route::get('/', fn (Request $request) => redirect(
+            $request->getQueryString() ? '/app/consultas?'.$request->getQueryString() : '/app/consultas',
+            301
+        ))->name('index.legado');
         Route::get('/nova/participantes', [ConsultaController::class, 'getParticipantes'])->name('nova.participantes');
         Route::get('/nova/participantes/grupo/{id}', [ConsultaController::class, 'getParticipantesGrupo'])->name('nova.participantes.grupo');
         Route::post('/nova/calcular-custo', [ConsultaController::class, 'calcularCusto'])->name('nova.calcular-custo');
