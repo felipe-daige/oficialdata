@@ -113,7 +113,7 @@ executor, nunca o produto: mesma chave, mesmo card, mesmo preço, mesma cota.
 
 | Fase | UFs | Por quê |
 |---|---|---|
-| 1 | **GO**, **BA** | HTTP puro, sem captcha e sem login — o menor caminho até a primeira UF própria depois do RS. **Contrato medido e código escrito em 30/10/2026; falta o ato autorizado para abrir o gate** |
+| 1 | **GO**, **BA** | HTTP puro, sem captcha e sem login — o menor caminho até a primeira UF própria depois do RS. **GO já EMITIU (30/10, negativa 77359855, 1,14 s, R$ 0); BA escrita e sem ato.** Os dois gates seguem fechados |
 | 2 | **MS**, **MT** | captcha que resolvemos sozinhos (OCR próprio; Altcha reaproveitado). MS tem volume (5 em 30 dias) |
 | 3 | **PR** | SPA sem captcha visível: mapear a API e reavaliar a faixa |
 | 4 | AM, SC, RO, SE, CE, TO | reCAPTCHA de terceiro — só se o custo por ato bater a revenda |
@@ -129,8 +129,8 @@ executor, nunca o produto: mesma chave, mesmo card, mesmo preço, mesma cota.
 | os três desfechos tratados, com o restritivo **nunca** virando débito | ✅ (o restritivo é **hipótese** em config até o 1º ato) | ✅ (idem) |
 | teste automatizado do provider (sem rede) e do ramo do resolver | ✅ 11 casos | ✅ 12 casos |
 | gate escrito e a revenda intacta como saída sem deploy | ✅ **fechado** | ✅ **fechado** |
-| ato real autorizado pelo Felipe, no ledger, com PDF arquivado | ⬜ | ⬜ |
-| tempo real medido e parametrizado, com amostra e condições | ⬜ | ⬜ |
+| ato real autorizado pelo Felipe, no ledger, com PDF arquivado | ✅ 30/10 (negativa 77359855) | ⬜ |
+| tempo real medido e parametrizado, com amostra e condições | ✅ 1,1 s · 1 amostra | ⬜ |
 | `queue:restart` depois do deploy — fonte/binding novo não existe no worker de pé | ✅ 30/10 | ✅ 30/10 |
 
 🔴 **A ordem não se inverte:** o gate só abre depois do ato, porque é o ato que diz o desfecho, o
@@ -151,6 +151,12 @@ Preço, cota e card único não mudam. Nada aqui autoriza unificar card ou alter
 
 ## Log
 
+- 2026-10-30 — **GO emitiu: o primeiro desfecho real do caminho próprio estadual depois do RS.**
+  Certidão negativa 77359855 no nosso CNPJ, 1,14 s, R$ 0, PDF arquivado no ledger do órgão, parser
+  ajustado ao texto medido (título = situação, validade em DIAS somada à emissão, data por extenso) e
+  tempo parametrizado. O documento declara-se prova de regularidade estadual (art. 68, III, da Lei
+  14.133/2021), o que encerra a dúvida de escopo do tipo 01. Gate segue fechado: Positiva e restritivo
+  ainda não têm desfecho medido.
 - 2026-10-30 — **GO e BA medidos e escritos, gates fechados.** Contrato de cada portal mapeado só por
   `GET` público (R$ 0, sem POST, sem emissão), cada órgão com diretório próprio e ledger vazio por
   honestidade. Nasceu a `CndEstadualDiretaPortalFonteBase`, que passa a carregar os três desfechos

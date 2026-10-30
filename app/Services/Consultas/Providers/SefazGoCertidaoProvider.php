@@ -9,6 +9,7 @@ use App\Support\Documento;
 use GuzzleHttp\Cookie\CookieJar;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 
 /**
@@ -174,28 +175,85 @@ class SefazGoCertidaoProvider implements ConsultaProvider
     }
 
     /**
-     * O PDF É a certidão: situação, número e datas saem do texto dele. Campo que não casar fica
-     * vazio, e a fonte trata situação ilegível como INDETERMINADO, com o documento anexado.
+     * O PDF É a certidão: situação, número, validador e datas saem do texto dele. Expressões
+     * MEDIDAS no documento real de 30/10/2026 (certidão 77359855, `assets-privados/smokes/`):
      *
-     * ⚠️ As expressões são as da família (RS/BA) e seguem **por conferir** contra o PDF real de GO —
-     * ajustar no mesmo commit do primeiro ato, com o documento na mão.
+     *   `CERTIDAO DE DEBITO INSCRITO EM DIVIDA ATIVA - NEGATIVA` · `NR. CERTIDÃO: Nº 77359855` ·
+     *   `DESPACHO (...): NAO CONSTA DEBITO` · `Certidao VALIDA POR 120 DIAS` ·
+     *   `VALIDADOR: 5.555.528.534.862` · `LOCAL E DATA: GOIANIA, 30 OUTUBRO DE 2026`
+     *
+     * 🔴 **A validade vem em DIAS e a data por extenso** — nunca "válida até". `data_validade` é
+     * emissão + os dias que o próprio documento declara; se um dos dois não for lido, fica vazio,
+     * porque prazo inventado gera alerta de vencimento falso.
+     *
+     * Campo que não casar fica vazio, e a fonte trata situação ilegível como INDETERMINADO, com o
+     * documento anexado.
      */
     private function rawPdf(string $pdf, string $tipo, string $documento, ?string $contribuinte): array
     {
         $texto = preg_replace('/\s+/u', ' ', TextoPdf::identityH($pdf, true)) ?? '';
+        $emissao = $this->emissao($texto);
+        $dias = $this->casar('/V.LIDA\s+POR\s+(\d+)\s+DIAS/iu', $texto);
 
         return array_filter([
             'tipo_consulta' => $tipo,
             'documento' => $documento,
             'contribuinte' => $contribuinte,
-            'situacao' => $this->casar('/CERTID.O\s+(NEGATIVA|POSITIVA(?:\s+COM\s+EFEITO\s+DE\s+NEGATIVA)?)/iu', $texto),
-            'certidao_codigo' => $this->casar('/Certid.o\s+n[º°.:]*\s*([\d.\/-]+)/iu', $texto),
-            'autenticacao' => $this->casar('/C.digo\s+de\s+controle[^\d]*([\w.-]+)/iu', $texto),
-            'data_emissao' => $this->casar('/Emitida?\s+(?:em|.s\s+\d{2}:\d{2}:\d{2}\s+do\s+dia)\s+(\d{2}\/\d{2}\/\d{4})/iu', $texto),
-            'data_validade' => $this->casar('/V.lida\s+at.\s+(\d{2}\/\d{2}\/\d{4})/iu', $texto),
+            'situacao' => $this->situacao($texto),
+            'despacho' => $this->casar('/DESPACHO\s*\([^)]*\):\s*(.+?)\s*(?::\.\*|FUNDAMENTO)/iu', $texto),
+            'certidao_codigo' => $this->casar('/NR\.?\s*CERTID.O:?\s*N[º°o.]*\s*(\d+)/iu', $texto),
+            'autenticacao' => $this->casar('/VALIDADOR:\s*([\d.]+)/iu', $texto),
+            'data_emissao' => $emissao,
+            'data_validade' => $this->validade($emissao, (int) $dias),
+            'validade_dias' => $dias,
             'certidao_pdf_base64' => base64_encode($pdf),
             'certidao_pdf_sha256' => hash('sha256', $pdf),
         ], fn ($v) => $v !== null && $v !== '');
+    }
+
+    /**
+     * A situação sai do TÍTULO do documento (`... EM DIVIDA ATIVA - NEGATIVA`).
+     *
+     * Quando o título não casar, o DESPACHO responde — mas só no sentido seguro: "NAO CONSTA
+     * DEBITO" é o próprio órgão dizendo que nada consta. Qualquer outro despacho fica vazio e a
+     * fonte devolve INDETERMINADO, nunca "Positiva" por eliminação.
+     */
+    private function situacao(string $texto): string
+    {
+        $titulo = $this->casar('/D.VIDA\s+ATIVA\s*[-–]\s*([A-Z][A-Z ]*?)\s+NR\.\s*CERTID/iu', $texto);
+
+        if ($titulo !== '') {
+            return $titulo;
+        }
+
+        return preg_match('/N.O\s+CONSTA\s+D.BITO/iu', $texto) === 1 ? 'NEGATIVA' : '';
+    }
+
+    /** "LOCAL E DATA: GOIANIA, 30 OUTUBRO DE 2026" → 30/10/2026. */
+    private function emissao(string $texto): string
+    {
+        if (preg_match('/LOCAL\s+E\s+DATA:[^,]*,\s*(\d{1,2})\s*(?:DE\s+)?([A-Z\x{00C0}-\x{00DC}]+)\s+DE\s+(\d{4})/iu', $texto, $m) !== 1) {
+            return '';
+        }
+
+        $meses = ['JANEIRO', 'FEVEREIRO', 'MARCO', 'ABRIL', 'MAIO', 'JUNHO', 'JULHO', 'AGOSTO', 'SETEMBRO', 'OUTUBRO', 'NOVEMBRO', 'DEZEMBRO'];
+        $mes = array_search(str_replace('Ç', 'C', mb_strtoupper($m[2])), $meses, true);
+
+        return $mes === false ? '' : sprintf('%02d/%02d/%s', (int) $m[1], $mes + 1, $m[3]);
+    }
+
+    /** Emissão + os dias declarados no documento. Sem um dos dois, vazio — não se inventa prazo. */
+    private function validade(string $emissao, int $dias): string
+    {
+        if ($emissao === '' || $dias <= 0) {
+            return '';
+        }
+
+        try {
+            return Carbon::createFromFormat('d/m/Y', $emissao)->addDays($dias)->format('d/m/Y');
+        } catch (\Throwable) {
+            return '';
+        }
     }
 
     /**

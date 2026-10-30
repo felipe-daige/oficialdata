@@ -2537,6 +2537,18 @@ return [
     // não são p50/p95 nem prazo garantido; a fila não entra na duração do atendente.
     // O provider faz parte da chave para não levar a medição própria para a revenda.
     'tempos_fontes' => [
+        // CND estadual pelo portal da SEFAZ-GO: UMA amostra, a do próprio ato de homologação
+        // (30/10/2026, certidão 77359855). Dois passos possíveis — o portal pode emitir no
+        // primeiro POST, como aconteceu aqui, ou pedir confirmação de nome antes; o caminho com
+        // confirmação ainda não foi cronometrado, então o aviso fala em "segundos", sem prometer
+        // número. Amostra de 1 não é p50 nem prazo garantido.
+        'cnd_estadual' => [
+            'sefaz_go_certidao' => [
+                'medido_em' => '2026-10-30',
+                'sem_classificacao' => ['min_s' => 1.1, 'max_s' => 1.1, 'amostras' => 1],
+                'aviso' => env('SEFAZ_GO_AVISO_TEMPO', 'a emissão no portal da SEFAZ-GO levou pouco mais de 1 segundo na medição; a fila do seu lote pode aumentar esse tempo'),
+            ],
+        ],
         'sigef_parcelas' => [
             'rpa_sigef_parcelas' => [
                 'medido_em' => '2026-10-07',

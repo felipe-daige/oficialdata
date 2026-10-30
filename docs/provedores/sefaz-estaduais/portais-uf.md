@@ -79,7 +79,7 @@ continuam por medir, e o resultado pode mudar de faixa quando medido.
 
 | UF | Como | Evidência |
 |---|---|---|
-| **GO** | ✅ **contrato medido em 30/10** → [sefaz-go](../sefaz-go/certidao-debitos.md) | `POST certidao.asp` em DOIS passos, e o 1º (confirmação do nome) **não emite**. Grafia exata: `Certidao.Tipo=01`, `Certidao.TipoDocumento`, `Certidao.NumeroDocumentoCPF`/`CNPJ`, `Certidao.Espolio`, `Certidao.ConfirmaNomeContribuinte=Sim`. Sem captcha; cookies do F5 obrigatórios; erro em XML `<nws>`. Código escrito, **gate fechado** |
+| **GO** | ✅ **emitiu de verdade em 30/10** (negativa 77359855, 1,14 s, R$ 0) → [sefaz-go](../sefaz-go/certidao-debitos.md) | `POST certidao.asp` em DOIS passos, e o 1º (confirmação do nome) **não emite**. Grafia exata: `Certidao.Tipo=01`, `Certidao.TipoDocumento`, `Certidao.NumeroDocumentoCPF`/`CNPJ`, `Certidao.Espolio`, `Certidao.ConfirmaNomeContribuinte=Sim`. Sem captcha; cookies do F5 obrigatórios; erro em XML `<nws>`. Código escrito, **gate fechado** |
 | **BA** | ✅ **contrato medido em 30/10** → [sefaz-ba](../sefaz-ba/certidao-debitos.md) | WebForms: `__EVENTTARGET=ctl00$PHConteudo$btnImprimir` (o submit é `__doPostBack`), `ctl00$PHConteudo$TxtNumCNPJ`/`TxtNumCPF`/`TxtNumInscricaoEstadual` **com máscara**, `__VIEWSTATE`+`__EVENTVALIDATION` ecoados. Sem captcha; PDF do Crystal Reports. Código escrito, **gate fechado** |
 | RS | ✅ já no ar como caminho próprio | [CSF RS](../sefaz-rs/certidao-situacao-fiscal.md) |
 | TO (só reimpressão) | GeneXus `com.cnd.hecwb02` | `vCNDNUM` + `vCNDVLDA`, sem captcha — valida/reimprime, **não emite** |
@@ -129,7 +129,8 @@ AP usa o mesmo `SEGf_AcessarFuncao.jsp?cdFuncao=DIA_060` do fornecedor ATF que s
 ## Pendências
 
 - [x] Mapear por GET o contrato de **GO** e **BA** e escrever fonte, provider, resolver, gate fechado e testes (30/10/2026).
-- [ ] 🔴 **Medir POST, desfecho, PDF e tempo de GO e BA** — depende de autorização do Felipe, um ato por vez. É o que falta para abrir os gates.
+- [x] **GO: 1º ato autorizado em 30/10** — certidão negativa 77359855, PDF lido, 1,14 s, R$ 0 ([ledger](../sefaz-go/smokes.md)). Falta decidir a abertura do gate, e medir Positiva e restritivo.
+- [ ] 🔴 **BA: medir POST, desfecho, PDF e tempo** — depende de autorização do Felipe, um ato por vez.
 - [ ] Medir **MS** (OCR do captcha próprio) e **MT** (Altcha por prova de trabalho) — segunda fila.
 - [ ] Mapear a API do SPA do **PR** (sem captcha visível) e reavaliar a faixa.
 - [ ] Achar o `cdFuncao` de emissão de **PB** no app ATF (`www4`), e checar se exige login SER.
@@ -140,6 +141,10 @@ AP usa o mesmo `SEGf_AcessarFuncao.jsp?cdFuncao=DIA_060` do fornecedor ATF que s
 
 ## Log
 
+- 2026-10-30 — **GO emitiu de verdade**: 1º ato autorizado no nosso CNPJ, certidão negativa 77359855,
+  1,14 s, R$ 0, PDF arquivado e parser conferido contra o documento. Achado: o passo de confirmação de
+  nome NÃO é obrigatório — com documento sem nome cadastrado em GO o portal emite no primeiro POST.
+  O gate continua fechado até a decisão de abertura. BA segue sem ato.
 - 2026-10-30 — GO e BA saíram da classificação para contrato medido, ainda por GET público (R$ 0, sem
   POST, sem emissão), cada uma com diretório próprio de órgão. Dois achados que mudam o plano: em **GO**
   a emissão tem DOIS passos e o primeiro só confirma o nome — foi o que permitiu medir o contrato inteiro

@@ -32,15 +32,18 @@ Fonte: `CndEstadualDiretaGoFonte`, **fora do `FonteRegistry`** — quem a devolv
 
 - [x] Contrato do formulário, campos com grafia exata e envelope de erro medidos por GET (30/10/2026).
 - [x] Fonte, provider, ramo no resolver, gate fechado e testes offline (30/10/2026).
-- [ ] **Primeiro ato autorizado pelo Felipe**: emitir uma certidão (alvo próprio) e medir desfecho, PDF e tempo.
-- [ ] Conferir as expressões de leitura do PDF contra o documento real e ajustar `rawPdf()`.
-- [ ] Medir o desfecho de alvo SEM cadastro em GO e o restritivo real (hoje `restrita_regex` é hipótese).
-- [ ] Parametrizar o tempo em `consultas.tempos_fontes.cnd_estadual.sefaz_go_certidao`.
-- [ ] Comparar o ESCOPO do documento (tipo 01, Dívida Ativa) com o que a revenda entrega para GO **antes** de abrir o gate.
+- [x] **1º ato autorizado pelo Felipe** (30/10/2026): certidão NEGATIVA 77359855 no nosso CNPJ, 1,14 s, R$ 0 — [ledger](smokes.md).
+- [x] Expressões de leitura do PDF conferidas contra o documento real e ajustadas no `rawPdf()`.
+- [x] Tempo parametrizado em `consultas.tempos_fontes.cnd_estadual.sefaz_go_certidao`.
+- [x] Escopo do documento resolvido pelo próprio texto: é a prova de regularidade estadual do art. 68, III, da Lei 14.133/2021, válida para matriz e filiais.
+- [ ] 🔴 **Decidir a abertura do gate** — o desfecho negativo está provado; Positiva e restritivo não.
+- [ ] Medir o desfecho **Positiva** (alvo com débito inscrito em GO) e o restritivo real (hoje `restrita_regex` é hipótese).
+- [ ] Medir a emissão pelo caminho COM confirmação de nome, cronometrada.
 - [ ] Decidir o uso da conferência pública (`validar.asp`) como releitura idempotente, sem reemitir.
 
 ## Log
 
-- 2026-10-30 — Diretório aberto com o contrato medido por GET público (R$ 0, sem POST, sem emissão)
-  e o código do caminho próprio escrito com o gate fechado. Nenhuma certidão emitida, nenhum preço,
+- 2026-10-30 — Diretório aberto com o contrato medido por GET público, o código do caminho próprio
+  com o gate fechado e, no mesmo dia, o **1º ato autorizado**: certidão negativa 77359855 no nosso
+  CNPJ, 1,14 s, R$ 0, com o parser ajustado ao documento real. Gate segue fechado; nenhum preço,
   cota ou disponibilidade alterados.

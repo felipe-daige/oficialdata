@@ -22,8 +22,10 @@ uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
  *   3. o restritivo responde sobre o alvo e NÃO é débito;
  *   4. tela não reconhecida é `retry` — nunca "nada consta".
  *
- * ⚠️ Nenhuma emissão real aconteceu ainda: o PDF daqui é um documento ilegível de propósito, para
- * provar que situação não lida vira INDETERMINADO com o documento anexado (e não um veredito).
+ * A fixture `negativa.pdf` é a CERTIDÃO REAL emitida em 30/10/2026 no nosso próprio CNPJ, com
+ * autorização do dono (certidão 77359855, ledger em `docs/provedores/sefaz-go/smokes.md`). O PDF
+ * opaco continua aqui de propósito, para provar que situação não lida vira INDETERMINADO com o
+ * documento anexado — e não um veredito.
  */
 function fixtureSefazGo(string $arquivo): string
 {
@@ -50,14 +52,45 @@ function htmlSefazGo(string $arquivo): \GuzzleHttp\Promise\PromiseInterface
     return Http::response(fixtureSefazGo($arquivo), 200, ['Content-Type' => 'text/html']);
 }
 
-/** PDF sem texto legível: exercita o ramo do documento sem fingir um desfecho não medido. */
+/** A certidão REAL de 30/10/2026 (negativa, nº 77359855). */
+function pdfNegativaGo(): \GuzzleHttp\Promise\PromiseInterface
+{
+    return Http::response(fixtureSefazGo('negativa.pdf'), 200, ['Content-Type' => 'application/pdf']);
+}
+
+/** PDF sem texto legível: prova que situação não lida NÃO vira veredito. */
 function pdfOpacoSefazGo(): \GuzzleHttp\Promise\PromiseInterface
 {
     return Http::response("%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\n%%EOF\n", 200, ['Content-Type' => 'application/pdf']);
 }
 
+it('a negativa real é lida inteira do PDF: situação, número, validador, emissão e validade', function () {
+    // MEDIDO no ato de 30/10/2026: com o documento completo o portal devolveu o PDF JÁ no primeiro
+    // POST, sem pedir confirmação de nome. Os dois caminhos existem e os dois precisam funcionar.
+    fakeSefazGo([pdfNegativaGo()]);
+
+    $resposta = (new SefazGoCertidaoProvider)->consultar('sefaz-go/certidao-debitos', [
+        'documento' => '63112970000107', 'tipo' => 'cnpj',
+    ]);
+    $bloco = (new CndEstadualDiretaGoFonte)->normalizar($resposta->raw)['cnd_estadual'];
+
+    expect($resposta->status)->toBe('sucesso')
+        ->and($resposta->raw['despacho'])->toBe('NAO CONSTA DEBITO')
+        ->and($bloco['status'])->toBe('Negativa')
+        ->and($bloco['uf'])->toBe('GO')
+        ->and($bloco['certidao_codigo'])->toBe('77359855')
+        ->and($bloco['autenticacao'])->toBe('5.555.528.534.862')
+        ->and($bloco['emissao_data'])->toBe('30/10/2026')
+        // 120 dias declarados no próprio documento, somados à emissão.
+        ->and($bloco['data_validade'])->toBe('27/02/2027')
+        ->and(base64_decode($bloco['comprovante_bytes_base64']))->toStartWith('%PDF');
+
+    // Um POST só: quando o portal já emite, não há segunda chamada (nem segunda certidão).
+    expect(collect(Http::recorded())->filter(fn ($par) => str_contains($par[0]->url(), 'certidao.asp')))->toHaveCount(1);
+});
+
 it('passo 1 confirma o nome e só o passo 2 emite, com os ocultos ecoados', function () {
-    fakeSefazGo([htmlSefazGo('confirma-nome.html'), pdfOpacoSefazGo()]);
+    fakeSefazGo([htmlSefazGo('confirma-nome.html'), pdfNegativaGo()]);
 
     $resposta = (new SefazGoCertidaoProvider)->consultar('sefaz-go/certidao-debitos', [
         'documento' => '63112970000107', 'tipo' => 'cnpj',
@@ -68,8 +101,7 @@ it('passo 1 confirma o nome e só o passo 2 emite, com os ocultos ecoados', func
         ->and($resposta->billable)->toBeFalse()
         ->and($resposta->price)->toBe(0.0)
         ->and($resposta->raw['contribuinte'])->toBe('OFICIALDATA TECNOLOGIA LTDA')
-        // Situação ilegível NUNCA vira veredito; o documento segue anexado.
-        ->and($bloco['status'])->toBe('INDETERMINADO')
+        ->and($bloco['status'])->toBe('Negativa')
         ->and($bloco['uf'])->toBe('GO')
         ->and(base64_decode($bloco['comprovante_bytes_base64']))->toStartWith('%PDF');
 
@@ -95,6 +127,20 @@ it('passo 1 confirma o nome e só o passo 2 emite, com os ocultos ecoados', func
             && ($campos['Certidao.NumeroDocumentoCNPJ'] ?? null) === '63112970000107'
             && ($campos['Certidao.Espolio'] ?? null) === 'N';
     });
+});
+
+it('PDF ilegível é INDETERMINADO com o documento anexado, nunca um veredito', function () {
+    fakeSefazGo([pdfOpacoSefazGo()]);
+
+    $resposta = (new SefazGoCertidaoProvider)->consultar('sefaz-go/certidao-debitos', [
+        'documento' => '63112970000107', 'tipo' => 'cnpj',
+    ]);
+    $bloco = (new CndEstadualDiretaGoFonte)->normalizar($resposta->raw)['cnd_estadual'];
+
+    expect($resposta->status)->toBe('sucesso')
+        ->and($bloco['status'])->toBe('INDETERMINADO')
+        ->and($bloco)->not->toHaveKey('data_validade')
+        ->and(base64_decode($bloco['comprovante_bytes_base64']))->toStartWith('%PDF');
 });
 
 it('erro 7 (emissão suspensa) é retry: a origem não emitiu e ninguém é acusado', function () {
@@ -145,7 +191,7 @@ it('tela irreconhecível é retry, nunca nada consta', function () {
 });
 
 it('CPF vai no campo de CPF, com o tipo 1', function () {
-    fakeSefazGo([htmlSefazGo('confirma-nome.html'), pdfOpacoSefazGo()]);
+    fakeSefazGo([htmlSefazGo('confirma-nome.html'), pdfNegativaGo()]);
 
     (new SefazGoCertidaoProvider)->consultar('sefaz-go/certidao-debitos', ['documento' => '12345678909', 'tipo' => 'cpf']);
 
@@ -160,7 +206,7 @@ it('CPF vai no campo de CPF, com o tipo 1', function () {
 });
 
 it('documento ausente é fatal sem tocar na origem', function () {
-    fakeSefazGo([pdfOpacoSefazGo()]);
+    fakeSefazGo([pdfNegativaGo()]);
 
     expect((new SefazGoCertidaoProvider)->consultar('sefaz-go/certidao-debitos', ['documento' => '', 'tipo' => 'cnpj'])->status)
         ->toBe('fatal');
@@ -216,7 +262,7 @@ it('e2e: alvo GO sai pelo portal, grava sob cnd_estadual e arquiva o documento',
     config()->set('consultas.infosimples_teste_cnpjs', []);
     config()->set('advocacia.fontes_publicas_liberadas', ['cnd_estadual', 'cnd_estadual_direta_go']);
     Storage::fake(config('consultas.comprovantes.disco', 'local'));
-    fakeSefazGo([htmlSefazGo('confirma-nome.html'), pdfOpacoSefazGo()]);
+    fakeSefazGo([pdfNegativaGo()]);
 
     ProcessarConsultaJob::dispatchSync(
         loteId: $loteId,
@@ -232,7 +278,9 @@ it('e2e: alvo GO sai pelo portal, grava sob cnd_estadual e arquiva o documento',
     $bloco = ConsultaResultado::where('consulta_lote_id', $loteId)->firstOrFail()->resultado_dados['cnd_estadual'];
 
     Http::assertNotSent(fn ($r) => str_contains($r->url(), 'api.infosimples.com'));
-    expect($bloco['uf'])->toBe('GO')
+    expect($bloco['status'])->toBe('Negativa')
+        ->and($bloco['uf'])->toBe('GO')
+        ->and($bloco['certidao_codigo'])->toBe('77359855')
         ->and($bloco)->not->toHaveKey('comprovante_bytes_base64')
         ->and($bloco['comprovante_arquivo'] ?? null)->not->toBeNull();
 });

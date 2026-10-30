@@ -1,5 +1,5 @@
 ---
-status: pendente
+status: em-andamento
 atualizado: 2026-10-30
 owner: OficialData
 tags: [provedor, evidencias, sefaz-go]
@@ -12,17 +12,36 @@ tags: [provedor, evidencias, sefaz-go]
 Ledger **append-only**: uma linha por ato na origem, com data, alvo, desfecho, custo e onde está a
 evidência. Nunca reescrever entrada anterior; nunca guardar segredo ou sessão aqui.
 
-## Nenhum ato na origem até 2026-10-30
+## 2026-10-30 — 1º ato: certidão NEGATIVA emitida, R$ 0
 
-🔴 **A certidão de GO NUNCA foi emitida por nós.** O contrato de 30/10/2026 foi medido só com `GET`
-público — formulário, campos, cookies, envelope de erro e a tela de confirmação de nome, que no
-portal **antecede** a emissão. Não houve POST de confirmação, logo não há desfecho medido, PDF
-arquivado nem tempo real. Medição por GET **não é smoke**, e `pronta()` segue `false`.
+Autorizado pelo Felipe na sessão, um ato, alvo o nosso próprio CNPJ.
 
-A primeira emissão depende de autorização explícita do Felipe, por chamada
-(`CLAUDE.md` → Regras Críticas). Quando acontecer, registrar aqui: data e hora, alvo, `Certidao.Tipo`,
-desfecho, número/autenticação da certidão, tempo medido, custo (R$ 0 na origem) e o caminho do PDF
-em `assets-privados/`.
+| Campo | Valor |
+|---|---|
+| Alvo | CNPJ `63112970000107` (OficialData) |
+| Chamada | `POST certidao.asp` com `Certidao.Tipo=01`, `TipoDocumento=2`, `NumeroDocumentoCNPJ`, `Espolio=N` |
+| Desfecho | **`application/pdf` no PRIMEIRO POST** — o portal não pediu confirmação de nome |
+| Documento | `CERTIDAO DE DEBITO INSCRITO EM DIVIDA ATIVA - NEGATIVA`, nº **77359855**, despacho `NAO CONSTA DEBITO` |
+| Validador | `5.555.528.534.862` · `EMITIDA VIA INTERNET` |
+| Emissão / validade | 30/10/2026 · **120 dias** → 27/02/2027 |
+| Tempo | **1,14 s** ponta a ponta (1 amostra) |
+| Custo | **R$ 0** na origem (IS GSF 001/1994 veda taxa); R$ 0 de solver; nada cobrado de saldo |
+| Execução | chamada direta ao provider em `oficialdata-app-1`, sem persistir e sem cobrar |
+| Evidência | `assets-privados/smokes/2026-10-30-sefaz-go/certidao-cnpj-63112970000107.pdf` · SHA-256 `32ceaf04b5eb4c691af426279f7bfd8dca31c004dbf65790241b574513dc84b0` |
+| Fixture | o MESMO PDF em `tests/Fixtures/SefazGo/negativa.pdf` (certidão da nossa própria empresa) |
+
+🔴 **Achado do ato: o passo de confirmação de nome NÃO é obrigatório.** Nas medições por GET, com
+documento de outro contribuinte, o portal devolvia "Confirma o Nome do Contribuinte?"; com o nosso
+CNPJ (sem nome cadastrado em GO — o documento imprime "VALIDA PARA O CNPJ INFORMADO NESTE
+DOCUMENTO") ele emitiu de primeira. **Os dois caminhos existem** e o provider trata os dois; por
+isso o teste conta as chamadas: quando o portal já emite, não há segundo POST — nem segunda certidão.
+
+### O que AINDA não foi medido
+
+- desfecho **Positiva** (alvo com débito inscrito em GO) e a grafia exata do título nesse caso;
+- o **restritivo** (`restrita_regex` segue hipótese);
+- a emissão pelo caminho COM confirmação de nome, ponta a ponta e cronometrada;
+- a conferência pública (`validar.asp`) com o número 77359855.
 
 ## Medições por GET — 2026-10-30 (R$ 0, sem emissão)
 
