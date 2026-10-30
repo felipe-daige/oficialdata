@@ -116,13 +116,30 @@ final class CamposDeAlvo
             ));
         }
 
+        // 🔴 CNS com `imovel_cartorio` explícito: a precedência 1 vence e o CNS é IGNORADO em
+        // silêncio — o ato sai pago na serventia do trio enquanto quem chamou mandou outra, e pode
+        // muito bem acreditar que o CNS decidiu. Não é preferência, é contradição, igual à de
+        // CNM × CNS. E a doc publica os dois formatos no mesmo bloco de exemplo, então o payload
+        // ruim é fácil de produzir copiando a página.
+        if ($cns !== '' && $cartorio !== '' && ! self::cnsConfereComOCartorio($cns, $alvo, $servico)) {
+            return self::serventiaIndefinida($alvo, sprintf(
+                'O imovel_cns enviado (%s) e o imovel_cartorio enviado (%s) não são a mesma serventia no '
+                    .'catálogo medido — ou a serventia do trio ainda não tem o CNS lido. Endereçar por dois '
+                    .'caminhos ao mesmo tempo faria o ato sair pago num cartório que você não escolheu, e '
+                    .'emolumento não estorna. Envie SÓ o imovel_cns, ou SÓ imovel_cartorio com '
+                    .'imovel_municipio e imovel_uf.',
+                $cns,
+                $cartorio,
+            ));
+        }
+
         // 🔴 CNM com `imovel_cartorio` explícito: quem endereça é o cliente (precedência 1), e os
         // 16 dígitos do CNM NÃO podem seguir como número de matrícula (a origem recusa, FATURADO)
         // nem ser encurtados no escuro — a matrícula local do CNM plausivelmente EXISTE na
         // serventia vizinha, e aí o ato sairia pago no cartório errado com um número de cara
         // verdadeira. Só encurtamos quando o catálogo medido confirma que o CNS do CNM é
         // exatamente aquela serventia; sem confirmação, recusa de graça.
-        if ($cnm !== null && $cartorio !== '' && ! self::cnmConfereComOCartorio($cnm['cns'], $alvo, $servico)) {
+        if ($cnm !== null && $cartorio !== '' && ! self::cnsConfereComOCartorio($cnm['cns'], $alvo, $servico)) {
             return self::serventiaIndefinida($alvo, sprintf(
                 'O imovel_matricula enviado é um CNM da serventia de CNS %s, e o imovel_cartorio enviado '
                     .'(%s) não é essa serventia no catálogo medido — ou ela ainda não tem o CNS lido. Como o '
@@ -167,7 +184,11 @@ final class CamposDeAlvo
     }
 
     /**
-     * O CNS deste CNM é a MESMA serventia que o cliente endereçou à mão?
+     * O CNS enviado (ou o do CNM) é a MESMA serventia que o cliente endereçou à mão?
+     *
+     * Uma comparação para os DOIS casos — `imovel_cns` + `imovel_cartorio` e CNM +
+     * `imovel_cartorio` —, porque a pergunta é a mesma e duas cópias dela divergiriam no primeiro
+     * ajuste.
      *
      * Identidade, não aptidão: compara o `ordinal` com o `imovel_cartorio` enviado e, quando o
      * `imovel_municipio` vem preenchido, a grafia dele contra `opcao_cidade` **ou** `municipio` (o
@@ -176,12 +197,14 @@ final class CamposDeAlvo
      * vetar integração que já funciona com medição velha, e aqui a pergunta é só "é este cartório?".
      *
      * `false` quando o CNS não está no catálogo — e isso inclui hoje TODA serventia cujo `cns`
-     * ainda não foi lido. É de propósito: sem confirmação, encurtar a matrícula é chute, e o
-     * desfecho honesto é a recusa de graça que o chamador lê e corrige.
+     * ainda não foi lido (nenhuma das 7.121 linhas de produção tem CNS, então hoje este caminho
+     * SEMPRE recusa). É de propósito e é o lado certo do erro: a recusa não custa nada, o motivo
+     * diz o que enviar no lugar, e a alternativa — seguir no escuro — é um ato pago que não
+     * estorna. Conforme os CNS forem lidos, o mesmo payload passa a ser confirmado e aceito.
      *
      * @param  array<string, mixed>  $alvo
      */
-    private static function cnmConfereComOCartorio(string $cns, array $alvo, string $servico): bool
+    private static function cnsConfereComOCartorio(string $cns, array $alvo, string $servico): bool
     {
         $ordinalPedido = (int) ltrim((string) preg_replace('/\D/', '', self::conteudo($alvo, 'imovel_cartorio')), '0');
         $municipioPedido = CatalogoServentias::slug(self::conteudo($alvo, 'imovel_municipio'));

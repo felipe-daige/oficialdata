@@ -22,8 +22,9 @@ use Throwable;
  *    esta tabela, então medição velha (`atende`/`enderecavel` falsos, ou serventia que a base nem
  *    conhece) não veta integração que já funciona.
  * 2. `imovel_cns` → a serventia daquele CNS. 🔴 Busca NACIONAL (o CNS não tem UF): se o alvo também
- *    trouxer `imovel_uf` e ela discordar da UF da serventia achada, é CONTRADIÇÃO e se recusa — um
- *    dígito trocado que caia numa serventia real de outro estado pagaria lá, por tabela de
+ *    trouxer `imovel_uf` ou `imovel_municipio` e algum deles discordar da serventia achada, é
+ *    CONTRADIÇÃO e se recusa (`contradiz()`) — `enderecar()` sobrescreveria os dois em silêncio, e
+ *    um dígito trocado que caia numa serventia real de outro estado pagaria lá, por tabela de
  *    emolumento diferente, contra o que o cliente escreveu.
  * 3. CNM em `imovel_matricula` → a serventia do CNS do próprio código, e `imovel_matricula` passa
  *    a ser a matrícula curta que o CNM carrega.
@@ -51,6 +52,8 @@ final class ResolvedorEnderecoImovel
     private const MOTIVO_CNS_AMBIGUO = 'O CNS informado casa com mais de uma opção de cidade do portal do ONR, e o endereçamento não se adivinha. Copie imovel_cartorio, imovel_municipio e imovel_uf de um dos candidatos.';
 
     private const MOTIVO_CNS_OUTRA_UF = 'O CNS informado é de uma serventia em %s, e o imovel_uf enviado é %s: o pedido seria pago em outro estado, com emolumento de tabela diferente e sem estorno. Confira o CNS, ou envie imovel_cartorio, imovel_municipio e imovel_uf da serventia que você quer.';
+
+    private const MOTIVO_CNS_OUTRO_MUNICIPIO = 'O CNS informado é da serventia de %s/%s, e o imovel_municipio enviado é "%s": os dois não são a mesma serventia, e nós não escolhemos entre eles — o ato seria pago onde você não pediu, sem estorno. Envie só o imovel_cns, ou só imovel_cartorio com imovel_municipio e imovel_uf.';
 
     private const MOTIVO_CIDADE_NAO_MEDIDA = 'Não há serventia de registro de imóveis medida em %s/%s para este serviço. O município do imóvel pode não ser o da serventia (imóvel em Fernando Prestes é registrado no RI de Taquaritinga), e nós não alargamos a busca para o município vizinho: use a fonte Pesquisa Prévia de Bens, que devolve o CNS e a matrícula do imóvel, ou envie imovel_cartorio, imovel_municipio e imovel_uf.';
 
@@ -131,19 +134,9 @@ final class ResolvedorEnderecoImovel
 
         if ($enderecaveis->count() === 1) {
             $serventia = $enderecaveis->first();
-            $ufPedida = strtoupper($this->valor($alvo, 'imovel_uf'));
 
-            // 🔴 CNS é NACIONAL: `porCns()` não filtra por UF, e `enderecar()` sobrescreve o
-            // `imovel_uf` com o da serventia. Um dígito trocado que caia numa serventia real de
-            // outro estado pagaria lá, em silêncio, contra o que o cliente escreveu — mesma classe
-            // da contradição CNM × CNS: é discordância, não preferência, e se recusa de graça.
-            // UF não enviada não contradiz nada (é o caso normal de quem endereça só pelo CNS).
-            if ($ufPedida !== '' && $ufPedida !== strtoupper((string) $serventia->uf)) {
-                return $this->indefinida(
-                    $alvo,
-                    sprintf(self::MOTIVO_CNS_OUTRA_UF, strtoupper((string) $serventia->uf), $ufPedida),
-                    $linhas,
-                );
+            if (($contradicao = $this->contradiz($alvo, $serventia)) !== null) {
+                return $this->indefinida($alvo, $contradicao, $linhas);
             }
 
             return $this->enderecar($alvo, $serventia, $matriculaCurta);
@@ -192,6 +185,51 @@ final class ResolvedorEnderecoImovel
             $alvo,
             vsprintf(self::MOTIVO_CIDADE_AMBIGUA, [...$rotulo, $enderecaveis->count()]),
             $linhas,
+        );
+    }
+
+    /**
+     * O que o cliente escreveu DISCORDA da serventia que o CNS achou?
+     *
+     * 🔴 `enderecar()` SOBRESCREVE `imovel_municipio` e `imovel_uf` com os da serventia. Isso é
+     * certo quando o CNS é o endereçamento e os outros campos vieram vazios; é perigoso quando o
+     * cliente escreveu outra coisa, porque aí a troca é silenciosa e o ato sai pago em lugar
+     * nenhum parecido com o que ele pediu. `porCns()` nem filtra UF: um dígito trocado que caia
+     * numa serventia real de outro estado pagaria lá, por tabela de emolumento diferente.
+     *
+     * Mesma classe das outras duas contradições (CNM × CNS e CNS × cartório): discordância não é
+     * preferência, e o desfecho honesto é a recusa de graça. Campo VAZIO não contradiz nada — é o
+     * caso normal de quem endereça só pelo CNS.
+     *
+     * O município casa contra `opcao_cidade` **ou** `municipio` (o mesmo OU de `porCidade()`):
+     * quem copiou a grafia composta do `GET /v1/cartorios` e quem digitou o nome simples da cidade
+     * estão os dois certos.
+     *
+     * @param  array<string, mixed>  $alvo
+     */
+    private function contradiz(array $alvo, CartorioServentia $serventia): ?string
+    {
+        $ufPedida = strtoupper($this->valor($alvo, 'imovel_uf'));
+
+        if ($ufPedida !== '' && $ufPedida !== strtoupper((string) $serventia->uf)) {
+            return sprintf(self::MOTIVO_CNS_OUTRA_UF, strtoupper((string) $serventia->uf), $ufPedida);
+        }
+
+        $municipioPedido = $this->valor($alvo, 'imovel_municipio');
+
+        if ($municipioPedido === '') {
+            return null;
+        }
+
+        $slug = CatalogoServentias::slug($municipioPedido);
+        $casa = $slug === CatalogoServentias::slug((string) $serventia->opcao_cidade)
+            || $slug === CatalogoServentias::slug((string) $serventia->municipio);
+
+        return $casa ? null : sprintf(
+            self::MOTIVO_CNS_OUTRO_MUNICIPIO,
+            (string) $serventia->opcao_cidade,
+            strtoupper((string) $serventia->uf),
+            $municipioPedido,
         );
     }
 

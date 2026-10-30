@@ -461,6 +461,76 @@ it('recusa o CNS de outra UF, sem pagar emolumento de outro estado', function ()
         ->and(ConsultaLote::count())->toBe(0);
 });
 
+it('recusa o CNS que contradiz o cartório enviado, em vez de ignorar o CNS', function () {
+    semearEnderecoDourados();
+    [, $texto] = contaEnderecoImovel();
+    $antes = SaldoTransacao::count();
+
+    // 🔴 O payload que a própria doc facilitava: trio de Taquaritinga/SP + CNS de Dourados/MS. A
+    // precedência 1 vencia em SILÊNCIO, o CNS era ignorado e o ato saía pago em Taquaritinga —
+    // enquanto quem chamou mandou um CNS de Dourados e podia muito bem achar que ele decidia.
+    $payload = [
+        'cpf_cnpj' => '19131243000197',
+        'imovel_matricula' => '21916',
+        'imovel_cartorio' => '1',
+        'imovel_municipio' => 'Taquaritinga',
+        'imovel_uf' => 'SP',
+        'imovel_cns' => '062661',
+    ];
+
+    $alvo = alvoEnderecoDe($payload);
+
+    expect($alvo[ResolvedorEnderecoImovel::CHAVE_INDEFINIDA]['motivo'])
+        ->toContain('imovel_cns')->toContain('062661')->toContain('imovel_cartorio')
+        // Nada endereçado e nada reescrito: o alvo volta como veio.
+        ->and($alvo['imovel_municipio'])->toBe('Taquaritinga')
+        ->and($alvo['imovel_matricula'])->toBe('21916');
+
+    $r = $this->withHeader('Authorization', "Bearer {$texto}")
+        ->postJson('/v1/consultas/certidao-inteiro-teor', $payload);
+
+    expect($r->json('code'))->toBe(602)
+        ->and($r->json('header.billable'))->toBeFalse()
+        ->and(SaldoTransacao::count())->toBe($antes)
+        ->and(ConsultaLote::count())->toBe(0);
+});
+
+it('recusa o CNS cujo município enviado é de outra serventia, mesmo sem UF', function () {
+    semearEnderecoDourados();
+
+    // 🔴 `enderecar()` sobrescreve `imovel_municipio` com o da serventia: sem esta recusa,
+    // "Taquaritinga" virava "DOURADOS" em silêncio. A regra de UF não pega este caso — a UF nem
+    // foi enviada —, e o município trocado paga em cidade que o cliente não pediu.
+    $alvo = alvoEnderecoDe([
+        'cpf_cnpj' => '19131243000197',
+        'imovel_matricula' => '21916',
+        'imovel_cns' => '062661',
+        'imovel_municipio' => 'Taquaritinga',
+    ]);
+
+    expect($alvo[ResolvedorEnderecoImovel::CHAVE_INDEFINIDA]['motivo'])
+        ->toContain('DOURADOS')->toContain('Taquaritinga')
+        ->and($alvo['imovel_municipio'])->toBe('Taquaritinga')
+        ->and($alvo['imovel_cartorio'])->toBe('');
+});
+
+it('CNS com o município que bate endereça normalmente', function () {
+    semearEnderecoDourados();
+
+    // O mesmo campo preenchido com a grafia MEDIDA não contradiz nada — e é o que o
+    // `GET /v1/cartorios` entrega para copiar.
+    $alvo = alvoEnderecoDe([
+        'cpf_cnpj' => '19131243000197',
+        'imovel_matricula' => '19097',
+        'imovel_cns' => '062661',
+        'imovel_municipio' => 'DOURADOS',
+    ]);
+
+    expect($alvo['imovel_cartorio'])->toBe('1')
+        ->and($alvo['imovel_uf'])->toBe('MS')
+        ->and($alvo)->not->toHaveKey(ResolvedorEnderecoImovel::CHAVE_INDEFINIDA);
+});
+
 it('CNS sem UF enviada endereça normalmente — ausência não contradiz', function () {
     semearEnderecoDourados();
 

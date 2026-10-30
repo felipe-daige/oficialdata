@@ -90,12 +90,17 @@ abstract class EspecificacaoRiDigital extends EspecificacaoApiBase
                 'nome' => 'imovel_cns',
                 'tipo' => 'string(6)',
                 'obrigatorio' => false,
-                'descricao' => 'CNS da serventia (6 dígitos, o código do CNJ). Endereça o pedido sozinho: '
-                    .'com ele você não precisa de `imovel_cartorio`, `imovel_municipio` nem `imovel_uf`. '
-                    .'Vem de `GET /v1/cartorios`, da Pesquisa Prévia de Bens ou do próprio CNM. Mande o CNS '
-                    .'OU um CNM, nunca os dois apontando para serventias diferentes — a chamada é recusada '
-                    .'sem cobrança em vez de escolher por você.',
-                'exemplo' => '062661',
+                // 🔴 SEM `exemplo`, de propósito. O bloco de exemplos é copiado inteiro, e com um
+                // valor aqui ele passaria a descrever um payload que mistura DOIS endereçamentos
+                // (CNS + trio) — que é exatamente o que a chamada recusa. O formato vai no texto;
+                // o exemplo executável continua sendo um só, o do trio.
+                'descricao' => '🔴 **Alternativa ao trio, não um campo a mais.** Envie **ou** `imovel_cns` '
+                    .'**ou** `imovel_cartorio` + `imovel_municipio` + `imovel_uf` — nunca os dois: se '
+                    .'apontarem para serventias diferentes a chamada é recusada sem cobrança, em vez de '
+                    .'escolhermos por você. CNS é o código do CNJ da serventia, 6 dígitos (formato '
+                    .'`062661`), e endereça o pedido sozinho. Vem de `GET /v1/cartorios`, da Pesquisa Prévia '
+                    .'de Bens ou do próprio CNM. Pelo mesmo motivo, não o combine com um CNM de outra '
+                    .'serventia em `imovel_matricula`.',
             ],
             [
                 'nome' => 'imovel_cartorio',
