@@ -197,13 +197,14 @@ it('a cota prevalece sobre o acordo quando efetivamente aplicada', function () {
 });
 
 it('explica cartório na cota ou com serviço, preservando o emolumento', function (bool $cota) {
-    // A cota encolhe para o teste; o Escritório fica no degrau dele (taxa R$ 1 na pesquisa prévia).
+    // A cota encolhe para o teste; o Escritório fica no degrau dele (taxa R$ 2 na pesquisa prévia,
+    // reajustada em 29/10/2026 — era R$ 1).
     [$dono, $token] = contaJustificativa('escritorio');
     ajustarCotaJustificativa($dono, $cota ? 2 : 0, ['cartorio_na_cota' => true]);
     $this->withHeader('Authorization', 'Bearer '.$token)
         ->postJson('/v1/orcamento/pesquisa-previa-bens', ['cpf_cnpj' => '19131243000197', 'uf' => 'MS'])
         ->assertOk()
-        ->assertJsonPath('data.0.preco.total', $cota ? 17.90 : 26.90)
+        ->assertJsonPath('data.0.preco.total', $cota ? 18.90 : 26.90)
         ->assertJsonPath('data.0.preco.motivo', $cota ? 'taxa_na_cota' : 'emolumentos_e_servico')
         ->assertJsonPath('data.0.cota.unidades_previstas', $cota ? 1 : 0);
     Http::assertNothingSent();

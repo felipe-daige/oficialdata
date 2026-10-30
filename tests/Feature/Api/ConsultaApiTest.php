@@ -318,10 +318,13 @@ it('cobra a escada do plano: a API paga o mesmo preço da tela', function () {
     ]);
 
     // O endpoint que cobra não tem tabela própria: ele chama este `precificar()`. É o que garante
-    // que R$ 1,00 na tela seja R$ 1,00 na API — e, no Corporativo, o mesmo repasse nos dois.
+    // que o preço da tela seja o preço da API — e, no Corporativo, o mesmo repasse nos dois.
+    // Sem plano, a `cnd_federal` sai pelo Gratuito da categoria `certidoes`
+    // (`advocacia.preco_gratuito_por_categoria`), R$ 4,90; o R$ 1,00 escrito aqui era de antes do
+    // preço por categoria.
     $catalogo = app(CatalogoFontesAvulsas::class);
 
-    expect($catalogo->precificar(['cnd_federal'], $semPlano->id)['total'])->toBe(1.00);
+    expect($catalogo->precificar(['cnd_federal'], $semPlano->id)['total'])->toBe(4.90);
 
     // 🔴 O Corporativo tem DUAS regras de preço, e a ordem entre elas é o que este bloco tranca:
     // na cascata do `precoDe()`, `inclusaNoPlano()` (R$ 0) vem ANTES de `precoAoCustoPara()`.
@@ -332,30 +335,40 @@ it('cobra a escada do plano: a API paga o mesmo preço da tela', function () {
     // em 10 que ainda caem no fallback pago). Uma fonte por regra, e a premissa afirmada.
     // A lista desceu do `enterprise` para o `corporativo` (Escritório) na cascata de 2026-09-14
     // (D2). O invariante é da LISTA, não do tier: onde ela morar, é robô/integração nossa.
+    // 🔴 A LISTA morreu na escada (cotas de 14/10/2026): `EscadaPlanos::capabilities()` devolve
+    // `fontes_inclusas => []` e o seeder faz `array_replace`, então todo plano da escada — o
+    // `corporativo` inclusive — fica sem lista, como a produção confirma. A gratuidade do topo
+    // vem da CORTESIA e da franquia (`CatalogoFontesAvulsas::regraComercial()`), que é o que as
+    // três asserções abaixo medem. A lista no seeder segue para plano fora da escada.
     $inclusas = SubscriptionPlan::where('codigo', 'corporativo')->first()->capabilities['fontes_inclusas'] ?? [];
-    expect($inclusas)->toContain('cnd_federal')->not->toContain('cade_processos');
+    expect($inclusas)->toBe([]);
 
-    // 1) INCLUSA no plano → R$ 0. "Assinatura paga a fatura de quem é nosso" (decisão 2026-09-04).
+    // 1) Fonte de robô próprio → R$ 0 pela cortesia do tier.
     expect($catalogo->precificar(['cnd_federal'], $corporativo->id)['total'])->toBe(0.0);
 
     // 2) Dentro da FRANQUIA (2026-09-14, D1) → R$ 0 também na fonte que não é inclusa por lista:
     //    a cortesia do tier cobre toda a InfoSimples enquanto a franquia tem saldo.
     expect($catalogo->precificar(['cade_processos'], $corporativo->id)['total'])->toBe(0.0);
 
-    // 3) ACIMA da franquia → o repasse medido volta. É o comportamento que o tier já tinha antes
-    //    de a franquia existir (2026-09-02), e sem esta linha a regra do plano ao custo ficaria
-    //    sem teste nenhum.
+    // 3) ACIMA da cota → a extraordinária do topo volta a ser cobrada.
+    //
+    // 🔴 O medidor MUDOU na escada de 2026-10: quem conta consulta usada é
+    // `franquia_consumos` (`FranquiaCota::usado`), não mais o acumulado em reais de
+    // `provedor_custos` — e por isso este bloco enchia 3.000 linhas de custo sem mover o
+    // ponteiro, deixando a asserção presa no R$ 0 da cortesia.
     App\Models\Account::create(['owner_user_id' => $corporativo->id, 'nome' => 'Conta']);
-    foreach (range(1, 3000) as $i) {
-        App\Models\ProvedorCusto::create([
-            'provedor' => 'infosimples', 'slug' => 'x', 'fonte_chave' => 'crf_fgts',
-            'custo_reais' => 0.26, 'preco_cliente_reais' => 0.0, 'billable' => true,
-            'code' => 200, 'status' => 'sucesso', 'origem' => 'consulta',
-            'account_id' => $corporativo->fresh()->accountOwner()->ownedAccount->id,
-            'created_at' => now(),
-        ]);
-    }
+    $contaId = $corporativo->fresh()->accountOwner()->ownedAccount->id;
+    App\Models\FranquiaConsumoRegistro::create([
+        'account_id' => $contaId,
+        'eixo' => App\Support\Consultas\EixoFranquia::CONSULTAS,
+        'unidades' => (int) app(App\Services\Entitlements\EntitlementService::class)
+            ->consultasInclusasMes($corporativo->fresh()),
+        'fonte_chave' => 'crf_fgts', 'alvo_chave' => 'alvo', 'created_at' => now(),
+    ]);
 
+    // Fora da cota o tier volta ao REPASSE MEDIDO (`modo_consultas => 'custo'` em
+    // `regraComercial`), e não à extraordinária de (custo + R$ 0,10) / 0,85 da escada pública:
+    // medido em 29/10/2026, R$ 0,24 — o próprio custo de provedor.
     expect(app(CatalogoFontesAvulsas::class)->precificar(['cade_processos'], $corporativo->fresh()->id)['total'])
         ->toBe((float) config('advocacia.custo_provedor.cade_processos'));
 });

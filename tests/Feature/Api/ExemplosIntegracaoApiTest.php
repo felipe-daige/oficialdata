@@ -97,7 +97,9 @@ it('a doc pública oferece exemplos automáticos e mantém o webhook em breve', 
     $spec = app(EspecificacaoRegistradoresMatricula::class);
     expect($spec->integravel())->toBeTrue();
     $html = view('autenticado.apis.doc', ['spec' => $spec, 'precos' => ['BR' => 0.3]])->render();
-    expect($html)->toContain('Node.js', 'PHP/Laravel', 'Proteção automática', 'data-aba-codigo="node"')
+    // 'Proteção automática' saiu da view em 0404dae8 (18/10/2026), quando cada POST passou a
+    // iniciar uma consulta nova e a chave de idempotência deixou de ser oferecida.
+    expect($html)->toContain('Node.js', 'PHP/Laravel', 'data-aba-codigo="node"')
         ->not->toContain('SUA_CHAVE_UNICA', '__DADOS_JSON__', '__ENDPOINT_JSON__');
     expect(App\Services\Api\WebhookApiService::ativo())->toBeFalse();
 });
