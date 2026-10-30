@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-27
+atualizado: 2026-10-30
 owner: OficialData
 tags: [rpa, mte, sit, certidao, govbr, turnstile, caminho-direto]
 ---
@@ -192,3 +192,13 @@ expiração posterior. Nova manutenção implantada à noite após testes; consu
 Implantação por hunks, backup `/estado/mte-atendente/atendente.mjs.antes-manutencao-noite-20261027`.
 Rollback exige fila vazia, parada só do atendente, revisão do diff e reversão só desta
 mudança. Não copiar backup antigo sobre alterações posteriores. Chrome/perfil permanecem.
+
+
+### HTTP502 persistente — medição de30/10/2026
+
+Antes de pedir novo login ou reiniciar atendente, comparar a sonda com GET anônimo do
+mesmo caminho no host/container. Em30/10 ambos devolveram502, assim como o Chrome;
+essa condição não se resolve refazendo perfil. Preservar o navegador e aguardar resposta
+válida; depois distinguir formulário autenticado de redirecionamento para login.
+O central atualmente traduz SEM_CONEXAO para SEM_CHROME: conferir `motivo_sonda` e
+processo real antes de agir. Não prometer sessão indefinida; ver [ledger](smokes.md).

@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-10-19
+atualizado: 2026-10-30
 owner: OficialData
 tags: [provedor, tjto, eproc, processos, govbr]
 ---
@@ -149,3 +149,11 @@ Contrato e ledger: [SPROC](sproc.md).
 ## Bloqueio por dependência local — 19/10/2026
 
 Vigia alimenta o breaker por chave comercial quando a dependência própria está selecionada. Recuperação exige todos os sinais mapeados e só reabre queda do vigia; decisão manual, falha por voto e revenda preservadas. [Mapa/testes](README.md#sessões-e-processos-bloqueiam-a-venda--19102026), sem nova homologação de consulta/emissão.
+
+
+## Revalidação de conectividade — 30/10/2026
+
+Os dois graus voltaram a responderHTTPS302 do host e container; atendente alcança login
+humano, conforme [medição](eproc-smokes.md#2026-10-30--tcptls-recuperados-autenticação-pendente).
+Autenticação atual e consulta funcional não comprovadas. Preservar Chrome92 e suspensões
+comerciais; não interpretar graus=false como timeoutTCP sem ler a causa no log.

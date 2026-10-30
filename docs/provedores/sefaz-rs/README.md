@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-27
+atualizado: 2026-10-30
 owner: OficialData
 tags: [provedor, origem, sefaz-rs]
 ---
@@ -109,3 +109,11 @@ Atualização noturna27/10 — Mantenedor isolado ficou VIVO até19:59:08; timeo
 Validação21:04 — Consentimento/login humano concluído, mantenedor VIVO com `relato ok`,
 atendente VIVA. Consulta gratuita SP/CNPJ homologado: sucesso1registro/3,03s. Catálogo
 ccc_ie operacional/auto desde21:03:35, sem forçar gate. VNC encerrado; duas abas necessárias.
+
+
+## CCC — revalidação de30/10/2026
+
+- [ ] Autenticação atual pendente de revalidação: último VIVO28/10 20:00:17BRT, timeout de navegação20:02:40 e pausa persistente.
+- [x] Chrome/perfil e atendente1684 preservados; mantenedor59686 recebeu patches mantendo pausa; sinal central INDEFINIDO e fonte fora/auto.
+
+Log30/10 — Corrigida reconstrução do horário da falha, sem pedido de consulta nem alteração comercial. [Ledger](smokes.md).

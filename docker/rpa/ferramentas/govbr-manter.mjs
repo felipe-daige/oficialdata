@@ -64,6 +64,9 @@ export const resumirManter = (medicoes) => {
     r.ultimaLeitura = m.ts;
     if (m.reentrou) r.reentradas += 1;
     r.vivoDesde = m.estado === 'VIVO' ? (r.vivoDesde ?? m.ts) : null;
+    // O histórico é a autoridade também após reinício: não iniciar outro incidente
+    // quando a falha só mudou de erro técnico para pausa humana.
+    r.falhaDesde = m.estado === 'VIVO' ? null : (r.falhaDesde ?? m.ts);
   }
   return por;
 };

@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-28
+atualizado: 2026-10-30
 owner: Codex-infra
 tags: [rpa, sessoes, chrome, contrato]
 ---
@@ -392,3 +392,13 @@ Implantação seletiva em JUCESE/JUCEES, então pausadas: preservar versões loc
 adicionar também pausa prévia em timeout nas cópias antigas que ainda não a tinham.
 Consumidores saudáveis não foram reiniciados. A correção passa a valer na retomada
 consentida; não afirmar recuperação da sessão apenas pela instalação do arquivo.
+
+
+## Reconstrução dos sinais — 30/10/2026
+
+O mantenedor reconstrói `falhaDesde` pelo histórico JSONL, conservando a primeira leitura
+ruim até um VIVO real. Reinício e transição para pausa humana não rejuvenescem a falha.
+Regressão reproduzida antes da correção;18 testes do mantenedor aprovados. Transportador
+mantém horário do produtor e traduz pausa para INDEFINIDO no contrato central existente.
+Patches carregados em CCC/JUCESE/JUCEES pausados; principal ativo recebeu hunk em disco,
+sem restart. Estado confirmado e limites no [handoff](handoff-pos-reboot.md#auditoria-atual--30102026-0205-brt).

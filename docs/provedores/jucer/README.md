@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-15
+atualizado: 2026-10-30
 owner: OficialData
 tags: [provedor, origem, jucer]
 ---
@@ -68,3 +68,11 @@ Log 21/10/2026 — Limite da correção JUCEES: rodada06:16:42Z voltou a INDEFIN
 
 
 Log 21/10/2026 10:35BRT — Revalidação após horas: JUCEES Chrome vivo com modal de consentimento, conexão perdida; JUCESE Chrome ausente, oom_kill0, causa de encerramento não comprovada. JUCESE recuperado do mesmo perfil após backup privado do perfil fechado; tela indicou encerramento incorreto e redirecionou ao gov.br. Não comprova recuperação de autenticação. Ambas pausadas: AGUARDANDO_INTERVENCAO_HUMANA/PAUSA_OPERACIONAL. Núcleo agora pausa persistente após falha de conexão consentida para impedir novas modais por rodada. Proteção implantada nos keep-alives das juntas; nenhum restart de93.
+
+
+## Vigilância compartilhada — revalidação de30/10/2026
+
+- [x] Transporte de JUCESE/JUCEES continua vindo dos respectivos isolados; patches carregados nos mantenedores pausados, preservando Chrome/perfis.
+- [ ] JUCESE/JUCEES sem autenticação atual comprovada; JUCEMG CAIU com leitura atual no90.
+
+Log30/10 — Pausa não é sessão expirada comprovada. Horários originais recuperados pelo histórico; [ledger](smokes.md). Nenhuma certidão ou mudança comercial.

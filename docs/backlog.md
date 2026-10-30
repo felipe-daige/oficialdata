@@ -1718,3 +1718,6 @@ tags: [backlog]
 
 - [x] 2026-10-27 — RPA pós-reboot: JUCESE integrada ao vigia sem reconexão; Chrome92/SIGEF recuperados, venda SIGEF retida até login/prova funcional ([handoff](plataforma/rpa/handoff-pos-reboot.md)).
 - [x] 2026-10-28 — Mecanismo CEAT recorrente implementado com TDD, cota por destino e alertas; instalação do delta em produção pendente. Cadências 15/60 fora ([contrato](produtos/monitoramento-processos/README.md#vigilância-por-certidão-ceat--28102026)).
+
+
+- 2026-10-30 — RPA: auditoria atual, histórico de falha corrigido e patches carregados nos isolados pausados; consentimentos/logins e boot dos isolados pendentes — [handoff](plataforma/rpa/handoff-pos-reboot.md#auditoria-atual--30102026-0205-brt).

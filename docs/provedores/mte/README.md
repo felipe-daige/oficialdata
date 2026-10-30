@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-27
+atualizado: 2026-10-30
 owner: OficialData
 tags: [provedor, origem, mte]
 ---
@@ -185,3 +185,12 @@ Log27/10 — Infra, login e conexão recuperados; VIVA e operacional/auto confir
 - [ ] Observar4h/8h. Operação contínua não equivale a garantia de sessão ilimitada; origem pode revogar acesso.
 
 Log27/10 à noite —18 testes MTE aprovados; implantação por hunks próprios e Chrome preservado. [Playbook](mte-certidao.md#playbook-de-manutenção-contínua--27102026) e ledger atualizados. VNC encerrado após prova inicial.
+
+
+## Revalidação operacional — 30/10/2026
+
+- [ ] Sessão atual não confirmada: HTTP502 tanto na sonda do Chrome93 quanto em GET anônimo do host e container.
+- [x] Chrome/perfil/atendente preservados; fonte permanece fora/auto.
+
+Log30/10 — Origem/rede responde502 independentemente do Chrome; causa final não isolada.
+Preservar sessão e aguardar recuperação HTTP antes de pedir login. Prova no [ledger](smokes.md).

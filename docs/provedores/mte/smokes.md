@@ -120,3 +120,12 @@ com avanço do prazo bruto em21:29:58.850BRT (63928747498000),22:00:01.181
 (63928749300000) e22:30:02.909 (63928751101000). São três avanços após o login20:54;
 última sonda22:40:03 continuava VIVA/HTTP200. Evidência de renovação observada, sem
 prometer duração ilimitada; janelas4h/8h ainda pendentes. Custo novoR$0.
+
+
+## 2026-10-30 — HTTP502 confirmado fora do Chrome, sem emissão
+
+Às02:02BRT, GET anônimo `/Certidao/Emitir` do host retornou502 em162ms; do container,
+fetch Node retornou502 em155ms. Sonda do atendente também502 (última prova positiva
+28/10 00:25:07BRT). Nenhuma renovação além das seis históricas. Chrome93 PID698780 e
+atendente780462 preservados. Isso afasta falha exclusiva do navegador, sem identificar
+causa do502. MTE fora/auto; nenhum documento, autenticação, emissão ou custo novo.

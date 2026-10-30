@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-27
+atualizado: 2026-10-30
 owner: OficialData
 tags: [plataforma, rpa, automacao, onr, busca-de-bens]
 ---
@@ -1024,3 +1024,12 @@ Log19/10/2026 — Conexão runtime sem restart comprovada e observação de reno
 - [ ] Adoção integral dos consumidores e migração dos demais nós, individualmente.
 
 Log20/10 — [Contrato, provas e rollback](contrato-sessoes.md); MTE/eproc :93 preservados, monitor e implementação eproc não modificados.
+
+
+## Revalidação de30/10/2026
+
+- [x] Infraestrutura, produtores exclusivos e transporte ao vigia revalidados;44 testes aprovados.
+- [x] Corrigido início da falha após reinício do mantenedor; isolados pausados carregaram os patches sem reiniciar Chrome.
+- [ ] CCC/JUCESE/JUCEES aguardam consentimento e revalidação; MTE502; JUCEMG/PDPJ/SIGEF/TJTO aguardam autenticação/prova funcional.
+
+Log30/10 — Estado confirmado e pendências de boot no [handoff](handoff-pos-reboot.md#auditoria-atual--30102026-0205-brt). Nenhuma fonte reativada; painel e provider eproc preservados.

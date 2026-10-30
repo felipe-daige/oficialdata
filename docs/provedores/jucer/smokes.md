@@ -62,3 +62,14 @@ Log 21/10/2026 — Limite da correção JUCEES: rodada06:16:42Z voltou a INDEFIN
 
 
 Log 21/10/2026 10:35BRT — Revalidação após horas: JUCEES Chrome vivo com modal de consentimento, conexão perdida; JUCESE Chrome ausente, oom_kill0, causa de encerramento não comprovada. JUCESE recuperado do mesmo perfil após backup privado do perfil fechado; tela indicou encerramento incorreto e redirecionou ao gov.br. Não comprova recuperação de autenticação. Ambas pausadas: AGUARDANDO_INTERVENCAO_HUMANA/PAUSA_OPERACIONAL. Núcleo agora pausa persistente após falha de conexão consentida para impedir novas modais por rodada. Proteção implantada nos keep-alives das juntas; nenhum restart de93.
+
+
+## 2026-10-30 — sinais das juntas, sem certidão
+
+JUCESE último VIVO28/10 03:19:27BRT; falha desde03:22:49. JUCEES sem novo VIVO no
+histórico desde21/10; login informado em27/10 permanece sem confirmação automatizada.
+Às02:05BRT de30/10, ambas pausadas, transportadas como INDEFINIDO ao vigia; leitura
+recente é da pausa. JUCEMG CAIU com sondas atuais no90. Chrome e perfis preservados;
+mantenedores JUCESE51654/JUCEES40431 únicos, patches carregados sem remover pausa.
+Histórico de falha JUCEES restaurado para21/10 09:36:10BRT. Nenhum pedido/custa/emissão.
+Consentimento e depois validação de login permanecem pendentes.

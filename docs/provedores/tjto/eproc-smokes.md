@@ -108,3 +108,14 @@ Nó próprio juris/Hetzner: TCP/TLS eproc1 e2 expiraram6502/6506ms; www.tjto com
 TLS1.3 em860ms. Sem HTTP de processo, login ou proxy. Falha impede avaliar certificado
 TLS dos eproc: handshake não estabelecido. Não prova indisponibilidade global nem bloqueio
 específico. Nenhuma alteração de DNS/firewall/rota/suspensão comercial.
+
+
+## 2026-10-30 — TCP/TLS recuperados, autenticação pendente
+
+Às02:02BRT, GET anônimo às raízes HTTPS eproc1/eproc2 pelo host devolveu302 em1,22/1,26s;
+fetch Node no rpa-1 devolveu302 em1,20/0,31s para `/eprocV2_prod_1grau/` e
+`/eprocV2_prod_2grau/`. Antigo timeout TCP não se reproduziu. Atendente existente
+registra `login humano necessário` nos dois graus; heartbeat graus=false não representa
+agora timeout de rede. Nenhuma consulta de processo/documento, login, solver ou emissão.
+Nove certidões fora/manual confirmadas no banco; recuperação comercial não autorizada.
+Causa da interrupção/retorno não determinada; sem promessa de estabilidade global.

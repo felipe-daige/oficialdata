@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-27
+atualizado: 2026-10-30
 owner: OficialData
 tags: [judicial, tribunal, tjto]
 ---
@@ -101,3 +101,13 @@ recuperação isolada deDNS; suspensões preservadas. Detalhes no ledger.
 - [ ] Os dois eproc continuam excedendo6s antes do TCP mesmo com resolução explícita só na requisição. Falha DNS adicional confirmada; causa remota/rota/firewall não isolada. Chrome92/atendente ausentes após boot.
 
 Log27/10 — Sondas sem autenticação/alvo/custo; nove certidões continuam fora/manual e processos fora/auto. Nenhuma configuração DNS/proxy ou gate alterado. [Handoff](../../plataforma/rpa/handoff-pos-reboot.md).
+
+
+## Estado operacional — 30/10/2026
+
+- [x] Antigo timeout TCP não se reproduziu: dois graus respondemHTTPS302 do host e container.
+- [ ] Atendente chega a login humano em ambos; autenticação e nova prova funcional pendentes.
+- [x] Nove certidões seguem fora/manual; disponibilidade histórica acima não é estado atual da venda.
+
+Log30/10 — Conectividade recuperada na medição, sem causa determinada nem reativação.
+[Prova de rede](eproc-smokes.md); nenhum restart do Chrome92.

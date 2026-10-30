@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-27
+atualizado: 2026-10-30
 owner: OficialData
 tags: [provedor, origem, incra]
 ---
@@ -63,3 +63,11 @@ Log: 19/10/2026 — TDD reproduziu duas falhas antes da correção; 90 testes/20
 
 Log27/10 — Recuperados Chrome92/atendente, sem reiniciar host/container. Evidências no
 [ledger SIGEF](sigef-smokes.md#2026-10-27--recuperação-de-infraestrutura-sem-consulta).
+
+
+## Revalidação SIGEF — 30/10/2026
+
+- [x] Chrome92 PID793455 e atendente793738 continuam vivos; batimento atual no central.
+- [ ] Autenticação e consulta funcional continuam pendentes; duas fontes fora/manual.
+
+Log30/10 — Nenhum restart nem consulta; `atendidos=0`. [Ledger](sigef-smokes.md).

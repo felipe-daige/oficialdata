@@ -492,3 +492,11 @@ Fontes `sigef_parcelas` e `sigef_detalhes_parcela` já estavam fora/auto; mantid
 agora com retenção manual, antes de restaurar batimentos. Motivo: regra vigente do vigia
 poderia reabrir pelo processo, sem validar sessão/consulta. Custo novoR$0; solver não
 acionado. Login e smoke funcional ainda pendentes; não declarar homologação recuperada.
+
+
+## 2026-10-30 — continuidade de infraestrutura, sem consulta
+
+Às02:01BRT, mesmo Chrome92 PID793455 e atendente793738, heartbeat atual, atendidos0.
+Vigia sigef_atendente VIVO indica somente processo; fontes sigef_parcelas e
+sigef_detalhes_parcela fora/manual confirmadas no banco. Nenhuma autenticação ou consulta
+nova, custoR$0. Preservado perfil original; prova funcional continua pendente.

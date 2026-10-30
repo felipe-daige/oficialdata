@@ -57,7 +57,7 @@ test('eproc fica de fora: ja tem keep-alive HTTP proprio', () => {
 test('resumo por alvo: ultimo estado, desde quando vivo, e quantas reentradas', () => {
   const m = (min, alvo, estado, reentrou = false) => ({ ts: new Date(Date.UTC(2026, 8, 24, 10, min)).toISOString(), alvo, estado, reentrou });
   const r = resumirManter([m(0, 'jucees', 'VIVO'), m(0, 'jucemg', 'VIVO'), m(5, 'jucemg', 'VIVO', true), m(10, 'jucees', 'CAIU')]);
-  assert.deepEqual(r.jucemg, { estado: 'VIVO', ultimaLeitura: '2026-09-24T10:05:00.000Z', vivoDesde: '2026-09-24T10:00:00.000Z', reentradas: 1, leituras: 2 });
+  assert.deepEqual(r.jucemg, { estado: 'VIVO', ultimaLeitura: '2026-09-24T10:05:00.000Z', vivoDesde: '2026-09-24T10:00:00.000Z', falhaDesde: null, reentradas: 1, leituras: 2 });
   assert.equal(r.jucees.estado, 'CAIU');
   assert.equal(r.jucees.vivoDesde, null);
 });
@@ -69,6 +69,18 @@ test('relato ao Laravel leva so estado e reentrada, por junta', () => {
   ]);
   assert.deepEqual(corpo, { alvos: { jucees: { estado: 'VIVO', reentrou: false }, jucemg: { estado: 'CAIU', reentrou: true } } });
   assert.ok(!JSON.stringify(corpo).includes('acesso.gov.br'));
+});
+
+test('reinício reconstrói início da falha e pausa sem rejuvenescer o incidente', () => {
+  const m = (min, estado) => ({ alvo: 'ccc', estado, ts: `2026-10-28T23:${min}:00.000Z` });
+  const historico = [m('00', 'VIVO'), m('02', 'INDEFINIDO'), m('04', 'AGUARDANDO_INTERVENCAO_HUMANA')];
+  assert.equal(resumirManter(historico).ccc.falhaDesde, historico[1].ts);
+  historico.push(m('06', 'AGUARDANDO_INTERVENCAO_HUMANA'));
+  assert.equal(resumirManter(historico).ccc.falhaDesde, historico[1].ts);
+  historico.push(m('08', 'VIVO'));
+  assert.equal(resumirManter(historico).ccc.falhaDesde, null);
+  historico.push(m('10', 'CAIU'));
+  assert.equal(resumirManter(historico).ccc.falhaDesde, historico[5].ts);
 });
 
 test('pausa humana preserva contrato HTTP sem declarar sessão expirada', () => {

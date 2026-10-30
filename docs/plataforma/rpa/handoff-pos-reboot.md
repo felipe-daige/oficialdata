@@ -1,11 +1,13 @@
 ---
 status: em-andamento
-atualizado: 2026-10-27
+atualizado: 2026-10-30
 owner: Codex-infra
 tags: [rpa, recuperacao, handoff, reboot, coordenacao]
 ---
 
 # Recuperação após reboot — base compartilhada
+
+> **Estado mais recente:** [auditoria de30/10, 02:05 BRT](#auditoria-atual--30102026-0205-brt). As fotografias abaixo são datadas.
 
 **Auditoria iniciada em 27/10/2026, 10:27 BRT.** Este documento distingue observação
 atual de histórico. Validade: enquanto a recuperação e a retomada das três frentes
@@ -415,3 +417,64 @@ A correção de navegação também foi preparada em disco nas cópias principal
 backup `.antes-navegacao-20261028`; os consumidores ativos não foram reiniciados e ainda
 carregam a versão anterior. Nos isolados JUCESE/JUCEES, a próxima retomada consentida
 carregará os hunks. MTE continua aguardando login no mesmo atendente, sem novo Permitir.
+
+
+## Auditoria atual — 30/10/2026, 02:05 BRT
+
+Esta fotografia substitui as anteriores para operação. Sem novo reboot: host ativo desde
+23/10, quatro timers ativos, systemd sem unidades failed. Branch `gate-monitoramento`,
+um único worktree, HEAD inicial desta rodada `29f9800d`; `93880b52` e `41c618b3`
+continuam ancestrais. Oito caminhos já staged e muitas alterações concorrentes foram
+preservados; não usar commit indiscriminado nem voltar a main.
+
+| Fonte | Evidência atual | Próximo passo |
+|---|---|---|
+| CCC | Último VIVO28/10 20:00:17 BRT; timeout `goto`20:02:40 e pausa persistente. Central INDEFINIDO, venda fora/auto | Consentimento coordenado, validar login e fluxo; tela antiga com resultado não prova sessão atual |
+| JUCESE | Último VIVO28/10 03:19:27; falha desde03:22:49, pausa desde03:27:52. Central INDEFINIDO | Consentimento e nova leitura das duas páginas, login se necessário |
+| JUCEES | Pausada. Login informado em27/10 continua sem prova automatizada positiva; histórico sem VIVO desde21/10 | Consentimento e validação humana na aba existente |
+| MTE | HTTP502 em30/10 tanto na sonda do navegador como em GET anônimo do host/container; nenhuma renovação além das seis históricas | Aguardar recuperação HTTP, depois validar/reautenticar. Não reiniciar Chrome para resolver502 |
+| JUCEMG/PDPJ processos/SEEU | CAIU com leituras atuais no perfil90 | Login humano; não houve nova consulta funcional |
+| SIGEF | Chrome92 e atendente793738 preservados, atendidos0; central confirma só batimento | Login e consulta funcional; duas fontes continuam fora/manual |
+| TJTO | TCP/TLS voltou: host e container recebem302 nas duas raízes HTTPS; atendente chega a login humano nos dois graus | Autenticação, depois prova funcional. Nove certidões continuam fora/manual |
+
+**Preservação:** Chromes90/92/93 com os mesmos PIDs322/793455/698780; isolados
+CCC16/JUCEES15/JUCESE15, sem restart dos navegadores. Volumes de estado montados,
+sem OOM reportado nos quatro containers auditados; principal≈1,77GiB/3GiB, host≈7,4GiB
+ disponíveis e disco≈66GiB livres. Não foi executado novo quick_check em cookies abertos.
+Os perfis90 e dos isolados estão em volume;92/93 permanecem em `/tmp` na camada do
+container e NÃO podem ser considerados seguros contra recriação. Backup fechado do92
+já registrado; não copiar cookies vivos nem migrar esses perfis nesta rodada.
+
+**Correções executadas:** patches de navegação existentes foram carregados somente nos
+mantenedores pausados, sob `aba.lock`, com leases vazios e pausa preservada. Prazo de
+visita CCC alinhado ao código versionado (300s quando consentido). A recarga revelou
+que `resumirManter` perdia `falhaDesde`: corrigida reconstrução pelo JSONL, com teste
+que falhou antes e passou depois. Horários históricos voltaram ao central: CCC
+28/10 20:02:40, JUCESE28/10 03:22:49, JUCEES21/10 09:36:10 BRT. Pausa não significa
+nova medição autenticada; `ultimaLeitura` recente confirma observação da pausa.
+
+Mantenedores atuais: CCC59686, JUCEES40431, JUCESE51654, exatamente um por isolado.
+Atendente CCC1684 e MTE780462 preservados. Principal795337 não reiniciado: hunk de
+histórico está em disco para sua próxima retomada, não carregado neste processo.
+Backups privados `manter.mjs.antes-historico-falha-20261030` em cada container;
+CCC também `manter.mjs.antes-teto-visita-20261030`. Helper operacional local
+`/tmp/rpa-recarregar-pausado-20261030.mjs` só aceita mantenedor pausado/lease vazio e
+preserva argumentos/ambiente sem imprimir segredos. Não aplicar a consumidor ativo.
+
+**Monitor:** seis alvos continuam no transportador existente, sem sondas duplicadas ou
+perfil legado para juntas isoladas. `JuntasSessaoVigia::estados()` confirmou horários e
+INDEFINIDO para as três pausas. Nenhum código/painel do monitor ou provider eproc foi
+alterado. Pendência para Claude monitor: MTE `SEM_CONEXAO` por HTTP502 é exibido como
+SEM_CHROME, embora o Chrome esteja vivo. Classificação não foi alterada nesta frente.
+
+**Segurança e boot:** nenhum x11vnc nos isolados, nenhuma regra590x remanescente e
+nenhuma porta VNC/CDP pública encontrada. Acesso humano não foi reaberto sem presença/IP
+confirmados. Containers humanos ainda `restart=no` e Chrome via `docker exec`: recuperação
+autônoma após reboot/recriação continua pendente; mudar apenas restart policy não resolve
+os processos internos nem o consentimento. Nenhum teste de reboot/recriação realizado.
+
+**Validação:**44 testes aprovados (18 sessões,18 mantenedor,3 ponte,5 transporte/lançador),
+sintaxe runtime validada e ciclo real de transporte confirmado. Sem consultas pagas,
+solver, emissão, notificações de teste ou alteração de gates. Suspensões TJTO/CETESB e
+SIGEF conferidas no banco. Próxima intervenção solicitada apenas para o CCC; aguardar
+presença e IP antes de abrir VNC ou retirar pausa. MTE não deve pedir novo login enquanto502.
