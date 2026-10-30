@@ -58,5 +58,5 @@ it('aceita serventia sem ordinal', function () {
 it('recusa a mesma serventia duas vezes no mesmo serviço', function () {
     CartorioServentia::create($linha = linhaServentia());
 
-    expect(fn () => CartorioServentia::create($linha))->toThrow(QueryException::class);
+    expect(fn () => CartorioServentia::create($linha))->toThrow(QueryException::class, 'cartorio_serventias_unica');
 });

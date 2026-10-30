@@ -15,6 +15,9 @@ class CartorioServentia extends Model
 {
     protected $table = 'cartorio_serventias';
 
+    // `medido_em` já é o sinal de frescor da linha; created_at/updated_at seriam uma segunda resposta.
+    public $timestamps = false;
+
     protected $fillable = [
         'servico',
         'uf',

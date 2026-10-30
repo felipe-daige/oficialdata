@@ -99,7 +99,6 @@ return new class extends Migration
             // 6 dígitos, nunca deduzido: só entra quando medido.
             $table->string('cns', 6)->nullable();
             $table->date('medido_em');
-            $table->timestamps();
 
             $table->unique(['servico', 'uf', 'opcao_cidade', 'nome'], 'cartorio_serventias_unica');
             $table->index(['servico', 'uf', 'municipio_slug'], 'cartorio_serventias_municipio_idx');
