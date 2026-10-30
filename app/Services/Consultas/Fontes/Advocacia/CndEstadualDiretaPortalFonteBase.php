@@ -174,12 +174,18 @@ abstract class CndEstadualDiretaPortalFonteBase implements Fonte, FonteDocumento
         $abrangencia = $this->abrangencia() === '' ? '' : ' '.$this->abrangencia();
 
         return match ($this->veredito($raw)) {
-            'Negativa' => 'Certidão negativa da '.$orgao.': nada consta na Receita Estadual de '
-                .$this->estado().'.'.$abrangencia,
+            'Negativa' => 'Certidão negativa da '.$orgao.': nada consta na Receita Estadual '
+                .$this->estadoRegido().'.'.$abrangencia,
             'Positiva com efeito de negativa' => 'Certidão positiva com efeito de negativa da '.$orgao.'.',
             'Positiva' => 'Certidão positiva da '.$orgao.': constam débitos ou pendências na Receita Estadual.',
             default => 'A '.$orgao.' emitiu a certidão, mas a situação não foi lida. O documento está anexado.',
         };
+    }
+
+    /** O nome do estado com a preposição certa ("de Goiás", "da Bahia") — a frase vai ao cliente. */
+    protected function estadoRegido(): string
+    {
+        return 'de '.$this->estado();
     }
 
     /** O que o documento declara cobrir, quando MEDIDO no documento real. */

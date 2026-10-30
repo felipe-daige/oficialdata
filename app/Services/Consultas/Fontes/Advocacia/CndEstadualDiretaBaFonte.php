@@ -42,6 +42,11 @@ class CndEstadualDiretaBaFonte extends CndEstadualDiretaPortalFonteBase
         return 'Bahia';
     }
 
+    protected function estadoRegido(): string
+    {
+        return 'da Bahia';
+    }
+
     protected function abrangencia(): string
     {
         return 'Engloba todos os estabelecimentos, inclusive os débitos inscritos na Dívida Ativa '

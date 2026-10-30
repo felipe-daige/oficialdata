@@ -33,6 +33,9 @@ namespace App\Services\Consultas\Pdf;
  */
 final class TextoPdf
 {
+    /** Abaixo disto o texto não dá para decidir nada, e vale tentar o poppler ({@see self::melhorEsforco()}). */
+    private const MINIMO_LEGIVEL = 200;
+
     /**
      * O texto do PDF, com o `ToUnicode` de cada fonte aplicado.
      *
@@ -96,6 +99,58 @@ final class TextoPdf
      * imagem, e o stream tem de abrir um bloco de texto (`BT`). Nos PDFs medidos todo conteúdo real
      * traz `BT` **e** `Tf`; o programa de fonte não traz nenhum dos dois.
      */
+    /**
+     * O texto do PDF por MELHOR ESFORÇO: {@see self::identityH()} e, se ele vier insuficiente, o
+     * `pdftotext` do poppler.
+     *
+     * 🔴 **Existe porque `identityH()` devolve ZERO — não texto errado — em PDF com fluxo de objetos
+     * (`ObjStm`/xref stream), que é o escopo declarado dele.** Medido em 2026-10-30 na primeira
+     * certidão da SEFAZ-BA (Crystal Reports, `RelCertidaoNegativa.rpt`): `identityH` leu 0
+     * caracteres e o `pdftotext -layout` leu 2.026 — ou seja, toda certidão da BA sairia
+     * INDETERMINADA, sem situação e sem validade, com o documento certinho anexado.
+     *
+     * ⚠️ **O poppler é opcional por ambiente.** A imagem de produção tem `/usr/bin/pdftotext`
+     * (conferido em app e worker em 2026-10-30), o contêiner de TESTE não tem. Sem o binário, isto
+     * devolve o que o `identityH` conseguiu — nunca exceção —, e quem consome continua tratando
+     * texto insuficiente como "não li", jamais como veredito.
+     */
+    public static function melhorEsforco(string $pdf, bool $winAnsi = false): string
+    {
+        $nativo = self::identityH($pdf, $winAnsi);
+
+        if (mb_strlen(trim((string) preg_replace('/\s+/u', ' ', $nativo))) >= self::MINIMO_LEGIVEL) {
+            return $nativo;
+        }
+
+        $poppler = self::poppler($pdf);
+
+        return mb_strlen(trim($poppler)) > mb_strlen(trim($nativo)) ? $poppler : $nativo;
+    }
+
+    /** `pdftotext -layout` num arquivo temporário. Sem o binário, ou sem permissão, devolve vazio. */
+    private static function poppler(string $pdf): string
+    {
+        if (! function_exists('shell_exec') || trim((string) @shell_exec('command -v pdftotext 2>/dev/null')) === '') {
+            return '';
+        }
+
+        $tmp = tempnam(sys_get_temp_dir(), 'pdf');
+
+        if ($tmp === false) {
+            return '';
+        }
+
+        try {
+            file_put_contents($tmp, $pdf);
+
+            return (string) @shell_exec('pdftotext -layout '.escapeshellarg($tmp).' - 2>/dev/null');
+        } catch (\Throwable) {
+            return '';
+        } finally {
+            @unlink($tmp);
+        }
+    }
+
     private static function ehConteudo(string $corpo, string $stream): bool
     {
         if (preg_match('#/Length1\b|/Subtype\s*/Image|/Type\s*/Font(Descriptor)?\b#', $corpo) === 1) {

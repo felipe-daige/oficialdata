@@ -1,5 +1,5 @@
 ---
-status: pendente
+status: em-andamento
 atualizado: 2026-10-30
 owner: OficialData
 tags: [provedor, evidencias, sefaz-ba]
@@ -12,16 +12,43 @@ tags: [provedor, evidencias, sefaz-ba]
 Ledger **append-only**: uma linha por ato na origem, com data, alvo, desfecho, custo e onde está a
 evidência. Nunca reescrever entrada anterior; nunca guardar segredo ou sessão aqui.
 
-## Nenhum ato na origem até 2026-10-30
+## 2026-10-30 — 1º ato: certidão NEGATIVA emitida, R$ 0
 
-🔴 **A certidão da BA NUNCA foi emitida por nós.** O contrato de 30/10/2026 saiu só de `GET`
-público: formulário, campos ocultos do WebForms, cookie de sessão e o alvo do postback. Não houve
-POST, logo não há desfecho medido, PDF nosso arquivado nem tempo real. Medição por GET **não é
-smoke**, e `pronta()` segue `false`.
+Autorizado pelo Felipe na sessão, alvo o nosso próprio CNPJ.
 
-A primeira emissão depende de autorização explícita do Felipe, por chamada
-(`CLAUDE.md` → Regras Críticas). Quando acontecer, registrar aqui: data e hora, alvo, desfecho,
-número da certidão, tempo medido, custo (R$ 0 na origem) e o caminho do PDF em `assets-privados/`.
+| Campo | Valor |
+|---|---|
+| Alvo | CNPJ `63112970000107` (OficialData), sem inscrição estadual na BA |
+| Chamada | `GET` do formulário → `POST` do postback (`__EVENTTARGET=ctl00$PHConteudo$btnImprimir`, CNPJ mascarado) → `GET ../../Relatorios/Relatorio.aspx` |
+| Desfecho | **`application/pdf` no 3º passo**, 99.715 bytes |
+| Documento | `Certidão Negativa de Débitos Tributários`, nº **20265414051**, "não constam … pendências" |
+| Razão social | **mascarada pela origem** (fileira de `X`) — alvo sem inscrição na BA |
+| Emissão / validade | 30/10/2026 16:05 · **60 dias** (Portaria 918/99) → 29/12/2026 |
+| Tempo | **2,32 s** nos três passos (1 amostra) |
+| Custo | **R$ 0** na origem; R$ 0 de solver; nada cobrado de saldo |
+| Execução | chamada direta ao provider em `oficialdata-app-1`, sem persistir e sem cobrar |
+| Evidência | `assets-privados/smokes/2026-10-30-sefaz-ba/certidao-cnpj-63112970000107.pdf` · SHA-256 `b3e3ca79ce1f3a9d061f9fda7ebb3198eed4ff8ee31008a90f545c31813545c7` |
+| Fixture | o TEXTO do documento real em `tests/Fixtures/SefazBa/negativa-real.txt` (o PDF real não é legível sem poppler, que o contêiner de teste não tem) |
+
+🔴 **Dois achados do ato, os dois invisíveis por GET:**
+
+1. **O postback NÃO entrega o documento.** Ele responde a página de novo, com
+   `PHConteudo_div_mensagem` VAZIO, e manda `window.open('../../Relatorios/Relatorio.aspx')`. É esse
+   `GET`, na mesma sessão, que devolve o PDF. A primeira tentativa do ato devolveu `retry`
+   ("formato não reconhecido") justamente por parar no postback — com a certidão já emitida do outro
+   lado. O postback **completo** (sem `__ASYNCPOST`) funciona; o delta assíncrono do UpdatePanel traz
+   o mesmo script em `scriptBlock|ScriptContentNoTags`.
+2. **O PDF do Crystal Reports não é legível pelo leitor nativo**: `TextoPdf::identityH` leu **0**
+   caracteres e o `pdftotext -layout` leu 2.026. Virou `TextoPdf::melhorEsforco()`, que tenta o
+   nativo e cai no poppler — sem ele, toda certidão da BA sairia INDETERMINADA com o documento
+   anexado.
+
+### O que AINDA não foi medido
+
+- desfecho **Positiva** e **Positiva com efeito de negativa** (alvo com débito na BA);
+- o **restritivo** (`restrita_regex` segue hipótese);
+- emissão por **Inscrição Estadual** e por **CPF**;
+- a conferência pública de autenticidade.
 
 ## Medições por GET — 2026-10-30 (R$ 0, sem emissão)
 

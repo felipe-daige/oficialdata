@@ -35,14 +35,16 @@ outro órgão e seguem seu próprio contrato.
 - [x] Formulário WebForms, campos com grafia exata e transporte medidos por GET (30/10/2026).
 - [x] Texto e campos do documento lidos de uma certidão pública real (27/01/2025) e cobertos por teste.
 - [x] Fonte, provider, ramo no resolver, gate fechado e testes offline (30/10/2026).
-- [ ] **Primeiro ato autorizado pelo Felipe**: emitir uma certidão (alvo próprio) e medir desfecho, PDF e tempo.
-- [ ] Medir o desfecho de alvo sem inscrição na BA e o restritivo real (hoje `restrita_regex` é hipótese).
-- [ ] Parametrizar o tempo em `consultas.tempos_fontes.cnd_estadual.sefaz_ba_dscre`.
-- [ ] Decidir se a Inscrição Estadual entra como parâmetro de alvo (o portal aceita os três).
+- [x] **1º ato autorizado pelo Felipe** (30/10/2026): certidão NEGATIVA 20265414051 no nosso CNPJ, 2,32 s, R$ 0 — [ledger](smokes.md).
+- [x] Achados do ato no código: o 3º passo (`Relatorios/Relatorio.aspx`) e o fallback de leitura do PDF (`TextoPdf::melhorEsforco`).
+- [x] Tempo parametrizado em `consultas.tempos_fontes.cnd_estadual.sefaz_ba_dscre`.
+- [ ] Medir o desfecho **Positiva** (alvo com débito na BA) e o restritivo real (hoje `restrita_regex` é hipótese).
+- [ ] Medir emissão por **Inscrição Estadual** e por **CPF**.
 - [ ] Avaliar a conferência pública de autenticidade como releitura, sem reemitir.
 
 ## Log
 
-- 2026-10-30 — Diretório aberto com o contrato medido por GET público (R$ 0, sem POST, sem emissão)
-  e o código do caminho próprio escrito com o gate fechado. Nenhuma certidão emitida, nenhum preço,
-  cota ou disponibilidade alterados.
+- 2026-10-30 — Diretório aberto com o contrato medido por GET público, o código do caminho próprio
+  com o gate fechado e, no mesmo dia, o **1º ato autorizado**: certidão negativa 20265414051 no nosso
+  CNPJ, 2,32 s, R$ 0. Os dois achados do ato (o 3º passo do download e o PDF ilegível pelo leitor
+  nativo) entraram no código. Gate segue fechado; nenhum preço, cota ou disponibilidade alterados.

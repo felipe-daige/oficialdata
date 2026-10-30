@@ -2548,6 +2548,13 @@ return [
                 'sem_classificacao' => ['min_s' => 1.1, 'max_s' => 1.1, 'amostras' => 1],
                 'aviso' => env('SEFAZ_GO_AVISO_TEMPO', 'a emissão no portal da SEFAZ-GO levou pouco mais de 1 segundo na medição; a fila do seu lote pode aumentar esse tempo'),
             ],
+            // SEFAZ-BA: UMA amostra, a do ato de homologação (30/10/2026, certidão 20265414051),
+            // somando os TRÊS passos — formulário, postback e download do relatório.
+            'sefaz_ba_dscre' => [
+                'medido_em' => '2026-10-30',
+                'sem_classificacao' => ['min_s' => 2.3, 'max_s' => 2.3, 'amostras' => 1],
+                'aviso' => env('SEFAZ_BA_AVISO_TEMPO', 'a emissão no portal da SEFAZ-BA levou cerca de 2 segundos na medição; a fila do seu lote pode aumentar esse tempo'),
+            ],
         ],
         'sigef_parcelas' => [
             'rpa_sigef_parcelas' => [

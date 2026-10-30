@@ -80,7 +80,7 @@ continuam por medir, e o resultado pode mudar de faixa quando medido.
 | UF | Como | Evidência |
 |---|---|---|
 | **GO** | ✅ **emitiu de verdade em 30/10** (negativa 77359855, 1,14 s, R$ 0) → [sefaz-go](../sefaz-go/certidao-debitos.md) | `POST certidao.asp` em DOIS passos, e o 1º (confirmação do nome) **não emite**. Grafia exata: `Certidao.Tipo=01`, `Certidao.TipoDocumento`, `Certidao.NumeroDocumentoCPF`/`CNPJ`, `Certidao.Espolio`, `Certidao.ConfirmaNomeContribuinte=Sim`. Sem captcha; cookies do F5 obrigatórios; erro em XML `<nws>`. Código escrito, **gate fechado** |
-| **BA** | ✅ **contrato medido em 30/10** → [sefaz-ba](../sefaz-ba/certidao-debitos.md) | WebForms: `__EVENTTARGET=ctl00$PHConteudo$btnImprimir` (o submit é `__doPostBack`), `ctl00$PHConteudo$TxtNumCNPJ`/`TxtNumCPF`/`TxtNumInscricaoEstadual` **com máscara**, `__VIEWSTATE`+`__EVENTVALIDATION` ecoados. Sem captcha; PDF do Crystal Reports. Código escrito, **gate fechado** |
+| **BA** | ✅ **emitiu de verdade em 30/10** (negativa 20265414051, 2,32 s, R$ 0) → [sefaz-ba](../sefaz-ba/certidao-debitos.md) | WebForms: `__EVENTTARGET=ctl00$PHConteudo$btnImprimir` (o submit é `__doPostBack`), `ctl00$PHConteudo$TxtNumCNPJ`/`TxtNumCPF`/`TxtNumInscricaoEstadual` **com máscara**, `__VIEWSTATE`+`__EVENTVALIDATION` ecoados. Sem captcha; PDF do Crystal Reports. Código escrito, **gate fechado** |
 | RS | ✅ já no ar como caminho próprio | [CSF RS](../sefaz-rs/certidao-situacao-fiscal.md) |
 | TO (só reimpressão) | GeneXus `com.cnd.hecwb02` | `vCNDNUM` + `vCNDVLDA`, sem captcha — valida/reimprime, **não emite** |
 
@@ -130,7 +130,8 @@ AP usa o mesmo `SEGf_AcessarFuncao.jsp?cdFuncao=DIA_060` do fornecedor ATF que s
 
 - [x] Mapear por GET o contrato de **GO** e **BA** e escrever fonte, provider, resolver, gate fechado e testes (30/10/2026).
 - [x] **GO: 1º ato autorizado em 30/10** — certidão negativa 77359855, PDF lido, 1,14 s, R$ 0 ([ledger](../sefaz-go/smokes.md)). Falta decidir a abertura do gate, e medir Positiva e restritivo.
-- [ ] 🔴 **BA: medir POST, desfecho, PDF e tempo** — depende de autorização do Felipe, um ato por vez.
+- [x] **BA: 1º ato autorizado em 30/10** — certidão negativa 20265414051, 3 passos (o postback não entrega o PDF), 2,32 s, R$ 0 ([ledger](../sefaz-ba/smokes.md)).
+- [ ] Medir os desfechos **Positiva** e **restritivo** em GO e BA — é o que falta para os gates, que serão virados de uma vez, para todas as UFs.
 - [ ] Medir **MS** (OCR do captcha próprio) e **MT** (Altcha por prova de trabalho) — segunda fila.
 - [ ] Mapear a API do SPA do **PR** (sem captcha visível) e reavaliar a faixa.
 - [ ] Achar o `cdFuncao` de emissão de **PB** no app ATF (`www4`), e checar se exige login SER.
@@ -141,6 +142,10 @@ AP usa o mesmo `SEGf_AcessarFuncao.jsp?cdFuncao=DIA_060` do fornecedor ATF que s
 
 ## Log
 
+- 2026-10-30 — **BA emitiu de verdade**: certidão negativa 20265414051 no nosso CNPJ, 2,32 s, R$ 0.
+  Dois achados que o GET não mostrava: o postback **não** entrega o documento (manda abrir
+  `../../Relatorios/Relatorio.aspx`, e é esse GET que devolve o PDF) e o PDF do Crystal Reports não é
+  legível pelo leitor nativo de PDF — virou `TextoPdf::melhorEsforco()`, com fallback no poppler.
 - 2026-10-30 — **GO emitiu de verdade**: 1º ato autorizado no nosso CNPJ, certidão negativa 77359855,
   1,14 s, R$ 0, PDF arquivado e parser conferido contra o documento. Achado: o passo de confirmação de
   nome NÃO é obrigatório — com documento sem nome cadastrado em GO o portal emite no primeiro POST.

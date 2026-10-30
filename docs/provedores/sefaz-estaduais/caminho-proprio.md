@@ -14,9 +14,15 @@ Pedido do Felipe em 14/10/2026: hoje toda UF sai pela InfoSimples (`sefaz/{uf}/c
 **RS** ([CSF no portal público](../sefaz-rs/certidao-situacao-fiscal.md), no ar desde 19/10). Esta spec
 diz como as outras 25 entram, e registra o que as sondagens de 29/10 ensinaram.
 
-**GO e BA já estão no código, com os gates FECHADOS** (30/10/2026): contrato medido por GET, fonte,
-provider, ramo no resolver e testes sem rede — e nenhuma certidão emitida, porque no portal o POST é
-a emissão. Ver [sefaz-go](../sefaz-go/certidao-debitos.md) e [sefaz-ba](../sefaz-ba/certidao-debitos.md).
+**GO e BA já EMITIRAM, e os gates seguem FECHADOS** (30/10/2026): as duas têm contrato medido,
+fonte, provider, ramo no resolver, testes sem rede e **certidão negativa real na mão** — GO nº
+77359855 em 1,14 s, BA nº 20265414051 em 2,32 s, as duas a R$ 0. Ver
+[sefaz-go](../sefaz-go/certidao-debitos.md) e [sefaz-ba](../sefaz-ba/certidao-debitos.md).
+
+🔴 **Decisão do Felipe em 30/10/2026: o gate não vira UF por UF.** Primeiro se constrói o caminho
+próprio de **todas** as CND estaduais; depois se vira o gate de todas de uma vez. Enquanto isso cada
+UF nova nasce e permanece fechada, saindo pela InfoSimples — o que também dá tempo de medir Positiva
+e restritivo em cada portal antes de qualquer cliente passar por ali.
 Para as outras 23 UFs, **nada está implementado.** As faixas de transporte vêm de leitura de HTML, bundle e endpoint de
 captcha por GET público (R$ 0, sem POST, sem emissão) — são hipóteses datadas, não homologação.
 
@@ -86,6 +92,23 @@ executor, nunca o produto: mesma chave, mesmo card, mesmo preço, mesma cota.
 - **reCAPTCHA invisible/v3, hCaptcha e Turnstile empurram para navegador**: token por score ou por
   comportamento. CE (invisible), AL (hCaptcha), DF (Turnstile).
 
+### Ler o documento é metade do trabalho
+
+- 🔴 **O leitor nativo de PDF devolve ZERO em PDF com fluxo de objetos** — não texto errado, zero —, e
+  zero vira INDETERMINADO com o documento certinho anexado. Medido em 30/10 na SEFAZ-BA (Crystal
+  Reports): `TextoPdf::identityH` leu 0 e o `pdftotext` leu 2.026 caracteres. Virou
+  [`TextoPdf::melhorEsforco()`](../../../app/Services/Consultas/Pdf/TextoPdf.php), que tenta o nativo
+  e cai no poppler. **Toda UF nova usa `melhorEsforco`**, não `identityH`: GO é legível pelo nativo e
+  BA não, e isso não se descobre antes de ter o PDF na mão. ⚠️ O poppler existe na imagem de produção
+  e **não** no contêiner de teste — por isso o teste confere as expressões contra o TEXTO extraído, e
+  não contra o PDF real.
+- **A validade quase nunca é uma data.** GO imprime "VALIDA POR 120 DIAS" e BA "válida por 60 dias";
+  nenhuma das duas diz "válida até". A data sai de emissão + os dias que o DOCUMENTO declara — prazo
+  fixo no código mente no dia em que o estado mudar o seu.
+- **O nome do consultado pode vir mascarado.** Para alvo sem inscrição estadual, GO imprime "VALIDA
+  PARA O CNPJ INFORMADO NESTE DOCUMENTO" e BA uma fileira de `X`. Devolver isso como razão social é
+  pior que não devolver nada.
+
 ### Fornecedores se repetem — o robô rende por fornecedor, não por UF
 
 | Stack | UFs | Consequência |
@@ -113,7 +136,7 @@ executor, nunca o produto: mesma chave, mesmo card, mesmo preço, mesma cota.
 
 | Fase | UFs | Por quê |
 |---|---|---|
-| 1 | **GO**, **BA** | HTTP puro, sem captcha e sem login — o menor caminho até a primeira UF própria depois do RS. **GO já EMITIU (30/10, negativa 77359855, 1,14 s, R$ 0); BA escrita e sem ato.** Os dois gates seguem fechados |
+| 1 | **GO**, **BA** | ✅ **as duas EMITIRAM em 30/10** (GO nº 77359855, 1,14 s; BA nº 20265414051, 2,32 s; R$ 0 cada). Gates fechados até a virada conjunta |
 | 2 | **MS**, **MT** | captcha que resolvemos sozinhos (OCR próprio; Altcha reaproveitado). MS tem volume (5 em 30 dias) |
 | 3 | **PR** | SPA sem captcha visível: mapear a API e reavaliar a faixa |
 | 4 | AM, SC, RO, SE, CE, TO | reCAPTCHA de terceiro — só se o custo por ato bater a revenda |
@@ -129,12 +152,15 @@ executor, nunca o produto: mesma chave, mesmo card, mesmo preço, mesma cota.
 | os três desfechos tratados, com o restritivo **nunca** virando débito | ✅ (o restritivo é **hipótese** em config até o 1º ato) | ✅ (idem) |
 | teste automatizado do provider (sem rede) e do ramo do resolver | ✅ 11 casos | ✅ 12 casos |
 | gate escrito e a revenda intacta como saída sem deploy | ✅ **fechado** | ✅ **fechado** |
-| ato real autorizado pelo Felipe, no ledger, com PDF arquivado | ✅ 30/10 (negativa 77359855) | ⬜ |
-| tempo real medido e parametrizado, com amostra e condições | ✅ 1,1 s · 1 amostra | ⬜ |
+| ato real autorizado pelo Felipe, no ledger, com PDF arquivado | ✅ 30/10 (negativa 77359855) | ✅ 30/10 (negativa 20265414051) |
+| tempo real medido e parametrizado, com amostra e condições | ✅ 1,1 s · 1 amostra | ✅ 2,3 s · 1 amostra |
+| desfecho **Positiva** medido | ⬜ | ⬜ |
 | `queue:restart` depois do deploy — fonte/binding novo não existe no worker de pé | ✅ 30/10 | ✅ 30/10 |
 
 🔴 **A ordem não se inverte:** o gate só abre depois do ato, porque é o ato que diz o desfecho, o
-texto do PDF e o tempo. Abrir antes seria vender um caminho cujo resultado ninguém viu.
+texto do PDF e o tempo. Abrir antes seria vender um caminho cujo resultado ninguém viu. E, pela
+decisão de 30/10, a abertura é **uma só, para todas as UFs** — não se abre UF por UF conforme vão
+ficando prontas.
 
 ## Fora de escopo
 
@@ -151,6 +177,12 @@ Preço, cota e card único não mudam. Nada aqui autoriza unificar card ou alter
 
 ## Log
 
+- 2026-10-30 — **BA emitiu também**, e com duas lições que valem para as próximas UFs: o postback do
+  WebForms **não** entrega o documento (manda abrir `../../Relatorios/Relatorio.aspx`, e é esse GET,
+  na mesma sessão, que devolve o PDF — parar antes é concluir "formato não reconhecido" com a certidão
+  já emitida), e o PDF do Crystal Reports não é legível pelo leitor nativo, o que criou
+  `TextoPdf::melhorEsforco()`. Certidão negativa 20265414051, 2,32 s, R$ 0. **Decisão do Felipe no
+  mesmo dia: construir todas as UFs e virar o gate de todas de uma vez**, em vez de abrir UF por UF.
 - 2026-10-30 — **GO emitiu: o primeiro desfecho real do caminho próprio estadual depois do RS.**
   Certidão negativa 77359855 no nosso CNPJ, 1,14 s, R$ 0, PDF arquivado no ledger do órgão, parser
   ajustado ao texto medido (título = situação, validade em DIAS somada à emissão, data por extenso) e
