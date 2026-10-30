@@ -22,7 +22,13 @@ use Illuminate\Console\Command;
  * 🔴 Nunca deduz e nunca elege vencedor: registro sem CNS ou sem ordinal é pulado (não se chuta o
  * ordinal pelo município), e a gravação exige par ÚNICO dos dois lados — uma só serventia na
  * tabela e um só CNS entre os registros. Qualquer outra coisa deixa a tabela como está e é impressa.
- * Idempotente: serventia que já tem CNS não é tocada.
+ * Idempotente: CNS já armazenado nunca é sobrescrito (nem em memória, nem no UPDATE).
+ *
+ * 🔴 O município do BEM não é o da SERVENTIA: um imóvel de Fernando Prestes pode estar registrado no
+ * "1º Ofício de RI de Taquaritinga". Casar pelo município do imóvel gravaria o CNS de Taquaritinga
+ * na linha `SP|fernando-prestes|1`, e esse CNS endereça ato registral pago, sem estorno, no
+ * cartório errado. Por isso o slug do município precisa aparecer DENTRO do slug do nome da
+ * serventia; senão o registro é pulado. Nome que abrevia a cidade também é pulado: perda honesta.
  */
 class CnsServentiasCommand extends Command
 {
@@ -32,22 +38,37 @@ class CnsServentiasCommand extends Command
 
     public function handle(): int
     {
+        $base = BemEncontrado::query()->whereIn('tipo', Bem::TIPOS_IMOVEL);
+        $semMunicipio = (clone $base)
+            ->where(fn ($q) => $q->whereNull('uf')->orWhereNull('municipio')->orWhereNull('detalhes'))
+            ->count();
+
+        $semCns = $semOrdinal = $semNomeConfere = 0;
         // chave (uf|slug|ordinal) => [cns => nº de registros]
         $medidos = [];
 
-        BemEncontrado::query()
-            ->whereIn('tipo', Bem::TIPOS_IMOVEL)
-            ->whereNotNull('uf')
-            ->whereNotNull('municipio')
-            ->whereNotNull('detalhes')
+        (clone $base)
+            ->whereNotNull('uf')->whereNotNull('municipio')->whereNotNull('detalhes')
             ->cursor()
-            ->each(function (BemEncontrado $bem) use (&$medidos) {
+            ->each(function (BemEncontrado $bem) use (&$medidos, &$semCns, &$semOrdinal, &$semNomeConfere) {
                 $registro = $bem->registro();
                 $cns = trim((string) ($registro['cns'] ?? ''));
                 $ordinal = $registro['cartorio_numero'] ?? null;
                 $slug = CatalogoServentias::slug((string) $bem->municipio);
 
-                if ($cns === '' || $ordinal === null || $slug === '') {
+                if ($cns === '') {
+                    $semCns++;
+
+                    return;
+                }
+                if ($ordinal === null) {
+                    $semOrdinal++;
+
+                    return;
+                }
+                if ($slug === '' || ! str_contains(CatalogoServentias::slug((string) ($registro['cartorio'] ?? '')), $slug)) {
+                    $semNomeConfere++;
+
                     return;
                 }
 
@@ -58,8 +79,8 @@ class CnsServentiasCommand extends Command
         $preenchidas = 0;
         $puladas = 0;
         $conflitos = 0;
-        $porServentia = []; // identidade da serventia => [cns => chave] — mesmo CNS em duas serventias
-        $gravar = [];
+        // identidade da serventia => ['grupo' => linhas, 'cns' => [cns => [chaves]]]
+        $porGrupo = [];
 
         foreach ($medidos as $chave => $contagem) {
             [$uf, $slug, $ordinal] = explode('|', $chave);
@@ -94,20 +115,49 @@ class CnsServentiasCommand extends Command
                 continue;
             }
 
-            $grupo = $serventias->first();
-            $jaTem = $grupo->pluck('cns')->filter()->unique();
+            $identidade = $uf.'|'.$ordinal.'|'.$serventias->keys()->first();
+            $porGrupo[$identidade]['grupo'] = $serventias->first();
+            $porGrupo[$identidade]['cns'][$cns][] = $chave;
+        }
 
-            if ($jaTem->isNotEmpty()) {
-                $puladas++;
-                if ($jaTem->first() !== $cns) {
-                    $this->warn("{$uf} {$slug} {$ordinal}º já tem CNS {$jaTem->first()}; a pesquisa prévia diz {$cns} — mantido o armazenado");
-                }
+        $gravar = []; // cns => [identidade => [descrição, grupo]]
+
+        foreach ($porGrupo as $identidade => $dados) {
+            $grupo = $dados['grupo'];
+
+            // Chaves de município diferentes podem cair na mesma serventia: a concordância é por
+            // SERVENTIA, não por chave do registro.
+            if (count($dados['cns']) > 1) {
+                $conflitos++;
+                $this->warn("Conflito {$identidade}: registros divergem no CNS ("
+                    .implode('; ', array_map(fn ($c, $k) => "{$c} via ".implode(', ', $k), array_keys($dados['cns']), $dados['cns']))
+                    .') — nada gravado');
 
                 continue;
             }
 
-            $identidade = $serventias->keys()->first().'|'.$uf.'|'.$ordinal;
-            $gravar[$cns][$identidade] = [$chave, $grupo];
+            $cns = (string) array_key_first($dados['cns']);
+            $armazenados = $grupo->pluck('cns')->filter()->unique()->values();
+
+            if ($armazenados->count() > 1) {
+                $conflitos++;
+                $this->warn("Conflito {$identidade}: as linhas já divergem entre si ({$armazenados->implode(', ')}) — nada gravado");
+
+                continue;
+            }
+
+            if ($armazenados->isNotEmpty()) {
+                if ($armazenados->first() !== $cns) {
+                    $this->warn("{$identidade} já tem CNS {$armazenados->first()}; a pesquisa prévia diz {$cns} — mantido o armazenado");
+                }
+                if ($grupo->whereNull('cns')->isEmpty() || $armazenados->first() !== $cns) {
+                    $puladas++;
+
+                    continue;
+                }
+            }
+
+            $gravar[$cns][$identidade] = [$identidade, $grupo];
         }
 
         foreach ($gravar as $cns => $serventias) {
@@ -119,13 +169,14 @@ class CnsServentiasCommand extends Command
                 continue;
             }
 
-            [$chave, $grupo] = array_values($serventias)[0];
-            CartorioServentia::whereIn('id', $grupo->pluck('id'))->update(['cns' => $cns]);
+            [$identidade, $grupo] = array_values($serventias)[0];
+            $gravadas = CartorioServentia::whereIn('id', $grupo->pluck('id'))->whereNull('cns')->update(['cns' => $cns]);
             $preenchidas++;
-            $this->line("  {$chave}º → CNS {$cns} ({$grupo->count()} linha(s))");
+            $this->line("  {$identidade} → CNS {$cns} ({$gravadas} linha(s))");
         }
 
-        $this->info("CNS preenchido em {$preenchidas} serventia(s) · {$puladas} já tinham · {$conflitos} em conflito");
+        $this->info("CNS preenchido em {$preenchidas} serventia(s) · {$puladas} já tinham · {$conflitos} em conflito"
+            ." · pulados: {$semCns} sem CNS, {$semOrdinal} sem ordinal, {$semNomeConfere} com nome que não confere com o município, {$semMunicipio} sem UF/município");
 
         return self::SUCCESS;
     }

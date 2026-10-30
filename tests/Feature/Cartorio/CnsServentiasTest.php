@@ -99,3 +99,46 @@ it('não grava quando o ordinal casa mais de uma serventia da tabela', function 
 
     expect(CartorioServentia::whereNotNull('cns')->count())->toBe(0);
 });
+
+it('não grava quando municípios grafados diferente caem na mesma serventia com CNS divergentes', function () {
+    CartorioServentia::create([
+        'servico' => 'matricula', 'uf' => 'RJ', 'municipio' => 'NITERÓI', 'municipio_slug' => 'niteroi',
+        'opcao_cidade' => 'NITERÓI - 7º RI', 'cidade_base_slug' => 'niteroi-base', 'ordinal' => 7,
+        'nome' => '7º RI', 'enderecavel' => true, 'id_cidade_portal' => 1, 'id_portal' => 1,
+        'atende' => true, 'cns' => null, 'medido_em' => '2026-10-29',
+    ]);
+    cnsBemEncontrado('111111', '7º RI de Niterói', 'RJ', 'Niterói');
+    cnsBemEncontrado('222222', '7º RI de Niterói Base', 'RJ', 'Niterói Base');
+
+    $this->artisan('onr:cns-serventias')
+        ->expectsOutputToContain('divergem no CNS')
+        ->assertSuccessful();
+
+    expect(CartorioServentia::whereNotNull('cns')->count())->toBe(0);
+});
+
+it('não usa o município do imóvel quando o cartório é de outra cidade', function () {
+    CartorioServentia::create([
+        'servico' => 'matricula', 'uf' => 'SP', 'municipio' => 'FERNANDO PRESTES', 'municipio_slug' => 'fernando-prestes',
+        'opcao_cidade' => 'FERNANDO PRESTES', 'cidade_base_slug' => 'fernando-prestes', 'ordinal' => 1,
+        'nome' => 'RI de Fernando Prestes', 'enderecavel' => true, 'id_cidade_portal' => 1, 'id_portal' => 1,
+        'atende' => true, 'cns' => null, 'medido_em' => '2026-10-29',
+    ]);
+    cnsBemEncontrado('333333', '1º Ofício de RI de Taquaritinga', 'SP', 'Fernando Prestes');
+
+    $this->artisan('onr:cns-serventias')
+        ->expectsOutputToContain('1 com nome que não confere')
+        ->assertSuccessful();
+
+    expect(CartorioServentia::whereNotNull('cns')->count())->toBe(0);
+});
+
+it('completa a linha nula quando a outra do mesmo grupo já tem o mesmo CNS', function () {
+    cnsSemearDourados('062661');
+    CartorioServentia::where('ordinal', 1)->where('servico', 'certidao')->update(['cns' => null]);
+    cnsBemEncontrado('062661', '1º RI de Dourados', 'MS', 'Dourados');
+
+    $this->artisan('onr:cns-serventias')->assertSuccessful();
+
+    expect(CartorioServentia::where('ordinal', 1)->pluck('cns')->all())->toBe(['062661', '062661']);
+});
