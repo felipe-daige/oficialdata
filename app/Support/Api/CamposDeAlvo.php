@@ -3,6 +3,9 @@
 namespace App\Support\Api;
 
 use App\Services\Api\Contracts\EspecificacaoApi;
+use App\Services\Consultas\Cartorio\CoberturaOnr;
+use App\Services\Consultas\Cartorio\ResolvedorEnderecoImovel;
+use App\Support\Consultas\Cnm;
 use App\Support\EscopoConsulta;
 use Illuminate\Http\Request;
 
@@ -39,10 +42,16 @@ final class CamposDeAlvo
      */
     private const PROPRIOS = ['cpf_cnpj', 'nome', 'finalidade', 'cliente_id'];
 
+    /** Quantos candidatos cabem no motivo antes de ele deixar de caber numa linha de `errors[]`. */
+    private const CANDIDATOS_NO_MOTIVO = 10;
+
     /**
      * Lê do payload os campos que endereçam o alvo, já normalizados.
      *
-     * @return array<string, string>
+     * 🔴 `array<string, mixed>`, não `array<string, string>`: a recusa de endereçamento do RI
+     * Digital acrescenta `_serventia_indefinida`, que é array.
+     *
+     * @return array<string, mixed>
      */
     public static function daRequisicao(Request $request, ?EspecificacaoApi $spec = null): array
     {
@@ -57,7 +66,160 @@ final class CamposDeAlvo
         // escolhido por quem chamou, e o cadastral da Receita não pode reescrevê-lo no job.
         $alvo[EscopoConsulta::CHAVE_ESCOLHIDOS] = EscopoConsulta::escolhidos($alvo);
 
+        return self::enderecarImovel($alvo, $spec);
+    }
+
+    /**
+     * Resolve a SERVENTIA do pedido registral, e é no fim do montador COMUM por um motivo de
+     * dinheiro: `OrcamentoController` e `ExecutarConsultaController` leem o alvo por
+     * `daRequisicao()`, então resolver aqui — num lugar só — é o que faz o orçamento e a cobrança
+     * falarem do mesmo imóvel. Resolvido dentro do endpoint que cobra, o orçamento responderia
+     * sobre outro endereço, que é exatamente o defeito que esta classe existe para não ter.
+     *
+     * Só as duas do RI Digital, e quem decide é a `chaveFonte()` da spec contra
+     * {@see CoberturaOnr::FONTE_SERVICO} — nunca uma lista de slugs escrita à mão, que ficaria
+     * calada na terceira fonte de cartório.
+     *
+     * `advocacia.requisitos_alvo` segue INTACTO de propósito: `imovel_cartorio`,
+     * `imovel_municipio` e `imovel_uf` ficam materializados aqui, antes de a `AplicabilidadeMatriz`
+     * ler o alvo, então o pedido por CNS/CNM passa pela mesma exigência de sempre em vez de pedir
+     * uma validação condicional paralela.
+     *
+     * @param  array<string, mixed>  $alvo
+     * @return array<string, mixed>
+     */
+    private static function enderecarImovel(array $alvo, ?EspecificacaoApi $spec): array
+    {
+        $servico = CoberturaOnr::FONTE_SERVICO[(string) $spec?->chaveFonte()] ?? null;
+
+        if ($servico === null) {
+            return $alvo;
+        }
+
+        $cnm = Cnm::de(self::conteudo($alvo, 'imovel_matricula'));
+        $cns = self::conteudo($alvo, 'imovel_cns');
+
+        // 🔴 CNM e CNS apontando para serventias diferentes é CONTRADIÇÃO, não preferência. O
+        // resolvedor decidiria pelo CNS (é a precedência dele) e a matrícula curta do CNM seguiria
+        // para a OUTRA serventia: número de cara verdadeira, ato pago, cartório errado, sem
+        // estorno. Normalizar às cegas é o erro caro aqui; recusar de graça é o desfecho honesto.
+        if ($cnm !== null && $cns !== '' && $cnm['cns'] !== $cns) {
+            return self::serventiaIndefinida($alvo, sprintf(
+                'O CNM enviado em imovel_matricula pertence à serventia de CNS %s, e o imovel_cns '
+                    .'enviado é %s: os dois endereçam serventias diferentes, e um ato registral pedido '
+                    .'na errada não estorna. Envie só um dos dois — o CNM, que já carrega a serventia, '
+                    .'ou o imovel_cns com o número local da matrícula.',
+                $cnm['cns'],
+                $cns,
+            ));
+        }
+
+        $alvo = app(ResolvedorEnderecoImovel::class)->resolver($alvo, $servico);
+
+        if (isset($alvo[ResolvedorEnderecoImovel::CHAVE_INDEFINIDA])) {
+            $alvo[ResolvedorEnderecoImovel::CHAVE_INDEFINIDA]['motivo'] = self::motivoComCandidatos(
+                (array) $alvo[ResolvedorEnderecoImovel::CHAVE_INDEFINIDA],
+            );
+
+            // Recusa não reescreve nada: o alvo volta como veio, com o CNM inteiro no campo. Um
+            // pedido que não vai sair não ganha matrícula pela metade.
+            return $alvo;
+        }
+
+        // O CNM não pode chegar à origem como número de matrícula: `matriculaDe()` o repassa
+        // verbatim e os 16 dígitos voltariam recusados, FATURADOS. O resolvedor só o reescreve
+        // quando é o próprio CNM que endereça; quem manda CNM com `imovel_cartorio` (contrato
+        // antigo) ou com `imovel_cns` sairia daqui com o código inteiro no campo. Idempotente de
+        // propósito — na precedência do CNM o valor já é este.
+        if ($cnm !== null) {
+            $alvo['imovel_matricula'] = $cnm['matricula'];
+        }
+
         return $alvo;
+    }
+
+    /**
+     * A MESMA forma que o resolvedor acrescenta, para quem lê a recusa não precisar saber qual dos
+     * dois a escreveu. E o alvo não é tocado em mais nada: a matrícula do CNM recusado fica como
+     * veio, porque reescrevê-la entregaria ao cliente um campo pela metade sem endereçamento algum.
+     *
+     * @param  array<string, mixed>  $alvo
+     * @return array<string, mixed>
+     */
+    private static function serventiaIndefinida(array $alvo, string $motivo): array
+    {
+        $alvo[ResolvedorEnderecoImovel::CHAVE_INDEFINIDA] = ['motivo' => $motivo, 'candidatos' => []];
+
+        return $alvo;
+    }
+
+    /**
+     * 🔴 Os candidatos viajam DENTRO do motivo porque o motivo é tudo o que sobrevive: o
+     * `ProcessarConsultaJob` persiste só `_motivo` do `motivoIndisponivel()`, e a resposta da API
+     * leva essa mesma string em `errors[]`. Um `candidatos[]` estruturado seria descartado antes de
+     * o cliente ver — e sem ele a recusa por ambiguidade não diz o que copiar.
+     *
+     * Cada linha traz a grafia EXATA de `imovel_municipio` e o `imovel_cartorio`: é o par que o
+     * cliente cola no próximo pedido, e em Niterói é a única coisa que separa dois "2º RI".
+     *
+     * @param  array{motivo?: string, candidatos?: array<int, mixed>}  $indefinida
+     */
+    private static function motivoComCandidatos(array $indefinida): string
+    {
+        $motivo = trim((string) ($indefinida['motivo'] ?? ''));
+        $candidatos = array_values((array) ($indefinida['candidatos'] ?? []));
+
+        if ($candidatos === []) {
+            return $motivo;
+        }
+
+        $linhas = array_map(
+            fn ($candidato) => '- '.self::linhaCandidato((array) $candidato),
+            array_slice($candidatos, 0, self::CANDIDATOS_NO_MOTIVO),
+        );
+
+        if (($sobra = count($candidatos) - count($linhas)) > 0) {
+            $linhas[] = "- e mais {$sobra}: veja a lista inteira em GET /v1/cartorios.";
+        }
+
+        return $motivo."\nCandidatos medidos:\n".implode("\n", $linhas);
+    }
+
+    /**
+     * Candidato sem `params_pedido` não é endereçável, e dizer QUAL dos dois impedimentos é poupa
+     * o cliente de tentar o mesmo endereço outra vez.
+     *
+     * @param  array<string, mixed>  $candidato
+     */
+    private static function linhaCandidato(array $candidato): string
+    {
+        $nome = trim((string) ($candidato['nome'] ?? ''));
+        $params = $candidato['params_pedido'] ?? null;
+
+        if (! is_array($params)) {
+            return sprintf('%s: %s, não há pedido a montar.', $nome, ($candidato['atende'] ?? false)
+                ? 'não publica número de ordem no portal'
+                : 'foi medida como quem não atende este serviço');
+        }
+
+        return sprintf(
+            'imovel_cartorio=%s · imovel_municipio="%s" · imovel_uf=%s — %s',
+            (string) ($params['imovel_cartorio'] ?? ''),
+            (string) ($params['imovel_municipio'] ?? ''),
+            (string) ($params['imovel_uf'] ?? ''),
+            $nome,
+        );
+    }
+
+    /**
+     * Campo publicado chega sempre como string, vazia quando ausente — `isset()` seria verdadeiro
+     * em todos. O teste é de CONTEÚDO, aparado.
+     *
+     * @param  array<string, mixed>  $alvo
+     */
+    private static function conteudo(array $alvo, string $campo): string
+    {
+        return trim((string) ($alvo[$campo] ?? ''));
     }
 
     /**

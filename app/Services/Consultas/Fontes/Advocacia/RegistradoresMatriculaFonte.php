@@ -173,6 +173,14 @@ class RegistradoresMatriculaFonte extends FonteDadosInfoSimples implements Fonte
             return false;
         }
 
+        // Serventia não decidida pelo que o cliente enviou ({@see ResolvedorEnderecoImovel}). Hoje
+        // o `imovel_cartorio` vazio já excluiria a fonte, mas a recusa é escrita aqui de propósito:
+        // a pergunta é "a qual cartório este pedido se dirige?", e nenhuma mudança futura em
+        // `cartorioDe()` pode reabrir em silêncio uma tentativa PAGA sem essa resposta.
+        if (isset($alvo[\App\Services\Consultas\Cartorio\ResolvedorEnderecoImovel::CHAVE_INDEFINIDA])) {
+            return false;
+        }
+
         $temCampos = $this->matriculaDe($alvo) !== ''
             && $this->cartorioDe($alvo) !== ''
             && trim((string) ($alvo['imovel_municipio'] ?? '')) !== ''
@@ -190,6 +198,14 @@ class RegistradoresMatriculaFonte extends FonteDadosInfoSimples implements Fonte
     {
         if (\App\Support\Consultas\ExigeDeposito::bloqueada($this->chave(), isset($alvo['user_id']) ? (int) $alvo['user_id'] : null)) {
             return \App\Support\Consultas\ExigeDeposito::MOTIVO;
+        }
+
+        // 🔴 ANTES do "falta campo": com a serventia indefinida o `imovel_cartorio` está vazio, e a
+        // mensagem genérica ("informe cartório, município, UF") venceria — esconderia o motivo real
+        // e os candidatos que o cliente copia, e num alvo de quatro campos preenchidos ainda deixaria
+        // a cotação sair para a rede por nada. O motivo do resolvedor já diz o que fazer.
+        if (isset($alvo[\App\Services\Consultas\Cartorio\ResolvedorEnderecoImovel::CHAVE_INDEFINIDA])) {
+            return (string) ($alvo[\App\Services\Consultas\Cartorio\ResolvedorEnderecoImovel::CHAVE_INDEFINIDA]['motivo'] ?? '');
         }
 
         $faltaCampo = $this->matriculaDe($alvo) === ''

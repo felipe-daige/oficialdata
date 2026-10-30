@@ -52,11 +52,14 @@ abstract class EspecificacaoRiDigital extends EspecificacaoApiBase
     }
 
     /**
-     * Os 5 parâmetros que endereçam o pedido. Iguais nas duas APIs — o `matric/pedido` e o
+     * Os parâmetros que endereçam o pedido. Iguais nas duas APIs — o `matric/pedido` e o
      * `certid/pedido` divergem no resto, nunca aqui.
      *
      * 🔴 `cpf_cnpj` é o CONSULENTE (a quem a consulta fica associada na sua conta), não o dono do
-     * imóvel. Quem endereça o documento são os quatro campos `imovel_*`.
+     * imóvel. Quem endereça o documento são os campos `imovel_*`, e desde 29/10/2026 por quatro
+     * caminhos ({@see \App\Services\Consultas\Cartorio\ResolvedorEnderecoImovel}): o número do RI
+     * deixou de ser obrigatório porque exigi-lo de quem só tem o CNS forçava adivinhação — e
+     * serventia adivinhada errado é emolumento pago no cartório errado, sem estorno.
      *
      * @return list<array{nome: string, tipo: string, obrigatorio: bool, descricao: string, exemplo?: mixed}>
      */
@@ -81,16 +84,38 @@ abstract class EspecificacaoRiDigital extends EspecificacaoApiBase
                 'exemplo' => '21916',
             ],
             [
+                'nome' => 'imovel_cns',
+                'tipo' => 'string(6)',
+                'obrigatorio' => false,
+                'descricao' => 'CNS da serventia (6 dígitos, o código do CNJ). Endereça o pedido sozinho: '
+                    .'com ele você não precisa de `imovel_cartorio`, `imovel_municipio` nem `imovel_uf`. '
+                    .'Vem de `GET /v1/cartorios`, da Pesquisa Prévia de Bens ou do próprio CNM. Mande o CNS '
+                    .'OU um CNM, nunca os dois apontando para serventias diferentes — a chamada é recusada '
+                    .'sem cobrança em vez de escolher por você.',
+                'exemplo' => '062661',
+            ],
+            [
                 'nome' => 'imovel_cartorio',
                 'tipo' => 'integer',
-                'obrigatorio' => true,
+                // Opcional desde 29/10/2026: o endereçamento virou quatro caminhos, e exigir o
+                // número do RI obrigava quem só tem o CNS (ou o CNM) a adivinhá-lo — adivinhação
+                // que, errada, é emolumento pago no cartório errado e sem estorno.
+                'obrigatorio' => false,
                 'descricao' => '🔴 O NÚMERO do registro de imóveis, inteiro: `1` para o 1º RI. Mandar '
-                    .'"1º RI - Taquaritinga" é `607` faturado pela origem.',
+                    .'"1º RI - Taquaritinga" é `607` faturado pela origem. Quatro maneiras de endereçar o '
+                    .'pedido, nesta ordem de precedência: (1) este campo com `imovel_municipio` e '
+                    .'`imovel_uf`, que é o contrato de sempre; (2) `imovel_cns`; (3) um CNM em '
+                    .'`imovel_matricula`, que já carrega a serventia; (4) `imovel_municipio` + '
+                    .'`imovel_uf` quando o município tem UMA só serventia. Para descobrir o número — e a '
+                    .'grafia exata do município —, use `GET /v1/cartorios`, que é gratuito.',
                 'exemplo' => 1,
             ],
             [
                 'nome' => 'imovel_municipio',
                 'tipo' => 'string',
+                // Segue obrigatório: é o endereçamento do contrato antigo e o da cidade de
+                // serventia única. Quem endereça por `imovel_cns` ou por CNM não precisa dele —
+                // a nota "Quatro maneiras de endereçar" diz quais campos cada caminho pede.
                 'obrigatorio' => true,
                 'descricao' => '🔴 Município DO CARTÓRIO, não do imóvel. Medido em 2026-08-11: um imóvel de '
                     .'Fernando Prestes está matriculado no RI de Taquaritinga. Errar aqui não protocola nada '
@@ -139,6 +164,30 @@ abstract class EspecificacaoRiDigital extends EspecificacaoApiBase
                     'Cuidado com retry automático de biblioteca HTTP: um timeout do SEU lado não significa '
                         .'que o pedido não saiu do nosso — significa que você não viu a resposta. Confira o '
                         .'histórico antes de reenviar; se enviou uma chave opcional, mantenha a MESMA chave.',
+                ],
+            ],
+            [
+                'titulo' => 'Quatro maneiras de endereçar — e a ambiguidade é recusada, não chutada',
+                'nivel' => 'atencao',
+                'paragrafos' => [
+                    'O pedido vai a UMA serventia. Diga qual por um destes caminhos, nesta ordem de '
+                        .'precedência: `imovel_cartorio` com `imovel_municipio` e `imovel_uf` (o contrato de '
+                        .'sempre); `imovel_cns`, sozinho; um CNM em `imovel_matricula`, que já carrega o CNS '
+                        .'da serventia; ou `imovel_municipio` + `imovel_uf` quando o município tem UMA só '
+                        .'serventia medida. Nos três últimos, nós preenchemos os campos do cartório e o '
+                        .'`POST /v1/orcamento` enxerga exatamente o mesmo endereço que a consulta vai usar.',
+                    '🔴 Quando não dá para decidir — município com várias serventias, CNS que não achamos, '
+                        .'serventia sem número de ordem no portal —, a resposta é `602` SEM cobrança e '
+                        .'`errors[]` diz o que fazer: o campo que falta, ou o motivo com os candidatos '
+                        .'medidos quando o endereço veio completo e ainda assim não fecha. Não escolhemos '
+                        .'por você, porque o emolumento do cartório errado não volta. Para ver as serventias '
+                        .'de uma cidade, cada uma com o seu `imovel_cartorio` e a grafia exata de '
+                        .'`imovel_municipio` para copiar, chame `GET /v1/cartorios`: é gratuito e não fala '
+                        .'com o cartório.',
+                    'O município é o da SERVENTIA, não o do imóvel, e não alargamos a busca para o '
+                        .'vizinho: um imóvel de Fernando Prestes é registrado em Taquaritinga. Se você só '
+                        .'tem o imóvel ou o dono, comece pela Pesquisa Prévia de Bens, que devolve o CNS e a '
+                        .'matrícula — e com o CNS o endereçamento acaba.',
                 ],
             ],
             [
