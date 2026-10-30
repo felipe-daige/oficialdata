@@ -303,6 +303,15 @@ enriquecimento de CNS, e se o localizador também aparece como card no marketpla
   Pesquisa Prévia esbarrou num limite medido (754 imóveis com CNS guardado, mas `municipio` nulo, e
   os dois rótulos usam numerações diferentes — circunscrição contra ordinal de RI, que em Niterói
   divergem de propósito). Detalhe no [ledger](smokes.md).
+- **2026-10-30** — contradição deixou de ser preferência em mais dois pontos: `imovel_cns` junto de
+  `imovel_cartorio` e `imovel_cns` junto de um `imovel_municipio` de outra serventia. O segundo era o
+  pior dos dois e eu não o tinha visto — `enderecar()` sobrescrevia `imovel_municipio` em silêncio
+  ("Taquaritinga" virava "DOURADOS"). A doc também parou de facilitar o payload ruim: `imovel_cns`
+  perdeu o exemplo de campo, e a descrição diz "**ou** o CNS **ou** cartório+município+UF, nunca os
+  dois". 🔴 **Para quem for encher o `cns` (sobra nº 1):** isso destrava os caminhos CNS+cartório e
+  CNM+cartório, que hoje sempre recusam por falta de confirmação — e aí a comparação
+  `cnsConfereComOCartorio()` precisa passar a conferir a **UF** também, porque ela casa só ordinal e
+  município, e cidade homônima em dois estados confirmaria errado.
 - **2026-10-30** — a review final da branch barrou a entrega e achou o pior defeito de todos, que
   passou por sete revisões de task: a reescrita da matrícula a partir do CNM era **incondicional**.
   Como o contrato publica "zeros à esquerda são aceitos", um `21916` zero-padded a 16 dígitos era
