@@ -2978,8 +2978,10 @@
                             // Recusa com saída: o servidor diz para onde ir (hoje, a Vigilância). `href`
                             // sai do servidor e só aceita caminho interno; cor herdada do bloco, que já
                             // troca com o tema.
+                            // `<br>` antes do link: colado na frase, saía "é na Vigilância Abrir a
+                            // Vigilância" — a mesma palavra duas vezes, encostada, sem separação.
                             var destino = (b.destino_url && String(b.destino_url).charAt(0) === '/')
-                                ? ' <a href="' + esc(b.destino_url) + '" data-link style="color:inherit;font-weight:600;text-decoration:underline;text-underline-offset:2px;">'
+                                ? '<br><a href="' + esc(b.destino_url) + '" data-link style="display:inline-block;margin-top:2px;color:inherit;font-weight:600;text-decoration:underline;text-underline-offset:2px;">'
                                     + esc(b.destino_label || 'Abrir') + '</a>'
                                 : '';
                             return esc(b.nome) + onde + ' — ' + esc(b.motivo_label) + destino;

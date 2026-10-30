@@ -32,6 +32,16 @@ function fase5Assinar(User $user, string $codigo, array $overrides = []): void
     ], $overrides));
 }
 
+/** Escreve um teto de cadência na capability do plano — nenhum plano pago do seeder tem um. */
+function fase5TetoDeCadencia(string $codigo, int $dias): void
+{
+    $plano = SubscriptionPlan::where('codigo', $codigo)->firstOrFail();
+    $plano->update(['capabilities' => array_merge(
+        $plano->capabilities ?? [],
+        ['frequencia_minima_dias' => $dias],
+    )]);
+}
+
 function fase5Participante(User $user, string $doc = '11222333000181'): Participante
 {
     return Participante::create([
@@ -231,21 +241,33 @@ it('painel mostra versão informativa do freio para usuário sem assinatura', fu
 
 // ---- Fase 5.1: gating de frequência e profundidade ----
 
-it('a CADÊNCIA depende do tier; a profundidade não (2026-08-20)', function () {
-    // A regra anterior era "nada depende do tier", com `frequenciaMinimaMonitoramento()`
-    // hardcoded em 1. Revertida só na metade da cadência: o Essencial passou a ter mínimo
-    // SEMANAL, que é o degrau que o separa do Pro, e a matriz de /precos já anunciava a
-    // frequência como diferencial lendo a capability — o produto é que não cumpria.
-    // Profundidade continua aberta: quem paga por verificação escolhe o que verificar.
+it('a CADÊNCIA lê o teto do plano; a profundidade não (remedido em 2026-10-30)', function () {
+    // Este teste afirmava mínimo SEMANAL no Essencial (decisão de 2026-08-20), e a afirmação
+    // nunca saiu do papel: `frequencia_minima_dias` vale 1 em TODO plano pago do seeder, então
+    // o teste passava por engano nenhum — ele falhava. Medido em 2026-10-29: a varredura custa
+    // R$ 0,0185 e é cobrada por unidade (R$ 1,00 no Essencial), logo travar em semanal corta
+    // RECEITA nossa em vez de proteger margem, e a exposição era zero (nenhuma conta ativa no
+    // Essencial, nenhuma assinatura com `frequencia_dias < 7`). A regra foi retirada: plano pago
+    // escolhe a cadência que paga. O teto do Gratuito (30) fica, porque ali não há receita.
     $user = User::factory()->create();
     fase5Assinar($user, 'essencial');
     $svc = app(EntitlementService::class);
 
-    expect($svc->frequenciaMinimaMonitoramento($user))->toBe(7);
+    expect($svc->frequenciaMinimaMonitoramento($user))->toBe(1);
+    expect($svc->permiteFrequenciaMonitoramento($user, 1))->toBeTrue();
     expect($svc->permiteFrequenciaMonitoramento($user, 30))->toBeTrue();
-    expect($svc->permiteFrequenciaMonitoramento($user, 15))->toBeTrue();
-    expect($svc->permiteFrequenciaMonitoramento($user, 7))->toBeTrue();
-    expect($svc->permiteFrequenciaMonitoramento($user, 1))->toBeFalse();
+
+    // O MECANISMO do teto continua de pé — é só o Essencial que não o usa mais. Plano com a
+    // capability escrita obedece a ela, e o usuário nasce depois da escrita porque `planFor()`
+    // memoiza por id.
+    fase5TetoDeCadencia('essencial', 7);
+    $travado = User::factory()->create();
+    fase5Assinar($travado, 'essencial');
+
+    expect($svc->frequenciaMinimaMonitoramento($travado))->toBe(7);
+    expect($svc->permiteFrequenciaMonitoramento($travado, 7))->toBeTrue();
+    expect($svc->permiteFrequenciaMonitoramento($travado, 1))->toBeFalse();
+
     expect($svc->profundidadeMaximaMonitoramento($user))->toBe('due_diligence');
     expect($svc->permiteProfundidadeMonitoramento($user, 'licitacao'))->toBeTrue();
     expect($svc->permiteProfundidadeMonitoramento($user, 'compliance'))->toBeTrue();
@@ -258,8 +280,11 @@ it('a CADÊNCIA depende do tier; a profundidade não (2026-08-20)', function () 
 });
 
 it('o teto de cadência do plano vale também no POST direto de assinatura', function () {
-    // A tela desabilita o radio, mas este endpoint é chamável direto — sem a trava aqui, o
-    // teto semanal do Essencial viraria débito recorrente diário que o plano não vendeu.
+    // A tela desabilita o radio, mas este endpoint é chamável direto — sem a trava aqui, um teto
+    // de plano viraria débito recorrente mais frequente do que o plano vendeu. Nenhum plano do
+    // seeder tem teto hoje (ver o teste de cadência acima), então o teto é escrito aqui: o que
+    // está sob prova é a GUARDA do endpoint, não a tabela comercial.
+    fase5TetoDeCadencia('essencial', 7);
     $user = User::factory()->create();
     fase5Assinar($user, 'essencial');
     $p = fase5Participante($user);

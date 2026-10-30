@@ -641,7 +641,7 @@ class MonitoramentoController extends Controller
                 return response()->json([
                     'success' => false,
                     'error' => 'Estas consultas não podem ser monitoradas: '.implode('; ', $detalhes)
-                        .'. Remova-as da seleção ou faça a consulta avulsa.',
+                        .'. Remova-as da seleção ou use o produto indicado.',
                     // chave => {motivo, motivo_label, destino_url, destino_label, ...}: a recusa diz
                     // para onde ir (a Vigilância, no caso processual), não só "não".
                     'fontes_barradas' => collect($catalogo->descreverNaoMonitoraveis($barradas))->keyBy('chave')->all(),

@@ -7,7 +7,7 @@ tags: [backlog]
 
 - [x] 2026-10-30 — [Localizador de serventias e endereçamento único ONR](provedores/onr/localizador-serventias.md): `GET /v1/cartorios` grátis + endereçamento por CNS, CNM ou município de serventia única nas duas APIs de documento; ambiguidade responde `602` sem cobrar, com os candidatos e a grafia exata. Escopo (a): município do imóvel ≠ da serventia aponta a Pesquisa Prévia. R$ 0 gastos (medição só na página pública).
 
-- [ ] 2026-10-29 — Landing: busca de CNPJ no hero da home ✅ entregue na opção A (461 px no desktop / 335 px no celular). Segue aberta só a trava de cadência do Essencial. [Spec](comercial/landing/busca-no-hero.md).
+- [ ] 2026-10-29 — Landing: busca de CNPJ no hero da home ✅ entregue na opção A (461 px no desktop / 335 px no celular). Trava de cadência do Essencial resolvida em 30/10 (regra retirada; teto do Gratuito mantido). [Spec](comercial/landing/busca-no-hero.md).
 
 - [x] 2026-10-30 — Tracking sem documento: `page_referrer` mascarado no GA4, que vazava o CNPJ a cada clique saindo de `/consulta/{cnpj}`, e pixel do Meta barrado em página de documento ou vinda de uma — ele não aceita endereço nosso. Medido no navegador com a guarda removida de propósito. [Registro](comercial/instrumentacao-tracking.md).
 

@@ -846,8 +846,18 @@ class EntitlementService
      * 🔴 **Estava hardcoded em `return 1` até 2026-08-20** — o gate da Fase 5.1 (`dc81e55b`)
      * tinha sido stubado e a cadência virou promessa de vitrine sem cumprimento: a matriz de
      * `/precos` anunciava "Gratuito mensal × pagos diária" lendo a capability, e o produto
-     * liberava diário para todo mundo. Voltou a ler o plano quando o Essencial passou a ter
-     * mínimo SEMANAL, que é hoje o degrau que o separa do Pro.
+     * liberava diário para todo mundo. Lê o plano desde então.
+     *
+     * 🔴 **O mínimo SEMANAL do Essencial saiu em 2026-10-30, e o degrau que o separa do Pro não
+     * é mais a cadência.** Aquela decisão de 2026-08-20 nunca foi semeada (o seeder dá
+     * `frequencia_minima_dias = 1` a todo plano pago), e medir mostrou que semear era o erro: a
+     * varredura custa R$ 0,0185 em média e é COBRADA POR UNIDADE
+     * (`capabilities.preco_varredura_processo`, R$ 1,00 no Essencial), então travar em semanal
+     * corta receita nossa em vez de proteger margem. Exposição no dia da retirada: zero conta
+     * ativa no Essencial e zero assinatura com `frequencia_dias < 7`. Se um dia a carga apertar
+     * (VPS com teto de 40% de CPU), o freio é limite global de fila, não regra por plano.
+     * **O teto do Gratuito (30) fica** — é o único degrau sem receita por varredura. O mecanismo
+     * aqui continua inteiro: plano com a capability escrita obedece a ela.
      */
     public function frequenciaMinimaMonitoramento(User $user): int
     {
