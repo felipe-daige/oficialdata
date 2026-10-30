@@ -277,6 +277,8 @@ return [
     ],
 
     'onr' => [
+        // Caminho alternativo do snapshot de cartórios (só testes; vazio = o arquivo versionado).
+        'arquivo_cartorios' => env('RPA_ONR_ARQUIVO_CARTORIOS'),
         'ri_listagem_timeout' => (int) env('RPA_ONR_RI_LISTAGEM_TIMEOUT', 90),
         'ri_documento_timeout' => (int) env('RPA_ONR_RI_DOCUMENTO_TIMEOUT', 240),
         // Certidão própria (docs/provedores/onr/robos-matricula-certidao.md): a conferência lista o

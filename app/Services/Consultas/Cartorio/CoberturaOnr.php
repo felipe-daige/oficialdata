@@ -135,7 +135,13 @@ class CoberturaOnr
      */
     public static function arquivoCartorios(): string
     {
-        return __DIR__.'/dados/cartorios-onr.php';
+        // Override por config: um teste que mede não pode ter como sobrescrever o snapshot medido da
+        // árvore viva. Sem a chave, o caminho versionado de sempre.
+        $sobrescrito = config('rpa.onr.arquivo_cartorios');
+
+        return is_string($sobrescrito) && $sobrescrito !== ''
+            ? $sobrescrito
+            : __DIR__.'/dados/cartorios-onr.php';
     }
 
     /**

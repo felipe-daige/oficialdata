@@ -2,10 +2,13 @@
 
 namespace App\Console\Commands;
 
+use App\Models\CartorioServentia;
+use App\Services\Consultas\Cartorio\CatalogoServentias;
 use App\Services\Consultas\Cartorio\CoberturaOnr;
 use App\Services\Consultas\Cartorio\CotacaoRiDigital;
 use App\Support\Uf;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Mede o rol NOMINAL de cartórios por município, na cascata pública do ONR, e grava o snapshot que
@@ -68,6 +71,7 @@ class MedirCartoriosOnrCommand extends Command
             }
 
             $this->gravarUf($uf, $servico, $mapa);
+            $this->espelharNaTabela($uf, $servico, $mapa);
 
             $this->line(sprintf(
                 '  %s %4d municípios · %4d cartórios · %.0fs',
@@ -89,6 +93,67 @@ class MedirCartoriosOnrCommand extends Command
         ));
 
         return self::SUCCESS;
+    }
+
+    /**
+     * Espelha a UF medida em `cartorio_serventias` (a forma consultável, com a dimensão `servico`).
+     * O snapshot continua sendo gravado como sempre. Chave do upsert: servico+uf+opcao_cidade+nome;
+     * `cns` não vem desta medição, então fica fora das colunas atualizadas (nasce nulo, e o valor
+     * já gravado sobrevive). O que a origem deixou de listar nesta UF/serviço é apagado, na mesma
+     * transação.
+     *
+     * @param  array<string, list<string>>  $mapa
+     */
+    private function espelharNaTabela(string $uf, string $servico, array $mapa): void
+    {
+        $medidoEm = now()->timezone('America/Sao_Paulo')->toDateString();
+
+        $linhas = [];
+        foreach ($mapa as $opcaoCidade => $rotulos) {
+            $opcaoCidade = (string) $opcaoCidade;
+            $municipio = trim((string) (preg_split('/ - /', $opcaoCidade, 2)[0] ?? $opcaoCidade));
+
+            foreach ($rotulos as $nome) {
+                $nome = (string) $nome;
+                // MESMO regex de CotacaoRiDigital::buscarCartorios()/opcaoCartorio(): divergir faria a
+                // tela oferecer um número que a cascata da cotação não reencontra.
+                $ordinal = preg_match('/^\s*0*(\d+)\s*º/u', $nome, $m) === 1 ? (int) $m[1] : null;
+
+                $linhas[$opcaoCidade."\0".$nome] = [
+                    'servico' => $servico,
+                    'uf' => $uf,
+                    'municipio' => $municipio,
+                    'municipio_slug' => CatalogoServentias::slug($municipio),
+                    'opcao_cidade' => $opcaoCidade,
+                    'cidade_base_slug' => CatalogoServentias::slug($municipio),
+                    'ordinal' => $ordinal,
+                    'nome' => $nome,
+                    'enderecavel' => $ordinal !== null,
+                    'id_cidade_portal' => null,
+                    'id_portal' => null,
+                    'atende' => true,
+                    'cns' => null,
+                    'medido_em' => $medidoEm,
+                ];
+            }
+        }
+
+        DB::transaction(function () use ($uf, $servico, $linhas) {
+            foreach ($linhas as $linha) {
+                CartorioServentia::upsert(
+                    [$linha],
+                    ['servico', 'uf', 'opcao_cidade', 'nome'],
+                    ['municipio', 'municipio_slug', 'cidade_base_slug', 'ordinal', 'enderecavel', 'atende', 'medido_em'],
+                );
+            }
+
+            $obsoletos = CartorioServentia::where('servico', $servico)->where('uf', $uf)
+                ->get(['id', 'opcao_cidade', 'nome'])
+                ->reject(fn ($r) => isset($linhas[$r->opcao_cidade."\0".$r->nome]))
+                ->pluck('id');
+
+            CartorioServentia::whereIn('id', $obsoletos)->delete();
+        });
     }
 
     /** @return list<string> */
