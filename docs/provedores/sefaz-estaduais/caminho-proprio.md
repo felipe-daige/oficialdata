@@ -85,8 +85,12 @@ executor, nunca o produto: mesma chave, mesmo card, mesmo preço, mesma cota.
   `altcha` entre os três provedores do seu gate** (`/auth/captcha/api/providers` →
   `["cloudflare","altcha","google"]`), então MT é alcançável por HTTP puro. ⚠️ Dívida conhecida: dois
   solvers para o mesmo conceito — unificar quando a 3ª UF usar Altcha, não antes.
-- **Captcha de imagem próprio resolve com OCR local**, sem terceiro: é o caso de MS
-  (`/pndfis/Captcha/Show`, campo `captchavalue`).
+- 🔴 **"Captcha de imagem próprio resolve com OCR local" era FALSO** — corrigido em 30/10/2026. Não
+  há `tesseract` na imagem do app, e pôr binário novo lá é rebuild de imagem, que o CLAUDE.md trata
+  como risco de derrubar produção. MS (`/pndfis/Captcha/Show`, PNG 140×40) resolve por **OCR
+  comprado** (`TwoCaptcha::resolverImagem`, ~R$ 0,015/tentativa) — o mesmo caminho do CADIN-SP, e
+  ainda ~16× mais barato que os ~R$ 0,24 da revenda. O campo da origem chama-se `CaptchaNumero` e
+  leva o TEXTO da imagem.
 - **reCAPTCHA v2 checkbox** tem cascata paga já construída ([`RecaptchaV2Cascata`](../../../app/Services/Captcha/RecaptchaV2Cascata.php), sobre `TwoCaptcha`) — é decisão
   econômica, não técnica: comparar o custo por ato com os ~R$ 0,24 da revenda antes de abrir a UF.
 - **reCAPTCHA invisible/v3, hCaptcha e Turnstile empurram para navegador**: token por score ou por
@@ -137,7 +141,7 @@ executor, nunca o produto: mesma chave, mesmo card, mesmo preço, mesma cota.
 | Fase | UFs | Por quê |
 |---|---|---|
 | 1 | **GO**, **BA** | ✅ **as duas EMITIRAM em 30/10** (GO nº 77359855, 1,14 s; BA nº 20265414051, 2,32 s; R$ 0 cada). Gates fechados até a virada conjunta |
-| 2 | **MS**, **MT** | captcha que resolvemos sozinhos (OCR próprio; Altcha reaproveitado). MS tem volume (5 em 30 dias) |
+| 2 | **MS**, **MT** | MS: ✅ contrato dos 4 passos medido em 30/10 e código escrito (gate fechado), **ato pendente** por gastar OCR. MT: Altcha por prova de trabalho, ainda por mapear |
 | 3 | **PR** | SPA sem captcha visível: mapear a API e reavaliar a faixa |
 | 4 | AM, SC, RO, SE, CE, TO | reCAPTCHA de terceiro — só se o custo por ato bater a revenda |
 | 5 | **SP**, PE | maior volume (SP, 13 em 30 dias) e o mais caro: depende de sessão gov.br; andar junto da frente de sessões logadas |
@@ -153,6 +157,9 @@ executor, nunca o produto: mesma chave, mesmo card, mesmo preço, mesma cota.
 | teste automatizado do provider (sem rede) e do ramo do resolver | ✅ 11 casos | ✅ 12 casos |
 | gate escrito e a revenda intacta como saída sem deploy | ✅ **fechado** | ✅ **fechado** |
 | ato real autorizado pelo Felipe, no ledger, com PDF arquivado | ✅ 30/10 (negativa 77359855) | ✅ 30/10 (negativa 20265414051) |
+
+**MS** entrou em 30/10 com contrato medido, código, gate fechado e 13 testes — o ato ficou pendente
+por envolver gasto de OCR.
 | tempo real medido e parametrizado, com amostra e condições | ✅ 1,1 s · 1 amostra | ✅ 2,3 s · 1 amostra |
 | desfecho **Positiva** medido | ⬜ | ⬜ |
 | `queue:restart` depois do deploy — fonte/binding novo não existe no worker de pé | ✅ 30/10 | ✅ 30/10 |
@@ -177,6 +184,11 @@ Preço, cota e card único não mudam. Nada aqui autoriza unificar card ou alter
 
 ## Log
 
+- 2026-10-30 — **MS escrito sem gastar nada**, e com duas lições: o fluxo real de um portal pode não
+  ser o `form action` do HTML (são quatro passos por AJAX, e o `Validar` separa captcha de emissão), e
+  **a origem pode fazer dedup por nós** — `possuiCertidao` + `chavep` reemitem a certidão vigente em
+  vez de gerar outra, que é exatamente a invariante de que dedup decide ANTES de repetir. Correção de
+  spec no mesmo commit: o captcha de MS **não** tem OCR local.
 - 2026-10-30 — **BA emitiu também**, e com duas lições que valem para as próximas UFs: o postback do
   WebForms **não** entrega o documento (manda abrir `../../Relatorios/Relatorio.aspx`, e é esse GET,
   na mesma sessão, que devolve o PDF — parar antes é concluir "formato não reconhecido" com a certidão

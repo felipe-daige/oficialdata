@@ -88,7 +88,7 @@ continuam por medir, e o resultado pode mudar de faixa quando medido.
 
 | UF | Captcha | Endpoint / campos |
 |---|---|---|
-| **MS** | **imagem própria** `/pndfis/Captcha/Show` (sem terceiro) | POST `/pndfis/home/emissaoimprimir`; `tipoidentificacao`, `numeroidentificacao`, `captchavalue`, `captchanumero` — OCR nosso resolve, sem solver pago |
+| **MS** | ✅ **contrato medido em 30/10** → [sefaz-ms](../sefaz-ms/certidao-debitos.md) | **QUATRO passos** por AJAX, não o form do HTML: `POST /Home/Validar` (grátis, confere captcha e diz se já há certidão válida) → `POST /Home/Emissao` com a chave → `GET /Home/Imprimir`. Campos `tipoIdentificacao`, `numeroIdentificacao` **mascarado**, `CaptchaNumero` (= o TEXTO da imagem). Captcha PNG 140×40 próprio, **OCR comprado** (~R$ 0,015 — não há OCR local). Código escrito, **gate fechado** |
 | **MT** | gate dedicado com 3 provedores: `/auth/captcha/api/providers` → `["cloudflare","altcha","google"]` | validação em `/auth/captcha/validate`. **`altcha` é prova de trabalho** — dá para resolver em HTTP puro, sem navegador e sem solver pago. Melhor caso das UFs com captcha |
 | AM | reCAPTCHA v2 checkbox | POST `/gae/.../emitircertidaonegativa`; `nrdocumento`, `cscompleto`, `g-recaptcha-response` |
 | SC | reCAPTCHA v2 checkbox, sitekey `6Lc84kQiAAAAAJR5eZ-COz0IM5GNx-g_XbdLoPVa` | WebForms `./solicitacaocnd.aspx`; `...$idnCnd$maskedField` + `identificationTypeField` |
@@ -132,7 +132,7 @@ AP usa o mesmo `SEGf_AcessarFuncao.jsp?cdFuncao=DIA_060` do fornecedor ATF que s
 - [x] **GO: 1º ato autorizado em 30/10** — certidão negativa 77359855, PDF lido, 1,14 s, R$ 0 ([ledger](../sefaz-go/smokes.md)). Falta decidir a abertura do gate, e medir Positiva e restritivo.
 - [x] **BA: 1º ato autorizado em 30/10** — certidão negativa 20265414051, 3 passos (o postback não entrega o PDF), 2,32 s, R$ 0 ([ledger](../sefaz-ba/smokes.md)).
 - [ ] Medir os desfechos **Positiva** e **restritivo** em GO e BA — é o que falta para os gates, que serão virados de uma vez, para todas as UFs.
-- [ ] Medir **MS** (OCR do captcha próprio) e **MT** (Altcha por prova de trabalho) — segunda fila.
+- [x] **MS: contrato dos 4 passos medido em 30/10**, código escrito com gate fechado; ato pendente (gasta OCR). Falta **MT** (Altcha por prova de trabalho).
 - [ ] Mapear a API do SPA do **PR** (sem captcha visível) e reavaliar a faixa.
 - [ ] Achar o `cdFuncao` de emissão de **PB** no app ATF (`www4`), e checar se exige login SER.
 - [ ] Reconfirmar ES, RN e PA por egresso BR residencial antes de declarar portal inacessível.
@@ -142,6 +142,11 @@ AP usa o mesmo `SEGf_AcessarFuncao.jsp?cdFuncao=DIA_060` do fornecedor ATF que s
 
 ## Log
 
+- 2026-10-30 — **MS mapeado inteiro sem gastar**: o fluxo real não é o `form action` do HTML e sim quatro
+  passos por AJAX, e o `Validar` separa captcha de emissão. Dois achados que mudam decisão: a origem
+  faz DEDUP sozinha (`possuiCertidao` + `chavep` reemitem a certidão vigente em vez de gerar outra) e
+  o captcha **não** tem OCR local — a spec dizia que sim, mas não há tesseract na imagem, então é OCR
+  comprado (~R$ 0,015/ato, ainda ~16× mais barato que a revenda). Código com gate fechado.
 - 2026-10-30 — **BA emitiu de verdade**: certidão negativa 20265414051 no nosso CNPJ, 2,32 s, R$ 0.
   Dois achados que o GET não mostrava: o postback **não** entrega o documento (manda abrir
   `../../Relatorios/Relatorio.aspx`, e é esse GET que devolve o PDF) e o PDF do Crystal Reports não é

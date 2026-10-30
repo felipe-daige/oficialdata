@@ -120,7 +120,7 @@ return [
     // lado. Faltando aqui, `consulta:smoke-fonte` anunciava "1 consulta PAGA ao InfoSimples"
     // antes de auditar um TJMG ou um TRF1 — e ainda exigia o documento na allowlist de teste
     // do InfoSimples para deixar rodar o que não custa nada.
-    'providers_gratuitos' => ['minhareceita', 'cetesb', 'siam', 'esaj', 'pje', 'tjrs_certidoes', 'tjdft_certidoes', 'stj_certidoes', 'rpa_mpf', 'rpa_trf3', 'rpa_trf6', 'mte_sit', 'datageo', 'geosampa', 'rfb_dump', 'sefaz_mg_cdt', 'sefaz_rs_csf', 'sefaz_go_certidao', 'sefaz_ba_dscre', 'assistido', 'datajud', 'portal_transparencia', 'tcu_certidoes', 'tjrj_certidoes', 'tjba_certidoes', 'tjba_saj', 'tjto_sproc', 'tjto_certidoes', 'tjgo_certidoes', 'seeu_publico', 'requerimento_email', 'sicar_wfs'],
+    'providers_gratuitos' => ['minhareceita', 'cetesb', 'siam', 'esaj', 'pje', 'tjrs_certidoes', 'tjdft_certidoes', 'stj_certidoes', 'rpa_mpf', 'rpa_trf3', 'rpa_trf6', 'mte_sit', 'datageo', 'geosampa', 'rfb_dump', 'sefaz_mg_cdt', 'sefaz_rs_csf', 'sefaz_go_certidao', 'sefaz_ba_dscre', 'sefaz_ms_pndfis', 'assistido', 'datajud', 'portal_transparencia', 'tcu_certidoes', 'tjrj_certidoes', 'tjba_certidoes', 'tjba_saj', 'tjto_sproc', 'tjto_certidoes', 'tjgo_certidoes', 'seeu_publico', 'requerimento_email', 'sicar_wfs'],
 
     // Caminho público medido por CNJ; documento continua no contrato da revenda.
     'cnj_seeu_provider' => env('CONSULTAS_CNJ_SEEU_PROVIDER', 'infosimples'),
@@ -1981,6 +1981,23 @@ return [
             // lado seria acusar quem não deve.
             'restrita_regex' => env('SEFAZ_GO_RESTRITA_REGEX', '/pr.pri[oa]\\s+contribuinte|apenas\\s+para\\s+o\\s+sujeito|procure\\s+a\\s+(?:reparti..o|delegacia)/iu'),
             'timeout' => (int) env('SEFAZ_GO_TIMEOUT', 45),
+        ],
+
+        // SEFAZ-MS — Certidão Tributária no PNDFIS. Portal público com captcha de IMAGEM próprio
+        // (140×40, texto em minúsculas), resolvido por OCR comprado — a única das primeiras UFs
+        // próprias que custa, e ainda assim ~16× mais barata que a revenda.
+        // Contrato: `docs/provedores/sefaz-ms/certidao-debitos.md`.
+        'sefaz_ms' => [
+            'base_url' => env('SEFAZ_MS_BASE_URL', 'https://servicos.efazenda.ms.gov.br/pndfis'),
+            'tentativas_captcha' => (int) env('SEFAZ_MS_TENTATIVAS_CAPTCHA', 3),
+            'custo_captcha' => (float) env('SEFAZ_MS_CUSTO_CAPTCHA', 0.015),
+            // 🔴 Dedup DA ORIGEM: quando o portal avisa que já existe certidão válida, reemitimos
+            // aquela (`chavep`) em vez de gerar outra (`chave`). Desligar só para quem precisar de
+            // documento novo de propósito — gerar sem necessidade é ato à toa.
+            'reemitir_vigente' => (bool) env('SEFAZ_MS_REEMITIR_VIGENTE', true),
+            // Hipótese datada, como em GO e BA: errar para cá é inofensivo (não vira débito).
+            'restrita_regex' => env('SEFAZ_MS_RESTRITA_REGEX', '/pr.pri[oa]\\s+contribuinte|apenas\\s+para\\s+o\\s+sujeito|ag.ncia\\s+fazend.ria/iu'),
+            'timeout' => (int) env('SEFAZ_MS_TIMEOUT', 60),
         ],
 
         // SEFAZ-BA — Certidão Negativa de Débitos Tributários no DSCRE público. ASP.NET WebForms

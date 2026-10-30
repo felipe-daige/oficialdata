@@ -30,6 +30,7 @@ use App\Services\Consultas\Providers\SajCertidoesProvider;
 use App\Services\Consultas\Providers\SefazBaDscreProvider;
 use App\Services\Consultas\Providers\SefazGoCertidaoProvider;
 use App\Services\Consultas\Providers\SefazMgCdtProvider;
+use App\Services\Consultas\Providers\SefazMsPndfisProvider;
 use App\Services\Consultas\Providers\SefazRsCsfProvider;
 use App\Services\Consultas\Providers\SiamProvider;
 use App\Services\Consultas\Providers\SkynetProvider;
@@ -293,6 +294,10 @@ class ProviderResolver
             // Certidão de débitos tributários da SEFAZ-BA (DSCRE): ASP.NET WebForms público, sem
             // captcha; o documento é PDF do Crystal Reports. Servido para `cnd_estadual` com alvo BA.
             'sefaz_ba_dscre' => app(SefazBaDscreProvider::class),
+            // Certidão Tributária da SEFAZ-MS (PNDFIS): portal público com captcha de IMAGEM próprio,
+            // resolvido por OCR comprado. Quatro passos, e o `Validar` é de graça — é ele que diz se o
+            // contribuinte já tem certidão válida. Servido para `cnd_estadual` com alvo MS.
+            'sefaz_ms_pndfis' => app(SefazMsPndfisProvider::class),
             // TCU — webservices públicos SEM AUTENTICAÇÃO de certidão consolidada e CNI
             // (inidôneo/inabilitado), no lugar da revenda InfoSimples. Troca STAGED por fonte:
             // `{CertidaoTcu,TcuCniInidoneo,TcuCniInabilitado}Fonte::provider()` lê

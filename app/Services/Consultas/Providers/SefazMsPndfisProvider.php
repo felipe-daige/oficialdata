@@ -1,0 +1,325 @@
+<?php
+
+namespace App\Services\Consultas\Providers;
+
+use App\Services\Captcha\TwoCaptcha;
+use App\Services\Consultas\Contracts\ConsultaProvider;
+use App\Services\Consultas\Dto\RespostaProvider;
+use App\Services\Consultas\Pdf\TextoPdf;
+use App\Support\Documento;
+use GuzzleHttp\Cookie\CookieJar;
+use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Http;
+
+/**
+ * Certidão Tributária da SEFAZ-MS (PNDFIS), pedida DIRETO no portal público.
+ *
+ * Origem pública, sem login, com captcha de IMAGEM próprio (140×40, texto em minúsculas) — nada de
+ * reCAPTCHA de terceiro. Contrato medido em 30/10/2026: `docs/provedores/sefaz-ms/certidao-debitos.md`.
+ *
+ * 🔴 **São QUATRO passos, e o terceiro é o que emite:**
+ *
+ *  1. `GET /pndfis/Home/Emissao` → sessão + a imagem em `/pndfis/Captcha/Show`;
+ *  2. `POST /pndfis/Home/Validar` → **de graça e sem emitir**: confere o captcha e responde se o
+ *     contribuinte JÁ TEM certidão válida (`possuiCertidao`), devolvendo duas chaves;
+ *  3. `POST /pndfis/Home/Emissao` com a chave → **é a emissão** (ou a reemissão, ver abaixo);
+ *  4. `GET /pndfis/Home/Imprimir?chave=…&solicitacao=…` → o PDF.
+ *
+ * 🔴 **`possuiCertidao` é dedup DA ORIGEM, e nós obedecemos.** O portal devolve `chavep` (reemitir a
+ * certidão que já existe, dentro da validade) e `chave` (gerar uma nova). Pedir nova quando já há
+ * uma válida é gerar ato sem necessidade — então aqui o padrão é `chavep`. O comportamento é
+ * configurável (`consultas.providers.sefaz_ms.reemitir_vigente`) para o caso de alguém precisar de
+ * documento novo de propósito.
+ *
+ * O captcha custa (OCR comprado, ~R$ 0,01–0,02 por tentativa): `price` leva o que FOI gasto, nunca
+ * o preço de venda. Captcha não resolvido é falha NOSSA → `retry`, sem veredito.
+ */
+class SefazMsPndfisProvider implements ConsultaProvider
+{
+    public function __construct(private TwoCaptcha $ocr = new TwoCaptcha) {}
+
+    public function nome(): string
+    {
+        return 'sefaz_ms_pndfis';
+    }
+
+    public function consultar(string $slug, array $params): RespostaProvider
+    {
+        $tipo = strtoupper(trim((string) ($params['tipo'] ?? 'cnpj')));
+        $documento = Documento::normalizar((string) ($params['documento'] ?? '')) ?? '';
+        $mascarado = $this->mascarar($tipo, $documento);
+
+        if ($mascarado === null) {
+            return $this->falha('fatal', 400, 'A certidão da SEFAZ-MS precisa de CNPJ, CPF ou inscrição estadual.', 0.0);
+        }
+
+        $jar = new CookieJar;
+        $cliente = $this->cliente($jar);
+        $tentativas = max(1, (int) config('consultas.providers.sefaz_ms.tentativas_captcha', 3));
+        $custo = (float) config('consultas.providers.sefaz_ms.custo_captcha', 0.015);
+        $gasto = 0.0;
+
+        try {
+            $cliente->get($this->url('formulario_url'));
+        } catch (\Throwable $e) {
+            report($e);
+
+            return $this->falha('retry', 0, 'O portal da SEFAZ-MS não respondeu.', $gasto);
+        }
+
+        for ($i = 1; $i <= $tentativas; $i++) {
+            $texto = $this->resolverCaptcha($cliente);
+
+            if ($texto === null) {
+                $gasto += $custo;
+
+                continue;
+            }
+
+            $gasto += $custo;
+            $validacao = $this->postarJson($cliente, $this->url('validar_url'), [
+                'tipoIdentificacao' => $tipo,
+                'numeroIdentificacao' => $mascarado,
+                // O campo se chama `CaptchaNumero`, mas o que vai nele é o TEXTO lido da imagem.
+                'CaptchaNumero' => mb_strtolower($texto),
+            ]);
+
+            if ($validacao === null) {
+                return $this->falha('retry', 0, 'A SEFAZ-MS não respondeu à validação.', $gasto);
+            }
+
+            if (($validacao['status'] ?? '') !== 'ok') {
+                $mensagem = trim((string) ($validacao['mensagem'] ?? ''));
+
+                if ($this->ehCaptchaErrado($mensagem)) {
+                    continue;
+                }
+
+                return $this->desfechoSemDocumento($mensagem, $tipo, $documento, $gasto);
+            }
+
+            return $this->emitir($cliente, $validacao, $tipo, $documento, $gasto);
+        }
+
+        return $this->falha('retry', 0, "O captcha da SEFAZ-MS não foi resolvido em {$tentativas} tentativas.", $gasto);
+    }
+
+    /**
+     * Passo 3 e 4. A chave escolhida decide se REEMITE a certidão vigente ou gera uma nova — o
+     * padrão é reemitir, porque a origem já disse que existe uma válida.
+     */
+    private function emitir(PendingRequest $cliente, array $validacao, string $tipo, string $documento, float $gasto): RespostaProvider
+    {
+        $vigente = (bool) ($validacao['possuiCertidao'] ?? false);
+        $reemitir = (bool) config('consultas.providers.sefaz_ms.reemitir_vigente', true);
+        $chave = (string) ((($vigente && $reemitir) ? ($validacao['chavep'] ?? '') : '') ?: ($validacao['chave'] ?? ''));
+
+        if ($chave === '') {
+            return $this->falha('retry', 200, 'A SEFAZ-MS validou o pedido mas não devolveu a chave da certidão.', $gasto, true);
+        }
+
+        $emissao = $this->postarJson($cliente, $this->url('emissao_url'), ['chave' => $chave]);
+
+        if ($emissao === null) {
+            return $this->falha('retry', 0, 'A SEFAZ-MS não respondeu ao pedido de emissão.', $gasto, true);
+        }
+
+        if (($emissao['status'] ?? '') !== 'ok') {
+            return $this->desfechoSemDocumento(trim((string) ($emissao['mensagem'] ?? '')), $tipo, $documento, $gasto);
+        }
+
+        try {
+            $pdf = $cliente->get($this->url('imprimir_url'), [
+                'chave' => $chave,
+                'solicitacao' => (string) ($emissao['solicitacao'] ?? ''),
+            ]);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return $this->falha('retry', 0, 'A SEFAZ-MS emitiu a certidão, mas o download não respondeu.', $gasto, true);
+        }
+
+        $corpo = $pdf->body();
+
+        if (! str_starts_with($corpo, '%PDF') && ! str_contains((string) $pdf->header('Content-Type'), 'application/pdf')) {
+            return $this->falha('retry', $pdf->status(), 'A SEFAZ-MS emitiu a certidão, mas o arquivo não veio.', $gasto, true);
+        }
+
+        return new RespostaProvider('sucesso', $pdf->status(),
+            $this->rawPdf($corpo, $tipo, $documento, $vigente),
+            billable: false, price: round($gasto, 4), origemRespondeu: true);
+    }
+
+    /**
+     * A origem respondeu e não entregou documento. Só o restritivo MEDIDO vira resposta sobre o
+     * alvo; o resto é `retry` — afirmar débito a partir de uma mensagem que ninguém mediu é o erro
+     * que o `certidao_tcu` cometeu em 2026-07-29.
+     */
+    private function desfechoSemDocumento(string $mensagem, string $tipo, string $documento, float $gasto): RespostaProvider
+    {
+        $restrita = (string) config('consultas.providers.sefaz_ms.restrita_regex', '');
+
+        if ($mensagem !== '' && $restrita !== '' && preg_match($restrita, $mensagem) === 1) {
+            return new RespostaProvider('sucesso', 200, [
+                'tipo_consulta' => $tipo,
+                'documento' => $documento,
+                'restrita_contribuinte' => true,
+                'mensagem_origem' => $mensagem,
+            ], billable: false, price: round($gasto, 4), origemRespondeu: true);
+        }
+
+        return $this->falha('retry', 200, $mensagem !== '' ? $mensagem : 'A SEFAZ-MS recusou o pedido sem dizer por quê.', $gasto, true);
+    }
+
+    /** O PDF É a certidão; `melhorEsforco` porque PDF de portal nem sempre abre no leitor nativo. */
+    private function rawPdf(string $pdf, string $tipo, string $documento, bool $vigente): array
+    {
+        $texto = preg_replace('/\s+/u', ' ', TextoPdf::melhorEsforco($pdf, true)) ?? '';
+        $emissao = $this->casar('/Emitida?\s+em:?\s*(\d{2}\/\d{2}\/\d{4})/iu', $texto)
+            ?: $this->casar('/Data\s+(?:da\s+)?emiss.o:?\s*(\d{2}\/\d{2}\/\d{4})/iu', $texto);
+
+        return array_filter([
+            'tipo_consulta' => $tipo,
+            'documento' => $documento,
+            // A origem disse que já existia certidão válida e nós reaproveitamos em vez de gerar outra.
+            'reemissao_vigente' => $vigente ?: null,
+            'situacao' => $this->casar('/CERTID.O\s+(NEGATIVA|POSITIVA(?:\s+COM\s+EFEITO\s+DE\s+NEGATIVA)?)/iu', $texto),
+            'certidao_codigo' => $this->numeroDaCertidao($texto),
+            'data_emissao' => $emissao,
+            'data_validade' => $this->casar('/v.lida\s+at.\s*:?\s*(\d{2}\/\d{2}\/\d{4})/iu', $texto)
+                ?: $this->validade($emissao, (int) $this->casar('/v.lida\s+por\s+(\d+)\s+dias/iu', $texto)),
+            'certidao_pdf_base64' => base64_encode($pdf),
+            'certidao_pdf_sha256' => hash('sha256', $pdf),
+        ], fn ($v) => $v !== null && $v !== '');
+    }
+
+    /**
+     * O número da certidão, só com rótulo EXPLÍCITO.
+     *
+     * 🔴 Já teve versão frouxa (`(?:Número|Código|Certidão)…`) que leu `EGATIVA` do título
+     * "CERTIDÃO NEGATIVA DE DÉBITOS" e serviu isso como número do documento. Em campo não medido, a
+     * regra é exigir o rótulo com separador: não achar é melhor que achar errado.
+     *
+     * ⚠️ Os três rótulos são HIPÓTESE até a primeira certidão real de MS — conferir contra ela.
+     */
+    private function numeroDaCertidao(string $texto): string
+    {
+        foreach ([
+            '/N[úu]mero\s+de\s+controle\s*[:\-]\s*([\w.\/-]{6,})/iu',
+            '/C[óo]digo\s+de\s+controle\s*[:\-]\s*([\w.\/-]{6,})/iu',
+            '/Certid[ãa]o\s+n[º°o]\.?\s*[:\-]?\s*(\d[\w.\/-]{5,})/iu',
+        ] as $regex) {
+            if (($achado = $this->casar($regex, $texto)) !== '') {
+                return $achado;
+            }
+        }
+
+        return '';
+    }
+
+    private function resolverCaptcha(PendingRequest $cliente): ?string
+    {
+        try {
+            $imagem = $cliente->get($this->url('captcha_url'), ['t' => (string) now()->getTimestampMs()]);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return null;
+        }
+
+        if (! str_contains((string) $imagem->header('Content-Type'), 'image')) {
+            return null;
+        }
+
+        // Minúsculas: o campo da tela tem `text-transform: lowercase`, então maiúscula não ajuda.
+        return $this->ocr->resolverImagem(base64_encode($imagem->body()), ['case' => false]);
+    }
+
+    private function ehCaptchaErrado(string $mensagem): bool
+    {
+        return $mensagem !== '' && preg_match('/captcha|imagem|c.digo\s+de\s+seguran.a/iu', $mensagem) === 1;
+    }
+
+    /** @return array<string, mixed>|null */
+    private function postarJson(PendingRequest $cliente, string $url, array $campos): ?array
+    {
+        try {
+            $resposta = $cliente->asForm()->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])->post($url, $campos);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return null;
+        }
+
+        $json = $resposta->json();
+
+        return is_array($json) ? $json : null;
+    }
+
+    /** O documento com a máscara que o `jquery.maskedinput` monta na tela. */
+    private function mascarar(string $tipo, string $documento): ?string
+    {
+        return match (true) {
+            $tipo === 'CNPJ' && strlen($documento) === 14 => vsprintf('%s.%s.%s/%s-%s', [
+                substr($documento, 0, 2), substr($documento, 2, 3), substr($documento, 5, 3),
+                substr($documento, 8, 4), substr($documento, 12),
+            ]),
+            $tipo === 'CPF' && strlen($documento) === 11 => vsprintf('%s.%s.%s-%s', [
+                substr($documento, 0, 3), substr($documento, 3, 3), substr($documento, 6, 3), substr($documento, 9),
+            ]),
+            $tipo === 'IE' && strlen($documento) === 9 => vsprintf('%s.%s.%s-%s', [
+                substr($documento, 0, 2), substr($documento, 2, 3), substr($documento, 5, 3), substr($documento, 8),
+            ]),
+            default => null,
+        };
+    }
+
+    private function validade(string $emissao, int $dias): string
+    {
+        if ($emissao === '' || $dias <= 0) {
+            return '';
+        }
+
+        try {
+            return Carbon::createFromFormat('d/m/Y', $emissao)->addDays($dias)->format('d/m/Y');
+        } catch (\Throwable) {
+            return '';
+        }
+    }
+
+    private function casar(string $regex, string $texto): string
+    {
+        return preg_match($regex, $texto, $m) ? trim($m[1]) : '';
+    }
+
+    private function cliente(CookieJar $jar): PendingRequest
+    {
+        return Http::timeout((int) config('consultas.providers.sefaz_ms.timeout', 60))
+            ->withHeaders([
+                'User-Agent' => (string) config('consultas.providers.sefaz_ms.user_agent',
+                    'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'),
+                'Referer' => $this->url('formulario_url'),
+            ])
+            ->withOptions(['cookies' => $jar]);
+    }
+
+    private function url(string $chave): string
+    {
+        $base = rtrim((string) config('consultas.providers.sefaz_ms.base_url', 'https://servicos.efazenda.ms.gov.br/pndfis'), '/');
+
+        return $base.match ($chave) {
+            'formulario_url' => '/Home/Emissao',
+            'captcha_url' => '/Captcha/Show',
+            'validar_url' => '/Home/Validar',
+            'emissao_url' => '/Home/Emissao',
+            'imprimir_url' => '/Home/Imprimir',
+            default => throw new \LogicException("Rota desconhecida da SEFAZ-MS: {$chave}"),
+        };
+    }
+
+    private function falha(string $status, int $http, string $mensagem, float $gasto, ?bool $origemRespondeu = null): RespostaProvider
+    {
+        return new RespostaProvider($status, $http, [], $mensagem, billable: false, price: round($gasto, 4), origemRespondeu: $origemRespondeu);
+    }
+}
