@@ -335,7 +335,7 @@ it('a contradição CNM × CNS com os quatro campos preenchidos não vende nem e
         ->and(ConsultaLote::count())->toBe(0);
 });
 
-it('normaliza o CNM para a matrícula curta antes de endereçar', function () {
+it('normaliza o CNM para a matrícula curta quando é o CNM que endereça', function () {
     semearEnderecoDourados();
 
     // Sozinho, o CNM endereça pela própria serventia (precedência do resolvedor).
@@ -344,19 +344,135 @@ it('normaliza o CNM para a matrícula curta antes de endereçar', function () {
     expect($pelaCnm['imovel_matricula'])->toBe('19097')
         ->and($pelaCnm['imovel_cartorio'])->toBe('1');
 
-    // Com o cartório no payload o endereçamento é do cliente — mas os 16 dígitos do CNM não podem
-    // seguir como número de matrícula: a origem recusaria, FATURADO.
-    $comCartorio = alvoEnderecoDe([
+    // Com o `imovel_cns` IGUAL ao do CNM a serventia é a mesma por construção, então encurtar é
+    // seguro — e necessário: os 16 dígitos seriam recusados pela origem, FATURADO.
+    $comCns = alvoEnderecoDe([
+        'cpf_cnpj' => '19131243000197',
+        'imovel_matricula' => '062661.2.0019097-45',
+        'imovel_cns' => '062661',
+    ]);
+
+    expect($comCns['imovel_matricula'])->toBe('19097')
+        ->and($comCns['imovel_cartorio'])->toBe('1')
+        ->and($comCns)->not->toHaveKey(ResolvedorEnderecoImovel::CHAVE_INDEFINIDA);
+
+    // E com o cartório do payload CONFIRMADO pelo catálogo como a serventia daquele CNS (ordinal 1
+    // de Dourados é justamente a de CNS 062661): endereçamento do cliente, matrícula encurtada.
+    $confirmado = alvoEnderecoDe([
+        'cpf_cnpj' => '19131243000197',
+        'imovel_matricula' => '062661.2.0019097-45',
+        'imovel_cartorio' => '1',
+        'imovel_municipio' => 'DOURADOS',
+        'imovel_uf' => 'MS',
+    ]);
+
+    expect($confirmado['imovel_matricula'])->toBe('19097')
+        ->and($confirmado['imovel_cartorio'])->toBe('1')
+        ->and($confirmado)->not->toHaveKey(ResolvedorEnderecoImovel::CHAVE_INDEFINIDA);
+});
+
+it('não reescreve a matrícula de quem endereçou pelo trio: zeros à esquerda são contrato', function () {
+    semearEnderecoDourados();
+
+    // 🔴 `21916` preenchido com zeros até 16 casas é payload LEGÍTIMO — a spec publica "zeros à
+    // esquerda são aceitos" — e lido como CNM viraria "serventia 000000, matrícula 219": o
+    // emolumento pago por OUTRO documento, na serventia certa, sem nada a jusante perceber
+    // (`matriculaDe()` repassa verbatim, `pedidoVigente` não casa, `precoPara` cota normal).
+    $alvo = alvoEnderecoDe([
+        'cpf_cnpj' => '19131243000197',
+        'imovel_matricula' => '0000000000021916',
+        'imovel_cartorio' => '1',
+        'imovel_municipio' => 'DOURADOS',
+        'imovel_uf' => 'MS',
+    ]);
+
+    expect($alvo['imovel_matricula'])->toBe('0000000000021916')
+        ->and($alvo['imovel_cartorio'])->toBe('1')
+        ->and($alvo)->not->toHaveKey(ResolvedorEnderecoImovel::CHAVE_INDEFINIDA);
+});
+
+it('recusa o CNM cujo CNS o catálogo não confirma como o cartório enviado', function () {
+    // Os dois serviços: o alvo é montado com a spec da visualização e o POST vai na certidão.
+    semearEnderecoDourados();
+    semearEnderecoDourados('certidao');
+    [, $texto] = contaEnderecoImovel();
+    $antes = SaldoTransacao::count();
+
+    // 🔴 CNM da serventia de CNS 062661 (ordinal 1) com `imovel_cartorio=2`: o número local do CNM
+    // plausivelmente EXISTE no cartório vizinho, então encurtar aqui pagaria um ato na serventia
+    // errada — a mesma falha que a contradição CNM × CNS recusa um campo ao lado. Mandar os 16
+    // dígitos também não serve: a origem recusa com `607` FATURADO. Só resta a recusa de graça.
+    $payload = [
         'cpf_cnpj' => '19131243000197',
         'imovel_matricula' => '062661.2.0019097-45',
         'imovel_cartorio' => '2',
         'imovel_municipio' => 'DOURADOS',
         'imovel_uf' => 'MS',
+    ];
+
+    $alvo = alvoEnderecoDe($payload);
+
+    expect($alvo[ResolvedorEnderecoImovel::CHAVE_INDEFINIDA]['motivo'])
+        ->toContain('CNM')->toContain('062661')
+        // A matrícula NÃO é reescrita: alvo recusado não ganha campo pela metade.
+        ->and($alvo['imovel_matricula'])->toBe('062661.2.0019097-45');
+
+    $r = $this->withHeader('Authorization', "Bearer {$texto}")
+        ->postJson('/v1/consultas/certidao-inteiro-teor', $payload);
+
+    expect($r->json('code'))->toBe(602)
+        ->and($r->json('header.billable'))->toBeFalse()
+        ->and(SaldoTransacao::count())->toBe($antes)
+        ->and(ConsultaLote::count())->toBe(0);
+});
+
+it('recusa o CNS de outra UF, sem pagar emolumento de outro estado', function () {
+    // Serventia de Dourados/MS com CNS lido; o cliente escreveu SP. Nos dois serviços, porque o
+    // alvo é montado com a spec da visualização e o POST vai na certidão.
+    semearEnderecoDourados();
+    semearEnderecoDourados('certidao');
+    [, $texto] = contaEnderecoImovel();
+    $antes = SaldoTransacao::count();
+
+    // 🔴 `porCns()` é nacional (não filtra UF) e `enderecar()` SOBRESCREVE o `imovel_uf` com o da
+    // serventia: um dígito trocado que caia numa serventia real de outro estado pagaria lá, com
+    // tabela de emolumento diferente, contra o que o cliente escreveu. Discordância, não
+    // preferência — recusa de graça.
+    $payload = [
+        'cpf_cnpj' => '19131243000197',
+        'imovel_matricula' => '19097',
+        'imovel_cns' => '062661',
+        'imovel_uf' => 'SP',
+    ];
+
+    $alvo = alvoEnderecoDe($payload);
+
+    expect($alvo[ResolvedorEnderecoImovel::CHAVE_INDEFINIDA]['motivo'])
+        ->toContain('MS')->toContain('SP')
+        // Nada endereçado: o UF do cliente fica como veio, sem a troca silenciosa.
+        ->and($alvo['imovel_uf'])->toBe('SP')
+        ->and($alvo['imovel_cartorio'])->toBe('');
+
+    $r = $this->withHeader('Authorization', "Bearer {$texto}")
+        ->postJson('/v1/consultas/certidao-inteiro-teor', $payload);
+
+    expect($r->json('code'))->toBe(602)
+        ->and(SaldoTransacao::count())->toBe($antes)
+        ->and(ConsultaLote::count())->toBe(0);
+});
+
+it('CNS sem UF enviada endereça normalmente — ausência não contradiz', function () {
+    semearEnderecoDourados();
+
+    $alvo = alvoEnderecoDe([
+        'cpf_cnpj' => '19131243000197',
+        'imovel_matricula' => '19097',
+        'imovel_cns' => '062661',
     ]);
 
-    expect($comCartorio['imovel_matricula'])->toBe('19097')
-        ->and($comCartorio['imovel_cartorio'])->toBe('2')
-        ->and($comCartorio)->not->toHaveKey(ResolvedorEnderecoImovel::CHAVE_INDEFINIDA);
+    expect($alvo['imovel_uf'])->toBe('MS')
+        ->and($alvo['imovel_cartorio'])->toBe('1')
+        ->and($alvo)->not->toHaveKey(ResolvedorEnderecoImovel::CHAVE_INDEFINIDA);
 });
 
 it('recusa o CNM que contradiz o imovel_cns, sem reescrever a matrícula', function () {

@@ -49,6 +49,11 @@ final class Matriz
      * nenhuma espera muda isso. Separado de `INDISPONIVEL` (que volta) e de `FALTA_DADO` (que o
      * usuário resolve digitando) porque o conselho ao comprador é outro: aqui não há o que
      * aguardar nem o que preencher. Ver `Contracts\FonteCoberturaAlvo`.
+     *
+     * ⚠️ Desde 29/10/2026 também é o código da recusa de `Contracts\FonteRecusaDefinitiva` (a
+     * serventia que o pedido registral não conseguiu endereçar), e nesse caso existe sim o que
+     * fazer: o remédio viaja no MOTIVO — qual CNS mandar, ou qual par cartório/município copiar.
+     * O que continua valendo é o resto da definição: decisão local, de graça, que esperar não muda.
      */
     public const FORA_DE_COBERTURA = 'fora_de_cobertura';
 

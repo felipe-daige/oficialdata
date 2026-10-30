@@ -31,8 +31,16 @@ class CatalogoServentias
     }
 
     /**
-     * Casa o `municipio_slug` exato OU o `cidade_base_slug`: "Niterói" traz as oito opções, cujo
-     * `opcao_cidade` (e portanto `municipio_slug`) difere pelo sufixo da circunscrição.
+     * Casa `municipio_slug` OU `cidade_base_slug`, e por isso "Niterói" traz as oito opções: as
+     * duas colunas guardam o slug do MUNICÍPIO (o texto antes do primeiro ` - ` da `opcao_cidade`),
+     * não o da opção composta.
+     *
+     * ⚠️ O docblock antigo dizia que `municipio_slug` carregava o sufixo da circunscrição e que o OU
+     * servia para alcançar as duas formas. Nunca foi verdade: `MedirCartoriosOnrCommand` grava as
+     * duas colunas com `slug($municipio)`, sempre idênticas, então hoje o OU é redundante — e é a
+     * COLUNA, não a consulta, que faz Niterói funcionar. O OU fica de propósito: é a única junta
+     * por onde as duas podem passar a divergir (uma carga que resolva a cidade-base de uma opção
+     * composta não precisaria tocar aqui), e custa um `OR` num índice que já existe para as duas.
      *
      * @return Collection<int, CartorioServentia>
      */

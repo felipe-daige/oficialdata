@@ -201,6 +201,53 @@ curl {{ $base }}/v1/token \
           em vez de horas.
         </p>
       </div>
+
+      <h3>Localizar a serventia antes de pedir documento de imóvel</h3>
+      <p>
+        A outra rota que não cobra. As consultas do registro de imóveis são endereçadas à serventia,
+        e errar o cartório não é retrabalho: o emolumento é do cartório e <strong>não
+        estorna</strong>. Use <code>GET /v1/cartorios</code> para achar a serventia e copiar os
+        campos do pedido — ela lê só o nosso catálogo medido, sem falar com o cartório.
+      </p>
+<pre><code><span class="c-com"># Por cidade (uf obrigatório), por CNS, por CNM ou por parte do nome</span>
+curl <span class="c-str">"{{ $base }}/v1/cartorios?uf=RJ&amp;municipio=niteroi"</span> \
+  -H <span class="c-str">"Authorization: Bearer od_SEU_TOKEN"</span></code></pre>
+
+      <p>Resposta:</p>
+<pre><code>{
+  <span class="c-key">"code"</span>: 200,
+  <span class="c-key">"header"</span>: { <span class="c-key">"billable"</span>: false, <span class="c-key">"price"</span>: 0.0, <span class="c-key">"api_version"</span>: <span class="c-str">"v1"</span> },
+  <span class="c-key">"data"</span>: [{
+    <span class="c-key">"medido_em"</span>: <span class="c-str">"2026-10-29"</span>,
+    <span class="c-key">"cartorios"</span>: [{
+      <span class="c-key">"nome"</span>: <span class="c-str">"2º Registro de Imóveis de Niterói"</span>,
+      <span class="c-key">"cns"</span>: <span class="c-str">"062661"</span>,
+      <span class="c-key">"params_pedido"</span>: {
+        <span class="c-key">"imovel_cartorio"</span>: <span class="c-str">"2"</span>,
+        <span class="c-key">"imovel_municipio"</span>: <span class="c-str">"NITERÓI - 2º REGISTRO DE IMÓVEIS DA 1º CIRCUNSCRIÇÃO"</span>,
+        <span class="c-key">"imovel_uf"</span>: <span class="c-str">"RJ"</span>
+      }
+    }, …]
+  }]
+}</code></pre>
+
+      <div class="note">
+        <span class="note-label">params_pedido</span>
+        <p>
+          Copie o bloco inteiro no POST da consulta. O <code>imovel_municipio</code> é a grafia
+          <strong>exata</strong> da opção do portal, e é ela que separa serventias de mesmo número —
+          em Niterói existem dois “2º RI”. Serventia sem número de ordem publicado vem com
+          <code>motivo</code> e sem <code>params_pedido</code>: não há pedido a montar para ela, e
+          nós não inventamos um <code>1</code>.
+        </p>
+        <p>
+          Filtros: <code>uf</code> + <code>municipio</code>, <code>uf</code> + <code>termo</code>
+          (parte do nome), <code>cns</code> (busca nacional, ignora <code>uf</code>) ou
+          <code>matricula</code> com um CNM completo — o CNM carrega o CNS do cartório, e um número
+          de matrícula solto não identifica serventia nenhuma. <code>servico</code> aceita
+          <code>matricula</code> ou <code>certidao</code>; a cobertura das duas difere.
+        </p>
+      </div>
     </section>
 
     <section id="fluxo">

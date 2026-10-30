@@ -128,7 +128,12 @@ class MedirCartoriosOnrCommand extends Command
                     'cidade_base_slug' => CatalogoServentias::slug($municipio),
                     'ordinal' => $ordinal,
                     'nome' => $nome,
-                    'enderecavel' => $ordinal !== null,
+                    // 🔴 Número publicado NÃO basta: o rótulo medido pode dizer que a serventia foi
+                    // EXTINTA e ainda assim trazer ordinal. Está no snapshot de produção —
+                    // `IRATI 1° RI - (CARTÓRIO EXTINTO)` (PR, ordinal 1) — e um pedido endereçado
+                    // para lá volta FATURADO sem documento. O que a origem escreveu no rótulo é
+                    // medição, não inferência: se ela diz extinto, não se monta pedido.
+                    'enderecavel' => $ordinal !== null && ! $this->extinta($nome, $opcaoCidade),
                     'id_cidade_portal' => null,
                     'id_portal' => null,
                     'atende' => true,
@@ -154,6 +159,16 @@ class MedirCartoriosOnrCommand extends Command
 
             CartorioServentia::whereIn('id', $obsoletos)->delete();
         });
+    }
+
+    /**
+     * A origem marcou esta serventia como extinta no PRÓPRIO rótulo. Olha o nome e a opção de
+     * cidade porque o snapshot traz a marca nos dois (`IRATI 1° RI - (CARTÓRIO EXTINTO)`), e basta
+     * um deles dizer para o pedido não poder ser montado.
+     */
+    private function extinta(string $nome, string $opcaoCidade): bool
+    {
+        return preg_match('/\bEXTINT[OA]S?\b/iu', $nome.' '.$opcaoCidade) === 1;
     }
 
     /** @return list<string> */

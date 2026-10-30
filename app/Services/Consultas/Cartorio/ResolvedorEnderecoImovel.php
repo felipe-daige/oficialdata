@@ -21,7 +21,10 @@ use Throwable;
  * 1. `imovel_cartorio` preenchido → o alvo volta INTOCADO. O contrato publicado é mais antigo que
  *    esta tabela, então medição velha (`atende`/`enderecavel` falsos, ou serventia que a base nem
  *    conhece) não veta integração que já funciona.
- * 2. `imovel_cns` → a serventia daquele CNS.
+ * 2. `imovel_cns` → a serventia daquele CNS. 🔴 Busca NACIONAL (o CNS não tem UF): se o alvo também
+ *    trouxer `imovel_uf` e ela discordar da UF da serventia achada, é CONTRADIÇÃO e se recusa — um
+ *    dígito trocado que caia numa serventia real de outro estado pagaria lá, por tabela de
+ *    emolumento diferente, contra o que o cliente escreveu.
  * 3. CNM em `imovel_matricula` → a serventia do CNS do próprio código, e `imovel_matricula` passa
  *    a ser a matrícula curta que o CNM carrega.
  * 4. `imovel_municipio` + `imovel_uf` → só quando o município tem EXATAMENTE uma serventia
@@ -46,6 +49,8 @@ final class ResolvedorEnderecoImovel
     private const MOTIVO_CNS_SEM_NUMERO = 'A serventia do CNS informado não publica número de ordem no portal do ONR, então não há como endereçar o pedido por CNS. Envie imovel_cartorio, imovel_municipio e imovel_uf.';
 
     private const MOTIVO_CNS_AMBIGUO = 'O CNS informado casa com mais de uma opção de cidade do portal do ONR, e o endereçamento não se adivinha. Copie imovel_cartorio, imovel_municipio e imovel_uf de um dos candidatos.';
+
+    private const MOTIVO_CNS_OUTRA_UF = 'O CNS informado é de uma serventia em %s, e o imovel_uf enviado é %s: o pedido seria pago em outro estado, com emolumento de tabela diferente e sem estorno. Confira o CNS, ou envie imovel_cartorio, imovel_municipio e imovel_uf da serventia que você quer.';
 
     private const MOTIVO_CIDADE_NAO_MEDIDA = 'Não há serventia de registro de imóveis medida em %s/%s para este serviço. O município do imóvel pode não ser o da serventia (imóvel em Fernando Prestes é registrado no RI de Taquaritinga), e nós não alargamos a busca para o município vizinho: use a fonte Pesquisa Prévia de Bens, que devolve o CNS e a matrícula do imóvel, ou envie imovel_cartorio, imovel_municipio e imovel_uf.';
 
@@ -125,7 +130,23 @@ final class ResolvedorEnderecoImovel
         $enderecaveis = $this->enderecaveis($linhas);
 
         if ($enderecaveis->count() === 1) {
-            return $this->enderecar($alvo, $enderecaveis->first(), $matriculaCurta);
+            $serventia = $enderecaveis->first();
+            $ufPedida = strtoupper($this->valor($alvo, 'imovel_uf'));
+
+            // 🔴 CNS é NACIONAL: `porCns()` não filtra por UF, e `enderecar()` sobrescreve o
+            // `imovel_uf` com o da serventia. Um dígito trocado que caia numa serventia real de
+            // outro estado pagaria lá, em silêncio, contra o que o cliente escreveu — mesma classe
+            // da contradição CNM × CNS: é discordância, não preferência, e se recusa de graça.
+            // UF não enviada não contradiz nada (é o caso normal de quem endereça só pelo CNS).
+            if ($ufPedida !== '' && $ufPedida !== strtoupper((string) $serventia->uf)) {
+                return $this->indefinida(
+                    $alvo,
+                    sprintf(self::MOTIVO_CNS_OUTRA_UF, strtoupper((string) $serventia->uf), $ufPedida),
+                    $linhas,
+                );
+            }
+
+            return $this->enderecar($alvo, $serventia, $matriculaCurta);
         }
 
         if ($enderecaveis->isEmpty()) {

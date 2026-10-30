@@ -3,6 +3,7 @@
 namespace App\Support\Api;
 
 use App\Services\Api\Contracts\EspecificacaoApi;
+use App\Services\Consultas\Cartorio\CatalogoServentias;
 use App\Services\Consultas\Cartorio\CoberturaOnr;
 use App\Services\Consultas\Cartorio\ResolvedorEnderecoImovel;
 use App\Support\Consultas\Cnm;
@@ -98,6 +99,7 @@ final class CamposDeAlvo
 
         $cnm = Cnm::de(self::conteudo($alvo, 'imovel_matricula'));
         $cns = self::conteudo($alvo, 'imovel_cns');
+        $cartorio = self::conteudo($alvo, 'imovel_cartorio');
 
         // 🔴 CNM e CNS apontando para serventias diferentes é CONTRADIÇÃO, não preferência. O
         // resolvedor decidiria pelo CNS (é a precedência dele) e a matrícula curta do CNM seguiria
@@ -114,6 +116,25 @@ final class CamposDeAlvo
             ));
         }
 
+        // 🔴 CNM com `imovel_cartorio` explícito: quem endereça é o cliente (precedência 1), e os
+        // 16 dígitos do CNM NÃO podem seguir como número de matrícula (a origem recusa, FATURADO)
+        // nem ser encurtados no escuro — a matrícula local do CNM plausivelmente EXISTE na
+        // serventia vizinha, e aí o ato sairia pago no cartório errado com um número de cara
+        // verdadeira. Só encurtamos quando o catálogo medido confirma que o CNS do CNM é
+        // exatamente aquela serventia; sem confirmação, recusa de graça.
+        if ($cnm !== null && $cartorio !== '' && ! self::cnmConfereComOCartorio($cnm['cns'], $alvo, $servico)) {
+            return self::serventiaIndefinida($alvo, sprintf(
+                'O imovel_matricula enviado é um CNM da serventia de CNS %s, e o imovel_cartorio enviado '
+                    .'(%s) não é essa serventia no catálogo medido — ou ela ainda não tem o CNS lido. Como o '
+                    .'número local do CNM pode existir também no cartório vizinho, pedir assim arriscaria um '
+                    .'ato pago na serventia errada, que não estorna. Envie o CNM SOZINHO, que já carrega a '
+                    .'serventia, ou o número simples da matrícula junto com imovel_cartorio, imovel_municipio '
+                    .'e imovel_uf.',
+                $cnm['cns'],
+                $cartorio,
+            ));
+        }
+
         $alvo = app(ResolvedorEnderecoImovel::class)->resolver($alvo, $servico);
 
         if (isset($alvo[ResolvedorEnderecoImovel::CHAVE_INDEFINIDA])) {
@@ -126,16 +147,58 @@ final class CamposDeAlvo
             return $alvo;
         }
 
-        // O CNM não pode chegar à origem como número de matrícula: `matriculaDe()` o repassa
-        // verbatim e os 16 dígitos voltariam recusados, FATURADOS. O resolvedor só o reescreve
-        // quando é o próprio CNM que endereça; quem manda CNM com `imovel_cartorio` (contrato
-        // antigo) ou com `imovel_cns` sairia daqui com o código inteiro no campo. Idempotente de
-        // propósito — na precedência do CNM o valor já é este.
-        if ($cnm !== null) {
+        // A matrícula só é REESCRITA quando a serventia do CNM está confirmada — nunca por o valor
+        // "parecer" um CNM:
+        //
+        // - CNM sozinho: foi ele que endereçou (precedência 3) e o próprio resolvedor já encurtou;
+        // - CNM + `imovel_cns` IGUAL: mesma serventia por construção (diferente já foi recusado);
+        // - CNM + `imovel_cartorio`: só chega aqui se o catálogo confirmou a serventia acima.
+        //
+        // 🔴 Fora desses casos não se toca no campo. Reescrever porque o valor tem 16 dígitos foi o
+        // defeito que esta linha já teve: `21916` preenchido com zeros à esquerda — payload legítimo
+        // pelo contrato publicado — virava matrícula `219`, e o emolumento saía pago por OUTRO
+        // documento na serventia certa, sem nada a jusante perceber. Hoje `Cnm::de()` recusa CNS
+        // zerado, e esta condição é a segunda tranca.
+        if ($cnm !== null && ($cartorio !== '' || $cns !== '')) {
             $alvo['imovel_matricula'] = $cnm['matricula'];
         }
 
         return $alvo;
+    }
+
+    /**
+     * O CNS deste CNM é a MESMA serventia que o cliente endereçou à mão?
+     *
+     * Identidade, não aptidão: compara o `ordinal` com o `imovel_cartorio` enviado e, quando o
+     * `imovel_municipio` vem preenchido, a grafia dele contra `opcao_cidade` **ou** `municipio` (o
+     * mesmo OU de `CatalogoServentias::porCidade()`, porque o cliente pode ter copiado qualquer das
+     * duas). Não exige `atende`/`enderecavel`: a precedência do `imovel_cartorio` existe para não
+     * vetar integração que já funciona com medição velha, e aqui a pergunta é só "é este cartório?".
+     *
+     * `false` quando o CNS não está no catálogo — e isso inclui hoje TODA serventia cujo `cns`
+     * ainda não foi lido. É de propósito: sem confirmação, encurtar a matrícula é chute, e o
+     * desfecho honesto é a recusa de graça que o chamador lê e corrige.
+     *
+     * @param  array<string, mixed>  $alvo
+     */
+    private static function cnmConfereComOCartorio(string $cns, array $alvo, string $servico): bool
+    {
+        $ordinalPedido = (int) ltrim((string) preg_replace('/\D/', '', self::conteudo($alvo, 'imovel_cartorio')), '0');
+        $municipioPedido = CatalogoServentias::slug(self::conteudo($alvo, 'imovel_municipio'));
+
+        foreach (app(CatalogoServentias::class)->porCns($cns, $servico) as $serventia) {
+            if ((int) $serventia->ordinal !== $ordinalPedido) {
+                continue;
+            }
+
+            if ($municipioPedido === ''
+                || $municipioPedido === CatalogoServentias::slug((string) $serventia->opcao_cidade)
+                || $municipioPedido === CatalogoServentias::slug((string) $serventia->municipio)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

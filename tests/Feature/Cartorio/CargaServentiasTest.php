@@ -49,6 +49,27 @@ it('espelha o mapa medido na tabela, com ordinal, grafia composta e inenderereç
     @unlink($tmp);
 });
 
+it('serventia marcada como extinta no rótulo não é endereçável, mesmo com número', function () {
+    $tmp = isolarSnapshotDaCarga();
+
+    // 🔴 Grafia REAL do snapshot de produção (PR): a marca de extinta vem na opção de cidade e no
+    // rótulo, e o ordinal sai normalmente do `01º`. Endereçar um pedido para lá volta FATURADO sem
+    // documento, então número publicado não basta — o que a origem escreveu no rótulo é medição.
+    medirNaCarga([
+        'IRATI' => ['01º RI - IRATI - ES'],
+        'IRATI 1° RI - (CARTÓRIO EXTINTO)' => ['01º RI - IRATI 1° RI - (CARTÓRIO EXTINTO) - ES'],
+    ]);
+
+    expect(CartorioServentia::where('opcao_cidade', 'IRATI')->first())
+        ->ordinal->toBe(1)->enderecavel->toBeTrue();
+
+    expect(CartorioServentia::where('opcao_cidade', 'IRATI 1° RI - (CARTÓRIO EXTINTO)')->first())
+        // O ordinal continua medido (é o que a origem publica); o que cai é a aptidão.
+        ->ordinal->toBe(1)->enderecavel->toBeFalse();
+
+    @unlink($tmp);
+});
+
 it('apaga da tabela a serventia que a origem deixou de listar, sem tocar no outro serviço', function () {
     $tmp = isolarSnapshotDaCarga();
 

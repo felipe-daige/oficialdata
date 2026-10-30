@@ -115,6 +115,77 @@ class GeradorOpenApi
                     ],
                 ],
             ],
+            // A outra rota gratuita, e aqui "gratuita" é o ponto: as consultas do registro de
+            // imóveis são endereçadas à SERVENTIA, o emolumento é do cartório e não estorna, então
+            // descobrir o cartório não pode custar uma tentativa paga. Quatro descrições de
+            // parâmetro mandam o cliente usá-la; sem estar no OpenAPI ela não existia para quem
+            // gera SDK a partir do contrato.
+            '/v1/cartorios' => [
+                'get' => [
+                    'tags' => ['Token'],
+                    'summary' => 'Serventias de registro de imóveis, e o que enviar para endereçar o pedido',
+                    'description' => 'Lê o catálogo medido do portal do ONR. **Não cobra e não fala com o cartório.** '
+                        ."\n\n"
+                        .'Cada item de `data[0].cartorios[]` traz `params_pedido` com `imovel_cartorio`, '
+                        .'`imovel_municipio` e `imovel_uf` prontos para copiar no POST da consulta — e o '
+                        .'`imovel_municipio` é a grafia EXATA da opção do portal, que é o que separa serventias de '
+                        .'mesmo número (em Niterói há dois "2º RI"). Serventia sem número de ordem publicado vem '
+                        .'com `motivo` e **sem** `params_pedido`: não há pedido a montar para ela.'
+                        ."\n\n"
+                        .'`data[0].medido_em` é a data da linha mais antiga do conjunto; `null` significa UF nunca '
+                        .'medida, que é diferente de UF medida sem serventia naquela cidade.',
+                    'operationId' => 'localizarCartorios',
+                    'parameters' => [
+                        [
+                            'name' => 'uf',
+                            'in' => 'query',
+                            'required' => false,
+                            'description' => 'UF da serventia. Obrigatório com `municipio` ou `termo`; ignorado na busca por `cns`/`matricula`, que é nacional.',
+                            'schema' => ['type' => 'string', 'minLength' => 2, 'maxLength' => 2],
+                        ],
+                        [
+                            'name' => 'municipio',
+                            'in' => 'query',
+                            'required' => false,
+                            'description' => 'Município DA SERVENTIA, não do imóvel. Acentos e caixa são indiferentes.',
+                            'schema' => ['type' => 'string'],
+                        ],
+                        [
+                            'name' => 'cns',
+                            'in' => 'query',
+                            'required' => false,
+                            'description' => 'CNS da serventia (6 dígitos do CNJ). Busca nacional.',
+                            'schema' => ['type' => 'string'],
+                        ],
+                        [
+                            'name' => 'matricula',
+                            'in' => 'query',
+                            'required' => false,
+                            'description' => 'CNM completo (`CCCCCC.L.NNNNNNN-DD`), que carrega o CNS do cartório. Número de matrícula sozinho não identifica serventia e é recusado com `422`.',
+                            'schema' => ['type' => 'string'],
+                        ],
+                        [
+                            'name' => 'termo',
+                            'in' => 'query',
+                            'required' => false,
+                            'description' => 'Parte do nome da serventia, dentro da `uf`.',
+                            'schema' => ['type' => 'string'],
+                        ],
+                        [
+                            'name' => 'servico',
+                            'in' => 'query',
+                            'required' => false,
+                            'description' => 'Qual cobertura consultar — a da visualização de matrícula ou a da certidão de inteiro teor. Elas diferem; omitido, traz as duas.',
+                            'schema' => ['type' => 'string', 'enum' => ['matricula', 'certidao']],
+                        ],
+                    ],
+                    'responses' => [
+                        '200' => $this->respostaEnvelope('Busca respondida. `data[0].cartorios[]` pode vir vazio — é resposta, não erro.'),
+                        '401' => $this->respostaEnvelope('Token ausente, malformado, revogado ou expirado.'),
+                        '422' => $this->respostaEnvelope('Sem critério de busca, `uf` ausente em busca por município/termo, ou `matricula` que não é um CNM.'),
+                    ],
+                ],
+            ],
         ];
 
         foreach ($this->integraveis() as $slug => $spec) {

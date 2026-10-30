@@ -37,8 +37,21 @@ final class Cnm
             return null;
         }
 
+        $cns = substr($digitos, 0, 6);
+
+        // 🔴 CNS `000000` não existe em serventia nenhuma — e é exatamente a forma que um NÚMERO DE
+        // MATRÍCULA preenchido com zeros à esquerda produz: `21916` em 16 casas é
+        // `0000000000021916`, que lido como CNM viraria "serventia 000000, matrícula 219". O
+        // contrato publicado do `imovel_matricula` aceita zeros à esquerda, então esse payload é
+        // legítimo; tratá-lo como CNM reescreveria a matrícula do cliente e pagaria o emolumento
+        // por OUTRO documento, na serventia certa, sem nada a jusante perceber. Pelo mesmo motivo
+        // do campo local zerado: zero não é identificador, é preenchimento.
+        if (ltrim($cns, '0') === '') {
+            return null;
+        }
+
         return [
-            'cns' => substr($digitos, 0, 6),
+            'cns' => $cns,
             'matricula' => $matricula,
         ];
     }
