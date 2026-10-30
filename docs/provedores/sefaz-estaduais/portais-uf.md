@@ -68,9 +68,70 @@ desligar verificação de certificado.
 
 **RR está com URL errada** (404) — reencontrar a rota na home antes de qualquer teste.
 
+## Classificação técnica — HTTP direto × navegador — 29/10/2026
+
+Segunda sondagem do mesmo dia: GET público do HTML de cada portal (e, quando o portal é SPA, do
+bundle JS e dos endpoints de captcha), **sem login, sem POST, sem emissão, R$ 0**. Classifica o
+*transporte* provável do robô próprio. Nada aqui é homologação: o POST real, o desfecho e o PDF
+continuam por medir, e o resultado pode mudar de faixa quando medido.
+
+### A — HTTP puro, sem captcha (robô é cliente HTTP)
+
+| UF | Como | Evidência |
+|---|---|---|
+| **GO** | form clássico → `certidao.asp` | campos `certidao.tipodocumento`, `certidao.numerodocumentocnpj`, `certidao.numerodocumentocpf`, `certidao.espolio`; nenhum captcha no HTML |
+| **BA** | ASP.NET WebForms (`__VIEWSTATE` + `__EVENTVALIDATION`) | `ctl00$PHConteudo$TxtNumCNPJ`, `TxtNumCPF`, `TxtNumInscricaoEstadual`; módulo `/Publico/`, sem reCAPTCHA |
+| RS | ✅ já no ar como caminho próprio | [CSF RS](../sefaz-rs/certidao-situacao-fiscal.md) |
+| TO (só reimpressão) | GeneXus `com.cnd.hecwb02` | `vCNDNUM` + `vCNDVLDA`, sem captcha — valida/reimprime, **não emite** |
+
+### B — HTTP + captcha (transporte HTTP, barreira é o captcha)
+
+| UF | Captcha | Endpoint / campos |
+|---|---|---|
+| **MS** | **imagem própria** `/pndfis/Captcha/Show` (sem terceiro) | POST `/pndfis/home/emissaoimprimir`; `tipoidentificacao`, `numeroidentificacao`, `captchavalue`, `captchanumero` — OCR nosso resolve, sem solver pago |
+| **MT** | gate dedicado com 3 provedores: `/auth/captcha/api/providers` → `["cloudflare","altcha","google"]` | validação em `/auth/captcha/validate`. **`altcha` é prova de trabalho** — dá para resolver em HTTP puro, sem navegador e sem solver pago. Melhor caso das UFs com captcha |
+| AM | reCAPTCHA v2 checkbox | POST `/gae/.../emitircertidaonegativa`; `nrdocumento`, `cscompleto`, `g-recaptcha-response` |
+| SC | reCAPTCHA v2 checkbox, sitekey `6Lc84kQiAAAAAJR5eZ-COz0IM5GNx-g_XbdLoPVa` | WebForms `./solicitacaocnd.aspx`; `...$idnCnd$maskedField` + `identificationTypeField` |
+| CE | reCAPTCHA **invisible** (token por score — pior para HTTP) | `tipodevedor`, `codigodevedor` |
+| RO | reCAPTCHA | POST `certidaonegativaresultado.jsp`; `tipoparametro`, `pcpf`, `sefin_response` |
+| SE | reCAPTCHA sobre SharePoint WebForms (`__REQUESTDIGEST`) | `./emissao_certidao_negativa.aspx` — o mais trabalhoso da faixa |
+| TO (emissão) | reCAPTCHA | app real `https://www.sefaz.to.gov.br/cnd/com.cnd.hecwbcnd01` (GeneXus, `GXState`); `vNUM_CNPJ`, `vNUM_CPF`, `vNUM_INSC`. O link do catálogo era a página institucional |
+| AC | nenhum captcha na 1ª tela, mas GeneXus com estado serializado (`gxstate`) e wizard por etapas | `app.cndprincipal` com querystring de sessão — HTTP possível, frágil; medir antes de escolher a faixa |
+
+### C — navegador (Chrome) obrigatório
+
+| UF | Motivo |
+|---|---|
+| **SP** | SSO `idp.sp.gov.br` → broker **gov.br** (`sso.acesso.gov.br`). Sessão gov.br em navegador, como MTE/juntas |
+| **PE** | SSO `sso.sefaz.pe.gov.br` → broker **gov.br**. Credencial gov.br já existe na revenda |
+| PI | login SIAT; credenciamento da F D D **negado** em 19/10 — segue na InfoSimples em duas etapas |
+| DF | SPA Angular + **Cloudflare Turnstile** (`challenges.cloudflare.com` no preconnect) |
+| AL | SPA Angular + **hCaptcha** (`hcaptcha.com/1/api.js`) |
+| RJ | **interstitial anti-bot F5** antes do app ("Your support ID is…", captcha de imagem/áudio) + SPA. Pode ser só o nosso egresso: reconfirmar por proxy BR |
+| PB | a URL do catálogo é página Joomla; emissão separada em *cidadão* e *empresa*, aparentemente atrás do login SER/PB. App real é `www4.sefaz.pb.gov.br/atf/seg/SEGf_AcessarFuncao.jsp?cdFuncao=…` (mesmo fornecedor ATF do AP) — falta o código da função de emissão |
+| MG | ✅ já no ar como caminho próprio, por A1/mTLS + OAuth ([sefaz-mg](../sefaz-mg/README.md)) |
+| PR | SPA Vue (`CDW_CertidaoAutomaticaView`), **sem captcha visível**; API não mapeada. Candidato a migrar para A/B depois de mapear os endpoints |
+
+### D — não medido
+
+ES, RN, PA (sem resposta ao nosso egresso) · AP, MA (cadeia TLS incompleta da origem) · RR (URL 404).
+AP usa o mesmo `SEGf_AcessarFuncao.jsp?cdFuncao=DIA_060` do fornecedor ATF que serve PB.
+
+### Leitura
+
+- **Começar por GO e BA**: HTTP puro, sem captcha, sem login.
+- **Depois MS e MT**, que são HTTP com captcha que resolvemos sozinhos (OCR próprio; Altcha por PoW) —
+  e MS tem volume (5 em 30 dias).
+- **SP, o maior volume, é o mais caro**: depende de sessão gov.br, não de captcha.
+- reCAPTCHA de terceiro (AM, SC, CE, RO, SE, TO) só compensa comparado aos ~R$ 0,24 da revenda; medir
+  custo do solver por ato antes de prometer UF dessa faixa.
+
 ## Pendências
 
-- [ ] Medir formulário, captcha e documento de MS e MT (candidatos de volume com formulário público).
+- [ ] Medir POST, desfecho e PDF de **GO** e **BA** (HTTP puro, sem captcha) — primeira fila.
+- [ ] Medir **MS** (OCR do captcha próprio) e **MT** (Altcha por prova de trabalho) — segunda fila.
+- [ ] Mapear a API do SPA do **PR** (sem captcha visível) e reavaliar a faixa.
+- [ ] Achar o `cdFuncao` de emissão de **PB** no app ATF (`www4`), e checar se exige login SER.
 - [ ] Reconfirmar ES, RN e PA por egresso BR residencial antes de declarar portal inacessível.
 - [ ] Completar a cadeia TLS de AP e MA no cliente HTTP, sem relaxar verificação.
 - [ ] Reencontrar a URL de emissão de RR.
@@ -78,6 +139,11 @@ desligar verificação de certificado.
 
 ## Log
 
+- 2026-10-29 — Segunda sondagem do mesmo dia: HTML, bundles de SPA e endpoints de captcha lidos por GET
+  público (R$ 0, sem login, sem POST, sem emissão), gerando a classificação HTTP × navegador. Achados: MT expõe
+  `altcha` entre os provedores de captcha (prova de trabalho, resolvível sem navegador); MS usa captcha de imagem
+  próprio em `/pndfis/Captcha/Show`; GO e BA não têm captcha; DF usa Turnstile; RJ tem interstitial F5; o link de
+  TO do catálogo era a página institucional, e o app real é `com.cnd.hecwbcnd01`. Nenhum contrato ou gate alterado.
 - 2026-10-29 — 27 URLs de portal coletadas pelo operador nas páginas públicas da InfoSimples e
   registradas aqui; sondagem por GET público (R$ 0, sem login, sem emissão). Nenhum contrato, gate,
   preço ou disponibilidade alterado. Achado que corrige a priorização de 14/10: SP exige gov.br.
