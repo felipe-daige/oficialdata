@@ -138,6 +138,9 @@ it('acha por CNS e por CNM', function () {
         ->assertOk()->assertJsonCount(1, 'data.0.cartorios')
         ->assertJsonPath('data.0.cartorios.0.cns', '062661');
 
+    // CNS-shaped (6 dígitos) também não é CNM: nunca se consulta como CNS.
+    $this->withToken($texto)->getJson('/v1/cartorios?matricula=062661')->assertStatus(422);
+
     // Número de matrícula puro não é chave de busca: recusa em vez de tratá-lo como CNS.
     $this->withToken($texto)->getJson('/v1/cartorios?matricula=19097')->assertStatus(422);
 });
@@ -169,4 +172,28 @@ it('recusa pedido sem critério, sem UF e com serviço inválido', function () {
     $this->withToken($texto)->getJson('/v1/cartorios')->assertStatus(422);
     $this->withToken($texto)->getJson('/v1/cartorios?municipio=Niterói')->assertStatus(422);
     $this->withToken($texto)->getJson('/v1/cartorios?uf=RJ&municipio=Niterói&servico=xyz')->assertStatus(422);
+});
+
+it('não entrega params_pedido para serventia que não atende, com motivo próprio', function () {
+    CartorioServentia::create(linhaApiServentia([
+        'uf' => 'MS', 'municipio' => 'DOURADOS', 'municipio_slug' => 'dourados', 'opcao_cidade' => 'DOURADOS',
+        'cidade_base_slug' => 'dourados', 'ordinal' => 3, 'atende' => false, 'enderecavel' => true,
+        'nome' => '3º Ofício de Registro de Imóveis de Dourados',
+    ]));
+    $texto = contaCartorios();
+
+    $r = $this->withToken($texto)->getJson('/v1/cartorios?uf=MS&municipio=Dourados');
+
+    $r->assertOk()->assertJsonPath('data.0.cartorios.0.params_pedido', null)
+        ->assertJsonPath('data.0.cartorios.0.atende', false);
+    expect($r->json('data.0.cartorios.0.motivo'))->toContain('não atende');
+});
+
+it('CNS sem achado avisa que o CNS é desconhecido, sem ecoar uf', function () {
+    $texto = contaCartorios();
+
+    $r = $this->withToken($texto)->getJson('/v1/cartorios?cns=999999&uf=RJ');
+
+    $r->assertOk()->assertJsonCount(0, 'data.0.cartorios')->assertJsonPath('data.0.medido_em', null);
+    expect($r->json('data.0.aviso'))->toContain('CNS')->and($r->json('data.0'))->not->toHaveKey('uf');
 });

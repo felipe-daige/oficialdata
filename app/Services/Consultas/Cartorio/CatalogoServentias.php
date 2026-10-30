@@ -85,9 +85,20 @@ class CatalogoServentias
      */
     public function medidoEm(string $uf, ?string $servico = null): ?string
     {
-        $data = $this->base($uf, $servico)->min('medido_em');
+        return $this->medidoEmDe($this->base($uf, $servico)->get());
+    }
 
-        return $data === null ? null : substr((string) $data, 0, 10);
+    /**
+     * A regra de frescor num lugar só: o conjunto vale a data da sua linha mais ANTIGA. Nulo quando
+     * não há linha (ou nenhuma datada).
+     *
+     * @param  iterable<CartorioServentia>  $linhas
+     */
+    public function medidoEmDe(iterable $linhas): ?string
+    {
+        $datas = collect($linhas)->map(fn (CartorioServentia $s) => $s->medido_em?->toDateString())->filter();
+
+        return $datas->isEmpty() ? null : $datas->min();
     }
 
     /** @return Builder<CartorioServentia> */

@@ -24,6 +24,11 @@ use Illuminate\Validation\ValidationException;
  * não é endereçável — vai com `motivo`, nunca com um `1` inventado.
  *
  * `data` é lista de um item (contrato do envelope), que leva a lista em `cartorios`.
+ *
+ * `medido_em` segue a regra única de frescor ({@see CatalogoServentias::medidoEmDe}): a data mais
+ * antiga do conjunto. Com `uf` ele descreve a UF (null = UF nunca medida); em busca por CNS/CNM,
+ * que é nacional e ignora `uf`, descreve só as linhas achadas — sem achado não há o que datar, e o
+ * `aviso` diz que o CNS é que não está no catálogo, para não se confundir com UF não medida.
  */
 class CartoriosController extends Controller
 {
@@ -80,12 +85,15 @@ class CartoriosController extends Controller
         }
 
         // UF não medida responde `null` — diferente de UF medida sem serventia na cidade.
-        $medidoEm = $uf !== null
-            ? $this->catalogo->medidoEm($uf, $servico)
-            : $lista->map(fn (CartorioServentia $s) => $s->medido_em?->toDateString())->filter()->max();
+        // Busca por CNS é nacional: `uf` não filtra (`porCns` o ignora), então não o ecoamos nem o
+        // usamos para datar — senão a resposta sugeriria um filtro que não houve.
+        $porCns = $cns !== null && $cns !== '';
+        $medidoEm = $porCns || $uf === null
+            ? $this->catalogo->medidoEmDe($lista)
+            : $this->catalogo->medidoEm($uf, $servico);
 
         $eco = array_filter([
-            'uf' => $uf,
+            'uf' => $porCns ? null : $uf,
             'servico' => $servico,
             'municipio' => $municipio,
             'cns' => $v['cns'] ?? null,
@@ -96,6 +104,7 @@ class CartoriosController extends Controller
         return RespostaApi::sucessoSemCobranca([[
             ...$eco,
             'medido_em' => $medidoEm,
+            ...($porCns && $lista->isEmpty() ? ['aviso' => 'Este CNS não está no catálogo medido de serventias. Não significa UF não medida: a busca por CNS é nacional e não usa uf.'] : []),
             'cartorios' => $lista->map(fn (CartorioServentia $s) => $this->item($s))->values()->all(),
         ]], $request);
     }
@@ -115,7 +124,9 @@ class CartoriosController extends Controller
             'medido_em' => $s->medido_em?->toDateString(),
         ];
 
-        if ($s->enderecavel && $s->ordinal !== null) {
+        // Mesma regra do `ResolvedorEnderecoImovel`: ordinal, enderecável E atende. `atende` falso é
+        // a origem dizendo que não faz o serviço — copiar os params pagaria emolumento sem retorno.
+        if ($s->ordinal !== null && $s->enderecavel && $s->atende) {
             $item['params_pedido'] = [
                 'imovel_cartorio' => (string) $s->ordinal,
                 'imovel_municipio' => $s->opcao_cidade,
@@ -123,7 +134,9 @@ class CartoriosController extends Controller
             ];
         } else {
             $item['params_pedido'] = null;
-            $item['motivo'] = 'Esta serventia não publica número de ordem; não há como endereçá-la por ordinal e município.';
+            $item['motivo'] = ! $s->atende
+                ? 'Esta serventia foi medida como quem não atende este serviço no portal do ONR. Não há pedido a montar para ela.'
+                : 'Esta serventia não publica número de ordem no portal do ONR, então não há como endereçá-la por ordinal e município.';
         }
 
         return $item;

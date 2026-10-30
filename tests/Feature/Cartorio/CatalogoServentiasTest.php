@@ -155,6 +155,15 @@ it('informa a medição mais antiga da UF', function () {
         ->and($catalogo->medidoEm('RJ'))->toBe('2026-01-02');
 });
 
+it('medidoEmDe devolve a data mais antiga das linhas e nulo quando vazio', function () {
+    $catalogo = app(CatalogoServentias::class);
+    $a = new CartorioServentia(['medido_em' => '2026-10-29']);
+    $b = new CartorioServentia(['medido_em' => '2026-08-14']);
+
+    expect($catalogo->medidoEmDe([$a, $b]))->toBe('2026-08-14')
+        ->and($catalogo->medidoEmDe([]))->toBeNull();
+});
+
 it('normaliza o slug igual à carga e ao registro de pedidos', function () {
     expect(CatalogoServentias::slug('  São   José '))->toBe('sao-jose')
         ->and(CatalogoServentias::slug('NITERÓI'))->toBe('niteroi');
