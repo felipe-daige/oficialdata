@@ -39,7 +39,8 @@ Fonte: `CndEstadualDiretaGoFonte`, **fora do `FonteRegistry`** — quem a devolv
 - [ ] 🔴 **Decidir a abertura do gate** — o desfecho negativo está provado; Positiva e restritivo não.
 - [ ] Medir o desfecho **Positiva** (alvo com débito inscrito em GO) e o restritivo real (hoje `restrita_regex` é hipótese).
 - [ ] Medir a emissão pelo caminho COM confirmação de nome, cronometrada.
-- [ ] Decidir o uso da conferência pública (`validar.asp`) como releitura idempotente, sem reemitir.
+- [x] Conferência pública medida (30/10): `validar.asp` com `Certidao.Numero` devolve "AUTENTICA", título, emissão e 120 dias, R$ 0 e sem emitir.
+- [ ] Decidir se o provider passa a USAR a conferência como releitura idempotente (hoje só está documentada).
 
 ## Log
 

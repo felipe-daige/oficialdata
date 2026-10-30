@@ -41,7 +41,19 @@ isso o teste conta as chamadas: quando o portal já emite, não há segundo POST
 - desfecho **Positiva** (alvo com débito inscrito em GO) e a grafia exata do título nesse caso;
 - o **restritivo** (`restrita_regex` segue hipótese);
 - a emissão pelo caminho COM confirmação de nome, ponta a ponta e cronometrada;
-- a conferência pública (`validar.asp`) com o número 77359855.
+- ~~a conferência pública (`validar.asp`) com o número 77359855~~ ✅ medida no mesmo dia (abaixo).
+
+## 2026-10-30 — conferência pública da certidão 77359855 (R$ 0, NÃO emite)
+
+`POST /Certidao/Validacao/validar.asp` com `Certidao.Numero=77359855`: a origem respondeu
+**"Certidao pesquisada e AUTENTICA … COM VALIDADE DE 120 DIAS APOS DATA DE EMISSAO"**, repetindo
+título (`... DIVIDA ATIVA - NEGATIVA`), número, pessoa (JURIDICA), emissão (30/10/2026 3:20:18.2),
+emissor e local. Lê certidão existente — não é ato, não emite, não custa.
+
+🔴 Achado: `Número do Documento: 00.000.000/0000-00`. Para alvo **sem inscrição em GO** a certidão é
+genérica ("VALIDA PARA O CNPJ INFORMADO NESTE DOCUMENTO") e a conferência não ecoa o CPF/CNPJ —
+propriedade da origem, válida também para a revenda. Evidência:
+`assets-privados/smokes/2026-10-30-sefaz-go/validacao-77359855.html`.
 
 ## Medições por GET — 2026-10-30 (R$ 0, sem emissão)
 

@@ -86,6 +86,32 @@ de 30/10 (se o tipo 01 entregaria menos que a revenda) morre aqui: é a prova de
 estadual, a mesma coisa que o cliente compra em `cnd_estadual`. Fundamento: IN 405/1999-GSF,
 alterada pela IN 828/2006-GSF.
 
+### Conferência pública — medida em 30/10/2026, R$ 0 e SEM emitir
+
+`POST https://www.sefaz.go.gov.br/Certidao/Validacao/validar.asp` com um campo só,
+`Certidao.Numero` (8 dígitos). Lê certidão que já existe: **não emite nada**. Resposta em HTML
+(ISO-8859-1), 521 caracteres de texto:
+
+```
+Certidao pesquisada e AUTENTICA para os dados abaixo COM VALIDADE DE 120 DIAS APOS DATA DE EMISSAO.
+CERTIDAO DE DEBITO INSCRITO EM DIVIDA ATIVA - NEGATIVA
+Número: 77359855      Pessoa: JURIDICA      Tipo de Documento: CNPJ
+Número do Documento: 00.000.000/0000-00
+Data da Emissão: 30/10/2026     Hora da Emissão: 3:20:18.2
+Nome: VALIDA PARA O CNPJ INFORMADO NESTE DOCUMENTO
+Emissor: EMITIDA VIA INTERNET   Espolio: NAO   Local: GOIANIA, 30 OUTUBRO DE 2026
+```
+
+Serve de **releitura idempotente**: título (logo, a situação), número, emissão e os 120 dias saem
+daqui sem pedir certidão nova — o que o RS não tem. Não consumida pelo provider ainda.
+
+🔴 **Caveat do alvo não cadastrado em GO.** A certidão do nosso CNPJ imprime
+`NOME: VALIDA PARA O CNPJ INFORMADO NESTE DOCUMENTO`, e a conferência devolve
+`Número do Documento: 00.000.000/0000-00`: para quem **não tem inscrição em Goiás**, o documento é
+uma negativa genérica e a conferência **não ecoa o CPF/CNPJ**. Quem receber a certidão não confirma
+o alvo pela validação pública — confirma pelo PDF. É propriedade da ORIGEM, não do nosso caminho
+(a revenda emite do mesmo lugar), mas precisa ser dita antes de alguém prometer o contrário.
+
 ### Tela de confirmação (passo 2 → 3)
 
 ```html
@@ -125,9 +151,10 @@ ninguém), errar para o outro acusaria quem não deve.
   Dívida Ativa; IS GSF 001/1994 veda cobrança de taxa). Conferir o escopo contra o que a revenda
   entrega para GO **antes** de abrir o gate: mesma `cnd_estadual` entregando menos seria perda
   silenciosa para o cliente.
-- **A conferência pública existe** (`validar.asp`, número de 8 dígitos) e pode virar releitura
-  idempotente de certidão já emitida — o que o RS não tem. Não consumida ainda. O número medido
-  (77359855) tem exatamente os 8 dígitos do campo.
+- **A conferência pública funciona e é grátis** (medida em 30/10 com o número 77359855): devolve
+  "AUTENTICA", o título, a emissão e os 120 dias, sem emitir nada. É releitura idempotente — o que o
+  RS não tem. Ainda não consumida pelo provider. ⚠️ Ela **não ecoa o documento** quando o alvo não
+  tem inscrição em GO (ver o caveat acima).
 - 🔴 **O passo de confirmação não é obrigatório** (medido em 30/10): com documento sem nome
   cadastrado em GO, o portal emite no primeiro POST. O provider trata os dois caminhos, e o teste
   conta as chamadas para que "já emitiu" nunca gere um segundo pedido — e uma segunda certidão.
@@ -150,6 +177,9 @@ Preço: `consultas.fontes.cnd_estadual` (R$ 0,40) — **do produto, não do cami
 
 ## Log
 
+- 2026-10-30 — Conferência pública medida (`validar.asp`, só `Certidao.Numero`): devolve "AUTENTICA"
+  + título + emissão + 120 dias, R$ 0 e sem emitir. Achado: para alvo sem inscrição em GO ela mostra
+  o documento como `00.000.000/0000-00` — a negativa é genérica e a validação não confirma o alvo.
 - 2026-10-30 — **1º ato autorizado: certidão NEGATIVA 77359855 no nosso CNPJ, 1,14 s, R$ 0.** O PDF
   veio já no primeiro POST (o portal não pediu confirmação de nome para documento sem nome cadastrado
   em GO) e o parser foi ajustado ao texto real: título como situação, `NR. CERTIDÃO`, `VALIDADOR`,
