@@ -72,6 +72,7 @@ executor, nunca o produto: mesma chave, mesmo card, mesmo preço, mesma cota.
 | gate | `config/advocacia.php` → `fontes_publicas_liberadas` | 1 linha |
 | contrato do órgão | `docs/provedores/sefaz-{uf}/` | 3 arquivos quando virar diretório; contrato medido, desfechos, tempo |
 | ledger | `docs/provedores/sefaz-{uf}/smokes.md` | append-only, 1 linha por ato pago/emitido |
+| smoke do ato | `php artisan cnd-estadual:smoke-direta {UF} --cnpj=… [--confirmo]` | ignora o gate (a homologação vem ANTES dele), não cobra e não persiste; **sem `--confirmo` só mostra o que faria**. O `consulta:smoke-fonte` NÃO serve: ele resolve pelo `FonteRegistry`, onde estas fontes não estão, e cairia na InfoSimples paga |
 
 ## Conhecimentos adquiridos
 
