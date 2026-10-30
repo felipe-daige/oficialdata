@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-20
+atualizado: 2026-10-30
 owner: OficialData
 tags: [provedor, origem, onr]
 ---
@@ -277,6 +277,10 @@ Log 16/10/2026 — Opção por download na interface/API, após preferência exp
 
 - [Catálogo operacional](catalogo-operacional.md): chaves comerciais, execução, disponibilidade local e caminhos diretos.
 - [Smokes](smokes.md): referência às provas existentes e regra para novas medições.
+- [Localizador de serventias](localizador-serventias.md): **implementado** (30/10/2026) —
+  `GET /v1/cartorios` grátis e endereçamento do pedido por CNS, CNM ou município de serventia
+  única, com recusa sem cobrar e candidatos quando a cidade é ambígua. Município do imóvel ≠ da
+  serventia fica fora de propósito, apontando a Pesquisa Prévia (escopo (a), decidido pelo Felipe).
 - [Mapa por localização](mapa-localizacao.md): inventário completo das configurações ONR,
   schemas prioritários e pendências de acesso; desenho para revisão, sem conector liberado.
 - [auditoria-15-24-onr](auditoria-15-24-onr.md): contrato/contexto técnico existente; observar sua data.

@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-16
+atualizado: 2026-10-30
 owner: OficialData
 tags: [provedor, evidencias, onr]
 ---
@@ -1292,3 +1292,29 @@ reserva. Regressões com origem simulada cobrem emolumento puro dentro da cota, 
 com serviço, condição ao custo/piso e preço fixo negociado, conservando os valores anteriores.
 Nenhum protocolo, emissão, solver, débito ou chamada ao robô foi realizado nesta validação.
 Contrato e testes em [API](../../plataforma/api/README.md#justificativa-do-orçamento-e-situação-da-cota--20102026).
+
+## 2026-10-30 — localizador de serventias e endereçamento por CNS/CNM, R$ 0
+
+Implementação do [localizador](localizador-serventias.md) concluída **sem uma única chamada paga**.
+Não houve protocolo, emissão, cotação na origem, solver, débito de emolumento nem acesso ao robô do
+ONR. Esta entrada não é homologação de serviço de cartório: é o registro de que a frente fechou com
+custo zero de origem, e de qual prova sustenta cada parte.
+
+- **Catálogo de serventias.** Nenhuma medição nova foi feita. A tabela `cartorio_serventias` é a
+  forma consultável da MESMA passada pública que o `onr:medir-cartorios` já fazia na página de taxas
+  (sem sessão, fora da fila do ONR, R$ 0). A carga em produção é por UF, serial e fatiável.
+- **Testes.** Toda a suíte roda com origem simulada: `Http::preventStrayRequests()` e duplos de
+  `CotacaoRiDigital`/`CaixaOnr`. O container de teste não tem credencial paga nem alcança o robô
+  (`extra_hosts` → 127.0.0.1), e `TestCase` força `rpa.token` falso — as três camadas da regra de
+  2026-10-20 seguem de pé e nenhuma foi desligada para medir nada.
+- 🔴 **Defeito de teste corrigido antes de rodar.** O teste da carga executava
+  `onr:medir-cartorios` com o caminho do snapshot fixo em `__DIR__`, e teria **regravado** o arquivo
+  versionado de ~3,5 mil serventias desta working tree — que é a produção — com as 2 linhas do mock.
+  O destino virou `config('rpa.onr.arquivo_cartorios')`, com o caminho de sempre como default, e o
+  teste afirma o `sha1` do arquivo real inalterado. Nenhuma medição real foi perdida.
+- **Entrada por CNM: NÃO homologada.** Não foi medido se o formulário da visualização aceita os 16
+  dígitos do CNM no campo da matrícula. Por isso o resolvedor sempre extrai a matrícula curta e
+  envia essa — a forma que já tem prova. O smoke que fecharia a questão é de **preparo** (gratuito,
+  para antes do `btnConcluir`) e depende do "ok" do Felipe, por ser sessão autenticada do `rpa-onr`.
+- **O que ainda não tem prova de produção:** a primeira carga por UF, o `401` da rota nova e a
+  leitura autenticada do localizador. São os passos de deploy, registrados quando rodarem.

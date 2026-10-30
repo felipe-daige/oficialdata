@@ -1,11 +1,40 @@
 ---
 status: em-andamento
-atualizado: 2026-10-29
+atualizado: 2026-10-30
 owner: OficialData
 tags: [api, integracao, catalogo, produto, indice]
 ---
 
 # API pública — vender as consultas por integração
+
+## Localizar o cartório e endereçar o imóvel por CNS, CNM ou cidade — 30/10/2026
+
+- [x] `GET /v1/cartorios` — **grátis**, sem escopo por fonte e sem `Idempotency-Key`: lê o catálogo
+  de serventias já medido e devolve, por item, `params_pedido` com os três campos exatos que o POST
+  do documento espera. Mesma natureza do `GET /v1/token`: não executa consulta, não fala com
+  cartório, `billable: false`. Filtros: `uf` + `municipio`, `uf` + `termo`, `cns`, ou `matricula`
+  com um CNM. Precisa de token como qualquer rota `/v1/*` — sem ele, `401`.
+- [x] `imovel_cartorio` deixou de ser obrigatório nas duas APIs de documento, e `imovel_municipio`
+  e `imovel_uf` com ele. São **quatro** formas de endereçar o mesmo pedido, nesta precedência:
+  (1) o trio de sempre (`imovel_cartorio` + `imovel_municipio` + `imovel_uf`), que segue valendo
+  intacto; (2) `imovel_cns`, o código de 6 dígitos da serventia; (3) um CNM de 16 dígitos em
+  `imovel_matricula`, que endereça **e** tem a matrícula curta extraída; (4) `imovel_municipio` +
+  `imovel_uf` quando aquele município tem uma única serventia que atende.
+- 🔴 **O contrato antigo nunca é vetado pela base medida.** Mandando o trio, o pedido sai mesmo que
+  a nossa medição daquela serventia esteja velha, incompleta ou ausente — uma medição nossa
+  desatualizada não pode derrubar integração que já funciona.
+- [x] Ambiguidade **não** vira tentativa paga: município com mais de uma serventia, CNS desconhecido,
+  serventia que não publica número de ordem ou que não atende aquele serviço respondem `602` com
+  `billable: false` e **nenhuma** cobrança. Os `errors[]` trazem uma linha por candidato, com a
+  grafia exata de `imovel_municipio` para copiar. É o caso de Niterói, onde duas serventias são
+  ambas "2º RI" e só a grafia composta as separa.
+- 🔴 Mandar `imovel_cns` e um CNM que apontam para serventias diferentes é recusado sem cobrar. Não
+  há desempate: normalizar um par contraditório mandaria uma matrícula de aparência legítima para o
+  cartório errado, e ato registral não estorna.
+- O que o localizador **não** resolve: imóvel cujo município não é o da serventia (um imóvel de
+  Fernando Prestes está matriculado no RI de Taquaritinga). A lista vem vazia e o motivo aponta a
+  `pesquisa-previa-bens`, que devolve CNS e matrícula e fecha a cadeia. Circunscrição é frente
+  separada. Contrato e medição: [`docs/provedores/onr/localizador-serventias.md`](../../provedores/onr/localizador-serventias.md).
 
 ## `finalidade` publicada nas 4 APIs que a exigiam sem documentar — 29/10/2026
 
