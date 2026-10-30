@@ -1,7 +1,13 @@
 {{-- Base de tracking (Meta Pixel + Google gtag = GA4 + Google Ads).
      Fonte única: config/tracking.php. Env-gated (nada renderiza sem ID) e
      consent-gated (nada CARREGA sem od_cookie_consent === 'accepted' — LGPD).
-     Define window.odTracking { load, track }. Ver docs/comercial/instrumentacao-tracking.md --}}
+     Define window.odTracking { load, track }. Ver docs/comercial/instrumentacao-tracking.md
+
+     🔴 Invariante de privacidade: NENHUMA chamada a terceiro sai daqui carregando documento
+     (CPF, CNPJ, chave DF-e), nem no endereço, nem no título, nem na REFERÊNCIA. As páginas de
+     `/consulta/{cnpj}` são públicas e indexadas de propósito — o que não pode vazar é o VÍNCULO
+     entre um visitante e quem ele consultou. Os dois provedores exigem remédios diferentes, e a
+     diferença está documentada em `loadGoogle` (reescreve) e `metaPodeSubir` (não sobe). --}}
 @php
     $trackingEnabled = config('tracking.enabled')
         && (config('tracking.meta_pixel_id') || config('tracking.ga4_id') || config('tracking.google_ads_id'));
@@ -41,7 +47,7 @@ window.odTracking = (function () {
     }
 
     function loadMeta() {
-        if (!cfg.metaPixelId) return;
+        if (!cfg.metaPixelId || !metaPodeSubir()) return;
         !function (f, b, e, v, n, t, s) {
             if (f.fbq) return; n = f.fbq = function () {
                 n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments);
@@ -71,6 +77,10 @@ window.odTracking = (function () {
         // `BANCO DO BRASIL SA — CNPJ 00.000.000/0001-91` e refazia o vínculo inteiro sozinho.
         // O molde preserva a contagem por TIPO de página, que é tudo o que se mede aqui.
         var pagina = { page_location: enderecoAnonimo(), page_title: tituloAnonimo() };
+        // A REFERÊNCIA também: sem `page_referrer` explícito o gtag lê `document.referrer` cru, e
+        // um clique de `/consulta/{cnpj}` para qualquer outra página entregava o CNPJ ali,
+        // desfazendo sozinha a máscara das duas linhas de cima. Vazio segue vazio (tráfego direto).
+        if (document.referrer) pagina.page_referrer = semDocumento(document.referrer);
         if (cfg.ga4Id) window.gtag('config', cfg.ga4Id, pagina);
         if (cfg.googleAdsId) window.gtag('config', cfg.googleAdsId, pagina);
     }
@@ -106,11 +116,38 @@ window.odTracking = (function () {
         return molde === caminho ? document.title : molde;
     }
 
+    /** Documento presente é o molde ter mudado alguma coisa: o inverso de `semDocumento` ser no-op. */
+    function temDocumento(texto) {
+        var t = String(texto || '');
+
+        return t !== '' && semDocumento(t) !== t;
+    }
+
+    /**
+     * 🔴 O Meta Pixel não aceita endereço nosso. Ele lê `location.href` e `document.referrer`
+     * sozinho ao montar o `tr/` (parâmetros `dl` e `rl`) e NÃO existe parâmetro para substituir
+     * nenhum dos dois — é toda a diferença para o gtag, onde `page_location`, `page_title` e
+     * `page_referrer` são escritos por nós. Sem poder reescrever, resta não chamar: em página de
+     * documento, ou vindo de uma, o pixel não sobe e nenhum evento vai para o Meta.
+     *
+     * O que isso custa é o PageView de tráfego orgânico, que nunca foi público de anúncio:
+     * clique pago chega com `fbclid` no endereço e referência do próprio Facebook — limpo nos dois
+     * campos — e segue contado normalmente, junto das conversões.
+     *
+     * A referência entra na conta porque sem ela o vazamento só anda um passo: o pixel ficaria
+     * fora da página do CNPJ e mandaria o mesmo CNPJ como `rl` na página seguinte.
+     */
+    function metaPodeSubir() {
+        return !temDocumento(window.location.href) && !temDocumento(document.referrer);
+    }
+
     function fire(name, params) {
         params = params || {};
         var money = (params.value != null);
 
-        if (window.fbq && META_MAP[name]) {
+        // Reconferido no disparo, não só na carga: entre uma coisa e outra o SPA pode ter trocado
+        // o endereço, e o pixel já carregado mandaria o documento junto da conversão.
+        if (window.fbq && META_MAP[name] && metaPodeSubir()) {
             window.fbq('track', META_MAP[name], money ? { value: params.value, currency: params.currency || 'BRL' } : {});
         }
         if (window.gtag && cfg.ga4Id) {
@@ -134,6 +171,10 @@ window.odTracking = (function () {
     function track(name, params) {
         if (!consented()) return; // LGPD: sem consentimento, não rastreia nem enfileira
         if (!loaded) { queue.push({ name: name, params: params }); load(); return; }
+        // Segunda chance ao pixel: ele pode ter ficado de fora na carga (página de documento) e o
+        // SPA já ter saído dela. `loadMeta` reconfere `metaPodeSubir`, então isto recupera a
+        // conversão sem reabrir a porta — se ainda houver documento à vista, segue sem subir.
+        if (!window.fbq) loadMeta();
         fire(name, params);
     }
 

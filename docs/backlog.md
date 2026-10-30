@@ -1,11 +1,13 @@
 ---
 status: em-andamento
-atualizado: 2026-10-29
+atualizado: 2026-10-30
 owner: OficialData
 tags: [backlog]
 ---
 
-- [ ] 2026-10-29 — Landing: busca de CNPJ no hero da home ✅ entregue na opção A (461 px no desktop / 335 px no celular); seguem abertos o CNPJ que vaza ao Meta no `tracking-base` e a trava de cadência do Essencial. [Spec](comercial/landing/busca-no-hero.md).
+- [ ] 2026-10-29 — Landing: busca de CNPJ no hero da home ✅ entregue na opção A (461 px no desktop / 335 px no celular). Segue aberta só a trava de cadência do Essencial. [Spec](comercial/landing/busca-no-hero.md).
+
+- [x] 2026-10-30 — Tracking sem documento: `page_referrer` mascarado no GA4, que vazava o CNPJ a cada clique saindo de `/consulta/{cnpj}`, e pixel do Meta barrado em página de documento ou vinda de uma — ele não aceita endereço nosso. Medido no navegador com a guarda removida de propósito. [Registro](comercial/instrumentacao-tracking.md).
 
 - [x] 2026-10-27 — Modal: contrato único de fechamento — X, clique no fundo e Esc em toda a área logada; os 34 `:fundo="false"` saíram (9 viraram `fundo="confirma"`, para formulário com dado digitado) e o comprovante do checkout ganhou X. [Contrato](plataforma/design-system/README.md#contrato-de-fechamento--três-portas-2026-10-27-pedido-do-felipe).
 
