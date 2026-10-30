@@ -8,7 +8,7 @@ return [
     'servico' => 'certidao',
     'ufs' => [
         'AC' => [
-            'medido_em' => '2026-08-20',
+            'medido_em' => '2026-10-30',
             'municipios' => [
                 'ACRELÂNDIA' => [
                     '01º RI - ACRELÂNDIA - AC',
@@ -77,7 +77,7 @@ return [
             ],
         ],
         'AL' => [
-            'medido_em' => '2026-08-20',
+            'medido_em' => '2026-10-30',
             'municipios' => [
                 'ÁGUA BRANCA' => [
                     '01º RI - ÁGUA BRANCA - AL',
@@ -300,7 +300,7 @@ return [
             ],
         ],
         'AM' => [
-            'medido_em' => '2026-08-20',
+            'medido_em' => '2026-10-30',
             'municipios' => [
                 'ALVARAES' => [
                     '01º RI - ALVARAES - AM',
@@ -498,7 +498,7 @@ return [
             ],
         ],
         'AP' => [
-            'medido_em' => '2026-08-20',
+            'medido_em' => '2026-10-30',
             'municipios' => [
                 'AMAPÁ' => [
                     '01º RI - AMAPÁ - AP',
@@ -549,7 +549,7 @@ return [
             ],
         ],
         'BA' => [
-            'medido_em' => '2026-08-20',
+            'medido_em' => '2026-10-30',
             'municipios' => [
                 'ABARÉ' => [
                     '01º RI - ABARÉ - BA',
@@ -875,8 +875,8 @@ return [
                     '01º RI - IRARA - BA',
                 ],
                 'IRECE' => [
+                    '00º RI - IRECE - BA',
                     '01º RI - IRECE - BA',
-                    '02º RI - IRECE - BA',
                 ],
                 'ITABELA' => [
                     '01º RI - ITABELA - BA',
@@ -1393,7 +1393,7 @@ return [
             ],
         ],
         'CE' => [
-            'medido_em' => '2026-08-20',
+            'medido_em' => '2026-10-30',
             'municipios' => [
                 'ABAIARA' => [
                     '01º RI - ABAIARA - CE',
@@ -1408,7 +1408,7 @@ return [
                     '02º RI - ACOPIARA - CE',
                 ],
                 'AIUABA' => [
-                    '02º RI - AIUABA - CE',
+                    '01º RI - AIUABA - CE',
                 ],
                 'ALCÂNTARAS' => [
                     '01º RI - ALCÂNTARAS - CE',
@@ -1695,7 +1695,7 @@ return [
                     '02º RI - JAGUARUANA - CE',
                 ],
                 'JARDIM' => [
-                    '02º RI - JARDIM - CE',
+                    '01º RI - JARDIM - CE',
                 ],
                 'JATI' => [
                     '02º RI - JATI - CE',
@@ -1758,7 +1758,7 @@ return [
                     '02º RI - MOMBAÇA - CE',
                 ],
                 'MONSENHOR TABOSA' => [
-                    '02º RI - MONSENHOR TABOSA - CE',
+                    '01º RI - MONSENHOR TABOSA - CE',
                 ],
                 'MORADA NOVA' => [
                     '02º RI - MORADA NOVA - CE',
@@ -1828,7 +1828,7 @@ return [
                     '01º RI - PENAFORTE - CE',
                 ],
                 'PENTECOSTE' => [
-                    '02º RI - PENTECOSTE - CE',
+                    '01º RI - PENTECOSTE - CE',
                 ],
                 'PEREIRO' => [
                     '01º RI - PEREIRO - CE',
@@ -1975,7 +1975,7 @@ return [
             ],
         ],
         'DF' => [
-            'medido_em' => '2026-08-20',
+            'medido_em' => '2026-10-30',
             'municipios' => [
                 'ÁGUAS CLARAS' => [
                     '03º RI - ÁGUAS CLARAS - DF',
@@ -2005,7 +2005,7 @@ return [
             ],
         ],
         'ES' => [
-            'medido_em' => '2026-08-20',
+            'medido_em' => '2026-10-30',
             'municipios' => [
                 'AFONSO CLAUDIO' => [
                     '01º RI - AFONSO CLAUDIO - ES',
@@ -2231,7 +2231,7 @@ return [
             ],
         ],
         'GO' => [
-            'medido_em' => '2026-08-20',
+            'medido_em' => '2026-10-30',
             'municipios' => [
                 'ABADIA DE GOIÁS' => [
                     '1º RI - ABADIA DE GOIÁS - GO',
@@ -2305,6 +2305,9 @@ return [
                 ],
                 'ARAGOIANIA' => [
                     '1º RI - ARAGOIANIA - GO',
+                ],
+                'ARAGUAPAZ' => [
+                    '1º RI - ARAGUAPAZ - GO',
                 ],
                 'ARENOPOLIS' => [
                     '1º RI - ARENOPOLIS - GO',
@@ -2407,6 +2410,9 @@ return [
                 ],
                 'CATALÃO' => [
                     '1º RI - CATALÃO - GO',
+                ],
+                'CATURAÍ' => [
+                    '1º RI - CATURAÍ - GO',
                 ],
                 'CAVALCANTE' => [
                     '1º RI - CAVALCANTE - GO',
@@ -2971,7 +2977,7 @@ return [
             ],
         ],
         'MA' => [
-            'medido_em' => '2026-08-20',
+            'medido_em' => '2026-10-30',
             'municipios' => [
                 'AÇAILÂNDIA' => [
                     '01º RI - AÇAILÂNDIA - MA',
@@ -3608,7 +3614,7 @@ return [
             ],
         ],
         'MG' => [
-            'medido_em' => '2026-08-20',
+            'medido_em' => '2026-10-30',
             'municipios' => [
                 'ABAETÉ' => [
                     '01º RI - ABAETÉ - MG',
@@ -3629,6 +3635,7 @@ return [
                     '01º RI - AIURUOCA - MG',
                 ],
                 'ALEM PARAIBA' => [
+                    '00º RI - ALEM PARAIBA - MG',
                     '01º RI - ALEM PARAIBA - MG',
                 ],
                 'ALFENAS' => [
@@ -4542,10 +4549,13 @@ return [
                 'VIRGINOPOLIS' => [
                     '01º RI - VIRGINOPOLIS - MG',
                 ],
+                'VISCONDE DO RIO BRANCO' => [
+                    '01º RI - VISCONDE DO RIO BRANCO - MG',
+                ],
             ],
         ],
         'MS' => [
-            'medido_em' => '2026-08-20',
+            'medido_em' => '2026-10-30',
             'municipios' => [
                 'ÁGUA CLARA' => [
                     '01º RI - ÁGUA CLARA - MS',
@@ -4717,7 +4727,7 @@ return [
             ],
         ],
         'MT' => [
-            'medido_em' => '2026-08-20',
+            'medido_em' => '2026-10-30',
             'municipios' => [
                 'AGUA BOA' => [
                     '01º RI - AGUA BOA - MT',
@@ -4962,7 +4972,7 @@ return [
             ],
         ],
         'PA' => [
-            'medido_em' => '2026-08-20',
+            'medido_em' => '2026-10-30',
             'municipios' => [
                 'ABAETETUBA' => [
                     '01º RI - ABAETETUBA - PA',
@@ -5308,7 +5318,7 @@ return [
             ],
         ],
         'PB' => [
-            'medido_em' => '2026-08-20',
+            'medido_em' => '2026-10-30',
             'municipios' => [
                 'ÁGUA BRANCA' => [
                     '01º RI - ÁGUA BRANCA - PB',
@@ -5395,7 +5405,6 @@ return [
                     '01º RI - CRUZ DO ESPIRITO SANTO - PB',
                 ],
                 'CUITE' => [
-                    '00º RI - CUITE - PB',
                     '01º RI - CUITE - PB',
                 ],
                 'ESPERANCA' => [
@@ -5546,7 +5555,7 @@ return [
             ],
         ],
         'PE' => [
-            'medido_em' => '2026-08-20',
+            'medido_em' => '2026-10-30',
             'municipios' => [
                 'ABREU E LIMA' => [
                     '01º RI - ABREU E LIMA - PE',
@@ -5957,7 +5966,6 @@ return [
                     '07º RI - RECIFE - PE',
                 ],
                 'RIACHO DAS ALMAS' => [
-                    '00º RI - RIACHO DAS ALMAS - PE',
                     '01º RI - RIACHO DAS ALMAS - PE',
                 ],
                 'RIBEIRAO' => [
@@ -5985,6 +5993,7 @@ return [
                     '01º RI - SANTA CRUZ - PE',
                 ],
                 'SANTA CRUZ DA BAIXA VERDE' => [
+                    '00º RI - SANTA CRUZ DA BAIXA VERDE - PE',
                     '01º RI - SANTA CRUZ DA BAIXA VERDE - PE',
                 ],
                 'SANTA CRUZ DO CAPIBARIBE' => [
@@ -6116,7 +6125,7 @@ return [
             ],
         ],
         'PI' => [
-            'medido_em' => '2026-08-20',
+            'medido_em' => '2026-10-30',
             'municipios' => [
                 'AGRICOLÂNDIA' => [
                     '01º RI - AGRICOLÂNDIA - PI',
@@ -6536,7 +6545,7 @@ return [
             ],
         ],
         'PR' => [
-            'medido_em' => '2026-08-20',
+            'medido_em' => '2026-10-30',
             'municipios' => [
                 'ALMIRANTE TAMANDARÉ' => [
                     '01º RI - ALMIRANTE TAMANDARÉ - PR',
@@ -7065,7 +7074,7 @@ return [
             ],
         ],
         'RJ' => [
-            'medido_em' => '2026-08-20',
+            'medido_em' => '2026-10-30',
             'municipios' => [
                 'ANGRA DOS REIS' => [
                     '01º RI - ANGRA DOS REIS - RJ',
@@ -7455,7 +7464,7 @@ return [
             ],
         ],
         'RN' => [
-            'medido_em' => '2026-08-20',
+            'medido_em' => '2026-10-30',
             'municipios' => [
                 'ACARI' => [
                     '01º RI - ACARI - RN',
@@ -7965,7 +7974,7 @@ return [
             ],
         ],
         'RO' => [
-            'medido_em' => '2026-08-20',
+            'medido_em' => '2026-10-30',
             'municipios' => [
                 'ALTA FLORESTA D OESTE' => [
                     '01º RI - ALTA FLORESTA D OESTE - RO',
@@ -8048,7 +8057,7 @@ return [
             ],
         ],
         'RR' => [
-            'medido_em' => '2026-08-20',
+            'medido_em' => '2026-10-30',
             'municipios' => [
                 'ALTO ALEGRE' => [
                     '1º RI - ALTO ALEGRE - RR',
@@ -8077,7 +8086,7 @@ return [
             ],
         ],
         'RS' => [
-            'medido_em' => '2026-08-20',
+            'medido_em' => '2026-10-30',
             'municipios' => [
                 'AGUDO' => [
                     '01º RI - AGUDO - RS',
@@ -8138,6 +8147,9 @@ return [
                 ],
                 'BARRACÃO' => [
                     '01º RI - BARRACÃO - RS',
+                ],
+                'BARROS CASSAL' => [
+                    '01º RI - BARROS CASSAL - RS',
                 ],
                 'BENTO GONÇALVES' => [
                     '01º RI - BENTO GONÇALVES - RS',
@@ -8242,6 +8254,9 @@ return [
                 ],
                 'CIDREIRA' => [
                     '01º RI - CIDREIRA - RS',
+                ],
+                'CIRÍACO' => [
+                    '01º RI - CIRÍACO - RS',
                 ],
                 'COLORADO' => [
                     '01º RI - COLORADO - RS',
@@ -8766,7 +8781,7 @@ return [
             ],
         ],
         'SC' => [
-            'medido_em' => '2026-08-20',
+            'medido_em' => '2026-10-30',
             'municipios' => [
                 'ABELARDO LUZ' => [
                     '01º RI - ABELARDO LUZ - SC',
@@ -9127,7 +9142,7 @@ return [
             ],
         ],
         'SE' => [
-            'medido_em' => '2026-08-20',
+            'medido_em' => '2026-10-30',
             'municipios' => [
                 'AQUIDABÃ' => [
                     '01º RI - AQUIDABÃ - SE',
@@ -9255,7 +9270,7 @@ return [
             ],
         ],
         'SP' => [
-            'medido_em' => '2026-08-20',
+            'medido_em' => '2026-10-30',
             'municipios' => [
                 'ADAMANTINA' => [
                     '01º RI - ADAMANTINA - SP',
@@ -10144,7 +10159,7 @@ return [
             ],
         ],
         'TO' => [
-            'medido_em' => '2026-08-20',
+            'medido_em' => '2026-10-30',
             'municipios' => [
                 'ABREULÂNDIA' => [
                     '01º RI - ABREULÂNDIA - TO',
