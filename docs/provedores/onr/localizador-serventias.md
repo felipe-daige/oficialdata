@@ -132,7 +132,7 @@ R$ 0, sem sessão):
 | `cidade_base_slug` (120) | o prefixo da composta ("serra"), para a busca do cliente casar pela cidade que ele conhece |
 | `ordinal` (smallint, **nullable**) | o `imovel_cartorio` do pedido quando o nome traz prefixo numérico; nulo em "Serviço de Registro de Imóveis de Caeté-MG" |
 | `nome` | como a origem escreve |
-| `enderecavel` (bool) | `false` quando não há ordinal: o caminho pago casa por prefixo numérico, então a serventia aparece no localizador **com o motivo**, e não some |
+| `enderecavel` (bool) | `false` em dois casos, e nos dois a serventia aparece no localizador **com o motivo**, em vez de sumir: (1) não há ordinal, porque o caminho pago casa por prefixo numérico; (2) o rótulo medido diz que a serventia está extinta (`IRATI 1° RI - (CARTÓRIO EXTINTO)`, 30/10/2026) — pedido lá volta faturado |
 | `id_cidade_portal` / `id_portal` (nullable) | preenchidos só quando a conferência pontual pela cascata autenticada passar por ali |
 | `atende` (bool) | o que a medição diz; **informativo** |
 | `cns` (6, nullable) | medido, nunca deduzido |

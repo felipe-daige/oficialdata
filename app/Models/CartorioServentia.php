@@ -10,6 +10,11 @@ use Illuminate\Database\Eloquent\Model;
  * Dado MEDIDO, não deduzido: `opcao_cidade` é a string exata da origem e `cns` só existe quando
  * foi lido. `ordinal` nulo significa que a serventia não publica número, e então `enderecavel`
  * é falso — não se monta pedido por chute.
+ *
+ * ⚠️ `enderecavel` falso NÃO implica `ordinal` nulo: desde 30/10/2026 a carga também zera o flag
+ * quando o rótulo medido diz que a serventia está extinta (`IRATI 1° RI - (CARTÓRIO EXTINTO)` tem
+ * ordinal 1 e não é endereçável), porque um pedido ali volta faturado. Quem decide endereçabilidade
+ * confere as duas coisas, nunca só o ordinal.
  */
 class CartorioServentia extends Model
 {
