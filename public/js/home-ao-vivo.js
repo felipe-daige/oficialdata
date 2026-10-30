@@ -135,7 +135,9 @@
             on(input,'input',search);cat.querySelectorAll('[data-termo]').forEach(b=>on(b,'click',()=>{input.value=b.dataset.termo;search();input.focus({preventScroll:true});}));
             search();
         }
-        home.querySelectorAll('form[data-busca]').forEach(form=>{
+        // `document`, não `home`: a cópia do hero (partials/home/orbita) fica FORA de
+        // [data-home-live], e com escopo em `home` ela ficava sem máscara, sem selo e sem submit.
+        document.querySelectorAll('form[data-busca]').forEach(form=>{
             const input=form.querySelector('input'), badge=form.querySelector('.search__badge'),hint=form.querySelector('.search__hint'),button=form.querySelector('button');
             const cpf=d=>{if(/^(\d)\1+$/.test(d))return false;for(let n=9;n<11;n++){let s=0;for(let i=0;i<n;i++)s+=+d[i]*(n+1-i);if((s*10%11)%10!==+d[n])return false;}return true;};
             const cnpj=d=>{if(/^(.)\1+$/.test(d)||!/^\w{12}\d{2}$/.test(d))return false;for(let n=12;n<14;n++){let s=0,p=n===12?5:6;for(let i=0;i<n;i++){s+=(d.charCodeAt(i)-48)*p;p=p===2?9:p-1;}const r=s%11;if((r<2?0:11-r)!==+d[n])return false;}return true;};

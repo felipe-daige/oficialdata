@@ -4,7 +4,13 @@
     <div class="texto">
       <h1 id="orbita-titulo">Sua análise<br><em>no centro</em><br class="so-movel"> de tudo.</h1>
       <p class="frase">Reúna consultas, certidões e processos em um só lugar.</p>
-      <a class="cta" id="cta" href="{{ route('signup') }}">Criar conta grátis
+      {{-- Opção A de docs/comercial/landing/busca-no-hero.md: a busca é a ação principal do hero e
+           o cadastro desce para link discreto. A seção de baixo mantém a própria cópia do campo;
+           esta aqui recebe ids próprios (`busca-hero`) para não repetir id no documento. --}}
+      <div class="busca-hero">
+        @include('landing_page.partials.home.busca', ['buscaId' => 'busca-hero'])
+      </div>
+      <a class="cta-leve" id="cta" href="{{ route('signup') }}">ou crie sua conta grátis
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
       </a>
     </div>

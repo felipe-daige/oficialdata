@@ -83,13 +83,6 @@
 .od-orbita h1 em{font-style:normal;color:var(--marca)}
 /* contain: a frase acompanha a largura do título em vez de alargar a coluna */
 .od-orbita .frase{margin:22px 0 0;font-size:clamp(17px,1.3vw,20px);line-height:1.5;color:var(--apoio);contain:inline-size}
-.od-orbita .cta{position:relative;display:inline-flex;align-items:center;gap:14px;margin-top:34px;padding:18px 30px;border-radius:12px;background:var(--cta);border:1px solid var(--cta-borda);color:#fff;font-size:19px;font-weight:600;letter-spacing:-.01em;text-decoration:none;overflow:hidden;box-shadow:0 12px 34px -14px rgba(30,90,220,.75);transition:background-color .25s,box-shadow .25s,transform .25s}
-.od-orbita .cta::after{content:"";position:absolute;inset:-2px;background:linear-gradient(105deg,transparent 30%,rgba(255,255,255,.28) 48%,transparent 66%);transform:translateX(-120%);transition:transform .9s cubic-bezier(.2,.7,.2,1);pointer-events:none}
-.od-orbita .cta svg{width:20px;height:20px;transition:transform .3s cubic-bezier(.3,.7,.3,1.4)}
-.od-orbita .cta:hover,.od-orbita .cta:focus-visible{background:var(--cta-hover);box-shadow:0 16px 44px -12px rgba(50,120,255,.9),0 0 0 4px rgba(74,140,247,.16)}
-.od-orbita .cta:hover::after,.od-orbita .cta:focus-visible::after{transform:translateX(120%)}
-.od-orbita .cta:hover svg,.od-orbita .cta:focus-visible svg{transform:translateX(5px)}
-.od-orbita .cta:active{transform:translateY(1px) scale(.99)}
 
 /* Palco */
 .od-orbita .palco{position:relative;align-self:stretch;min-height:480px;margin-top:-56px;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
@@ -181,8 +174,6 @@
   .od-orbita h1{font-size:clamp(36px,12.8vw,62px);line-height:1.02;letter-spacing:-.032em}
   .od-orbita .so-movel{display:inline}
   .od-orbita .frase{margin-top:14px;font-size:16px}
-  .od-orbita .cta{margin-top:22px;padding:12px 32px;font-size:16px;border-radius:10px;background:linear-gradient(100deg,#1569e0,#0b51c2);border-color:rgba(120,175,255,.32);box-shadow:0 14px 34px -14px rgba(30,100,240,.9)}
-  .od-orbita .cta:hover,.od-orbita .cta:focus-visible{background:linear-gradient(100deg,#2276ec,#105bd0)}
   /* a altura definitiva vem do script, que soma órbita, cartões e rótulos */
   .od-orbita .palco{align-self:auto;min-height:0;height:clamp(330px,104vw,470px);margin:18px calc(-1 * var(--lado)) 0}
   .od-orbita .piso{width:calc(var(--pw)*1.42);top:calc(var(--cy) + var(--pw)*.35)}
@@ -203,7 +194,6 @@
 }
 
 @media (prefers-reduced-motion:reduce){
-  .od-orbita .cta,.od-orbita .cta::after,.od-orbita .cta svg{transition:none}
   .od-orbita .aura.recebe,.od-orbita .aura.completa,.od-orbita .pasta.recebe *,.od-orbita .pasta.completa *{animation:none!important}
   .od-orbita .recebido.mostra{animation:od-orbita-aviso-fixo 2.2s linear}
   @keyframes od-orbita-aviso-fixo{0%,100%{opacity:0}8%,85%{opacity:1}}
@@ -218,3 +208,94 @@
 .od-orbita .hero { padding-top:32px; }
 .od-orbita .recebido { font-size:14px; }
 @media(max-width:860px){.od-orbita .hero{padding-top:28px;}}
+
+/* ===== Busca no hero (opção A de docs/comercial/landing/busca-no-hero.md) =====
+   O campo é a ação principal do hero; "criar conta" fica como link discreto embaixo.
+   O componente `.search` é o MESMO da seção de baixo, mas lá ele é estilizado por
+   `.home-live` — o hero está fora daquele contêiner, então as regras vivem aqui.
+   Tokens próprios porque a paleta do hero é escura por padrão e clara em
+   [data-theme="light"]: o cartão branco do mockup só vale no tema claro. */
+.od-orbita{
+  --busca-fundo:rgba(9,25,55,.82);
+  --busca-borda:rgba(120,175,255,.34);
+  --busca-tinta:#f2f6ff;
+  --busca-apagado:#a3b6d6;
+  --busca-linha:rgba(120,175,255,.22);
+  --busca-ok:#5fd3bd;
+  --busca-ok-fundo:rgba(16,66,62,.85);
+  --busca-alerta:#f4c87a;
+  --busca-alerta-fundo:rgba(62,46,16,.85);
+  --busca-neutro-fundo:rgba(44,86,158,.38);
+  --busca-chip-fundo:rgba(10,30,68,.62);
+  --busca-chip-borda:rgba(120,175,255,.32);
+  --busca-chip-tinta:#d3def0;
+  --busca-sombra:0 20px 50px -22px rgba(0,8,30,.9);
+}
+[data-theme="light"] .od-orbita{
+  --busca-fundo:#ffffff;
+  --busca-borda:#ccdaea;
+  --busca-tinta:#101d31;
+  --busca-apagado:#54657c;
+  --busca-linha:#e7edf5;
+  --busca-ok:#0f766e;
+  --busca-ok-fundo:#e3f4f1;
+  --busca-alerta:#8a5300;
+  --busca-alerta-fundo:#fff1d6;
+  --busca-neutro-fundo:#e9f0f9;
+  --busca-chip-fundo:rgba(255,255,255,.82);
+  --busca-chip-borda:#d3dfee;
+  --busca-chip-tinta:#2b3b51;
+  --busca-sombra:0 16px 40px -20px rgba(16,33,60,.42);
+}
+.od-orbita .busca-hero{margin-top:30px;max-width:520px}
+.od-orbita .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+
+.od-orbita .search{background:var(--busca-fundo);border:1px solid var(--busca-borda);border-radius:20px;box-shadow:var(--busca-sombra);padding:8px;text-align:left;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.od-orbita .search__field{display:flex;align-items:center;gap:11px;padding:13px 13px 10px 16px;margin:0;cursor:text}
+.od-orbita .search__field svg{width:20px;height:20px;color:var(--busca-apagado);flex-shrink:0}
+.od-orbita .search__field input{flex:1;min-width:0;border:0;background:transparent;font:500 18px/1.3 var(--font-sans,Inter,sans-serif);color:var(--busca-tinta);outline:none}
+.od-orbita .search__field input::placeholder{color:var(--busca-apagado);font-weight:400}
+/* `dark-theme.css` pinta TODO input nativo com --ui-surface no escuro, e aquele seletor
+   ([data-theme] + 3 :not()) ganha de `.od-orbita .search__field input`. No hero o campo é
+   desenhado pelo CARTÃO, não pelo controle: sem empatar a especificidade sobra um retângulo
+   cinza dentro do cartão azul-marinho. */
+[data-theme="dark"] .od-orbita .search__field input:not([type]){background-color:transparent;border-color:transparent;color:var(--busca-tinta);caret-color:var(--busca-tinta)}
+[data-theme="dark"] .od-orbita .search__field input::placeholder{color:var(--busca-apagado)}
+.od-orbita .search__badge{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;background:var(--busca-ok-fundo);color:var(--busca-ok);font-size:13px;font-weight:600;white-space:nowrap}
+.od-orbita .search__badge svg{width:13px;height:13px;color:currentColor}
+.od-orbita .search__badge[hidden]{display:none}
+.od-orbita .search__badge.is-alerta{background:var(--busca-alerta-fundo);color:var(--busca-alerta)}
+.od-orbita .search__badge.is-neutro{background:var(--busca-neutro-fundo);color:var(--busca-tinta)}
+.od-orbita .search__badge.is-alerta svg,.od-orbita .search__badge.is-neutro svg{display:none}
+.od-orbita .search__foot{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:10px 8px 5px 16px;border-top:1px solid var(--busca-linha)}
+.od-orbita .search__hint{margin:0;font-size:13.5px;line-height:1.45;color:var(--busca-apagado)}
+.od-orbita .search__hint strong{color:var(--busca-tinta);font-weight:600}
+.od-orbita .search .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;border:1px solid var(--cta-borda);border-radius:10px;background:var(--cta);color:#fff;font:600 15px/1 var(--font-sans,Inter,sans-serif);white-space:nowrap;cursor:pointer;transition:background-color .2s,opacity .2s}
+.od-orbita .search .btn:hover{background:var(--cta-hover)}
+.od-orbita .search .btn:disabled{opacity:.5;cursor:not-allowed}
+
+.od-orbita .chips{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:14px;font-size:13.5px;color:var(--busca-apagado)}
+.od-orbita .chip{display:inline-flex;align-items:center;min-height:32px;padding:0 13px;border:1px solid var(--busca-chip-borda);border-radius:999px;background:var(--busca-chip-fundo);color:var(--busca-chip-tinta);font:500 13.5px/1 var(--font-sans,Inter,sans-serif);cursor:pointer}
+.od-orbita .chip:hover{border-color:var(--marca);color:var(--busca-tinta)}
+.od-orbita .chip[aria-pressed="true"]{border-color:var(--marca);color:var(--busca-tinta);background:var(--busca-neutro-fundo)}
+
+/* Link discreto de cadastro: mantém o id `cta`, que o home-orbita.js usa para acender a pasta. */
+.od-orbita .cta-leve{display:inline-flex;align-items:center;gap:8px;margin-top:18px;color:var(--marca);font-size:15px;font-weight:600;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+.od-orbita .cta-leve svg{width:17px;height:17px;transition:transform .3s cubic-bezier(.3,.7,.3,1.4)}
+.od-orbita .cta-leve:hover,.od-orbita .cta-leve:focus-visible{color:var(--tinta)}
+.od-orbita .cta-leve:hover svg,.od-orbita .cta-leve:focus-visible svg{transform:translateX(4px)}
+
+@media (max-width:860px){
+  .od-orbita .busca-hero{margin-top:20px;max-width:none}
+  .od-orbita .search{border-radius:16px}
+  .od-orbita .search__field{flex-wrap:wrap;row-gap:6px;padding:11px 10px 8px 12px}
+  .od-orbita .search__field input{flex-basis:calc(100% - 32px);font-size:16px}
+  .od-orbita .search__badge{margin-left:31px;white-space:normal}
+  .od-orbita .search__foot{flex-direction:column;align-items:stretch;gap:10px;padding:10px 6px 4px}
+  .od-orbita .search__foot .btn{width:100%;white-space:normal;line-height:1.3}
+  .od-orbita .chips{margin-top:12px;font-size:13px}
+  .od-orbita .cta-leve{margin-top:16px;font-size:14px}
+}
+@media (prefers-reduced-motion:reduce){
+  .od-orbita .cta-leve svg{transition:none}
+}
