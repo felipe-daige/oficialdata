@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-29
+atualizado: 2026-10-30
 owner: OficialData
 tags: [provedor, origem, sefaz-estaduais]
 ---
@@ -15,6 +15,7 @@ tags: [provedor, origem, sefaz-estaduais]
 
 - [Catálogo operacional](catalogo-operacional.md): chaves comerciais, execução, disponibilidade local e caminhos diretos.
 - [Smokes](smokes.md): referência às provas existentes e regra para novas medições.
+- [CND estadual própria, UF a UF](caminho-proprio.md): spec do caminho próprio — invariantes, peças por UF, conhecimentos adquiridos e ordem proposta.
 - [Portais de emissão por UF](portais-uf.md): as 27 URLs oficiais de CND estadual, com a sondagem pública de 29/10 (alcance do egresso, captcha e SSO).
 
 ## Contrato e autoridade
@@ -35,10 +36,11 @@ estão no catálogo operacional. Nenhuma homologação foi inventada por esta or
 - [x] Origem, chaves e referências localizadas no inventário de 07/10/2026.
 - [ ] Revalidar contrato e smoke da operação antes de ampliar ou alterar o conector.
 - [ ] Consolidar eventuais parâmetros ainda dispersos na implementação, somente após medição.
-- [ ] **CND Estadual própria (pedido do Felipe, 2026-10-14).** Hoje toda UF sai pela InfoSimples, um endpoint por UF (`sefaz/{uf}/certidao-debitos`), exceto MG, que já é própria (CDT por mTLS, [sefaz-mg](../sefaz-mg/README.md)). Volume em 30 dias: SP 13, MS 5, DF 3, RJ 2, SC 1 — começar por SP e MS. Cada UF é um site diferente: medir formulário, captcha e documento antes de prometer. **Portais levantados em 29/10** em [portais-uf.md](portais-uf.md), com um achado que corrige esta priorização: **SP não é formulário público** — `EmitirECND` cai no `idp.sp.gov.br` e de lá no broker gov.br, então SP exige sessão gov.br em navegador, como MTE/juntas. Candidatos com formulário público e volume: MS e MT.
+- [ ] **CND Estadual própria (pedido do Felipe, 2026-10-14).** Hoje toda UF sai pela InfoSimples, um endpoint por UF (`sefaz/{uf}/certidao-debitos`), exceto MG, que já é própria (CDT por mTLS, [sefaz-mg](../sefaz-mg/README.md)). Volume em 30 dias: SP 13, MS 5, DF 3, RJ 2, SC 1 — começar por SP e MS. Cada UF é um site diferente: medir formulário, captcha e documento antes de prometer. **Spec em [caminho-proprio.md](caminho-proprio.md)** (30/10). **Portais levantados em 29/10** em [portais-uf.md](portais-uf.md), com um achado que corrige esta priorização: **SP não é formulário público** — `EmitirECND` cai no `idp.sp.gov.br` e de lá no broker gov.br, então SP exige sessão gov.br em navegador, como MTE/juntas. Candidatos com formulário público e volume: MS e MT.
 
 ## Log
 
+- 2026-10-30 — Spec do caminho próprio aberta em [caminho-proprio.md](caminho-proprio.md): invariantes herdadas de MG/RS/CND Federal/TCU, peças por UF, conhecimentos das sondagens e ordem (GO e BA primeiro; MS e MT depois). Sem código, gate, preço ou emissão.
 - 2026-10-29 — 27 portais de CND estadual registrados em [portais-uf.md](portais-uf.md), coletados pelo operador nas páginas públicas da InfoSimples e sondados por GET público (R$ 0, sem login, sem emissão). Resultados: 20 UFs respondem, SP e PE caem em SSO gov.br, ES/RN/PA não respondem ao nosso egresso, AP/MA falham por cadeia TLS incompleta da origem e a URL de RR devolve 404. Nenhum contrato, gate, preço ou disponibilidade alterado.
 - 2026-10-18 — Ficha CND usa cadastro anterior como contexto local, com data, sem repetir Receita por UF. Atualização cadastral explícita continua única e independente; sem alteração do conector/escopo estadual. Validação sintética no ledger.
 - 2026-10-18 — Revisão final: seleção de CND Estadual dispensa consulta cadastral implícita, preservando a seleção explícita; cadastro histórico deduplicado e painel auxiliar removido. Contrato da origem/UF/resolver mantido, sem nova emissão. Workers sinalizados para recarga graciosa; provas no ledger.

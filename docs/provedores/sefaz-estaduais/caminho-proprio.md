@@ -1,0 +1,147 @@
+---
+status: pendente
+atualizado: 2026-10-30
+owner: OficialData
+tags: [provedor, sefaz-estaduais, cnd-estadual, caminho-proprio, spec]
+---
+
+# CND estadual própria, UF a UF — spec e conhecimentos adquiridos
+
+[Visão geral](README.md) · [Portais por UF](portais-uf.md) · [Catálogo operacional](catalogo-operacional.md) · [Ledger](smokes.md)
+
+Pedido do Felipe em 14/10/2026: hoje toda UF sai pela InfoSimples (`sefaz/{uf}/certidao-debitos`,
+~R$ 0,24 por ato), exceto **MG** ([CDT por A1/mTLS](../sefaz-mg/README.md), no ar desde 28/08) e
+**RS** ([CSF no portal público](../sefaz-rs/certidao-situacao-fiscal.md), no ar desde 19/10). Esta spec
+diz como as outras 25 entram, e registra o que as sondagens de 29/10 ensinaram.
+
+**Nada aqui está implementado.** As faixas de transporte vêm de leitura de HTML, bundle e endpoint de
+captcha por GET público (R$ 0, sem POST, sem emissão) — são hipóteses datadas, não homologação.
+
+## O que muda e o que não muda
+
+O cliente compra **`cnd_estadual`** e não sabe por onde a certidão saiu. Caminho próprio troca o
+executor, nunca o produto: mesma chave, mesmo card, mesmo preço, mesma cota.
+
+## Invariantes (todas vêm de precedente, não de preferência)
+
+1. **A chave vendida continua `cnd_estadual`; só o `provider()` muda.** O par de
+   `CaminhoDiretoResolver::CAMINHOS_DIRETOS` é 1:1 e já está ocupado por `cnd_estadual_direta_mg`;
+   uma segunda direta com chave própria quebraria preço, card único, estorno e renovação em uma dúzia
+   de lugares. Toda UF nova segue o desenho do RS: classe **fora** do `FonteRegistry`, devolvida por
+   `CaminhoDiretoResolver::efetiva()` quando a UF do alvo casa e o gate está aberto
+   ([`CndEstadualDiretaRsFonte`](../../../app/Services/Consultas/Fontes/Advocacia/CndEstadualDiretaRsFonte.php)).
+2. **Preço é do produto, não do caminho.** `custoCreditos()` devolve `consultas.fontes.cnd_estadual`.
+   Declarar `0` daria CND estadual grátis a todos, inclusive no plano de entrada — gratuidade mora em
+   `fontes_inclusas` do plano.
+3. **Sem fallback pago.** Precedente da CND Federal (decisão do Felipe em 04/09, no docblock do
+   `RfbCertidoesProvider`) e do RS, que substituiu a revenda em vez de se somar a ela. Gate fechado =
+   a UF volta à InfoSimples sem deploy. Gate aberto e robô sem entregar = `retry`/estorno, **nunca
+   veredito**. Uma rede paga por baixo devolveria a dependência que o caminho veio eliminar.
+4. **Consultar É emitir.** Cada pedido gera certidão real com número e autenticação novos; dedup e
+   retry decidem **antes** de repetir, e a troca de instância acontece antes da dedup por chave
+   persistida.
+5. **O terceiro desfecho existe e não é débito.** MG devolve `403` quando a certidão não é Negativa
+   (a SEFAZ só mostra Positiva ao próprio contribuinte) e isso virou `sucesso` com status
+   `Restrita ao contribuinte`; RS diz "disponíveis apenas para o sujeito da certidão". **Toda UF
+   precisa dos três:** documento, restrita ao contribuinte, em processamento/repetir. Sem isso o robô
+   acusa débito onde não há — foi o erro que o `certidao_tcu` cometeu em 2026-07-29.
+6. **Gate por UF em `advocacia.fontes_publicas_liberadas`**, token `cnd_estadual_direta_{uf}`
+   (`config/advocacia.php:794` já tem o do RS). Abrir e fechar é config, não código.
+7. **Tempo medido e parametrizado** em `consultas.tempos_fontes.cnd_estadual.{provider}`, com amostra
+   e condições — PoW e captcha mudam a ordem de grandeza, e a tela precisa dizer a verdade.
+8. 🔴 **Emissão real só com OK do Felipe, por chamada.** O `app-test` não tem credencial nem alcança
+   robô; nenhuma guarda se desliga para "comparar". Ato real entra no [ledger](smokes.md) com data,
+   alvo e desfecho.
+
+## Peças por UF
+
+| Peça | Onde | Observação |
+|---|---|---|
+| `CndEstadualDireta{Uf}Fonte` | `app/Services/Consultas/Fontes/Advocacia/` | `chave()` = `cnd_estadual`; `provider()` próprio; `GATE` = `cnd_estadual_direta_{uf}`; **não** registrar no `FonteRegistry` |
+| `Sefaz{Uf}...Provider` | `app/Services/Consultas/Providers/` | implementa `ConsultaProvider`; devolve `billable: false, price: 0.0` |
+| ramo no resolver | `CaminhoDiretoResolver::efetiva()` | exige `pronta()` **e** `aplicavelPara($alvo)` (UF) |
+| gate | `config/advocacia.php` → `fontes_publicas_liberadas` | 1 linha |
+| contrato do órgão | `docs/provedores/sefaz-{uf}/` | 3 arquivos quando virar diretório; contrato medido, desfechos, tempo |
+| ledger | `docs/provedores/sefaz-{uf}/smokes.md` | append-only, 1 linha por ato pago/emitido |
+
+## Conhecimentos adquiridos
+
+### Captcha — o que já sabemos resolver em casa
+
+- **Altcha é prova de trabalho: resolve no worker, sem navegador e sem solver pago.** Já temos duas
+  implementações — [`AltchaPow`](../../../app/Services/Consultas/Tcu/AltchaPow.php) (TCU: PBKDF2,
+  payload com `challenge`+`solution`, ~2,6 mil tentativas / ~10 s de CPU, um desafio por emissão) e a
+  variante `sha256(salt.n)` embutida no
+  [`SefazRsCsfProvider`](../../../app/Services/Consultas/Providers/SefazRsCsfProvider.php). **MT expõe
+  `altcha` entre os três provedores do seu gate** (`/auth/captcha/api/providers` →
+  `["cloudflare","altcha","google"]`), então MT é alcançável por HTTP puro. ⚠️ Dívida conhecida: dois
+  solvers para o mesmo conceito — unificar quando a 3ª UF usar Altcha, não antes.
+- **Captcha de imagem próprio resolve com OCR local**, sem terceiro: é o caso de MS
+  (`/pndfis/Captcha/Show`, campo `captchavalue`).
+- **reCAPTCHA v2 checkbox** tem cascata paga já construída ([`RecaptchaV2Cascata`](../../../app/Services/Captcha/RecaptchaV2Cascata.php), sobre `TwoCaptcha`) — é decisão
+  econômica, não técnica: comparar o custo por ato com os ~R$ 0,24 da revenda antes de abrir a UF.
+- **reCAPTCHA invisible/v3, hCaptcha e Turnstile empurram para navegador**: token por score ou por
+  comportamento. CE (invisible), AL (hCaptcha), DF (Turnstile).
+
+### Fornecedores se repetem — o robô rende por fornecedor, não por UF
+
+| Stack | UFs | Consequência |
+|---|---|---|
+| ASP.NET WebForms (`__VIEWSTATE`, `__EVENTVALIDATION`) | BA, RS, SC, SE | POST determinístico, chato mas estável; RS já provou o desenho |
+| GeneXus (`GXState`, estado serializado) | AC, TO | HTTP possível, estado frágil; medir antes de prometer |
+| ATF (`SEGf_AcessarFuncao.jsp?cdFuncao=…`) | AP, PB | mesmo fornecedor: achar o código da função de emissão abre as duas |
+| ASP clássico | GO | o mais simples do conjunto |
+| SPA (Angular/Vue/Next/Nuxt) | DF, AL, PR, MG, PI, RJ | o formulário é API: mapear endpoints antes de decidir faixa |
+| SSO gov.br (Keycloak + broker) | SP, PE | sessão em Chrome, infra de [sessões logadas](../../plataforma/rpa/sessoes-logadas.md) |
+
+### Sobre medir
+
+- **O catálogo da InfoSimples dá o slug, não o portal** — e o link "oficial" pode ser página
+  institucional em vez do app (foi o caso de TO: o app é `com.cnd.hecwbcnd01`).
+- **Egresso antes de conclusão:** ES, RN e PA não respondem ao nosso IP e RJ serve um interstitial
+  anti-bot da F5. O padrão é o mesmo do [CNDT/TST](../tst/cndt-tst.md) com datacenter — reconfirmar por
+  [proxy BR](../../plataforma/egresso-e-proxies.md) antes de dizer que o portal está fora.
+- **TLS incompleto é problema da origem, não convite a relaxar:** AP e MA não enviam o intermediário
+  (Soluti e GlobalSign). Resolve juntando a cadeia; desligar verificação de certificado não é opção.
+- **GET público é de graça e responde quase tudo** (forma do formulário, provedor de captcha, stack,
+  nome dos campos). O que ele não responde é desfecho e PDF — isso custa um ato.
+
+## Ordem proposta
+
+| Fase | UFs | Por quê |
+|---|---|---|
+| 1 | **GO**, **BA** | HTTP puro, sem captcha e sem login — o menor caminho até a primeira UF própria depois do RS |
+| 2 | **MS**, **MT** | captcha que resolvemos sozinhos (OCR próprio; Altcha reaproveitado). MS tem volume (5 em 30 dias) |
+| 3 | **PR** | SPA sem captcha visível: mapear a API e reavaliar a faixa |
+| 4 | AM, SC, RO, SE, CE, TO | reCAPTCHA de terceiro — só se o custo por ato bater a revenda |
+| 5 | **SP**, PE | maior volume (SP, 13 em 30 dias) e o mais caro: depende de sessão gov.br; andar junto da frente de sessões logadas |
+| — | ES, RN, PA, AP, MA, RR | destravar medição primeiro (egresso, cadeia TLS, URL) |
+| — | PI | credenciamento negado em 19/10: segue na InfoSimples em duas etapas |
+
+## Pronto por UF
+
+- [ ] contrato medido no doc do órgão (parâmetros com grafia exata, envelope, códigos)
+- [ ] os três desfechos tratados, com o restritivo **nunca** virando débito
+- [ ] tempo real medido e parametrizado, com amostra e condições
+- [ ] gate em `fontes_publicas_liberadas` e a revenda intacta como saída sem deploy
+- [ ] teste automatizado do provider (sem rede) e do ramo do resolver
+- [ ] ato real autorizado pelo Felipe, no ledger, com PDF arquivado
+- [ ] `queue:restart` depois do deploy — fonte/binding novo não existe no worker de pé
+
+## Fora de escopo
+
+Dívida ativa e CADIN estaduais (`sefaz/{uf}/divida-ativa`, `sefaz/{uf}/cadin`) são outros produtos.
+Preço, cota e card único não mudam. Nada aqui autoriza unificar card ou alterar a vitrine.
+
+## Riscos
+
+- **Emitir sem querer**: o portal emite no POST. Medição para aqui no GET enquanto não houver OK.
+- **Origem muda sem aviso** (viewstate, sitekey, provedor de captcha): o gate por UF é o freio.
+- **Captcha encarece**: UF de reCAPTCHA pago pode custar mais que a revenda — medir por ato.
+- **Volume baixo por UF**: fora de SP/MS/DF/RJ/SC o ganho é pequeno; a economia real está em evitar o
+  `606`/`615`/`620` faturado sem certidão, não no preço unitário.
+
+## Log
+
+- 2026-10-30 — Spec aberta a partir das duas sondagens de 29/10, com invariantes tiradas dos caminhos
+  de MG, RS, CND Federal e TCU. Nenhum código, gate, preço ou contrato alterado; nenhuma emissão.
