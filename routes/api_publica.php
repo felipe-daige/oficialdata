@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\V1\CartoriosController;
 use App\Http\Controllers\Api\V1\ConsultaDocumentoController;
 use App\Http\Controllers\Api\V1\ConsultaProtocoloController;
 use App\Http\Controllers\Api\V1\ExecutarConsultaController;
@@ -38,6 +39,18 @@ Route::prefix('v1')
         | do GitHub. Não cobra, não chama origem nenhuma.
         */
         Route::get('/token', TokenIntrospecaoController::class)->name('token');
+
+        /*
+        | Localizador de serventias: "quais RIs existem aqui e o que envio para endereçar um?".
+        |
+        | Existe porque o pedido de cartório exige ordinal, município DA SERVENTIA e grafia exata, e
+        | emolumento de endereço errado não volta. Lê só a tabela já carregada: NÃO cobra e não fala
+        | com origem nenhuma, como o `/token`.
+        |
+        | Sem `api.escopo` e sem `api.idempotencia`, e não por descuido: não executa consulta, então
+        | não há fonte para escopar nem retry que debite duas vezes. Basta estar autenticado.
+        */
+        Route::get('/cartorios', CartoriosController::class)->name('cartorios');
 
         /*
         | Orçamento — §3.1. Preço e disponibilidade do alvo REAL, sem executar e sem cobrar.
