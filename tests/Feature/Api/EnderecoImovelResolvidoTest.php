@@ -2,6 +2,7 @@
 
 use App\Models\CartorioServentia;
 use App\Models\Cliente;
+use App\Models\ConsultaLote;
 use App\Models\SaldoTransacao;
 use App\Models\User;
 use App\Services\Accounts\AccountService;
@@ -9,6 +10,9 @@ use App\Services\Api\CatalogoApisProprias;
 use App\Services\Api\EspecificacaoRegistradoresCertidao;
 use App\Services\Api\EspecificacaoRegistradoresMatricula;
 use App\Services\Api\TokenApiService;
+use App\Services\Consultas\Aplicabilidade\AplicabilidadeMatriz;
+use App\Services\Consultas\Aplicabilidade\Matriz;
+use App\Services\Consultas\Aplicabilidade\Modo;
 use App\Services\Consultas\Cartorio\CaixaOnr;
 use App\Services\Consultas\Cartorio\CotacaoRiDigital;
 use App\Services\Consultas\Cartorio\ResolvedorEnderecoImovel;
@@ -111,6 +115,10 @@ function semearEnderecoDourados(string $servico = 'matricula'): void
 /**
  * As oito `opcao_cidade` reais de Niterói, duas delas "2º RI": é a grafia composta que as separa,
  * e é por isso que o candidato precisa carregar o `imovel_municipio` exato.
+ *
+ * Semeado nos DOIS serviços porque a cobertura da certidão contém a da matrícula: o alvo é montado
+ * aqui com a spec da visualização e o POST vai na certidão, e serventia medida só num deles faria
+ * os dois caminhos darem motivos diferentes para o mesmo imóvel.
  */
 function semearEnderecoNiteroi(): void
 {
@@ -125,13 +133,16 @@ function semearEnderecoNiteroi(): void
         ['NITERÓI - 9º REGISTRO DE IMÓVEIS DA 3º CIRCUNSCRIÇÃO', 9],
     ];
 
-    foreach ($opcoes as $i => [$opcao, $ordinal]) {
-        CartorioServentia::create(linhaEnderecoServentia([
-            'opcao_cidade' => $opcao,
-            'ordinal' => $ordinal,
-            'nome' => $ordinal.'º Registro de Imóveis de Niterói',
-            'id_portal' => $i + 1,
-        ]));
+    foreach (['matricula', 'certidao'] as $servico) {
+        foreach ($opcoes as $i => [$opcao, $ordinal]) {
+            CartorioServentia::create(linhaEnderecoServentia([
+                'servico' => $servico,
+                'opcao_cidade' => $opcao,
+                'ordinal' => $ordinal,
+                'nome' => $ordinal.'º Registro de Imóveis de Niterói',
+                'id_portal' => $i + 1,
+            ]));
+        }
     }
 }
 
@@ -255,20 +266,73 @@ it('recusa sem cobrar quando a cidade é ambígua, devolvendo os candidatos no m
 
     expect(substr_count($indefinida['motivo'], 'imovel_cartorio='))->toBe(8);
 
-    // E a recusa não cobra: a fonte não se aplica, nenhum ato foi pedido na origem.
-    //
-    // ⚠️ Quem exclui a célula NESTE caminho é a `AplicabilidadeMatriz` por `requisitos_alvo`
-    // (`imovel_cartorio` ficou vazio), não o `motivoIndisponivel()` da fonte — então o cliente
-    // recebe o campo que falta, e não o motivo com os candidatos. O `errors[]` abaixo é o contrato
-    // de hoje, e mudá-lo é mudar `advocacia.requisitos_alvo` de propósito (ver o relatório da
-    // task 6). O que NÃO muda é o dinheiro: `602`, `billable:false`, zero transação.
+    // E o cliente recebe ISSO, não "faltou um campo": a recusa da fonte
+    // (`FonteRecusaDefinitiva`) é consultada pela matriz ANTES de `requisitos_alvo`, então o motivo
+    // e os candidatos chegam em `errors[]`. Dinheiro: `602`, `billable:false`, zero transação.
     $r = $this->withHeader('Authorization', "Bearer {$texto}")
         ->postJson('/v1/consultas/certidao-inteiro-teor', $payload);
 
+    $errors = implode("\n", (array) $r->json('errors'));
+
     expect($r->json('code'))->toBe(602)
         ->and($r->json('header.billable'))->toBeFalse()
-        ->and(implode(' ', (array) $r->json('errors')))->toContain('imovel_cartorio')
+        ->and($errors)->toContain('serventias endereçáveis')
+        ->and($errors)->toContain('imovel_cartorio=2')
+        ->and($errors)->toContain('NITERÓI - 2º REGISTRO DE IMÓVEIS DA 1º CIRCUNSCRIÇÃO')
+        // "Campo obrigatório ausente" é a frase do `FALTA_DADO`, que esta ordem derrotou.
+        ->and($errors)->not->toContain('Campo obrigatório ausente')
         ->and(SaldoTransacao::count())->toBe($antes);
+});
+
+it('a recusa da fonte vence o FALTA_DADO na matriz, e o motivo é o do resolvedor', function () {
+    semearEnderecoNiteroi();
+
+    $alvo = alvoEnderecoDe([
+        'cpf_cnpj' => '19131243000197',
+        'imovel_matricula' => '1234',
+        'imovel_municipio' => 'niteroi',
+        'imovel_uf' => 'rj',
+    ], 'certidao-inteiro-teor') + ['tipo' => 'participante', 'id' => 1, 'tipo_pessoa' => 'PJ',
+        'documento' => '19131243000197'];
+
+    // `Modo::OFERTA` julga entrada faltando (é onde o `FALTA_DADO` morderia) e NÃO sai para a rede.
+    $matriz = app(AplicabilidadeMatriz::class)->montar(['registradores_certidao'], [$alvo], Modo::OFERTA);
+    $exclusao = $matriz->exclusoesDe($alvo)['registradores_certidao'] ?? [];
+
+    expect($matriz->fontesDe($alvo))->toBe([])
+        // 🔴 `FORA_DE_COBERTURA`, não `FALTA_DADO`: o `imovel_cartorio` vazio é campo que NÓS
+        // deveríamos ter derivado, então "falta um campo seu" seria falso.
+        ->and($exclusao['motivo'] ?? null)->toBe(Matriz::FORA_DE_COBERTURA)
+        ->and($exclusao['campos'] ?? null)->toBe([])
+        ->and($exclusao['detalhe'] ?? '')->toContain('serventias endereçáveis')
+        ->and($exclusao['detalhe'] ?? '')->toContain('imovel_cartorio=2');
+});
+
+it('a contradição CNM × CNS com os quatro campos preenchidos não vende nem estorna', function () {
+    semearEnderecoDourados();
+    [, $texto] = contaEnderecoImovel();
+    $antes = SaldoTransacao::count();
+
+    // 🔴 O caso que até 29/10/2026 era aceito, DEBITADO e estornado pelo job: com os quatro campos
+    // preenchidos, nada em `requisitos_alvo` falta e a cotação cota. Quem recusa agora é o gate de
+    // venda da fonte, antes do débito — "não vendemos" em vez de "vendemos e devolvemos".
+    $r = $this->withHeader('Authorization', "Bearer {$texto}")
+        ->postJson('/v1/consultas/certidao-inteiro-teor', [
+            'cpf_cnpj' => '19131243000197',
+            'imovel_matricula' => '062661.2.0019097-45',
+            'imovel_cns' => '123456',
+            'imovel_cartorio' => '1',
+            'imovel_municipio' => 'DOURADOS',
+            'imovel_uf' => 'MS',
+        ]);
+
+    expect($r->json('code'))->toBe(602)
+        ->and($r->json('header.billable'))->toBeFalse()
+        ->and($r->json('header.price'))->toBe(0.0)
+        ->and(implode("\n", (array) $r->json('errors')))->toContain('CNM')
+        // Nem transação, nem lote: a venda não aconteceu.
+        ->and(SaldoTransacao::count())->toBe($antes)
+        ->and(ConsultaLote::count())->toBe(0);
 });
 
 it('normaliza o CNM para a matrícula curta antes de endereçar', function () {

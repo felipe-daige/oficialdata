@@ -117,10 +117,19 @@ class EspecificacaoRegistradoresCertidao extends EspecificacaoRiDigital
         ];
     }
 
+    /**
+     * Mesmo exemplo da irmã, e pelo mesmo motivo: endereça pelo TRIO (cartório + município + UF),
+     * o caminho que não depende da nossa base de serventias estar carregada. Os outros três
+     * (`imovel_cns`, CNM, cidade de serventia única) estão na descrição dos parâmetros e na nota
+     * "Quatro maneiras de endereçar".
+     *
+     * 🔴 `cpf_cnpj` precisa ser um CNPJ com DV válido: o exemplo anterior (`12345678000190`) era
+     * recusado pelo nosso próprio `Cnpj::valido()`, e quem copiava a doc levava `422`.
+     */
     public function exemploRequisicao(): array
     {
         return [
-            'cpf_cnpj' => '12345678000190',
+            'cpf_cnpj' => '19131243000197',
             'imovel_matricula' => '21916',
             'imovel_cartorio' => 1,
             'imovel_municipio' => 'Taquaritinga',

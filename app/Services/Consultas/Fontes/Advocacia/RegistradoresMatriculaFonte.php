@@ -17,6 +17,7 @@ use App\Services\Consultas\Contracts\FonteNaoIdempotente;
 use App\Services\Consultas\Contracts\FontePrecoDinamico;
 use App\Services\Consultas\Contracts\FonteProvedorComFila;
 use App\Services\Consultas\Contracts\FonteReconciliavelPorLista;
+use App\Services\Consultas\Contracts\FonteRecusaDefinitiva;
 use App\Services\Consultas\Contracts\FonteVendaBloqueada;
 use App\Services\Consultas\Fontes\Concerns\CredencialRegistradores;
 use App\Services\Consultas\Fontes\Concerns\FalhaTransitoriaEtapa2;
@@ -49,7 +50,7 @@ use App\Services\Consultas\Fontes\FonteDadosInfoSimples;
  * terceiro, que é o caso normal do vertical. Por isso o default é `2` e o `3` só pode chegar aqui
  * por escolha explícita do alvo.
  */
-class RegistradoresMatriculaFonte extends FonteDadosInfoSimples implements FonteBloqueioReembolsavel, FonteComDiagnostico, FonteContextoPedido, FonteDocumentoEntrega, FonteDuasEtapas, FonteEtapa2FalhaTransitoria, FonteNaoIdempotente, FontePrecoDinamico, FonteProvedorComFila, FonteReconciliavelPorLista, FonteVendaBloqueada
+class RegistradoresMatriculaFonte extends FonteDadosInfoSimples implements FonteBloqueioReembolsavel, FonteComDiagnostico, FonteContextoPedido, FonteDocumentoEntrega, FonteDuasEtapas, FonteEtapa2FalhaTransitoria, FonteNaoIdempotente, FontePrecoDinamico, FonteProvedorComFila, FonteReconciliavelPorLista, FonteRecusaDefinitiva, FonteVendaBloqueada
 {
     use CredencialRegistradores;
     use FalhaTransitoriaEtapa2;
@@ -108,6 +109,12 @@ class RegistradoresMatriculaFonte extends FonteDadosInfoSimples implements Fonte
      */
     public function precoPara(array $alvo): ?float
     {
+        // Serventia indefinida: nem cotar. Sem esta linha a cotação sairia para a rede com
+        // `cartorio = 0` — chamada a terceiro por um pedido que já está recusado.
+        if ($this->recusaDefinitiva($alvo) !== null) {
+            return null;
+        }
+
         $cartorio = (int) $this->cartorioDe($alvo);
 
         if ($cartorio <= 0) {
@@ -177,7 +184,7 @@ class RegistradoresMatriculaFonte extends FonteDadosInfoSimples implements Fonte
         // o `imovel_cartorio` vazio já excluiria a fonte, mas a recusa é escrita aqui de propósito:
         // a pergunta é "a qual cartório este pedido se dirige?", e nenhuma mudança futura em
         // `cartorioDe()` pode reabrir em silêncio uma tentativa PAGA sem essa resposta.
-        if (isset($alvo[\App\Services\Consultas\Cartorio\ResolvedorEnderecoImovel::CHAVE_INDEFINIDA])) {
+        if ($this->recusaDefinitiva($alvo) !== null) {
             return false;
         }
 
@@ -204,8 +211,8 @@ class RegistradoresMatriculaFonte extends FonteDadosInfoSimples implements Fonte
         // mensagem genérica ("informe cartório, município, UF") venceria — esconderia o motivo real
         // e os candidatos que o cliente copia, e num alvo de quatro campos preenchidos ainda deixaria
         // a cotação sair para a rede por nada. O motivo do resolvedor já diz o que fazer.
-        if (isset($alvo[\App\Services\Consultas\Cartorio\ResolvedorEnderecoImovel::CHAVE_INDEFINIDA])) {
-            return (string) ($alvo[\App\Services\Consultas\Cartorio\ResolvedorEnderecoImovel::CHAVE_INDEFINIDA]['motivo'] ?? '');
+        if (($recusa = $this->recusaDefinitiva($alvo)) !== null) {
+            return $recusa;
         }
 
         $faltaCampo = $this->matriculaDe($alvo) === ''
@@ -244,6 +251,32 @@ class RegistradoresMatriculaFonte extends FonteDadosInfoSimples implements Fonte
         return 'Não foi possível consultar a tabela de emolumentos deste cartório agora. Como o valor '
             .'é fixado por lei e varia por município, o pedido não é enviado sem o preço confirmado. '
             .'Tente novamente em alguns minutos ou confira se o cartório informado existe.';
+    }
+
+    /**
+     * {@see \App\Services\Consultas\Contracts\FonteRecusaDefinitiva} — o pedido não tem a quem se
+     * dirigir, e o motivo (com os candidatos medidos dentro dele) foi escrito por quem tentou
+     * decidir a serventia: {@see \App\Services\Consultas\Cartorio\ResolvedorEnderecoImovel}, que
+     * roda no montador de alvo da API pública ({@see \App\Support\Api\CamposDeAlvo}).
+     *
+     * 🔴 Leitura em UM lugar só. `aplicavelPara()`, `motivoIndisponivel()`,
+     * `motivoVendaBloqueada()`, `precoPara()` e a matriz respondem todos daqui — enquanto cada um
+     * lia a chave por conta própria, bastava um esquecer para a recusa virar cobrança.
+     */
+    public function recusaDefinitiva(array $alvo): ?string
+    {
+        $chave = \App\Services\Consultas\Cartorio\ResolvedorEnderecoImovel::CHAVE_INDEFINIDA;
+
+        if (! isset($alvo[$chave])) {
+            return null;
+        }
+
+        $dados = (array) $alvo[$chave];
+        $motivo = trim((string) ($dados['motivo'] ?? ''));
+
+        // Chave presente sem motivo não existe hoje (quem a grava sempre escreve o texto), mas um
+        // `null` aqui reabriria a venda em silêncio. Vale dizer menos do que deixar passar.
+        return $motivo !== '' ? $motivo : 'Não foi possível decidir a qual serventia este pedido se dirige.';
     }
 
     /** @param  list<string>  $conhecidos */
@@ -700,6 +733,16 @@ class RegistradoresMatriculaFonte extends FonteDadosInfoSimples implements Fonte
      */
     public function motivoVendaBloqueada(array $alvo): ?string
     {
+        // 🔴 Serventia indefinida também é venda impossível, e precisa ser recusada AQUI e não só
+        // no job. Quando o alvo traz os quatro campos preenchidos e ainda assim a serventia não
+        // fecha (CNM que contradiz o `imovel_cns`), a matriz passava, o lote era aceito, o valor
+        // debitado — e quem recusava era o `aplicavelPara()` lá dentro, com estorno. Nenhum
+        // emolumento se perdia, mas "vendemos e devolvemos" é o laço dos lotes #298 a #300: é
+        // defeito ao lado de "não vendemos".
+        if (($recusa = $this->recusaDefinitiva($alvo)) !== null) {
+            return $recusa;
+        }
+
         $vigente = $this->pedidoVigente($alvo);
 
         if ($vigente !== null) {

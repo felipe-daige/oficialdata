@@ -111,6 +111,25 @@ class AplicabilidadeMatriz
             );
         }
 
+        // Recusa que a FONTE já tem pronta, e que por isso vem ANTES de `requisitos_alvo`.
+        //
+        // 🔴 A ordem é o conteúdo deste bloco. "Falta o campo X" só é verdade quando X é do
+        // usuário; quando é um campo que a PLATAFORMA deriva — o `imovel_cartorio` das duas do RI
+        // Digital, que o `ResolvedorEnderecoImovel` decide a partir de CNS, CNM ou cidade única —,
+        // a frase culpa o cliente por trabalho nosso e joga fora o motivo exato (CNS desconhecido,
+        // serventia sem número, município com oito serventias) junto com a lista de candidatos que
+        // ele copiaria para acertar. Quem tem a resposta melhor fala primeiro.
+        //
+        // O DINHEIRO é idêntico nos dois caminhos: as duas são exclusões de célula, que não rodam e
+        // não cobram. Esta troca não move um centavo — move o que o cliente lê no lugar do
+        // documento. Ver `Contracts\FonteRecusaDefinitiva`, que também não custa nada nem fala com
+        // origem, igual ao `FonteCoberturaAlvo` logo abaixo.
+        $fonte = $this->catalogo->fonteDe($chave);
+        if ($fonte instanceof \App\Services\Consultas\Contracts\FonteRecusaDefinitiva
+            && ($recusa = $fonte->recusaDefinitiva($alvo)) !== null) {
+            return $this->exclusao(Matriz::FORA_DE_COBERTURA, $recusa);
+        }
+
         $faltantes = $exigirEntradaCompleta ? $this->camposFaltantes($chave, $alvo, $tipoPessoa) : [];
         if ($faltantes !== []) {
             return $this->exclusao(
@@ -124,7 +143,7 @@ class AplicabilidadeMatriz
         // com o que o alvo já carrega, sem chamada externa. Fica por último porque é o motivo mais
         // específico dos quatro: dizer "Maceió não entra" antes de "não aceita CPF" descreveria o
         // caso raro e esconderia o comum. Ver `Contracts\FonteCoberturaAlvo`.
-        $fonte = $this->catalogo->fonteDe($chave);
+        // (`$fonte` já foi resolvido acima, no gate de `FonteRecusaDefinitiva`.)
         if ($fonte instanceof \App\Services\Consultas\Contracts\FonteCoberturaAlvo
             && ($motivo = $fonte->foraDeCobertura($alvo)) !== null) {
             return $this->exclusao(Matriz::FORA_DE_COBERTURA, $motivo);

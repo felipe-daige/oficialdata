@@ -73,7 +73,10 @@ abstract class EspecificacaoRiDigital extends EspecificacaoApiBase
                 'descricao' => '🔴 O CONSULENTE, não o dono do imóvel. É a quem a consulta fica associada na '
                     .'sua conta e no seu extrato — o documento sai do imóvel, não deste CPF/CNPJ. Aceita com '
                     .'ou sem máscara.',
-                'exemplo' => '12345678000190',
+                // 🔴 CNPJ VÁLIDO no dígito verificador. Até 29/10/2026 o exemplo era
+                // `12345678000190`, que o nosso `Cnpj::valido()` recusa: quem copiava a doc
+                // literalmente levava `422 Documento inválido` e achava que a API estava fora.
+                'exemplo' => '19131243000197',
             ],
             [
                 'nome' => 'imovel_matricula',
@@ -113,20 +116,26 @@ abstract class EspecificacaoRiDigital extends EspecificacaoApiBase
             [
                 'nome' => 'imovel_municipio',
                 'tipo' => 'string',
-                // Segue obrigatório: é o endereçamento do contrato antigo e o da cidade de
-                // serventia única. Quem endereça por `imovel_cns` ou por CNM não precisa dele —
-                // a nota "Quatro maneiras de endereçar" diz quais campos cada caminho pede.
-                'obrigatorio' => true,
+                // Opcional desde 29/10/2026, pelo mesmo motivo do `imovel_cartorio`: quem endereça
+                // por `imovel_cns` ou por CNM não manda nenhum dos três, e publicar "obrigatório"
+                // seria publicar um contrato que a própria feature contradiz.
+                'obrigatorio' => false,
                 'descricao' => '🔴 Município DO CARTÓRIO, não do imóvel. Medido em 2026-08-11: um imóvel de '
                     .'Fernando Prestes está matriculado no RI de Taquaritinga. Errar aqui não protocola nada '
-                    .'— a cotação falha e a consulta fica indisponível sem cobrar.',
+                    .'— a cotação falha e a consulta fica indisponível sem cobrar. **Necessário em dois dos '
+                    .'quatro caminhos**: com `imovel_cartorio` + `imovel_uf` (o contrato de sempre) e com '
+                    .'`imovel_uf` sozinho, quando o município tem UMA só serventia. Endereçando por '
+                    .'`imovel_cns` ou por CNM, não envie — nós preenchemos com a grafia medida, que é a que '
+                    .'a origem aceita. A grafia exata de cada serventia está em `GET /v1/cartorios`.',
                 'exemplo' => 'Taquaritinga',
             ],
             [
                 'nome' => 'imovel_uf',
                 'tipo' => 'string(2)',
-                'obrigatorio' => true,
-                'descricao' => 'UF do cartório.',
+                'obrigatorio' => false,
+                'descricao' => 'UF do cartório. Mesma regra do `imovel_municipio`: necessário quando o '
+                    .'endereçamento é pelo número do RI ou por município de serventia única, dispensável '
+                    .'quando você manda `imovel_cns` ou um CNM.',
                 'exemplo' => 'SP',
             ],
         ];
