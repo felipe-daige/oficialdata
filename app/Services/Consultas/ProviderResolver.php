@@ -27,6 +27,8 @@ use App\Services\Consultas\Providers\RpaMpspProvider;
 use App\Services\Consultas\Providers\RpaOnrProvider;
 use App\Services\Consultas\Providers\RpaTjmgProvider;
 use App\Services\Consultas\Providers\SajCertidoesProvider;
+use App\Services\Consultas\Providers\SefazBaDscreProvider;
+use App\Services\Consultas\Providers\SefazGoCertidaoProvider;
 use App\Services\Consultas\Providers\SefazMgCdtProvider;
 use App\Services\Consultas\Providers\SefazRsCsfProvider;
 use App\Services\Consultas\Providers\SiamProvider;
@@ -284,6 +286,13 @@ class ProviderResolver
             // CSF da SEFAZ-RS: portal público, sem login; o ALTCHA é prova de trabalho resolvida
             // no próprio provider, sem solver pago. Servido para `cnd_estadual` com alvo RS.
             'sefaz_rs_csf' => app(SefazRsCsfProvider::class),
+            // Certidão de débitos da SEFAZ-GO: ASP clássico, público, sem captcha e sem login. São
+            // DOIS passos e o primeiro (confirmação do nome) NÃO emite — foi o que permitiu medir o
+            // contrato inteiro de graça. Servido para `cnd_estadual` com alvo GO.
+            'sefaz_go_certidao' => app(SefazGoCertidaoProvider::class),
+            // Certidão de débitos tributários da SEFAZ-BA (DSCRE): ASP.NET WebForms público, sem
+            // captcha; o documento é PDF do Crystal Reports. Servido para `cnd_estadual` com alvo BA.
+            'sefaz_ba_dscre' => app(SefazBaDscreProvider::class),
             // TCU — webservices públicos SEM AUTENTICAÇÃO de certidão consolidada e CNI
             // (inidôneo/inabilitado), no lugar da revenda InfoSimples. Troca STAGED por fonte:
             // `{CertidaoTcu,TcuCniInidoneo,TcuCniInabilitado}Fonte::provider()` lê

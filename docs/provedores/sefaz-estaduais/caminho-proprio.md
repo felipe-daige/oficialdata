@@ -1,5 +1,5 @@
 ---
-status: pendente
+status: em-andamento
 atualizado: 2026-10-30
 owner: OficialData
 tags: [provedor, sefaz-estaduais, cnd-estadual, caminho-proprio, spec]
@@ -14,7 +14,10 @@ Pedido do Felipe em 14/10/2026: hoje toda UF sai pela InfoSimples (`sefaz/{uf}/c
 **RS** ([CSF no portal público](../sefaz-rs/certidao-situacao-fiscal.md), no ar desde 19/10). Esta spec
 diz como as outras 25 entram, e registra o que as sondagens de 29/10 ensinaram.
 
-**Nada aqui está implementado.** As faixas de transporte vêm de leitura de HTML, bundle e endpoint de
+**GO e BA já estão no código, com os gates FECHADOS** (30/10/2026): contrato medido por GET, fonte,
+provider, ramo no resolver e testes sem rede — e nenhuma certidão emitida, porque no portal o POST é
+a emissão. Ver [sefaz-go](../sefaz-go/certidao-debitos.md) e [sefaz-ba](../sefaz-ba/certidao-debitos.md).
+Para as outras 23 UFs, **nada está implementado.** As faixas de transporte vêm de leitura de HTML, bundle e endpoint de
 captcha por GET público (R$ 0, sem POST, sem emissão) — são hipóteses datadas, não homologação.
 
 ## O que muda e o que não muda
@@ -57,7 +60,7 @@ executor, nunca o produto: mesma chave, mesmo card, mesmo preço, mesma cota.
 
 | Peça | Onde | Observação |
 |---|---|---|
-| `CndEstadualDireta{Uf}Fonte` | `app/Services/Consultas/Fontes/Advocacia/` | `chave()` = `cnd_estadual`; `provider()` próprio; `GATE` = `cnd_estadual_direta_{uf}`; **não** registrar no `FonteRegistry` |
+| `CndEstadualDireta{Uf}Fonte` | `app/Services/Consultas/Fontes/Advocacia/` | estende [`CndEstadualDiretaPortalFonteBase`](../../../app/Services/Consultas/Fontes/Advocacia/CndEstadualDiretaPortalFonteBase.php) (desde 30/10/2026) e declara só `UF`, `GATE`, `provider()`, `slug()`, órgão e estado. `chave()` = `cnd_estadual`; **não** registrar no `FonteRegistry`. ⚠️ A do RS é a mesma forma escrita ANTES da base e segue em pé sozinha — migrar quando ela precisar de mudança, não para fazer número |
 | `Sefaz{Uf}...Provider` | `app/Services/Consultas/Providers/` | implementa `ConsultaProvider`; devolve `billable: false, price: 0.0` |
 | ramo no resolver | `CaminhoDiretoResolver::efetiva()` | exige `pronta()` **e** `aplicavelPara($alvo)` (UF) |
 | gate | `config/advocacia.php` → `fontes_publicas_liberadas` | 1 linha |
@@ -110,7 +113,7 @@ executor, nunca o produto: mesma chave, mesmo card, mesmo preço, mesma cota.
 
 | Fase | UFs | Por quê |
 |---|---|---|
-| 1 | **GO**, **BA** | HTTP puro, sem captcha e sem login — o menor caminho até a primeira UF própria depois do RS |
+| 1 | **GO**, **BA** | HTTP puro, sem captcha e sem login — o menor caminho até a primeira UF própria depois do RS. **Contrato medido e código escrito em 30/10/2026; falta o ato autorizado para abrir o gate** |
 | 2 | **MS**, **MT** | captcha que resolvemos sozinhos (OCR próprio; Altcha reaproveitado). MS tem volume (5 em 30 dias) |
 | 3 | **PR** | SPA sem captcha visível: mapear a API e reavaliar a faixa |
 | 4 | AM, SC, RO, SE, CE, TO | reCAPTCHA de terceiro — só se o custo por ato bater a revenda |
@@ -120,13 +123,18 @@ executor, nunca o produto: mesma chave, mesmo card, mesmo preço, mesma cota.
 
 ## Pronto por UF
 
-- [ ] contrato medido no doc do órgão (parâmetros com grafia exata, envelope, códigos)
-- [ ] os três desfechos tratados, com o restritivo **nunca** virando débito
-- [ ] tempo real medido e parametrizado, com amostra e condições
-- [ ] gate em `fontes_publicas_liberadas` e a revenda intacta como saída sem deploy
-- [ ] teste automatizado do provider (sem rede) e do ramo do resolver
-- [ ] ato real autorizado pelo Felipe, no ledger, com PDF arquivado
-- [ ] `queue:restart` depois do deploy — fonte/binding novo não existe no worker de pé
+| Critério | GO | BA |
+|---|---|---|
+| contrato medido no doc do órgão (grafia exata, envelope, códigos) | ✅ 30/10 | ✅ 30/10 |
+| os três desfechos tratados, com o restritivo **nunca** virando débito | ✅ (o restritivo é **hipótese** em config até o 1º ato) | ✅ (idem) |
+| teste automatizado do provider (sem rede) e do ramo do resolver | ✅ 11 casos | ✅ 12 casos |
+| gate escrito e a revenda intacta como saída sem deploy | ✅ **fechado** | ✅ **fechado** |
+| ato real autorizado pelo Felipe, no ledger, com PDF arquivado | ⬜ | ⬜ |
+| tempo real medido e parametrizado, com amostra e condições | ⬜ | ⬜ |
+| `queue:restart` depois do deploy — fonte/binding novo não existe no worker de pé | ✅ 30/10 | ✅ 30/10 |
+
+🔴 **A ordem não se inverte:** o gate só abre depois do ato, porque é o ato que diz o desfecho, o
+texto do PDF e o tempo. Abrir antes seria vender um caminho cujo resultado ninguém viu.
 
 ## Fora de escopo
 
@@ -143,5 +151,12 @@ Preço, cota e card único não mudam. Nada aqui autoriza unificar card ou alter
 
 ## Log
 
+- 2026-10-30 — **GO e BA medidos e escritos, gates fechados.** Contrato de cada portal mapeado só por
+  `GET` público (R$ 0, sem POST, sem emissão), cada órgão com diretório próprio e ledger vazio por
+  honestidade. Nasceu a `CndEstadualDiretaPortalFonteBase`, que passa a carregar os três desfechos
+  para toda UF nova. Dois achados: em **GO** a emissão tem dois passos e o primeiro só confirma o
+  nome (medição gratuita de contrato inteiro), e o portal devolve nome de contribuinte para qualquer
+  documento, sem captcha e sem conferir dígito verificador; em **BA** o documento vai mascarado e o
+  submit é `__doPostBack`. Nenhum preço, cota, card ou disponibilidade alterado.
 - 2026-10-30 — Spec aberta a partir das duas sondagens de 29/10, com invariantes tiradas dos caminhos
   de MG, RS, CND Federal e TCU. Nenhum código, gate, preço ou contrato alterado; nenhuma emissão.

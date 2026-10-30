@@ -792,6 +792,15 @@ $fontesPublicasValidadas = [
     // fonte: é o gate de `CndEstadualDiretaRsFonte`, que roda sob a própria `cnd_estadual`. Tirar
     // daqui devolve o RS à revenda sem deploy. docs/provedores/sefaz-rs/certidao-situacao-fiscal.md
     'cnd_estadual_direta_rs',
+    // 🔴 CND estadual de GO e BA pelos portais públicos (2026-10-30): escritas, FECHADAS. O contrato
+    // foi medido por GET público (R$ 0, sem POST), e no portal o POST É a emissão — então nenhuma
+    // certidão foi emitida ainda, e sem ato real não há desfecho, PDF nem tempo medido. Enquanto estas
+    // linhas seguem comentadas, as duas UFs saem pela InfoSimples e as classes não rodam.
+    // Descomentar UMA UF só depois do ato autorizado pelo Felipe, com o PDF no ledger do órgão e as
+    // expressões do documento conferidas contra ele.
+    // docs/provedores/sefaz-go/certidao-debitos.md · docs/provedores/sefaz-ba/certidao-debitos.md
+    // 'cnd_estadual_direta_go',
+    // 'cnd_estadual_direta_ba',
     // CND estadual do PI em DUAS etapas pela InfoSimples (2026-10-19): `certidao-debitos` solicita e
     // `visualizar-cert` entrega. Gate de `CndEstadualPiFonte`, sob a própria `cnd_estadual`; tirar
     // daqui volta à chamada única, que só solicitava. docs/provedores/sefaz-estaduais/README.md

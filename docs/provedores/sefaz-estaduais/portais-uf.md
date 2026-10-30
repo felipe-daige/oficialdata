@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-29
+atualizado: 2026-10-30
 owner: OficialData
 tags: [provedor, origem, sefaz-estaduais, cnd-estadual, caminho-proprio]
 ---
@@ -79,8 +79,8 @@ continuam por medir, e o resultado pode mudar de faixa quando medido.
 
 | UF | Como | Evidência |
 |---|---|---|
-| **GO** | form clássico → `certidao.asp` | campos `certidao.tipodocumento`, `certidao.numerodocumentocnpj`, `certidao.numerodocumentocpf`, `certidao.espolio`; nenhum captcha no HTML |
-| **BA** | ASP.NET WebForms (`__VIEWSTATE` + `__EVENTVALIDATION`) | `ctl00$PHConteudo$TxtNumCNPJ`, `TxtNumCPF`, `TxtNumInscricaoEstadual`; módulo `/Publico/`, sem reCAPTCHA |
+| **GO** | ✅ **contrato medido em 30/10** → [sefaz-go](../sefaz-go/certidao-debitos.md) | `POST certidao.asp` em DOIS passos, e o 1º (confirmação do nome) **não emite**. Grafia exata: `Certidao.Tipo=01`, `Certidao.TipoDocumento`, `Certidao.NumeroDocumentoCPF`/`CNPJ`, `Certidao.Espolio`, `Certidao.ConfirmaNomeContribuinte=Sim`. Sem captcha; cookies do F5 obrigatórios; erro em XML `<nws>`. Código escrito, **gate fechado** |
+| **BA** | ✅ **contrato medido em 30/10** → [sefaz-ba](../sefaz-ba/certidao-debitos.md) | WebForms: `__EVENTTARGET=ctl00$PHConteudo$btnImprimir` (o submit é `__doPostBack`), `ctl00$PHConteudo$TxtNumCNPJ`/`TxtNumCPF`/`TxtNumInscricaoEstadual` **com máscara**, `__VIEWSTATE`+`__EVENTVALIDATION` ecoados. Sem captcha; PDF do Crystal Reports. Código escrito, **gate fechado** |
 | RS | ✅ já no ar como caminho próprio | [CSF RS](../sefaz-rs/certidao-situacao-fiscal.md) |
 | TO (só reimpressão) | GeneXus `com.cnd.hecwb02` | `vCNDNUM` + `vCNDVLDA`, sem captcha — valida/reimprime, **não emite** |
 
@@ -128,7 +128,8 @@ AP usa o mesmo `SEGf_AcessarFuncao.jsp?cdFuncao=DIA_060` do fornecedor ATF que s
 
 ## Pendências
 
-- [ ] Medir POST, desfecho e PDF de **GO** e **BA** (HTTP puro, sem captcha) — primeira fila.
+- [x] Mapear por GET o contrato de **GO** e **BA** e escrever fonte, provider, resolver, gate fechado e testes (30/10/2026).
+- [ ] 🔴 **Medir POST, desfecho, PDF e tempo de GO e BA** — depende de autorização do Felipe, um ato por vez. É o que falta para abrir os gates.
 - [ ] Medir **MS** (OCR do captcha próprio) e **MT** (Altcha por prova de trabalho) — segunda fila.
 - [ ] Mapear a API do SPA do **PR** (sem captcha visível) e reavaliar a faixa.
 - [ ] Achar o `cdFuncao` de emissão de **PB** no app ATF (`www4`), e checar se exige login SER.
@@ -139,6 +140,12 @@ AP usa o mesmo `SEGf_AcessarFuncao.jsp?cdFuncao=DIA_060` do fornecedor ATF que s
 
 ## Log
 
+- 2026-10-30 — GO e BA saíram da classificação para contrato medido, ainda por GET público (R$ 0, sem
+  POST, sem emissão), cada uma com diretório próprio de órgão. Dois achados que mudam o plano: em **GO**
+  a emissão tem DOIS passos e o primeiro só confirma o nome — foi o que permitiu medir o contrato inteiro
+  de graça, e o portal devolve nome de contribuinte para qualquer documento, sem captcha e sem conferir
+  dígito verificador; em **BA** o documento vai MASCARADO e o submit é `__doPostBack`, não botão. As duas
+  classes estão no código com o gate FECHADO. Nenhuma certidão emitida, nenhum preço ou cota alterado.
 - 2026-10-29 — Segunda sondagem do mesmo dia: HTML, bundles de SPA e endpoints de captcha lidos por GET
   público (R$ 0, sem login, sem POST, sem emissão), gerando a classificação HTTP × navegador. Achados: MT expõe
   `altcha` entre os provedores de captcha (prova de trabalho, resolvível sem navegador); MS usa captcha de imagem

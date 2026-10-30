@@ -21,6 +21,8 @@ use App\Services\Consultas\Fontes\Advocacia\CertidaoTrf6DiretaFonteBase;
 use App\Services\Consultas\Fontes\Advocacia\CertidaoTrf6FonteBase;
 use App\Services\Consultas\Fontes\Advocacia\CertidaoTrfDiretaFonteBase;
 use App\Services\Consultas\Fontes\Advocacia\CertidaoTrfFonteBase;
+use App\Services\Consultas\Fontes\Advocacia\CndEstadualDiretaBaFonte;
+use App\Services\Consultas\Fontes\Advocacia\CndEstadualDiretaGoFonte;
 use App\Services\Consultas\Fontes\Advocacia\CndEstadualDiretaMgFonte;
 use App\Services\Consultas\Fontes\Advocacia\CndEstadualDiretaRsFonte;
 use App\Services\Consultas\Fontes\Advocacia\CndEstadualPiFonte;
@@ -155,6 +157,8 @@ class CaminhoDiretoResolver
         private ?JucespNireSocioDiretaFonte $jucespSocio = null,
         private CndEstadualDiretaRsFonte $estadualRs = new CndEstadualDiretaRsFonte,
         private CndEstadualPiFonte $estadualPi = new CndEstadualPiFonte,
+        private CndEstadualDiretaGoFonte $estadualGo = new CndEstadualDiretaGoFonte,
+        private CndEstadualDiretaBaFonte $estadualBa = new CndEstadualDiretaBaFonte,
     ) {
         $this->jucespSocio ??= app(JucespNireSocioDiretaFonte::class);
     }
@@ -206,6 +210,17 @@ class CaminhoDiretoResolver
             && $this->estadualRs->pronta()
             && $this->estadualRs->aplicavelPara($alvo)) {
             return $this->estadualRs;
+        }
+
+        //  - ESTADUAL GO e BA: mesma regra do RS — mesma chave `cnd_estadual`, só o provider muda,
+        //    cada uma com gate próprio que NASCE FECHADO. Enquanto o gate não abre, a UF segue na
+        //    InfoSimples, e fechá-lo de novo é a saída de emergência sem deploy. Uma UF por ramo de
+        //    propósito: o par 1:1 de `CAMINHOS_DIRETOS` já é da de MG, e abrir exceção ali
+        //    quebraria preço, card único, estorno e renovação (ver `CndEstadualDiretaPortalFonteBase`).
+        foreach ([$this->estadualGo, $this->estadualBa] as $portal) {
+            if ($fonte instanceof CndEstadualFonte && $portal->pronta() && $portal->aplicavelPara($alvo)) {
+                return $portal;
+            }
         }
 
         //  - ESTADUAL PI: mesma chave, pela InfoSimples, em DUAS etapas (a genérica só solicitava e

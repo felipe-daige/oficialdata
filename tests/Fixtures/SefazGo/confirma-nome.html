@@ -1,0 +1,40 @@
+<html>
+<head>
+<title>Certidao negativa de Debitos</title>
+</head>
+
+<body>
+<form method="POST" action="certidao.asp" name="form1" id="form1" target="_self" class="systemForm Xw50" style="width:700px"> 
+	<h2 class="title">Emissao de Certidao de Debitos</h2>
+
+	<div class="body">
+	
+		<div id="richValidatorDivBox"></div>
+		
+		
+			<input type="hidden" name="Certidao.Tipo" value="01">	
+		
+			<input type="hidden" name="Certidao.TipoDocumento" value="2">	
+		
+			<input type="hidden" name="Certidao.NumeroDocumentoCNPJ" value="63112970000107">	
+		
+			<input type="hidden" name="Certidao.Espolio" value="N">	
+				
+		
+		<br>
+		<br>
+		<div align="center">
+			Confirma o Nome do Contribuinte: <strong>OFICIALDATA TECNOLOGIA LTDA </strong>?
+		</div>	
+		<br>
+		<br>
+		<div class="controls">
+			<input type="submit" name="Certidao.ConfirmaNomeContribuinte" id="Certidao.ConfirmaNomeContribuinteSim" value="Sim">
+			<input type="submit" name="Certidao.ConfirmaNomeContribuinte" id="Certidao.ConfirmaNomeContribuinteNao" value="Nao">
+		</div>
+		
+	</div>
+	
+</form>
+</body>
+</html>

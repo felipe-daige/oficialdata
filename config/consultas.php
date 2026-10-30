@@ -120,7 +120,7 @@ return [
     // lado. Faltando aqui, `consulta:smoke-fonte` anunciava "1 consulta PAGA ao InfoSimples"
     // antes de auditar um TJMG ou um TRF1 — e ainda exigia o documento na allowlist de teste
     // do InfoSimples para deixar rodar o que não custa nada.
-    'providers_gratuitos' => ['minhareceita', 'cetesb', 'siam', 'esaj', 'pje', 'tjrs_certidoes', 'tjdft_certidoes', 'stj_certidoes', 'rpa_mpf', 'rpa_trf3', 'rpa_trf6', 'mte_sit', 'datageo', 'geosampa', 'rfb_dump', 'sefaz_mg_cdt', 'sefaz_rs_csf', 'assistido', 'datajud', 'portal_transparencia', 'tcu_certidoes', 'tjrj_certidoes', 'tjba_certidoes', 'tjba_saj', 'tjto_sproc', 'tjto_certidoes', 'tjgo_certidoes', 'seeu_publico', 'requerimento_email', 'sicar_wfs'],
+    'providers_gratuitos' => ['minhareceita', 'cetesb', 'siam', 'esaj', 'pje', 'tjrs_certidoes', 'tjdft_certidoes', 'stj_certidoes', 'rpa_mpf', 'rpa_trf3', 'rpa_trf6', 'mte_sit', 'datageo', 'geosampa', 'rfb_dump', 'sefaz_mg_cdt', 'sefaz_rs_csf', 'sefaz_go_certidao', 'sefaz_ba_dscre', 'assistido', 'datajud', 'portal_transparencia', 'tcu_certidoes', 'tjrj_certidoes', 'tjba_certidoes', 'tjba_saj', 'tjto_sproc', 'tjto_certidoes', 'tjgo_certidoes', 'seeu_publico', 'requerimento_email', 'sicar_wfs'],
 
     // Caminho público medido por CNJ; documento continua no contrato da revenda.
     'cnj_seeu_provider' => env('CONSULTAS_CNJ_SEEU_PROVIDER', 'infosimples'),
@@ -1961,6 +1961,36 @@ return [
             'timeout' => (int) env('SEFAZ_RS_TIMEOUT', 45),
             'tentativas_processamento' => (int) env('SEFAZ_RS_TENTATIVAS_PROCESSAMENTO', 4),
             'espera_processamento_s' => (int) env('SEFAZ_RS_ESPERA_PROCESSAMENTO_S', 15),
+        ],
+
+        // SEFAZ-GO — Certidão de Débitos (dívida ativa) no portal público. ASP clássico, sem login
+        // e sem captcha; dois passos, e o primeiro (confirmação do nome) NÃO emite. Contrato medido
+        // por GET público em 2026-10-30: `docs/provedores/sefaz-go/certidao-debitos.md`.
+        'sefaz_go' => [
+            'formulario_url' => env('SEFAZ_GO_FORMULARIO_URL', 'https://www.sefaz.go.gov.br/Certidao/Emissao/'),
+            'pedido_url' => env('SEFAZ_GO_PEDIDO_URL', 'https://www.sefaz.go.gov.br/Certidao/Emissao/certidao.asp'),
+            // Conferência pública por número da certidão (8 dígitos). Ainda não consumida pelo
+            // provider: entra quando houver certidão nossa para conferir.
+            'validacao_url' => env('SEFAZ_GO_VALIDACAO_URL', 'https://www.sefaz.go.gov.br/Certidao/Validacao/validar.asp'),
+            // Única opção do formulário: `01` = Dívida Ativa. Tipo diferente volta `ERRO:7 EMISSAO
+            // SUSPENSA PARA ESTE TIPO` (medido).
+            'tipo_certidao' => env('SEFAZ_GO_TIPO_CERTIDAO', '01'),
+            // 🔴 HIPÓTESE até o primeiro ato: o padrão que reconhece o desfecho "a origem respondeu
+            // sobre o alvo mas não entrega o documento a terceiro". Em config porque muda sem deploy,
+            // e porque errar para cá é inofensivo (não vira débito nem veredito) — errar para o outro
+            // lado seria acusar quem não deve.
+            'restrita_regex' => env('SEFAZ_GO_RESTRITA_REGEX', '/pr.pri[oa]\\s+contribuinte|apenas\\s+para\\s+o\\s+sujeito|procure\\s+a\\s+(?:reparti..o|delegacia)/iu'),
+            'timeout' => (int) env('SEFAZ_GO_TIMEOUT', 45),
+        ],
+
+        // SEFAZ-BA — Certidão Negativa de Débitos Tributários no DSCRE público. ASP.NET WebForms
+        // (`__VIEWSTATE` + `__EVENTVALIDATION`), sem captcha; documento em PDF do Crystal Reports.
+        // Contrato medido por GET público em 2026-10-30: `docs/provedores/sefaz-ba/certidao-debitos.md`.
+        'sefaz_ba' => [
+            'formulario_url' => env('SEFAZ_BA_FORMULARIO_URL', 'https://servicos.sefaz.ba.gov.br/sistemas/DSCRE/Modulos/Publico/EmissaoCertidao.aspx'),
+            // Mesma hipótese datada do GO — ver a nota de `sefaz_go.restrita_regex`.
+            'restrita_regex' => env('SEFAZ_BA_RESTRITA_REGEX', '/pr.pri[oa]\\s+contribuinte|apenas\\s+para\\s+o\\s+sujeito|inspetoria\\s+fazend.ria/iu'),
+            'timeout' => (int) env('SEFAZ_BA_TIMEOUT', 60),
         ],
 
         // DataGEO — infraestrutura de dados espaciais da SEMIL/SIMA (IDE-SP), servida por
