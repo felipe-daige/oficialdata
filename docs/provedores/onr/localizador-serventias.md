@@ -296,6 +296,19 @@ enriquecimento de CNS, e se o localizador também aparece como card no marketpla
   serventias desta working tree (que é produção) com as 2 linhas do mock. O caminho virou
   `config('rpa.onr.arquivo_cartorios')`, com o `__DIR__` de sempre como default, e o teste afirma o
   sha1 do arquivo real intacto.
+- **2026-10-30** — em produção: tabela criada por `psql`, rota no ar (`401` sem token), workers
+  reciclados com PID conferido, e **7.121 serventias carregadas nos dois serviços** — 3.678 em
+  `certidao` e 3.443 em `matricula`. A divergência de 235 é a prova de que a coluna `servico`
+  precisava existir. `cns` nulo em todas: a página pública não o publica, e o enriquecimento pela
+  Pesquisa Prévia esbarrou num limite medido (754 imóveis com CNS guardado, mas `municipio` nulo, e
+  os dois rótulos usam numerações diferentes — circunscrição contra ordinal de RI, que em Niterói
+  divergem de propósito). Detalhe no [ledger](smokes.md).
+- **2026-10-30** — a review final da branch barrou a entrega e achou o pior defeito de todos, que
+  passou por sete revisões de task: a reescrita da matrícula a partir do CNM era **incondicional**.
+  Como o contrato publica "zeros à esquerda são aceitos", um `21916` zero-padded a 16 dígitos era
+  lido como CNM e virava `219` — pedido pago, sem estorno, para outro documento. E havia teste
+  fixando que CNM + `imovel_cartorio=2` endereçava no cartório 2 embora o CNS do CNM fosse o 1.
+  Hoje a reescrita exige serventia confirmada, e sem confirmação a recusa é de graça.
 - **2026-10-30** — a recusa chega ao cliente com os candidatos. Antes, `imovel_cartorio` em
   `advocacia.requisitos_alvo` fazia a matriz excluir por `FALTA_DADO` antes de perguntar o motivo à
   fonte: o dinheiro estava certo (`602`, sem cobrar) e a mensagem era "campo obrigatório ausente",

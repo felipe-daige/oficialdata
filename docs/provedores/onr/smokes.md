@@ -1318,3 +1318,34 @@ custo zero de origem, e de qual prova sustenta cada parte.
   para antes do `btnConcluir`) e depende do "ok" do Felipe, por ser sessão autenticada do `rpa-onr`.
 - **O que ainda não tem prova de produção:** a primeira carga por UF, o `401` da rota nova e a
   leitura autenticada do localizador. São os passos de deploy, registrados quando rodarem.
+
+## 2026-10-30 — carga das 27 UFs nos dois serviços, R$ 0
+
+Primeira carga da `cartorio_serventias` em produção, lida na **página pública de taxas** do ONR:
+sem sessão, sem credencial paga, fora da fila do robô e sem um centavo de emolumento. Não houve
+protocolo, emissão, cotação de pedido nem débito.
+
+- `servico = certidao`: 3.678 serventias, 27 UFs, `medido_em` 2026-10-30. A medição anterior do
+  snapshot era de 20/08/2026.
+- `servico = matricula`: 3.443 serventias, 27 UFs, mesma data. **A cobertura divergiu em 235
+  serventias**, que é exatamente a razão de a tabela ter a coluna `servico` — oferecer a lista da
+  certidão para um pedido de visualização prometeria serventia que a origem não lista.
+- `enderecavel = false` em 1 linha de cada serviço, a mesma: `IRATI 1° RI - (CARTÓRIO EXTINTO)` (PR,
+  ordinal 1). Veio marcada sozinha na carga do `matricula`, pela regra nova do rótulo; na linha de
+  `certidao`, medida antes da regra existir, foi corrigida por `UPDATE` avulso de uma linha.
+- `cns` nulo em todas as 7.121 linhas. A página pública não publica CNS, e `onr:cns-serventias`
+  preencheu **zero** — ver a limitação medida abaixo.
+- 🔴 **Limite medido, e é por isso que o CNS segue vazio:** `bens_encontrados` tem 754 imóveis
+  matriculados com UF e com o CNS guardado em `detalhes`, mas `municipio` nulo em todas as 754, e o
+  casamento exige o município da serventia. Tirar o município do nome do cartório NÃO resolve: os
+  dois rótulos usam numerações diferentes — a Pesquisa Prévia guarda `DOURADOS - REGISTRO DE IMÓVEIS
+  DA 1° CIRCUNSCRIÇÃO` (circunscrição) contra `01º RI - DOURADOS - MS` (ordinal de RI) da página
+  pública, e em Niterói os dois números divergem de propósito (`2º REGISTRO DE IMÓVEIS DA 1º
+  CIRCUNSCRIÇÃO` é RI 2 na circunscrição 1). Ler circunscrição como ordinal endereçaria ato pago no
+  cartório errado. Juntar os dois rótulos exige medição, não inferência; fica como frente própria.
+- **Snapshot preservado.** Medir `matricula` reescreve o snapshot versionado, que guarda um `servico`
+  só e alimenta a tela com a cobertura maior (certidão). O arquivo foi copiado antes, restaurado
+  depois por `cp` e conferido por `sha256sum` contra o blob commitado: idêntico.
+- **Sem prova ainda:** a leitura autenticada do `GET /v1/cartorios` (depende de um token) e a
+  aceitação do CNM de 16 dígitos no formulário da visualização (smoke de preparo, R$ 0, aguardando
+  autorização).
