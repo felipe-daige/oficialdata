@@ -389,16 +389,15 @@ Classificação por **o que impede**, não por tecnologia. É o que decide o que
 | Bloqueador | UFs | Situação |
 |---|---|---|
 | ✅ **Nada — já emite por caminho próprio** | **GO, BA, MS, MT, MA** + RS e MG (anteriores) | 7 no ar |
-| 🟡 **Nada conhecido, por construir** | **AC** | GeneXus, assistente de 4 passos, **sem captcha** — o único candidato limpo que sobrou |
-| 🟡 **SPA por mapear** | **DF** | shell de 3 KB, zero `input`: precisa do mesmo trabalho de bundle que o PR teve |
-| 🔴 **reCAPTCHA de terceiro** | **AM, CE, PB, RO, SC, SE, TO, PR** | 8 UFs. PR escrito (Enterprise v3); as outras não |
+| 🟠 **Envelope AJAX do GeneXus** | **AC** | **sem captcha**, mas o assistente não anda por POST de formulário: ignora o evento e re-renderiza o passo 1 **byte a byte igual**. Anda por `gxajaxReq` com `GX_AJAX_KEY`/`GX_AJAX_IV` e `AJAX_SECURITY_TOKEN` — protocolo interno do framework. **A única UF onde mais código ainda resolveria** |
+| 🔴 **reCAPTCHA de terceiro** | **AM, CE, DF, PB, RO, SC, SE, TO, PR** | 9 UFs. DF entrou em 31/10 (duas sitekeys no bundle Angular); PR escrito (Enterprise v3), as outras não |
 | 🔴 **hCaptcha** | **AL** | mesma família do anterior |
 | 🔴 **Captcha verificado no navegador** | **RR** | não há desafio do servidor; fica fora por decisão |
 | 🔴 **Sessão gov.br em navegador** | **SP, PE** | SSO (`idp.sp.gov.br`, `sso.sefaz.pe.gov.br`) → broker gov.br. É frente de RPA, não de HTTP |
 | 🔴 **Identidade de navegador no servidor** | **AP** | devolve "recursos não suportados"; caminho é Chrome no nó `rpa` |
 | 🔴 **Egresso: origem não responde ao nosso IP** | **ES, RN, PA** | e a saída residencial **não alcança `.gov.br`**, então nem dá para testar |
 | 🔴 **Login/credenciamento** | **PI** | credenciamento negado em 19/10; segue na revenda em duas etapas |
-| 🟡 **Captcha de imagem (faixa que sabemos operar)** | **RJ** | "menciona captcha", SPA — por caracterizar; se for imagem, é faixa de MS/MA |
+| 🔴 **Bloqueio por reputação de IP, declarado pela origem** | **RJ** | o portal devolve página de bloqueio dizendo que *"o serviço de segurança da informação bloqueia acessos provenientes desses endereços IP"* — e cita **faixas residenciais de banda larga** entre as bloqueadas. Nem datacenter nem a saída residencial passam: é conversa com o órgão |
 
 ### O que isso diz da meta de substituir a InfoSimples
 
@@ -409,8 +408,14 @@ serviço que derrota detecção de bot, e isso é decisão sua, não minha.
 🔴 **Três UFs dependem de EGRESSO novo** (ES, RN, PA) e duas de **navegador com sessão gov.br**
 (SP, PE) — infraestrutura, não código.
 
-🟢 **Sem tocar em nenhuma dessas faixas, o teto do caminho próprio é**: as 7 que já emitem + **AC**
-+ possivelmente **DF** e **RJ**. Dez UFs de 27.
+🔴 **Medido em 31/10/2026, as três últimas esperanças caíram:** **DF** tem reCAPTCHA (duas sitekeys
+no bundle Angular, endpoints `/certidao/negativa` e `/certidao/imprimir`); **RJ** bloqueia por
+reputação de IP e diz isso na cara, incluindo faixas residenciais; e **AC**, que não tem captcha
+nenhum, anda por `gxajaxReq` — envelope AJAX interno do GeneXus, com token de segurança.
+
+🟢 **Então o teto do caminho próprio sem decisão nova é: as 7 que já emitem.** A única UF em que
+mais trabalho de código ainda resolveria é **AC**, implementando o envelope do GeneXus — e isso é
+uma dependência de protocolo interno de framework, frágil por natureza.
 
 ### Leitura
 
