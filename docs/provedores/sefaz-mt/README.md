@@ -1,6 +1,6 @@
 ---
-status: em-andamento
-atualizado: 2026-10-30
+status: concluido
+atualizado: 2026-10-31
 owner: OficialData
 tags: [provedor, origem, sefaz-mt, cnd-estadual, caminho-proprio]
 ---
@@ -11,8 +11,8 @@ tags: [provedor, origem, sefaz-mt, cnd-estadual, caminho-proprio]
 
 ## Documentos neste diretório
 
-- [CND estadual](certidao-debitos.md): contrato do servlet público medido em 30/10/2026, incluindo o gate de captcha que abre de graça.
-- [Smokes](smokes.md): ledger append-only de atos na origem. **Nenhuma emissão ainda.**
+- [CND estadual](certidao-debitos.md): contrato do servlet público, homologado em 31/10/2026 — gate de captcha gratuito, emissão assíncrona e dedup da origem.
+- [Smokes](smokes.md): ledger append-only de atos na origem. ✅ **Primeira certidão em 31/10/2026.**
 
 ## Contrato e autoridade
 
@@ -29,22 +29,30 @@ navegador, roda Cloudflare Turnstile e cai para reCAPTCHA v3 — os dois pagos. 
 **Altcha**, que é prova de trabalho: a origem manda um desafio assinado e quem resolve é a nossa CPU,
 em ~100 ms. Medido e provado em 30/10/2026.
 
-🔴 **Gate `cnd_estadual_direta_mt` nasce FECHADO** (linha comentada em `config/advocacia.php`), e a
-virada é conjunta com as demais CND estaduais (decisão de 30/10/2026).
+🔴 **Gate `cnd_estadual_direta_mt` segue FECHADO** (linha comentada em `config/advocacia.php`) mesmo
+com a fonte homologada: a virada é **conjunta** com as demais CND estaduais (decisão de 30/10/2026).
+Enquanto isso, `cnd_estadual` com `uf=MT` continua saindo pela InfoSimples, a ~R$ 0,24 por ato.
 
 ## Próximos passos e manutenção
 
 - [x] Contrato do servlet e do gate mapeado por GET público (30/10/2026).
 - [x] ✅ **O gate abre em HTTP puro**: `validate` com `provider: altcha` respondeu `{"valid":true}` e liberou o formulário real — R$ 0, sem emissão, com OK do Felipe.
-- [x] Fonte, provider, ramo no resolver, gate fechado e 20 testes offline (30/10/2026).
-- [ ] 🔴 **Primeiro ato: autorizado em 30/10 e NÃO concretizado.** As duas tentativas pararam no gate, com o ASM recusando o desafio (`Request Rejected`/`429`) para o cliente HTTP da aplicação, enquanto o `curl` do mesmo contêiner recebia `200`. Nada foi emitido, R$ 0. Ver [ledger](smokes.md); **a investigação seguinte toca contorno de verificação de bot e depende do Felipe**.
-- [ ] Repetir o ato UMA vez, sem sondar o endpoint antes: separa limite de taxa de assinatura de pedido.
-- [ ] Conferir as expressões de leitura do PDF contra o documento real — **são hipótese**, e em GO, BA e MS as três primeiras tentativas estavam erradas.
-- [ ] Parametrizar o tempo em `consultas.tempos_fontes.cnd_estadual.sefaz_mt_cnd`.
-- [ ] Medir os desfechos **Positiva** e **restritivo**.
+- [x] Fonte, provider, ramo no resolver, gate fechado e testes offline (30/10/2026).
+- [x] ✅ **Primeiro ato concluído em 31/10/2026**: CND nº 0065617687, NEGATIVA, solicitação 450212, **31,13 s**, **R$ 0**. A causa das falhas de 30/10 era o **User-Agent falso** — ver [contrato](certidao-debitos.md) e [ledger](smokes.md).
+- [x] Expressões de leitura do PDF conferidas contra o documento real; o número (`CND Nº`) não casava com padrão nenhum.
+- [x] Tempo parametrizado em `consultas.tempos_fontes.cnd_estadual.sefaz_mt_cnd` (31,1 s, 1 amostra).
+- [ ] Medir os desfechos **Positiva** e **restritivo** — o restritivo segue **hipótese** e nunca vira débito.
+- [ ] Mais amostras de tempo: 1 ato não é uma média, e a espera da origem pode variar com a fila dela.
+- [ ] Se algum dia for preciso a certidão **vigente** em vez de uma nova, implementar o segundo formulário do `origem=57`.
 
 ## Log
 
+- 2026-10-31 — ✅ **MT entrega.** Certidão NEGATIVA nº 0065617687 emitida no nosso CNPJ em 31,13 s,
+  a R$ 0, com o gate de captcha aberto por prova de trabalho nossa. O que destravou foi parar de
+  fingir ser Chrome: o F5 recusava o UA falso, e o `curl` honesto do mesmo contêiner passava. O ato
+  revelou que MT é **assíncrono** (requerimento + espera de 15 s), tem **dedup** de certidão
+  vigente e usa `origem` como despachante de etapa. Gate segue FECHADO: a virada é conjunta com as
+  demais CND estaduais.
 - 2026-10-30 — Diretório aberto com o contrato medido por GET público e **um** POST autorizado, só no
   gate de captcha (R$ 0, sem emissão e sem documento no corpo), que provou o caminho gratuito. Código
   do caminho próprio escrito com o gate FECHADO. Nenhuma certidão emitida, nenhum preço, cota ou

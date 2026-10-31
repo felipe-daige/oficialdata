@@ -89,7 +89,7 @@ continuam por medir, e o resultado pode mudar de faixa quando medido.
 | UF | Captcha | Endpoint / campos |
 |---|---|---|
 | **MS** | ✅ **contrato medido em 30/10** → [sefaz-ms](../sefaz-ms/certidao-debitos.md) | **QUATRO passos** por AJAX, não o form do HTML: `POST /Home/Validar` (grátis, confere captcha e diz se já há certidão válida) → `POST /Home/Emissao` com a chave → `GET /Home/Imprimir`. Campos `tipoIdentificacao`, `numeroIdentificacao` **mascarado**, `CaptchaNumero` (= o TEXTO da imagem). Captcha PNG 140×40 próprio, **OCR comprado** (~R$ 0,015 — não há OCR local). ✅ **Ato de 30/10: negativa em 8,83 s**, certidão 210059/2026; **gate fechado** |
-| **MT** | 🟢 **Altcha por prova de trabalho, R$ 0** — provado em 30/10 → [sefaz-mt](../sefaz-mt/certidao-debitos.md) | o navegador roda Turnstile e reCAPTCHA v3, mas o `validate` aceita `provider: altcha` e libera. Código escrito, **gate fechado**, emissão por medir |
+| **MT** | 🟢 **Altcha por prova de trabalho, R$ 0** → [sefaz-mt](../sefaz-mt/certidao-debitos.md) | o navegador roda Turnstile e reCAPTCHA v3, mas o `validate` aceita `provider: altcha` e libera. ✅ **Ato de 31/10: negativa CND 0065617687 em 31,13 s, R$ 0** — a UF mais barata e a mais lenta (a origem é assíncrona e pede 15 s por volta). **Gate fechado** |
 | AM | reCAPTCHA v2 checkbox | POST `/gae/.../emitircertidaonegativa`; `nrdocumento`, `cscompleto`, `g-recaptcha-response` |
 | SC | reCAPTCHA v2 checkbox, sitekey `6Lc84kQiAAAAAJR5eZ-COz0IM5GNx-g_XbdLoPVa` | WebForms `./solicitacaocnd.aspx`; `...$idnCnd$maskedField` + `identificationTypeField` |
 | CE | reCAPTCHA **invisible** (token por score — pior para HTTP) | `tipodevedor`, `codigodevedor` |
@@ -193,8 +193,14 @@ AP usa o mesmo `SEGf_AcessarFuncao.jsp?cdFuncao=DIA_060` do fornecedor ATF que s
 - **Começar por GO e BA**: HTTP puro, sem captcha, sem login.
 - **Depois MS**, HTTP com captcha que resolvemos sozinhos por OCR comprado — e com volume (5 em 30
   dias). ✅ **MS emitiu em 30/10.**
-- **MT ainda não tem faixa definida**: o Altcha por prova de trabalho, que fazia dele o melhor caso,
-  **não é o que o navegador usa** (ver a seção de MT acima). Depende de um único POST de teste.
+- **MT é a melhor faixa de todas, confirmada por ato**: o Altcha por prova de trabalho não é o que o
+  navegador usa, mas o servidor aceita — custo por ato **R$ 0**, só ~100 ms de CPU. ✅ **MT emitiu em
+  31/10.** Em troca é a mais lenta (31 s), porque a origem enfileira o pedido.
+- 🔴 **Lição de método que MT deixou, e que vale para toda UF nova:** o que destravou o gate foi
+  **parar de fingir ser Chrome**. O F5 recusava o User-Agent falso e atendia o `curl` honesto do
+  mesmo contêiner. Cliente HTTP novo nasce se identificando; se a origem recusar quem se identifica,
+  isso é a origem dizendo não, e a decisão sobe para o Felipe — variar cabeçalho até o WAF aceitar é
+  contorno de verificação de bot.
 - **SP, o maior volume, é o mais caro**: depende de sessão gov.br, não de captcha.
 - reCAPTCHA de terceiro (AM, SC, CE, RO, SE, TO) só compensa comparado aos ~R$ 0,24 da revenda; medir
   custo do solver por ato antes de prometer UF dessa faixa.
@@ -208,8 +214,9 @@ AP usa o mesmo `SEGf_AcessarFuncao.jsp?cdFuncao=DIA_060` do fornecedor ATF que s
 - [x] **MS: 1º ato autorizado em 30/10** — negativa 210059/2026, 8,83 s, R$ 0 de certidão e R$ 0,0150 de OCR ([ledger](../sefaz-ms/smokes.md)). O ato corrigiu os TRÊS rótulos de PDF que eu havia suposto. Falta a emissão NOVA (`chave`), hoje não exercitada.
 - [x] **MT mapeado por GET em 30/10** — e o mapeamento **desmentiu este doc**: o navegador usa Turnstile e reCAPTCHA v3, não o Altcha.
 - [x] ✅ **MT: o gate abre de graça em HTTP puro** — `validate` com `provider: altcha` respondeu `{"valid":true}` e liberou o formulário real (30/10, com OK do Felipe, R$ 0, sem emissão).
-- [x] **MT: fonte, provider, ramo do resolver, gate fechado e 20 testes** escritos em 30/10 → [sefaz-mt](../sefaz-mt/README.md).
-- [ ] 🔴 **MT: o ato foi autorizado em 30/10 e NÃO passou.** As duas tentativas morreram no gate — o ASM recusa o `GET` do desafio partindo do cliente HTTP da aplicação, e o `curl` do mesmo contêiner recebe `200` no mesmo minuto. Nada emitido, R$ 0. Próximo passo barato: repetir UMA vez sem sondar antes. Ir além disso é contornar verificação de bot, e **depende de decisão do Felipe** ([ledger](../sefaz-mt/smokes.md)).
+- [x] **MT: fonte, provider, ramo do resolver, gate fechado e 27 testes** → [sefaz-mt](../sefaz-mt/README.md).
+- [x] ✅ **MT: ato concluído em 31/10** — CND 0065617687, NEGATIVA, solicitação 450212, 31,13 s, R$ 0 ([ledger](../sefaz-mt/smokes.md)). As falhas de 30/10 **não eram limite de taxa**: era o nosso User-Agent falso. O ato revelou que MT é **assíncrono** (requerimento + `meta refresh` de 15 s), que o navegador **não manda** `botaoSubmit`, que há **dedup** de certidão vigente e que `origem` é despachante de etapa (60/76/62/57).
+- [ ] **MT: medir Positiva e restritivo**; o restritivo segue hipótese. E mais amostras de tempo — 1 ato não é média, e a espera depende da fila da origem.
 - [ ] **`docs/provedores/origens.md` não lista sefaz-go, sefaz-ba, sefaz-ms nem sefaz-mt.** O índice exige um `catalogo-operacional.md` por órgão, e os quatro diretórios nasceram sem ele — quem procurar a origem pelo caminho oficial não acha. Fazer de uma vez, para os quatro.
 - [ ] Mapear a API do SPA do **PR** (sem captcha visível) e reavaliar a faixa.
 - [ ] Achar o `cdFuncao` de emissão de **PB** no app ATF (`www4`), e checar se exige login SER.

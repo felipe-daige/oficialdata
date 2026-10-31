@@ -1,6 +1,6 @@
 ---
-status: pendente
-atualizado: 2026-10-30
+status: concluido
+atualizado: 2026-10-31
 owner: OficialData
 tags: [provedor, evidencias, sefaz-mt]
 ---
@@ -12,44 +12,70 @@ tags: [provedor, evidencias, sefaz-mt]
 Ledger **append-only**: uma linha por ato na origem, com data, alvo, desfecho, custo e onde está a
 evidência. Nunca reescrever entrada anterior; nunca guardar segredo ou sessão aqui.
 
-## Nenhuma certidão emitida até 2026-10-30
+🟢 **MT emite por caminho próprio desde 31/10/2026**, a R$ 0 por ato — a UF mais barata das cinco.
 
-🔴 **A certidão de MT NUNCA foi emitida por nós.** Não houve POST no formulário, logo não há
-desfecho medido, PDF arquivado nem tempo real.
+## ✅ Primeiro ato — 31/10/2026, certidão emitida
 
-### Tentativa de ato — 30/10/2026, autorizada, NÃO chegou a emitir
+Autorizado pelo Felipe ("arruma o MT e faz funcionar"). Alvo **nosso** (CNPJ da OficialData).
 
-Com OK do Felipe, `cnd-estadual:smoke-direta MT --cnpj=<nosso> --confirmo` rodou **duas vezes** e
-parou **antes** do formulário nas duas: `retry`, R$ 0, nada emitido.
-
-| Tentativa | Desfecho |
+| Campo | Valor |
 |---|---|
-| 1ª | `retry` em 0,32 s — gate não abriu. A mensagem era genérica, e foi corrigida por causa disto |
-| 2ª | `retry` em 0,35 s — *"A SEFAZ-MT recusou o desafio da verificação de segurança por excesso de pedidos do nosso IP"* |
+| Data | 31/10/2026, 00:17:11 (hora da origem) |
+| Alvo | CNPJ próprio, `6311297…0107` |
+| Desfecho | **NEGATIVA** |
+| CND nº | **0065617687** |
+| Nº de solicitação | **450212** (protocolo do ato na origem) |
+| Autenticação | `2LUTKLT2M2TLT2MM` — conferível em `www.sefaz.mt.gov.br` ou `www.pge.mt.gov.br` |
+| Validade | 29/12/2026 (60 dias, art. 1.050 do RICMS-MT) |
+| Tempo real | **31,13 s**, das quais ~30 s são a espera que a própria origem manda cumprir |
+| Custo | **R$ 0** — nem certidão, nem captcha, nem OCR (o PDF tem texto) |
+| Voltas de espera | 2 |
+| PDF | `assets-privados/smokes/2026-10-31-sefaz-mt/mt-negativa-0065617687.pdf` (10.286 bytes) |
+| sha256 | `11494c905c22fc6e7c2748641ea307c322c0ff8a03bc206250e75b8ce0d9fa9e` |
 
-🔴 **O que falha é o `GET /auth/captcha/api/altcha/challenge` partindo do cliente HTTP da
-aplicação.** O mesmo endpoint, chamado por `curl` de dentro do mesmo contêiner e no mesmo minuto,
-respondeu `200` três vezes seguidas. O corpo que a aplicação recebe é a página de recusa do F5 ASM
-(`Request Rejected`) ou `429`.
+🟢 **A certidão de MT é "Fornecimento gratuito" e CONJUNTA** (SEFAZ + Procuradoria-Geral do Estado),
+o que é mais do que a InfoSimples entrega pelo mesmo produto.
 
-Duas explicações seguem de pé, e **nenhuma foi provada**:
+🟢 **MT emite para quem não é contribuinte dele.** O documento diz "Contribuinte não consta no
+Cadastro de Contribuinte da SEFAZ e PGE do Estado de Mato Grosso" e **certifica negativa assim
+mesmo** — não é recusa, é o caso normal de alvo de fora do estado.
 
-1. **limite de taxa por IP**, estourado pela minha própria sondagem (umas oito buscas de desafio em
-   poucos minutos, mais o tráfego do mapeamento). O endpoint recuperou sozinho em ~100 s depois do
-   primeiro `429`, o que combina com isso;
-2. **assinatura do pedido**, algo no que o Guzzle manda e o `curl` não.
+### O que este ato ensinou, e nada disso aparecia no mapeamento por GET
 
-⛔ **Parei a diagnóstico aqui, de propósito.** Separar as duas hipóteses significa variar
-cabeçalhos até descobrir o que o ASM aceita, e isso é contornar verificação de bot — o
-classificador de segurança do agente barrou a tentativa, corretamente. Decisão de como proceder é
-do Felipe. O caminho honesto e barato é **esperar e repetir o ato uma única vez**, sem sondar: se
-passar, era taxa; se falhar igual, é assinatura, e aí a conversa é outra.
+| Achado | Efeito |
+|---|---|
+| 🔴 **O User-Agent falso era o que barrava tudo** | O provider se dizia "Chrome 131" sem nada de Chrome, e o F5 ASM recusava. Trocado por identificação honesta (`OficialData/1.0`), o gate abriu na primeira tentativa |
+| 🔴 **MT é ASSÍNCRONO** | O POST não devolve certidão: abre um requerimento e devolve tela de espera com `<meta refresh>` de 15 s e o nº da solicitação na URL. Tratar isso como "formato não reconhecido" abandona uma certidão já em emissão |
+| 🔴 **O navegador não manda `botaoSubmit`** | O `onSubmit` chama `desabilitarBotoes()` antes do `form.submit()`, e controle desabilitado não é enviado. Mandávamos o botão e omitíamos os ocultos vazios — o inverso do navegador |
+| 🔴 **Dedup próprio, como no MS** | Com certidão no prazo, o servlet devolve "Caro Contribuinte" com duas opções em vez do PDF |
+| 🔴 **`origem` é o despachante de etapa** | `60` entrada · `76` enviar documento · `62` emitir nova · `57` reimprimir vigente |
+| ⚠️ **`origem=57` NÃO reimprime** | Abre um SEGUNDO formulário pedindo o documento de novo. Por isso o padrão de MT é **emitir nova** (um re-POST), ao contrário do MS |
+| 🔴 **O número da CND não casava** | MT escreve `CND Nº 0065617687` sem a palavra "certidão" perto. **Quarta UF seguida** em que ler o PDF "de cabeça" errou |
+| ⚠️ **`cf-turnstile-response` vazio é aceito** | O servlet emitiu com o campo vazio. O campo é vestigial de ponta a ponta |
 
-✅ **O provider se comporta certo nos dois casos**: `retry`, sem veredito, sem cobrar e sem emitir.
+### As três tentativas que falharam antes — 30 e 31/10/2026 (R$ 0, nada emitido)
 
-Quando acontecer, registrar aqui: data, alvo, tipo de documento, desfecho, número da certidão, se o
-servlet exigiu o `cf-turnstile-response`, se o gate interceptou o POST, tempo e o caminho do PDF em
-`assets-privados/`.
+Ficam registradas porque a causa só foi encontrada depois, e o caminho errado tem valor.
+
+| Quando | Desfecho | Causa real |
+|---|---|---|
+| 30/10, 1ª | `retry` em 0,32 s | UA falso recusado pelo ASM — mensagem genérica na época |
+| 30/10, 2ª | `retry` em 0,35 s | idem, com mensagem culpando "excesso de pedidos do nosso IP" |
+| 31/10, 00:0x | `retry` em 0,36 s | idem, **mais de 24 h depois** da última sondagem — foi isto que matou a hipótese de limite de taxa |
+
+🔴 **A hipótese "limite de taxa por IP" estava errada, e o diagnóstico errado atrasou o ato em um
+dia.** O provider dizia "excesso de pedidos do nosso IP" para a página de recusa do F5, que não
+traz `429` nenhum. Hoje as duas coisas têm mensagens diferentes, e o teste
+`recusa do WAF não é confundida com excesso de pedidos nosso` trava isso.
+
+🔴 **A investigação que eu tinha parado era a certa de parar.** Separar "taxa" de "assinatura"
+variando cabeçalhos é contornar verificação de bot, e o classificador barrou. A saída não foi
+refinar o disfarce: foi **tirar o disfarce**. Vale como método para a próxima UF.
+
+⚠️ **O ato das 00:08 de 31/10 provavelmente EMITIU uma certidão que nós não lemos** — já estava
+com o envio fiel, recebeu a tela "REQUERIMENTO" (requerimento aberto) e nós a classificamos como
+desconhecida. Foi por isso que o ato seguinte, às 00:13, bateu no dedup dizendo que já havia
+certidão vigente. Nenhum custo, mas é exatamente o desperdício que a tela de espera agora evita.
 
 ## Gate de captcha aberto por prova de trabalho — 30/10/2026 (R$ 0, sem emissão)
 

@@ -63,6 +63,18 @@ function fakeSefazMt(array $servlet, array|bool $desafio = true, bool $libera = 
     ]);
 }
 
+/** A tela de dedup da origem: já existe CND no prazo, com as duas opções. Capturada em 31/10/2026. */
+function dedupMt(): array
+{
+    return ['corpo' => fixtureSefazMt('dedup-certidao-vigente.html')];
+}
+
+/** A tela de espera do requerimento, com o `meta refresh`. Capturada em 31/10/2026. */
+function requerimentoMt(): array
+{
+    return ['corpo' => fixtureSefazMt('requerimento-espera.html')];
+}
+
 function gateMt(): array
 {
     return ['corpo' => fixtureSefazMt('gate-interstitial.html')];
@@ -122,18 +134,35 @@ it('manda os campos do formulario com a grafia exata medida', function () {
             return false;
         }
 
+        // A ordem segue o DOM da página, como num navegador.
         return $request->data() === [
             // 🔴 A URL de entrada usa origem=60; o POST manda 76, como a página devolve.
             'origem' => '76',
             'indiceModlCertSelecionado' => '19',
-            'tipoDocumento' => 'CNPJ',
-            'numeroDocumento' => '63112970000107',
             'numrDoctFinal' => '63112970000107',
             'tipoDoctSele' => '2',
-            'botaoSubmit' => '     OK     ',
+            // Ocultos VAZIOS da página: vão junto, porque o navegador os manda.
+            'codgMenu' => '',
+            'nomeMenu' => '',
+            'barraMenu' => '',
+            'codgTemporario' => '',
             'cf-turnstile-response' => '',
+            'tipoDocumento' => 'CNPJ',
+            'numeroDocumento' => '63112970000107',
         ];
     });
+});
+
+it('não manda o botaoSubmit: o onSubmit desabilita os botoes antes de enviar', function () {
+    fakeSefazMt([gateMt(), formularioMt(), pdfMt()]);
+
+    (new SefazMtCndProvider)->consultar('sefaz-mt/certidao-debitos', [
+        'documento' => '63112970000107', 'tipo' => 'cnpj',
+    ]);
+
+    Http::assertSent(fn ($request) => $request->method() !== 'POST'
+        || ! str_contains($request->url(), 'ServletRotdAberto')
+        || ! array_key_exists('botaoSubmit', $request->data()));
 });
 
 it('não chama o validate quando a entrada já devolve o formulario', function () {
@@ -353,7 +382,7 @@ it('limite de taxa da origem é retry que diz a causa, sem submeter o formulario
     Http::assertNotSent(fn ($request) => $request->method() === 'POST');
 });
 
-it('recusa do WAF não é confundida com gate que não abre', function () {
+it('recusa do WAF não é confundida com excesso de pedidos nosso', function () {
     Http::fake([
         'www.sefaz.mt.gov.br/auth/captcha/api/altcha/challenge' => Http::response(
             '<html><head><title>Request Rejected</title></head><body>The requested URL was rejected.</body></html>'),
@@ -361,9 +390,13 @@ it('recusa do WAF não é confundida com gate que não abre', function () {
         '*' => Http::response('', 500),
     ]);
 
+    // 🔴 A página de recusa do F5 SEM 429 não prova cadência nenhuma: em 31/10/2026 ela veio
+    // mais de 24 h depois do último pedido nosso. Chamar isso de "excesso de pedidos" mandou
+    // procurar o bug no lugar errado por meio dia.
     expect((new SefazMtCndProvider)->consultar('sefaz-mt/certidao-debitos', [
         'documento' => '63112970000107', 'tipo' => 'cnpj',
-    ])->mensagem)->toContain('excesso de pedidos');
+    ])->mensagem)->toContain('barrou o pedido')
+        ->not->toContain('excesso de pedidos');
 });
 
 it('prova recusada pela origem é retry, nunca veredito', function () {
@@ -377,4 +410,111 @@ it('prova recusada pela origem é retry, nunca veredito', function () {
     expect($r->status)->toBe('retry')
         ->and($r->mensagem)->toContain('não aceitou a prova de trabalho')
         ->and($r->raw)->toBe([]);
+});
+
+/*
+ * ———————————————————————————————————————————————————————————————————————————————————————————
+ * O que o PRIMEIRO ATO REAL ensinou (31/10/2026, certidão 0065617687, solicitação 450212).
+ * Nada disto era visível no mapeamento por GET.
+ * ———————————————————————————————————————————————————————————————————————————————————————————
+ */
+
+it('MT é assíncrono: segue a tela de espera até a origem entregar o PDF', function () {
+    config()->set('consultas.providers.sefaz_mt.espera_maxima_s', 1);
+
+    // 1) entrada = gate · 2) formulário · 3) POST → requerimento em espera · 4) o resultado.
+    fakeSefazMt([gateMt(), formularioMt(), requerimentoMt(), pdfMt()]);
+
+    $r = (new SefazMtCndProvider)->consultar('sefaz-mt/certidao-debitos', [
+        'documento' => '63112970000107', 'tipo' => 'cnpj',
+    ]);
+
+    // 🔴 O número de solicitação vem da URL do `meta refresh`: é o protocolo do ato na origem.
+    expect($r->status)->toBe('sucesso')
+        ->and($r->raw['numero_solicitacao'])->toBe('450209');
+
+    // A volta é um GET na URL que a página mandou — repetir o POST emitiria certidão duplicada.
+    Http::assertSent(fn ($request) => $request->method() === 'GET'
+        && str_contains($request->url(), 'numeroSolicitacaoCnd=450209'));
+
+    expect(collect(Http::recorded())->filter(
+        fn ($par) => $par[0]->method() === 'POST' && str_contains($par[0]->url(), 'ServletRotdAberto')
+    )->count())->toBe(1);
+});
+
+it('espera que não resolve é retry, e não repete o POST', function () {
+    config()->set('consultas.providers.sefaz_mt.espera_maxima_s', 1);
+    config()->set('consultas.providers.sefaz_mt.espera_tentativas', 2);
+
+    // A origem devolve a tela de espera para sempre.
+    fakeSefazMt([gateMt(), formularioMt(), requerimentoMt()]);
+
+    $r = (new SefazMtCndProvider)->consultar('sefaz-mt/certidao-debitos', [
+        'documento' => '63112970000107', 'tipo' => 'cnpj',
+    ]);
+
+    expect($r->status)->toBe('retry')
+        ->and($r->mensagem)->toContain('450209')
+        ->and($r->billable)->toBeFalse();
+
+    expect(collect(Http::recorded())->filter(
+        fn ($par) => $par[0]->method() === 'POST' && str_contains($par[0]->url(), 'ServletRotdAberto')
+    )->count())->toBe(1);
+});
+
+it('dedup da origem: certidão vigente faz emitir nova com origem=62', function () {
+    config()->set('consultas.providers.sefaz_mt.espera_maxima_s', 1);
+
+    // 1) gate · 2) formulário · 3) POST → dedup · 4) POST origem=62 → espera · 5) o PDF.
+    fakeSefazMt([gateMt(), formularioMt(), dedupMt(), requerimentoMt(), pdfMt()]);
+
+    expect((new SefazMtCndProvider)->consultar('sefaz-mt/certidao-debitos', [
+        'documento' => '63112970000107', 'tipo' => 'cnpj',
+    ])->status)->toBe('sucesso');
+
+    // 🔴 `origem` é o despachante de etapa do servlet: 76 envia o documento, 62 emite a nova.
+    Http::assertSent(fn ($request) => $request->method() === 'POST'
+        && ($request->data()['origem'] ?? null) === '62'
+        && ($request->data()['numrDoctFinal'] ?? null) === '63112970000107');
+});
+
+it('reimprimir a vigente é um GET em origem=57, quando ligado', function () {
+    config()->set('consultas.providers.sefaz_mt.reemitir_vigente', true);
+    config()->set('consultas.providers.sefaz_mt.espera_maxima_s', 1);
+
+    fakeSefazMt([gateMt(), formularioMt(), dedupMt(), pdfMt()]);
+
+    expect((new SefazMtCndProvider)->consultar('sefaz-mt/certidao-debitos', [
+        'documento' => '63112970000107', 'tipo' => 'cnpj',
+    ])->raw['reemissao_vigente'])->toBeTrue();
+
+    Http::assertSent(fn ($request) => $request->method() === 'GET'
+        && str_contains($request->url(), 'origem=57'));
+});
+
+it('lê o documento REAL emitido em 31/10/2026, inclusive o número que nenhum padrão pegava', function () {
+    $campos = (new ReflectionMethod(SefazMtCndProvider::class, 'camposDoTexto'))
+        ->invoke(new SefazMtCndProvider, fixtureSefazMt('negativa-real.txt'));
+
+    expect($campos)->toMatchArray([
+        'situacao' => 'NEGATIVA',
+        // 🔴 `CND Nº 0065617687`, sem a palavra "certidão" perto: o ato voltou sem número até isto.
+        'certidao_codigo' => '0065617687',
+        'data_emissao' => '31/10/2026',
+        'hora_emissao' => '00:17:11',
+        'data_validade' => '29/12/2026',
+        'codigo_autenticacao' => '2LUTKLT2M2TLT2MM',
+    ]);
+});
+
+it('não confunde o JS da página com o texto do desfecho restritivo', function () {
+    // A regex do restritivo casa com "agência fazendária"; aqui a frase só existe DENTRO de um
+    // <script>. Veredito tirado de comentário de código seria falso positivo com documento nenhum.
+    fakeSefazMt([gateMt(), formularioMt(), [
+        'corpo' => '<html><body><script>// procure a agência fazendária</script><p>Olá</p></body></html>',
+    ]]);
+
+    expect((new SefazMtCndProvider)->consultar('sefaz-mt/certidao-debitos', [
+        'documento' => '63112970000107', 'tipo' => 'cnpj',
+    ])->status)->toBe('retry');
 });

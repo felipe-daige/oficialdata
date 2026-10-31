@@ -2016,9 +2016,25 @@ return [
             // Ocultos do formulário; só entram se a página não trouxer os dela. A URL de entrada usa
             // `origem=60`, mas o POST manda 76 — não uniformizar.
             'origem' => env('SEFAZ_MT_ORIGEM', '76'),
+            // 🔴 Etapas do servlet, medidas em 31/10/2026: 57 reimprime a vigente, 62 emite nova.
+            'origem_reimpressao' => env('SEFAZ_MT_ORIGEM_REIMPRESSAO', '57'),
+            'origem_nova' => env('SEFAZ_MT_ORIGEM_NOVA', '62'),
+            // 🔴 MT é assíncrono: o POST abre um requerimento e a tela pede 15 s de espera. Voltas
+            // e teto de espera são NOSSOS — o `content` do meta vem da origem e prenderia o worker.
+            'espera_tentativas' => (int) env('SEFAZ_MT_ESPERA_TENTATIVAS', 4),
+            'espera_maxima_s' => (int) env('SEFAZ_MT_ESPERA_MAXIMA_S', 20),
+            // 🔴 Em MT o padrão é EMITIR NOVA, ao contrário do MS — e por medição, não por gosto:
+            // o `origem=57` não devolve o PDF, abre um SEGUNDO formulário ("Selecione o tipo de
+            // documento") que recomeça o fluxo, enquanto emitir nova é um re-POST só. Some-se a
+            // isso que a reimpressão traz a data de expedição ORIGINAL (lição do MS, 30/10/2026) e
+            // que o ato em MT custa R$ 0. Quem quiser a vigente põe `true` e implementa o 2º form.
+            'reemitir_vigente' => (bool) env('SEFAZ_MT_REEMITIR_VIGENTE', false),
             'indice_modelo' => env('SEFAZ_MT_INDICE_MODELO', '19'),
             // Mesma hipótese datada de GO, BA e MS — errar para cá é inofensivo (não vira débito).
             'restrita_regex' => env('SEFAZ_MT_RESTRITA_REGEX', '/pr.pri[oa]\\s+contribuinte|apenas\\s+para\\s+o\\s+sujeito|ag.ncia\\s+fazend.ria/iu'),
+            // 🔴 Identificação HONESTA, não disfarce: ver o docblock do cliente no provider.
+            // Fingir Chrome fez o F5 da origem recusar todo pedido nosso até 31/10/2026.
+            'user_agent' => env('SEFAZ_MT_USER_AGENT', 'OficialData/1.0 (+https://oficialdata.com.br)'),
             'timeout' => (int) env('SEFAZ_MT_TIMEOUT', 60),
         ],
 
@@ -2602,6 +2618,15 @@ return [
                 'medido_em' => '2026-10-30',
                 'sem_classificacao' => ['min_s' => 8.8, 'max_s' => 8.8, 'amostras' => 1],
                 'aviso' => env('SEFAZ_MS_AVISO_TEMPO', 'a emissão no portal da SEFAZ-MS levou cerca de 9 segundos na medição, a maior parte na leitura do captcha; a fila do seu lote pode aumentar esse tempo'),
+            ],
+            // 🔴 MT é a fonte mais LENTA das cinco, e não por nossa culpa: a origem é assíncrona e
+            // a própria tela de espera pede 15 s por volta. Medido em 31/10/2026: 31,1 s em duas
+            // voltas, das quais ~30 s são a espera que a SEFAZ-MT manda cumprir. A prova de
+            // trabalho do captcha custa ~100 ms e não aparece no total.
+            'sefaz_mt_cnd' => [
+                'medido_em' => '2026-10-31',
+                'sem_classificacao' => ['min_s' => 31.1, 'max_s' => 31.1, 'amostras' => 1],
+                'aviso' => env('SEFAZ_MT_AVISO_TEMPO', 'a SEFAZ-MT emite a certidão por fila: o portal abre um requerimento e pede cerca de 15 segundos por consulta ao resultado, o que levou 31 segundos na medição'),
             ],
         ],
         'sigef_parcelas' => [

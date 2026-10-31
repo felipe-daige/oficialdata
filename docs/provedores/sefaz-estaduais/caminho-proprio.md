@@ -82,10 +82,14 @@ executor, nunca o produto: mesma chave, mesmo card, mesmo preço, mesma cota.
   implementações — [`AltchaPow`](../../../app/Services/Consultas/Tcu/AltchaPow.php) (TCU: PBKDF2,
   payload com `challenge`+`solution`, ~2,6 mil tentativas / ~10 s de CPU, um desafio por emissão) e a
   variante `sha256(salt.n)` embutida no
-  [`SefazRsCsfProvider`](../../../app/Services/Consultas/Providers/SefazRsCsfProvider.php). **MT expõe
-  `altcha` entre os três provedores do seu gate** (`/auth/captcha/api/providers` →
-  `["cloudflare","altcha","google"]`), então MT é alcançável por HTTP puro. ⚠️ Dívida conhecida: dois
-  solvers para o mesmo conceito — unificar quando a 3ª UF usar Altcha, não antes.
+  [`SefazRsCsfProvider`](../../../app/Services/Consultas/Providers/SefazRsCsfProvider.php). ✅ **MT é a
+  terceira**, com a sua própria (`SefazMtCndProvider::provaDeTrabalho`): `sha256(salt.n)`, 41 a 65
+  mil iterações, 40 a 107 ms, e teto NOSSO sobre o `maxnumber` da origem.
+  🔴 **A condição desta dívida venceu em 31/10/2026**: eram "dois solvers, unificar quando a 3ª UF
+  usar Altcha". Agora são **três** — TCU (PBKDF2, payload `challenge`+`solution`), RS e MT
+  (`sha256(salt.n)`, payload base64 com a assinatura da origem intacta). As duas famílias de payload
+  são diferentes de verdade, então unificar é extrair o LAÇO da prova, não o envelope. Tarefa aberta,
+  não feita junto do ato para não misturar refatoração com homologação.
 - 🔴 **"Captcha de imagem próprio resolve com OCR local" era FALSO** — corrigido em 30/10/2026. Não
   há `tesseract` na imagem do app, e pôr binário novo lá é rebuild de imagem, que o CLAUDE.md trata
   como risco de derrubar produção. MS (`/pndfis/Captcha/Show`, PNG 140×40) resolve por **OCR
@@ -142,7 +146,7 @@ executor, nunca o produto: mesma chave, mesmo card, mesmo preço, mesma cota.
 | Fase | UFs | Por quê |
 |---|---|---|
 | 1 | **GO**, **BA** | ✅ **as duas EMITIRAM em 30/10** (GO nº 77359855, 1,14 s; BA nº 20265414051, 2,32 s; R$ 0 cada). Gates fechados até a virada conjunta |
-| 2 | **MS**, **MT** | MS: ✅ **EMITIU em 30/10** (nº 210059/2026, 8,83 s, R$ 0,0150 de OCR). MT: 🟢 gate aberto por prova de trabalho em 30/10, **R$ 0 por ato**, código escrito e 20 testes; **o ato de 30/10 parou no gate**, nada emitido. Os dois com gate fechado |
+| 2 | **MS**, **MT** | ✅ **as duas EMITIRAM**: MS em 30/10 (nº 210059/2026, 8,83 s, R$ 0,0150 de OCR) e MT em 31/10 (CND 0065617687, 31,13 s, **R$ 0** — captcha por prova de trabalho). Os dois com gate fechado |
 | 3 | **PR** | SPA sem captcha visível: mapear a API e reavaliar a faixa |
 | 4 | AM, SC, RO, SE, CE, TO | reCAPTCHA de terceiro — só se o custo por ato bater a revenda |
 | 5 | **SP**, PE | maior volume (SP, 13 em 30 dias) e o mais caro: depende de sessão gov.br; andar junto da frente de sessões logadas |
@@ -151,23 +155,31 @@ executor, nunca o produto: mesma chave, mesmo card, mesmo preço, mesma cota.
 
 ## Pronto por UF
 
-| Critério | GO | BA | MS |
-|---|---|---|---|
-| contrato medido no doc do órgão (grafia exata, envelope, códigos) | ✅ 30/10 | ✅ 30/10 | ✅ 30/10 |
-| os três desfechos tratados, com o restritivo **nunca** virando débito | ✅ (o restritivo é **hipótese** em config até o 1º ato) | ✅ (idem) | ✅ (idem) |
-| teste automatizado do provider (sem rede) e do ramo do resolver | ✅ 13 casos | ✅ 14 casos | ✅ 16 casos |
-| gate escrito e a revenda intacta como saída sem deploy | ✅ **fechado** | ✅ **fechado** | ✅ **fechado** |
-| ato real autorizado pelo Felipe, no ledger, com PDF arquivado | ✅ 30/10 (negativa 77359855) | ✅ 30/10 (negativa 20265414051) | ✅ 30/10 (negativa 210059/2026) |
-| tempo real medido e parametrizado, com amostra e condições | ✅ 1,1 s · 1 amostra | ✅ 2,3 s · 1 amostra | ✅ 8,8 s · 1 amostra (o OCR domina) |
-| desfecho **Positiva** medido | ⬜ | ⬜ | ⬜ |
-| `queue:restart` depois do deploy — fonte/binding novo não existe no worker de pé | ✅ 30/10 | ✅ 30/10 | ✅ 30/10 |
+| Critério | GO | BA | MS | MT |
+|---|---|---|---|---|
+| contrato medido no doc do órgão (grafia exata, envelope, códigos) | ✅ 30/10 | ✅ 30/10 | ✅ 30/10 | ✅ 31/10 |
+| os três desfechos tratados, com o restritivo **nunca** virando débito | ✅ (o restritivo é **hipótese** em config até o 1º ato) | ✅ (idem) | ✅ (idem) | ✅ (idem) |
+| teste automatizado do provider (sem rede) e do ramo do resolver | ✅ 13 casos | ✅ 14 casos | ✅ 16 casos | ✅ 27 casos |
+| gate escrito e a revenda intacta como saída sem deploy | ✅ **fechado** | ✅ **fechado** | ✅ **fechado** | ✅ **fechado** |
+| ato real autorizado pelo Felipe, no ledger, com PDF arquivado | ✅ 30/10 (negativa 77359855) | ✅ 30/10 (negativa 20265414051) | ✅ 30/10 (negativa 210059/2026) | ✅ 31/10 (negativa CND 0065617687) |
+| tempo real medido e parametrizado, com amostra e condições | ✅ 1,1 s · 1 amostra | ✅ 2,3 s · 1 amostra | ✅ 8,8 s · 1 amostra (o OCR domina) | ✅ 31,1 s · 1 amostra (a espera da origem domina) |
+| desfecho **Positiva** medido | ⬜ | ⬜ | ⬜ | ⬜ |
+| `queue:restart` depois do deploy — fonte/binding novo não existe no worker de pé | ✅ 30/10 | ✅ 30/10 | ✅ 30/10 | ✅ 31/10 |
 
 ⚠️ **MS tem uma linha a mais por medir:** o ato exercitou a **reemissão** da certidão vigente
 (`chavep`), não a emissão nova (`chave`). O tempo de 8,8 s é de reemissão.
 
-**MT** entrou em 30/10 com contrato medido, código, gate fechado e 20 testes. É a única UF com
-captcha que sai **de graça** (prova de trabalho, ~100 ms de CPU), mas **ainda não emitiu**: falta o
-ato, e com ele o desfecho, o texto do PDF e o tempo.
+⚠️ **MT é a única assíncrona das cinco**, e isso muda a conta de tempo: a origem enfileira o pedido
+e manda voltar em 15 s, então 31 s não é lentidão nossa — é a fila dela. Em compensação é a **única
+UF com captcha que sai de graça** (prova de trabalho, ~100 ms de CPU) e a certidão é **conjunta**
+SEFAZ + PGE.
+
+🔴 **A lição de método de MT vale para todas as UFs que faltam.** As três tentativas de ato que
+falharam não eram limite de taxa: o provider se dizia "Chrome 131" sem nenhum traço de Chrome, e o
+F5 da origem recusava — enquanto `curl`, honesto, era atendido do mesmo contêiner. **Cliente HTTP
+nasce se identificando.** Se a origem recusar quem se identifica, isso é a origem dizendo não, e a
+decisão sobe para o Felipe; variar cabeçalho até o WAF aceitar é contorno de verificação de bot, e
+foi barrado de propósito.
 
 🔴 **A ordem não se inverte:** o gate só abre depois do ato, porque é o ato que diz o desfecho, o
 texto do PDF e o tempo. Abrir antes seria vender um caminho cujo resultado ninguém viu. E, pela
@@ -189,6 +201,16 @@ Preço, cota e card único não mudam. Nada aqui autoriza unificar card ou alter
 
 ## Log
 
+- 2026-10-31 — ✅ **MT emitiu: CND 0065617687, NEGATIVA, 31,13 s, R$ 0.** O que destravou foi parar
+  de fingir ser Chrome — o User-Agent falso era o que o F5 recusava, não limite de taxa. O ato
+  revelou quatro coisas que o mapeamento por GET não mostrava: MT é **assíncrono** (requerimento +
+  `meta refresh` de 15 s, com número de solicitação na URL), o navegador **não manda** o
+  `botaoSubmit` (o `onSubmit` desabilita os botões antes de enviar) e manda os ocultos vazios,
+  existe **dedup** de certidão vigente, e `origem` é despachante de etapa (60 entrada · 76 enviar ·
+  62 emitir nova · 57 reimprimir, que na verdade abre um segundo formulário). O número da CND
+  (`CND Nº`) não casava com padrão nenhum — **quarta UF seguida** em que ler o PDF "de cabeça"
+  errou. 27 testes, gate ainda fechado. Tela não reconhecida agora é **guardada em disco**, que foi
+  o que permitiu mapear a assincronia sem gastar atos adivinhando.
 - 2026-10-30 — **MT escrito, e o captcha saiu de graça.** Com OK do Felipe, um POST só no gate
   (R$ 0, sem emissão, sem documento no corpo) provou que o `validate` aceita `provider: altcha`: a
   prova de trabalho resolvida aqui em ~100 ms liberou o formulário real. MT vira a única UF com

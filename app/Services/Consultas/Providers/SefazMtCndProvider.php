@@ -11,6 +11,7 @@ use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * CND da SEFAZ-MT, pedida DIRETO no portal público. Servlet GeneXus atrás de um gate de captcha.
@@ -59,6 +60,20 @@ class SefazMtCndProvider implements ConsultaProvider
      */
     private const RECUSA_WAF = '/Request\s+Rejected|URL\s+was\s+rejected/i';
 
+    /**
+     * A tela de espera do requerimento: `<meta refresh>` com os segundos e a URL do resultado.
+     *
+     * 🔴 **MT é ASSÍNCRONO, e isso só apareceu no primeiro ato (31/10/2026).** O POST não devolve
+     * a certidão: devolve "REQUERIMENTO", uma tela sem corpo que carrega o número da solicitação no
+     * próprio `meta refresh` e manda voltar em 15 s. Tratar essa tela como desfecho desconhecido é
+     * o erro caro aqui — a certidão ESTÁ sendo emitida, e desistir dela deixa o ato pago na origem
+     * sem documento na nossa mão.
+     */
+    private const ESPERA = '/<meta[^>]*http-equiv=["\']?refresh["\']?[^>]*content=["\']?\s*(\d+)\s*;\s*url=([^"\'>]+)/i';
+
+    /** O número de solicitação que a origem cria para o ato — protocolo dela, vai no raw. */
+    private ?string $solicitacao = null;
+
     public function nome(): string
     {
         return 'sefaz_mt_cnd';
@@ -99,7 +114,136 @@ class SefazMtCndProvider implements ConsultaProvider
             }
         }
 
-        return $this->desfecho($resposta, $tipo, $documento);
+        // 🔴 Dedup DA ORIGEM: quando já existe certidão no prazo, o servlet não entrega o PDF —
+        // devolve a tela "Caro Contribuinte" com duas opções. Medido em 31/10/2026.
+        $vigente = false;
+
+        if ($this->ehTelaDedup($resposta->body())) {
+            $vigente = $this->reemitirVigente();
+
+            if (($resposta = $this->resolverDedup($cliente, $resposta->body(), $vigente)) === null) {
+                return $this->falha('retry', 0,
+                    'A SEFAZ-MT não respondeu à escolha entre reimprimir a certidão vigente e emitir uma nova.');
+            }
+        }
+
+        if (($resposta = $this->aguardarRequerimento($cliente, $resposta)) === null) {
+            return $this->falha('retry', 0,
+                'A SEFAZ-MT abriu o requerimento da certidão mas não entregou o resultado'
+                .($this->solicitacao !== null ? " (solicitação {$this->solicitacao})" : '').'.',
+                origemRespondeu: true);
+        }
+
+        return $this->desfecho($resposta, $tipo, $documento, $vigente);
+    }
+
+    /**
+     * Segue a tela de espera até a origem entregar o resultado.
+     *
+     * A espera é a que a PRÓPRIA página pede, limitada por um teto NOSSO: o `content` vem de fora,
+     * e um valor absurdo prenderia um worker. Cada volta é um GET, não um ato novo — o requerimento
+     * já foi aberto, e repetir o POST é que emitiria certidão duplicada.
+     */
+    private function aguardarRequerimento(PendingRequest $cliente, Response $resposta): ?Response
+    {
+        $tentativas = max((int) config('consultas.providers.sefaz_mt.espera_tentativas', 4), 1);
+        $teto = max((int) config('consultas.providers.sefaz_mt.espera_maxima_s', 20), 1);
+
+        for ($volta = 0; $volta < $tentativas; $volta++) {
+            if (preg_match(self::ESPERA, $resposta->body(), $achado) !== 1) {
+                return $resposta;
+            }
+
+            $destino = $this->absoluta(html_entity_decode($achado[2], ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+            $this->solicitacao = $this->casar('/numeroSolicitacaoCnd=(\d+)/i', $destino) ?: $this->solicitacao;
+
+            sleep(min(max((int) $achado[1], 1), $teto));
+
+            if (($seguinte = $this->obterResposta($cliente, $destino)) === null) {
+                return null;
+            }
+
+            $resposta = $seguinte;
+        }
+
+        // Estourou o teto de voltas: a certidão pode estar pronta mais tarde, então é `retry`.
+        return preg_match(self::ESPERA, $resposta->body()) === 1 ? null : $resposta;
+    }
+
+    /** URL do `meta refresh` é relativa à raiz; o host vem da URL do pedido. */
+    private function absoluta(string $url): string
+    {
+        if (str_starts_with($url, 'http')) {
+            return $url;
+        }
+
+        $base = $this->url('pedido_url', 'https://www.sefaz.mt.gov.br/cnd/certidao/servlet/ServletRotdAberto');
+        $partes = parse_url($base);
+
+        return ($partes['scheme'] ?? 'https').'://'.($partes['host'] ?? 'www.sefaz.mt.gov.br')
+            .'/'.ltrim($url, '/');
+    }
+
+    /**
+     * A tela de dedup da origem: já existe CND/CPEND no prazo de validade.
+     *
+     * Reconhecida pelas DUAS funções que só ela tem (`clickReimprimir`/`clickEmitirNova`), não pelo
+     * texto — texto de portal muda de redação sem avisar, e errar aqui devolveria `retry` num ato
+     * que a origem já atendeu.
+     */
+    private function ehTelaDedup(string $corpo): bool
+    {
+        return preg_match('/clickReimprimir\s*\(|clickEmitirNova\s*\(/i', $corpo) === 1;
+    }
+
+    /**
+     * Escolhe entre reimprimir a vigente e emitir uma nova, do jeito que a própria tela manda.
+     *
+     * 🔴 `origem` é o DESPACHANTE DE ETAPA do servlet, e os quatro valores foram medidos:
+     * `60` entrada · `76` enviar documento · **`57` reimprimir vigente** (GET, pela sessão) ·
+     * **`62` emitir nova** (re-POST do mesmo form com `origem` trocado).
+     *
+     * 🔴 Aqui o padrão é EMITIR NOVA, ao contrário do MS, e por medição: o `origem=57` NÃO
+     * devolve o PDF — abre um segundo formulário ("Reimpressão de CND e CPEND · Selecione o tipo
+     * de documento") que recomeça o fluxo, enquanto `62` é um re-POST só. Reimprimir também traz a
+     * data de expedição ORIGINAL (o MS voltou documento de 23 dias antes, em 30/10/2026), e o ato
+     * em MT custa R$ 0. Ligar `reemitir_vigente` exige implementar esse segundo formulário.
+     */
+    private function resolverDedup(PendingRequest $cliente, string $corpo, bool $vigente): ?Response
+    {
+        $pedido = $this->url('pedido_url', 'https://www.sefaz.mt.gov.br/cnd/certidao/servlet/ServletRotdAberto');
+
+        if ($vigente) {
+            $reimpressao = (string) config('consultas.providers.sefaz_mt.origem_reimpressao', '57');
+
+            // GET cru: a resposta é PDF, e `obter()` converteria o binário para UTF-8.
+            return $this->obterResposta($cliente, $pedido.'?origem='.$reimpressao);
+        }
+
+        // Emitir nova: a tela reenvia o PRÓPRIO form dela, só trocando `origem` para 62.
+        $campos = array_merge(
+            array_fill_keys($this->nomesOcultos($corpo), ''),
+            $this->camposOcultos($corpo),
+            ['origem' => (string) config('consultas.providers.sefaz_mt.origem_nova', '62')],
+        );
+
+        return $this->postar($cliente, $pedido, $campos);
+    }
+
+    private function reemitirVigente(): bool
+    {
+        return (bool) config('consultas.providers.sefaz_mt.reemitir_vigente', false);
+    }
+
+    private function obterResposta(PendingRequest $cliente, string $url): ?Response
+    {
+        try {
+            return $cliente->get($url);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return null;
+        }
     }
 
     /**
@@ -147,7 +291,7 @@ class SefazMtCndProvider implements ConsultaProvider
     private function passarGate(PendingRequest $cliente): ?string
     {
         try {
-            $resposta = $cliente->get($this->url('desafio_url',
+            $resposta = $cliente->acceptJson()->get($this->url('desafio_url',
                 'https://www.sefaz.mt.gov.br/auth/captcha/api/altcha/challenge'));
         } catch (\Throwable $e) {
             report($e);
@@ -155,8 +299,14 @@ class SefazMtCndProvider implements ConsultaProvider
             return 'O portal da SEFAZ-MT não respondeu ao desafio da verificação de segurança.';
         }
 
-        if ($resposta->status() === 429 || preg_match(self::RECUSA_WAF, $resposta->body()) === 1) {
+        if ($resposta->status() === 429) {
             return 'A SEFAZ-MT recusou o desafio da verificação de segurança por excesso de pedidos do nosso IP.';
+        }
+
+        // Recusa do F5 sem 429: a origem barrou o pedido, e o motivo não é cadência. Não chutar
+        // "limite de taxa" aqui — em 30/10 esse chute custou meio dia de investigação errada.
+        if (preg_match(self::RECUSA_WAF, $resposta->body()) === 1) {
+            return 'A SEFAZ-MT barrou o pedido do desafio da verificação de segurança no firewall.';
         }
 
         $desafio = $this->desafio($resposta->json());
@@ -265,7 +415,19 @@ class SefazMtCndProvider implements ConsultaProvider
     {
         $ocultos = $this->camposOcultos($html);
 
-        return [
+        // 🔴 O envio é FIEL ao que o navegador manda, e as duas metades disso foram medidas em
+        // 31/10/2026 lendo o `validaForm()` da página:
+        //
+        // 1. os ocultos VAZIOS vão junto (`codgMenu`, `nomeMenu`, `barraMenu`, `codgTemporario`).
+        //    Omiti-los é o que um cliente HTTP faz por descuido, e nenhum navegador faz;
+        // 2. o `botaoSubmit` NÃO vai. O `onSubmit` chama `desabilitarBotoes()` antes do
+        //    `form.submit()`, e controle desabilitado não é enviado — o servlet nunca vê o botão.
+        //
+        // Mandar o botão e engolir os vazios foi o que devolveu a tela "REQUERIMENTO" no ato das
+        // 00:08 de 31/10, em vez da certidão.
+        $campos = array_fill_keys($this->nomesOcultos($html), '');
+
+        return array_merge($campos, [
             'origem' => $ocultos['origem'] ?? (string) config('consultas.providers.sefaz_mt.origem', '76'),
             'indiceModlCertSelecionado' => $ocultos['indiceModlCertSelecionado']
                 ?? (string) config('consultas.providers.sefaz_mt.indice_modelo', '19'),
@@ -273,10 +435,7 @@ class SefazMtCndProvider implements ConsultaProvider
             'numeroDocumento' => $documento,
             'numrDoctFinal' => $documento,
             'tipoDoctSele' => $tipo === 'cpf' ? '1' : '2',
-            'botaoSubmit' => '     OK     ',
-            // Vestigial na página (sem sitekey nem render); vai vazio, como o navegador manda.
-            'cf-turnstile-response' => '',
-        ];
+        ]);
     }
 
     /**
@@ -287,13 +446,13 @@ class SefazMtCndProvider implements ConsultaProvider
      * o reconhece em MT é HIPÓTESE até o primeiro ato e vive em
      * `consultas.providers.sefaz_mt.restrita_regex`, para mudar sem deploy.
      */
-    private function desfecho(Response $resposta, string $tipo, string $documento): RespostaProvider
+    private function desfecho(Response $resposta, string $tipo, string $documento, bool $vigente = false): RespostaProvider
     {
         $corpo = $resposta->body();
 
         if (str_starts_with($corpo, '%PDF') || str_contains((string) $resposta->header('Content-Type'), 'application/pdf')) {
             return new RespostaProvider('sucesso', $resposta->status(),
-                $this->rawPdf($corpo, $tipo, $documento),
+                $this->rawPdf($corpo, $tipo, $documento, $vigente),
                 billable: false, price: 0.0, origemRespondeu: true);
         }
 
@@ -309,8 +468,13 @@ class SefazMtCndProvider implements ConsultaProvider
             ], billable: false, price: 0.0, origemRespondeu: true);
         }
 
+        // 🔴 Tela não reconhecida é o desfecho cego: sem o corpo em mão, mapear a origem vira
+        // adivinhação paga em atos. Guardar o HTML é o que separa "não sei" de "não sei AINDA".
+        $guardado = $this->guardarTelaDesconhecida($corpo);
+
         return $this->falha('retry', $resposta->status(),
-            $this->mensagem($texto) ?: 'O portal da SEFAZ-MT respondeu num formato não reconhecido.',
+            ($this->mensagem($texto) ?: 'O portal da SEFAZ-MT respondeu num formato não reconhecido.')
+                .($guardado !== null ? " [tela guardada em {$guardado}]" : ''),
             origemRespondeu: true);
     }
 
@@ -323,11 +487,14 @@ class SefazMtCndProvider implements ConsultaProvider
      * Campo que não casar fica vazio: a fonte trata situação ilegível como INDETERMINADO, com o
      * documento anexado, em vez de chutar veredito.
      */
-    private function rawPdf(string $pdf, string $tipo, string $documento): array
+    private function rawPdf(string $pdf, string $tipo, string $documento, bool $vigente = false): array
     {
         return array_filter([
             'tipo_consulta' => $tipo,
             'documento' => $documento,
+            // Reimpressão traz a data de expedição ORIGINAL, não a de hoje.
+            'reemissao_vigente' => $vigente ?: null,
+            'numero_solicitacao' => $this->solicitacao,
             ...$this->camposDoTexto(TextoPdf::melhorEsforco($pdf, true)),
             'certidao_pdf_base64' => base64_encode($pdf),
             'certidao_pdf_sha256' => hash('sha256', $pdf),
@@ -344,6 +511,10 @@ class SefazMtCndProvider implements ConsultaProvider
         return [
             'situacao' => $this->casar('/CERTID.O\s+(NEGATIVA|POSITIVA(?:\s+COM\s+EFEITO\s+DE\s+NEGATIVA)?)/iu', $texto),
             'certidao_codigo' => $this->numeroDaCertidao($texto),
+            // Conferido no documento real de 31/10/2026: o código que a origem usa para verificar
+            // autenticidade é SEPARADO do número da CND, e é ele que o site pede na conferência.
+            'codigo_autenticacao' => $this->casar('/N.mero\s+de\s+Autentica..o:?\s*([A-Z0-9]{8,})/iu', $texto),
+            'hora_emissao' => $this->casar('/Hora\s+da\s+emiss.o:?\s*(\d{2}:\d{2}(?::\d{2})?)/iu', $texto),
             'data_emissao' => $emissao,
             'data_validade' => $this->casar('/v.lida\s+at.\s*:?\s*(\d{2}\/\d{2}\/\d{4})/iu', $texto)
                 ?: $this->validade($emissao, (int) $this->casar('/v.lida\s+por\s+(\d{1,3})\s+dias/iu', $texto)),
@@ -359,6 +530,10 @@ class SefazMtCndProvider implements ConsultaProvider
     private function numeroDaCertidao(string $texto): string
     {
         foreach ([
+            // 🔴 MEDIDO no documento real de 31/10/2026: MT escreve `CND Nº 0065617687` no
+            // cabeçalho, sem a palavra "certidão" perto. Nenhum dos padrões genéricos pegava, e o
+            // ato voltou sem número — a quarta UF seguida em que ler "de cabeça" errou.
+            '/CND\s*N[ºO°o]\.?\s*[:\-]?\s*([\w.\/-]{6,})/iu',
             '/N[úu]mero\s+(?:da\s+certid[ãa]o|de\s+controle)\s*[:\-]\s*([\w.\/-]{6,})/iu',
             '/Certid[ãa]o\s+n[º°o]\.?\s*[:\-]?\s*(\d[\w.\/-]{5,})/iu',
             '/N[ÚU]M\.?\s*[:\-]\s*(\d+\/?\d*)/iu',
@@ -392,6 +567,25 @@ class SefazMtCndProvider implements ConsultaProvider
     }
 
     /** @return array<string, string> */
+    /**
+     * Os nomes de TODO campo oculto da página, inclusive os que vêm vazios — o navegador os
+     * envia assim mesmo, e o servlet GeneXus conta com a presença deles.
+     */
+    private function nomesOcultos(string $html): array
+    {
+        preg_match_all('/<input[^>]*>/i', $html, $tags);
+        $nomes = [];
+
+        foreach ($tags[0] as $tag) {
+            if (preg_match('/type=["\']?hidden/i', $tag) === 1
+                && preg_match('/name=["\']?([^"\'\s>]+)/i', $tag, $nome) === 1) {
+                $nomes[] = html_entity_decode($nome[1], ENT_QUOTES | ENT_HTML5, 'UTF-8');
+            }
+        }
+
+        return $nomes;
+    }
+
     private function camposOcultos(string $html): array
     {
         preg_match_all('/<input[^>]*>/i', $html, $tags);
@@ -454,10 +648,43 @@ class SefazMtCndProvider implements ConsultaProvider
         return mb_check_encoding($corpo, 'UTF-8') ? $corpo : mb_convert_encoding($corpo, 'UTF-8', 'ISO-8859-1');
     }
 
+    /**
+     * Guarda a página que não soubemos classificar, para o próximo mapeamento não custar um ato.
+     *
+     * Não é segredo nem dado de terceiro: é tela pública da origem, no máximo com o NOSSO alvo.
+     */
+    private function guardarTelaDesconhecida(string $corpo): ?string
+    {
+        if (! (bool) config('consultas.providers.sefaz_mt.guardar_tela_desconhecida', true)) {
+            return null;
+        }
+
+        try {
+            $caminho = 'cnd-estadual-desconhecida/mt-'.now()->format('Ymd-His').'-'
+                .substr(hash('sha256', $corpo), 0, 8).'.html';
+            Storage::disk('local')->put($caminho, $corpo);
+
+            return $caminho;
+        } catch (\Throwable $e) {
+            report($e);
+
+            return null;
+        }
+    }
+
+    /**
+     * Texto visível da página.
+     *
+     * 🔴 `script` e `style` saem ANTES do `strip_tags`, que remove a tag e preserva o conteúdo.
+     * Sem isto o código JS da página entra no texto: suja a mensagem ao operador e, pior, pode
+     * casar com a regex do desfecho restritivo e virar veredito tirado de um comentário de código.
+     */
     private function limpar(string $html): string
     {
+        $visivel = (string) preg_replace('#<(script|style)\b[^>]*>.*?</\1>#is', ' ', $html);
+
         return trim((string) preg_replace('/\s+/u', ' ',
-            html_entity_decode(strip_tags($html), ENT_QUOTES | ENT_HTML5, 'UTF-8')));
+            html_entity_decode(strip_tags($visivel), ENT_QUOTES | ENT_HTML5, 'UTF-8')));
     }
 
     private function casar(string $regex, string $texto): string
@@ -467,10 +694,16 @@ class SefazMtCndProvider implements ConsultaProvider
 
     private function cliente(CookieJar $jar): PendingRequest
     {
+        // 🔴 O User-Agent diz QUEM SOMOS, e isso é de propósito. Até 31/10/2026 ele se dizia
+        // "Chrome 131" e o F5 da SEFAZ-MT recusava todo pedido nosso, enquanto o `curl` do MESMO
+        // contêiner — que se identifica como `curl/8` — era atendido no mesmo minuto. Um ASM
+        // pontua justamente a incoerência: alega ser Chrome e não traz nada de Chrome. Vale aqui a
+        // lição que a CND Federal já cobrou caro: o que passa é o cliente HONESTO, sem disfarce.
+        // Se a origem recusar quem se identifica, ela está nos dizendo não, e a resposta é parar.
         return Http::timeout((int) config('consultas.providers.sefaz_mt.timeout', 60))
             ->withHeaders([
                 'User-Agent' => (string) config('consultas.providers.sefaz_mt.user_agent',
-                    'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'),
+                    'OficialData/1.0 (+https://oficialdata.com.br)'),
                 'Accept' => 'text/html,application/xhtml+xml,application/pdf',
                 'Referer' => $this->url('formulario_url',
                     'https://www.sefaz.mt.gov.br/cnd/certidao/servlet/ServletRotdAberto?origem=60'),
