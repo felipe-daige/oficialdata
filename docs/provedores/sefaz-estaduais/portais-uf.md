@@ -20,13 +20,13 @@ documento. `pronta()` de nenhuma fonte muda por este arquivo.
 
 | UF | Portal de emissão | GET 29/10 | Pista no HTML |
 |---|---|---|---|
-| AC | `http://sefazonline.ac.gov.br/sefazonline/app.cndprincipal` | 200 | — (título "Emissão/Reimpressão de CND"); **HTTP sem TLS** |
+| AC | `http://sefazonline.ac.gov.br/sefazonline/app.cndprincipal` | 200 | ✅ **sem captcha, conferido em 31/10/2026**. GeneXus WorkWithPlus, assistente de 4 passos (Bem Vindo · Seleção da Pessoa · Documento · Resultado); **HTTP sem TLS**. Melhor candidato aberto |
 | AL | `https://contribuinte.sefaz.al.gov.br/certidao/#/emitir-certidao` | 200 | **hCaptcha** |
 | AM | `http://sistemas.sefaz.am.gov.br/GAE/mnt/dividaAtiva/certidaoNegativa/emitirCertidaoNegativaNaoContPortal.do` | 200 | — (GAE, rota "NaoCont" = não contribuinte); **HTTP sem TLS** |
 | AP | `https://www.sefaz.ap.gov.br/sate/seg/SEGf_AcessarFuncao.jsp?cdFuncao=DIA_060` | **200** | ✅ **TLS resolvido em 31/10/2026** (ver receita abaixo). Mas a entrada é shell de app legado: falta achar o endpoint da função |
 | BA | `https://servicos.sefaz.ba.gov.br/sistemas/DSCRE/Modulos/Publico/EmissaoCertidao.aspx` | 200 | — (módulo "Publico") |
 | CE | `https://consultapublica.sefaz.ce.gov.br/certidaonegativa/preparar-consultar` | 200 | **reCAPTCHA** |
-| DF | `https://ww1.receita.fazenda.df.gov.br/cidadao/certidoes/Certidao` | 200 | — |
+| DF | `https://ww1.receita.fazenda.df.gov.br/cidadao/certidoes/Certidao` | 200 | shell de 3.119 bytes com **zero `input`** — SPA, como o PR era. Sem captcha no HTML, mas o formulário vem por JS (conferido 31/10/2026) |
 | ES | `https://s2-internet.sefaz.es.gov.br/certidao/cnd` | ❌ timeout 60 s | sem resposta ao nosso egresso |
 | GO | `http://www.sefaz.go.gov.br/Certidao/Emissao/` | 200 | —; **HTTP sem TLS** |
 | MA | `https://sistemas1.sefaz.ma.gov.br/certidoes/jsp/emissaoCertidaoNegativa/emissaoCertidaoNegativa.jsf` | **200** | ✅ **EMITIU em 31/10/2026** — certidão 269601/26, 9,25 s, R$ 0,0150 de OCR. TLS completado pelo AIA, JSF/RichFaces em **três passos A4J**. Ver abaixo |
@@ -46,7 +46,7 @@ documento. `pronta()` de nenhuma fonte muda por este arquivo.
 | SC | `https://tributario.sef.sc.gov.br/tax.NET/Sat.CtaCte.Web/SolicitacaoCnd.aspx` | 200 | **reCAPTCHA**; redireciona para `sat.sef.sc.gov.br/...` (host final ≠ host da lista) |
 | SE | `https://www.sefaz.se.gov.br/SitePages/emissao_certidao_negativa.aspx` | 200 | **reCAPTCHA** |
 | SP | `https://www4.fazenda.sp.gov.br/SIDEB/CertidaoNegativaDebitos/EmitirECND` | redireciona | **SSO `idp.sp.gov.br` → broker gov.br** |
-| TO | `https://www.to.gov.br/sefaz/cnd-certidao-negativa-de-debitos/7h3xx8lr88vg` | 200 | página institucional, não o formulário — o link de emissão fica dentro dela |
+| TO | `https://www.sefaz.to.gov.br/cnd/com.cnd.hecwbcnd01` | 200 | ✅ **URL real achada em 31/10/2026** (a desta tabela era a página institucional). GeneXus, campos `vNUM_CPF`/`vNUM_CNPJ`/`vNUM_INSC` + `vFINALIDADE1`, e **reCAPTCHA** (`GPXRECAPTCHA1_Sitekey` no `GXState`) |
 
 ## O que a sondagem muda no plano
 
@@ -381,6 +381,36 @@ há certidão vigente a resposta devolve `listaCertidao`. Nada de tela intermedi
 
 ⚠️ **Limite de taxa declarado:** `429` com header `x-ratelimit-reset` em segundos — o front respeita
 e nós também devemos. É a origem dizendo a cadência em vez de nos deixar adivinhar, ao contrário de MT.
+
+## As 27 UFs por BLOQUEADOR — levantamento de 31/10/2026
+
+Classificação por **o que impede**, não por tecnologia. É o que decide o que dá para fazer sozinho.
+
+| Bloqueador | UFs | Situação |
+|---|---|---|
+| ✅ **Nada — já emite por caminho próprio** | **GO, BA, MS, MT, MA** + RS e MG (anteriores) | 7 no ar |
+| 🟡 **Nada conhecido, por construir** | **AC** | GeneXus, assistente de 4 passos, **sem captcha** — o único candidato limpo que sobrou |
+| 🟡 **SPA por mapear** | **DF** | shell de 3 KB, zero `input`: precisa do mesmo trabalho de bundle que o PR teve |
+| 🔴 **reCAPTCHA de terceiro** | **AM, CE, PB, RO, SC, SE, TO, PR** | 8 UFs. PR escrito (Enterprise v3); as outras não |
+| 🔴 **hCaptcha** | **AL** | mesma família do anterior |
+| 🔴 **Captcha verificado no navegador** | **RR** | não há desafio do servidor; fica fora por decisão |
+| 🔴 **Sessão gov.br em navegador** | **SP, PE** | SSO (`idp.sp.gov.br`, `sso.sefaz.pe.gov.br`) → broker gov.br. É frente de RPA, não de HTTP |
+| 🔴 **Identidade de navegador no servidor** | **AP** | devolve "recursos não suportados"; caminho é Chrome no nó `rpa` |
+| 🔴 **Egresso: origem não responde ao nosso IP** | **ES, RN, PA** | e a saída residencial **não alcança `.gov.br`**, então nem dá para testar |
+| 🔴 **Login/credenciamento** | **PI** | credenciamento negado em 19/10; segue na revenda em duas etapas |
+| 🟡 **Captcha de imagem (faixa que sabemos operar)** | **RJ** | "menciona captcha", SPA — por caracterizar; se for imagem, é faixa de MS/MA |
+
+### O que isso diz da meta de substituir a InfoSimples
+
+🔴 **Metade do catálogo está atrás de reCAPTCHA/hCaptcha de terceiro** (9 UFs: AM, AL, CE, PB, PR,
+RO, SC, SE, TO). Essa faixa não é questão de código nem de preço — resolvê-la é comprar token de
+serviço que derrota detecção de bot, e isso é decisão sua, não minha.
+
+🔴 **Três UFs dependem de EGRESSO novo** (ES, RN, PA) e duas de **navegador com sessão gov.br**
+(SP, PE) — infraestrutura, não código.
+
+🟢 **Sem tocar em nenhuma dessas faixas, o teto do caminho próprio é**: as 7 que já emitem + **AC**
++ possivelmente **DF** e **RJ**. Dez UFs de 27.
 
 ### Leitura
 
