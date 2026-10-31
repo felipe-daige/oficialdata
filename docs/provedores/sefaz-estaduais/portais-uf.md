@@ -181,12 +181,52 @@ sai **vazio** também num navegador real. Resta confirmar no ato se o servlet ex
 | RJ | **interstitial anti-bot F5** antes do app ("Your support ID is…", captcha de imagem/áudio) + SPA. Pode ser só o nosso egresso: reconfirmar por proxy BR |
 | PB | a URL do catálogo é página Joomla; emissão separada em *cidadão* e *empresa*, aparentemente atrás do login SER/PB. App real é `www4.sefaz.pb.gov.br/atf/seg/SEGf_AcessarFuncao.jsp?cdFuncao=…` (mesmo fornecedor ATF do AP) — falta o código da função de emissão |
 | MG | ✅ já no ar como caminho próprio, por A1/mTLS + OAuth ([sefaz-mg](../sefaz-mg/README.md)) |
-| PR | SPA Vue (`CDW_CertidaoAutomaticaView`), **sem captcha visível**; API não mapeada. Candidato a migrar para A/B depois de mapear os endpoints |
+| PR | 🔴 **reclassificado em 31/10/2026: NÃO é "sem captcha".** API mapeada e reCAPTCHA **Enterprise v3 por score** confirmado — ver seção própria abaixo. Sai da lista de candidatos fáceis |
 
 ### D — não medido
 
 ES, RN, PA (sem resposta ao nosso egresso) · AP, MA (cadeia TLS incompleta da origem) · RR (URL 404).
 AP usa o mesmo `SEGf_AcessarFuncao.jsp?cdFuncao=DIA_060` do fornecedor ATF que serve PB.
+
+#### PR: a API é ótima, o captcha é o pior — medido em 31/10/2026
+
+🔴 **Este doc dizia "sem captcha visível" e tratava PR como candidato fácil. É falso.** O shell SPA
+não mostra captcha porque o reCAPTCHA é **invisível**: o bundle registra
+`VueReCaptcha` com `useEnterprise: true` e a view chama
+`executeRecaptcha('CDWPORTAL_automatica')`. É **reCAPTCHA Enterprise v3, por score** — a mesma
+faixa do CE, que este doc já marcava como "pior para HTTP", e ainda na variante Enterprise, que os
+solucionadores cobram mais caro.
+
+Sitekey público: `6LefsvgrAAAAANMWBz5JPyq5K2Z9KyOR6lDKSR_8` · ação: `CDWPORTAL_automatica`.
+
+Tudo abaixo saiu de **GET público em bundle JS**, sem um POST sequer, R$ 0.
+
+**A API, por outro lado, é a melhor que vimos em UF nenhuma.** Base `/cdwportal`, JSON de ponta a
+ponta, envelope com `ack`:
+
+```
+GET /cdwportal/project/v1/version → 200 {"ack":true,"cdwportal":"1.0.24","cdwapi":"1.0.18"}
+```
+
+| Operação | Chamada | Observação |
+|---|---|---|
+| Emitir (público) | `POST /cdwportal/certidao/v1/certidaoAutomatica` | corpo `{cpf, cnpj, tokenRequisicao, novaCertidao}`; **header `authorization: <token do reCAPTCHA>`** |
+| Emitir (logado) | `…/certidaoAutomaticaAuth` | mesmo corpo, sem o header; exige sessão (`usuarios/v1/login`, com `autenticador`) |
+| Positiva | `GET …/certidao/v1/certidaoPositivaAutomatica/{id}` | 🟢 desfecho positivo tem **endpoint próprio** |
+| PDF | `GET …/certidao/v1/certidaoExportar/{id}/arquivo` | o documento |
+| Pendências | `POST /cdwportal/pendencia/v1/consultarPendencia` | corpo `{cpf, cnpj, tokenRequisicao}` — é a LISTA de débitos |
+| Exceção | `…/certidao/v1/excecaoConsultar` | provável caminho do desfecho restritivo; por confirmar |
+
+🔴 **PR é assíncrono, e por WebSocket**: a resposta traz `tokenRequisicao` e o front abre
+`socket.io` em `/cdwportal/socket.io`, esperando a requisição virar `status: 'finalizado'`. Para nós
+isso é **polling** no mesmo `tokenRequisicao`, não WebSocket — o campo existe no corpo de entrada
+justamente para consultar de novo.
+
+🟢 **Dedup explícito, e melhor que o de MS e MT:** `novaCertidao` é booleano no corpo, e quando já
+há certidão vigente a resposta devolve `listaCertidao`. Nada de tela intermediária para interpretar.
+
+⚠️ **Limite de taxa declarado:** `429` com header `x-ratelimit-reset` em segundos — o front respeita
+e nós também devemos. É a origem dizendo a cadência em vez de nos deixar adivinhar, ao contrário de MT.
 
 ### Leitura
 
@@ -218,7 +258,8 @@ AP usa o mesmo `SEGf_AcessarFuncao.jsp?cdFuncao=DIA_060` do fornecedor ATF que s
 - [x] ✅ **MT: ato concluído em 31/10** — CND 0065617687, NEGATIVA, solicitação 450212, 31,13 s, R$ 0 ([ledger](../sefaz-mt/smokes.md)). As falhas de 30/10 **não eram limite de taxa**: era o nosso User-Agent falso. O ato revelou que MT é **assíncrono** (requerimento + `meta refresh` de 15 s), que o navegador **não manda** `botaoSubmit`, que há **dedup** de certidão vigente e que `origem` é despachante de etapa (60/76/62/57).
 - [ ] **MT: medir Positiva e restritivo**; o restritivo segue hipótese. E mais amostras de tempo — 1 ato não é média, e a espera depende da fila da origem.
 - [ ] **`docs/provedores/origens.md` não lista sefaz-go, sefaz-ba, sefaz-ms nem sefaz-mt.** O índice exige um `catalogo-operacional.md` por órgão, e os quatro diretórios nasceram sem ele — quem procurar a origem pelo caminho oficial não acha. Fazer de uma vez, para os quatro.
-- [ ] Mapear a API do SPA do **PR** (sem captcha visível) e reavaliar a faixa.
+- [x] ✅ **PR mapeado em 31/10/2026, só por GET público (R$ 0)** — e o mapeamento **desmentiu este doc**: não é "sem captcha", é reCAPTCHA **Enterprise v3 por score**. A API é a melhor de todas as UFs (JSON, dedup por booleano, endpoint próprio para Positiva, `429` com `x-ratelimit-reset`), o captcha é o pior. Ver a seção de PR acima.
+- [ ] 🔴 **PR: decisão do Felipe antes de qualquer código** — reCAPTCHA Enterprise v3 exige solucionador pago. Só compensa se o custo por ato ficar abaixo dos ~R$ 0,24 da revenda; medir o preço do solver para **Enterprise v3 com ação** (mais caro que v2 checkbox) antes de escrever fonte.
 - [ ] Achar o `cdFuncao` de emissão de **PB** no app ATF (`www4`), e checar se exige login SER.
 - [ ] Reconfirmar ES, RN e PA por egresso BR residencial antes de declarar portal inacessível.
 - [ ] Completar a cadeia TLS de AP e MA no cliente HTTP, sem relaxar verificação.

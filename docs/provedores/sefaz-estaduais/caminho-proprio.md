@@ -147,8 +147,8 @@ executor, nunca o produto: mesma chave, mesmo card, mesmo preço, mesma cota.
 |---|---|---|
 | 1 | **GO**, **BA** | ✅ **as duas EMITIRAM em 30/10** (GO nº 77359855, 1,14 s; BA nº 20265414051, 2,32 s; R$ 0 cada). Gates fechados até a virada conjunta |
 | 2 | **MS**, **MT** | ✅ **as duas EMITIRAM**: MS em 30/10 (nº 210059/2026, 8,83 s, R$ 0,0150 de OCR) e MT em 31/10 (CND 0065617687, 31,13 s, **R$ 0** — captcha por prova de trabalho). Os dois com gate fechado |
-| 3 | **PR** | SPA sem captcha visível: mapear a API e reavaliar a faixa |
-| 4 | AM, SC, RO, SE, CE, TO | reCAPTCHA de terceiro — só se o custo por ato bater a revenda |
+| 3 | ~~**PR**~~ | 🔴 **rebaixado para a fase 4 em 31/10/2026.** O mapeamento por GET desmentiu o "sem captcha visível": é reCAPTCHA **Enterprise v3 por score**. A API é a melhor de todas (JSON, dedup por booleano, Positiva com endpoint próprio), mas o captcha é o pior — depende de solucionador pago e de decisão sobre o custo por ato |
+| 4 | AM, SC, RO, SE, CE, TO, **PR** | reCAPTCHA de terceiro — só se o custo por ato bater a revenda. **PR é o mais caro da faixa** (Enterprise v3 com ação, não v2 checkbox) e ao mesmo tempo o de melhor API |
 | 5 | **SP**, PE | maior volume (SP, 13 em 30 dias) e o mais caro: depende de sessão gov.br; andar junto da frente de sessões logadas |
 | — | ES, RN, PA, AP, MA, RR | destravar medição primeiro (egresso, cadeia TLS, URL) |
 | — | PI | credenciamento negado em 19/10: segue na InfoSimples em duas etapas |
@@ -201,6 +201,16 @@ Preço, cota e card único não mudam. Nada aqui autoriza unificar card ou alter
 
 ## Log
 
+- 2026-10-31 — **PR mapeado por GET (R$ 0), e a fase 3 caiu.** A spec tratava PR como o próximo
+  passo fácil por "não ter captcha visível"; o bundle Vue mostra `VueReCaptcha` com
+  `useEnterprise: true` e `executeRecaptcha('CDWPORTAL_automatica')` — **Enterprise v3 por score**,
+  a pior faixa para HTTP e a mais caras de resolver. Em troca, a API é a melhor que vimos em UF
+  alguma: base `/cdwportal`, JSON com envelope `ack`, dedup por booleano (`novaCertidao`) em vez de
+  tela intermediária, endpoint próprio para a Positiva, PDF por `certidaoExportar/{id}/arquivo`,
+  pendências como lista, e `429` com `x-ratelimit-reset` dizendo a cadência. PR também é assíncrono
+  (`tokenRequisicao` + `socket.io`), o que para nós é polling. **Segunda vez na semana que "o
+  endpoint/arquivo público diz uma coisa e o build diz outra"** — depois do `providers` de MT. Sem
+  código: depende de decidir o custo do solucionador contra os ~R$ 0,24 da revenda.
 - 2026-10-31 — ✅ **MT emitiu: CND 0065617687, NEGATIVA, 31,13 s, R$ 0.** O que destravou foi parar
   de fingir ser Chrome — o User-Agent falso era o que o F5 recusava, não limite de taxa. O ato
   revelou quatro coisas que o mapeamento por GET não mostrava: MT é **assíncrono** (requerimento +
