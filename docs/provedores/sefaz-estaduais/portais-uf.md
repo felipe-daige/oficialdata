@@ -23,13 +23,13 @@ documento. `pronta()` de nenhuma fonte muda por este arquivo.
 | AC | `http://sefazonline.ac.gov.br/sefazonline/app.cndprincipal` | 200 | — (título "Emissão/Reimpressão de CND"); **HTTP sem TLS** |
 | AL | `https://contribuinte.sefaz.al.gov.br/certidao/#/emitir-certidao` | 200 | **hCaptcha** |
 | AM | `http://sistemas.sefaz.am.gov.br/GAE/mnt/dividaAtiva/certidaoNegativa/emitirCertidaoNegativaNaoContPortal.do` | 200 | — (GAE, rota "NaoCont" = não contribuinte); **HTTP sem TLS** |
-| AP | `https://www.sefaz.ap.gov.br/sate/seg/SEGf_AcessarFuncao.jsp?cdFuncao=DIA_060` | ❌ TLS | cadeia incompleta (emissor Soluti V2 GR46 OV TLS CA 2025); falta o intermediário no nosso bundle |
+| AP | `https://www.sefaz.ap.gov.br/sate/seg/SEGf_AcessarFuncao.jsp?cdFuncao=DIA_060` | **200** | ✅ **TLS resolvido em 31/10/2026** (ver receita abaixo). Mas a entrada é shell de app legado: falta achar o endpoint da função |
 | BA | `https://servicos.sefaz.ba.gov.br/sistemas/DSCRE/Modulos/Publico/EmissaoCertidao.aspx` | 200 | — (módulo "Publico") |
 | CE | `https://consultapublica.sefaz.ce.gov.br/certidaonegativa/preparar-consultar` | 200 | **reCAPTCHA** |
 | DF | `https://ww1.receita.fazenda.df.gov.br/cidadao/certidoes/Certidao` | 200 | — |
 | ES | `https://s2-internet.sefaz.es.gov.br/certidao/cnd` | ❌ timeout 60 s | sem resposta ao nosso egresso |
 | GO | `http://www.sefaz.go.gov.br/Certidao/Emissao/` | 200 | —; **HTTP sem TLS** |
-| MA | `https://sistemas1.sefaz.ma.gov.br/certidoes/jsp/emissaoCertidaoNegativa/emissaoCertidaoNegativa.jsf` | ❌ TLS | cadeia incompleta (emissor GlobalSign GCC R3 DV TLS CA 2020) |
+| MA | `https://sistemas1.sefaz.ma.gov.br/certidoes/jsp/emissaoCertidaoNegativa/emissaoCertidaoNegativa.jsf` | **200** | ✅ **TLS resolvido e formulário mapeado em 31/10/2026** — JSF/RichFaces com captcha de imagem de 4 caracteres, faixa do MS. Ver abaixo |
 | MG | `https://cdt.fazenda.mg.gov.br/` | 200 | **já é caminho próprio** — [sefaz-mg](../sefaz-mg/README.md), A1/mTLS + OAuth |
 | MS | `https://servicos.efazenda.ms.gov.br/pndfis/Home/Emissao` | 200 | menciona captcha (provedor não identificado no HTML) |
 | MT | `https://www.sefaz.mt.gov.br/cnd/certidao/servlet/ServletRotdAberto?origem=60` | 200 | título é literalmente "SEFAZ-MT \| Captcha" |
@@ -185,7 +185,63 @@ sai **vazio** também num navegador real. Resta confirmar no ato se o servlet ex
 
 ### D — não medido
 
-AP, MA (cadeia TLS incompleta da origem). **ES, RN e PA saíram daqui** — o diagnóstico de transporte
+*(vazio: AP e MA saíram em 31/10/2026 — ver abaixo)*
+
+#### AP e MA: a cadeia TLS não era falha do nosso bundle — medido em 31/10/2026
+
+🔴 **O doc dizia "falta o intermediário no nosso bundle". Está errado: falta na RESPOSTA DA
+ORIGEM.** Os dois servidores não entregam o emissor da própria folha, e nenhum bundle de cliente
+resolve isso por si — quem tem de mandar o intermediário é o servidor.
+
+| UF | O que a origem serve | O que falta |
+|---|---|---|
+| **AP** | folha `*.sefaz.ap.gov.br` + **5 certificados**, nenhum deles o emissor — um amontoado de CAs GlobalSign que não encadeia | `Soluti V2 GR46 OV TLS CA 2025` |
+| **MA** | **só a folha** `*.sefaz.ma.gov.br`, sem intermediário nenhum | `GlobalSign GCC R3 DV TLS CA 2020` |
+
+✅ **Receita que resolve os dois, sem relaxar verificação.** O próprio certificado diz onde buscar o
+emissor, no campo AIA (*Authority Information Access*):
+
+```
+AP → http://secure.globalsign.com/cacert/solutiv2gr46ovtlsca2025.crt
+MA → http://secure.globalsign.com/cacert/gsgccr3dvtlsca2020.crt
+```
+
+Os dois vêm em DER; convertidos para PEM e concatenados ao bundle do sistema:
+
+```
+www.sefaz.ap.gov.br        http=200  ssl_verify_result=0  0,43 s
+sistemas1.sefaz.ma.gov.br  http=200  ssl_verify_result=0  0,17 s
+```
+
+🟢 **A verificação segue ESTRITA** (`ssl_verify_result=0`, `VERIFYPEER` ligado). Os dois
+intermediários são emitidos por raízes que já estão no bundle (`GlobalSign Root R46` e
+`GlobalSign Root CA - R3`) — só faltava o elo do meio. **Não é exceção de confiança, é completar a
+cadeia.** Nunca trocar isto por `verify => false`: aí o ganho vira risco.
+
+⚠️ **Não existe ainda lugar nosso para esse bundle** — nenhum provider usa `CURLOPT_CAINFO` nem
+`verify` com arquivo próprio. Criar a peça só quando a primeira fonte de AP ou MA for escrita, para
+não deixar infra sem consumidor.
+
+**MA, formulário mapeado** (`POST` no mesmo `.jsf`, com `jsessionid` na action):
+
+| Campo | Valor |
+|---|---|
+| `form1` | `form1` |
+| `form1:tipoEmissao` | rádio — **`1`** Inscrição Estadual · **`2`** CPF/CNPJ. ⚠️ trocar dispara AJAX RichFaces (`A4J.AJAX.Submit`) que **troca o campo do documento** |
+| `form1:inscricaoEstadual` | `maxlength=9` (IE do MA) |
+| `form1:j_id20` | **a resposta do captcha**, `maxlength=4` |
+| `form1:captcha` | `<img>` 100×25, RichFaces `rich-paint2D` — **imagem, 4 caracteres** |
+| `javax.faces.ViewState` | `j_id1` — estado do JSF, volta intacto |
+| `form1:btn` | submit |
+
+🟢 **MA cai na faixa do MS**: captcha de imagem próprio, OCR comprado (~R$ 0,015/ato), sem solver de
+terceiro. É a faixa que já sabemos operar.
+
+⚠️ **AP continua sem contrato.** Com o TLS resolvido, a entrada responde `200` — mas devolve
+*"Esta página utiliza recursos não suportados por seu navegador"* num `<div id="principal">`: é app
+legado (`X-UA-Compatible: IE=5,8,9`) que monta a tela por JS. A raiz (`/`) e `/sate/` também são
+shells, e não há link de certidão em nenhuma. **Falta achar o endpoint da função** — e isso é
+procurar a URL do servidor, não fingir navegador. **ES, RN e PA saíram daqui** — o diagnóstico de transporte
 está abaixo, e os três têm causa distinta. **RR saiu daqui**: a URL foi encontrada.
 
 #### ES, RN e PA: três causas diferentes, medidas em 31/10/2026
@@ -316,7 +372,10 @@ e nós também devemos. É a origem dizendo a cadência em vez de nos deixar adi
 - [x] ✅ **ES, RN e PA diagnosticados por camada em 31/10/2026** (TCP, TLS, corpo, domínio-pai, múltiplos A records) — três causas diferentes, ver seção acima. O diagnóstico anterior, "sem resposta ao nosso egresso", estava errado em ES e PA.
 - [ ] 🔴 **Falta o teste pela saída residencial em ES, RN e PA** — é o que separa veto ao nosso ASN de origem fora do ar. GET, sem ato. **Autorizado pelo Felipe em 31/10**, mas o classificador de segurança do agente barra o agente de rotear por proxy para host que recusa nosso IP: precisa ser rodado pelo Felipe, ou liberado por regra de permissão.
 - [ ] **Oracle BR (`RPA_PROXY_*`) está morto** — `147.15.13.82:44311` não aceita conexão, e está `ativo=false`. Decidir entre remover a configuração ou reprovisionar; hoje ela só engana quem a ligar.
-- [ ] Completar a cadeia TLS de AP e MA no cliente HTTP, sem relaxar verificação.
+- [x] ✅ **Cadeia TLS de AP e MA resolvida em 31/10/2026, sem relaxar verificação** — os intermediários vêm do AIA do próprio certificado, e os dois hosts passaram a responder `200` com verificação estrita. O doc culpava o nosso bundle; a falha é da origem, que não serve o emissor da própria folha.
+- [x] ✅ **MA: formulário mapeado** — JSF/RichFaces, captcha de **imagem de 4 caracteres**, faixa do MS (OCR ~R$ 0,015). Ver seção acima.
+- [ ] **AP: achar o endpoint da função** — a entrada responde `200` mas é shell de app legado montado por JS. Procurar a URL do servidor; não há captcha conhecido ainda.
+- [ ] **Criar o lugar do bundle de CA quando a 1ª fonte de AP ou MA for escrita** — hoje nenhum provider usa bundle próprio, e infra sem consumidor é cerimônia.
 - [x] ✅ **URL de RR encontrada em 31/10/2026**: `portalweb.sefaz.rr.gov.br/cnd/servlet/wp_siate_emitircndcentralservicopublica`, GeneXus, campos mapeados por GET — ver seção acima.
 - [ ] **RR: caracterizar o captcha e a faixa de custo** antes de escrever qualquer código.
 - [ ] Revisar a priorização: SP depende de sessão gov.br, não de captcha.

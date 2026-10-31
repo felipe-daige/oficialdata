@@ -152,7 +152,8 @@ executor, nunca o produto: mesma chave, mesmo card, mesmo preço, mesma cota.
 | 5 | **SP**, PE | maior volume (SP, 13 em 30 dias) e o mais caro: depende de sessão gov.br; andar junto da frente de sessões logadas |
 | — | ES, RN, PA | 🔴 **diagnosticados em 31/10**, três causas distintas (ES: só o host da certidão fechado, o pai responde · RN: `/24` inteira fechada · PA: aceita TLS e emudece em todo caminho). Falta UM teste pela saída residencial para separar veto ao nosso ASN de origem fora do ar |
 | — | **RR** | ✅ **URL achada em 31/10** (`portalweb.sefaz.rr.gov.br`, GeneXus, campos mapeados). Falta caracterizar o captcha e a faixa de custo |
-| — | AP, MA | cadeia TLS incompleta da origem — completar no cliente, sem relaxar verificação |
+| — | **MA** | ✅ **destravado em 31/10**: a cadeia TLS se completa com o intermediário do AIA, verificação estrita, e o formulário está mapeado. Captcha de **imagem de 4 caracteres** → faixa do MS, OCR ~R$ 0,015 |
+| — | **AP** | ✅ TLS resolvido em 31/10, mas a entrada é shell de app legado montado por JS: falta achar o endpoint da função |
 | — | PI | credenciamento negado em 19/10: segue na InfoSimples em duas etapas |
 
 ## Pronto por UF
@@ -203,6 +204,17 @@ Preço, cota e card único não mudam. Nada aqui autoriza unificar card ou alter
 
 ## Log
 
+- 2026-10-31 — **AP e MA destravados, e a culpa não era do nosso bundle.** A spec dizia "falta o
+  intermediário no nosso bundle"; a falha é da ORIGEM, que não serve o emissor da própria folha — AP
+  manda cinco certificados e nenhum deles encadeia, MA manda só a folha. O próprio certificado diz
+  onde buscar o emissor (campo AIA), e com ele concatenado ao bundle do sistema os dois respondem
+  `200` com **verificação estrita** (`ssl_verify_result=0`): é completar a cadeia, não abrir exceção
+  de confiança, e não se troca isso por `verify => false`. **MA** ficou mapeado por inteiro —
+  JSF/RichFaces, `form1:tipoEmissao` 1=IE/2=CPF-CNPJ trocando o campo por AJAX, `javax.faces.ViewState`
+  e captcha de **imagem de 4 caracteres**: cai na faixa do MS, que já sabemos operar por OCR a
+  ~R$ 0,015. **AP** responde mas é shell de app legado (`IE=5,8,9`) montado por JS, então falta achar
+  o endpoint da função. Infra de bundle de CA **não** foi criada: nenhum provider usa bundle próprio
+  hoje, e a peça nasce junto da primeira fonte de AP ou MA.
 - 2026-10-31 — **ES, RN e PA diagnosticados por camada; RR encontrado.** O rótulo "sem resposta ao
   nosso egresso" cobria os três e estava errado em dois: em ES e PA o domínio-pai responde `200`
   para nós, então não há veto ao nosso endereço inteiro — a origem fechou aquele host (ES) ou aceita
