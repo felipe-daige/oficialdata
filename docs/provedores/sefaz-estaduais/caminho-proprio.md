@@ -152,7 +152,7 @@ executor, nunca o produto: mesma chave, mesmo card, mesmo preço, mesma cota.
 | 5 | **SP**, PE | maior volume (SP, 13 em 30 dias) e o mais caro: depende de sessão gov.br; andar junto da frente de sessões logadas |
 | — | ES, RN, PA | 🔴 **diagnosticados em 31/10**, três causas distintas (ES: só o host da certidão fechado, o pai responde · RN: `/24` inteira fechada · PA: aceita TLS e emudece em todo caminho). Falta UM teste pela saída residencial para separar veto ao nosso ASN de origem fora do ar |
 | — | **RR** | ✅ **URL achada em 31/10** (`portalweb.sefaz.rr.gov.br`, GeneXus, campos mapeados). Falta caracterizar o captcha e a faixa de custo |
-| — | **MA** | ✅ **destravado em 31/10**: a cadeia TLS se completa com o intermediário do AIA, verificação estrita, e o formulário está mapeado. Captcha de **imagem de 4 caracteres** → faixa do MS, OCR ~R$ 0,015 |
+| 2 | **MA** | ✅ **destravado e ESCRITO em 31/10**: cadeia TLS completada pelo AIA com verificação estrita, formulário JSF mapeado, provider + fonte + gate fechado + 18 testes. Captcha de **imagem de 4 caracteres** → faixa do MS, OCR ~R$ 0,015. Falta o 1º ato |
 | — | **AP** | ✅ TLS resolvido em 31/10, mas a entrada é shell de app legado montado por JS: falta achar o endpoint da função |
 | — | PI | credenciamento negado em 19/10: segue na InfoSimples em duas etapas |
 
@@ -204,6 +204,14 @@ Preço, cota e card único não mudam. Nada aqui autoriza unificar card ou alter
 
 ## Log
 
+- 2026-10-31 — **MA escrito, e a peça de cadeia TLS nasceu com ele.** Provider `sefaz_ma_cnd`,
+  `CndEstadualDiretaMaFonte`, ramo no resolver, gate FECHADO e 18 testes sem rede. Dois cuidados que
+  valem para qualquer origem JSF: o `jsessionid` da action **não é opcional** (postar na URL limpa
+  perde o `ViewState`), e os `id` do JSF **são gerados** — o campo da resposta do captcha é achado
+  pela ESTRUTURA (`maxlength=4`), não pelo nome, senão o deploy da origem quebra a fonte em silêncio
+  com sintoma de "captcha recusado". `Support\Egresso\CadeiaIncompleta` guarda os elos que AP e MA
+  não servem, sempre com verificação estrita — **nunca** `verify => false`. Infra criada só agora,
+  com o primeiro consumidor, como estava combinado. Nenhum ato: falta o OK por chamada.
 - 2026-10-31 — **AP e MA destravados, e a culpa não era do nosso bundle.** A spec dizia "falta o
   intermediário no nosso bundle"; a falha é da ORIGEM, que não serve o emissor da própria folha — AP
   manda cinco certificados e nenhum deles encadeia, MA manda só a folha. O próprio certificado diz

@@ -29,6 +29,7 @@ use App\Services\Consultas\Providers\RpaTjmgProvider;
 use App\Services\Consultas\Providers\SajCertidoesProvider;
 use App\Services\Consultas\Providers\SefazBaDscreProvider;
 use App\Services\Consultas\Providers\SefazGoCertidaoProvider;
+use App\Services\Consultas\Providers\SefazMaCndProvider;
 use App\Services\Consultas\Providers\SefazMgCdtProvider;
 use App\Services\Consultas\Providers\SefazMsPndfisProvider;
 use App\Services\Consultas\Providers\SefazMtCndProvider;
@@ -300,6 +301,7 @@ class ProviderResolver
             // contribuinte já tem certidão válida. Servido para `cnd_estadual` com alvo MS.
             'sefaz_ms_pndfis' => app(SefazMsPndfisProvider::class),
             'sefaz_mt_cnd' => app(SefazMtCndProvider::class),
+            'sefaz_ma_cnd' => app(SefazMaCndProvider::class),
             // TCU — webservices públicos SEM AUTENTICAÇÃO de certidão consolidada e CNI
             // (inidôneo/inabilitado), no lugar da revenda InfoSimples. Troca STAGED por fonte:
             // `{CertidaoTcu,TcuCniInidoneo,TcuCniInabilitado}Fonte::provider()` lê

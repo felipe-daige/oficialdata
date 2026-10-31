@@ -1,0 +1,164 @@
+<?xml version="1.0" encoding="ISO-8859-1"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd" >
+<html xmlns="http://www.w3.org/1999/xhtml">
+    
+	<head>
+		<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<link class="component" href="/certidoes/a4j/s/3_3_3.Finalorg/richfaces/renderkit/html/css/basic_classes.xcss/DATB/eAF7sqpgb-jyGdIAFrMEaw__.jsf;jsessionid=SESSAO-DE-TESTE.sefaz-eap-sistemas-p01" rel="stylesheet" type="text/css" /><link class="component" href="/certidoes/a4j/s/3_3_3.Finalorg/richfaces/renderkit/html/css/extended_classes.xcss/DATB/eAF7sqpgb-jyGdIAFrMEaw__.jsf;jsessionid=SESSAO-DE-TESTE.sefaz-eap-sistemas-p01" media="rich-extended-skinning" rel="stylesheet" type="text/css" /><script src="/certidoes/a4j/g/3_3_3.Finalorg.ajax4jsf.javascript.AjaxScript.jsf" type="text/javascript"></script><link class="component" href="/certidoes/a4j/s/3_3_3.Finalcss/panel.xcss/DATB/eAF7sqpgb-jyGdIAFrMEaw__.jsf;jsessionid=SESSAO-DE-TESTE.sefaz-eap-sistemas-p01" rel="stylesheet" type="text/css" /><script type="text/javascript">window.RICH_FACES_EXTENDED_SKINNING_ON=true;</script><script src="/certidoes/a4j/g/3_3_3.Finalorg/richfaces/renderkit/html/scripts/skinning.js.jsf" type="text/javascript"></script><script type="text/javascript" src="/certidoes/primefaces_resource/1.0.0.RC/yui/utilities/utilities.js"></script>
+<script type="text/javascript" src="/certidoes/primefaces_resource/1.0.0.RC/primefaces/core/core.js"></script>
+<link rel="stylesheet" type="text/css" href="/certidoes/primefaces_resource/1.0.0.RC/primefaces/messages/messages.css" />
+
+
+		<title>::: Certid&atilde;o Negativa de D&eacute;bito :::</title>
+		<style>
+		.bg {
+			background-image: url(../../imagens/fundo.png);
+			background-repeat: repeat;
+			}
+		</style>
+		<link rel="stylesheet" type="text/css" href="../../styles/estilos.css" />
+		
+	</head>
+	<body bgcolor="#FFFFFF" leftmargin="0" topmargin="0" marginwidth="0" marginheight="1" link="#000000" vlink="#000000" alink="#000000">
+	
+<script>
+    function Message() {
+       this.mandatoryFields = "Os campos obrigatorios (*) devem ser preenchidos"
+       this.dateFields      = "Data invalida"
+       this.cpfFields       = "CPF invalido"
+       this.cnpjField       = "CNPJ invalido"
+       this.emailField      = "E-mail invalido"
+       this.inscricaoEstadualFields = "Inscricao Estadual invalida"
+    
+    }
+    function messages(Str) {
+      return new Message()[Str];
+    }
+
+</script>
+<script language="JavaScript" type="text/javascript" src="../../js/tratacampos.js"></script>
+<script language="JavaScript" type="text/javascript" src="../../js/validations.js"></script>
+<script language="JavaScript" type="text/javascript" src="../../js/mascaras.js"></script>
+	<div align="center">
+	
+			<table width="100%" border="0" cellspacing="0" cellpadding="1">
+			  <tr>
+			    <td class="subtitulo"><table width="100%" cellspacing="0" cellpadding="0" border="0" class="texto">
+			      <tr>
+			        <td class="bg" style="height:70px">
+			        	<table width="100%" border="0" cellpadding="0" cellspacing="0">
+			            	<tr>
+			                	<td width="236" valign="top"><img src="../../imagens/bandeira.png" /></td>
+			                    <td valign="middle" width="164" align="left"><img src="../../imagens/estado_ma.png" /></td>
+			                    
+			                  <td width="254" align="left"><img src="../../imagens/cnd.png" /></td>
+			                  <td valign="bottom" align="right"><img src="../../imagens/sefaz.png" /></td>
+			              </tr>
+			            </table>
+			        </td>
+			        
+			      </tr>
+			      <tr>
+				  	<td>
+				        <table width="100%" border="0" cellpadding="0" cellspacing="0">
+				            <tr><td bgcolor="#004E76" class="texto_negrito_sub" align="left" height="2px">  </td></tr>
+				        </table>
+				    </td>
+				  </tr>
+				  
+			      <tr>
+			        <td valign="top"><table width="100%" border="0" cellspacing="0" cellpadding="1" class="subtitulo">
+			          <tr>
+			            <td valign="top"><table width="100%" border="0" cellspacing="0" cellpadding="3">
+			              <tr>
+			                <td align="center" class="texto" valign="top"><br />
+<form id="form1" name="form1" method="post" action="/certidoes/jsp/emissaoCertidaoNegativa/emissaoCertidaoNegativa.jsf;jsessionid=SESSAO-DE-TESTE.sefaz-eap-sistemas-p01" enctype="application/x-www-form-urlencoded" onkeypress="return event.keyCode != 13;">
+<input type="hidden" name="form1" value="form1" />
+<div id="form1:msgs" class="pf-messages"></div><span class="texto"></span><div class="rich-panel " id="form1:pnlPrincipal" style="width : 500px;"><div class="rich-panel-header " id="form1:pnlPrincipal_header">
+	                <div align="center"><span style="width:100%;">Certid&atilde;o Negativa de D&eacute;bito</span>
+	                </div></div><div class="rich-panel-body " id="form1:pnlPrincipal_body">
+	            <div align="left"><table id="form1:camposUsuario">
+<tbody>
+<tr>
+<td><span class="texto_negrito">Emiss&atilde;o por:</span></td>
+<td><table id="form1:tipoEmissao" class="texto">
+	<tr>
+<td>
+<input type="radio" checked="checked" name="form1:tipoEmissao" id="form1:tipoEmissao:0" value="1" onclick="A4J.AJAX.Submit('form1',event,{'similarityGroupingId':'form1:j_id15','actionUrl':'/certidoes/jsp/emissaoCertidaoNegativa/emissaoCertidaoNegativa.jsf;jsessionid=SESSAO-DE-TESTE.sefaz-eap-sistemas-p01','eventsQueue':'1','containerId':'form1:j_id6','parameters':{'form1:j_id15':'form1:j_id15'} } )" /><label for="form1:tipoEmissao:0"> Inscri&ccedil;&atilde;o Estadual</label></td>
+<td>
+<input type="radio" name="form1:tipoEmissao" id="form1:tipoEmissao:1" value="2" onclick="A4J.AJAX.Submit('form1',event,{'similarityGroupingId':'form1:j_id15','actionUrl':'/certidoes/jsp/emissaoCertidaoNegativa/emissaoCertidaoNegativa.jsf;jsessionid=SESSAO-DE-TESTE.sefaz-eap-sistemas-p01','eventsQueue':'1','containerId':'form1:j_id6','parameters':{'form1:j_id15':'form1:j_id15'} } )" /><label for="form1:tipoEmissao:1"> CPF/CNPJ</label></td>
+	</tr>
+</table></td>
+</tr>
+<tr>
+<td><span class="texto_negrito">Insc. Estadual:</span></td>
+<td><input id="form1:inscricaoEstadual" type="text" name="form1:inscricaoEstadual" class="senha" maxlength="9" onfocus="javascript:SetarEvento(this,9,'D',true)" size="15" /></td>
+</tr>
+<tr>
+<td><label class="texto_negrito">
+Digite o c&oacute;digo:</label></td>
+<td><div style="text-align:left;"><input type="text" name="form1:j_id20" value="" class="senha" maxlength="4" onblur="this.value=this.value.toUpperCase()" size="5" /><img src="/certidoes/a4j/s/3_3_3.Finalorg.richfaces.renderkit.html.Paint2DResource/DATA/eAGVUs1r1EAUfxus1eKh2FMRsVTRi06wSLHUVeuurYG0iiuC9bC8nbwmsyaZODO7Gyl68-LBi1dvPQkKiv-ECF726NGLeBDEu-gkcRWLe2ggZBh-n-!l5VeY0AoWpQqZEjzaQk6aKUoDUveEYZFJYnYDRWoWmjdJy57idMJLMKQmGqy!G36a!vnitQOTHhxod8KGjKXyYLK9JVWCpjhFJMLInva3ByIw0SYc5Mgjwk5MPky0Aytj4LDfxT66Maahe73TJW6WfcvICuP78AhqeQbVU7OfWfsGkNncJwtazqrUXCaZTCk1rGU16ZqMbYkW9kndef-2!uz5h3UHHN!6x6j1Bib0r2!LKJGG1ndKW05Qavz2LqxOWXmme2lpFpPRjGLmU4j8wTqZSAZXRBpYgVFOB2o-1BIDR8puuUuxWwGv5pkirYVMl!Oxyrcw3I0eKR8CyBXMVtVtiN24b!uedi-u7BinxM38wf313Xn8pPV9c3ihQBQJjo26!UfNS7L4zccfq-cvrXqFczGSqcFZOHN8mxKhNcoGKSMClBt2GEb0cYUb242Vy2tgZniEDwF6CmbulqNgxZrtjspxvxre!vzl6PZaGcU2dAyUiRkODFtTmEWC64WmgemiR0Wt!pAsywc59N2uztwxScbdM8vJ5y6fWzy9tDRX5qzP76nOfP4LBrYaYg__.jsf;jsessionid=SESSAO-DE-TESTE.sefaz-eap-sistemas-p01" style="vertical-align:bottom; margin-left:3px;" class="rich-paint2D" id="form1:captcha" alt="" bgcolor="transparent" height="25" width="100" /><a href="#" id="form1:j_id21" name="form1:j_id21" onclick="A4J.AJAX.Submit('form1',event,{'similarityGroupingId':'form1:j_id21','actionUrl':'/certidoes/jsp/emissaoCertidaoNegativa/emissaoCertidaoNegativa.jsf;jsessionid=SESSAO-DE-TESTE.sefaz-eap-sistemas-p01','containerId':'form1:j_id6','parameters':{'form1:j_id21':'form1:j_id21'} } );return false;" style="text-decoration: none;"><img src="../../imagens/update.png;jsessionid=SESSAO-DE-TESTE.sefaz-eap-sistemas-p01" style="vertical-align:bottom; margin-left:3px; padding: 0px; border: none; width:16px; height:16px" title="Atualizar Imagem" /></a></div></td>
+</tr>
+</tbody>
+</table>
+
+	      
+	              <table width="110%">
+		              <tr>
+		              	<td align="left"><input class="botao_voltar" id="form1:j_id24" name="form1:j_id24" onclick="javascript:history.back();;A4J.AJAX.Submit('form1',event,{'similarityGroupingId':'form1:j_id24','actionUrl':'/certidoes/jsp/emissaoCertidaoNegativa/emissaoCertidaoNegativa.jsf;jsessionid=SESSAO-DE-TESTE.sefaz-eap-sistemas-p01','containerId':'form1:j_id6','parameters':{'form1:j_id24':'form1:j_id24'} } );return false;" value="Voltar" type="button" /><img alt="" class="rich-spacer " height="1" id="form1:j_id25" src="/certidoes/a4j/g/3_3_3.Finalimages/spacer.gif.jsf" width="5" /><input class="botao_sistema" id="form1:j_id26" name="form1:j_id26" onclick="A4J.AJAX.Submit('form1',event,{'similarityGroupingId':'form1:j_id26','actionUrl':'/certidoes/jsp/emissaoCertidaoNegativa/emissaoCertidaoNegativa.jsf;jsessionid=SESSAO-DE-TESTE.sefaz-eap-sistemas-p01','containerId':'form1:j_id6','parameters':{'form1:j_id26':'form1:j_id26'} } );return false;" value="Limpar Dados" type="button" />
+		                </td>
+		                <td align="right"><input class="botao_sistema" id="form1:j_id28" name="form1:j_id28" onclick="A4J.AJAX.Submit('form1',event,{'similarityGroupingId':'form1:j_id28','actionUrl':'/certidoes/jsp/emissaoCertidaoNegativa/emissaoCertidaoNegativa.jsf;jsessionid=SESSAO-DE-TESTE.sefaz-eap-sistemas-p01','eventsQueue':'1','containerId':'form1:j_id6','oncomplete':function(request,event,data){if(false){document.getElementById('form1:btn').click()}},'parameters':{'form1:j_id28':'form1:j_id28'} } );return false;" value="Emitir Certid&atilde;o" type="button" /><input id="form1:btn" type="submit" name="form1:btn" value="Emitir Certid&atilde;o" onclick="this.form.target = '_blank';" style="visibility: hidden;" class="botao_sistema" />
+		                </td>
+		              </tr>
+		            </table>
+	          </div>
+	          <div align="center"><span id="form1:j_id6:status"><span id="form1:j_id6:status.start" style="display: none">
+  						<img src="../../imagens/loading3.gif" /> 
+  						<span class="texto" style="COLOR: #ff0000;">Carregando...</span></span><span id="form1:j_id6:status.stop"></span></span>
+ 			  </div></div></div><input type="hidden" name="javax.faces.ViewState" id="javax.faces.ViewState" value="j_id1" />
+</form>
+        <script>
+            var form = document.forms[0];
+            inicializaForm(form);
+        </script></td>
+			              
+			              </tr>
+			            </table></td>
+			          </tr>
+			        </table></td>
+			      </tr>
+			      <tr>
+			        <td><table width="100%" border="0" cellspacing="1" cellpadding="0" bgcolor="#0070a8">
+        <tr>
+          <td>
+            <table width="100%" border="0" cellspacing="0" cellpadding="0">
+              <tr>
+                <td width="0%" height="18" class="texto"></td>
+                <td width="4%" class="texto">
+                  <div align="right"><a href="#topo"><img src="../../imagens/top.gif" alt="Ir para o topo da pagina" width="18" height="18" border="0" /></a></div>
+                </td>
+              </tr>
+            </table>
+            <table width="100%" border="0" cellspacing="0" cellpadding="0">
+              <tr>
+                <td bgcolor="#004E76">
+                  <div align="center" class="texto_simples"><font color="#FFFFFF">
+                  <font size="1">
+                    <span class="texto_simples">
+                        Desenvolvido pela Sefaz/COTEC - 2005-2026
+                    </span>
+                  </font></font></div>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+      </table></td>
+			      </tr>
+			    </table></td>
+			  </tr>
+			</table>
+	</div>
+	</body>
+
+</html>

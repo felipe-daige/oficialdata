@@ -374,6 +374,8 @@ e nós também devemos. É a origem dizendo a cadência em vez de nos deixar adi
 - [ ] **Oracle BR (`RPA_PROXY_*`) está morto** — `147.15.13.82:44311` não aceita conexão, e está `ativo=false`. Decidir entre remover a configuração ou reprovisionar; hoje ela só engana quem a ligar.
 - [x] ✅ **Cadeia TLS de AP e MA resolvida em 31/10/2026, sem relaxar verificação** — os intermediários vêm do AIA do próprio certificado, e os dois hosts passaram a responder `200` com verificação estrita. O doc culpava o nosso bundle; a falha é da origem, que não serve o emissor da própria folha.
 - [x] ✅ **MA: formulário mapeado** — JSF/RichFaces, captcha de **imagem de 4 caracteres**, faixa do MS (OCR ~R$ 0,015). Ver seção acima.
+- [x] ✅ **MA: fonte, provider, ramo do resolver, gate fechado e 18 testes** escritos em 31/10 → [sefaz-ma](../sefaz-ma/README.md). A peça de cadeia TLS (`Support\Egresso\CadeiaIncompleta`) nasceu aqui, com o elo do AP já dentro.
+- [ ] 🔴 **MA: falta o 1º ato** (OK do Felipe por chamada). Sem ele não há desfecho, PDF, tempo nem taxa de acerto do OCR — e duas hipóteses seguem abertas: que `tipoEmissao=2` aceita CNPJ no campo de IE sem o passo de AJAX, e as expressões do PDF.
 - [ ] **AP: achar o endpoint da função** — a entrada responde `200` mas é shell de app legado montado por JS. Procurar a URL do servidor; não há captcha conhecido ainda.
 - [ ] **Criar o lugar do bundle de CA quando a 1ª fonte de AP ou MA for escrita** — hoje nenhum provider usa bundle próprio, e infra sem consumidor é cerimônia.
 - [x] ✅ **URL de RR encontrada em 31/10/2026**: `portalweb.sefaz.rr.gov.br/cnd/servlet/wp_siate_emitircndcentralservicopublica`, GeneXus, campos mapeados por GET — ver seção acima.

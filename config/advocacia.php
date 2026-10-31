@@ -812,6 +812,13 @@ $fontesPublicasValidadas = [
     // porque a virada é conjunta, de todas as CND estaduais de uma vez (decisão do Felipe em
     // 30/10). docs/provedores/sefaz-mt/certidao-debitos.md
     // 'cnd_estadual_direta_mt',
+    // CND estadual do MA pelo portal JSF da SEFAZ-MA (31/10/2026): a origem não serve o emissor do
+    // próprio certificado (o elo vem do AIA e mora em `Support\Egresso\CadeiaIncompleta`, com
+    // verificação ESTRITA — nunca `verify => false`). Captcha de imagem de 4 caracteres por OCR
+    // comprado, ~R$ 0,015/ato, dentro da regra de 31/10 que autoriza pagar solucionador quando o
+    // ato sai abaixo dos ~R$ 0,24 da revenda. Gate fechado: a EMISSÃO não foi medida, e a virada é
+    // conjunta com as demais CND estaduais. docs/provedores/sefaz-ma/certidao-debitos.md
+    // 'cnd_estadual_direta_ma',
     // CND estadual do PI em DUAS etapas pela InfoSimples (2026-10-19): `certidao-debitos` solicita e
     // `visualizar-cert` entrega. Gate de `CndEstadualPiFonte`, sob a própria `cnd_estadual`; tirar
     // daqui volta à chamada única, que só solicitava. docs/provedores/sefaz-estaduais/README.md

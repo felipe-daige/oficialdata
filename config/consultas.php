@@ -120,7 +120,7 @@ return [
     // lado. Faltando aqui, `consulta:smoke-fonte` anunciava "1 consulta PAGA ao InfoSimples"
     // antes de auditar um TJMG ou um TRF1 — e ainda exigia o documento na allowlist de teste
     // do InfoSimples para deixar rodar o que não custa nada.
-    'providers_gratuitos' => ['minhareceita', 'cetesb', 'siam', 'esaj', 'pje', 'tjrs_certidoes', 'tjdft_certidoes', 'stj_certidoes', 'rpa_mpf', 'rpa_trf3', 'rpa_trf6', 'mte_sit', 'datageo', 'geosampa', 'rfb_dump', 'sefaz_mg_cdt', 'sefaz_rs_csf', 'sefaz_go_certidao', 'sefaz_ba_dscre', 'sefaz_ms_pndfis', 'sefaz_mt_cnd', 'assistido', 'datajud', 'portal_transparencia', 'tcu_certidoes', 'tjrj_certidoes', 'tjba_certidoes', 'tjba_saj', 'tjto_sproc', 'tjto_certidoes', 'tjgo_certidoes', 'seeu_publico', 'requerimento_email', 'sicar_wfs'],
+    'providers_gratuitos' => ['minhareceita', 'cetesb', 'siam', 'esaj', 'pje', 'tjrs_certidoes', 'tjdft_certidoes', 'stj_certidoes', 'rpa_mpf', 'rpa_trf3', 'rpa_trf6', 'mte_sit', 'datageo', 'geosampa', 'rfb_dump', 'sefaz_mg_cdt', 'sefaz_rs_csf', 'sefaz_go_certidao', 'sefaz_ba_dscre', 'sefaz_ms_pndfis', 'sefaz_mt_cnd', 'sefaz_ma_cnd', 'assistido', 'datajud', 'portal_transparencia', 'tcu_certidoes', 'tjrj_certidoes', 'tjba_certidoes', 'tjba_saj', 'tjto_sproc', 'tjto_certidoes', 'tjgo_certidoes', 'seeu_publico', 'requerimento_email', 'sicar_wfs'],
 
     // Caminho público medido por CNJ; documento continua no contrato da revenda.
     'cnj_seeu_provider' => env('CONSULTAS_CNJ_SEEU_PROVIDER', 'infosimples'),
@@ -2004,6 +2004,23 @@ return [
         // 🟢 R$ 0 por ato: o gate aceita **Altcha**, prova de trabalho que resolvemos em ~100 ms de
         // CPU, enquanto o navegador pagaria Turnstile ou reCAPTCHA v3.
         // Contrato medido em 2026-10-30: `docs/provedores/sefaz-mt/certidao-debitos.md`.
+        // 🔴 A origem do MA NÃO serve o emissor do próprio certificado — o elo que falta vem do
+        // AIA da folha e mora em `App\Support\Egresso\CadeiaIncompleta`, com verificação estrita.
+        // Captcha de IMAGEM de 4 caracteres (RichFaces Paint2DResource), OCR comprado.
+        'sefaz_ma' => [
+            'formulario_url' => env('SEFAZ_MA_FORMULARIO_URL', 'https://sistemas1.sefaz.ma.gov.br/certidoes/jsp/emissaoCertidaoNegativa/emissaoCertidaoNegativa.jsf'),
+            'tentativas_captcha' => (int) env('SEFAZ_MA_TENTATIVAS_CAPTCHA', 3),
+            'custo_captcha' => (float) env('SEFAZ_MA_CUSTO_CAPTCHA', 0.015),
+            'tamanho_captcha' => (int) env('SEFAZ_MA_TAMANHO_CAPTCHA', 4),
+            'rotulo_submit' => env('SEFAZ_MA_ROTULO_SUBMIT', 'Emitir Certidão'),
+            // ⚠️ As duas regex abaixo são HIPÓTESE até o 1º ato; errar para cá é inofensivo
+            // (nenhuma vira débito nem veredito negativo).
+            'captcha_recusado_regex' => env('SEFAZ_MA_CAPTCHA_RECUSADO_REGEX', '/c.digo\\s+(?:de\\s+)?(?:seguran.a|verifica..o)\\s+(?:inv.lido|incorreto)|captcha\\s+(?:inv.lido|incorreto)|imagem\\s+inv.lida/iu'),
+            'restrita_regex' => env('SEFAZ_MA_RESTRITA_REGEX', '/pr.pri[oa]\\s+contribuinte|ag.ncia\\s+(?:fazend.ria|de\\s+rendas)|atendimento\\s+presencial/iu'),
+            'guardar_tela_desconhecida' => (bool) env('SEFAZ_MA_GUARDAR_TELA', true),
+            'timeout' => (int) env('SEFAZ_MA_TIMEOUT', 60),
+        ],
+
         'sefaz_mt' => [
             'formulario_url' => env('SEFAZ_MT_FORMULARIO_URL', 'https://www.sefaz.mt.gov.br/cnd/certidao/servlet/ServletRotdAberto?origem=60'),
             'pedido_url' => env('SEFAZ_MT_PEDIDO_URL', 'https://www.sefaz.mt.gov.br/cnd/certidao/servlet/ServletRotdAberto'),
