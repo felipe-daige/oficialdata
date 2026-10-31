@@ -26,11 +26,15 @@ use Illuminate\Support\Facades\Http;
  * e a view chama `executeRecaptcha('CDWPORTAL_automatica')`. O token vai no header
  * `authorization` do POST.
  *
- * 🔴 **Exige SAÍDA RESIDENCIAL, e isso é medição, não precaução.** O `createAssessment` da origem
- * julga a reputação do egresso: do IP de datacenter o token é bem formado e reprovado. Quem
- * ensinou foi o Projudi do TJPR, **o mesmo estado** (ver `CapSolver::resolverRecaptchaV2Enterprise`).
- * Por isso o token E o pedido saem pelo MESMO nó residencial, com sessão pegajosa — token nascido
- * num IP e gasto em outro é recusado com a mesma cara de "captcha inválido".
+ * 🔴 **O token sai SEM proxy, e não por escolha: a nossa saída residencial recusa `.gov.br`.**
+ * Medido em 31/10/2026 — `CONNECT tunnel failed, 403` em todo host `.gov.br`, enquanto `.jus.br` e
+ * `.org` passam. O portal do PR é `.gov.br`, então não existe caminho residencial para ele hoje.
+ *
+ * ⚠️ **E a premissa que motivava o residencial era extrapolação minha.** A reprovação de token de
+ * datacenter foi medida no Projudi do **TJPR**, que é `.jus.br`; nunca foi medida neste portal. Se
+ * o `createAssessment` do CDW também reprovar, o sintoma será token recusado — desfecho `retry`,
+ * nunca veredito — e aí **falta egresso, não código**: `exige_residencial` força o caminho pelo
+ * proxy no dia em que houver uma saída que alcance `.gov.br`.
  *
  * 🔴 **O portal é ASSÍNCRONO**: a resposta traz `tokenRequisicao` e o front espera por `socket.io`.
  * Para nós é **polling** no mesmo `tokenRequisicao` — o campo existe no corpo de entrada
@@ -59,13 +63,24 @@ class SefazPrCndProvider implements ConsultaProvider
             return $this->falha('fatal', 400, 'A certidão da SEFA-PR precisa de CNPJ ou CPF.');
         }
 
-        // 🔴 Sessão pegajosa amarra token e pedido ao MESMO nó de saída. Sem isto, cada chamada
-        // sai por um IP diferente e o token é recusado por reputação.
+        // 🔴 **A saída residencial NÃO serve ao PR, e isso foi medido em 31/10/2026.** O nosso
+        // fornecedor recusa tunelar `.gov.br` — `CONNECT tunnel failed, 403` em todo host do
+        // domínio, enquanto `.jus.br` e `.org` passam. O portal do PR é `.gov.br`, então o token e
+        // o pedido saem DIRETO, e o token é `ProxyLess`.
+        //
+        // ⚠️ Isso é contingência, não escolha: a reprovação de token de datacenter que motivou o
+        // caminho residencial foi medida no Projudi do **TJPR** (`.jus.br`), e extrapolá-la para
+        // este portal era suposição minha. Se o `createAssessment` do CDW também reprovar, o
+        // sintoma é `ack:false`/token recusado — desfecho `retry`, nunca veredito — e aí falta
+        // EGRESSO, não código. Ligar `exige_residencial` força o caminho pelo proxy, para o dia em
+        // que houver uma saída que alcance `.gov.br`.
         $sessao = 'sefaz-pr-'.substr(hash('sha256', $documento.now()->format('YmdH')), 0, 10);
+        $residencial = (bool) config('consultas.providers.sefaz_pr.exige_residencial', false);
+        $egresso = $residencial ? ProxyResidencial::campos($sessao) : null;
 
-        if (($egresso = ProxyResidencial::campos($sessao)) === null) {
+        if ($residencial && $egresso === null) {
             return $this->falha('retry', 0,
-                'A certidão do Paraná exige a saída residencial brasileira, que não está configurada.');
+                'A certidão do Paraná está configurada para exigir saída residencial, que não está disponível.');
         }
 
         $custo = (float) config('consultas.providers.sefaz_pr.custo_captcha', 0.02);
@@ -73,7 +88,7 @@ class SefazPrCndProvider implements ConsultaProvider
             (string) config('consultas.providers.sefaz_pr.recaptcha_sitekey'),
             (string) config('consultas.providers.sefaz_pr.pagina'),
             (string) config('consultas.providers.sefaz_pr.recaptcha_acao'),
-            $egresso,
+            $egresso ?? [],
         );
 
         if ($token === null) {
@@ -82,7 +97,7 @@ class SefazPrCndProvider implements ConsultaProvider
                 price: $custo);
         }
 
-        $cliente = $this->cliente($sessao, $token);
+        $cliente = $this->cliente($residencial ? $sessao : '', $token);
         $pedido = ['cpf' => null, 'cnpj' => null, 'tokenRequisicao' => null, 'novaCertidao' => $this->novaCertidao()];
         $pedido[$tipo] = $documento;
 
@@ -303,8 +318,10 @@ class SefazPrCndProvider implements ConsultaProvider
                     'OficialData/1.0 (+https://oficialdata.com.br)'),
             ]);
 
-        // 🔴 MESMO egresso do token, senão a origem recusa por reputação do IP.
-        if (($proxy = ProxyResidencial::url($sessao)) !== null) {
+        // 🔴 MESMO egresso do token, senão a origem recusa por reputação do IP. Com `$sessao`
+        // vazia o pedido sai direto, que é o caso do PR enquanto a residencial não alcançar
+        // `.gov.br` — ver o comentário em `consultar()`.
+        if ($sessao !== '' && ($proxy = ProxyResidencial::url($sessao)) !== null) {
             $cliente = $cliente->withOptions(['proxy' => $proxy]);
         }
 

@@ -258,6 +258,32 @@ era um diagnóstico só para os três, e está errado em dois deles.**
 ⚠️ **O pai responder não prova que a certidão responderia** — prova só que o veto, se existe, não é
 ao nosso endereço inteiro. Em ES e PA a origem escolheu separar aquele host.
 
+### 🔴 A nossa saída residencial NÃO alcança `.gov.br` — medido em 31/10/2026
+
+Isto mudou a conta de várias UFs de uma vez, e só apareceu quando a sonda rodou.
+
+| Destino pelo proxy residencial | Resultado |
+|---|---|
+| `api.ipify.org` (controle) | `200` — saída `170.239.114.251`, residencial BR |
+| `cndt-certidao.tst.jus.br` | `307` — **`.jus.br` passa** (é o que usamos nos 24 TRTs e na CNDT) |
+| `www.gov.br` | ❌ `CONNECT tunnel failed, 403` |
+| `www.sefaz.mt.gov.br` | ❌ idem |
+| `cdwfazenda.paas.pr.gov.br` | ❌ idem |
+| `www.sefaz.es.gov.br` | ❌ idem |
+
+🔴 **O veto é do FORNECEDOR, não das origens** — o 403 vem do próprio proxy, antes de qualquer
+pacote chegar ao destino. Consequências diretas:
+
+1. **ES, RN e PA continuam sem diagnóstico fechado.** O teste que separaria "veto ao nosso ASN" de
+   "origem fora do ar" **não é executável** com este egresso. Fica dependendo de uma saída BR que
+   aceite `.gov.br`;
+2. **PR não pode usar caminho residencial**, e a premissa que o exigia era extrapolação: a
+   reprovação de token de datacenter foi medida no Projudi do **TJPR**, que é `.jus.br`. O provider
+   passou a resolver o token **sem proxy**, e o primeiro ato é que dirá se a origem aceita.
+
+⚠️ **Antes de desenhar qualquer UF em cima da saída residencial, confira o domínio.** `.jus.br`
+funciona; `.gov.br` não.
+
 🔴 **Falta UM teste para fechar os três, e ele não foi feito.** Repetir os três pela **saída
 residencial brasileira** (`RPA_PROXY_RESIDENCIAL_*`, `ativo=true`, a mesma que destravou os 24 TRTs
 e a CNDT) separa "veto ao ASN de datacenter" de "origem fora do ar". É GET, sem ato, alguns KB.
@@ -392,7 +418,8 @@ e nós também devemos. É a origem dizendo a cadência em vez de nos deixar adi
 - [ ] 🔴 **PR: falta o 1º ato** (OK do Felipe por chamada). Sem ele não há desfecho, PDF, tempo nem **taxa de aceitação do token**, que depende do nó residencial sorteado.
 - [ ] Achar o `cdFuncao` de emissão de **PB** no app ATF (`www4`), e checar se exige login SER.
 - [x] ✅ **ES, RN e PA diagnosticados por camada em 31/10/2026** (TCP, TLS, corpo, domínio-pai, múltiplos A records) — três causas diferentes, ver seção acima. O diagnóstico anterior, "sem resposta ao nosso egresso", estava errado em ES e PA.
-- [ ] 🔴 **Falta o teste pela saída residencial em ES, RN e PA** — é o que separa veto ao nosso ASN de origem fora do ar. GET, sem ato. **Autorizado pelo Felipe em 31/10**, mas o classificador de segurança do agente barra o agente de rotear por proxy para host que recusa nosso IP: precisa ser rodado pelo Felipe, ou liberado por regra de permissão.
+- [x] **A sonda rodou em 31/10/2026 e o teste se mostrou IMPOSSÍVEL com o egresso atual**: a saída residencial recusa tunelar `.gov.br` (`CONNECT 403`), então ES, RN e PA não podem ser alcançados por ela. Ver a seção acima.
+- [ ] 🔴 **ES, RN e PA dependem de egresso novo** — uma saída BR que aceite `.gov.br`. Sem isso não se declara nenhuma delas inacessível: seria veredito sem prova.
 - [ ] **Oracle BR (`RPA_PROXY_*`) está morto** — `147.15.13.82:44311` não aceita conexão, e está `ativo=false`. Decidir entre remover a configuração ou reprovisionar; hoje ela só engana quem a ligar.
 - [x] ✅ **Cadeia TLS de AP e MA resolvida em 31/10/2026, sem relaxar verificação** — os intermediários vêm do AIA do próprio certificado, e os dois hosts passaram a responder `200` com verificação estrita. O doc culpava o nosso bundle; a falha é da origem, que não serve o emissor da própria folha.
 - [x] ✅ **MA: formulário mapeado** — JSF/RichFaces, captcha de **imagem de 4 caracteres**, faixa do MS (OCR ~R$ 0,015). Ver seção acima.

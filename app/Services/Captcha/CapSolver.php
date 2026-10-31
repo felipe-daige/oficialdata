@@ -170,10 +170,17 @@ class CapSolver
      * A `pageAction` é parte da assinatura: tem de ser a string que o JS da origem declara (no CDW
      * do PR, `CDWPORTAL_automatica`). Token com ação diferente é recusado parecendo válido.
      *
-     * 🔴 **O pedido à origem tem de sair pelo MESMO egresso** usado aqui, senão o token nasce num
-     * IP e é gasto em outro — e a origem recusa com a mesma cara de "captcha inválido".
+     * 🔴 **Com proxy, o pedido à origem tem de sair pelo MESMO egresso** usado aqui, senão o token
+     * nasce num IP e é gasto em outro — e a origem recusa com a mesma cara de "captcha inválido".
+     *
+     * ⚠️ **Sem proxy, cai no `…ProxyLess` e o token nasce no IP da farm do solucionador.** Isso
+     * existe porque a nossa saída residencial **recusa tunelar `.gov.br`** (medido em 31/10/2026:
+     * `CONNECT tunnel failed, 403` em todo host `.gov.br`, enquanto `.jus.br` e `.org` passam).
+     * Para uma origem `.gov.br` que julgue reputação, portanto, não há caminho residencial hoje:
+     * ou o proxyless é aceito, ou falta egresso — e isso é decisão de infraestrutura, não de código.
      *
      * @param  array{tipo?: string, host?: string, porta?: int, usuario?: string, senha?: string}  $proxy
+     *                                                                                                     vazio cai no proxyless
      */
     public function resolverRecaptchaV3Enterprise(
         string $siteKey,
@@ -184,23 +191,26 @@ class CapSolver
     ): ?string {
         $host = trim((string) ($proxy['host'] ?? ''));
         $porta = (int) ($proxy['porta'] ?? 0);
+        $comProxy = $host !== '' && $porta > 0;
 
-        if ($host === '' || $porta <= 0) {
-            Log::warning('reCAPTCHA Enterprise v3 exige saída residencial e nenhuma foi configurada', ['pagina' => $pageUrl]);
+        $task = $comProxy
+            ? [
+                'type' => 'ReCaptchaV3EnterpriseTask',
+                'proxyType' => $proxy['tipo'] ?? 'http',
+                'proxyAddress' => $host,
+                'proxyPort' => $porta,
+                'proxyLogin' => (string) ($proxy['usuario'] ?? ''),
+                'proxyPassword' => (string) ($proxy['senha'] ?? ''),
+            ]
+            // 🔴 Sem proxy NÃO é equivalente, e quem chama precisa saber: o token nasce no IP da
+            // farm do solucionador. Origem que julgue reputação de egresso pode reprová-lo mesmo
+            // bem formado. É contingência medível, não o caminho preferido.
+            : ['type' => 'ReCaptchaV3EnterpriseTaskProxyLess'];
 
-            return null;
-        }
-
-        $task = [
-            'type' => 'ReCaptchaV3EnterpriseTask',
+        $task += [
             'websiteURL' => $pageUrl,
             'websiteKey' => $siteKey,
             'pageAction' => $pageAction,
-            'proxyType' => $proxy['tipo'] ?? 'http',
-            'proxyAddress' => $host,
-            'proxyPort' => $porta,
-            'proxyLogin' => (string) ($proxy['usuario'] ?? ''),
-            'proxyPassword' => (string) ($proxy['senha'] ?? ''),
         ];
 
         if ($scoreMinimo !== null) {

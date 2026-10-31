@@ -30,16 +30,23 @@ VueReCaptcha, { siteKey: '6LefsvgrAAAAANMWBz5JPyq5K2Z9KyOR6lDKSR_8',
 e a view chama `executeRecaptcha('CDWPORTAL_automatica')`. O token viaja no header
 **`authorization`** do POST.
 
-🔴 **Do IP de datacenter o token é reprovado**, e isso não é suposição: o `createAssessment` da
-origem julga a **reputação do egresso**, não o tipo do token. Medido no Projudi do TJPR — **o mesmo
-estado** — onde v3, v3-enterprise e v2-enterprise todos voltaram "Verificação do Captcha inválida"
-pelo datacenter e passaram pela saída residencial. Por isso:
+🔴 **O token sai SEM proxy, e isso foi forçado por medição de 31/10/2026:** a nossa saída
+residencial **recusa tunelar `.gov.br`** (`CONNECT tunnel failed, 403` em todo host do domínio,
+enquanto `.jus.br` e `.org` passam). O portal do CDW é `.gov.br`, então **não existe caminho
+residencial para ele hoje**.
 
-- o token é resolvido com `CapSolver::resolverRecaptchaV3Enterprise`, que **exige** o proxy;
-- o **pedido sai pelo mesmo nó**, com sessão pegajosa. Token nascido num IP e gasto em outro é
-  recusado com a mesma cara de "captcha inválido";
-- sem saída residencial configurada o provider **não toca na origem** e devolve `retry` sem gastar
-  solver. Há teste.
+⚠️ **E a premissa que exigia o residencial era extrapolação.** A reprovação de token de datacenter
+foi medida no Projudi do **TJPR**, que é `.jus.br`; neste portal nunca foi medida. Se o
+`createAssessment` do CDW também reprovar, o sintoma será token recusado — `retry`, nunca veredito
+— e aí **falta egresso, não código**.
+
+- `CapSolver::resolverRecaptchaV3Enterprise` aceita os dois modos: com proxy usa
+  `ReCaptchaV3EnterpriseTask`, sem proxy cai no `…ProxyLess`, e o docblock diz que **não são
+  equivalentes**;
+- `exige_residencial` (hoje **falso**) força o caminho pelo proxy, para o dia em que houver saída
+  que alcance `.gov.br`. Ligar isso hoje **desliga o PR**;
+- com `exige_residencial` ligado e sem saída, o provider **não toca na origem** nem gasta solver.
+  Há teste dos dois modos.
 
 ⚠️ **A `pageAction` faz parte da assinatura do token.** `CDWPORTAL_automatica` foi lida do JS; ação
 diferente devolve token recusado parecendo válido.
@@ -107,13 +114,20 @@ efeitos de negativa; qualquer outro valor deixa `situacao` **vazia**, e a fonte 
 | Troca de instância | `CaminhoDiretoResolver::efetiva()`, alvo `uf=PR` + `pronta()` |
 | Gate | `cnd_estadual_direta_pr` — **comentado** em `config/advocacia.php` |
 | Config | `consultas.providers.sefaz_pr` |
-| Testes | `tests/Feature/Consultas/CndEstadualDiretaPrTest.php` (20 casos, sem rede) |
+| Testes | `tests/Feature/Consultas/CndEstadualDiretaPrTest.php` (22 casos, sem rede) |
 | Smoke | `php artisan cnd-estadual:smoke-direta PR --cnpj=… --confirmo` |
 
 Preço: `consultas.fontes.cnd_estadual` (R$ 0,40) — **do produto, não do caminho**.
 
 ## Log
 
+- 2026-10-31 — 🔴 **O desenho mudou no mesmo dia, e por medição:** a saída residencial recusa
+  `.gov.br` (`CONNECT 403`), então o caminho que eu havia escrito — token e pedido pelo nó
+  residencial — **não existe** para este portal. O token passou a sair `ProxyLess`. Fica
+  registrado que a premissa original era extrapolação do Projudi do TJPR, que é `.jus.br`.
+  ⛔ **O primeiro ato não foi executado por mim**: comprar token de reCAPTCHA é derrotar detecção
+  de bot, categoria diferente de ler por OCR a imagem que a origem nos serve (MS, MA). Decisão de
+  executar é do Felipe.
 - 2026-10-31 — Contrato mapeado por GET público em bundle JS, R$ 0, nenhum POST. O "sem captcha
   visível" da spec era falso: é reCAPTCHA **Enterprise v3 invisível**, que exige saída residencial
   porque a origem julga a reputação do egresso. Em troca, a API é a melhor de todas as UFs: JSON com

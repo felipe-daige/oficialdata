@@ -2018,6 +2018,10 @@ return [
             // A ação é parte da assinatura do token: lida do JS da origem, não inventada.
             'recaptcha_acao' => env('SEFAZ_PR_RECAPTCHA_ACAO', 'CDWPORTAL_automatica'),
             'custo_captcha' => (float) env('SEFAZ_PR_CUSTO_CAPTCHA', 0.02),
+            // 🔴 Fica FALSO porque a nossa saída residencial recusa tunelar `.gov.br` (medido em
+            // 31/10/2026: CONNECT 403 em todo host do domínio; `.jus.br` e `.org` passam). Ligar
+            // só quando houver egresso que alcance `.gov.br` — hoje ligar isto é desligar o PR.
+            'exige_residencial' => (bool) env('SEFAZ_PR_EXIGE_RESIDENCIAL', false),
             // Dedup da origem é um booleano no corpo: `false` reaproveita certidão vigente (que vem
             // com a data de expedição ORIGINAL, lição do MS), `true` força emissão nova.
             'nova_certidao' => (bool) env('SEFAZ_PR_NOVA_CERTIDAO', false),

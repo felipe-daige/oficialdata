@@ -84,7 +84,22 @@ function consultarPr(?CapSolver $solver = null, string $tipo = 'cnpj'): object
     ]);
 }
 
-it('sem saída residencial não toca na origem nem gasta solver', function () {
+it('o token do PR sai SEM proxy, porque a residencial recusa .gov.br', function () {
+    fakeSefazPr([['corpo' => ['ack' => true, 'certidao' => ['numeroCertidao' => 'PR-1', 'tipoCertidao' => 'Negativa']]]]);
+
+    $solver = solverPr();
+    consultarPr($solver);
+
+    // 🔴 Medido em 31/10/2026: o fornecedor devolve `CONNECT tunnel failed, 403` em TODO host
+    // `.gov.br`, e o portal do PR é um deles. Pedir proxy aqui seria pedir um caminho que não
+    // existe — e o custo seria um token queimado por chamada.
+    expect($solver->pedidos[0]['proxy'])->toBe([]);
+
+    Http::assertSent(fn ($request) => $request->header('authorization') === ['token-do-recaptcha']);
+});
+
+it('com exige_residencial ligado e sem saída, não toca na origem nem gasta solver', function () {
+    config()->set('consultas.providers.sefaz_pr.exige_residencial', true);
     config()->set('rpa.proxy_residencial.ativo', false);
     Http::fake();
 
@@ -99,7 +114,7 @@ it('sem saída residencial não toca na origem nem gasta solver', function () {
     Http::assertNothingSent();
 });
 
-it('resolve o token com a ação e o sitekey da origem, pela saída residencial', function () {
+it('resolve o token com a ação e o sitekey lidos da origem', function () {
     fakeSefazPr([['corpo' => ['ack' => true, 'certidao' => ['numeroCertidao' => 'PR-123', 'tipoCertidao' => 'Negativa']]]]);
 
     $solver = solverPr();
@@ -107,9 +122,18 @@ it('resolve o token com a ação e o sitekey da origem, pela saída residencial'
 
     // 🔴 A ação faz parte da ASSINATURA do token: errá-la devolve token recusado parecendo válido.
     expect($solver->pedidos[0]['pageAction'])->toBe('CDWPORTAL_automatica')
-        ->and($solver->pedidos[0]['siteKey'])->toBe('6LefsvgrAAAAANMWBz5JPyq5K2Z9KyOR6lDKSR_8')
-        // E o token nasce no MESMO egresso por onde o pedido vai sair.
-        ->and($solver->pedidos[0]['proxy']['host'])->toBe('geo.exemplo.test');
+        ->and($solver->pedidos[0]['siteKey'])->toBe('6LefsvgrAAAAANMWBz5JPyq5K2Z9KyOR6lDKSR_8');
+});
+
+it('quando o egresso residencial for possível, token e pedido usam o MESMO nó', function () {
+    config()->set('consultas.providers.sefaz_pr.exige_residencial', true);
+    fakeSefazPr([['corpo' => ['ack' => true, 'certidao' => ['numeroCertidao' => 'PR-1', 'tipoCertidao' => 'Negativa']]]]);
+
+    $solver = solverPr();
+    consultarPr($solver);
+
+    // Token nascido num IP e gasto em outro é recusado com cara de "captcha inválido".
+    expect($solver->pedidos[0]['proxy']['host'])->toBe('geo.exemplo.test');
 });
 
 it('manda o token no header authorization e o corpo com a grafia exata', function () {
