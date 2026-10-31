@@ -805,6 +805,11 @@ $fontesPublicasValidadas = [
     // comprado (~R$ 0,015/ato). Gate fechado pelo mesmo motivo — e a virada é conjunta, de todas as
     // CND estaduais de uma vez (decisão do Felipe em 30/10). docs/provedores/sefaz-ms/certidao-debitos.md
     // 'cnd_estadual_direta_ms',
+    // CND estadual do MT pelo portal da SEFAZ-MT (30/10/2026): HTTP puro, R$ 0 por ato — o gate de
+    // captcha aceita Altcha, prova de trabalho que resolvemos em ~100 ms de CPU, sem solver pago.
+    // Gate fechado porque a EMISSÃO ainda não foi medida (só a abertura do gate foi), e a virada é
+    // conjunta, de todas as CND estaduais de uma vez. docs/provedores/sefaz-mt/certidao-debitos.md
+    // 'cnd_estadual_direta_mt',
     // CND estadual do PI em DUAS etapas pela InfoSimples (2026-10-19): `certidao-debitos` solicita e
     // `visualizar-cert` entrega. Gate de `CndEstadualPiFonte`, sob a própria `cnd_estadual`; tirar
     // daqui volta à chamada única, que só solicitava. docs/provedores/sefaz-estaduais/README.md

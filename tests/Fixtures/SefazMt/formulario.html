@@ -1,0 +1,287 @@
+
+
+
+
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+   <META HTTP-EQUIV=Expires CONTENT="Thu, 01 Jan 1970 00:00:00 GMT">
+   <META HTTP-EQUIV=Cache-Control content=no-store>
+   <META HTTP-EQUIV=Pragma content=no-cache>
+   <link rel="StyleSheet" href="/cnd/certidao/acesso/estilos/SefazEstilos.css" type="text/css">
+
+   <script type="text/javascript" language="JavaScript" src="/cnd/certidao/acesso/javascript/miscelanea/desabilitarBotoes.js"></script>
+   <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+   <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery.mask/1.14.16/jquery.mask.min.js"></script>
+   <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+   <script type="text/javascript"  language="JavaScript">
+
+
+       $(document).ready(function() {
+           var maskOptionsCnpj = {
+               translation: { 'A': {pattern: /[A-Za-z0-9]/} },
+               onKeyPress: function (value, event) {
+                   event.currentTarget.value = value.toUpperCase();
+               }
+           };
+
+           $('input[name="tipoDocumento"]').change(function() {
+               var tipoDocumento = $('input[name="tipoDocumento"]:checked').val();
+               $('#numeroDocumento').unmask();
+               if (tipoDocumento === 'CPF') {
+                   $('#numeroDocumento').mask('000.000.000-00', {reverse: true});
+               } else if (tipoDocumento === 'CNPJ') {
+                   $('#numeroDocumento').mask('AA.AAA.AAA/AAAA-00', maskOptionsCnpj);
+               }
+               $('#numeroDocumento').val('');
+           });
+
+           // Set initial mask
+           var tipoDocumentoInicial = $('input[name="tipoDocumento"]:checked').val();
+           if (tipoDocumentoInicial === 'CPF') {
+               $('#numeroDocumento').mask('000.000.000-00', {reverse: true});
+           } else if (tipoDocumentoInicial === 'CNPJ') {
+               $('#numeroDocumento').mask('AA.AAA.AAA/AAAA-00', maskOptionsCnpj);
+           }
+       });
+
+   function validaForm()
+   {
+      console.log("teste ## submit");
+
+       var tipoDocumento = document.querySelector('input[name="tipoDocumento"]:checked').value;
+       var rawValue = document.getElementById("numeroDocumento").value;
+       var numeroDocumento = "";
+
+      if (tipoDocumento === "CPF") {
+          numeroDocumento = rawValue.replace(/\D/g, '');
+          if (numeroDocumento.length !== 11) {
+              alert("CPF deve conter 11 dígitos.");
+              resetTurnstile();
+              return false;
+          }
+          if (!validarCPF(numeroDocumento)) {
+              alert("CPF inválido.");
+              resetTurnstile();
+              return false;
+          }
+          document.form.tipoDoctSele.value = 1;
+      }
+
+       if (tipoDocumento === "CNPJ") {
+           numeroDocumento = rawValue.replace(/[^\w]/g, '').toUpperCase();
+
+           if (!/^[0-9A-Z]+$/.test(numeroDocumento)) {
+               alert("O número do CNPJ deve conter apenas letras e números!");
+               document.getElementById("numeroDocumento").focus();
+               resetTurnstile();
+               return false;
+           }
+
+           if (numeroDocumento.length !== 14) {
+               alert("CNPJ deve conter 14 caracteres.");
+               resetTurnstile();
+               return false;
+           }
+          if (!validarCNPJ(numeroDocumento)) {
+              alert("CNPJ inválido.");
+              resetTurnstile();
+              return false;
+          }
+          document.form.tipoDoctSele.value = 2;
+      }
+
+      document.form.numrDoctFinal.value = numeroDocumento;
+      desabilitarBotoes(obterArrayTodosBotoes(document.form));
+      document.form.submit();
+   }
+
+   function chamaMenu(form)
+   {
+      console.log("teste ## voltar");
+      form.action = "/acessoweb/menu/jsp/ApresentaMenu.jsp";
+      form.enctype="application/x-www-form-urlencoded";
+      form.encoding="application/x-www-form-urlencoded";
+      
+      form.codgMenu.value = "";
+      form.nomeMenu.value = "";
+      form.barraMenu.value = "";
+
+      form.target = '_self';
+      //Desabilitando botões
+      desabilitarBotoes(obterArrayTodosBotoes(form));
+
+      form.submit();
+   }
+
+   function obterArrayTodosBotoes(form)
+   {
+      var resposta = new Array();
+      for (var i = 0; i < form.elements.length; i++)
+      {
+         if(form.elements[i].type == 'button' || form.elements[i].type == 'submit')
+         {
+            resposta.push(form.elements[i]);
+         }
+      }
+      return resposta;
+   }
+
+   function validarCPF(cpf) {
+      if (cpf.length !== 11 || /^(\d)\1+$/.test(cpf)) return false;
+      var soma = 0, resto;
+      for (var i = 1; i <= 9; i++) soma += parseInt(cpf.substring(i-1, i)) * (11 - i);
+      resto = (soma * 10) % 11;
+      if (resto == 10 || resto == 11) resto = 0;
+      if (resto != parseInt(cpf.substring(9, 10))) return false;
+      soma = 0;
+      for (var i = 1; i <= 10; i++) soma += parseInt(cpf.substring(i-1, i)) * (12 - i);
+      resto = (soma * 10) % 11;
+      if (resto == 10 || resto == 11) resto = 0;
+      if (resto != parseInt(cpf.substring(10, 11))) return false;
+      return true;
+  }
+
+       function validarCNPJ(cnpj) {
+           if (cnpj.length !== 14) return false;
+           if (/^(\d)\1+$/.test(cnpj) && !/[A-Z]/.test(cnpj)) return false;
+
+           var tamanho = cnpj.length - 2;
+           var numeros = cnpj.substring(0, tamanho);
+           var digitos = cnpj.substring(tamanho);
+           var soma = 0;
+           var pos = tamanho - 7;
+
+           for (var i = tamanho; i >= 1; i--) {
+               var valorChar = numeros.charCodeAt(tamanho - i) - 48;
+               soma += valorChar * pos--;
+               if (pos < 2) pos = 9;
+           }
+           var resultado = soma % 11 < 2 ? 0 : 11 - soma % 11;
+           if (resultado != digitos.charAt(0)) return false;
+
+           tamanho = tamanho + 1;
+           numeros = cnpj.substring(0, tamanho);
+           soma = 0;
+           pos = tamanho - 7;
+           for (var i = tamanho; i >= 1; i--) {
+               var valorChar = numeros.charCodeAt(tamanho - i) - 48;
+               soma += valorChar * pos--;
+               if (pos < 2) pos = 9;
+           }
+           resultado = soma % 11 < 2 ? 0 : 11 - soma % 11;
+           if (resultado != digitos.charAt(1)) return false;
+
+           return true;
+       }
+
+   function resetTurnstile() {
+       if (window.turnstile && typeof window.turnstile.reset === "function") {
+           window.turnstile.reset();
+       }
+   }
+
+   </script>
+
+
+  </head>
+  <body class="SEFAZ-Body" topmargin="0">
+  <center>
+<table width="740" height="76" cellspacing="0" border="0">
+  <tr valign="bottom">
+    <td colspan="2" height="64">
+      <div align="center"><font face="Verdana, Arial, Helvetica, sans-serif" size="3">
+        <img src="https://www.sefaz.mt.gov.br/imagens/cabecalho.PNG" width="740" height="101"><br/>
+        <b></b>
+      </font></div>
+    </td>
+  </tr>
+  <tr valign="top">
+    <td colspan="2" height="2">
+      <div align="center"><img src="https://www.sefaz.mt.gov.br/imagens/divisor3.gif" width="740" height="2"></div>
+    </td>
+  </tr>
+  <tr valign="top">
+    <td width="540"><div align="left"><font face="Verdana, Arial, Helvetica, sans-serif" size="1">
+        <b>&nbsp;</b></font></div></td>
+    <td width="200"><div align="right"><font face="Verdana, Arial, Helvetica, sans-serif" size="1">
+        <b>Data: 30/10/2026 - 21:31:17</b></font></div></td>
+  </tr>
+</table>
+<table width="600" cellspacing="0" border="0" height="35">
+    <tr valign="middle">
+       <td>
+          <div align="center"><font face="Verdana, Arial, Helvetica, sans-serif" size="3">           <b>Sistema de Certidão Negativa de Débito</b></font><br>
+          <img src="https://www.sefaz.mt.gov.br/imagens/divisor2.gif" width="600" height="6"></div>
+       </td>
+    </tr>
+</table>
+
+
+   <form method="POST" action="/cnd/certidao/servlet/ServletRotdAberto" id="form" name="form" onSubmit="return validaForm();">
+      <input type="hidden" id="origem" name="origem" value="76">
+      <input type="hidden" id="indiceModlCertSelecionado" name="indiceModlCertSelecionado" value="19">
+      <input type="hidden" id="numrDoctFinal" name="numrDoctFinal" value="">
+      <input type="hidden" id="tipoDoctSele" name="tipoDoctSele" value="">
+
+      <table border="0" width="740" align="center" cellspacing="1">
+         <tr>
+            <td colspan="3" class="SEFAZ-TR-Titulo">Informe o Documento</td>
+         <tr>
+            <td width="350"  class="SEFAZ-TD-RotuloSaida">
+               <b>Selecione o tipo de documento:&nbsp;</b>
+            </td>
+            <td width="390"  class="SEFAZ-TD-CampoSaida">
+               <input type="radio" id="cpf" name="tipoDocumento" value="CPF" checked>
+               <label for="cpf">CPF</label><br>
+               <input type="radio" id="cnpj" name="tipoDocumento" value="CNPJ">
+               <label for="cnpj">CNPJ</label>
+            </td>
+         </tr>
+         <tr>
+            <td width="350"  class="SEFAZ-TD-RotuloSaida">
+               <b>Número do Documento:</b>
+            </td>
+            <td width="390"  class="SEFAZ-TD-CampoSaida">
+                <input type="text" id="numeroDocumento" name="numeroDocumento" maxlength="18">
+            </td>
+         </tr>
+
+      </table><br></br>
+
+      <input type='submit' value='     OK     ' name='botaoSubmit' class='SEFAZ-INPUT-Botao'>
+      <input type='button' class='SEFAZ-INPUT-Botao' value='Cancelar' name='voltar' onclick='chamaMenu(this.form);'><br></br>
+
+      <table border="0" width="740" align="center" cellspacing="1">
+         
+      </table>
+      <P align="center">
+         <span id="spanBotao"></span>
+      <p/>
+      <script type="text/javascript" language="JavaScript">gerarSpanMesgBotao();</script>
+      <input type="hidden" id="codgMenu" name="codgMenu"/>
+      <input type="hidden" id="nomeMenu" name="nomeMenu"/>
+      <input type="hidden" id="barraMenu" name="barraMenu"/>
+      <input type="hidden" id="codgTemporario" name="codgTemporario"/>
+      <input type="hidden" name="cf-turnstile-response" id="cfToken">
+   </form>
+   <br/>
+   <table width="60%" cellspacing="0" border="0">  <tr>
+    <td>
+           <div align="center"> 
+           <br/>                   <hr style="padding: 0px;margin:0px;"/> 
+                           <font face="Verdana, Arial, Helvetica, sans-serif" size="1"> 
+                           <br/> 
+                                    © Copyright 2001-2026 Secretaria de Estado de Fazenda de Mato Grosso - Todos os direitos reservados 
+                           </font> 
+                           </div> 
+                   </td> 
+           </tr> 
+           </table> 
+   </center> 
+
+
+  </body>
+</html>
+

@@ -142,7 +142,7 @@ executor, nunca o produto: mesma chave, mesmo card, mesmo preço, mesma cota.
 | Fase | UFs | Por quê |
 |---|---|---|
 | 1 | **GO**, **BA** | ✅ **as duas EMITIRAM em 30/10** (GO nº 77359855, 1,14 s; BA nº 20265414051, 2,32 s; R$ 0 cada). Gates fechados até a virada conjunta |
-| 2 | **MS**, **MT** | MS: ✅ **EMITIU em 30/10** (nº 210059/2026, 8,83 s, R$ 0,0150 de OCR), gate fechado. MT: 🔴 mapeado em 30/10 e **a aposta caiu** — o Altcha está no servidor, mas o navegador usa Turnstile e reCAPTCHA v3; faixa pendente de UM POST de teste ([portais](portais-uf.md)) |
+| 2 | **MS**, **MT** | MS: ✅ **EMITIU em 30/10** (nº 210059/2026, 8,83 s, R$ 0,0150 de OCR). MT: 🟢 gate aberto por prova de trabalho em 30/10, **R$ 0 por ato**, código escrito e 17 testes; emissão por medir. Os dois com gate fechado |
 | 3 | **PR** | SPA sem captcha visível: mapear a API e reavaliar a faixa |
 | 4 | AM, SC, RO, SE, CE, TO | reCAPTCHA de terceiro — só se o custo por ato bater a revenda |
 | 5 | **SP**, PE | maior volume (SP, 13 em 30 dias) e o mais caro: depende de sessão gov.br; andar junto da frente de sessões logadas |
@@ -165,6 +165,10 @@ executor, nunca o produto: mesma chave, mesmo card, mesmo preço, mesma cota.
 ⚠️ **MS tem uma linha a mais por medir:** o ato exercitou a **reemissão** da certidão vigente
 (`chavep`), não a emissão nova (`chave`). O tempo de 8,8 s é de reemissão.
 
+**MT** entrou em 30/10 com contrato medido, código, gate fechado e 17 testes. É a única UF com
+captcha que sai **de graça** (prova de trabalho, ~100 ms de CPU), mas **ainda não emitiu**: falta o
+ato, e com ele o desfecho, o texto do PDF e o tempo.
+
 🔴 **A ordem não se inverte:** o gate só abre depois do ato, porque é o ato que diz o desfecho, o
 texto do PDF e o tempo. Abrir antes seria vender um caminho cujo resultado ninguém viu. E, pela
 decisão de 30/10, a abertura é **uma só, para todas as UFs** — não se abre UF por UF conforme vão
@@ -185,6 +189,13 @@ Preço, cota e card único não mudam. Nada aqui autoriza unificar card ou alter
 
 ## Log
 
+- 2026-10-30 — **MT escrito, e o captcha saiu de graça.** Com OK do Felipe, um POST só no gate
+  (R$ 0, sem emissão, sem documento no corpo) provou que o `validate` aceita `provider: altcha`: a
+  prova de trabalho resolvida aqui em ~100 ms liberou o formulário real. MT vira a única UF com
+  captcha de custo zero — o navegador pagaria Turnstile. Dois cuidados que o código carrega: o teto
+  da prova é NOSSO (o `maxnumber` vem de fora e prenderia um worker), e o gate **perde o body do
+  POST**, caso em que o servlet não viu o pedido e reenviar é seguro. Fonte, provider, resolver,
+  gate fechado e 17 testes; emissão ainda por medir.
 - 2026-10-30 — **MT mapeado por GET, com uma lição nova de método: endpoint de capacidade não é
   configuração.** `/auth/captcha/api/providers` de MT responde `["cloudflare","altcha","google"]`, e
   esta spec tratou isso como se o Altcha (prova de trabalho, de graça) fosse o caminho — chamando MT

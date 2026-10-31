@@ -89,7 +89,7 @@ continuam por medir, e o resultado pode mudar de faixa quando medido.
 | UF | Captcha | Endpoint / campos |
 |---|---|---|
 | **MS** | ✅ **contrato medido em 30/10** → [sefaz-ms](../sefaz-ms/certidao-debitos.md) | **QUATRO passos** por AJAX, não o form do HTML: `POST /Home/Validar` (grátis, confere captcha e diz se já há certidão válida) → `POST /Home/Emissao` com a chave → `GET /Home/Imprimir`. Campos `tipoIdentificacao`, `numeroIdentificacao` **mascarado**, `CaptchaNumero` (= o TEXTO da imagem). Captcha PNG 140×40 próprio, **OCR comprado** (~R$ 0,015 — não há OCR local). ✅ **Ato de 30/10: negativa em 8,83 s**, certidão 210059/2026; **gate fechado** |
-| **MT** | 🔴 **não é o Altcha**, apesar do `/api/providers` — ver seção própria abaixo | interstitial de WAF (F5 BIG-IP) na frente do site todo; o `captcha.js` roda **Turnstile e depois reCAPTCHA v3**. O endpoint de desafio Altcha existe e responde, mas o navegador não o usa |
+| **MT** | 🟢 **Altcha por prova de trabalho, R$ 0** — provado em 30/10 → [sefaz-mt](../sefaz-mt/certidao-debitos.md) | o navegador roda Turnstile e reCAPTCHA v3, mas o `validate` aceita `provider: altcha` e libera. Código escrito, **gate fechado**, emissão por medir |
 | AM | reCAPTCHA v2 checkbox | POST `/gae/.../emitircertidaonegativa`; `nrdocumento`, `cscompleto`, `g-recaptcha-response` |
 | SC | reCAPTCHA v2 checkbox, sitekey `6Lc84kQiAAAAAJR5eZ-COz0IM5GNx-g_XbdLoPVa` | WebForms `./solicitacaocnd.aspx`; `...$idnCnd$maskedField` + `identificationTypeField` |
 | CE | reCAPTCHA **invisible** (token por score — pior para HTTP) | `tipodevedor`, `codigodevedor` |
@@ -126,13 +126,44 @@ intercept pega um POST, o nginx marca `sfz_captcha_post_origin=1` e **redirecion
 body**. Depois de liberar, o POST tem de ser **reenviado**. Qualquer provider nosso para MT precisa
 dessa releitura; parar no primeiro POST é concluir "sem resposta" com o gate apenas aberto.
 
-**A pergunta que decide a faixa de MT** é uma só: o `POST /auth/captcha/validate` aceita
-`provider: "altcha"` com o payload resolvido por nós? O servidor serve o desafio assinado, o que
-sugere que sim — mas servir desafio e aceitar prova são coisas diferentes, e só um POST responde.
+### ✅ O gate de MT abre em HTTP puro, de graça — provado em 30/10/2026
 
-- **Se aceitar**: MT é a melhor UF com captcha, custo R$ 0 por ato, em HTTP puro.
-- **Se recusar**: MT cai na faixa de solver pago (Turnstile), e a ordem da fase 2 muda — deixa de
-  fazer sentido tratar MT como "captcha que resolvemos sozinhos".
+Com OK explícito do Felipe, **um** `POST /auth/captcha/validate` (R$ 0, sem emissão, sem documento
+nenhum no corpo), com a prova de trabalho resolvida por nós:
+
+```
+POST /auth/captcha/validate      {"token":"<base64 da prova>","provider":"altcha","context":"cnd"}
+→ 200  {"valid":true}           em 0,13 s
+```
+
+🔴 **O servidor aceita `provider: "altcha"` mesmo não sendo o que o navegador usa.** Depois do
+`valid: true`, o mesmo `GET /cnd/certidao/servlet/ServletRotdAberto?origem=60` deixou de devolver o
+interstitial e passou a servir **o formulário real** (10.753 bytes). A liberação viaja no cookie
+`TS01ad043d` do F5 — não há cookie próprio de captcha.
+
+Ou seja: **MT é a melhor UF com captcha**, R$ 0 por ato, sem navegador e sem solver pago. A prova de
+trabalho custa ~100 ms de CPU nossa (41 a 65 mil iterações de SHA-256 nas três amostras).
+
+### O formulário de MT, com a grafia exata
+
+| Campo | Valor medido |
+|---|---|
+| `action` | `POST /cnd/certidao/servlet/ServletRotdAberto` |
+| `origem` | **`76`** no formulário — a URL de entrada usa `60`, o POST usa 76 |
+| `indiceModlCertSelecionado` | `19` |
+| `tipoDocumento` | `CPF` · `CNPJ` (rádio; CPF vem marcado) |
+| `numeroDocumento` | o que o usuário digita, **mascarado** (`maxlength=18`) |
+| `numrDoctFinal` | o documento **limpo**, preenchido pelo JS no submit |
+| `tipoDoctSele` | **`1`** para CPF, **`2`** para CNPJ |
+| `botaoSubmit` | `     OK     ` (com os espaços) |
+| `cf-turnstile-response` | hidden — ver abaixo |
+
+⚠️ **O `cf-turnstile-response` do formulário é vestigial.** A página carrega
+`challenges.cloudflare.com/turnstile/v0/api.js`, mas **não há sitekey, nem elemento `cf-turnstile`,
+nem chamada a `turnstile.render`** — só um `resetTurnstile()` que chama `turnstile.reset()`. O campo
+sai **vazio** também num navegador real. Resta confirmar no ato se o servlet exige conteúdo ali.
+
+🟢 MT já aceita **CNPJ alfanumérico**: o `validaForm()` testa `/^[0-9A-Z]+$/` com 14 caracteres.
 | RO | reCAPTCHA | POST `certidaonegativaresultado.jsp`; `tipoparametro`, `pcpf`, `sefin_response` |
 | SE | reCAPTCHA sobre SharePoint WebForms (`__REQUESTDIGEST`) | `./emissao_certidao_negativa.aspx` — o mais trabalhoso da faixa |
 | TO (emissão) | reCAPTCHA | app real `https://www.sefaz.to.gov.br/cnd/com.cnd.hecwbcnd01` (GeneXus, `GXState`); `vNUM_CNPJ`, `vNUM_CPF`, `vNUM_INSC`. O link do catálogo era a página institucional |
@@ -176,7 +207,10 @@ AP usa o mesmo `SEGf_AcessarFuncao.jsp?cdFuncao=DIA_060` do fornecedor ATF que s
 - [ ] Medir os desfechos **Positiva** e **restritivo** em GO e BA — é o que falta para os gates, que serão virados de uma vez, para todas as UFs.
 - [x] **MS: 1º ato autorizado em 30/10** — negativa 210059/2026, 8,83 s, R$ 0 de certidão e R$ 0,0150 de OCR ([ledger](../sefaz-ms/smokes.md)). O ato corrigiu os TRÊS rótulos de PDF que eu havia suposto. Falta a emissão NOVA (`chave`), hoje não exercitada.
 - [x] **MT mapeado por GET em 30/10** — e o mapeamento **desmentiu este doc**: o navegador usa Turnstile e reCAPTCHA v3, não o Altcha.
-- [ ] 🔴 **MT, a pergunta que falta**: `POST /auth/captcha/validate` com `provider: "altcha"` e a prova resolvida por nós — aceita ou recusa? É R$ 0 e não emite nada, mas é POST em origem, logo depende do OK do Felipe. A resposta decide se MT é grátis ou vira faixa de solver pago.
+- [x] ✅ **MT: o gate abre de graça em HTTP puro** — `validate` com `provider: altcha` respondeu `{"valid":true}` e liberou o formulário real (30/10, com OK do Felipe, R$ 0, sem emissão).
+- [x] **MT: fonte, provider, ramo do resolver, gate fechado e 17 testes** escritos em 30/10 → [sefaz-mt](../sefaz-mt/README.md).
+- [ ] **MT: 1º ato**, que depende do OK do Felipe. Em aberto até lá: se o servlet exige o `cf-turnstile-response` (hoje vestigial) e se o POST devolve o PDF direto ou uma página intermédia.
+- [ ] **`docs/provedores/origens.md` não lista sefaz-go, sefaz-ba, sefaz-ms nem sefaz-mt.** O índice exige um `catalogo-operacional.md` por órgão, e os quatro diretórios nasceram sem ele — quem procurar a origem pelo caminho oficial não acha. Fazer de uma vez, para os quatro.
 - [ ] Mapear a API do SPA do **PR** (sem captcha visível) e reavaliar a faixa.
 - [ ] Achar o `cdFuncao` de emissão de **PB** no app ATF (`www4`), e checar se exige login SER.
 - [ ] Reconfirmar ES, RN e PA por egresso BR residencial antes de declarar portal inacessível.
@@ -193,8 +227,11 @@ AP usa o mesmo `SEGf_AcessarFuncao.jsp?cdFuncao=DIA_060` do fornecedor ATF que s
   três. Lição para as próximas UFs: **endpoint de capacidade não é configuração** — quem manda é o
   código que roda na página. Dois achados de bônus: a entrada da CND é um interstitial de WAF (F5
   BIG-IP) na frente do site inteiro, e o gate **perde o body do POST** do formulário, exigindo reenvio
-  (`sfz_captcha_post_origin`). O desafio Altcha, mesmo assim, responde e sai em 40 ms — se o
-  `validate` aceitar `provider: altcha`, MT volta a ser R$ 0; senão, muda de faixa.
+  (`sfz_captcha_post_origin`). ✅ **E o Altcha foi aceito**: com OK do Felipe, um POST em
+  `/auth/captcha/validate` com a prova resolvida por nós respondeu `{"valid":true}` em 0,13 s e
+  liberou o formulário real — R$ 0, sem emissão e sem documento no corpo. **MT é a melhor UF com
+  captcha**: o navegador paga Turnstile, nós pagamos ~100 ms de CPU. O formulário ficou mapeado com
+  grafia exata, e o `cf-turnstile-response` dele é vestigial (nenhum sitekey, nenhum `render`).
 - 2026-10-30 — **MS emitiu de verdade**: negativa 210059/2026 no nosso CNPJ, 8,83 s, R$ 0,0150 de OCR
   (1 tentativa de captcha). Dois achados do ato: nenhum dos três rótulos de PDF da família existe em
   MS (número no próprio título sob `NÚM:`, emissão em "às HH:MM:SS horas do dia DD/MM/AAAA" e prazo

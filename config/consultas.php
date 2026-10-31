@@ -120,7 +120,7 @@ return [
     // lado. Faltando aqui, `consulta:smoke-fonte` anunciava "1 consulta PAGA ao InfoSimples"
     // antes de auditar um TJMG ou um TRF1 — e ainda exigia o documento na allowlist de teste
     // do InfoSimples para deixar rodar o que não custa nada.
-    'providers_gratuitos' => ['minhareceita', 'cetesb', 'siam', 'esaj', 'pje', 'tjrs_certidoes', 'tjdft_certidoes', 'stj_certidoes', 'rpa_mpf', 'rpa_trf3', 'rpa_trf6', 'mte_sit', 'datageo', 'geosampa', 'rfb_dump', 'sefaz_mg_cdt', 'sefaz_rs_csf', 'sefaz_go_certidao', 'sefaz_ba_dscre', 'sefaz_ms_pndfis', 'assistido', 'datajud', 'portal_transparencia', 'tcu_certidoes', 'tjrj_certidoes', 'tjba_certidoes', 'tjba_saj', 'tjto_sproc', 'tjto_certidoes', 'tjgo_certidoes', 'seeu_publico', 'requerimento_email', 'sicar_wfs'],
+    'providers_gratuitos' => ['minhareceita', 'cetesb', 'siam', 'esaj', 'pje', 'tjrs_certidoes', 'tjdft_certidoes', 'stj_certidoes', 'rpa_mpf', 'rpa_trf3', 'rpa_trf6', 'mte_sit', 'datageo', 'geosampa', 'rfb_dump', 'sefaz_mg_cdt', 'sefaz_rs_csf', 'sefaz_go_certidao', 'sefaz_ba_dscre', 'sefaz_ms_pndfis', 'sefaz_mt_cnd', 'assistido', 'datajud', 'portal_transparencia', 'tcu_certidoes', 'tjrj_certidoes', 'tjba_certidoes', 'tjba_saj', 'tjto_sproc', 'tjto_certidoes', 'tjgo_certidoes', 'seeu_publico', 'requerimento_email', 'sicar_wfs'],
 
     // Caminho público medido por CNJ; documento continua no contrato da revenda.
     'cnj_seeu_provider' => env('CONSULTAS_CNJ_SEEU_PROVIDER', 'infosimples'),
@@ -1998,6 +1998,28 @@ return [
             // Hipótese datada, como em GO e BA: errar para cá é inofensivo (não vira débito).
             'restrita_regex' => env('SEFAZ_MS_RESTRITA_REGEX', '/pr.pri[oa]\\s+contribuinte|apenas\\s+para\\s+o\\s+sujeito|ag.ncia\\s+fazend.ria/iu'),
             'timeout' => (int) env('SEFAZ_MS_TIMEOUT', 60),
+        ],
+
+        // SEFAZ-MT — CND no servlet GeneXus público, atrás de um gate de captcha do WAF.
+        // 🟢 R$ 0 por ato: o gate aceita **Altcha**, prova de trabalho que resolvemos em ~100 ms de
+        // CPU, enquanto o navegador pagaria Turnstile ou reCAPTCHA v3.
+        // Contrato medido em 2026-10-30: `docs/provedores/sefaz-mt/certidao-debitos.md`.
+        'sefaz_mt' => [
+            'formulario_url' => env('SEFAZ_MT_FORMULARIO_URL', 'https://www.sefaz.mt.gov.br/cnd/certidao/servlet/ServletRotdAberto?origem=60'),
+            'pedido_url' => env('SEFAZ_MT_PEDIDO_URL', 'https://www.sefaz.mt.gov.br/cnd/certidao/servlet/ServletRotdAberto'),
+            'desafio_url' => env('SEFAZ_MT_DESAFIO_URL', 'https://www.sefaz.mt.gov.br/auth/captcha/api/altcha/challenge'),
+            'validate_url' => env('SEFAZ_MT_VALIDATE_URL', 'https://www.sefaz.mt.gov.br/auth/captcha/validate'),
+            // 🔴 Teto NOSSO para a prova de trabalho: o `maxnumber` vem da origem, e um valor
+            // absurdo viraria worker preso queimando CPU. Nas amostras de 30/10 a origem pediu
+            // 100.000 e a resposta saiu entre 41 e 65 mil iterações.
+            'prova_maxima' => (int) env('SEFAZ_MT_PROVA_MAXIMA', 200000),
+            // Ocultos do formulário; só entram se a página não trouxer os dela. A URL de entrada usa
+            // `origem=60`, mas o POST manda 76 — não uniformizar.
+            'origem' => env('SEFAZ_MT_ORIGEM', '76'),
+            'indice_modelo' => env('SEFAZ_MT_INDICE_MODELO', '19'),
+            // Mesma hipótese datada de GO, BA e MS — errar para cá é inofensivo (não vira débito).
+            'restrita_regex' => env('SEFAZ_MT_RESTRITA_REGEX', '/pr.pri[oa]\\s+contribuinte|apenas\\s+para\\s+o\\s+sujeito|ag.ncia\\s+fazend.ria/iu'),
+            'timeout' => (int) env('SEFAZ_MT_TIMEOUT', 60),
         ],
 
         // SEFAZ-BA — Certidão Negativa de Débitos Tributários no DSCRE público. ASP.NET WebForms
