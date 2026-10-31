@@ -88,7 +88,7 @@ continuam por medir, e o resultado pode mudar de faixa quando medido.
 
 | UF | Captcha | Endpoint / campos |
 |---|---|---|
-| **MS** | ✅ **contrato medido em 30/10** → [sefaz-ms](../sefaz-ms/certidao-debitos.md) | **QUATRO passos** por AJAX, não o form do HTML: `POST /Home/Validar` (grátis, confere captcha e diz se já há certidão válida) → `POST /Home/Emissao` com a chave → `GET /Home/Imprimir`. Campos `tipoIdentificacao`, `numeroIdentificacao` **mascarado**, `CaptchaNumero` (= o TEXTO da imagem). Captcha PNG 140×40 próprio, **OCR comprado** (~R$ 0,015 — não há OCR local). Código escrito, **gate fechado** |
+| **MS** | ✅ **contrato medido em 30/10** → [sefaz-ms](../sefaz-ms/certidao-debitos.md) | **QUATRO passos** por AJAX, não o form do HTML: `POST /Home/Validar` (grátis, confere captcha e diz se já há certidão válida) → `POST /Home/Emissao` com a chave → `GET /Home/Imprimir`. Campos `tipoIdentificacao`, `numeroIdentificacao` **mascarado**, `CaptchaNumero` (= o TEXTO da imagem). Captcha PNG 140×40 próprio, **OCR comprado** (~R$ 0,015 — não há OCR local). ✅ **Ato de 30/10: negativa em 8,83 s**, certidão 210059/2026; **gate fechado** |
 | **MT** | gate dedicado com 3 provedores: `/auth/captcha/api/providers` → `["cloudflare","altcha","google"]` | validação em `/auth/captcha/validate`. **`altcha` é prova de trabalho** — dá para resolver em HTTP puro, sem navegador e sem solver pago. Melhor caso das UFs com captcha |
 | AM | reCAPTCHA v2 checkbox | POST `/gae/.../emitircertidaonegativa`; `nrdocumento`, `cscompleto`, `g-recaptcha-response` |
 | SC | reCAPTCHA v2 checkbox, sitekey `6Lc84kQiAAAAAJR5eZ-COz0IM5GNx-g_XbdLoPVa` | WebForms `./solicitacaocnd.aspx`; `...$idnCnd$maskedField` + `identificationTypeField` |
@@ -132,7 +132,8 @@ AP usa o mesmo `SEGf_AcessarFuncao.jsp?cdFuncao=DIA_060` do fornecedor ATF que s
 - [x] **GO: 1º ato autorizado em 30/10** — certidão negativa 77359855, PDF lido, 1,14 s, R$ 0 ([ledger](../sefaz-go/smokes.md)). Falta decidir a abertura do gate, e medir Positiva e restritivo.
 - [x] **BA: 1º ato autorizado em 30/10** — certidão negativa 20265414051, 3 passos (o postback não entrega o PDF), 2,32 s, R$ 0 ([ledger](../sefaz-ba/smokes.md)).
 - [ ] Medir os desfechos **Positiva** e **restritivo** em GO e BA — é o que falta para os gates, que serão virados de uma vez, para todas as UFs.
-- [x] **MS: contrato dos 4 passos medido em 30/10**, código escrito com gate fechado; ato pendente (gasta OCR). Falta **MT** (Altcha por prova de trabalho).
+- [x] **MS: 1º ato autorizado em 30/10** — negativa 210059/2026, 8,83 s, R$ 0 de certidão e R$ 0,0150 de OCR ([ledger](../sefaz-ms/smokes.md)). O ato corrigiu os TRÊS rótulos de PDF que eu havia suposto. Falta a emissão NOVA (`chave`), hoje não exercitada.
+- [ ] **MT**: Altcha por prova de trabalho — próxima da fila, e a única com captcha que não custa nada.
 - [ ] Mapear a API do SPA do **PR** (sem captcha visível) e reavaliar a faixa.
 - [ ] Achar o `cdFuncao` de emissão de **PB** no app ATF (`www4`), e checar se exige login SER.
 - [ ] Reconfirmar ES, RN e PA por egresso BR residencial antes de declarar portal inacessível.
@@ -142,6 +143,12 @@ AP usa o mesmo `SEGf_AcessarFuncao.jsp?cdFuncao=DIA_060` do fornecedor ATF que s
 
 ## Log
 
+- 2026-10-30 — **MS emitiu de verdade**: negativa 210059/2026 no nosso CNPJ, 8,83 s, R$ 0,0150 de OCR
+  (1 tentativa de captcha). Dois achados do ato: nenhum dos três rótulos de PDF da família existe em
+  MS (número no próprio título sob `NÚM:`, emissão em "às HH:MM:SS horas do dia DD/MM/AAAA" e prazo
+  de validade **por extenso**), e a reemissão devolveu a certidão vigente **com a data original**, de
+  23 dias antes — o dedup da origem funcionando, com a consequência de entregar documento com data
+  antiga a quem exige emissão recente. Tempo em `consultas.tempos_fontes`, gate segue fechado.
 - 2026-10-30 — **MS mapeado inteiro sem gastar**: o fluxo real não é o `form action` do HTML e sim quatro
   passos por AJAX, e o `Validar` separa captcha de emissão. Dois achados que mudam decisão: a origem
   faz DEDUP sozinha (`possuiCertidao` + `chavep` reemitem a certidão vigente em vez de gerar outra) e

@@ -175,23 +175,66 @@ class SefazMsPndfisProvider implements ConsultaProvider
     /** O PDF É a certidão; `melhorEsforco` porque PDF de portal nem sempre abre no leitor nativo. */
     private function rawPdf(string $pdf, string $tipo, string $documento, bool $vigente): array
     {
-        $texto = preg_replace('/\s+/u', ' ', TextoPdf::melhorEsforco($pdf, true)) ?? '';
-        $emissao = $this->casar('/Emitida?\s+em:?\s*(\d{2}\/\d{2}\/\d{4})/iu', $texto)
-            ?: $this->casar('/Data\s+(?:da\s+)?emiss.o:?\s*(\d{2}\/\d{2}\/\d{4})/iu', $texto);
-
         return array_filter([
             'tipo_consulta' => $tipo,
             'documento' => $documento,
             // A origem disse que já existia certidão válida e nós reaproveitamos em vez de gerar outra.
             'reemissao_vigente' => $vigente ?: null,
+            ...$this->camposDoTexto(TextoPdf::melhorEsforco($pdf, true)),
+            'certidao_pdf_base64' => base64_encode($pdf),
+            'certidao_pdf_sha256' => hash('sha256', $pdf),
+        ], fn ($v) => $v !== null && $v !== '');
+    }
+
+    /**
+     * Os campos lidos do TEXTO do documento — separado do PDF para ser testável sem poppler.
+     *
+     * Medido contra a certidão real 210059/2026 (nosso CNPJ) no ato de 30/10/2026: os três rótulos
+     * que a família usa (`Emitida em`, `Data de emissão`, `válida por N dias`) NÃO existem em MS, e
+     * por isso o primeiro ato voltou com `situacao` e mais nada.
+     */
+    private function camposDoTexto(string $bruto): array
+    {
+        $texto = preg_replace('/\s+/u', ' ', $bruto) ?? '';
+        $emissao = $this->casar('/Emitida?\s+em:?\s*(\d{2}\/\d{2}\/\d{4})/iu', $texto)
+            ?: $this->casar('/Data\s+(?:da\s+)?emiss.o:?\s*(\d{2}\/\d{2}\/\d{4})/iu', $texto)
+            // MS: "Certidão emitida às 18:17:00 horas do dia 07/10/2026 (hora e data - MS)."
+            ?: $this->casar('/emitida\s+(?:[àa]s\s+[\d:]+\s+horas\s+)?do\s+dia\s+(\d{2}\/\d{2}\/\d{4})/iu', $texto);
+
+        return [
             'situacao' => $this->casar('/CERTID.O\s+(NEGATIVA|POSITIVA(?:\s+COM\s+EFEITO\s+DE\s+NEGATIVA)?)/iu', $texto),
             'certidao_codigo' => $this->numeroDaCertidao($texto),
             'data_emissao' => $emissao,
             'data_validade' => $this->casar('/v.lida\s+at.\s*:?\s*(\d{2}\/\d{2}\/\d{4})/iu', $texto)
-                ?: $this->validade($emissao, (int) $this->casar('/v.lida\s+por\s+(\d+)\s+dias/iu', $texto)),
-            'certidao_pdf_base64' => base64_encode($pdf),
-            'certidao_pdf_sha256' => hash('sha256', $pdf),
-        ], fn ($v) => $v !== null && $v !== '');
+                ?: $this->validade($emissao, $this->prazoEmDias($texto)),
+        ];
+    }
+
+    /**
+     * Quantos dias a própria certidão declara valer.
+     *
+     * 🔴 MS escreve o prazo POR EXTENSO — "Certidão válida até sessenta dias a contar da data de
+     * sua expedição", medido em 30/10/2026. A regex de dígitos da família não casava nada e a
+     * certidão real saiu sem validade nenhuma. Dígito continua sendo tentado primeiro, para quando
+     * a origem mudar de forma; palavra fora da lista devolve 0 e a validade fica VAZIA, nunca
+     * chutada — data de validade errada em certidão é pior que data ausente.
+     */
+    private function prazoEmDias(string $texto): int
+    {
+        if (($digitos = $this->casar('/v.lida\s+(?:at.|por)\s+(\d{1,3})\s+dias/iu', $texto)) !== '') {
+            return (int) $digitos;
+        }
+
+        $extenso = $this->casar('/v.lida\s+(?:at.|por)\s+([\p{L}\s]{4,20}?)\s+dias/iu', $texto);
+
+        return match (preg_replace('/\s+/u', ' ', mb_strtolower($extenso))) {
+            'quinze' => 15,
+            'trinta' => 30,
+            'sessenta' => 60,
+            'noventa' => 90,
+            'cento e vinte' => 120,
+            default => 0,
+        };
     }
 
     /**
@@ -201,11 +244,14 @@ class SefazMsPndfisProvider implements ConsultaProvider
      * "CERTIDÃO NEGATIVA DE DÉBITOS" e serviu isso como número do documento. Em campo não medido, a
      * regra é exigir o rótulo com separador: não achar é melhor que achar errado.
      *
-     * ⚠️ Os três rótulos são HIPÓTESE até a primeira certidão real de MS — conferir contra ela.
+     * Medido em 30/10/2026: MS põe o número no PRÓPRIO título — "CERTIDÃO NEGATIVA DE DÉBITOS
+     * NÚM:210059/2026" — com rótulo curto e grudado nos dois pontos. Os três rótulos da família que
+     * vinham depois seguem como fallback e continuam sendo hipótese.
      */
     private function numeroDaCertidao(string $texto): string
     {
         foreach ([
+            '/N[ÚU]M\.?\s*[:\-]\s*(\d+\/\d{4})/iu',
             '/N[úu]mero\s+de\s+controle\s*[:\-]\s*([\w.\/-]{6,})/iu',
             '/C[óo]digo\s+de\s+controle\s*[:\-]\s*([\w.\/-]{6,})/iu',
             '/Certid[ãa]o\s+n[º°o]\.?\s*[:\-]?\s*(\d[\w.\/-]{5,})/iu',

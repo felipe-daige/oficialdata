@@ -233,3 +233,45 @@ it('o resolver troca só o alvo MS liberado, sem mexer em GO, BA e MG', function
         ->and($resolver->efetiva($vendida, ['documento' => '63112970000107', 'uf' => 'BA']))->toBe($vendida)
         ->and($resolver->efetiva($vendida, ['documento' => '63112970000107', 'uf' => 'MG']))->not->toBeInstanceOf(CndEstadualDiretaMsFonte::class);
 });
+
+/**
+ * Os campos da certidão REAL 210059/2026 — emitida no nosso CNPJ e lida no ato de 30/10/2026.
+ *
+ * 🔴 Este caso existe porque o primeiro ato voltou `sucesso` com `situacao` e NADA mais: os três
+ * rótulos que eu tinha escrito de cabeça (`Emitida em`, `Número de controle`, `válida por N dias`)
+ * não existem em MS. Mesma lição de GO e BA — mapear por GET não revela o documento.
+ */
+it('lê os campos da certidão real de MS, com o número no título e o prazo por extenso', function () {
+    $campos = (new ReflectionMethod(SefazMsPndfisProvider::class, 'camposDoTexto'))
+        ->invoke(new SefazMsPndfisProvider, fixtureSefazMs('negativa-real.txt'));
+
+    expect($campos)->toMatchArray([
+        'situacao' => 'NEGATIVA',
+        // "CERTIDÃO NEGATIVA DE DÉBITOS NÚM:210059/2026"
+        'certidao_codigo' => '210059/2026',
+        // "Certidão emitida às 18:17:00 horas do dia 07/10/2026 (hora e data - MS)."
+        'data_emissao' => '07/10/2026',
+        // "Certidão válida até sessenta dias a contar da data de sua expedição." → 07/10 + 60
+        'data_validade' => '06/12/2026',
+    ]);
+});
+
+it('não chuta validade quando o prazo por extenso é desconhecido', function () {
+    $metodo = new ReflectionMethod(SefazMsPndfisProvider::class, 'camposDoTexto');
+    $base = fixtureSefazMs('negativa-real.txt');
+
+    expect($metodo->invoke(new SefazMsPndfisProvider, str_replace('sessenta dias', 'duzentos e três dias', $base)))
+        ->toMatchArray(['data_emissao' => '07/10/2026', 'data_validade' => '']);
+
+    // Dígito continua tendo precedência, para quando a origem trocar a forma.
+    expect($metodo->invoke(new SefazMsPndfisProvider, str_replace('sessenta dias', '30 dias', $base)))
+        ->toMatchArray(['data_validade' => '06/11/2026']);
+});
+
+it('não inventa número de certidão a partir do título', function () {
+    $campos = (new ReflectionMethod(SefazMsPndfisProvider::class, 'camposDoTexto'))
+        ->invoke(new SefazMsPndfisProvider, 'CERTIDÃO NEGATIVA DE DÉBITOS');
+
+    expect($campos['certidao_codigo'])->toBe('')
+        ->and($campos['situacao'])->toBe('NEGATIVA');
+});

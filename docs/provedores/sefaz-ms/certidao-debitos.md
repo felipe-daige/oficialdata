@@ -13,8 +13,10 @@ Hoje a chave `cnd_estadual` com `uf=MS` sai pela InfoSimples (`sefaz/ms/certidao
 O PNDFIS é **público, sem login, com captcha de IMAGEM próprio** — nada de reCAPTCHA de terceiro.
 Contrato medido em 30/10/2026 por `GET` público e leitura do JavaScript da página: R$ 0, sem emissão.
 
-🔴 **Nada aqui homologa emissão.** O ato foi autorizado e **bloqueado pelo classificador do agente**
-por envolver gasto (o OCR). Desfecho, PDF, taxa de acerto do captcha e tempo seguem por medir.
+✅ **Homologado no desfecho NEGATIVO em 30/10/2026**, com o ato disparado pelo próprio Felipe (o
+comando foi bloqueado para o agente por envolver gasto de OCR): certidão 210059/2026, **8,83 s**,
+R$ 0 de certidão e **R$ 0,0150** de OCR, 1 tentativa de captcha. Ledger: [smokes](smokes.md).
+⚠️ Positiva, restritivo e o caminho da emissão NOVA (`chave`) seguem por medir.
 
 ## Contrato medido (30/10/2026)
 
@@ -77,14 +79,38 @@ pelo CADIN-SP. Se algum dia o OCR local entrar, a troca é de uma linha no provi
 | Troca de instância | `CaminhoDiretoResolver::efetiva()`, alvo `uf=MS` + `pronta()` |
 | Gate | `cnd_estadual_direta_ms` — **comentado** em `config/advocacia.php` |
 | Config | `consultas.providers.sefaz_ms` (base, tentativas, custo do captcha, `reemitir_vigente`, `restrita_regex`) |
-| Testes | `tests/Feature/Consultas/CndEstadualDiretaMsTest.php` (13 casos, sem rede e sem OCR real) |
+| Testes | `tests/Feature/Consultas/CndEstadualDiretaMsTest.php` (16 casos, sem rede e sem OCR real; 3 deles contra o texto da certidão real) |
 
 Preço: `consultas.fontes.cnd_estadual` (R$ 0,40) — **do produto, não do caminho**.
 
-⚠️ **Rótulos do PDF são hipótese.** `numeroDaCertidao()` exige rótulo explícito com separador: uma
-versão frouxa chegou a ler `EGATIVA` do título "CERTIDÃO NEGATIVA" e servir isso como número do
-documento. Em campo não medido, não achar é melhor que achar errado — conferir contra a certidão
-real no primeiro ato.
+## O documento, medido (certidão 210059/2026)
+
+🔴 **Nenhum dos rótulos da família existe em MS.** O primeiro ato voltou `sucesso` com `situacao` e
+nada mais, porque os três rótulos escritos sem o documento eram todos errados:
+
+| Campo | O que o documento diz | Como se lê |
+|---|---|---|
+| Número | `CERTIDÃO NEGATIVA DE DÉBITOS NÚM:210059/2026` | vem **no título**, rótulo `NÚM:` grudado |
+| Situação | `CERTIDÃO NEGATIVA DE DÉBITOS` | `NEGATIVA` / `POSITIVA` / `POSITIVA COM EFEITO DE NEGATIVA` |
+| Emissão | `Certidão emitida às 18:17:00 horas do dia 07/10/2026 (hora e data - MS).` | nem "Emitida em" nem "Data de emissão" |
+| Validade | `Certidão válida até sessenta dias a contar da data de sua expedição.` | **prazo POR EXTENSO**, somado à emissão |
+| Razão social | não existe | o documento traz só o CNPJ/CPF |
+
+`prazoEmDias()` tenta dígito primeiro e cai num mapa de palavras (quinze/trinta/sessenta/noventa/
+cento e vinte). Palavra fora do mapa devolve **validade vazia, nunca chutada** — data de validade
+errada em certidão é pior que data ausente.
+
+`numeroDaCertidao()` exige rótulo explícito com separador: uma versão frouxa chegou a ler `EGATIVA`
+do título "CERTIDÃO NEGATIVA" e servir isso como número do documento.
+
+O texto sai legível por `pdftotext` (`TextoPdf::melhorEsforco`). `camposDoTexto()` é separado do PDF
+para ser testável no `app-test`, que não tem poppler — fixture `tests/Fixtures/SefazMs/negativa-real.txt`.
+
+🔴 **A reemissão devolve documento com a data ORIGINAL.** A certidão do ato de 30/10 foi expedida em
+07/10 — 23 dias antes — porque `possuiCertidao` apontou uma vigente e nós usamos `chavep`. É o
+comportamento desejado (não gerar ato à toa), mas quem exige "certidão emitida nos últimos N dias"
+recebe data antiga. A data real vai no `bloco` (`emissao_data`, `data_validade`); gerar sempre nova é
+`consultas.providers.sefaz_ms.reemitir_vigente = false`.
 
 ## Log
 
@@ -93,3 +119,8 @@ real no primeiro ato.
   REEMITIR a certidão vigente em vez de gerar outra; o captcha é PNG 140×40 próprio e exige OCR
   comprado (a spec dizia OCR local — não há tesseract na imagem). Código escrito com gate FECHADO;
   ato autorizado pelo dono e bloqueado pelo classificador do agente por envolver gasto.
+- 2026-10-30 — **Ato real**, disparado pelo Felipe: NEGATIVA em 8,83 s, R$ 0,0150 de OCR, certidão
+  210059/2026. O ato derrubou os três rótulos de PDF que eu havia suposto (número no título sob
+  `NÚM:`, emissão em "às HH:MM:SS horas do dia DD/MM/AAAA", prazo POR EXTENSO) e comprovou que
+  `chavep` devolve a certidão vigente com a data original. Tempo em `consultas.tempos_fontes`; gate
+  segue FECHADO, por decisão de virar todas as CND estaduais de uma vez.

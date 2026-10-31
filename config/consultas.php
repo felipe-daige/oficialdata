@@ -2572,6 +2572,15 @@ return [
                 'sem_classificacao' => ['min_s' => 2.3, 'max_s' => 2.3, 'amostras' => 1],
                 'aviso' => env('SEFAZ_BA_AVISO_TEMPO', 'a emissão no portal da SEFAZ-BA levou cerca de 2 segundos na medição; a fila do seu lote pode aumentar esse tempo'),
             ],
+            // SEFAZ-MS: UMA amostra, o ato de homologação (30/10/2026, certidão 210059/2026), com os
+            // QUATRO passos. 🔴 Quase todo o tempo é o OCR do captcha, que é de terceiro: 8,8 s
+            // contra 1,1 s de GO e 2,3 s da BA, que não têm captcha. O aviso fala em "alguns
+            // segundos" porque a fila do solver varia mais que a origem.
+            'sefaz_ms_pndfis' => [
+                'medido_em' => '2026-10-30',
+                'sem_classificacao' => ['min_s' => 8.8, 'max_s' => 8.8, 'amostras' => 1],
+                'aviso' => env('SEFAZ_MS_AVISO_TEMPO', 'a emissão no portal da SEFAZ-MS levou cerca de 9 segundos na medição, a maior parte na leitura do captcha; a fila do seu lote pode aumentar esse tempo'),
+            ],
         ],
         'sigef_parcelas' => [
             'rpa_sigef_parcelas' => [

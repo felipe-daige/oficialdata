@@ -142,7 +142,7 @@ executor, nunca o produto: mesma chave, mesmo card, mesmo preço, mesma cota.
 | Fase | UFs | Por quê |
 |---|---|---|
 | 1 | **GO**, **BA** | ✅ **as duas EMITIRAM em 30/10** (GO nº 77359855, 1,14 s; BA nº 20265414051, 2,32 s; R$ 0 cada). Gates fechados até a virada conjunta |
-| 2 | **MS**, **MT** | MS: ✅ contrato dos 4 passos medido em 30/10 e código escrito (gate fechado), **ato pendente** por gastar OCR. MT: Altcha por prova de trabalho, ainda por mapear |
+| 2 | **MS**, **MT** | MS: ✅ **EMITIU em 30/10** (nº 210059/2026, 8,83 s, R$ 0,0150 de OCR), gate fechado. MT: Altcha por prova de trabalho, ainda por mapear — e o único captcha da lista que não custa nada |
 | 3 | **PR** | SPA sem captcha visível: mapear a API e reavaliar a faixa |
 | 4 | AM, SC, RO, SE, CE, TO | reCAPTCHA de terceiro — só se o custo por ato bater a revenda |
 | 5 | **SP**, PE | maior volume (SP, 13 em 30 dias) e o mais caro: depende de sessão gov.br; andar junto da frente de sessões logadas |
@@ -151,19 +151,19 @@ executor, nunca o produto: mesma chave, mesmo card, mesmo preço, mesma cota.
 
 ## Pronto por UF
 
-| Critério | GO | BA |
-|---|---|---|
-| contrato medido no doc do órgão (grafia exata, envelope, códigos) | ✅ 30/10 | ✅ 30/10 |
-| os três desfechos tratados, com o restritivo **nunca** virando débito | ✅ (o restritivo é **hipótese** em config até o 1º ato) | ✅ (idem) |
-| teste automatizado do provider (sem rede) e do ramo do resolver | ✅ 11 casos | ✅ 12 casos |
-| gate escrito e a revenda intacta como saída sem deploy | ✅ **fechado** | ✅ **fechado** |
-| ato real autorizado pelo Felipe, no ledger, com PDF arquivado | ✅ 30/10 (negativa 77359855) | ✅ 30/10 (negativa 20265414051) |
+| Critério | GO | BA | MS |
+|---|---|---|---|
+| contrato medido no doc do órgão (grafia exata, envelope, códigos) | ✅ 30/10 | ✅ 30/10 | ✅ 30/10 |
+| os três desfechos tratados, com o restritivo **nunca** virando débito | ✅ (o restritivo é **hipótese** em config até o 1º ato) | ✅ (idem) | ✅ (idem) |
+| teste automatizado do provider (sem rede) e do ramo do resolver | ✅ 13 casos | ✅ 14 casos | ✅ 16 casos |
+| gate escrito e a revenda intacta como saída sem deploy | ✅ **fechado** | ✅ **fechado** | ✅ **fechado** |
+| ato real autorizado pelo Felipe, no ledger, com PDF arquivado | ✅ 30/10 (negativa 77359855) | ✅ 30/10 (negativa 20265414051) | ✅ 30/10 (negativa 210059/2026) |
+| tempo real medido e parametrizado, com amostra e condições | ✅ 1,1 s · 1 amostra | ✅ 2,3 s · 1 amostra | ✅ 8,8 s · 1 amostra (o OCR domina) |
+| desfecho **Positiva** medido | ⬜ | ⬜ | ⬜ |
+| `queue:restart` depois do deploy — fonte/binding novo não existe no worker de pé | ✅ 30/10 | ✅ 30/10 | ✅ 30/10 |
 
-**MS** entrou em 30/10 com contrato medido, código, gate fechado e 13 testes — o ato ficou pendente
-por envolver gasto de OCR.
-| tempo real medido e parametrizado, com amostra e condições | ✅ 1,1 s · 1 amostra | ✅ 2,3 s · 1 amostra |
-| desfecho **Positiva** medido | ⬜ | ⬜ |
-| `queue:restart` depois do deploy — fonte/binding novo não existe no worker de pé | ✅ 30/10 | ✅ 30/10 |
+⚠️ **MS tem uma linha a mais por medir:** o ato exercitou a **reemissão** da certidão vigente
+(`chavep`), não a emissão nova (`chave`). O tempo de 8,8 s é de reemissão.
 
 🔴 **A ordem não se inverte:** o gate só abre depois do ato, porque é o ato que diz o desfecho, o
 texto do PDF e o tempo. Abrir antes seria vender um caminho cujo resultado ninguém viu. E, pela
@@ -185,6 +185,15 @@ Preço, cota e card único não mudam. Nada aqui autoriza unificar card ou alter
 
 ## Log
 
+- 2026-10-30 — **MS emitiu**, e a terceira UF seguida confirmou a regra: **mapear por GET não revela o
+  documento**. O ato voltou `sucesso` com a situação e mais nada, porque os três rótulos de PDF que eu
+  havia escrito sem ver certidão nenhuma estavam todos errados — em MS o número vem no próprio
+  título (`NÚM:210059/2026`), a emissão vem como "às HH:MM:SS horas do dia DD/MM/AAAA" e o prazo de
+  validade vem **por extenso** ("sessenta dias"), o que nenhuma regex de dígito pega. Segundo achado,
+  este sobre produto: a reemissão devolveu a certidão vigente **com a data original**, de 23 dias
+  antes. É o dedup da origem fazendo exatamente o que se quer (nada de ato à toa), com a
+  consequência de entregar documento com data antiga a quem exige emissão recente — a data real
+  passou a aparecer no bloco, e inverter o padrão é uma linha de config.
 - 2026-10-30 — **MS escrito sem gastar nada**, e com duas lições: o fluxo real de um portal pode não
   ser o `form action` do HTML (são quatro passos por AJAX, e o `Validar` separa captcha de emissão), e
   **a origem pode fazer dedup por nós** — `possuiCertidao` + `chavep` reemitem a certidão vigente em
