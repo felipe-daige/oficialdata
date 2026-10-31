@@ -89,10 +89,50 @@ continuam por medir, e o resultado pode mudar de faixa quando medido.
 | UF | Captcha | Endpoint / campos |
 |---|---|---|
 | **MS** | ✅ **contrato medido em 30/10** → [sefaz-ms](../sefaz-ms/certidao-debitos.md) | **QUATRO passos** por AJAX, não o form do HTML: `POST /Home/Validar` (grátis, confere captcha e diz se já há certidão válida) → `POST /Home/Emissao` com a chave → `GET /Home/Imprimir`. Campos `tipoIdentificacao`, `numeroIdentificacao` **mascarado**, `CaptchaNumero` (= o TEXTO da imagem). Captcha PNG 140×40 próprio, **OCR comprado** (~R$ 0,015 — não há OCR local). ✅ **Ato de 30/10: negativa em 8,83 s**, certidão 210059/2026; **gate fechado** |
-| **MT** | gate dedicado com 3 provedores: `/auth/captcha/api/providers` → `["cloudflare","altcha","google"]` | validação em `/auth/captcha/validate`. **`altcha` é prova de trabalho** — dá para resolver em HTTP puro, sem navegador e sem solver pago. Melhor caso das UFs com captcha |
+| **MT** | 🔴 **não é o Altcha**, apesar do `/api/providers` — ver seção própria abaixo | interstitial de WAF (F5 BIG-IP) na frente do site todo; o `captcha.js` roda **Turnstile e depois reCAPTCHA v3**. O endpoint de desafio Altcha existe e responde, mas o navegador não o usa |
 | AM | reCAPTCHA v2 checkbox | POST `/gae/.../emitircertidaonegativa`; `nrdocumento`, `cscompleto`, `g-recaptcha-response` |
 | SC | reCAPTCHA v2 checkbox, sitekey `6Lc84kQiAAAAAJR5eZ-COz0IM5GNx-g_XbdLoPVa` | WebForms `./solicitacaocnd.aspx`; `...$idnCnd$maskedField` + `identificationTypeField` |
 | CE | reCAPTCHA **invisible** (token por score — pior para HTTP) | `tipodevedor`, `codigodevedor` |
+
+#### MT: o Altcha está no servidor, mas NÃO no navegador — medido em 30/10/2026
+
+🔴 **A promessa de "melhor caso" era falsa.** Este doc dizia que MT se resolve em HTTP puro, sem
+solver pago, porque `/auth/captcha/api/providers` responde `["cloudflare","altcha","google"]`. O que
+manda, porém, é o `init()` de `/auth/captcha/captcha.js`, e nele a lista está **cravada no build**:
+
+```js
+async function init() {
+    var providers = ["cloudflare","google"];   // altcha ficou FORA
+```
+
+O cometário do próprio arquivo diz "ordem e providers definidos via env vars no build" — ou seja, o
+`/api/providers` descreve o que o serviço SABE fazer, não o que aquela página FAZ. Na página, o
+navegador tenta **Cloudflare Turnstile** e cai para **reCAPTCHA v3** (score), que é a pior faixa.
+
+O que foi medido, tudo por `GET` público (R$ 0, sem POST e sem emissão):
+
+| O que | Resultado |
+|---|---|
+| `GET /cnd/certidao/servlet/ServletRotdAberto?origem=60` | `200`, 6.086 bytes — **não é o formulário**, é interstitial "Verificação de segurança", título `SEFAZ-MT \| Captcha` |
+| `GET /auth/captcha/captcha.js` | `200`, 7.239 bytes; sitekey Turnstile `0x4AAAAAABpF5mikgYMo5Mk-`, sitekey reCAPTCHA v3 `6Lc_LWksAAAAAAaJwwxqgWsTi4sEdAqqFkhsPK9O` |
+| `GET /auth/captcha/api/providers` | `200` `["cloudflare","altcha","google"]` — **capacidade, não configuração** |
+| `GET /auth/captcha/api/altcha/challenge` | `200`, desafio **assinado** (`SHA-256`, `maxnumber: 100000`, `salt` com `expires`) — o endpoint está vivo |
+| Resolver a prova de trabalho | **40 ms, 41.194 iterações**, Python puro de 1 thread. Custo real: zero |
+| Cookies da resposta | `f5avraaaaaaaaaaaaaaaa_session_` + `TS01ad043d` → **F5 BIG-IP ASM** na frente |
+| Validação | `POST /auth/captcha/validate` com `{token, provider, context}`; `context` é o 1º segmento do path (`cnd`) |
+
+🔴 **O gate também engole o POST do formulário.** O próprio `captcha.js` documenta: quando o
+intercept pega um POST, o nginx marca `sfz_captcha_post_origin=1` e **redireciona como GET, perdendo o
+body**. Depois de liberar, o POST tem de ser **reenviado**. Qualquer provider nosso para MT precisa
+dessa releitura; parar no primeiro POST é concluir "sem resposta" com o gate apenas aberto.
+
+**A pergunta que decide a faixa de MT** é uma só: o `POST /auth/captcha/validate` aceita
+`provider: "altcha"` com o payload resolvido por nós? O servidor serve o desafio assinado, o que
+sugere que sim — mas servir desafio e aceitar prova são coisas diferentes, e só um POST responde.
+
+- **Se aceitar**: MT é a melhor UF com captcha, custo R$ 0 por ato, em HTTP puro.
+- **Se recusar**: MT cai na faixa de solver pago (Turnstile), e a ordem da fase 2 muda — deixa de
+  fazer sentido tratar MT como "captcha que resolvemos sozinhos".
 | RO | reCAPTCHA | POST `certidaonegativaresultado.jsp`; `tipoparametro`, `pcpf`, `sefin_response` |
 | SE | reCAPTCHA sobre SharePoint WebForms (`__REQUESTDIGEST`) | `./emissao_certidao_negativa.aspx` — o mais trabalhoso da faixa |
 | TO (emissão) | reCAPTCHA | app real `https://www.sefaz.to.gov.br/cnd/com.cnd.hecwbcnd01` (GeneXus, `GXState`); `vNUM_CNPJ`, `vNUM_CPF`, `vNUM_INSC`. O link do catálogo era a página institucional |
@@ -120,8 +160,10 @@ AP usa o mesmo `SEGf_AcessarFuncao.jsp?cdFuncao=DIA_060` do fornecedor ATF que s
 ### Leitura
 
 - **Começar por GO e BA**: HTTP puro, sem captcha, sem login.
-- **Depois MS e MT**, que são HTTP com captcha que resolvemos sozinhos (OCR próprio; Altcha por PoW) —
-  e MS tem volume (5 em 30 dias).
+- **Depois MS**, HTTP com captcha que resolvemos sozinhos por OCR comprado — e com volume (5 em 30
+  dias). ✅ **MS emitiu em 30/10.**
+- **MT ainda não tem faixa definida**: o Altcha por prova de trabalho, que fazia dele o melhor caso,
+  **não é o que o navegador usa** (ver a seção de MT acima). Depende de um único POST de teste.
 - **SP, o maior volume, é o mais caro**: depende de sessão gov.br, não de captcha.
 - reCAPTCHA de terceiro (AM, SC, CE, RO, SE, TO) só compensa comparado aos ~R$ 0,24 da revenda; medir
   custo do solver por ato antes de prometer UF dessa faixa.
@@ -133,7 +175,8 @@ AP usa o mesmo `SEGf_AcessarFuncao.jsp?cdFuncao=DIA_060` do fornecedor ATF que s
 - [x] **BA: 1º ato autorizado em 30/10** — certidão negativa 20265414051, 3 passos (o postback não entrega o PDF), 2,32 s, R$ 0 ([ledger](../sefaz-ba/smokes.md)).
 - [ ] Medir os desfechos **Positiva** e **restritivo** em GO e BA — é o que falta para os gates, que serão virados de uma vez, para todas as UFs.
 - [x] **MS: 1º ato autorizado em 30/10** — negativa 210059/2026, 8,83 s, R$ 0 de certidão e R$ 0,0150 de OCR ([ledger](../sefaz-ms/smokes.md)). O ato corrigiu os TRÊS rótulos de PDF que eu havia suposto. Falta a emissão NOVA (`chave`), hoje não exercitada.
-- [ ] **MT**: Altcha por prova de trabalho — próxima da fila, e a única com captcha que não custa nada.
+- [x] **MT mapeado por GET em 30/10** — e o mapeamento **desmentiu este doc**: o navegador usa Turnstile e reCAPTCHA v3, não o Altcha.
+- [ ] 🔴 **MT, a pergunta que falta**: `POST /auth/captcha/validate` com `provider: "altcha"` e a prova resolvida por nós — aceita ou recusa? É R$ 0 e não emite nada, mas é POST em origem, logo depende do OK do Felipe. A resposta decide se MT é grátis ou vira faixa de solver pago.
 - [ ] Mapear a API do SPA do **PR** (sem captcha visível) e reavaliar a faixa.
 - [ ] Achar o `cdFuncao` de emissão de **PB** no app ATF (`www4`), e checar se exige login SER.
 - [ ] Reconfirmar ES, RN e PA por egresso BR residencial antes de declarar portal inacessível.
@@ -143,6 +186,15 @@ AP usa o mesmo `SEGf_AcessarFuncao.jsp?cdFuncao=DIA_060` do fornecedor ATF que s
 
 ## Log
 
+- 2026-10-30 — **MT mapeado por GET, e o mapeamento derrubou a aposta deste doc.** O Altcha — prova de
+  trabalho, resolvível por nós de graça, o que fazia de MT "o melhor caso das UFs com captcha" —
+  **não está na lista que o navegador executa**: o `init()` do `captcha.js` tem
+  `["cloudflare","google"]` cravado no build, enquanto `/auth/captcha/api/providers` responde com os
+  três. Lição para as próximas UFs: **endpoint de capacidade não é configuração** — quem manda é o
+  código que roda na página. Dois achados de bônus: a entrada da CND é um interstitial de WAF (F5
+  BIG-IP) na frente do site inteiro, e o gate **perde o body do POST** do formulário, exigindo reenvio
+  (`sfz_captcha_post_origin`). O desafio Altcha, mesmo assim, responde e sai em 40 ms — se o
+  `validate` aceitar `provider: altcha`, MT volta a ser R$ 0; senão, muda de faixa.
 - 2026-10-30 — **MS emitiu de verdade**: negativa 210059/2026 no nosso CNPJ, 8,83 s, R$ 0,0150 de OCR
   (1 tentativa de captcha). Dois achados do ato: nenhum dos três rótulos de PDF da família existe em
   MS (número no próprio título sob `NÚM:`, emissão em "às HH:MM:SS horas do dia DD/MM/AAAA" e prazo

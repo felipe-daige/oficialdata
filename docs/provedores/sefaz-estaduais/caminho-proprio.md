@@ -142,7 +142,7 @@ executor, nunca o produto: mesma chave, mesmo card, mesmo preço, mesma cota.
 | Fase | UFs | Por quê |
 |---|---|---|
 | 1 | **GO**, **BA** | ✅ **as duas EMITIRAM em 30/10** (GO nº 77359855, 1,14 s; BA nº 20265414051, 2,32 s; R$ 0 cada). Gates fechados até a virada conjunta |
-| 2 | **MS**, **MT** | MS: ✅ **EMITIU em 30/10** (nº 210059/2026, 8,83 s, R$ 0,0150 de OCR), gate fechado. MT: Altcha por prova de trabalho, ainda por mapear — e o único captcha da lista que não custa nada |
+| 2 | **MS**, **MT** | MS: ✅ **EMITIU em 30/10** (nº 210059/2026, 8,83 s, R$ 0,0150 de OCR), gate fechado. MT: 🔴 mapeado em 30/10 e **a aposta caiu** — o Altcha está no servidor, mas o navegador usa Turnstile e reCAPTCHA v3; faixa pendente de UM POST de teste ([portais](portais-uf.md)) |
 | 3 | **PR** | SPA sem captcha visível: mapear a API e reavaliar a faixa |
 | 4 | AM, SC, RO, SE, CE, TO | reCAPTCHA de terceiro — só se o custo por ato bater a revenda |
 | 5 | **SP**, PE | maior volume (SP, 13 em 30 dias) e o mais caro: depende de sessão gov.br; andar junto da frente de sessões logadas |
@@ -185,6 +185,13 @@ Preço, cota e card único não mudam. Nada aqui autoriza unificar card ou alter
 
 ## Log
 
+- 2026-10-30 — **MT mapeado por GET, com uma lição nova de método: endpoint de capacidade não é
+  configuração.** `/auth/captcha/api/providers` de MT responde `["cloudflare","altcha","google"]`, e
+  esta spec tratou isso como se o Altcha (prova de trabalho, de graça) fosse o caminho — chamando MT
+  de "melhor caso das UFs com captcha". O `init()` do `captcha.js` desmente: a lista executada está
+  cravada no build como `["cloudflare","google"]`. O que a origem SABE fazer e o que ela FAZ naquela
+  página são perguntas diferentes, e só a segunda decide custo. Detalhes e os dois achados de WAF em
+  [portais-uf](portais-uf.md#mt-o-altcha-está-no-servidor-mas-não-no-navegador--medido-em-30102026).
 - 2026-10-30 — **MS emitiu**, e a terceira UF seguida confirmou a regra: **mapear por GET não revela o
   documento**. O ato voltou `sucesso` com a situação e mais nada, porque os três rótulos de PDF que eu
   havia escrito sem ver certidão nenhuma estavam todos errados — em MS o número vem no próprio
