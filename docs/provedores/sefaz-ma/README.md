@@ -1,5 +1,5 @@
 ---
-status: em-andamento
+status: concluido
 atualizado: 2026-10-31
 owner: OficialData
 tags: [provedor, origem, sefaz-ma, cnd-estadual, caminho-proprio]
@@ -12,7 +12,7 @@ tags: [provedor, origem, sefaz-ma, cnd-estadual, caminho-proprio]
 ## Documentos neste diretório
 
 - [CND estadual](certidao-debitos.md): contrato do formulário JSF medido em 31/10/2026, incluindo a cadeia TLS que a origem não serve e o captcha de imagem.
-- [Smokes](smokes.md): ledger append-only de atos na origem. **Nenhuma emissão ainda.**
+- [Smokes](smokes.md): ledger append-only de atos na origem. ✅ **Primeira certidão em 31/10/2026**, mais os três atos que falharam antes.
 
 ## Contrato e autoridade
 
@@ -41,13 +41,18 @@ virada é conjunta com as demais CND estaduais (decisão de 30/10/2026).
 - [x] Cadeia TLS resolvida sem relaxar verificação (31/10/2026) — `Support\Egresso\CadeiaIncompleta`.
 - [x] Contrato do formulário mapeado por GET público, com os campos e o captcha (31/10/2026).
 - [x] Fonte, provider, ramo no resolver, gate fechado e **18 testes offline** (31/10/2026).
-- [ ] 🔴 **Primeiro ato: não feito.** Falta o OK do Felipe por chamada. Sem ele não há desfecho, PDF, tempo nem taxa de acerto do OCR.
-- [ ] Confirmar as duas HIPÓTESES do contrato no 1º ato: que `tipoEmissao=2` aceita CNPJ no mesmo campo (`inscricaoEstadual`, hoje `maxlength=9`) sem o passo de AJAX, e as expressões de leitura do PDF.
-- [ ] Parametrizar o tempo em `consultas.tempos_fontes.cnd_estadual.sefaz_ma_cnd`.
+- [x] ✅ **Primeiro ato em 31/10/2026**: certidão NEGATIVA nº 269601/26, 9,25 s, R$ 0,0150 de OCR. Quatro tentativas — ver [ledger](smokes.md).
+- [x] As duas hipóteses caíram: o fluxo tem **três passos A4J** e o campo do documento **troca de nome**; as expressões do PDF foram corrigidas contra o original (a primeira versão inventava o número).
+- [x] Tempo parametrizado em `consultas.tempos_fontes.cnd_estadual.sefaz_ma_cnd` (9,3 s, 1 amostra).
+- [ ] Medir a confiabilidade do OCR com volume: 1 acerto não é uma taxa.
 - [ ] Medir os desfechos **Positiva** e **restritivo** (o restritivo é hipótese em config).
 
 ## Log
 
+- 2026-10-31 — ✅ **MA entrega.** Certidão NEGATIVA nº 269601/26 em 9,25 s, R$ 0,0150. Três atos
+  falharam antes com `NullPointerException` e a mesma tela byte a byte: o fluxo tem **três passos
+  A4J**, o campo do documento **troca de nome** no meio, e quem diz se há documento é o
+  `oncomplete` renderizado pelo servidor. Gate segue FECHADO — virada conjunta.
 - 2026-10-31 — Diretório aberto. Cadeia TLS destravada (a falha era da origem, não do nosso
   bundle), formulário JSF mapeado por GET público, e o caminho próprio escrito com o gate FECHADO:
   provider, fonte, ramo do resolver e 18 testes sem rede. **Nenhuma certidão emitida**, nenhum

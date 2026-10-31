@@ -29,7 +29,7 @@ documento. `pronta()` de nenhuma fonte muda por este arquivo.
 | DF | `https://ww1.receita.fazenda.df.gov.br/cidadao/certidoes/Certidao` | 200 | — |
 | ES | `https://s2-internet.sefaz.es.gov.br/certidao/cnd` | ❌ timeout 60 s | sem resposta ao nosso egresso |
 | GO | `http://www.sefaz.go.gov.br/Certidao/Emissao/` | 200 | —; **HTTP sem TLS** |
-| MA | `https://sistemas1.sefaz.ma.gov.br/certidoes/jsp/emissaoCertidaoNegativa/emissaoCertidaoNegativa.jsf` | **200** | ✅ **TLS resolvido e formulário mapeado em 31/10/2026** — JSF/RichFaces com captcha de imagem de 4 caracteres, faixa do MS. Ver abaixo |
+| MA | `https://sistemas1.sefaz.ma.gov.br/certidoes/jsp/emissaoCertidaoNegativa/emissaoCertidaoNegativa.jsf` | **200** | ✅ **EMITIU em 31/10/2026** — certidão 269601/26, 9,25 s, R$ 0,0150 de OCR. TLS completado pelo AIA, JSF/RichFaces em **três passos A4J**. Ver abaixo |
 | MG | `https://cdt.fazenda.mg.gov.br/` | 200 | **já é caminho próprio** — [sefaz-mg](../sefaz-mg/README.md), A1/mTLS + OAuth |
 | MS | `https://servicos.efazenda.ms.gov.br/pndfis/Home/Emissao` | 200 | menciona captcha (provedor não identificado no HTML) |
 | MT | `https://www.sefaz.mt.gov.br/cnd/certidao/servlet/ServletRotdAberto?origem=60` | 200 | título é literalmente "SEFAZ-MT \| Captcha" |
@@ -375,7 +375,8 @@ e nós também devemos. É a origem dizendo a cadência em vez de nos deixar adi
 - [x] ✅ **Cadeia TLS de AP e MA resolvida em 31/10/2026, sem relaxar verificação** — os intermediários vêm do AIA do próprio certificado, e os dois hosts passaram a responder `200` com verificação estrita. O doc culpava o nosso bundle; a falha é da origem, que não serve o emissor da própria folha.
 - [x] ✅ **MA: formulário mapeado** — JSF/RichFaces, captcha de **imagem de 4 caracteres**, faixa do MS (OCR ~R$ 0,015). Ver seção acima.
 - [x] ✅ **MA: fonte, provider, ramo do resolver, gate fechado e 18 testes** escritos em 31/10 → [sefaz-ma](../sefaz-ma/README.md). A peça de cadeia TLS (`Support\Egresso\CadeiaIncompleta`) nasceu aqui, com o elo do AP já dentro.
-- [ ] 🔴 **MA: falta o 1º ato** (OK do Felipe por chamada). Sem ele não há desfecho, PDF, tempo nem taxa de acerto do OCR — e duas hipóteses seguem abertas: que `tipoEmissao=2` aceita CNPJ no campo de IE sem o passo de AJAX, e as expressões do PDF.
+- [x] ✅ **MA emitiu em 31/10** — certidão 269601/26, NEGATIVA, 9,25 s, R$ 0,0150 ([ledger](../sefaz-ma/smokes.md)). **As duas hipóteses caíram:** o fluxo tem **três passos A4J** (selecionar tipo → pedir certidão → buscar documento), o campo do documento **troca de nome** (`inscricaoEstadual` 9 → `cpfCnpj` 14), a resposta do A4J é **parcial** (sem `<form>`), e quem diz se há documento é o `oncomplete` que o servidor renderiza. 26 testes.
+- [ ] **MA: medir a confiabilidade do OCR com volume** — 1 acerto de primeira não é uma taxa.
 - [ ] **AP: achar o endpoint da função** — a entrada responde `200` mas é shell de app legado montado por JS. Procurar a URL do servidor; não há captcha conhecido ainda.
 - [ ] **Criar o lugar do bundle de CA quando a 1ª fonte de AP ou MA for escrita** — hoje nenhum provider usa bundle próprio, e infra sem consumidor é cerimônia.
 - [x] ✅ **URL de RR encontrada em 31/10/2026**: `portalweb.sefaz.rr.gov.br/cnd/servlet/wp_siate_emitircndcentralservicopublica`, GeneXus, campos mapeados por GET — ver seção acima.

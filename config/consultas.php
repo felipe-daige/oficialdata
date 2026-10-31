@@ -2012,6 +2012,9 @@ return [
             'tentativas_captcha' => (int) env('SEFAZ_MA_TENTATIVAS_CAPTCHA', 3),
             'custo_captcha' => (float) env('SEFAZ_MA_CUSTO_CAPTCHA', 0.015),
             'tamanho_captcha' => (int) env('SEFAZ_MA_TAMANHO_CAPTCHA', 4),
+            // 🔴 O campo do documento TROCA DE NOME com o tipo (`inscricaoEstadual` 9 para IE →
+            // `cpfCnpj` 14 para CPF/CNPJ), e os `id` do JSF são gerados: achamos por TAMANHO.
+            'tamanho_minimo_documento' => (int) env('SEFAZ_MA_TAMANHO_MIN_DOCUMENTO', 9),
             'rotulo_submit' => env('SEFAZ_MA_ROTULO_SUBMIT', 'Emitir Certidão'),
             // ⚠️ As duas regex abaixo são HIPÓTESE até o 1º ato; errar para cá é inofensivo
             // (nenhuma vira débito nem veredito negativo).
@@ -2640,6 +2643,13 @@ return [
             // a própria tela de espera pede 15 s por volta. Medido em 31/10/2026: 31,1 s em duas
             // voltas, das quais ~30 s são a espera que a SEFAZ-MT manda cumprir. A prova de
             // trabalho do captcha custa ~100 ms e não aparece no total.
+            // MA: três passos A4J + o POST do documento, mais o OCR do captcha. Medido em
+            // 31/10/2026 no ato da certidão 269601/26, com 1 tentativa de captcha.
+            'sefaz_ma_cnd' => [
+                'medido_em' => '2026-10-31',
+                'sem_classificacao' => ['min_s' => 9.3, 'max_s' => 9.3, 'amostras' => 1],
+                'aviso' => env('SEFAZ_MA_AVISO_TEMPO', 'a emissão no portal da SEFAZ-MA levou cerca de 9 segundos na medição, somando a leitura do captcha e os três passos do formulário; a fila do seu lote pode aumentar esse tempo'),
+            ],
             'sefaz_mt_cnd' => [
                 'medido_em' => '2026-10-31',
                 'sem_classificacao' => ['min_s' => 31.1, 'max_s' => 31.1, 'amostras' => 1],

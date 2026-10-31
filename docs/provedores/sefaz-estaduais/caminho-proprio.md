@@ -152,22 +152,22 @@ executor, nunca o produto: mesma chave, mesmo card, mesmo preço, mesma cota.
 | 5 | **SP**, PE | maior volume (SP, 13 em 30 dias) e o mais caro: depende de sessão gov.br; andar junto da frente de sessões logadas |
 | — | ES, RN, PA | 🔴 **diagnosticados em 31/10**, três causas distintas (ES: só o host da certidão fechado, o pai responde · RN: `/24` inteira fechada · PA: aceita TLS e emudece em todo caminho). Falta UM teste pela saída residencial para separar veto ao nosso ASN de origem fora do ar |
 | — | **RR** | ✅ **URL achada em 31/10** (`portalweb.sefaz.rr.gov.br`, GeneXus, campos mapeados). Falta caracterizar o captcha e a faixa de custo |
-| 2 | **MA** | ✅ **destravado e ESCRITO em 31/10**: cadeia TLS completada pelo AIA com verificação estrita, formulário JSF mapeado, provider + fonte + gate fechado + 18 testes. Captcha de **imagem de 4 caracteres** → faixa do MS, OCR ~R$ 0,015. Falta o 1º ato |
+| 2 | **MA** | ✅ **EMITIU em 31/10** (certidão 269601/26, 9,25 s, R$ 0,0150 de OCR). Cadeia TLS completada pelo AIA com verificação estrita; JSF/RichFaces em **três passos A4J**, com o campo do documento trocando de nome no meio. 26 testes, gate fechado |
 | — | **AP** | ✅ TLS resolvido em 31/10, mas a entrada é shell de app legado montado por JS: falta achar o endpoint da função |
 | — | PI | credenciamento negado em 19/10: segue na InfoSimples em duas etapas |
 
 ## Pronto por UF
 
-| Critério | GO | BA | MS | MT |
-|---|---|---|---|---|
-| contrato medido no doc do órgão (grafia exata, envelope, códigos) | ✅ 30/10 | ✅ 30/10 | ✅ 30/10 | ✅ 31/10 |
-| os três desfechos tratados, com o restritivo **nunca** virando débito | ✅ (o restritivo é **hipótese** em config até o 1º ato) | ✅ (idem) | ✅ (idem) | ✅ (idem) |
-| teste automatizado do provider (sem rede) e do ramo do resolver | ✅ 13 casos | ✅ 14 casos | ✅ 16 casos | ✅ 27 casos |
-| gate escrito e a revenda intacta como saída sem deploy | ✅ **fechado** | ✅ **fechado** | ✅ **fechado** | ✅ **fechado** |
-| ato real autorizado pelo Felipe, no ledger, com PDF arquivado | ✅ 30/10 (negativa 77359855) | ✅ 30/10 (negativa 20265414051) | ✅ 30/10 (negativa 210059/2026) | ✅ 31/10 (negativa CND 0065617687) |
-| tempo real medido e parametrizado, com amostra e condições | ✅ 1,1 s · 1 amostra | ✅ 2,3 s · 1 amostra | ✅ 8,8 s · 1 amostra (o OCR domina) | ✅ 31,1 s · 1 amostra (a espera da origem domina) |
-| desfecho **Positiva** medido | ⬜ | ⬜ | ⬜ | ⬜ |
-| `queue:restart` depois do deploy — fonte/binding novo não existe no worker de pé | ✅ 30/10 | ✅ 30/10 | ✅ 30/10 | ✅ 31/10 |
+| Critério | GO | BA | MS | MT | MA |
+|---|---|---|---|---|---|
+| contrato medido no doc do órgão (grafia exata, envelope, códigos) | ✅ 30/10 | ✅ 30/10 | ✅ 30/10 | ✅ 31/10 | ✅ 31/10 |
+| os três desfechos tratados, com o restritivo **nunca** virando débito | ✅ (o restritivo é **hipótese** em config até o 1º ato) | ✅ (idem) | ✅ (idem) | ✅ (idem) | ✅ (idem) |
+| teste automatizado do provider (sem rede) e do ramo do resolver | ✅ 13 casos | ✅ 14 casos | ✅ 16 casos | ✅ 27 casos | ✅ 26 casos |
+| gate escrito e a revenda intacta como saída sem deploy | ✅ **fechado** | ✅ **fechado** | ✅ **fechado** | ✅ **fechado** | ✅ **fechado** |
+| ato real autorizado pelo Felipe, no ledger, com PDF arquivado | ✅ 30/10 (negativa 77359855) | ✅ 30/10 (negativa 20265414051) | ✅ 30/10 (negativa 210059/2026) | ✅ 31/10 (negativa CND 0065617687) | ✅ 31/10 (negativa 269601/26) |
+| tempo real medido e parametrizado, com amostra e condições | ✅ 1,1 s · 1 amostra | ✅ 2,3 s · 1 amostra | ✅ 8,8 s · 1 amostra (o OCR domina) | ✅ 31,1 s · 1 amostra (a espera da origem domina) | ✅ 9,3 s · 1 amostra (OCR + 3 passos) |
+| desfecho **Positiva** medido | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| `queue:restart` depois do deploy — fonte/binding novo não existe no worker de pé | ✅ 30/10 | ✅ 30/10 | ✅ 30/10 | ✅ 31/10 | ✅ 31/10 |
 
 ⚠️ **MS tem uma linha a mais por medir:** o ato exercitou a **reemissão** da certidão vigente
 (`chavep`), não a emissão nova (`chave`). O tempo de 8,8 s é de reemissão.
@@ -204,6 +204,16 @@ Preço, cota e card único não mudam. Nada aqui autoriza unificar card ou alter
 
 ## Log
 
+- 2026-10-31 — ✅ **MA emitiu: certidão 269601/26, NEGATIVA, 9,25 s, R$ 0,0150.** Quatro tentativas,
+  e o que me atrasou foi diagnóstico, não origem: as três primeiras devolveram
+  `java.lang.NullPointerException` com HTTP 200 e **a mesma tela byte a byte**. Hash igual é sinal
+  de que se conserta a coisa errada, e só na terceira eu voltei a ler o formulário INTEIRO — a
+  lição que MT já havia cobrado. O fluxo tem **três passos A4J** (selecionar tipo → pedir certidão →
+  buscar documento), o campo do documento **troca de nome** no meio (`inscricaoEstadual` 9 →
+  `cpfCnpj` 14), a resposta do A4J é **parcial** (sem `<form>`), e quem diz se há documento é o
+  `oncomplete` que o servidor renderiza (`if(false)` = não há). O ato que passou voltou com número
+  **falso** (`EGATIVA`, recortado de "NEGATIVA"): quinta UF seguida com o parser errado, e a
+  primeira em que o erro foi positivo em vez de nulo. 26 testes.
 - 2026-10-31 — **MA escrito, e a peça de cadeia TLS nasceu com ele.** Provider `sefaz_ma_cnd`,
   `CndEstadualDiretaMaFonte`, ramo no resolver, gate FECHADO e 18 testes sem rede. Dois cuidados que
   valem para qualquer origem JSF: o `jsessionid` da action **não é opcional** (postar na URL limpa

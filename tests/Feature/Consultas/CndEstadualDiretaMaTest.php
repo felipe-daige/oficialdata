@@ -63,19 +63,39 @@ function ocrSefazMa(string|array $resposta): TwoCaptcha
 }
 
 /**
- * @param  array<string, mixed>|list<array<string, mixed>>  $servlet  resposta(s) do POST, em ordem
+ * O portal do MA em TRÊS passos, como medido em 31/10/2026:
+ *
+ *   1. `GET` → formulário (emissão por Inscrição Estadual, campo `inscricaoEstadual` de 9);
+ *   2. `POST` A4J com o gatilho do RÁDIO → parcial com o campo trocado para `cpfCnpj` de 14;
+ *   3. `POST` A4J com o gatilho de EMISSÃO → parcial que diz, na condição do `oncomplete`, se há
+ *      documento para buscar; havendo, um `POST` final com o submit escondido entrega o PDF.
+ *
+ * @param  array<string, mixed>|list<array<string, mixed>>  $servlet  resposta(s) do POST final
  */
-function fakeSefazMa(array $servlet, ?string $formulario = null): void
-{
+function fakeSefazMa(
+    array $servlet,
+    ?string $formulario = null,
+    ?string $parcial = null,
+    ?string $emissao = null,
+): void {
     $fila = array_is_list($servlet) ? $servlet : [$servlet];
 
     Http::fake([
-        // A imagem do captcha vive no caminho de recurso do RichFaces.
-        'sistemas1.sefaz.ma.gov.br/certidoes/a4j/*' => Http::response(
+        'sistemas1.sefaz.ma.gov.br/certidoes/a4j/s/*' => Http::response(
             'PNG-de-teste', 200, ['Content-Type' => 'image/png']),
-        'sistemas1.sefaz.ma.gov.br/*' => function ($request) use (&$fila, $formulario) {
+        'sistemas1.sefaz.ma.gov.br/*' => function ($request) use (&$fila, $formulario, $parcial, $emissao) {
             if ($request->method() === 'GET') {
                 return Http::response($formulario ?? fixtureSefazMa('formulario.html'));
+            }
+
+            $dados = $request->data();
+
+            // Os passos de A4J não consomem a fila: nenhum deles é o documento.
+            if (array_key_exists('AJAXREQUEST', $dados)) {
+                return Http::response(
+                    array_key_exists('form1:j_id28', $dados) || array_key_exists('form1:emitir', $dados)
+                        ? ($emissao ?? fixtureSefazMa('parcial-emissao-liberada.html'))
+                        : ($parcial ?? fixtureSefazMa('parcial-cpf-cnpj.html')));
             }
 
             $proxima = count($fila) > 1 ? array_shift($fila) : $fila[0];
@@ -122,7 +142,10 @@ it('manda os campos do JSF com a grafia exata, inclusive o nome do form e o View
 
         return ($d['form1'] ?? null) === 'form1'
             && ($d['form1:tipoEmissao'] ?? null) === '2'
-            && ($d['form1:inscricaoEstadual'] ?? null) === '63112970000107'
+            // 🔴 Depois do passo de AJAX o campo é `cpfCnpj`, não `inscricaoEstadual` — foi isto
+            // que fez o servlet da origem estourar nos dois atos de 31/10/2026.
+            && ($d['form1:cpfCnpj'] ?? null) === '63112970000107'
+            && ! array_key_exists('form1:inscricaoEstadual', $d)
             && ($d['form1:j_id20'] ?? null) === 'A4B7'
             && ($d['javax.faces.ViewState'] ?? null) === 'j_id1'
             && ($d['form1:btn'] ?? null) === 'Emitir Certidão';
@@ -156,7 +179,9 @@ it('acha o campo do captcha pela estrutura, não pelo j_id que a origem gera', f
 });
 
 it('captcha recusado pela origem é retry com o gasto declarado, nunca veredito', function () {
-    fakeSefazMa([['corpo' => '<html><body><p>Código de segurança inválido.</p></body></html>']]);
+    // A recusa chega no passo de EMISSÃO (A4J), não no POST do documento: é ali que a origem
+    // confere o código.
+    fakeSefazMa([pdfMa()], emissao: '<html><body><p>Código de segurança inválido.</p></body></html>');
 
     $r = (new SefazMaCndProvider(ocrSefazMa(['AAAA', 'BBBB', 'CCCC'])))
         ->consultar('sefaz-ma/certidao-debitos', ['documento' => '63112970000107', 'tipo' => 'cnpj']);
@@ -169,7 +194,7 @@ it('captcha recusado pela origem é retry com o gasto declarado, nunca veredito'
 });
 
 it('cada tentativa abre sessão NOVA, porque o ViewState e o captcha são da sessão', function () {
-    fakeSefazMa([['corpo' => '<html><body><p>Captcha incorreto</p></body></html>']]);
+    fakeSefazMa([pdfMa()], emissao: '<html><body><p>Captcha incorreto</p></body></html>');
 
     $ocr = ocrSefazMa(['AAAA', 'BBBB', 'CCCC']);
     (new SefazMaCndProvider($ocr))->consultar('sefaz-ma/certidao-debitos', [
@@ -183,7 +208,7 @@ it('cada tentativa abre sessão NOVA, porque o ViewState e o captcha são da ses
     )->count())->toBe(3);
 });
 
-it('OCR que não lê a imagem não submete nada à origem', function () {
+it('OCR que não lê a imagem não pede a certidão', function () {
     fakeSefazMa([pdfMa()]);
 
     $r = (new SefazMaCndProvider(ocrSefazMa(['', '', ''])))->consultar('sefaz-ma/certidao-debitos', [
@@ -193,7 +218,77 @@ it('OCR que não lê a imagem não submete nada à origem', function () {
     expect($r->status)->toBe('retry')
         ->and($r->mensagem)->toContain('captcha');
 
-    Http::assertNotSent(fn ($request) => $request->method() === 'POST');
+    // Os passos de A4J saem (são de graça e vêm antes), mas nada é submetido com o captcha.
+    Http::assertNotSent(fn ($request) => $request->method() === 'POST'
+        && ! array_key_exists('AJAXREQUEST', $request->data()));
+});
+
+/*
+ * ———————————————————————————————————————————————————————————————————————————————————————————
+ * O que o PRIMEIRO ATO ensinou (31/10/2026): a origem ESTOURA sem o passo de AJAX do rádio.
+ * ———————————————————————————————————————————————————————————————————————————————————————————
+ */
+
+it('seleciona CPF/CNPJ pelo passo de AJAX antes de pedir a certidão', function () {
+    fakeSefazMa([pdfMa()]);
+
+    expect((new SefazMaCndProvider(ocrSefazMa('A4B7')))->consultar('sefaz-ma/certidao-debitos', [
+        'documento' => '63112970000107', 'tipo' => 'cnpj',
+    ])->status)->toBe('sucesso');
+
+    // 🔴 O passo manda o container como AJAXREQUEST e o componente de origem como parâmetro, os
+    // dois lidos do `onclick` do próprio rádio — renumerar `j_id` no deploy da origem não quebra.
+    Http::assertSent(function ($request) {
+        $d = $request->data();
+
+        return $request->method() === 'POST'
+            && ($d['AJAXREQUEST'] ?? null) === 'form1:j_id6'
+            && ($d['form1:j_id15'] ?? null) === 'form1:j_id15'
+            && ($d['form1:tipoEmissao'] ?? null) === '2';
+    });
+
+    // Três POSTs: o do rádio, o da emissão e o do documento — nenhum a mais.
+    expect(collect(Http::recorded())->filter(fn ($par) => $par[0]->method() === 'POST')->count())->toBe(3);
+});
+
+it('o passo de AJAX acompanha a renumeração dos j_id da origem', function () {
+    $renumerado = str_replace(['form1:j_id6', 'form1:j_id15'], ['form1:j_id61', 'form1:j_id62'],
+        fixtureSefazMa('formulario.html'));
+
+    fakeSefazMa([pdfMa()], formulario: $renumerado);
+
+    (new SefazMaCndProvider(ocrSefazMa('A4B7')))->consultar('sefaz-ma/certidao-debitos', [
+        'documento' => '63112970000107', 'tipo' => 'cnpj',
+    ]);
+
+    Http::assertSent(fn ($request) => $request->method() === 'POST'
+        && ($request->data()['AJAXREQUEST'] ?? null) === 'form1:j_id61'
+        && ($request->data()['form1:j_id62'] ?? null) === 'form1:j_id62');
+});
+
+it('o passo de AJAX não gasta OCR quando a origem não responde a ele', function () {
+    // A origem devolve erro no passo de AJAX: seguimos para o formulário de antes, e o desfecho
+    // é `retry` — mas o OCR já foi gasto, então a ORDEM importa: AJAX primeiro, OCR depois.
+    Http::fake([
+        'sistemas1.sefaz.ma.gov.br/certidoes/a4j/*' => Http::response('PNG', 200, ['Content-Type' => 'image/png']),
+        'sistemas1.sefaz.ma.gov.br/*' => function ($request) {
+            if ($request->method() === 'GET') {
+                return Http::response(fixtureSefazMa('formulario.html'));
+            }
+
+            return Http::response('<html><body><p>Ocorreu um erro de sistema.</p></body></html>');
+        },
+        '*' => Http::response('', 500),
+    ]);
+
+    $ocr = ocrSefazMa(['A4B7', 'C9D2', 'E1F3']);
+
+    expect((new SefazMaCndProvider($ocr))->consultar('sefaz-ma/certidao-debitos', [
+        'documento' => '63112970000107', 'tipo' => 'cnpj',
+    ])->status)->toBe('retry');
+
+    // Uma leitura por tentativa, e o passo de AJAX de cada tentativa não cobra nada.
+    expect($ocr->chamadas)->toBe(1);
 });
 
 it('sem leitor de captcha configurado não toca na origem', function () {
@@ -316,4 +411,84 @@ it('o resolver troca só o alvo MA liberado, sem mexer nas outras UFs', function
     expect($resolver->efetiva($vendida, $alvo + ['uf' => 'MA']))->toBeInstanceOf(CndEstadualDiretaMaFonte::class)
         ->and($resolver->efetiva($vendida, $alvo + ['uf' => 'MT']))->toBe($vendida)
         ->and($resolver->efetiva($vendida, $alvo + ['uf' => 'MS']))->toBe($vendida);
+});
+
+it('depois do passo de AJAX o documento vai em cpfCnpj, e o campo de IE não vai', function () {
+    fakeSefazMa([pdfMa()]);
+
+    expect((new SefazMaCndProvider(ocrSefazMa('A4B7')))->consultar('sefaz-ma/certidao-debitos', [
+        'documento' => '63112970000107', 'tipo' => 'cnpj',
+    ])->status)->toBe('sucesso');
+
+    // 🔴 O campo do documento TROCA DE NOME com o tipo: `inscricaoEstadual` (9) para a Inscrição
+    // Estadual, `cpfCnpj` (14) para CPF/CNPJ. Mandar o CNPJ no campo de IE fez a origem responder
+    // `java.lang.NullPointerException` com HTTP 200, nos dois atos de 31/10/2026.
+    Http::assertSent(function ($request) {
+        $d = $request->data();
+
+        return $request->method() === 'POST'
+            && ! array_key_exists('AJAXREQUEST', $d)
+            && ($d['form1:cpfCnpj'] ?? null) === '63112970000107';
+    });
+});
+
+it('acha os campos por TAMANHO, então renomear os dois não quebra', function () {
+    // A origem renomeia tudo: `cpfCnpj` → `docContrib`, e o campo do captcha também.
+    $parcial = str_replace(['form1:cpfCnpj', 'form1:j_id20'], ['form1:docContrib', 'form1:j_id777'],
+        fixtureSefazMa('parcial-cpf-cnpj.html'));
+
+    fakeSefazMa([pdfMa()], parcial: $parcial);
+
+    expect((new SefazMaCndProvider(ocrSefazMa('A4B7')))->consultar('sefaz-ma/certidao-debitos', [
+        'documento' => '63112970000107', 'tipo' => 'cnpj',
+    ])->status)->toBe('sucesso');
+
+    Http::assertSent(function ($request) {
+        $d = $request->data();
+
+        return $request->method() === 'POST'
+            && ! array_key_exists('AJAXREQUEST', $d)
+            && ($d['form1:docContrib'] ?? null) === '63112970000107'
+            && ($d['form1:j_id777'] ?? null) === 'A4B7';
+    });
+});
+
+it('origem que não libera o documento não recebe POST do submit', function () {
+    // O parcial REAL medido em 31/10/2026 traz `if(false)`: a origem está dizendo que não há
+    // documento para buscar. Submeter mesmo assim é o que estourava o servlet deles.
+    fakeSefazMa([pdfMa()], emissao: fixtureSefazMa('parcial-cpf-cnpj.html'));
+
+    expect((new SefazMaCndProvider(ocrSefazMa('A4B7')))->consultar('sefaz-ma/certidao-debitos', [
+        'documento' => '63112970000107', 'tipo' => 'cnpj',
+    ])->status)->toBe('retry');
+
+    // Só os dois passos de A4J; nenhum POST de submit.
+    expect(collect(Http::recorded())->filter(
+        fn ($par) => $par[0]->method() === 'POST' && ! array_key_exists('AJAXREQUEST', $par[0]->data())
+    )->count())->toBe(0);
+});
+
+it('lê o documento REAL emitido em 31/10/2026, e não inventa número', function () {
+    $campos = (new ReflectionMethod(SefazMaCndProvider::class, 'camposDoTexto'))
+        ->invoke(new SefazMaCndProvider(ocrSefazMa('A4B7')), fixtureSefazMa('negativa-real.txt'));
+
+    expect($campos)->toMatchArray([
+        'situacao' => 'NEGATIVA',
+        // 🔴 O padrão genérico anterior devolvia "EGATIVA", recortado de "NEGATIVA": número falso
+        // no bloco do cliente. O rótulo real é só `Nº` seguido do número.
+        'certidao_codigo' => '269601/26',
+        'data_emissao' => '31/10/2026',
+        'data_validade' => '29/01/2027',
+        'prazo_dias' => '90',
+    ]);
+});
+
+it('não inventa número quando o documento não traz o rótulo', function () {
+    $campos = (new ReflectionMethod(SefazMaCndProvider::class, 'camposDoTexto'))
+        ->invoke(new SefazMaCndProvider(ocrSefazMa('A4B7')),
+            'CERTIDÃO NEGATIVA DE DÉBITO emitida sem número nem validade');
+
+    expect($campos['situacao'])->toBe('NEGATIVA')
+        ->and($campos['certidao_codigo'])->toBe('')
+        ->and($campos['data_validade'])->toBe('');
 });

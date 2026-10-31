@@ -1,5 +1,5 @@
 ---
-status: em-andamento
+status: concluido
 atualizado: 2026-10-31
 owner: OficialData
 tags: [provedor, contrato, sefaz-ma, cnd-estadual, jsf, captcha]
@@ -12,8 +12,11 @@ tags: [provedor, contrato, sefaz-ma, cnd-estadual, jsf, captcha]
 Hoje a chave `cnd_estadual` com `uf=MA` sai pela InfoSimples (~R$ 0,24). O portal do MA é **público,
 sem login**, e o que o separava de nós era cadeia TLS — não captcha nem bloqueio.
 
-🔴 **Nada aqui homologa emissão.** Nenhum POST foi dado. Desfecho, PDF, tempo e taxa de acerto do
-OCR seguem por medir, e as duas HIPÓTESES marcadas abaixo só o primeiro ato resolve.
+🟢 **Homologado em 31/10/2026**: certidão NEGATIVA nº **269601/26** emitida no nosso CNPJ em
+**9,25 s**, por **R$ 0,0150** de OCR. Ledger: [smokes](smokes.md).
+
+🔴 **O ato derrubou as duas hipóteses deste doc, e custou QUATRO tentativas.** O fluxo não tem dois
+passos: tem **três**, e o campo do documento **troca de nome** no meio. Detalhe abaixo.
 
 ## 🔴 A origem não serve o emissor do próprio certificado
 
@@ -65,11 +68,42 @@ como sessão nova e perder o `ViewState`. O provider posta na action como a pág
 quebraria calado no dia do deploy deles, e o sintoma seria "a origem recusa o captcha", que manda
 procurar bug no lugar errado. Há teste para isso, com os `j_id` renumerados.
 
-⚠️ **HIPÓTESE 1, a confirmar no 1º ato:** trocar o rádio para CPF/CNPJ dispara um
-`A4J.AJAX.Submit` que **re-renderiza o campo** (a máscara, e talvez o `maxlength=9`). Só existe
-**um** campo de documento no DOM, então mandamos `tipoEmissao=2` com o documento em
-`form1:inscricaoEstadual`, sem o passo de AJAX. Se o servlet validar o tamanho de IE, o ato dirá —
-e o desfecho será `retry`, nunca veredito.
+## 🔴 São TRÊS passos, e o campo do documento troca de nome
+
+Medido no ato de 31/10/2026, depois de três tentativas que a origem respondeu com
+`java.lang.NullPointerException` e **HTTP 200**.
+
+| Passo | O que é | Chamada |
+|---|---|---|
+| 1 | abrir o formulário | `GET` — campo do documento é `form1:inscricaoEstadual`, `maxlength=9` (IE) |
+| 2 | **selecionar CPF/CNPJ** | `POST` A4J: `AJAXREQUEST=<containerId>` + `form1:j_id15=form1:j_id15` |
+| 3 | **pedir a certidão** | `POST` A4J: `AJAXREQUEST=<containerId>` + `form1:j_id28=form1:j_id28`, com o captcha |
+| 4 | buscar o documento | `POST` com o submit escondido (`form1:btn`) — só se o passo 3 liberar |
+
+🔴 **O campo do documento MUDA DE NOME no passo 2:** `form1:inscricaoEstadual` (9) vira
+**`form1:cpfCnpj`** (14). Era disto que vinha o `NullPointerException` — a origem procurava
+`cpfCnpj` e achava nulo. Por isso o provider acha os campos por **tamanho**, nunca por nome.
+
+🔴 **A resposta do passo 2 é PARCIAL**: não tem `<form>`, nem `action`, nem a imagem do captcha —
+só o pedaço re-renderizado, mais um `<span id="ajax-view-state">` com o `ViewState` da vez.
+Reparsear como página inteira devolve `null`, e foi o que fez o segundo ato repetir o erro do
+primeiro **com o mesmo hash de tela**.
+
+🔴 **"Emitir Certidão" NÃO é o submit.** O botão visível é `type=button` e dispara outro A4J; o
+submit de verdade (`form1:btn`) tem `visibility: hidden` e `onclick="this.form.target='_blank'"`.
+Quem decide é o servidor, no `oncomplete` que ele renderiza:
+
+```js
+oncomplete: function(request,event,data){ if(false){ document.getElementById('form1:btn').click() } }
+```
+
+**`if(false)` quer dizer "não há documento para buscar"** — e a condição vem verdadeira quando há.
+É o contrato do desfecho inteiro, e o provider o lê daí: sem liberação, nada é submetido e o motivo
+sai do texto da página; com liberação, o `POST` do submit entrega o PDF.
+
+⚠️ O gatilho de emissão também é achado pela estrutura — o `type=button` cujo `onclick` manda
+clicar no `id` do `type=submit` da tela. Procurar "o botão de emitir" pelo rótulo acha o errado,
+porque os dois têm o MESMO rótulo.
 
 ## O captcha: imagem de 4 caracteres, OCR comprado
 
@@ -114,17 +148,44 @@ mensagem — foi o que permitiu mapear MT sem gastar atos adivinhando.
 | Troca de instância | `CaminhoDiretoResolver::efetiva()`, alvo `uf=MA` + `pronta()` |
 | Gate | `cnd_estadual_direta_ma` — **comentado** em `config/advocacia.php` |
 | Config | `consultas.providers.sefaz_ma` |
-| Testes | `tests/Feature/Consultas/CndEstadualDiretaMaTest.php` (18 casos, sem rede) |
+| Testes | `tests/Feature/Consultas/CndEstadualDiretaMaTest.php` (26 casos, sem rede) |
+| Tempo | `consultas.tempos_fontes.cnd_estadual.sefaz_ma_cnd` — 9,3 s, 1 amostra |
 | Smoke | `php artisan cnd-estadual:smoke-direta MA --cnpj=… --confirmo` |
 
 Preço: `consultas.fontes.cnd_estadual` (R$ 0,40) — **do produto, não do caminho**.
 
-⚠️ **As expressões de leitura do PDF são HIPÓTESE.** Nenhuma certidão do MA foi lida, e em GO, BA,
-MS e MT as primeiras tentativas de ler o documento "de cabeça" estavam **todas** erradas — em MT o
-número da CND só apareceu depois do ato. Campo que não casar fica vazio.
+## O documento, conferido no original
+
+Certidão **gratuita** ("CERTIDÃO EMITIDA GRATUITAMENTE"), PDF **com texto** — nenhum OCR de leitura.
+Rótulos medidos em 31/10/2026, não supostos:
+
+| Campo | Rótulo no PDF |
+|---|---|
+| Situação | `CERTIDÃO NEGATIVA DE DÉBITO` |
+| Número | 🔴 `Nº 269601/26` — o número vem **sozinho** depois do `Nº` |
+| Emissão | `Data da 31/10/2026 03:22:08` (o rótulo quebra no layout) |
+| Validade | `Validade da Certidão: 90 (noventa) dias: 29/01/2027.` — **90 dias**, o prazo mais longo das seis UFs |
+
+🔴 **A primeira versão destas expressões não só errou: ela INVENTOU.** O padrão genérico
+`(?:NÚMERO|CERTIDÃO|CND)\s*N?…` casou com "CERTIDÃO" + "N" e devolveu
+`certidao_codigo = "EGATIVA"`, recortado de "NEGATIVA" — **número falso no bloco do cliente**, pior
+que campo vazio. Quinta UF seguida em que ler o documento de cabeça deu errado, e a primeira em que
+o erro foi positivo em vez de nulo. Há teste contra o texto real
+(`tests/Fixtures/SefazMa/negativa-real.txt`).
+
+🟢 **MA certifica negativa para quem não é contribuinte dele** ("NÃO INSCRITO NO CADASTRO DE
+CONTRIBUINTES"), como MT.
 
 ## Log
 
+- 2026-10-31 — ✅ **Homologado: certidão 269601/26 emitida no nosso CNPJ, 9,25 s, R$ 0,0150.**
+  Quatro tentativas: as três primeiras bateram em `java.lang.NullPointerException` com HTTP 200 e a
+  **mesma tela byte a byte**, que foi o sinal de que eu consertava a coisa errada. O fluxo tem
+  **três passos A4J**, não um submit; o campo do documento **troca de nome** (`inscricaoEstadual` 9
+  → `cpfCnpj` 14); a resposta do A4J é **parcial**, sem `<form>`; e quem decide se há documento é o
+  `oncomplete` que o servidor renderiza (`if(false)` = não há). O quarto ato passou mas voltou com
+  número **falso** (`EGATIVA`, recortado de "NEGATIVA") — corrigido contra o documento real, com
+  teste. 26 testes, gate ainda FECHADO.
 - 2026-10-31 — Contrato mapeado por GET público, R$ 0, nenhum POST. A cadeia TLS foi o destrave, e a
   culpa não era do nosso bundle: a origem não serve o emissor da própria folha. Formulário JSF com
   `jsessionid` obrigatório na action, `ViewState` intacto, e captcha de imagem de 4 caracteres por
