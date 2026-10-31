@@ -75,6 +75,7 @@ e a matriz por integração/fonte de15/10, abrir [Auditoria de sessões e interv
 | [sefaz-mg](sefaz-mg/README.md) | 3 | [Catálogo](sefaz-mg/catalogo-operacional.md) |
 | [sefaz-ms](sefaz-ms/README.md) | 1 | [Catálogo](sefaz-ms/catalogo-operacional.md) |
 | [sefaz-mt](sefaz-mt/README.md) | 1 | [Catálogo](sefaz-mt/catalogo-operacional.md) |
+| [sefaz-pr](sefaz-pr/README.md) | 1 | [Catálogo](sefaz-pr/catalogo-operacional.md) |
 | [sefaz-rs](sefaz-rs/README.md) | 1 | [Catálogo](sefaz-rs/catalogo-operacional.md) |
 | [sefaz-sp](sefaz-sp/README.md) | 1 | [Catálogo](sefaz-sp/catalogo-operacional.md) |
 | [semad-mg](semad-mg/README.md) | 2 | [Catálogo](semad-mg/catalogo-operacional.md) |
@@ -159,7 +160,7 @@ Classificar a origem pela marca em `orgaos.por_fonte` e confirmar os casos gené
 Comparar as chaves do registry e da vitrine com as tabelas: todas precisam estar localizadas,
 mas apenas o catálogo runtime determina seleção. Anotar data; novas provas vão ao ledger.
 
-🔴 **Os cinco diretórios de SEFAZ estadual própria (go, ba, ms, mt, ma) entraram neste índice em
+🔴 **Os cinco diretórios de SEFAZ estadual própria (go, ba, ms, mt, ma, pr) entraram neste índice em
 31/10/2026, e estavam fora desde que nasceram** — o índice exige um `catalogo-operacional.md` por
 órgão e eles foram criados sem. Quem procurasse a origem pelo caminho oficial do `CLAUDE.md` não
 achava, embora as cinco já tivessem contrato medido e certidão emitida. As cinco entregam a mesma

@@ -160,6 +160,57 @@ class CapSolver
     }
 
     /**
+     * reCAPTCHA **Enterprise v3** (score, por ação) resolvido por SAÍDA RESIDENCIAL.
+     *
+     * 🔴 Gêmeo do `resolverRecaptchaV2Enterprise` abaixo, e existe pela MESMA razão medida: do IP
+     * de datacenter o token é bem formado e reprovado, porque o `createAssessment` da origem julga
+     * a reputação do egresso, não o tipo do token. O caso que ensinou isso foi o Projudi do TJPR —
+     * **o mesmo estado** do portal de certidões do PR, que usa `useEnterprise: true`.
+     *
+     * A `pageAction` é parte da assinatura: tem de ser a string que o JS da origem declara (no CDW
+     * do PR, `CDWPORTAL_automatica`). Token com ação diferente é recusado parecendo válido.
+     *
+     * 🔴 **O pedido à origem tem de sair pelo MESMO egresso** usado aqui, senão o token nasce num
+     * IP e é gasto em outro — e a origem recusa com a mesma cara de "captcha inválido".
+     *
+     * @param  array{tipo?: string, host?: string, porta?: int, usuario?: string, senha?: string}  $proxy
+     */
+    public function resolverRecaptchaV3Enterprise(
+        string $siteKey,
+        string $pageUrl,
+        string $pageAction,
+        array $proxy,
+        ?float $scoreMinimo = null,
+    ): ?string {
+        $host = trim((string) ($proxy['host'] ?? ''));
+        $porta = (int) ($proxy['porta'] ?? 0);
+
+        if ($host === '' || $porta <= 0) {
+            Log::warning('reCAPTCHA Enterprise v3 exige saída residencial e nenhuma foi configurada', ['pagina' => $pageUrl]);
+
+            return null;
+        }
+
+        $task = [
+            'type' => 'ReCaptchaV3EnterpriseTask',
+            'websiteURL' => $pageUrl,
+            'websiteKey' => $siteKey,
+            'pageAction' => $pageAction,
+            'proxyType' => $proxy['tipo'] ?? 'http',
+            'proxyAddress' => $host,
+            'proxyPort' => $porta,
+            'proxyLogin' => (string) ($proxy['usuario'] ?? ''),
+            'proxyPassword' => (string) ($proxy['senha'] ?? ''),
+        ];
+
+        if ($scoreMinimo !== null) {
+            $task['minScore'] = $scoreMinimo;
+        }
+
+        return $this->resolver($task, $pageUrl);
+    }
+
+    /**
      * reCAPTCHA **Enterprise** (v2 invisível) resolvido por SAÍDA RESIDENCIAL.
      *
      * 🔴 Existe porque o proxyless NÃO passa aqui. Medido em 2026-09-21 no Projudi do TJPR

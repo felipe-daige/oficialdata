@@ -181,7 +181,7 @@ sai **vazio** também num navegador real. Resta confirmar no ato se o servlet ex
 | RJ | **interstitial anti-bot F5** antes do app ("Your support ID is…", captcha de imagem/áudio) + SPA. Pode ser só o nosso egresso: reconfirmar por proxy BR |
 | PB | a URL do catálogo é página Joomla; emissão separada em *cidadão* e *empresa*, aparentemente atrás do login SER/PB. App real é `www4.sefaz.pb.gov.br/atf/seg/SEGf_AcessarFuncao.jsp?cdFuncao=…` (mesmo fornecedor ATF do AP) — falta o código da função de emissão |
 | MG | ✅ já no ar como caminho próprio, por A1/mTLS + OAuth ([sefaz-mg](../sefaz-mg/README.md)) |
-| PR | 🔴 **reclassificado em 31/10/2026: NÃO é "sem captcha".** API mapeada e reCAPTCHA **Enterprise v3 por score** confirmado — ver seção própria abaixo. Sai da lista de candidatos fáceis |
+| PR | 🔴 **reclassificado em 31/10/2026: NÃO é "sem captcha"** — reCAPTCHA **Enterprise v3 por score**, que exige saída residencial. Código escrito, **gate fechado**, emissão por medir → [sefaz-pr](../sefaz-pr/README.md) |
 
 ### D — não medido
 
@@ -387,7 +387,9 @@ e nós também devemos. É a origem dizendo a cadência em vez de nos deixar adi
 - [ ] **MT: medir Positiva e restritivo**; o restritivo segue hipótese. E mais amostras de tempo — 1 ato não é média, e a espera depende da fila da origem.
 - [x] ✅ **Índice de origens corrigido em 31/10/2026**: `docs/provedores/origens.md` passou a listar **sefaz-go, sefaz-ba, sefaz-ms, sefaz-mt e sefaz-ma**, cada um com o `catalogo-operacional.md` que o índice exige. Os cinco estavam fora desde que nasceram, mesmo já tendo contrato medido e certidão emitida.
 - [x] ✅ **PR mapeado em 31/10/2026, só por GET público (R$ 0)** — e o mapeamento **desmentiu este doc**: não é "sem captcha", é reCAPTCHA **Enterprise v3 por score**. A API é a melhor de todas as UFs (JSON, dedup por booleano, endpoint próprio para Positiva, `429` com `x-ratelimit-reset`), o captcha é o pior. Ver a seção de PR acima.
-- [ ] 🔴 **PR: decisão do Felipe antes de qualquer código** — reCAPTCHA Enterprise v3 exige solucionador pago. Só compensa se o custo por ato ficar abaixo dos ~R$ 0,24 da revenda; medir o preço do solver para **Enterprise v3 com ação** (mais caro que v2 checkbox) antes de escrever fonte.
+- [x] ✅ **PR: faixa de custo decidida e código escrito (31/10/2026).** O preço do solver saiu dos NOSSOS custos de reCAPTCHA em produção — **R$ 0,015 a 0,04 por token** (`custo_recaptcha`; R$ 0,04 no TJBA), contra ~R$ 0,24 da revenda: fecha com folga, e cabe na regra do Felipe de pagar solucionador quando o ato sai mais barato. Provider, fonte, ramo do resolver, gate fechado e 20 testes → [sefaz-pr](../sefaz-pr/README.md).
+- [x] 🔴 **E PR exige SAÍDA RESIDENCIAL**, por medição nossa anterior: o `createAssessment` da origem julga a reputação do egresso, então do IP de datacenter o token é bem formado e reprovado — foi o que o Projudi do **TJPR** ensinou, o mesmo estado. Token e pedido saem pelo mesmo nó, com sessão pegajosa. Criado `CapSolver::resolverRecaptchaV3Enterprise`.
+- [ ] 🔴 **PR: falta o 1º ato** (OK do Felipe por chamada). Sem ele não há desfecho, PDF, tempo nem **taxa de aceitação do token**, que depende do nó residencial sorteado.
 - [ ] Achar o `cdFuncao` de emissão de **PB** no app ATF (`www4`), e checar se exige login SER.
 - [x] ✅ **ES, RN e PA diagnosticados por camada em 31/10/2026** (TCP, TLS, corpo, domínio-pai, múltiplos A records) — três causas diferentes, ver seção acima. O diagnóstico anterior, "sem resposta ao nosso egresso", estava errado em ES e PA.
 - [ ] 🔴 **Falta o teste pela saída residencial em ES, RN e PA** — é o que separa veto ao nosso ASN de origem fora do ar. GET, sem ato. **Autorizado pelo Felipe em 31/10**, mas o classificador de segurança do agente barra o agente de rotear por proxy para host que recusa nosso IP: precisa ser rodado pelo Felipe, ou liberado por regra de permissão.

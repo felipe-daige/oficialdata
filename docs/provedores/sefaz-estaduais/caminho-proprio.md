@@ -147,7 +147,7 @@ executor, nunca o produto: mesma chave, mesmo card, mesmo preço, mesma cota.
 |---|---|---|
 | 1 | **GO**, **BA** | ✅ **as duas EMITIRAM em 30/10** (GO nº 77359855, 1,14 s; BA nº 20265414051, 2,32 s; R$ 0 cada). Gates fechados até a virada conjunta |
 | 2 | **MS**, **MT** | ✅ **as duas EMITIRAM**: MS em 30/10 (nº 210059/2026, 8,83 s, R$ 0,0150 de OCR) e MT em 31/10 (CND 0065617687, 31,13 s, **R$ 0** — captcha por prova de trabalho). Os dois com gate fechado |
-| 3 | ~~**PR**~~ | 🔴 **rebaixado para a fase 4 em 31/10/2026.** O mapeamento por GET desmentiu o "sem captcha visível": é reCAPTCHA **Enterprise v3 por score**. A API é a melhor de todas (JSON, dedup por booleano, Positiva com endpoint próprio), mas o captcha é o pior — depende de solucionador pago e de decisão sobre o custo por ato |
+| 3 | **PR** | ✅ **ESCRITO em 31/10/2026**: provider, fonte, ramo do resolver, gate fechado e 20 testes. Custo do token (~R$ 0,02) fecha contra os R$ 0,24 da revenda, mas **exige saída residencial** — a origem reprova a reputação do egresso de datacenter. **Falta o 1º ato**. Nota antiga: 🔴 **rebaixado para a fase 4 em 31/10/2026.** O mapeamento por GET desmentiu o "sem captcha visível": é reCAPTCHA **Enterprise v3 por score**. A API é a melhor de todas (JSON, dedup por booleano, Positiva com endpoint próprio), mas o captcha é o pior — depende de solucionador pago e de decisão sobre o custo por ato |
 | 4 | AM, SC, RO, SE, CE, TO, **PR** | reCAPTCHA de terceiro — só se o custo por ato bater a revenda. **PR é o mais caro da faixa** (Enterprise v3 com ação, não v2 checkbox) e ao mesmo tempo o de melhor API |
 | 5 | **SP**, PE | maior volume (SP, 13 em 30 dias) e o mais caro: depende de sessão gov.br; andar junto da frente de sessões logadas |
 | — | ES, RN, PA | 🔴 **diagnosticados em 31/10**, três causas distintas (ES: só o host da certidão fechado, o pai responde · RN: `/24` inteira fechada · PA: aceita TLS e emudece em todo caminho). Falta UM teste pela saída residencial para separar veto ao nosso ASN de origem fora do ar |
@@ -244,6 +244,16 @@ Preço, cota e card único não mudam. Nada aqui autoriza unificar card ou alter
   funciona é o **residencial IPRoyal** — não confundir os dois. **RR**: o `404` era host errado no
   nosso doc, não URL inválida; o serviço vive em `portalweb.sefaz.rr.gov.br`, é GeneXus como MT, e
   os campos estão mapeados — o captcha ficou sem caracterizar.
+- 2026-10-31 — **PR escrito, e a conta do solver fechou.** O preço saiu dos NOSSOS custos de
+  reCAPTCHA em produção (R$ 0,015 a 0,04 por token) contra os ~R$ 0,24 da revenda, dentro da regra
+  do Felipe de pagar solucionador quando o ato sai mais barato. 🔴 **Mas PR exige saída
+  residencial**, e isso é medição, não cautela: o `createAssessment` da origem julga a reputação do
+  egresso, e do datacenter todo token — v3, v3-enterprise, v2-enterprise — volta recusado. Quem
+  ensinou foi o Projudi do **TJPR**, o mesmo estado. Token e pedido saem pelo mesmo nó com sessão
+  pegajosa; sem saída configurada o provider não toca na origem. Criado
+  `CapSolver::resolverRecaptchaV3Enterprise`. Também travado em teste o que separa polling de
+  pedido novo: voltar é repostar com o MESMO `tokenRequisicao` e **sem** documento. 20 testes, gate
+  FECHADO, nenhum POST dado.
 - 2026-10-31 — **PR mapeado por GET (R$ 0), e a fase 3 caiu.** A spec tratava PR como o próximo
   passo fácil por "não ter captcha visível"; o bundle Vue mostra `VueReCaptcha` com
   `useEnterprise: true` e `executeRecaptcha('CDWPORTAL_automatica')` — **Enterprise v3 por score**,

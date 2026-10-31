@@ -120,7 +120,7 @@ return [
     // lado. Faltando aqui, `consulta:smoke-fonte` anunciava "1 consulta PAGA ao InfoSimples"
     // antes de auditar um TJMG ou um TRF1 — e ainda exigia o documento na allowlist de teste
     // do InfoSimples para deixar rodar o que não custa nada.
-    'providers_gratuitos' => ['minhareceita', 'cetesb', 'siam', 'esaj', 'pje', 'tjrs_certidoes', 'tjdft_certidoes', 'stj_certidoes', 'rpa_mpf', 'rpa_trf3', 'rpa_trf6', 'mte_sit', 'datageo', 'geosampa', 'rfb_dump', 'sefaz_mg_cdt', 'sefaz_rs_csf', 'sefaz_go_certidao', 'sefaz_ba_dscre', 'sefaz_ms_pndfis', 'sefaz_mt_cnd', 'sefaz_ma_cnd', 'assistido', 'datajud', 'portal_transparencia', 'tcu_certidoes', 'tjrj_certidoes', 'tjba_certidoes', 'tjba_saj', 'tjto_sproc', 'tjto_certidoes', 'tjgo_certidoes', 'seeu_publico', 'requerimento_email', 'sicar_wfs'],
+    'providers_gratuitos' => ['minhareceita', 'cetesb', 'siam', 'esaj', 'pje', 'tjrs_certidoes', 'tjdft_certidoes', 'stj_certidoes', 'rpa_mpf', 'rpa_trf3', 'rpa_trf6', 'mte_sit', 'datageo', 'geosampa', 'rfb_dump', 'sefaz_mg_cdt', 'sefaz_rs_csf', 'sefaz_go_certidao', 'sefaz_ba_dscre', 'sefaz_ms_pndfis', 'sefaz_mt_cnd', 'sefaz_ma_cnd', 'sefaz_pr_cnd', 'assistido', 'datajud', 'portal_transparencia', 'tcu_certidoes', 'tjrj_certidoes', 'tjba_certidoes', 'tjba_saj', 'tjto_sproc', 'tjto_certidoes', 'tjgo_certidoes', 'seeu_publico', 'requerimento_email', 'sicar_wfs'],
 
     // Caminho público medido por CNJ; documento continua no contrato da revenda.
     'cnj_seeu_provider' => env('CONSULTAS_CNJ_SEEU_PROVIDER', 'infosimples'),
@@ -2007,6 +2007,27 @@ return [
         // 🔴 A origem do MA NÃO serve o emissor do próprio certificado — o elo que falta vem do
         // AIA da folha e mora em `App\Support\Egresso\CadeiaIncompleta`, com verificação estrita.
         // Captcha de IMAGEM de 4 caracteres (RichFaces Paint2DResource), OCR comprado.
+        // 🔴 PR: a melhor API de todas as UFs e o pior captcha. reCAPTCHA Enterprise v3 por
+        // score, que SÓ é aceito pela saída residencial — do IP de datacenter a origem reprova a
+        // reputação do egresso (medido no Projudi do TJPR, o mesmo estado). Assíncrono por
+        // `tokenRequisicao`. Tudo medido por GET público em 31/10/2026, sem um POST.
+        'sefaz_pr' => [
+            'base' => env('SEFAZ_PR_BASE', 'https://cdwfazenda.paas.pr.gov.br/cdwportal'),
+            'pagina' => env('SEFAZ_PR_PAGINA', 'https://cdwfazenda.paas.pr.gov.br/cdwportal/certidao/automatica'),
+            'recaptcha_sitekey' => env('SEFAZ_PR_RECAPTCHA_SITEKEY', '6LefsvgrAAAAANMWBz5JPyq5K2Z9KyOR6lDKSR_8'),
+            // A ação é parte da assinatura do token: lida do JS da origem, não inventada.
+            'recaptcha_acao' => env('SEFAZ_PR_RECAPTCHA_ACAO', 'CDWPORTAL_automatica'),
+            'custo_captcha' => (float) env('SEFAZ_PR_CUSTO_CAPTCHA', 0.02),
+            // Dedup da origem é um booleano no corpo: `false` reaproveita certidão vigente (que vem
+            // com a data de expedição ORIGINAL, lição do MS), `true` força emissão nova.
+            'nova_certidao' => (bool) env('SEFAZ_PR_NOVA_CERTIDAO', false),
+            'espera_tentativas' => (int) env('SEFAZ_PR_ESPERA_TENTATIVAS', 6),
+            'espera_intervalo_s' => (int) env('SEFAZ_PR_ESPERA_INTERVALO_S', 5),
+            // ⚠️ HIPÓTESE até o 1º ato; errar para cá é inofensivo (não vira débito).
+            'restrita_regex' => env('SEFAZ_PR_RESTRITA_REGEX', '/pr.pri[oa]\\s+contribuinte|agência\\s+(?:da\\s+)?receita|atendimento\\s+presencial/iu'),
+            'timeout' => (int) env('SEFAZ_PR_TIMEOUT', 60),
+        ],
+
         'sefaz_ma' => [
             'formulario_url' => env('SEFAZ_MA_FORMULARIO_URL', 'https://sistemas1.sefaz.ma.gov.br/certidoes/jsp/emissaoCertidaoNegativa/emissaoCertidaoNegativa.jsf'),
             'tentativas_captcha' => (int) env('SEFAZ_MA_TENTATIVAS_CAPTCHA', 3),

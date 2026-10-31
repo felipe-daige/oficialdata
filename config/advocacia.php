@@ -819,6 +819,12 @@ $fontesPublicasValidadas = [
     // ato sai abaixo dos ~R$ 0,24 da revenda. Gate fechado: a EMISSÃO não foi medida, e a virada é
     // conjunta com as demais CND estaduais. docs/provedores/sefaz-ma/certidao-debitos.md
     // 'cnd_estadual_direta_ma',
+    // CND estadual do PR pelo portal CDW da SEFA-PR (31/10/2026): a melhor API de todas as UFs
+    // (JSON, dedup por booleano, Positiva com endpoint próprio, 429 com x-ratelimit-reset) e o pior
+    // captcha (reCAPTCHA Enterprise v3 por score, ~R$ 0,02 o token). 🔴 Exige SAÍDA RESIDENCIAL: do
+    // IP de datacenter a origem reprova a reputação do egresso. Gate fechado porque a EMISSÃO não
+    // foi medida — nenhum POST foi dado. docs/provedores/sefaz-pr/certidao-debitos.md
+    // 'cnd_estadual_direta_pr',
     // CND estadual do PI em DUAS etapas pela InfoSimples (2026-10-19): `certidao-debitos` solicita e
     // `visualizar-cert` entrega. Gate de `CndEstadualPiFonte`, sob a própria `cnd_estadual`; tirar
     // daqui volta à chamada única, que só solicitava. docs/provedores/sefaz-estaduais/README.md

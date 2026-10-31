@@ -1,0 +1,337 @@
+<?php
+
+namespace App\Services\Consultas\Providers;
+
+use App\Services\Captcha\CapSolver;
+use App\Services\Consultas\Contracts\ConsultaProvider;
+use App\Services\Consultas\Dto\RespostaProvider;
+use App\Support\Documento;
+use App\Support\ProxyResidencial;
+use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Http\Client\Response;
+use Illuminate\Support\Facades\Http;
+
+/**
+ * CND estadual do PARANÁ pelo portal CDW da SEFA-PR — a melhor API de UF nenhuma, e o pior captcha.
+ *
+ * Contrato medido em 2026-10-31 por GET público em bundle JS, sem um POST:
+ * `docs/provedores/sefaz-pr/certidao-debitos.md`.
+ *
+ * 🟢 **A API é JSON de ponta a ponta**, com envelope `ack`, dedup por booleano (`novaCertidao`),
+ * endpoint próprio para o desfecho Positiva e `429` com `x-ratelimit-reset` dizendo a cadência —
+ * a origem informa o ritmo em vez de nos deixar adivinhar, ao contrário de MT.
+ *
+ * 🔴 **E o captcha é o mais caro do catálogo: reCAPTCHA Enterprise v3, por score.** O shell SPA não
+ * mostra captcha porque ele é invisível: o bundle registra `VueReCaptcha` com `useEnterprise: true`
+ * e a view chama `executeRecaptcha('CDWPORTAL_automatica')`. O token vai no header
+ * `authorization` do POST.
+ *
+ * 🔴 **Exige SAÍDA RESIDENCIAL, e isso é medição, não precaução.** O `createAssessment` da origem
+ * julga a reputação do egresso: do IP de datacenter o token é bem formado e reprovado. Quem
+ * ensinou foi o Projudi do TJPR, **o mesmo estado** (ver `CapSolver::resolverRecaptchaV2Enterprise`).
+ * Por isso o token E o pedido saem pelo MESMO nó residencial, com sessão pegajosa — token nascido
+ * num IP e gasto em outro é recusado com a mesma cara de "captcha inválido".
+ *
+ * 🔴 **O portal é ASSÍNCRONO**: a resposta traz `tokenRequisicao` e o front espera por `socket.io`.
+ * Para nós é **polling** no mesmo `tokenRequisicao` — o campo existe no corpo de entrada
+ * exatamente para isso. Repetir o pedido SEM o token abriria requisição nova na origem.
+ *
+ * ⚠️ **Nenhum desfecho foi medido**: não houve POST. Os nomes de campo da resposta vêm do bundle, e
+ * o que a origem devolve de fato só o primeiro ato dirá — em GO, BA, MS, MT e MA as primeiras
+ * leituras do documento estavam TODAS erradas, e em MA uma delas inventou um número. Toda tela não
+ * reconhecida é `retry`, nunca "nada consta".
+ */
+class SefazPrCndProvider implements ConsultaProvider
+{
+    public function __construct(private CapSolver $captcha = new CapSolver) {}
+
+    public function nome(): string
+    {
+        return 'sefaz_pr_cnd';
+    }
+
+    public function consultar(string $slug, array $params): RespostaProvider
+    {
+        $tipo = strtolower(trim((string) ($params['tipo'] ?? 'cnpj')));
+        $documento = Documento::normalizar((string) ($params['documento'] ?? ''));
+
+        if (! in_array($tipo, ['cnpj', 'cpf'], true) || $documento === '') {
+            return $this->falha('fatal', 400, 'A certidão da SEFA-PR precisa de CNPJ ou CPF.');
+        }
+
+        // 🔴 Sessão pegajosa amarra token e pedido ao MESMO nó de saída. Sem isto, cada chamada
+        // sai por um IP diferente e o token é recusado por reputação.
+        $sessao = 'sefaz-pr-'.substr(hash('sha256', $documento.now()->format('YmdH')), 0, 10);
+
+        if (($egresso = ProxyResidencial::campos($sessao)) === null) {
+            return $this->falha('retry', 0,
+                'A certidão do Paraná exige a saída residencial brasileira, que não está configurada.');
+        }
+
+        $custo = (float) config('consultas.providers.sefaz_pr.custo_captcha', 0.02);
+        $token = $this->captcha->resolverRecaptchaV3Enterprise(
+            (string) config('consultas.providers.sefaz_pr.recaptcha_sitekey'),
+            (string) config('consultas.providers.sefaz_pr.pagina'),
+            (string) config('consultas.providers.sefaz_pr.recaptcha_acao'),
+            $egresso,
+        );
+
+        if ($token === null) {
+            // Captcha não resolvido é falha NOSSA: `retry`, com o gasto declarado e sem veredito.
+            return $this->falha('retry', 0, 'Não conseguimos o token da verificação de segurança da SEFA-PR.',
+                price: $custo);
+        }
+
+        $cliente = $this->cliente($sessao, $token);
+        $pedido = ['cpf' => null, 'cnpj' => null, 'tokenRequisicao' => null, 'novaCertidao' => $this->novaCertidao()];
+        $pedido[$tipo] = $documento;
+
+        if (($resposta = $this->postar($cliente, 'certidaoAutomatica', $pedido)) === null) {
+            return $this->falha('retry', 0, 'O portal da SEFA-PR não respondeu ao pedido da certidão.',
+                price: $custo);
+        }
+
+        return $this->desfecho($cliente, $resposta, $tipo, $documento, $custo);
+    }
+
+    private function desfecho(
+        PendingRequest $cliente,
+        Response $resposta,
+        string $tipo,
+        string $documento,
+        float $custo,
+    ): RespostaProvider {
+        // 🔴 A origem DIZ a cadência no header, em vez de nos deixar adivinhar: respeitá-la é o
+        // mínimo. `retry`, sem veredito e sem documento.
+        if ($resposta->status() === 429) {
+            $espera = (int) $resposta->header('x-ratelimit-reset');
+
+            return $this->falha('retry', 429,
+                'A SEFA-PR limitou a cadência de pedidos'
+                    .($espera > 0 ? " e pede {$espera} s de espera." : '.'),
+                price: $custo, origemRespondeu: true);
+        }
+
+        if ($resposta->json('ack') === false || $resposta->failed()) {
+            return $this->falha('retry', $resposta->status(),
+                $this->mensagemDaOrigem($resposta) ?: 'A SEFA-PR recusou o pedido da certidão.',
+                price: $custo, origemRespondeu: true);
+        }
+
+        // Dedup da origem: já existem certidões no prazo e ela as lista em vez de emitir.
+        if (is_array($lista = $resposta->json('listaCertidao')) && $lista !== []) {
+            return $this->comCertidao($cliente, (array) ($lista[0] ?? []), $tipo, $documento, $custo, vigente: true);
+        }
+
+        if (is_array($certidao = $resposta->json('certidao')) && $certidao !== []) {
+            return $this->comCertidao($cliente, $certidao, $tipo, $documento, $custo, vigente: false);
+        }
+
+        // Assíncrono: a origem devolve o protocolo e nós voltamos no MESMO `tokenRequisicao`.
+        if (is_string($protocolo = $resposta->json('tokenRequisicao')) && $protocolo !== '') {
+            return $this->aguardar($cliente, $protocolo, $tipo, $documento, $custo);
+        }
+
+        return $this->falha('retry', $resposta->status(),
+            $this->mensagemDaOrigem($resposta) ?: 'A SEFA-PR respondeu num formato não reconhecido.',
+            price: $custo, origemRespondeu: true);
+    }
+
+    /**
+     * Espera o processamento, consultando o MESMO protocolo.
+     *
+     * 🔴 Repetir o pedido **sem** `tokenRequisicao` abriria requisição NOVA na origem — é o campo
+     * que separa "pergunte de novo" de "peça outra vez". Teto de voltas e de espera são NOSSOS.
+     */
+    private function aguardar(
+        PendingRequest $cliente,
+        string $protocolo,
+        string $tipo,
+        string $documento,
+        float $custo,
+    ): RespostaProvider {
+        $voltas = max((int) config('consultas.providers.sefaz_pr.espera_tentativas', 6), 1);
+        $intervalo = max((int) config('consultas.providers.sefaz_pr.espera_intervalo_s', 5), 1);
+
+        for ($volta = 0; $volta < $voltas; $volta++) {
+            sleep($intervalo);
+
+            $resposta = $this->postar($cliente, 'certidaoAutomatica', [
+                'cpf' => null, 'cnpj' => null, 'tokenRequisicao' => $protocolo, 'novaCertidao' => false,
+            ]);
+
+            if ($resposta === null) {
+                return $this->falha('retry', 0,
+                    "A SEFA-PR abriu a requisição {$protocolo} mas parou de responder.",
+                    price: $custo, origemRespondeu: true);
+            }
+
+            if (is_array($lista = $resposta->json('listaCertidao')) && $lista !== []) {
+                return $this->comCertidao($cliente, (array) ($lista[0] ?? []), $tipo, $documento, $custo, vigente: true);
+            }
+
+            if (is_array($certidao = $resposta->json('certidao')) && $certidao !== []) {
+                return $this->comCertidao($cliente, $certidao, $tipo, $documento, $custo, vigente: false);
+            }
+
+            if (($mensagem = $this->mensagemDaOrigem($resposta)) !== '' && $this->restritiva($mensagem)) {
+                return new RespostaProvider('sucesso', $resposta->status(), [
+                    'tipo_consulta' => $tipo,
+                    'documento' => $documento,
+                    'restrita_contribuinte' => true,
+                    'mensagem_origem' => $mensagem,
+                ], billable: false, price: $custo, origemRespondeu: true);
+            }
+        }
+
+        return $this->falha('retry', 200,
+            "A SEFA-PR não concluiu a requisição {$protocolo} dentro da nossa espera.",
+            price: $custo, origemRespondeu: true);
+    }
+
+    /**
+     * Monta o desfecho a partir da certidão que a origem devolveu, buscando o PDF.
+     *
+     * @param  array<string, mixed>  $certidao
+     */
+    private function comCertidao(
+        PendingRequest $cliente,
+        array $certidao,
+        string $tipo,
+        string $documento,
+        float $custo,
+        bool $vigente,
+    ): RespostaProvider {
+        $numero = $this->texto($certidao, 'numeroCertidao');
+        $pdf = $numero !== '' ? $this->baixarPdf($cliente, $numero) : null;
+
+        $raw = array_filter([
+            'tipo_consulta' => $tipo,
+            'documento' => $documento,
+            // ⚠️ Reaproveitar certidão vigente devolve a data de expedição ORIGINAL — foi o que o
+            // MS ensinou em 30/10/2026. Quem exigir documento recém-emitido usa `nova_certidao`.
+            'reemissao_vigente' => $vigente ?: null,
+            'certidao_codigo' => $numero,
+            'situacao' => $this->situacao($certidao),
+            'data_emissao' => $this->texto($certidao, 'dataEmissao'),
+            'data_validade' => $this->texto($certidao, 'dataValidade'),
+            'certidao_pdf_base64' => $pdf !== null ? base64_encode($pdf) : null,
+            'certidao_pdf_sha256' => $pdf !== null ? hash('sha256', $pdf) : null,
+        ], fn ($v) => $v !== null && $v !== '');
+
+        return new RespostaProvider('sucesso', 200, $raw,
+            billable: false, price: $custo, origemRespondeu: true);
+    }
+
+    /**
+     * ⚠️ **HIPÓTESE**: o bundle mostra `tipoCertidao` ao lado de `numeroCertidao`, mas o VALOR que
+     * a origem escreve ali não foi visto. O mapa cobre o que se espera e deixa o resto vazio — a
+     * fonte então devolve `INDETERMINADO` com o documento anexado, em vez de chutar veredito.
+     *
+     * @param  array<string, mixed>  $certidao
+     */
+    private function situacao(array $certidao): string
+    {
+        $bruto = mb_strtoupper($this->texto($certidao, 'tipoCertidao'));
+
+        return match (true) {
+            str_contains($bruto, 'POSITIVA') && str_contains($bruto, 'NEGATIVA') => 'POSITIVA COM EFEITO DE NEGATIVA',
+            str_contains($bruto, 'NEGATIVA') => 'NEGATIVA',
+            str_contains($bruto, 'POSITIVA') => 'POSITIVA',
+            default => '',
+        };
+    }
+
+    /** ⚠️ HIPÓTESE: o bundle monta `certidaoExportar/{id}/arquivo` sem dizer que id é. */
+    private function baixarPdf(PendingRequest $cliente, string $numero): ?string
+    {
+        try {
+            $resposta = $cliente->get($this->url('certidao/v1/certidaoExportar/'.rawurlencode($numero).'/arquivo'));
+        } catch (\Throwable $e) {
+            report($e);
+
+            return null;
+        }
+
+        $corpo = $resposta->body();
+
+        return str_starts_with($corpo, '%PDF')
+            || str_contains((string) $resposta->header('Content-Type'), 'application/pdf')
+                ? $corpo
+                : null;
+    }
+
+    private function restritiva(string $mensagem): bool
+    {
+        $regex = (string) config('consultas.providers.sefaz_pr.restrita_regex', '');
+
+        return $regex !== '' && preg_match($regex, $mensagem) === 1;
+    }
+
+    private function mensagemDaOrigem(Response $resposta): string
+    {
+        foreach (['mensagem', 'message', 'systemMessage', 'erro'] as $campo) {
+            if (is_string($valor = $resposta->json($campo)) && trim($valor) !== '') {
+                return mb_substr(trim($valor), 0, 220);
+            }
+        }
+
+        return '';
+    }
+
+    /** @param  array<string, mixed>  $dados */
+    private function texto(array $dados, string $chave): string
+    {
+        return is_scalar($valor = $dados[$chave] ?? null) ? trim((string) $valor) : '';
+    }
+
+    private function novaCertidao(): bool
+    {
+        return (bool) config('consultas.providers.sefaz_pr.nova_certidao', false);
+    }
+
+    private function cliente(string $sessao, string $token): PendingRequest
+    {
+        $cliente = Http::timeout((int) config('consultas.providers.sefaz_pr.timeout', 60))
+            ->asJson()
+            ->acceptJson()
+            ->withHeaders([
+                // O token do reCAPTCHA viaja no `authorization`, como o bundle do portal faz.
+                'authorization' => $token,
+                // Identificação honesta, não disfarce — a lição que MT cobrou em 31/10/2026.
+                'User-Agent' => (string) config('consultas.providers.sefaz_pr.user_agent',
+                    'OficialData/1.0 (+https://oficialdata.com.br)'),
+            ]);
+
+        // 🔴 MESMO egresso do token, senão a origem recusa por reputação do IP.
+        if (($proxy = ProxyResidencial::url($sessao)) !== null) {
+            $cliente = $cliente->withOptions(['proxy' => $proxy]);
+        }
+
+        return $cliente;
+    }
+
+    /** @param  array<string, mixed>  $corpo */
+    private function postar(PendingRequest $cliente, string $operacao, array $corpo): ?Response
+    {
+        try {
+            return $cliente->post($this->url('certidao/v1/'.$operacao), $corpo);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return null;
+        }
+    }
+
+    private function url(string $caminho): string
+    {
+        return rtrim((string) config('consultas.providers.sefaz_pr.base',
+            'https://cdwfazenda.paas.pr.gov.br/cdwportal'), '/').'/'.ltrim($caminho, '/');
+    }
+
+    private function falha(string $status, int $http, string $mensagem, float $price = 0.0, ?bool $origemRespondeu = null): RespostaProvider
+    {
+        return new RespostaProvider($status, $http, [], $mensagem,
+            billable: false, price: $price, origemRespondeu: $origemRespondeu);
+    }
+}

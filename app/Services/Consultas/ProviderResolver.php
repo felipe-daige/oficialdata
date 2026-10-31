@@ -33,6 +33,7 @@ use App\Services\Consultas\Providers\SefazMaCndProvider;
 use App\Services\Consultas\Providers\SefazMgCdtProvider;
 use App\Services\Consultas\Providers\SefazMsPndfisProvider;
 use App\Services\Consultas\Providers\SefazMtCndProvider;
+use App\Services\Consultas\Providers\SefazPrCndProvider;
 use App\Services\Consultas\Providers\SefazRsCsfProvider;
 use App\Services\Consultas\Providers\SiamProvider;
 use App\Services\Consultas\Providers\SkynetProvider;
@@ -302,6 +303,7 @@ class ProviderResolver
             'sefaz_ms_pndfis' => app(SefazMsPndfisProvider::class),
             'sefaz_mt_cnd' => app(SefazMtCndProvider::class),
             'sefaz_ma_cnd' => app(SefazMaCndProvider::class),
+            'sefaz_pr_cnd' => app(SefazPrCndProvider::class),
             // TCU — webservices públicos SEM AUTENTICAÇÃO de certidão consolidada e CNI
             // (inidôneo/inabilitado), no lugar da revenda InfoSimples. Troca STAGED por fonte:
             // `{CertidaoTcu,TcuCniInidoneo,TcuCniInabilitado}Fonte::provider()` lê
