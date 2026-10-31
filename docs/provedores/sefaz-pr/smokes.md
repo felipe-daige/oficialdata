@@ -42,10 +42,20 @@ polling segue sem medição real.
 
 ### 🔴 O que o ato EXPÔS, e segue aberto
 
-| Lacuna | Detalhe |
+| Lacuna | Situação |
 |---|---|
-| **Sem PDF** | `GET certidao/v1/certidaoExportar/{numeroCertidao}/arquivo` **não** aceitou `40727028-20`. O id correto é outro, e o bundle não diz qual |
-| **Sem datas** | a resposta não trouxe `dataEmissao` nem `dataValidade` — os nomes reais são outros |
+| **Sem datas** | ✅ **resolvido no 2º ato**: os campos são `emissao` e `validade`, em ISO 8601 UTC — não `dataEmissao`/`dataValidade`, que eu havia lido do front |
+| **Sem PDF** | 🔴 **em aberto.** `certidaoExportar/{numeroCertidao}/arquivo` não aceitou `40727028-20`, e o objeto da origem não traz outro id. Duas correções entraram para o próximo ato: aceitar PDF embrulhado em JSON (a API é JSON de ponta a ponta, e o código exigia corpo começando em `%PDF`) e tentar o número sem pontuação |
+
+### Segundo ato — 31/10/2026, 20:24 (R$ 0,0200)
+
+Serviu para ler a origem em vez de adivinhar, e rendeu três coisas:
+
+| O que | Resultado |
+|---|---|
+| Objeto `certidao` capturado | `storage/app/cnd-estadual-desconhecida/pr-20261031-202416.json` — os nomes reais no [contrato](certidao-debitos.md) |
+| 🟢 **Dedup exercitado contra a origem** | `reemissao_vigente: true`, **mesma certidão 40727028-20**, com a data de expedição do 1º ato (18:18). A lição do MS confirmada no PR: reaproveitar devolve documento com data ORIGINAL |
+| Tempo | **6,28 s** — mais rápido que o 1º (8,5 s), porque não houve emissão nova |
 
 🔴 **Certidão sem documento não é entrega completa**, e é o que segura o gate do PR. O desfecho
 agora carrega `documento_ausente: true` e o bloco **não inventa** `comprovante_sha256` — ninguém

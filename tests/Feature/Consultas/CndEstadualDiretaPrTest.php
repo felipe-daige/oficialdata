@@ -168,7 +168,7 @@ it('CPF vai no campo cpf, não no cnpj', function () {
 it('busca o PDF e carrega o gasto do captcha, nunca o preço de venda', function () {
     fakeSefazPr([['corpo' => ['ack' => true, 'certidao' => [
         'numeroCertidao' => 'PR-123', 'tipoCertidao' => 'Negativa',
-        'dataEmissao' => '31/10/2026', 'dataValidade' => '29/01/2027',
+        'emissao' => '2026-10-31T18:18:50.513Z', 'validade' => '2027-01-29T03:00:00.000Z',
     ]]]]);
 
     $r = consultarPr();
@@ -180,6 +180,95 @@ it('busca o PDF e carrega o gasto do captcha, nunca o preço de venda', function
         ->and($r->raw['certidao_codigo'])->toBe('PR-123')
         ->and($r->raw['data_validade'])->toBe('29/01/2027')
         ->and($r->raw['certidao_pdf_sha256'])->toBe(hash('sha256', '%PDF-1.4 certidao do PR'));
+});
+
+/*
+ * ———————————————————————————————————————————————————————————————————————————————————————————
+ * O que os DOIS atos de 31/10/2026 ensinaram (certidão 40727028-20).
+ * ———————————————————————————————————————————————————————————————————————————————————————————
+ */
+
+it('lê o objeto REAL da origem: os campos de data são emissao e validade', function () {
+    // Copiado do que a origem devolveu, não do que o front sugeria.
+    fakeSefazPr([['corpo' => ['ack' => true, 'certidao' => [
+        'numeroCertidao' => '40727028-20',
+        'tipoCertidaoId' => 1,
+        'tipoCertidao' => 'Certidão Negativa de Débitos Tributários e de Dívida Ativa Estadual - Automática',
+        'nomeRequerente' => 'CNPJ não consta no Cadastro de Contribuintes do ICMS/PR',
+        'idRequerente' => '63112970000107',
+        'tipoRequerente' => 'cnpj',
+        'emissao' => '2026-10-31T18:18:50.513Z',
+        'validade' => '2027-02-28T03:00:00.000Z',
+    ]]]]);
+
+    expect(consultarPr()->raw)->toMatchArray([
+        'certidao_codigo' => '40727028-20',
+        // 🔴 O front sugeria `dataEmissao`/`dataValidade`; a origem manda `emissao`/`validade`.
+        'data_emissao' => '31/10/2026',
+        'data_validade' => '28/02/2027',
+        // E o rótulo longo da origem ainda casa com Negativa.
+        'situacao' => 'NEGATIVA',
+    ]);
+});
+
+it('lê a data como dia civil brasileiro, não como dia UTC', function () {
+    // A origem carimba a validade às `03:00Z`, que é meia-noite em Brasília — nesse padrão UTC e
+    // São Paulo coincidem. A conversão existe para o instante ANTES disso: `02:00Z` do dia 1º
+    // ainda é o dia 28 no Brasil, e validade de certidão é dia civil, não instante UTC.
+    fakeSefazPr([['corpo' => ['ack' => true, 'certidao' => [
+        'numeroCertidao' => 'PR-9', 'tipoCertidao' => 'Negativa',
+        'emissao' => '2027-01-01T01:00:00.000Z', 'validade' => '2027-03-01T02:00:00.000Z',
+    ]]]]);
+
+    expect(consultarPr()->raw)->toMatchArray([
+        'data_validade' => '28/02/2027',
+        'data_emissao' => '31/12/2026',
+    ]);
+});
+
+it('aceita o PDF embrulhado em JSON, que é como esta API conversa', function () {
+    // A API do PR é JSON de ponta a ponta. Exigir corpo começando em %PDF descartava em silêncio
+    // um envelope `{"ack":true,"arquivo":"<base64>"}` — hipótese do PDF que não veio no 1º ato.
+    Http::fake([
+        'cdwfazenda.paas.pr.gov.br/cdwportal/certidao/v1/certidaoExportar/*' => Http::response(
+            ['ack' => true, 'arquivo' => base64_encode('%PDF-1.4 vindo em base64')]),
+        'cdwfazenda.paas.pr.gov.br/cdwportal/certidao/v1/certidaoAutomatica' => Http::response(
+            ['ack' => true, 'certidao' => ['numeroCertidao' => 'PR-1', 'tipoCertidao' => 'Negativa',
+                'validade' => '2027-02-28T03:00:00.000Z']]),
+        '*' => Http::response('', 500),
+    ]);
+
+    $r = consultarPr();
+
+    expect($r->raw['certidao_pdf_sha256'])->toBe(hash('sha256', '%PDF-1.4 vindo em base64'))
+        ->and($r->raw)->not->toHaveKey('documento_ausente');
+});
+
+it('base64 que não é PDF não vira comprovante', function () {
+    Http::fake([
+        'cdwfazenda.paas.pr.gov.br/cdwportal/certidao/v1/certidaoExportar/*' => Http::response(
+            ['ack' => true, 'arquivo' => base64_encode('<html>erro</html>')]),
+        'cdwfazenda.paas.pr.gov.br/cdwportal/certidao/v1/certidaoAutomatica' => Http::response(
+            ['ack' => true, 'certidao' => ['numeroCertidao' => 'PR-1', 'tipoCertidao' => 'Negativa']]),
+        '*' => Http::response('', 500),
+    ]);
+
+    expect(consultarPr()->raw)->not->toHaveKey('certidao_pdf_sha256');
+});
+
+it('tenta o número sem pontuação quando o id com traço não serve', function () {
+    config()->set('consultas.providers.sefaz_pr.guardar_resposta', false);
+
+    Http::fake([
+        'cdwfazenda.paas.pr.gov.br/cdwportal/certidao/v1/certidaoExportar/4072702820/arquivo' => Http::response(
+            '%PDF-1.4 pelo id sem traco', 200, ['Content-Type' => 'application/pdf']),
+        'cdwfazenda.paas.pr.gov.br/cdwportal/certidao/v1/certidaoExportar/*' => Http::response('nao', 404),
+        'cdwfazenda.paas.pr.gov.br/cdwportal/certidao/v1/certidaoAutomatica' => Http::response(
+            ['ack' => true, 'certidao' => ['numeroCertidao' => '40727028-20', 'tipoCertidao' => 'Negativa']]),
+        '*' => Http::response('', 500),
+    ]);
+
+    expect(consultarPr()->raw['certidao_pdf_sha256'])->toBe(hash('sha256', '%PDF-1.4 pelo id sem traco'));
 });
 
 it('documento sem PDF ainda é desfecho, mas MARCADO e sem comprovante inventado', function () {
@@ -260,7 +349,7 @@ it('espera que não conclui é retry citando o protocolo, sem veredito', functio
 
 it('dedup da origem: listaCertidao marca reemissão da vigente', function () {
     fakeSefazPr([['corpo' => ['ack' => true, 'listaCertidao' => [
-        ['numeroCertidao' => 'PR-ANTIGA', 'tipoCertidao' => 'Negativa', 'dataEmissao' => '07/10/2026'],
+        ['numeroCertidao' => 'PR-ANTIGA', 'tipoCertidao' => 'Negativa', 'emissao' => '2026-10-07T13:00:00.000Z'],
     ]]]]);
 
     $r = consultarPr();

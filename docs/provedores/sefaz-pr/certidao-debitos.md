@@ -75,11 +75,35 @@ GET /cdwportal/project/v1/version → 200 {"ack":true,"cdwportal":"1.0.24","cdwa
 Campos de resposta vistos no front: `ack`, `tokenRequisicao`, `dataRequisicao`, `certidao`,
 `listaCertidao`, e dentro da certidão `numeroCertidao`, `tipoCertidao`, `tipoCertidaoId`.
 
-✅ **Confirmados no ato de 31/10/2026**: `ack`, `certidao.numeroCertidao` e `certidao.tipoCertidao`
-(o valor casou com "Negativa"). 🔴 **NÃO existem** `dataEmissao` nem `dataValidade` — os nomes reais
-são outros, e por isso o provider guarda o objeto inteiro em
-`storage/app/cnd-estadual-desconhecida/pr-*.json` quando falta campo: cada ato custa um token, e
-adivinhar nome de campo saiu errado em cinco UFs antes desta.
+✅ **O objeto `certidao` MEDIDO em 31/10/2026**, capturado em disco em vez de adivinhado:
+
+```json
+{
+  "numeroCertidao": "40727028-20",
+  "tipoCertidaoId": 1,
+  "tipoCertidao": "Certidão Negativa de Débitos Tributários e de Dívida Ativa Estadual - Automática",
+  "nomeRequerente": "CNPJ não consta no Cadastro de Contribuintes do ICMS/PR",
+  "idRequerente": "63112970000107",
+  "tipoRequerente": "cnpj",
+  "emissao":  "2026-10-31T18:18:50.513Z",
+  "validade": "2027-02-28T03:00:00.000Z"
+}
+```
+
+🔴 **`dataEmissao` e `dataValidade` NÃO existem** — eu os havia lido do front. Os campos são
+**`emissao`** e **`validade`**, em **ISO 8601 UTC**.
+
+🔴 **E a data é lida no fuso de São Paulo**, porque validade de certidão é **dia civil**, não
+instante UTC. A origem carimba a validade às `03:00Z`, que é meia-noite em Brasília — nesse padrão
+UTC e SP coincidem. A conversão existe para o instante anterior: `02:00Z` do dia 1º ainda é o dia 28
+no Brasil, e ali o UTC erraria o dia.
+
+🟢 **PR também certifica quem não é contribuinte dele**: `nomeRequerente` traz "CNPJ não consta no
+Cadastro de Contribuintes do ICMS/PR" e a certidão sai negativa — igual a MT e MA.
+
+⚠️ **Não há outro id no objeto além de `numeroCertidao` e `tipoCertidaoId`**, então o id do
+`certidaoExportar` segue em aberto: o provider tenta o número com e sem pontuação e, falhando,
+guarda a resposta do endpoint em `storage/app/cnd-estadual-desconhecida/pr-exportar-*.txt`.
 
 🟢 **O fluxo saiu SÍNCRONO**: a certidão veio no primeiro corpo, sem `tokenRequisicao`. O caminho
 assíncrono está implementado e testado, mas **não foi exercitado por nenhum ato**.
@@ -127,7 +151,7 @@ efeitos de negativa; qualquer outro valor deixa `situacao` **vazia**, e a fonte 
 | Troca de instância | `CaminhoDiretoResolver::efetiva()`, alvo `uf=PR` + `pronta()` |
 | Gate | `cnd_estadual_direta_pr` — **comentado** em `config/advocacia.php` |
 | Config | `consultas.providers.sefaz_pr` |
-| Testes | `tests/Feature/Consultas/CndEstadualDiretaPrTest.php` (24 casos, sem rede) |
+| Testes | `tests/Feature/Consultas/CndEstadualDiretaPrTest.php` (29 casos, sem rede) |
 | Tempo | `consultas.tempos_fontes.cnd_estadual.sefaz_pr_cnd` — 8,5 s, 1 amostra |
 | Smoke | `php artisan cnd-estadual:smoke-direta PR --cnpj=… --confirmo` |
 
@@ -135,6 +159,13 @@ Preço: `consultas.fontes.cnd_estadual` (R$ 0,40) — **do produto, não do cami
 
 ## Log
 
+- 2026-10-31 — ✅ **Campos de data corrigidos contra o objeto REAL da origem** (2º ato): são
+  `emissao` e `validade`, em ISO 8601 UTC, lidos no fuso de São Paulo porque validade é dia civil.
+  O 2º ato também exercitou o **dedup contra a origem de verdade** (`reemissao_vigente`, mesma
+  certidão 40727028-20 com a data de expedição original — a lição do MS confirmada no PR). Para o
+  PDF, duas correções: a API é JSON de ponta a ponta e o código exigia corpo começando em `%PDF`,
+  descartando em silêncio um envelope `{"arquivo":"<base64>"}`; e o id do `certidaoExportar` passa a
+  ser tentado com e sem pontuação, guardando em disco o que o endpoint responder. 29 testes.
 - 2026-10-31 — 🟡 **Ato real: certidão 40727028-20, NEGATIVA, 8,5 s, R$ 0,0200 — sem o PDF.**
   Executado pelo Felipe. Provou que o token é aceito **sem proxy**, de primeira, derrubando a minha
   extrapolação do TJPR; e que o fluxo pode ser **síncrono** (o polling segue sem medição). Expôs

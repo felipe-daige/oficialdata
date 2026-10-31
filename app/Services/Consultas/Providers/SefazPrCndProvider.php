@@ -9,6 +9,7 @@ use App\Support\Documento;
 use App\Support\ProxyResidencial;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 
@@ -229,8 +230,10 @@ class SefazPrCndProvider implements ConsultaProvider
             'reemissao_vigente' => $vigente ?: null,
             'certidao_codigo' => $numero,
             'situacao' => $this->situacao($certidao),
-            'data_emissao' => $this->texto($certidao, 'dataEmissao'),
-            'data_validade' => $this->texto($certidao, 'dataValidade'),
+            // 🔴 MEDIDOS no ato de 31/10/2026: os campos são `emissao` e `validade` (não
+            // `dataEmissao`/`dataValidade`, que eu havia lido do front), e vêm em ISO 8601 UTC.
+            'data_emissao' => $this->dataBr($certidao, 'emissao'),
+            'data_validade' => $this->dataBr($certidao, 'validade'),
             'certidao_pdf_base64' => $pdf !== null ? base64_encode($pdf) : null,
             'certidao_pdf_sha256' => $pdf !== null ? hash('sha256', $pdf) : null,
             // 🔴 O ato de 31/10/2026 voltou com veredito e número, mas SEM documento: o
@@ -295,23 +298,110 @@ class SefazPrCndProvider implements ConsultaProvider
         };
     }
 
-    /** ⚠️ HIPÓTESE: o bundle monta `certidaoExportar/{id}/arquivo` sem dizer que id é. */
-    private function baixarPdf(PendingRequest $cliente, string $numero): ?string
+    /**
+     * Data civil brasileira a partir do ISO 8601 que a origem manda.
+     *
+     * 🔴 **A conversão é para `America/Sao_Paulo` porque validade de certidão é DIA CIVIL, não
+     * instante UTC.** A `validade` medida veio `2027-02-28T03:00:00.000Z`, que é exatamente
+     * meia-noite em Brasília — nesse padrão UTC e São Paulo coincidem, e formatar em UTC acertaria.
+     * A conversão existe para o instante ANTES disso: `02:00Z` do dia 1º ainda é o dia 28 no
+     * Brasil, e ali o UTC erraria o dia. Validade errada numa certidão é defeito grave, então a
+     * leitura segue o fuso do documento e não o do servidor.
+     *
+     * @param  array<string, mixed>  $certidao
+     */
+    private function dataBr(array $certidao, string $chave): string
     {
+        if (($bruto = $this->texto($certidao, $chave)) === '') {
+            return '';
+        }
+
         try {
-            $resposta = $cliente->get($this->url('certidao/v1/certidaoExportar/'.rawurlencode($numero).'/arquivo'));
+            return Carbon::parse($bruto)->setTimezone('America/Sao_Paulo')->format('d/m/Y');
         } catch (\Throwable $e) {
             report($e);
 
-            return null;
+            return '';
+        }
+    }
+
+    /**
+     * Busca o documento.
+     *
+     * 🔴 **O ato de 31/10/2026 voltou sem PDF, e a causa mais provável era NOSSA**: a API do PR é
+     * JSON de ponta a ponta, e este método só aceitava corpo começando em `%PDF` — um envelope
+     * `{"ack":true,"arquivo":"<base64>"}` era descartado em silêncio. Agora os dois formatos são
+     * aceitos, e o que não for reconhecido vai para disco em vez de virar "sem documento".
+     *
+     * ⚠️ Segue **HIPÓTESE** qual id o endpoint espera: o `numeroCertidao` com o traço foi o que
+     * falhou, então tentamos também sem a pontuação. O objeto da origem não traz outro id.
+     */
+    private function baixarPdf(PendingRequest $cliente, string $numero): ?string
+    {
+        foreach (array_unique([$numero, preg_replace('/\D+/', '', $numero)]) as $id) {
+            if ((string) $id === '') {
+                continue;
+            }
+
+            try {
+                $resposta = $cliente->get($this->url('certidao/v1/certidaoExportar/'.rawurlencode((string) $id).'/arquivo'));
+            } catch (\Throwable $e) {
+                report($e);
+
+                continue;
+            }
+
+            if (($pdf = $this->pdfDaResposta($resposta)) !== null) {
+                return $pdf;
+            }
+
+            $this->guardarExportacao((string) $id, $resposta);
         }
 
+        return null;
+    }
+
+    /** Aceita o PDF cru ou embrulhado em JSON, que é como o resto desta API conversa. */
+    private function pdfDaResposta(Response $resposta): ?string
+    {
         $corpo = $resposta->body();
 
-        return str_starts_with($corpo, '%PDF')
-            || str_contains((string) $resposta->header('Content-Type'), 'application/pdf')
-                ? $corpo
-                : null;
+        if (str_starts_with($corpo, '%PDF')
+            || str_contains((string) $resposta->header('Content-Type'), 'application/pdf')) {
+            return $corpo;
+        }
+
+        foreach (['arquivo', 'arquivoBase64', 'conteudo', 'pdf', 'base64', 'documento'] as $campo) {
+            $valor = $resposta->json($campo);
+
+            if (is_string($valor) && trim($valor) !== '') {
+                $cru = base64_decode(preg_replace('#^data:[^;]+;base64,#i', '', trim($valor)) ?? '', true);
+
+                if (is_string($cru) && str_starts_with($cru, '%PDF')) {
+                    return $cru;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /** O que o `certidaoExportar` devolveu quando não era documento — para o próximo ato ler. */
+    private function guardarExportacao(string $id, Response $resposta): void
+    {
+        if (! (bool) config('consultas.providers.sefaz_pr.guardar_resposta', true)) {
+            return;
+        }
+
+        try {
+            Storage::disk('local')->put(
+                'cnd-estadual-desconhecida/pr-exportar-'.now()->format('Ymd-His').'-'.substr(md5($id), 0, 6).'.txt',
+                'id='.$id.' http='.$resposta->status()
+                    .' content-type='.$resposta->header('Content-Type').PHP_EOL
+                    .mb_substr($resposta->body(), 0, 4000));
+        } catch (\Throwable $e) {
+            report($e);
+        }
     }
 
     private function restritiva(string $mensagem): bool
