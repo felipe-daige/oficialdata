@@ -759,6 +759,12 @@ return [
         'base_url' => env('RPA_MPF_BASE_URL', 'http://rpa-cjf:3000'),
     ],
 
+    // AP ainda não implantado como serviço. Vazio não envia a rota nova ao RPA principal.
+    'sefaz_ap' => [
+        'base_url' => env('RPA_SEFAZ_AP_BASE_URL', ''),
+        'timeout' => (int) env('RPA_SEFAZ_AP_TIMEOUT', 120),
+    ],
+
     'ceat' => [
         // CEAT "física" pelo navegador (TRT5, 7, 11, 18) — `POST /ceat/emitir`. Medido em
         // 2026-09-29: TRT7 3–19 s; TRT18 27–55 s (dois graus); TRT11 50–95 s; TRT5 130–150 s (AWS

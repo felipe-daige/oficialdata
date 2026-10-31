@@ -23,3 +23,10 @@ tags: [provedor, evidencias, sefaz-ac]
 - Sem número, PDF, veredito, emissão, validade, tempo de emissão ou dedup homologados.
 - `artisan help cnd-estadual:smoke-direta` conferido no container principal; AC ainda não é
   suportado pela lista de fontes próprias. Nenhum `--confirmo` executado.
+
+## 2026-10-31 — continuidade da migração
+
+- Capturas e manifesto da descoberta anterior preservados, sem nova chamada AC.
+- Frente bloqueada até acesso regular ao assistente ou orientação do órgão. Causa da recusa
+  desconhecida; nenhuma conclusão de inviabilidade. Execução independente segue AP → SP → PE.
+- Nenhum documento, emissão, solver ou custo externo novo em AC; gates preservados.

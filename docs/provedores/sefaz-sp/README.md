@@ -1,48 +1,78 @@
 ---
 status: em-andamento
-atualizado: 2026-10-18
+atualizado: 2026-10-31
 owner: OficialData
-tags: [provedor, origem, sefaz-sp]
+tags: [provedor, origem, sefaz-sp, cnd-estadual, govbr]
 ---
 
-# SEFAZ-SP — fontes e integrações
+# SEFAZ-SP — fontes e integrações; SIDEB em descoberta
 
-[Índice de origens](../origens.md) · [Catálogo operacional completo](../catalogo-operacional.md)
+[Origens](../origens.md) · [Spec estadual](../sefaz-estaduais/caminho-proprio.md)
 
 ## Documentos neste diretório
 
-- [Catálogo operacional](catalogo-operacional.md): chaves comerciais, execução, disponibilidade local e caminhos diretos.
-- [Smokes](smokes.md): referência às provas existentes e regra para novas medições.
+- Este README: contrato público e condição para retomar a navegação autenticada.
+- [Catálogo operacional](catalogo-operacional.md): chave, executor e gates.
+- [Smokes](smokes.md): navegação real sem emissão e evidências.
 
-## Contrato e autoridade
+Este diretório também preserva a fonte `sefaz_sp_cadin`, com seu executor no catálogo.
+A descoberta SIDEB trata somente `cnd_estadual`, sem alterar outras fontes do órgão.
 
-Este diretório reúne a origem institucional. Cada integração tem contrato próprio; o catálogo
-não substitui parâmetros, autenticação, escopo ou desfechos medidos. O provider da classe pode
-ser revenda, caminho próprio ou serviço assistido. Confira as substituições por alvo antes de
-concluir quem executa a consulta.
+**Sondagem anterior conferida:** em18/10/2026,17h33BRT (domingo), o smoke autorizado da
+Hidratop via `sefaz/sp/certidao-debitos` devolveu615/API pausada, sem cobrança e sem certidão.
+Não prova causa por horário nem funcionamento após a migração SIDEB. O ledger original está
+preservado abaixo da entrada de organização de07/10, sem novas chamadas ao intermediário.
 
-Providers declarados no registry: `infosimples`.
+## Estado e contrato medido
 
-`cnd_estadual` também consulta esta origem quando `uf=SP`, pelo slug InfoSimples
-`sefaz/sp/certidao-debitos` (`CndEstadualFonte::slugPara`). Smoke autorizado em 18/10/2026,
-17h33 BRT, retornou `615`, API temporariamente pausada, sem cobrança e sem certidão.
-Não comprova fechamento por horário nem funcionamento após a migração para o SIDEB.
-A [página oficial atual](https://www4.fazenda.sp.gov.br/SIDEB/CertidaoNegativaDebitos)
-publica disponibilidade em dias úteis, das 06h às 21h; o
-[portal antigo](https://www10.fazenda.sp.gov.br/CertidaoNegativaDeb/Pages/ValidacaoCertidaoNegativa.aspx)
-informa que novas emissões migraram ao SIDEB em 14/10/2026. Revalidar a integração antes de
-prometer emissão na próxima janela. Evidência e limites no [ledger](smokes.md).
+Em 31/10/2026, Chromium153 no nó `oficialdata-rpa-cjf-1`, sem login, abriu com HTTP200
+`https://www4.fazenda.sp.gov.br/SIDEB/CertidaoNegativaDebitos`.
+A tela é Blazor Server (`_framework/blazor.server.js`), com menu nativo por `location.href`:
 
-Contrato específico consolidado ainda pendente: a implementação e as referências compartilhadas
-estão no catálogo operacional. Nenhuma homologação foi inventada por esta organização.
+| Ação | Caminho sob `/SIDEB/CertidaoNegativaDebitos` |
+|---|---|
+| Login | `/Login` |
+| Emitir eCND | `/EmitirECND` |
+| Validar/reemitir documento existente | `/Validacao` |
+| Relatório de pendências | `/Debito/Pesquisa` |
 
-## Próximos passos e manutenção
+A página informa **dias úteis, 06:00–21:00, horário de Brasília**. Esta rodada ocorreu
+**sábado, 31/10, aproximadamente18h**, fora da janela. A home disponível não prova emissão
+fora dela. Não interpretar falha nessa janela como defeito de autenticação ou inviabilidade.
 
-- [x] Origem, chaves e referências localizadas no inventário de 07/10/2026.
-- [ ] Revalidar contrato e smoke da operação antes de ampliar ou alterar o conector.
-- [ ] Consolidar eventuais parâmetros ainda dispersos na implementação, somente após medição.
+No Chrome existente do RPA principal, perfil `/estado/chromes/govbr-recuperacao/perfil`,
+uma aba nova em `EmitirECND` terminou na tela `sso.acesso.gov.br/login`. Nenhum campo foi
+preenchido, nenhum botão de login/consentimento foi acionado. Não houve reutilização de
+sessão gov.br válida para esse serviço nesta rodada; as abas dos demais serviços ficaram intactas.
+
+## Requisitos publicados, ainda não homologados no formulário
+
+A [SEFAZ-SP](https://portal.fazenda.sp.gov.br/servicos/certidoes/Paginas/Certidao-Unica-de-Debitos-Sefaz-PGE.aspx)
+informa SIDEB desde14/10/2026, emissão gratuita, conta gov.br **prata ou superior**, CND ou CPEN
+e abrangência de matriz/filiais pelo CNPJ base. A consulta das pendências é reservada ao
+interessado/sócio ou procurador. Isso não autoriza consultar pendências de terceiro.
+O portal antigo eCND só valida/reemite documentos anteriores à mudança; não o usar para
+implementar emissão nova. Os requisitos publicados não substituem resposta/PDF medidos.
+
+## Condição de retomada e implementação
+
+- [x] Home, menu, stack e janela medidos em Chromium real, sem documento.
+- [x] Infra gov.br existente conferida; navegação em aba própria chegou ao login.
+- [ ] Login humano, 2FA e eventual consentimento no mesmo Chrome, com acesso VNC temporário.
+- [ ] Reabrir o formulário **em dia útil, entre06h e21h**, verificar nível da conta,
+  possibilidade de emissão por terceiro e ponto de efeito; não emitir por navegar no menu.
+- [ ] Medir transporte Blazor/evento, documento, restrições, dedup e tempo; apresentar ato
+  com alvo, custo e quantidade de tentativas antes de submeter.
+- [ ] Só então provider/fonte/resolver, testes offline e gate fechado. Não há essas peças SP.
+
+**Sessão:** abas separadas bastam para a descoberta, mas não são isolamento de credenciais ou
+capacidade. Antes de atender volume, medir TTL/concorrência e adotar lease/fila na infraestrutura
+existente; se houver disputa de conta, sessão ou reinício, usar perfil persistente/RPA dedicado.
+Não copiar perfil vivo, exportar cookies, reiniciar Chrome alheio ou implantar mantenedor não medido.
 
 ## Log
 
+- 2026-10-31 — SIDEB medido em Chrome real; horário conferido antes de diagnóstico. Perfil
+  gov.br existente chegou ao login; aguardando humano e janela útil. Sem emissão/gasto/gate.
 - 2026-10-18 — CND-SP da Hidratop testada diretamente no provedor: `615`, API pausada, R$ 0,00; migração ao SIDEB e horário oficial conferidos, sem alteração de gates.
 - 2026-10-07 — Organização institucional baseada no registry e catálogo reais; sem consulta externa ou mudança de gates.

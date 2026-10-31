@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [ ] 2026-10-31 — CND própria: AC bloqueado com provas/retomada; AP negativa com PDF original no segundo ato autorizado, provider/integração/testes preparados, gate fechado/nó não implantado. SP/PE login humano via VNC temporário, SP janela útil06h–21h. Chave/preço/cota/sem fallback pago e abertura conjunta preservados. [Estado e provas](provedores/sefaz-estaduais/caminho-proprio.md#frente-atual--ap-depois-sp-e-pe).
+
 - [x] 2026-10-30 — [Localizador de serventias e endereçamento único ONR](provedores/onr/localizador-serventias.md): `GET /v1/cartorios` grátis + endereçamento por CNS, CNM ou município de serventia única nas duas APIs de documento; ambiguidade responde `602` sem cobrar, com os candidatos e a grafia exata. Escopo (a): município do imóvel ≠ da serventia aponta a Pesquisa Prévia. R$ 0 gastos (medição só na página pública).
 
 - [ ] 2026-10-30 — [Localizador de serventias: as tres sobras](provedores/onr/localizador-serventias.md): (1) encher o `cns` das 7.121 linhas — ha 754 imoveis com o CNS medido guardado, mas o rotulo da Pesquisa Previa usa circunscricao onde a pagina publica usa ordinal de RI, e em Niteroi os dois divergem, entao juntar exige medicao e nao regex; (2) `Str::slug` troca espaco por hifen e apaga apostrofo, logo "Santa Barbara d Oeste" digitado com espaco nao casa `santa-barbara-doeste` (idem Pau d'Arco, Olho d'Agua) — conserto mexe na carga e no servico ao mesmo tempo, com remedicao; (3) a regra de endereçabilidade e o `params_pedido` existem em dois lugares que concordam hoje (resolvedor e controller) e pedem um construtor comum. Nenhuma cobra nada; a (1) e a que mais valor entrega.

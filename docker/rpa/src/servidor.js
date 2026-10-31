@@ -6,6 +6,7 @@ import { buscarNoPortal, imprimirPortal } from './portal-transparencia.js';
 import { pedirCertidao as pedirCertidaoMpsp } from './mpsp/certidao.js';
 import { pedirCertidao as pedirCertidaoCjf } from './cjf/certidao.js';
 import { pedirCertidao as pedirCertidaoMpf } from './mpf/certidao.js';
+import { pedirCertidao as pedirCertidaoAp } from './sefaz-ap/certidao.mjs';
 import { consultarCadastroPf } from './cadastro-pf/consulta.js';
 import { consultarCrf } from './crf-fgts/consulta.js';
 import { prepararCertificado } from './certificado.js';
@@ -210,6 +211,7 @@ const rotas = {
   // Certidão Negativa do MPF, PF e PJ. Fila PRÓPRIA: cada pedido sobe um Chrome honesto só dele
   // (o compartilhado, com stealth, não ganha o token do Turnstile) — serial para nunca haver dois.
   'POST /mpf/certidao': async (corpo) => emFila('mpf', 'mpf-certidao', () => pedirCertidaoMpf(corpo)),
+  'POST /sefaz-ap/certidao': async (corpo) => emFila('sefaz-ap', 'sefaz-ap-certidao', () => pedirCertidaoAp(corpo)),
 
   // CRF FGTS direto na CAIXA. Fila PRÓPRIA: cada consulta sobe um Chrome honesto só dela, saindo pelo
   // proxy ISP da rota (`RPA_CRF_PROXY_*`) — o Azion da CAIXA recusa o IP do contêiner. Serial de

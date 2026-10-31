@@ -1,27 +1,29 @@
 ---
 status: em-andamento
-atualizado: 2026-10-07
+atualizado: 2026-10-31
 owner: OficialData
 tags: [provedor, catalogo, sefaz-sp]
 ---
 
 # SEFAZ-SP — catálogo operacional
 
-[Visão geral](README.md) · [Todas as origens](../origens.md)
+[Contrato e estado](README.md) · [Ledger](smokes.md)
 
-Fotografia do registry e `CatalogoFontesAvulsas::grupos(PF/PJ)` em **07/10/2026**, sem usuário,
-sem consulta à origem e sem cobrança. “Selecionável” não garante sucesso nem dispensa requisitos
-do alvo, saldo, acordo, depósito ou cotação. `pronta()` sozinha não determina venda.
-Preços, custo de captcha e reservas não são inferidos: autoridade em catálogo/config e contrato.
+| Chave vendida | Executor atual | Caminho próprio |
+|---|---|---|
+| `cnd_estadual`, alvo `uf=SP` | `infosimples`, `sefaz/sp/certidao-debitos` | SIDEB em descoberta, sem provider/fonte/gate SP |
 
-| Chave / implementação | Provider declarado | Natureza do caminho | `pronta()` | Selecionável PF / PJ | Caminho direto relacionado |
-|---|---|---|---|---|---|
-| [sefaz_sp_cadin](../../../app/Services/Consultas/Fontes/Advocacia/SefazSpCadinFonte.php) | `infosimples` | Terceiro | sim | sim / sim | — |
+## Demais fontes preservadas — fotografia de07/10/2026
 
-## Evidência e regras compartilhadas
+| Chave / implementação | Provider declarado | Natureza | Selecionável PF/PJ na fotografia |
+|---|---|---|---|
+| [sefaz_sp_cadin](../../../app/Services/Consultas/Fontes/Advocacia/SefazSpCadinFonte.php) | `infosimples` | Terceiro; fora do escopo SIDEB | sim/sim |
 
-- [Resolver do caminho direto](../../../app/Services/Consultas/CaminhoDiretoResolver.php): a seleção pode depender de UF, município, alvo e sessão; ter par não significa fallback automático.
-- [Resolver de providers](../../../app/Services/Consultas/ProviderResolver.php): execução concreta e envelope observado.
-- [Catálogo comercial](../../../app/Services/Advocacia/CatalogoFontesAvulsas.php): seleção/preço/acordo; não copiar valores para outra autoridade.
-- [Contrato comercial das fontes](../../plataforma/rpa/contrato-fonte-comercial.md): disponibilidade, autenticação, custo, duração e falhas.
-- [InfoSimples — contrato](../infosimples/README.md) e [ledger](../infosimples/smokes.md): conferir slug, parâmetros e provas; não gastar para descobrir contrato.
+Fotografia histórica do registry/catálogo, sem nova chamada à origem. `pronta()` não prova
+disponibilidade comercial, homologação ou custo. O [resolver](../../../app/Services/Consultas/CaminhoDiretoResolver.php)
+decide os caminhos condicionais; conferir o catálogo runtime antes de prometer seleção.
+
+Preço e cota continuam nas autoridades comerciais (`CatalogoFontesAvulsas`,
+`config/consultas.php` e planos). Não criar chave/card novo. Futuro gate fechado mantém a
+revenda no roteamento normal; gate próprio aberto não terá fallback pago. Abertura conjunta
+das novas UFs, conforme decisão de30/10. Gratuidade publicada da origem não é preço de venda.

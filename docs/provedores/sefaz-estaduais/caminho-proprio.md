@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-30
+atualizado: 2026-10-31
 owner: OficialData
 tags: [provedor, sefaz-estaduais, cnd-estadual, caminho-proprio, spec]
 ---
@@ -9,22 +9,25 @@ tags: [provedor, sefaz-estaduais, cnd-estadual, caminho-proprio, spec]
 
 [Visão geral](README.md) · [Portais por UF](portais-uf.md) · [Catálogo operacional](catalogo-operacional.md) · [Ledger](smokes.md)
 
-Pedido do Felipe em 14/10/2026: hoje toda UF sai pela InfoSimples (`sefaz/{uf}/certidao-debitos`,
-~R$ 0,24 por ato), exceto **MG** ([CDT por A1/mTLS](../sefaz-mg/README.md), no ar desde 28/08) e
-**RS** ([CSF no portal público](../sefaz-rs/certidao-situacao-fiscal.md), no ar desde 19/10). Esta spec
-diz como as outras 25 entram, e registra o que as sondagens de 29/10 ensinaram.
-
-**GO e BA já EMITIRAM, e os gates seguem FECHADOS** (30/10/2026): as duas têm contrato medido,
-fonte, provider, ramo no resolver, testes sem rede e **certidão negativa real na mão** — GO nº
-77359855 em 1,14 s, BA nº 20265414051 em 2,32 s, as duas a R$ 0. Ver
-[sefaz-go](../sefaz-go/certidao-debitos.md) e [sefaz-ba](../sefaz-ba/certidao-debitos.md).
+Pedido do Felipe em 14/10/2026: substituir gradualmente a revenda InfoSimples
+(`sefaz/{uf}/certidao-debitos`, ~R$ 0,24 por ato) por caminhos próprios estaduais.
+**MG** ([CDT por A1/mTLS](../sefaz-mg/README.md)) e **RS**
+([CSF no portal público](../sefaz-rs/certidao-situacao-fiscal.md)) já estão ativos.
+**GO, BA, MS, MT e MA** têm provider, fonte, resolver, testes offline e negativa com PDF
+registrada no ledger de cada órgão, mas os cinco gates seguem fechados. **PR** também tem
+provider/fonte/resolver e gate fechado: houve negativa na origem, porém o PDF não veio; após
+recusa HTTP 403 por automação no terceiro ato, a frente foi congelada
+([contrato e ledger](../sefaz-pr/README.md)). Os demais estados seguem na revenda, salvo as
+particularidades já documentadas por UF.
 
 🔴 **Decisão do Felipe em 30/10/2026: o gate não vira UF por UF.** Primeiro se constrói o caminho
 próprio de **todas** as CND estaduais; depois se vira o gate de todas de uma vez. Enquanto isso cada
 UF nova nasce e permanece fechada, saindo pela InfoSimples — o que também dá tempo de medir Positiva
 e restritivo em cada portal antes de qualquer cliente passar por ali.
-Para as outras 23 UFs, **nada está implementado.** As faixas de transporte vêm de leitura de HTML, bundle e endpoint de
-captcha por GET público (R$ 0, sem POST, sem emissão) — são hipóteses datadas, não homologação.
+**Frente atual: AP → SP → PE. AC está bloqueado após descoberta**, com evidências e condição
+de retomada no [órgão](../sefaz-ac/README.md). As faixas de transporte das UFs pendentes vêm de
+sondagens datadas; GET e bundle não homologam POST, desfecho ou PDF. Captcha, navegador e
+timeout isolado não provam inviabilidade. Ver a [continuidade](#frente-atual--ap-depois-sp-e-pe).
 
 ## O que muda e o que não muda
 
@@ -46,28 +49,110 @@ executor, nunca o produto: mesma chave, mesmo card, mesmo preço, mesma cota.
    `RfbCertidoesProvider`) e do RS, que substituiu a revenda em vez de se somar a ela. Gate fechado =
    a UF volta à InfoSimples sem deploy. Gate aberto e robô sem entregar = `retry`/estorno, **nunca
    veredito**. Uma rede paga por baixo devolveria a dependência que o caminho veio eliminar.
-4. **Consultar É emitir.** Cada pedido gera certidão real com número e autenticação novos; dedup e
-   retry decidem **antes** de repetir, e a troca de instância acontece antes da dedup por chave
-   persistida.
-5. **O terceiro desfecho existe e não é débito.** MG devolve `403` quando a certidão não é Negativa
-   (a SEFAZ só mostra Positiva ao próprio contribuinte) e isso virou `sucesso` com status
-   `Restrita ao contribuinte`; RS diz "disponíveis apenas para o sujeito da certidão". **Toda UF
-   precisa dos três:** documento, restrita ao contribuinte, em processamento/repetir. Sem isso o robô
-   acusa débito onde não há — foi o erro que o `certidao_tcu` cometeu em 2026-07-29.
+4. **Consultar pode emitir.** O POST pode criar documento; MS e PR também reentregaram uma
+   certidão vigente com a data original. Decidir dedup e retry antes de repetir; a troca de
+   instância acontece antes da dedup por chave persistida. Não supor emissão nova nem data nova.
+5. **Restrição não é débito.** MG devolve `403` quando só o próprio contribuinte pode ver a certidão;
+   RS tem mensagem equivalente. A fonte deve separar documento, restrição, processamento e falha;
+   em AC, a grafia e existência de cada desfecho dependem de medição. Mensagem desconhecida não
+   vira Positiva nem Negativa.
 6. **Gate por UF em `advocacia.fontes_publicas_liberadas`**, token `cnd_estadual_direta_{uf}`
    (`config/advocacia.php:794` já tem o do RS). Abrir e fechar é config, não código.
 7. **Tempo medido e parametrizado** em `consultas.tempos_fontes.cnd_estadual.{provider}`, com amostra
    e condições — PoW e captcha mudam a ordem de grandeza, e a tela precisa dizer a verdade.
-8. 🔴 **Emissão real só com OK do Felipe, por chamada.** O `app-test` não tem credencial nem alcança
-   robô; nenhuma guarda se desliga para "comparar". Ato real entra no [ledger](smokes.md) com data,
-   alvo e desfecho.
+8. 🔴 **Emissão real só com OK específico do Felipe, por chamada.** O comando de smoke sem
+   `--confirmo` é apenas prévia. Nenhuma guarda se desliga para "comparar". Ato real entra no
+   ledger do órgão com data, alvo, custo e desfecho.
+
+## Frente atual — AP, depois SP e PE
+
+Pedido de continuidade em31/10/2026, com gates fechados e autorização por ato:
+
+| UF | Comportamento medido e próximo passo |
+|---|---|
+| AC | Bloqueado após descoberta: menu oficial termina em acesso negado. Retomar com acesso regular ao assistente ou orientação do órgão; causa desconhecida. [Contrato/provas](../sefaz-ac/README.md) preservados |
+| AP | Chrome153 abriu `DIA_060` visitante; `noframes` não era recusa. Primeiro ato mostrou negativa, mas perdeu bytes; segundo ato especificamente autorizado entregou **PDF original6.784bytes**, controle88DD.278F.93F5.25A6, R$0. Provider/fonte/resolvers/smoke e teste com PDF real escritos; gate fechado/baseURL vazia, serviço ainda não implantado. [Contrato/ledger](../sefaz-ap/README.md) |
+| SP | SIDEB atual medido em Chrome. **Dias úteis06h–21h BRT**; rodada de sábado fora da janela. Perfil gov.br existente chegou ao login. Retomar com humano/conta prata ou superior e janela útil; [estado](../sefaz-sp/README.md) |
+| PE | GPF negativa/narrativa e GCC regularidade são serviços distintos. Navegação no Chrome existente chegou ao login gov.br; humano/2FA/consentimento necessários para medir formulário. [Estado](../sefaz-pe/README.md) |
+
+Nas três frentes novas, nenhuma integração comercial é criada a partir de campos/desfechos
+presumidos. Formulário pode ser implementado antes do ato; provider/fonte/resolver ficam
+condicionados ao contrato suficiente do retorno e obtenção do documento. Fonte emissora deve
+impedir retry automático (`FonteNaoIdempotente`). Chave/preço/cota/card, ausência de fallback
+pago e abertura conjunta permanecem os invariantes acima. Ao bloquear uma UF, registrar causa,
+evidência e intervenção específica e continuar as frentes independentes.
+
+## Próxima frente — AC GeneXus
+
+**Handoff anterior preservado:** AC deixou de ser a frente atual após a descoberta abaixo.
+Sua retomada exige acesso regular ao assistente ou orientação da SEFAZ-AC; não apagar a pendência.
+
+**Atualização desta frente — 31/10/2026:** [contrato parcial AC](../sefaz-ac/certidao-debitos.md)
+e [ledger](../sefaz-ac/smokes.md) agora existem. GETs e navegação regular pelo menu público em
+Chromium terminam em `acesso-negado`/404; o menu GeneXus `TABLECND.CLICK` foi medido sem documento,
+mas não o assistente. HTTPS existe no host com TLS estrito, corrigindo a hipótese abaixo de
+HTTP exclusivo; o transporte dos passos seguintes permanece desconhecido. Nenhuma emissão,
+solver ou chamada InfoSimples. Não há provider/fonte/gate AC: implementação aguarda contrato
+medido, sem inventar POST nem tentar transpor a recusa. Gates novos seguem fechados.
+O risco PR descrito ao fim desta seção foi corrigido: `FonteNaoIdempotente`, com regressão do
+job para 403 e timeout (um pedido/token, zero pendências). Isso não reabre a frente congelada.
+
+**Estado anterior à rodada atual de 31/10/2026:** não havia `SefazAc...Provider`, `CndEstadualDiretaAcFonte`,
+ramo AC no `CaminhoDiretoResolver`, gate AC em `config/advocacia.php`, nem diretório
+`docs/provedores/sefaz-ac/`. A [sondagem existente](portais-uf.md) registra GET 200 em
+`http://sefazonline.ac.gov.br/sefazonline/app.cndprincipal`, **HTTP sem TLS**, GeneXus
+WorkWithPlus e assistente em quatro passos. Não se viu captcha na primeira tela. Um POST de
+formulário anotado na sondagem não avançou do primeiro passo; a hipótese é envelope AJAX
+`gxajaxReq` com `GX_AJAX_KEY`, `GX_AJAX_IV` e `AJAX_SECURITY_TOKEN`. Não há transcrição bruta
+localizada nem contrato de POST validado: esses nomes são pista para descoberta, não parâmetros
+aprovados. O tráfego HTTP expõe dados do alvo; avaliar isso antes de qualquer ato com CPF/CNPJ.
+
+1. **Descoberta sem emissão:** guardar HTML/bundles públicos e, se necessário, observar uma
+   navegação manual sem enviar documento. Registrar em `sefaz-ac/certidao-debitos.md` a URL
+   final, cookies, evento de cada passo, cabeçalhos, estado retornado, limites, captcha em
+   etapas posteriores e o ponto exato que cria a certidão. Preservar captura sanitizada em
+   `assets-privados/`; não inventar request GeneXus a partir dos nomes acima. Se avançar exigir
+   documento/POST com efeito desconhecido, parar e pedir OK para aquele ato.
+2. **Implementação offline, depois do contrato medido:** usar
+   `CndEstadualDiretaPortalFonteBase` com `chave() = cnd_estadual`, provider no
+   `ProviderResolver`, ramo por UF em `CaminhoDiretoResolver::efetiva()`, gate
+   `cnd_estadual_direta_ac` fechado e entrada no smoke direto. A classe fica fora do
+   `FonteRegistry`; preço/cota/card continuam os da vendida. Não criar migration. Testar com
+   fixtures sanitizadas do tráfego real: sessão/estado, passo duplicado, documento inválido,
+   resposta desconhecida, restrição ao contribuinte, processamento, PDF e dedup. A ausência
+   desses desfechos na amostra deve ficar explícita no contrato e nos testes, sem simular
+   homologação. Comparar custo de solver, se aparecer captcha, com a revenda.
+3. **Ato e gate:** só depois do OK específico, executar
+   `php artisan cnd-estadual:smoke-direta AC --cnpj=… --confirmo` no container principal.
+   Sem `--confirmo`, o comando só mostra o plano; `consulta:smoke-fonte` alcança a revenda.
+   Conferir PDF original, identidade do alvo, número, veredito, emissão, validade, hash,
+   reemissão/dedup e tempo/custo. Registrar a prova no `sefaz-ac/smokes.md` e atualizar
+   catálogo, índice de origens e esta spec no mesmo commit da implementação. Se houver recusa,
+   formato desconhecido, PDF ausente ou custo excessivo, manter gate fechado; a revenda
+   continua no caminho normal. Não usar `pronta()` como prova de entrega. A abertura comercial
+   continua sujeita à decisão conjunta de 30/10.
+
+**Validação para o executor:** conferir a assinatura do comando com
+`docker exec oficialdata-app-1 php artisan list --raw`; rodar o teste offline novo junto de
+`tests/Feature/Consultas/CndEstadualDiretaPrTest.php` e de um teste de roteamento por UF via
+`docker exec oficialdata-app-test-1 sh -c './vendor/bin/pest <arquivos>'`. Conferir no código
+que gate fechado seleciona a revenda e gate aberto seleciona AC só quando `uf=AC`; o teste
+não deve chamar a origem, o solver ou a InfoSimples. Registrar as lacunas reais do PDF e dos
+desfechos no contrato, sem marcar homologação pelo teste.
+
+**Risco de retry corrigido nesta rodada, antes de qualquer gate:** o PR devolve `retry` para a recusa 403,
+e `CndEstadualDiretaPrFonte` agora implementa `FonteNaoIdempotente`. O
+`ProcessarConsultaJob` marca `retestavel: ! $naoIdempotente` e pode auto-retentar todo
+`retry` retestável. Texto dizendo “repetir só gasta token” não desativa essa passagem.
+O caminho completo de falha está coberto em `CndEstadualDiretaPrTest`: recusa explícita e pedido
+ambíguo não abrem nova emissão/token automaticamente nem criam pendência. Gates preservados.
 
 ## Peças por UF
 
 | Peça | Onde | Observação |
 |---|---|---|
 | `CndEstadualDireta{Uf}Fonte` | `app/Services/Consultas/Fontes/Advocacia/` | estende [`CndEstadualDiretaPortalFonteBase`](../../../app/Services/Consultas/Fontes/Advocacia/CndEstadualDiretaPortalFonteBase.php) (desde 30/10/2026) e declara só `UF`, `GATE`, `provider()`, `slug()`, órgão e estado. `chave()` = `cnd_estadual`; **não** registrar no `FonteRegistry`. ⚠️ A do RS é a mesma forma escrita ANTES da base e segue em pé sozinha — migrar quando ela precisar de mudança, não para fazer número |
-| `Sefaz{Uf}...Provider` | `app/Services/Consultas/Providers/` | implementa `ConsultaProvider`; devolve `billable: false, price: 0.0` |
+| `Sefaz{Uf}...Provider` | `app/Services/Consultas/Providers/` | implementa `ConsultaProvider`; separar custo da origem/solver do preço do produto (`price` pode refletir OCR/token) |
 | ramo no resolver | `CaminhoDiretoResolver::efetiva()` | exige `pronta()` **e** `aplicavelPara($alvo)` (UF) |
 | gate | `config/advocacia.php` → `fontes_publicas_liberadas` | 1 linha |
 | contrato do órgão | `docs/provedores/sefaz-{uf}/` | 3 arquivos quando virar diretório; contrato medido, desfechos, tempo |
@@ -147,13 +232,14 @@ executor, nunca o produto: mesma chave, mesmo card, mesmo preço, mesma cota.
 |---|---|---|
 | 1 | **GO**, **BA** | ✅ **as duas EMITIRAM em 30/10** (GO nº 77359855, 1,14 s; BA nº 20265414051, 2,32 s; R$ 0 cada). Gates fechados até a virada conjunta |
 | 2 | **MS**, **MT** | ✅ **as duas EMITIRAM**: MS em 30/10 (nº 210059/2026, 8,83 s, R$ 0,0150 de OCR) e MT em 31/10 (CND 0065617687, 31,13 s, **R$ 0** — captcha por prova de trabalho). Os dois com gate fechado |
-| 3 | **PR** | 🟡 **EMITIU em 31/10/2026**: certidão 40727028-20, NEGATIVA, 8,5 s, R$ 0,0200, com o **token aceito sem proxy** — a exigência de saída residencial era extrapolação e caiu. Falta o **PDF** (`certidaoExportar` não aceita o número) e as datas: um ato fecha. Gate fechado |
-| 4 | AM, SC, RO, SE, CE, TO, **PR** | reCAPTCHA de terceiro — só se o custo por ato bater a revenda. **PR é o mais caro da faixa** (Enterprise v3 com ação, não v2 checkbox) e ao mesmo tempo o de melhor API |
-| 5 | **SP**, PE | maior volume (SP, 13 em 30 dias) e o mais caro: depende de sessão gov.br; andar junto da frente de sessões logadas |
+| bloqueada | **AC** | Menu medido em Chromium termina em acesso negado; preservar evidências e obter acesso regular ao assistente antes de medir emissão. [Estado](../sefaz-ac/README.md) |
+| 3, atual | **AP** | Segundo ato autorizado: negativa com **PDF original**, controle88DD.278F.93F5.25A6, R$0. Provider/fonte/resolver/testes escritos, gate fechado e nó não implantado; demais desfechos e tempo/volume pendentes. [Contrato e ato](../sefaz-ap/README.md) |
+| pausada | **PR** | Negativa 40727028-20 em 31/10, sem PDF; datas resolvidas no segundo ato, recusa 403 por automação no terceiro. Gate fechado, frente congelada no [ledger](../sefaz-pr/smokes.md) |
+| a decidir | AM, SC, RO, SE, CE, TO, DF, PB, AL | Captcha de terceiro ou navegador; cada contrato e custo ainda precisam de prova própria. A recusa do PR não homologa nem inviabiliza outra UF |
+| 4 → 5 | **SP**, **PE** | Navegação real na infraestrutura existente chegou ao login. SP: SIDEB em dias úteis06h–21h BRT; PE: medir GPF sem confundir com GCC. Login humano e contratos próprios pendentes |
 | — | ES, RN, PA | 🔴 **diagnosticados em 31/10**, três causas distintas (ES: só o host da certidão fechado, o pai responde · RN: `/24` inteira fechada · PA: aceita TLS e emudece em todo caminho). Falta UM teste pela saída residencial para separar veto ao nosso ASN de origem fora do ar |
-| ❌ | **RR** | 🔴 **fora do caminho próprio (31/10)**: o captcha do GeneXus é verificado **no navegador** — a página embute o MD5 da resposta esperada e compara ali mesmo. Não há desafio do servidor para resolver, então qualquer cliente nosso estaria *afirmando* ter passado, não cumprindo a verificação. Segue na revenda; se ganhar volume, pedir acesso ao órgão |
-| 2 | **MA** | ✅ **EMITIU em 31/10** (certidão 269601/26, 9,25 s, R$ 0,0150 de OCR). Cadeia TLS completada pelo AIA com verificação estrita; JSF/RichFaces em **três passos A4J**, com o campo do documento trocando de nome no meio. 26 testes, gate fechado |
-| ❌ | **AP** | 🔴 **precisa de navegador real (31/10)**: TLS resolvido, mas o portal decide por identidade de navegador **do lado do servidor** e devolve "Esta página utiliza recursos não suportados por seu navegador" como corpo inteiro. O caminho honesto é o nó `rpa` com Chrome, como em SP — ali a gente **é** um navegador, não finge ser |
+| pausada | **RR** | O formulário GeneXus faz a verificação observada no navegador; caminho próprio não priorizado. Segue na revenda; reavaliar contrato ou acesso com a SEFAZ-RR se houver demanda |
+| concluída, gate fechado | **MA** | ✅ **EMITIU em 31/10** (certidão 269601/26, 9,25 s, R$ 0,0150 de OCR). Cadeia TLS completada pelo AIA com verificação estrita; JSF/RichFaces em **três passos A4J**, com o campo do documento trocando de nome no meio. 26 testes |
 | — | PI | credenciamento negado em 19/10: segue na InfoSimples em duas etapas |
 
 ## Pronto por UF
@@ -204,6 +290,18 @@ Preço, cota e card único não mudam. Nada aqui autoriza unificar card ou alter
 
 ## Log
 
+- 2026-10-31 — Continuidade AP→SP→PE: AP abriu frame visitante em Chromium, corrigindo a
+  interpretação de `noframes`; SP janela útil conferida, SP/PE aguardam login humano. AC
+  bloqueado com condição de retomada. Documentação pendente revisada; gates/oferta preservados.
+- 2026-10-31 — AP: um POST autorizado, negativa/controle/data/prazo visíveis, R$0. PDF original
+  não arquivado; captura CDP corrigida e validada localmente. Provider/fonte/rota/resolvers/smoke,
+  40 testes AP+PR/152asserções e9 Node aprovados; gate/baseURL fechados. SP/PE com VNC temporário
+  no perfil preservado, aguardando operador; nenhuma emissão SP/PE.
+- 2026-10-31 — AP segundo ato autorizado: PDF original6.784bytes arquivado, controle88DD.278F.93F5.25A6,
+  validade60dias, custoR$0; parser/provider conferidos nos bytes reais, ressalvas preservadas.
+  Controles/horários novos nos dois atos, sem dedup presumida. Gate/baseURL permanecem fechados.
+- 2026-10-31 — Estado conferido contra providers, resolver, gates e ledgers; PR separado de
+  entrega com PDF e frente AC especificada até o próximo ato. Nenhuma chamada ou gate alterado.
 - 2026-10-31 — ✅ **MA emitiu: certidão 269601/26, NEGATIVA, 9,25 s, R$ 0,0150.** Quatro tentativas,
   e o que me atrasou foi diagnóstico, não origem: as três primeiras devolveram
   `java.lang.NullPointerException` com HTTP 200 e **a mesma tela byte a byte**. Hash igual é sinal

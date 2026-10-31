@@ -584,6 +584,17 @@ class RpaClient
         ], (int) config('rpa.mpf.timeout', 90));
     }
 
+    /** CND AP: um único POST emissor no Chrome, sem solver ou fallback. */
+    public function sefazApCertidao(string $documento): array
+    {
+        if (trim((string) config('rpa.sefaz_ap.base_url', '')) === '') {
+            return $this->falha('RPA_NAO_CONFIGURADO', 'O nó AP ainda não foi implantado e configurado.');
+        }
+
+        return $this->chamar('post', '/sefaz-ap/certidao', ['documento' => $documento],
+            (int) config('rpa.sefaz_ap.timeout', 120));
+    }
+
     /**
      * CEAT "física" dos TRTs 5, 7, 11 e 18 pelo nó `rpa-ceat`. O requerente (nome + CPF do dono da
      * conta) só o TRT18 exige, e ele NUNCA é inventado.
@@ -1214,6 +1225,10 @@ class RpaClient
      */
     private function baseUrlDe(string $rota): string
     {
+        if (str_starts_with($rota, '/sefaz-ap/')) {
+            return (string) config('rpa.sefaz_ap.base_url', '');
+        }
+
         // SIGEF nunca envia uma rota nova ao rpa-1 que preserva as sessões gov.br.
         if (str_starts_with($rota, '/sigef/')) {
             return (string) config('sigef.base_url', 'http://rpa-sigef:3000');

@@ -1,13 +1,13 @@
 ---
 status: em-andamento
-atualizado: 2026-10-18
+atualizado: 2026-10-31
 owner: OficialData
 tags: [provedor, evidencias, sefaz-sp]
 ---
 
-# SEFAZ-SP — provas e smokes
+# SEFAZ-SP — ledger append-only
 
-[Visão geral](README.md) · [Catálogo](catalogo-operacional.md)
+[Contrato e estado](README.md)
 
 ## 2026-10-07 — organização, sem nova consulta
 
@@ -41,3 +41,22 @@ privada, resultado, custo de origem/solver e limitações. Nunca salvar segredo 
 - Limite: prova indisponibilidade do caminho comercial naquele instante; não prova tentativa
   de emissão na origem, causa por horário, funcionamento 24h ou compatibilidade com SIDEB.
   Custo de provedor R$ 0,00; nenhum solver utilizado.
+
+## 31/10/2026 — descoberta Chromium, sem emissão
+
+- Chrome153, nó RPA CJF existente: home SIDEB HTTP200, menu/Blazor e aviso de janela
+  dias úteis06h–21h medidos. Sábado~18hBRT: não é teste dentro do atendimento.
+- Aba própria no Chrome90 do principal, perfil `govbr-recuperacao`: `EmitirECND`
+  chegou ao login gov.br; aba de sondagem encerrada, demais abas preservadas.
+- Nenhum CPF/CNPJ enviado, login/2FA/consentimento automatizado, captcha resolvido,
+  emissão ou custo externo. Não há número, PDF, desfecho ou tempo de emissão homologados.
+- Capturas sanitizadas: `assets-privados/cnd-estadual-descoberta-20261031/`, manifesto SHA256.
+  Não guardar querystrings OIDC, CSRF, cookies ou credenciais no Git.
+- Dependência concreta: login humano e medição na janela de atendimento. Não é inviabilidade.
+
+## 31/10/2026 — acesso humano preparado, sem autenticação comprovada
+
+- Usuário pediu preparação VNC e orientação; acesso autenticado temporário por30min no display90
+  do perfil`govbr-recuperacao`, somente rede Docker e túnel SSH, sem publicar porta/firewall.
+- Nenhum Chrome/perfil reiniciado ou copiado; não automatizar login/2FA/consentimento. SP ainda
+  exige janela útil; formulário autenticado/ato não foram medidos. Credencial não entra neste ledger.

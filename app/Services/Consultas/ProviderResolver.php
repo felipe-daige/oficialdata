@@ -304,6 +304,7 @@ class ProviderResolver
             'sefaz_mt_cnd' => app(SefazMtCndProvider::class),
             'sefaz_ma_cnd' => app(SefazMaCndProvider::class),
             'sefaz_pr_cnd' => app(SefazPrCndProvider::class),
+            'sefaz_ap_certidao' => app(\App\Services\Consultas\Providers\SefazApCertidaoProvider::class),
             // TCU — webservices públicos SEM AUTENTICAÇÃO de certidão consolidada e CNI
             // (inidôneo/inabilitado), no lugar da revenda InfoSimples. Troca STAGED por fonte:
             // `{CertidaoTcu,TcuCniInidoneo,TcuCniInabilitado}Fonte::provider()` lê

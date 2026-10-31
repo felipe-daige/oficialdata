@@ -1,0 +1,52 @@
+{
+  "origem": "Replay Chromium offline do HTML bruto capturado em 31/10/2026; sem emissão",
+  "contrato": {
+    "action": "https://www.sefaz.ap.gov.br/sate/dia/DIAf_EmitirCertidaoDebito.do",
+    "method": "post",
+    "target": "blank",
+    "campos": [
+      {
+        "nome": "hidAcao",
+        "tipo": "hidden",
+        "valor": "gerar"
+      },
+      {
+        "nome": "hidHistorico",
+        "tipo": "hidden",
+        "valor": "-1"
+      },
+      {
+        "nome": "hidLimpar",
+        "tipo": "hidden",
+        "valor": ""
+      },
+      {
+        "nome": "rdbTpDocumento",
+        "tipo": "radio",
+        "valor": "1"
+      },
+      {
+        "nome": "rdbTpDocumento",
+        "tipo": "radio",
+        "valor": "2"
+      },
+      {
+        "nome": "rdbTpDocumento",
+        "tipo": "radio",
+        "valor": "3"
+      },
+      {
+        "nome": "edtNrDocumento",
+        "tipo": "text",
+        "valor": ""
+      },
+      {
+        "nome": "btnAvancar",
+        "tipo": "submit",
+        "valor": "Submeter"
+      }
+    ],
+    "captcha": false,
+    "camposAdicionais": false
+  }
+}

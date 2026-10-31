@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-30
+atualizado: 2026-10-31
 owner: OficialData
 tags: [provedor, origem, sefaz-estaduais, cnd-estadual, caminho-proprio]
 ---
@@ -18,12 +18,26 @@ Sondagem de 29/10/2026: **GET público, sem login, sem emissão, R$ 0**. Mede ap
 egresso e pistas de captcha/SSO no HTML — **não** homologa formulário, emissão para terceiro nem
 documento. `pronta()` de nenhuma fonte muda por este arquivo.
 
+**Estado atual em 31/10:** MG e RS estão ativos; GO, BA, MS, MT e MA emitiram negativas com PDF,
+mas seus gates seguem fechados; PR gerou negativa sem PDF e foi congelado após recusa 403.
+AC teve nova rodada pelo menu público e terminou em acesso negado; [contrato parcial](../sefaz-ac/README.md).
+**Continuidade AP→SP→PE:** AP abriu frame visitante em Chromium real, corrigindo a antiga
+interpretação de `noframes`; segundo ato especificamente autorizado entregou negativa com PDF
+original. Provider/integração/testes preparados, gate fechado; [contrato/ato](../sefaz-ap/README.md).
+SP/PE chegaram ao
+login no Chrome gov.br existente; SP atende em dias úteis06h–21h BRT, e esta rodada foi sábado.
+Ver [SP](../sefaz-sp/README.md) e [PE](../sefaz-pe/README.md). Captcha/navegador/timeout não
+equivalem a inviabilidade; cada resposta/documento ainda exige contrato e prova próprios.
+As referências antigas a “sem captcha” abaixo descrevem somente a primeira tela histórica,
+não reproduzida nessa rodada. As linhas de GET abaixo preservam a medição de 29/10; os
+achados posteriores e o [handoff](caminho-proprio.md#próxima-frente--ac-genexus) prevalecem.
+
 | UF | Portal de emissão | GET 29/10 | Pista no HTML |
 |---|---|---|---|
-| AC | `http://sefazonline.ac.gov.br/sefazonline/app.cndprincipal` | 200 | ✅ **sem captcha, conferido em 31/10/2026**. GeneXus WorkWithPlus, assistente de 4 passos (Bem Vindo · Seleção da Pessoa · Documento · Resultado); **HTTP sem TLS**. Melhor candidato aberto |
+| AC | `http://sefazonline.ac.gov.br/sefazonline/app.cndprincipal` | 200 histórico; rodada atual 403/redirect | GeneXus; quatro passos e sem captcha na primeira tela na sondagem anterior. Rodada atual de 31/10: acesso negado também pelo menu oficial Chromium; HTTPS existe no host. [Contrato parcial e evidências](../sefaz-ac/README.md); emissão não medida |
 | AL | `https://contribuinte.sefaz.al.gov.br/certidao/#/emitir-certidao` | 200 | **hCaptcha** |
 | AM | `http://sistemas.sefaz.am.gov.br/GAE/mnt/dividaAtiva/certidaoNegativa/emitirCertidaoNegativaNaoContPortal.do` | 200 | — (GAE, rota "NaoCont" = não contribuinte); **HTTP sem TLS** |
-| AP | `https://www.sefaz.ap.gov.br/sate/seg/SEGf_AcessarFuncao.jsp?cdFuncao=DIA_060` | **200** | ✅ **TLS resolvido em 31/10/2026** (ver receita abaixo). Mas a entrada é shell de app legado: falta achar o endpoint da função |
+| AP | `https://www.sefaz.ap.gov.br/sate/seg/SEGf_AcessarFuncao.jsp?cdFuncao=DIA_060` | **200** | Chrome real abriu frame `DIAf_EmitirCertidaoDebito.do?limparSessao=true`, visitante IE/CNPJ/CPF; `noframes` não é recusa. [Contrato medido](../sefaz-ap/README.md) |
 | BA | `https://servicos.sefaz.ba.gov.br/sistemas/DSCRE/Modulos/Publico/EmissaoCertidao.aspx` | 200 | — (módulo "Publico") |
 | CE | `https://consultapublica.sefaz.ce.gov.br/certidaonegativa/preparar-consultar` | 200 | **reCAPTCHA** |
 | DF | `https://ww1.receita.fazenda.df.gov.br/cidadao/certidoes/Certidao` | 200 | shell de 3.119 bytes com **zero `input`** — SPA, como o PR era. Sem captcha no HTML, mas o formulário vem por JS (conferido 31/10/2026) |
@@ -60,13 +74,10 @@ CE, SE, AL, PB, BA, RO, AC, AM, GO, DF** são os candidatos com formulário púb
 de captcha dedicada em MT; menção em MS, RJ e RS. Antes de prometer UF nova, decidir o solucionador e
 o custo por ato — e comparar com os ~R$ 0,24 da revenda.
 
-**Três UFs não respondem ao nosso egresso** (ES, RN, PA) e **duas falham no TLS** (AP, MA, cadeia
-incompleta do lado deles). O padrão de silêncio é o mesmo do
-[CNDT/TST](../tst/cndt-tst.md) ([egresso e proxies](../../plataforma/egresso-e-proxies.md)) com datacenter, então medir por proxy BR antes de concluir que o
-portal está fora do ar. AP/MA é só intermediário faltando — resolve adicionando a cadeia, sem
-desligar verificação de certificado.
-
-**RR está com URL errada** (404) — reencontrar a rota na home antes de qualquer teste.
+**ES, RN e PA** tiveram falhas distintas no egresso direto; a saída residencial disponível
+recusou o túnel para `.gov.br`, então a causa final permanece aberta. **AP e MA** responderam
+com verificação TLS estrita após completar a cadeia; MA já emitiu. **RR** teve a URL corrigida
+para `portalweb.sefaz.rr.gov.br` em 31/10. Detalhes e limites das medições estão abaixo.
 
 ## Classificação técnica — HTTP direto × navegador — 29/10/2026
 
@@ -218,9 +229,8 @@ intermediários são emitidos por raízes que já estão no bundle (`GlobalSign 
 `GlobalSign Root CA - R3`) — só faltava o elo do meio. **Não é exceção de confiança, é completar a
 cadeia.** Nunca trocar isto por `verify => false`: aí o ganho vira risco.
 
-⚠️ **Não existe ainda lugar nosso para esse bundle** — nenhum provider usa `CURLOPT_CAINFO` nem
-`verify` com arquivo próprio. Criar a peça só quando a primeira fonte de AP ou MA for escrita, para
-não deixar infra sem consumidor.
+**Atualização31/10:** a implementação MA já usa `Support\Egresso\CadeiaIncompleta`, mantendo
+verificação estrita. A navegação Chromium de AP desta rodada validou TLS sem relaxamento.
 
 **MA, formulário mapeado** (`POST` no mesmo `.jsf`, com `jsessionid` na action):
 
@@ -237,12 +247,12 @@ não deixar infra sem consumidor.
 🟢 **MA cai na faixa do MS**: captcha de imagem próprio, OCR comprado (~R$ 0,015/ato), sem solver de
 terceiro. É a faixa que já sabemos operar.
 
-⚠️ **AP continua sem contrato.** Com o TLS resolvido, a entrada responde `200` — mas devolve
-*"Esta página utiliza recursos não suportados por seu navegador"* num `<div id="principal">`: é app
-legado (`X-UA-Compatible: IE=5,8,9`) que monta a tela por JS. A raiz (`/`) e `/sate/` também são
-shells, e não há link de certidão em nenhuma. **Falta achar o endpoint da função** — e isso é
-procurar a URL do servidor, não fingir navegador. **ES, RN e PA saíram daqui** — o diagnóstico de transporte
-está abaixo, e os três têm causa distinta. **RR saiu daqui**: a URL foi encontrada.
+**AP — conclusão anterior corrigida por Chromium real:** o texto “recursos não suportados”
+está em `noframes`. O frame `contents` abriu `DIAf_EmitirCertidaoDebito.do?limparSessao=true`
+com HTTP200, visitante, tipos IE/CNPJ/CPF. O formulário POST usa `hidAcao=gerar`,
+`rdbTpDocumento`, `edtNrDocumento`, botão Submeter, target`blank`; não há captcha nessa tela.
+Contrato, adapter/smoke e limites de emissão em [SEFAZ-AP](../sefaz-ap/README.md).
+Timeouts isolados posteriores não provam bloqueio; resposta/documento ainda por medir.
 
 #### ES, RN e PA: três causas diferentes, medidas em 31/10/2026
 
@@ -388,39 +398,39 @@ Classificação por **o que impede**, não por tecnologia. É o que decide o que
 
 | Bloqueador | UFs | Situação |
 |---|---|---|
-| ✅ **Nada — já emite por caminho próprio** | **GO, BA, MS, MT, MA** + RS e MG (anteriores) | 7 no ar |
-| 🟠 **Envelope AJAX do GeneXus** | **AC** | **sem captcha**, mas o assistente não anda por POST de formulário: ignora o evento e re-renderiza o passo 1 **byte a byte igual**. Anda por `gxajaxReq` com `GX_AJAX_KEY`/`GX_AJAX_IV` e `AJAX_SECURITY_TOKEN` — protocolo interno do framework. **A única UF onde mais código ainda resolveria** |
-| 🔴 **reCAPTCHA de terceiro** | **AM, CE, DF, PB, RO, SC, SE, TO** + ~~PR~~ | 8 UFs sem código. **PR saiu desta linha em 31/10**: emitiu, com o token comprado e aceito sem proxy — prova de que a faixa é tecnicamente vencível, e que o que resta nela é decisão, não engenharia |
+| ✅ **Negativa com PDF medida** | **GO, BA, MS, MT, MA** + RS e MG (anteriores) | MG/RS ativos; os outros cinco com gate fechado |
+| 🟠 **Descoberta bloqueada, causa desconhecida** | **AC** | Menu GeneXus medido, mas assistente termina em acesso negado/404. Estado antigo de quatro passos não reproduzido; contrato de emissão desconhecido. Retomar por acesso regular/orientação do órgão |
+| 🔴 **reCAPTCHA de terceiro** | **AM, CE, DF, PB, RO, SC, SE, TO** | Contrato, custo e desfechos próprios ainda por medir; a recusa do PR não decide essas UFs |
+| ⛔ **PR** | **PR** | Provider/gate fechado; negativa sem PDF, terceiro ato recusado com HTTP 403 por automação; frente congelada no [ledger](../sefaz-pr/smokes.md) |
 | 🔴 **hCaptcha** | **AL** | mesma família do anterior |
 | 🔴 **Captcha verificado no navegador** | **RR** | não há desafio do servidor; fica fora por decisão |
 | 🔴 **Sessão gov.br em navegador** | **SP, PE** | SSO (`idp.sp.gov.br`, `sso.sefaz.pe.gov.br`) → broker gov.br. É frente de RPA, não de HTTP |
-| 🔴 **Identidade de navegador no servidor** | **AP** | devolve "recursos não suportados"; caminho é Chrome no nó `rpa` |
+| 🟡 **PDF negativo homologado; implantação/desfechos pendentes** | **AP** | Visitante DIA_060, segundo ato autorizado com PDF original; sem captcha/solver nessa amostra. Provider/integração/testes escritos, gate fechado/baseURL vazia |
 | 🔴 **Egresso: origem não responde ao nosso IP** | **ES, RN, PA** | e a saída residencial **não alcança `.gov.br`**, então nem dá para testar |
 | 🔴 **Login/credenciamento** | **PI** | credenciamento negado em 19/10; segue na revenda em duas etapas |
 | 🔴 **Bloqueio por reputação de IP, declarado pela origem** | **RJ** | o portal devolve página de bloqueio dizendo que *"o serviço de segurança da informação bloqueia acessos provenientes desses endereços IP"* — e cita **faixas residenciais de banda larga** entre as bloqueadas. Nem datacenter nem a saída residencial passam: é conversa com o órgão |
 
 ### O que isso diz da meta de substituir a InfoSimples
 
-🔴 **Metade do catálogo está atrás de reCAPTCHA/hCaptcha de terceiro** (9 UFs: AM, AL, CE, PB, PR,
-RO, SC, SE, TO). Essa faixa não é questão de código nem de preço — resolvê-la é comprar token de
-serviço que derrota detecção de bot, e isso é decisão sua, não minha.
+Captcha em AM, AL, CE, PB, PR, RO, SC, SE e TO é requisito observado, **não conclusão de
+inviabilidade**. Medir contrato, solução permitida e custo por ato em cada origem; não gastar em
+descoberta sem autorização. O comportamento do PR não é prova sobre essas outras UFs.
 
-🔴 **Três UFs dependem de EGRESSO novo** (ES, RN, PA) e duas de **navegador com sessão gov.br**
-(SP, PE) — infraestrutura, não código.
+ES/RN/PA têm falhas de transporte distintas e diagnóstico final aberto. SP/PE têm dependência
+concreta de login humano no Chrome existente nesta rodada; SP também exige janela útil.
 
-🔴 **Medido em 31/10/2026, as três últimas esperanças caíram:** **DF** tem reCAPTCHA (duas sitekeys
-no bundle Angular, endpoints `/certidao/negativa` e `/certidao/imprimir`); **RJ** bloqueia por
-reputação de IP e diz isso na cara, incluindo faixas residenciais; e **AC**, que não tem captcha
-nenhum, anda por `gxajaxReq` — envelope AJAX interno do GeneXus, com token de segurança.
+DF tem pistas de captcha/endpoints no bundle, ainda sem emissão própria medida; RJ exibiu
+recusa de acesso com mensagem de reputação. AC tem navegação bloqueada e causa desconhecida.
+Nenhum desses fatos autoriza declarar um teto geral para o caminho próprio.
 
 🔴 **E o PR mostrou o outro lado da faixa do reCAPTCHA, em 31/10/2026:** os dois primeiros atos
 passaram a R$ 0,02 cada, e o **terceiro voltou `403` com a origem dizendo que detectou consultas
 automatizadas**. A conta de custo fecha; a porta não fica aberta. Planejar a substituição da revenda
 em cima dessa faixa é construir onde a origem pode fechar — e neste caso já fechou.
 
-🟢 **Então o teto do caminho próprio sem decisão nova é: as 7 que já emitem, mais PR a um ato de distância.** A única UF em que
-mais trabalho de código ainda resolveria é **AC**, implementando o envelope do GeneXus — e isso é
-uma dependência de protocolo interno de framework, frágil por natureza.
+**Frente atual: AP→SP→PE**, com AC bloqueado após descoberta e PR congelado sem PDF.
+A [spec](caminho-proprio.md#frente-atual--ap-depois-sp-e-pe) conserva pendências e condições
+de retomada por UF. A migração continua nas frentes independentes quando uma delas bloqueia.
 
 ### Leitura
 
@@ -454,9 +464,9 @@ uma dependência de protocolo interno de framework, frágil por natureza.
 - [x] ✅ **Índice de origens corrigido em 31/10/2026**: `docs/provedores/origens.md` passou a listar **sefaz-go, sefaz-ba, sefaz-ms, sefaz-mt e sefaz-ma**, cada um com o `catalogo-operacional.md` que o índice exige. Os cinco estavam fora desde que nasceram, mesmo já tendo contrato medido e certidão emitida.
 - [x] ✅ **PR mapeado em 31/10/2026, só por GET público (R$ 0)** — e o mapeamento **desmentiu este doc**: não é "sem captcha", é reCAPTCHA **Enterprise v3 por score**. A API é a melhor de todas as UFs (JSON, dedup por booleano, endpoint próprio para Positiva, `429` com `x-ratelimit-reset`), o captcha é o pior. Ver a seção de PR acima.
 - [x] ✅ **PR: faixa de custo decidida e código escrito (31/10/2026).** O preço do solver saiu dos NOSSOS custos de reCAPTCHA em produção — **R$ 0,015 a 0,04 por token** (`custo_recaptcha`; R$ 0,04 no TJBA), contra ~R$ 0,24 da revenda: fecha com folga, e cabe na regra do Felipe de pagar solucionador quando o ato sai mais barato. Provider, fonte, ramo do resolver, gate fechado e 20 testes → [sefaz-pr](../sefaz-pr/README.md).
-- [x] 🔴 **E PR exige SAÍDA RESIDENCIAL**, por medição nossa anterior: o `createAssessment` da origem julga a reputação do egresso, então do IP de datacenter o token é bem formado e reprovado — foi o que o Projudi do **TJPR** ensinou, o mesmo estado. Token e pedido saem pelo mesmo nó, com sessão pegajosa. Criado `CapSolver::resolverRecaptchaV3Enterprise`.
+- [x] **PR: premissa de saída residencial descartada no ato de 31/10.** Era extrapolação do Projudi do TJPR; o token foi aceito sem proxy. `CapSolver::resolverRecaptchaV3Enterprise` existe, mas o terceiro ato recebeu 403 por automação; ver [ledger](../sefaz-pr/smokes.md).
 - [x] 🟡 **PR emitiu em 31/10/2026** (ato executado pelo Felipe): certidão 40727028-20, NEGATIVA, 8,5 s, R$ 0,0200. 🟢 **O token foi aceito SEM proxy, de primeira** — a exigência de saída residencial era extrapolação minha do Projudi do TJPR (`.jus.br`) e caiu.
-- [ ] 🔴 **PR: falta UM ato para fechar.** A certidão veio **sem o PDF** (`certidaoExportar` não aceita o `numeroCertidao`) e sem as datas (nomes reais desconhecidos). O provider agora guarda o objeto da origem em disco, então o próximo ato resolve por leitura. **Gate não abre até o documento vir.**
+- [ ] ⛔ **PR congelado:** datas resolvidas no segundo ato; PDF ausente e terceiro ato recusado com HTTP 403 por automação. Não há próximo ato planejado. Gate fechado; ver [ledger](../sefaz-pr/smokes.md).
 - [ ] Achar o `cdFuncao` de emissão de **PB** no app ATF (`www4`), e checar se exige login SER.
 - [x] ✅ **ES, RN e PA diagnosticados por camada em 31/10/2026** (TCP, TLS, corpo, domínio-pai, múltiplos A records) — três causas diferentes, ver seção acima. O diagnóstico anterior, "sem resposta ao nosso egresso", estava errado em ES e PA.
 - [x] **A sonda rodou em 31/10/2026 e o teste se mostrou IMPOSSÍVEL com o egresso atual**: a saída residencial recusa tunelar `.gov.br` (`CONNECT 403`), então ES, RN e PA não podem ser alcançados por ela. Ver a seção acima.
@@ -467,12 +477,15 @@ uma dependência de protocolo interno de framework, frágil por natureza.
 - [x] ✅ **MA: fonte, provider, ramo do resolver, gate fechado e 18 testes** escritos em 31/10 → [sefaz-ma](../sefaz-ma/README.md). A peça de cadeia TLS (`Support\Egresso\CadeiaIncompleta`) nasceu aqui, com o elo do AP já dentro.
 - [x] ✅ **MA emitiu em 31/10** — certidão 269601/26, NEGATIVA, 9,25 s, R$ 0,0150 ([ledger](../sefaz-ma/smokes.md)). **As duas hipóteses caíram:** o fluxo tem **três passos A4J** (selecionar tipo → pedir certidão → buscar documento), o campo do documento **troca de nome** (`inscricaoEstadual` 9 → `cpfCnpj` 14), a resposta do A4J é **parcial** (sem `<form>`), e quem diz se há documento é o `oncomplete` que o servidor renderiza. 26 testes.
 - [ ] **MA: medir a confiabilidade do OCR com volume** — 1 acerto de primeira não é uma taxa.
-- [ ] **AP: achar o endpoint da função** — a entrada responde `200` mas é shell de app legado montado por JS. Procurar a URL do servidor; não há captcha conhecido ainda.
-- [ ] **Criar o lugar do bundle de CA quando a 1ª fonte de AP ou MA for escrita** — hoje nenhum provider usa bundle próprio, e infra sem consumidor é cerimônia.
+- [x] **AP: endpoint/formulário medidos em Chromium real** — frame visitante DIA_060, action`DIAf_EmitirCertidaoDebito.do`; mensagem antiga era`noframes`, não recusa. [Contrato/adapter/ato](../sefaz-ap/README.md).
+- [x] **AP:** PDF original negativo obtido no segundo ato especificamente autorizado;6.784bytes, controle88DD.278F.93F5.25A6, R$0. [Ledger](../sefaz-ap/smokes.md).
+- [ ] **AP:** implantar rota RPA e medir demais desfechos/tempo/volume; provider/fonte/resolvers/testes escritos com gate fechado. Sem retry automático nem abertura isolada.
+- [ ] **SP→PE:** login humano/2FA/consentimento no perfil gov.br preservado; SP na janela útil06h–21h BRT. Medir formulários e obter autorização específica antes de emitir.
+- [x] **Cadeia de CA implementada com MA:** `Support\Egresso\CadeiaIncompleta` completa o elo ausente mantendo verificação estrita. AP ainda precisa de contrato próprio.
 - [x] ✅ **URL de RR encontrada em 31/10/2026**: `portalweb.sefaz.rr.gov.br/cnd/servlet/wp_siate_emitircndcentralservicopublica`, GeneXus, campos mapeados por GET — ver seção acima.
 - [x] **RR: captcha caracterizado em 31/10/2026, e a conclusão é NÃO IMPLEMENTAR.** Ver abaixo.
 - [ ] **RR: se a CND de RR importar comercialmente**, o caminho é pedir acesso à SEFAZ-RR (API ou credencial) — não há desafio nosso a resolver ali. Até então, segue na InfoSimples.
-- [ ] **AP: o portal decide por identidade de navegador, do lado do servidor.** A entrada responde `200` mas devolve "Esta página utiliza recursos não suportados por seu navegador" como corpo inteiro, e a função nunca é servida ao nosso cliente HTTP. O caminho honesto é o **navegador real** que já temos (nó `rpa`, Chrome), como em SP — ali não se finge nada, a gente **é** um navegador. Fora disso, AP segue na InfoSimples.
+- [x] **AP: hipótese de recusa por identidade descartada.** O HTML contém `noframes`; Chrome real abriu o frame visitante e emitiu no ato autorizado. Transportes diferentes não provam veto de identidade no servidor. Gate comercial permanece fechado.
 - [ ] Revisar a priorização: SP depende de sessão gov.br, não de captcha.
 
 ## Log

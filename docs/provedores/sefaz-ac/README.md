@@ -5,7 +5,7 @@ owner: OficialData
 tags: [provedor, origem, sefaz-ac, cnd-estadual]
 ---
 
-# SEFAZ-AC — caminho próprio em descoberta
+# SEFAZ-AC — bloqueado após descoberta
 
 [Origens](../origens.md) · [Frente estadual](../sefaz-estaduais/caminho-proprio.md)
 
@@ -25,6 +25,11 @@ A sondagem anterior mostrava quatro passos. Nesta rodada de 31/10/2026, tanto a 
 quanto o menu oficial em Chromium terminam em `acesso-negado`/404. HTTPS existe com TLS estrito,
 mas não entregou o formulário. Não foi enviado CPF/CNPJ nem requisitada emissão.
 
+**Condição para retomada:** conseguir abrir regularmente o assistente pelo menu oficial,
+na infraestrutura autorizada, ou obter orientação de acesso da SEFAZ-AC. Preservar as
+[evidências](smokes.md); a causa do acesso negado não foi determinada. Não repetir POSTs
+inventados nem concluir inviabilidade definitiva. A migração continua em AP, SP e PE.
+
 ## Próximos passos
 
 - [x] Verificar ausência das peças próprias no código/config.
@@ -37,6 +42,8 @@ mas não entregou o formulário. Não foi enviado CPF/CNPJ nem requisitada emiss
 
 ## Log
 
+- 2026-10-31 — Frente registrada como bloqueada após descoberta; condição de retomada e
+  evidências preservadas. Continuação estadual em AP → SP → PE, sem liberar gates.
 - 2026-10-31 — GET e menu público Chromium, sem documento/emissão: `TABLECND.CLICK` medido,
   mas assistente termina em acesso negado. Provas no ledger; gates/oferta preservados. Risco
   de retry PR tratado na mesma frente com teste do job.

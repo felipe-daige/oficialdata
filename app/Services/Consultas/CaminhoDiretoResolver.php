@@ -21,6 +21,7 @@ use App\Services\Consultas\Fontes\Advocacia\CertidaoTrf6DiretaFonteBase;
 use App\Services\Consultas\Fontes\Advocacia\CertidaoTrf6FonteBase;
 use App\Services\Consultas\Fontes\Advocacia\CertidaoTrfDiretaFonteBase;
 use App\Services\Consultas\Fontes\Advocacia\CertidaoTrfFonteBase;
+use App\Services\Consultas\Fontes\Advocacia\CndEstadualDiretaApFonte;
 use App\Services\Consultas\Fontes\Advocacia\CndEstadualDiretaBaFonte;
 use App\Services\Consultas\Fontes\Advocacia\CndEstadualDiretaGoFonte;
 use App\Services\Consultas\Fontes\Advocacia\CndEstadualDiretaMaFonte;
@@ -167,6 +168,7 @@ class CaminhoDiretoResolver
         private CndEstadualDiretaMtFonte $estadualMt = new CndEstadualDiretaMtFonte,
         private CndEstadualDiretaMaFonte $estadualMa = new CndEstadualDiretaMaFonte,
         private CndEstadualDiretaPrFonte $estadualPr = new CndEstadualDiretaPrFonte,
+        private CndEstadualDiretaApFonte $estadualAp = new CndEstadualDiretaApFonte,
     ) {
         $this->jucespSocio ??= app(JucespNireSocioDiretaFonte::class);
     }
@@ -225,7 +227,7 @@ class CaminhoDiretoResolver
         //    InfoSimples, e fechá-lo de novo é a saída de emergência sem deploy. Uma UF por ramo de
         //    propósito: o par 1:1 de `CAMINHOS_DIRETOS` já é da de MG, e abrir exceção ali
         //    quebraria preço, card único, estorno e renovação (ver `CndEstadualDiretaPortalFonteBase`).
-        foreach ([$this->estadualGo, $this->estadualBa, $this->estadualMs, $this->estadualMt, $this->estadualMa, $this->estadualPr] as $portal) {
+        foreach ([$this->estadualGo, $this->estadualBa, $this->estadualMs, $this->estadualMt, $this->estadualMa, $this->estadualPr, $this->estadualAp] as $portal) {
             if ($fonte instanceof CndEstadualFonte && $portal->pronta() && $portal->aplicavelPara($alvo)) {
                 return $portal;
             }
