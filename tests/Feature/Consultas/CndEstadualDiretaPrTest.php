@@ -84,6 +84,42 @@ function consultarPr(?CapSolver $solver = null, string $tipo = 'cnpj'): object
     ]);
 }
 
+it('não repete emissão nem token no job após recusa ou pedido ambíguo', function (bool $timeout) {
+    Http::preventStrayRequests();
+    config()->set('advocacia.fontes_publicas_liberadas', ['cnd_estadual_direta_pr']);
+    config()->set('consultas.infosimples_ativo', true);
+    config()->set('consultas.providers.infosimples.token', 'teste');
+    config()->set('consultas.retry.auto.cooldown_segundos', 0);
+
+    $pedidos = 0;
+    Http::fake([
+        'cdwfazenda.paas.pr.gov.br/cdwportal/certidao/v1/certidaoAutomatica' => function () use (&$pedidos, $timeout) {
+            $pedidos++;
+            if ($timeout) {
+                throw new \Illuminate\Http\Client\ConnectionException('Resposta perdida depois do envio');
+            }
+
+            return Http::response('Seu computador ou rede pode estar enviando consultas automatizadas', 403);
+        },
+    ]);
+    $solver = solverPr();
+    app()->instance(SefazPrCndProvider::class, new SefazPrCndProvider($solver));
+    [$loteId, $participanteId, $userId] = montarLoteParticipante();
+
+    \App\Jobs\ProcessarConsultaJob::dispatchSync(
+        loteId: $loteId, alvoTipo: 'participante', alvoId: $participanteId, userId: $userId,
+        tabId: 'tab-test', consultasIncluidas: ['cnd_estadual'],
+        alvo: ['cnpj' => '19131243000197', 'documento' => '19131243000197', 'uf' => 'PR'],
+        etapas: ['Preparando consulta', 'Certidão estadual'],
+    );
+
+    expect($pedidos)->toBe(1)
+        ->and($solver->pedidos)->toHaveCount(1)
+        ->and(\App\Models\ConsultaPendencia::where('fonte', 'cnd_estadual')->count())->toBe(0);
+    $dados = (array) \App\Models\ConsultaResultado::where('consulta_lote_id', $loteId)->firstOrFail()->resultado_dados;
+    expect($dados['_fontes_erro']['cnd_estadual'] ?? null)->not->toBeNull();
+})->with(['recusa explícita' => false, 'resposta perdida' => true]);
+
 it('o token do PR sai SEM proxy, porque a residencial recusa .gov.br', function () {
     fakeSefazPr([['corpo' => ['ack' => true, 'certidao' => ['numeroCertidao' => 'PR-1', 'tipoCertidao' => 'Negativa']]]]);
 

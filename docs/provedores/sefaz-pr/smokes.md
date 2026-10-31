@@ -117,3 +117,11 @@ Tudo por GET público, com identificação honesta (`OficialData/1.0`).
 
 ✅ **O solver acertou de primeira, e sem proxy** (1 token, R$ 0,0200). Um acerto **não é uma taxa**:
 a aceitação do token com volume, e em horários diferentes, segue por medir.
+
+## 2026-10-31 — proteção offline contra repetição, frente AC
+
+Fonte PR passa a implementar `FonteNaoIdempotente`. Dois cenários do `ProcessarConsultaJob`
+com provider real, solver falso e HTTP interceptado: recusa 403 e conexão perdida depois do
+envio. Cada cenário confirma **um pedido, um token e zero pendências**. Nenhuma chamada real,
+nenhum solver pago e nenhum gate alterado; frente PR continua congelada. Arquivo PR:
+32 testes/99 asserções. Isso prova política de repetição, não entrega/PDF/homologação da origem.

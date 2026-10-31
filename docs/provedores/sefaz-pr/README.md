@@ -64,6 +64,10 @@ virada é conjunta com as demais CND estaduais (decisão de 30/10/2026).
 
 ## Log
 
+- 2026-10-31 — Revisão do risco indicado na frente AC: fonte implementa `FonteNaoIdempotente`.
+  Teste do job real com transporte/solver falsos confirma uma tentativa e um token, sem pendência,
+  após 403 ou resposta perdida. 32 testes/99 asserções no arquivo PR. Nenhum ato/gate alterado.
+
 - 2026-10-31 — 🟡 **PR emitiu, mas sem o documento.** Certidão 40727028-20, NEGATIVA, 8,5 s,
   R$ 0,0200, com o token aceito **sem proxy** — o que derrubou a exigência de saída residencial que
   eu havia extrapolado do TJPR. Faltam o PDF (o `certidaoExportar` não aceita o número da certidão)

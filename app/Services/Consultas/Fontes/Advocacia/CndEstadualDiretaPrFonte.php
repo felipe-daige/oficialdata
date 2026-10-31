@@ -2,6 +2,8 @@
 
 namespace App\Services\Consultas\Fontes\Advocacia;
 
+use App\Services\Consultas\Contracts\FonteNaoIdempotente;
+
 /**
  * CND estadual do PARANÁ emitida DIRETO no portal CDW da SEFA-PR.
  *
@@ -11,21 +13,26 @@ namespace App\Services\Consultas\Fontes\Advocacia;
  *
  * Gate: `cnd_estadual_direta_pr` em `advocacia.fontes_publicas_liberadas` — **nasce fechado**.
  *
- * 🔴 **A UF mais CARA das próprias, e a única que depende de infraestrutura de egresso.** O captcha
- * é reCAPTCHA Enterprise v3 por score (~R$ 0,02 o token) e só é aceito pela **saída residencial**:
- * do IP de datacenter a origem reprova a reputação do egresso, lição medida no Projudi do TJPR, o
- * mesmo estado. Ainda assim fica bem abaixo dos ~R$ 0,24 da revenda, o que cabe na decisão de
- * 31/10/2026 — pagar solucionador quando o ato sai mais barato que revender.
+ * reCAPTCHA Enterprise v3 (~R$ 0,02/token). O primeiro ato aceitou token SEM proxy, contrariando
+ * a hipótese inicial de saída residencial obrigatória. Após recusa explícita no terceiro ato,
+ * a frente foi congelada; repetir é decisão humana, nunca reteste automático de emissão/token.
  *
  * 🟢 Em troca, a API é a melhor de todas as UFs: JSON com envelope `ack`, dedup por booleano,
  * endpoint próprio para a Positiva e `429` com `x-ratelimit-reset`.
  * Contrato: `docs/provedores/sefaz-pr/certidao-debitos.md`.
  */
-class CndEstadualDiretaPrFonte extends CndEstadualDiretaPortalFonteBase
+class CndEstadualDiretaPrFonte extends CndEstadualDiretaPortalFonteBase implements FonteNaoIdempotente
 {
     public const UF = 'PR';
 
     public const GATE = 'cnd_estadual_direta_pr';
+
+    public function motivoSemReteste(): string
+    {
+        return 'A SEFA-PR não entregou o documento. Não repetimos automaticamente: o pedido pode '
+            .'ter sido processado e uma nova tentativa consumiria outro token. Confira o pedido '
+            .'na origem antes de autorizar nova emissão. O valor desta consulta será devolvido.';
+    }
 
     public function provider(): string
     {
