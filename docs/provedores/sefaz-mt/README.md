@@ -36,8 +36,9 @@ virada é conjunta com as demais CND estaduais (decisão de 30/10/2026).
 
 - [x] Contrato do servlet e do gate mapeado por GET público (30/10/2026).
 - [x] ✅ **O gate abre em HTTP puro**: `validate` com `provider: altcha` respondeu `{"valid":true}` e liberou o formulário real — R$ 0, sem emissão, com OK do Felipe.
-- [x] Fonte, provider, ramo no resolver, gate fechado e 17 testes offline (30/10/2026).
-- [ ] 🔴 **Primeiro ato**: depende do OK do Felipe, por chamada. É ele que diz se o servlet exige o `cf-turnstile-response` (hoje vestigial) e se o POST devolve o PDF direto.
+- [x] Fonte, provider, ramo no resolver, gate fechado e 20 testes offline (30/10/2026).
+- [ ] 🔴 **Primeiro ato: autorizado em 30/10 e NÃO concretizado.** As duas tentativas pararam no gate, com o ASM recusando o desafio (`Request Rejected`/`429`) para o cliente HTTP da aplicação, enquanto o `curl` do mesmo contêiner recebia `200`. Nada foi emitido, R$ 0. Ver [ledger](smokes.md); **a investigação seguinte toca contorno de verificação de bot e depende do Felipe**.
+- [ ] Repetir o ato UMA vez, sem sondar o endpoint antes: separa limite de taxa de assinatura de pedido.
 - [ ] Conferir as expressões de leitura do PDF contra o documento real — **são hipótese**, e em GO, BA e MS as três primeiras tentativas estavam erradas.
 - [ ] Parametrizar o tempo em `consultas.tempos_fontes.cnd_estadual.sefaz_mt_cnd`.
 - [ ] Medir os desfechos **Positiva** e **restritivo**.

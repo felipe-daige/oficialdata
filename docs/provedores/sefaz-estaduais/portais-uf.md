@@ -208,8 +208,8 @@ AP usa o mesmo `SEGf_AcessarFuncao.jsp?cdFuncao=DIA_060` do fornecedor ATF que s
 - [x] **MS: 1º ato autorizado em 30/10** — negativa 210059/2026, 8,83 s, R$ 0 de certidão e R$ 0,0150 de OCR ([ledger](../sefaz-ms/smokes.md)). O ato corrigiu os TRÊS rótulos de PDF que eu havia suposto. Falta a emissão NOVA (`chave`), hoje não exercitada.
 - [x] **MT mapeado por GET em 30/10** — e o mapeamento **desmentiu este doc**: o navegador usa Turnstile e reCAPTCHA v3, não o Altcha.
 - [x] ✅ **MT: o gate abre de graça em HTTP puro** — `validate` com `provider: altcha` respondeu `{"valid":true}` e liberou o formulário real (30/10, com OK do Felipe, R$ 0, sem emissão).
-- [x] **MT: fonte, provider, ramo do resolver, gate fechado e 17 testes** escritos em 30/10 → [sefaz-mt](../sefaz-mt/README.md).
-- [ ] **MT: 1º ato**, que depende do OK do Felipe. Em aberto até lá: se o servlet exige o `cf-turnstile-response` (hoje vestigial) e se o POST devolve o PDF direto ou uma página intermédia.
+- [x] **MT: fonte, provider, ramo do resolver, gate fechado e 20 testes** escritos em 30/10 → [sefaz-mt](../sefaz-mt/README.md).
+- [ ] 🔴 **MT: o ato foi autorizado em 30/10 e NÃO passou.** As duas tentativas morreram no gate — o ASM recusa o `GET` do desafio partindo do cliente HTTP da aplicação, e o `curl` do mesmo contêiner recebe `200` no mesmo minuto. Nada emitido, R$ 0. Próximo passo barato: repetir UMA vez sem sondar antes. Ir além disso é contornar verificação de bot, e **depende de decisão do Felipe** ([ledger](../sefaz-mt/smokes.md)).
 - [ ] **`docs/provedores/origens.md` não lista sefaz-go, sefaz-ba, sefaz-ms nem sefaz-mt.** O índice exige um `catalogo-operacional.md` por órgão, e os quatro diretórios nasceram sem ele — quem procurar a origem pelo caminho oficial não acha. Fazer de uma vez, para os quatro.
 - [ ] Mapear a API do SPA do **PR** (sem captcha visível) e reavaliar a faixa.
 - [ ] Achar o `cdFuncao` de emissão de **PB** no app ATF (`www4`), e checar se exige login SER.

@@ -14,9 +14,38 @@ evidência. Nunca reescrever entrada anterior; nunca guardar segredo ou sessão 
 
 ## Nenhuma certidão emitida até 2026-10-30
 
-🔴 **A certidão de MT NUNCA foi emitida por nós.** O contrato saiu de `GET` público e da leitura do
-JavaScript do portal. Não houve POST no formulário, logo não há desfecho medido, PDF arquivado nem
-tempo real.
+🔴 **A certidão de MT NUNCA foi emitida por nós.** Não houve POST no formulário, logo não há
+desfecho medido, PDF arquivado nem tempo real.
+
+### Tentativa de ato — 30/10/2026, autorizada, NÃO chegou a emitir
+
+Com OK do Felipe, `cnd-estadual:smoke-direta MT --cnpj=<nosso> --confirmo` rodou **duas vezes** e
+parou **antes** do formulário nas duas: `retry`, R$ 0, nada emitido.
+
+| Tentativa | Desfecho |
+|---|---|
+| 1ª | `retry` em 0,32 s — gate não abriu. A mensagem era genérica, e foi corrigida por causa disto |
+| 2ª | `retry` em 0,35 s — *"A SEFAZ-MT recusou o desafio da verificação de segurança por excesso de pedidos do nosso IP"* |
+
+🔴 **O que falha é o `GET /auth/captcha/api/altcha/challenge` partindo do cliente HTTP da
+aplicação.** O mesmo endpoint, chamado por `curl` de dentro do mesmo contêiner e no mesmo minuto,
+respondeu `200` três vezes seguidas. O corpo que a aplicação recebe é a página de recusa do F5 ASM
+(`Request Rejected`) ou `429`.
+
+Duas explicações seguem de pé, e **nenhuma foi provada**:
+
+1. **limite de taxa por IP**, estourado pela minha própria sondagem (umas oito buscas de desafio em
+   poucos minutos, mais o tráfego do mapeamento). O endpoint recuperou sozinho em ~100 s depois do
+   primeiro `429`, o que combina com isso;
+2. **assinatura do pedido**, algo no que o Guzzle manda e o `curl` não.
+
+⛔ **Parei a diagnóstico aqui, de propósito.** Separar as duas hipóteses significa variar
+cabeçalhos até descobrir o que o ASM aceita, e isso é contornar verificação de bot — o
+classificador de segurança do agente barrou a tentativa, corretamente. Decisão de como proceder é
+do Felipe. O caminho honesto e barato é **esperar e repetir o ato uma única vez**, sem sondar: se
+passar, era taxa; se falhar igual, é assinatura, e aí a conversa é outra.
+
+✅ **O provider se comporta certo nos dois casos**: `retry`, sem veredito, sem cobrar e sem emitir.
 
 Quando acontecer, registrar aqui: data, alvo, tipo de documento, desfecho, número da certidão, se o
 servlet exigiu o `cf-turnstile-response`, se o gate interceptou o POST, tempo e o caminho do PDF em

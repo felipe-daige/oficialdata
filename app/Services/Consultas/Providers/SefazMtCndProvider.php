@@ -43,8 +43,21 @@ use Illuminate\Support\Facades\Http;
  */
 class SefazMtCndProvider implements ConsultaProvider
 {
+    /** Por que o gate não abriu, para o desfecho dizer a causa em vez de "não deu". */
+    private ?string $motivo = null;
+
     /** O interstitial do WAF se anuncia pelo próprio script — e é o mesmo em GET e em POST. */
     private const GATE = '/auth\/captcha\/captcha\.js/i';
+
+    /**
+     * A página de RECUSA do F5 ASM, que não é o interstitial.
+     *
+     * 🔴 Medido em 30/10/2026: o endpoint do desafio tem **limite de taxa por IP**. Sondado umas
+     * oito vezes em poucos minutos, passou a responder `429` e, antes disso, esta página de recusa
+     * do ASM. Recuperou sozinho em ~100 s. Confundir isto com "gate não abre" manda procurar bug no
+     * lugar errado — por isso o desfecho diz que foi excesso de pedidos nossos.
+     */
+    private const RECUSA_WAF = '/Request\s+Rejected|URL\s+was\s+rejected/i';
 
     public function nome(): string
     {
@@ -63,7 +76,8 @@ class SefazMtCndProvider implements ConsultaProvider
         $cliente = $this->cliente(new CookieJar);
 
         if (($formulario = $this->abrirFormulario($cliente)) === null) {
-            return $this->falha('retry', 0, 'Não foi possível passar a verificação de segurança da SEFAZ-MT.');
+            return $this->falha('retry', 0,
+                $this->motivo ?? 'Não foi possível passar a verificação de segurança da SEFAZ-MT.');
         }
 
         $pedido = $this->url('pedido_url', 'https://www.sefaz.mt.gov.br/cnd/certidao/servlet/ServletRotdAberto');
@@ -75,9 +89,9 @@ class SefazMtCndProvider implements ConsultaProvider
 
         // O gate pode interceptar o POST e perder o body: nesse caso o servlet não viu o pedido.
         if (preg_match(self::GATE, $resposta->body()) === 1) {
-            if (! $this->passarGate($cliente)) {
+            if (($motivo = $this->passarGate($cliente)) !== null) {
                 return $this->falha('retry', $resposta->status(),
-                    'A SEFAZ-MT interceptou o pedido na verificação de segurança e não liberou.', origemRespondeu: true);
+                    'A SEFAZ-MT interceptou o pedido na verificação de segurança. '.$motivo, origemRespondeu: true);
             }
 
             if (($resposta = $this->postar($cliente, $pedido, $campos)) === null) {
@@ -107,13 +121,21 @@ class SefazMtCndProvider implements ConsultaProvider
             return $pagina;
         }
 
-        if (! $this->passarGate($cliente)) {
+        if (($motivo = $this->passarGate($cliente)) !== null) {
+            $this->motivo = $motivo;
+
             return null;
         }
 
         $pagina = $this->obter($cliente, $entrada);
 
-        return $pagina !== null && preg_match(self::GATE, $pagina) !== 1 ? $pagina : null;
+        if ($pagina === null || preg_match(self::GATE, $pagina) === 1) {
+            $this->motivo = 'A SEFAZ-MT liberou a verificação de segurança mas seguiu devolvendo a tela do captcha.';
+
+            return null;
+        }
+
+        return $pagina;
     }
 
     /**
@@ -122,12 +144,29 @@ class SefazMtCndProvider implements ConsultaProvider
      * A prova é `SHA-256(salt . n)` até casar com o `challenge`; o `signature` da origem volta
      * intacto no payload, porque é ele que prova que o desafio é mesmo dela.
      */
-    private function passarGate(PendingRequest $cliente): bool
+    private function passarGate(PendingRequest $cliente): ?string
     {
-        $desafio = $this->desafio($cliente);
+        try {
+            $resposta = $cliente->get($this->url('desafio_url',
+                'https://www.sefaz.mt.gov.br/auth/captcha/api/altcha/challenge'));
+        } catch (\Throwable $e) {
+            report($e);
 
-        if ($desafio === null || ($numero = $this->provaDeTrabalho($desafio)) === null) {
-            return false;
+            return 'O portal da SEFAZ-MT não respondeu ao desafio da verificação de segurança.';
+        }
+
+        if ($resposta->status() === 429 || preg_match(self::RECUSA_WAF, $resposta->body()) === 1) {
+            return 'A SEFAZ-MT recusou o desafio da verificação de segurança por excesso de pedidos do nosso IP.';
+        }
+
+        $desafio = $this->desafio($resposta->json());
+
+        if ($desafio === null) {
+            return 'A SEFAZ-MT devolveu o desafio da verificação de segurança em formato não reconhecido.';
+        }
+
+        if (($numero = $this->provaDeTrabalho($desafio)) === null) {
+            return 'A prova de trabalho da SEFAZ-MT não saiu dentro do teto de tentativas.';
         }
 
         $token = base64_encode((string) json_encode([
@@ -139,17 +178,21 @@ class SefazMtCndProvider implements ConsultaProvider
         ]));
 
         try {
-            $resposta = $cliente->asJson()->post(
+            $liberacao = $cliente->asJson()->post(
                 $this->url('validate_url', 'https://www.sefaz.mt.gov.br/auth/captcha/validate'),
                 ['token' => $token, 'provider' => 'altcha', 'context' => $this->contexto()],
             );
         } catch (\Throwable $e) {
             report($e);
 
-            return false;
+            return 'O portal da SEFAZ-MT não respondeu à liberação da verificação de segurança.';
         }
 
-        return $resposta->json('valid') === true;
+        // 🔴 `valid: false` com prova correta é o sintoma de a origem ter desligado o `altcha` no
+        // servidor — aí MT muda de faixa de custo. É `retry`, nunca veredito.
+        return $liberacao->json('valid') === true
+            ? null
+            : 'A SEFAZ-MT não aceitou a prova de trabalho da verificação de segurança.';
     }
 
     /**
@@ -157,17 +200,8 @@ class SefazMtCndProvider implements ConsultaProvider
      *
      * @return array{algorithm: string, challenge: string, salt: string, signature: string, maxnumber: int}|null
      */
-    private function desafio(PendingRequest $cliente): ?array
+    private function desafio(mixed $corpo): ?array
     {
-        try {
-            $corpo = $cliente->get($this->url('desafio_url',
-                'https://www.sefaz.mt.gov.br/auth/captcha/api/altcha/challenge'))->json();
-        } catch (\Throwable $e) {
-            report($e);
-
-            return null;
-        }
-
         if (! is_array($corpo) || strtoupper((string) ($corpo['algorithm'] ?? '')) !== 'SHA-256') {
             return null;
         }

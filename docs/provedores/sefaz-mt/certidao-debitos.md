@@ -45,6 +45,19 @@ capacidade, não configuração.** O `init()` de `/auth/captcha/captcha.js` tem
 dia a origem desativar o provider no servidor, MT muda de faixa de custo — o sintoma será
 `{"valid":false}` com prova correta, e o desfecho já é `retry`, nunca veredito.
 
+🔴 **O endpoint do desafio tem limite de taxa por IP, e o ASM recusa antes de responder.** Medido
+em 30/10/2026: depois de umas oito buscas de desafio em poucos minutos, o endpoint passou a devolver
+a página de recusa do F5 (`Request Rejected`) e `429`; recuperou sozinho em ~100 s. O provider
+reconhece os dois e devolve `retry` dizendo que a causa foi **excesso de pedidos nossos** — confundir
+isso com "o gate não abre" manda procurar bug no lugar errado, que foi o que aconteceu comigo. Quem
+mexer aqui não sonda o endpoint em rajada: um desafio por ato.
+
+⚠️ **Pendência honesta**: nas duas tentativas de ato de 30/10 foi exatamente isso que barrou, e o
+mesmo endpoint respondeu `200` por `curl` no mesmo minuto, de dentro do mesmo contêiner. Pode ser a
+taxa (provocação minha) ou algo na assinatura do pedido do Guzzle. **Não investiguei mais**: separar
+as duas coisas é variar cabeçalho até o WAF aceitar, ou seja, contornar verificação de bot. Ver o
+[ledger](smokes.md).
+
 🔴 **O teto da prova de trabalho é NOSSO.** O `maxnumber` vem de fora: um valor absurdo prenderia um
 worker queimando CPU. O limite real é `consultas.providers.sefaz_mt.prova_maxima` (200.000). Nas três
 amostras de 30/10 a origem pediu 100.000 e a resposta saiu entre **41.194 e 65.233 iterações**.
@@ -95,7 +108,7 @@ resposta do POST, libera e **reenvia uma vez**. Reconhecer o gate é o que separ
 | Troca de instância | `CaminhoDiretoResolver::efetiva()`, alvo `uf=MT` + `pronta()` |
 | Gate | `cnd_estadual_direta_mt` — **comentado** em `config/advocacia.php` |
 | Config | `consultas.providers.sefaz_mt` (URLs, `prova_maxima`, `origem`, `indice_modelo`, `restrita_regex`) |
-| Testes | `tests/Feature/Consultas/CndEstadualDiretaMtTest.php` (17 casos, sem rede) |
+| Testes | `tests/Feature/Consultas/CndEstadualDiretaMtTest.php` (20 casos, sem rede) |
 | Smoke | `php artisan cnd-estadual:smoke-direta MT --cnpj=… --confirmo` |
 
 Preço: `consultas.fontes.cnd_estadual` (R$ 0,40) — **do produto, não do caminho**.
@@ -111,4 +124,5 @@ documento anexado, em vez de chutar veredito.
   Altcha está no servidor mas não na lista que o navegador executa (endpoint de capacidade não é
   configuração); o gate abre com prova de trabalho nossa, R$ 0; o gate perde o body do POST do
   formulário; o `cf-turnstile-response` do formulário é vestigial; MT já aceita CNPJ alfanumérico.
-  Código escrito com gate FECHADO, 17 testes offline, nenhuma emissão.
+  Código escrito com gate FECHADO, 20 testes offline, nenhuma emissão — e as duas tentativas de ato
+  pararam no gate, com o ASM recusando o desafio para o cliente da aplicação (ver [ledger](smokes.md)).

@@ -329,3 +329,52 @@ it('o resolver troca só o alvo MT liberado, sem mexer nas outras UFs', function
         ->and($resolver->efetiva($vendida, ['documento' => '63112970000107', 'uf' => 'GO']))->toBe($vendida)
         ->and($resolver->efetiva($vendida, ['documento' => '63112970000107', 'uf' => 'BA']))->toBe($vendida);
 });
+
+/**
+ * 🔴 Medido em 30/10/2026: o endpoint do desafio tem **limite de taxa por IP**. Sondado umas oito
+ * vezes em poucos minutos, passou a responder `429` e, antes disso, a página de recusa do F5 ASM;
+ * recuperou sozinho em ~100 s. É `retry` — mas o desfecho tem de dizer que a culpa é do nosso
+ * volume, senão o próximo a ver isso vai procurar bug no provider, como eu procurei.
+ */
+it('limite de taxa da origem é retry que diz a causa, sem submeter o formulario', function () {
+    Http::fake([
+        'www.sefaz.mt.gov.br/auth/captcha/api/altcha/challenge' => Http::response('', 429),
+        'www.sefaz.mt.gov.br/cnd/certidao/servlet/ServletRotdAberto*' => Http::response(fixtureSefazMt('gate-interstitial.html')),
+        '*' => Http::response('', 500),
+    ]);
+
+    $r = (new SefazMtCndProvider)->consultar('sefaz-mt/certidao-debitos', [
+        'documento' => '63112970000107', 'tipo' => 'cnpj',
+    ]);
+
+    expect($r->status)->toBe('retry')
+        ->and($r->mensagem)->toContain('excesso de pedidos');
+
+    Http::assertNotSent(fn ($request) => $request->method() === 'POST');
+});
+
+it('recusa do WAF não é confundida com gate que não abre', function () {
+    Http::fake([
+        'www.sefaz.mt.gov.br/auth/captcha/api/altcha/challenge' => Http::response(
+            '<html><head><title>Request Rejected</title></head><body>The requested URL was rejected.</body></html>'),
+        'www.sefaz.mt.gov.br/cnd/certidao/servlet/ServletRotdAberto*' => Http::response(fixtureSefazMt('gate-interstitial.html')),
+        '*' => Http::response('', 500),
+    ]);
+
+    expect((new SefazMtCndProvider)->consultar('sefaz-mt/certidao-debitos', [
+        'documento' => '63112970000107', 'tipo' => 'cnpj',
+    ])->mensagem)->toContain('excesso de pedidos');
+});
+
+it('prova recusada pela origem é retry, nunca veredito', function () {
+    fakeSefazMt([gateMt()], libera: false);
+
+    $r = (new SefazMtCndProvider)->consultar('sefaz-mt/certidao-debitos', [
+        'documento' => '63112970000107', 'tipo' => 'cnpj',
+    ]);
+
+    // Sintoma de a origem ter desligado o `altcha` no servidor: MT mudaria de faixa de custo.
+    expect($r->status)->toBe('retry')
+        ->and($r->mensagem)->toContain('não aceitou a prova de trabalho')
+        ->and($r->raw)->toBe([]);
+});
