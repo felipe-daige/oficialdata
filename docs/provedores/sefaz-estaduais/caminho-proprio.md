@@ -151,9 +151,9 @@ executor, nunca o produto: mesma chave, mesmo card, mesmo preço, mesma cota.
 | 4 | AM, SC, RO, SE, CE, TO, **PR** | reCAPTCHA de terceiro — só se o custo por ato bater a revenda. **PR é o mais caro da faixa** (Enterprise v3 com ação, não v2 checkbox) e ao mesmo tempo o de melhor API |
 | 5 | **SP**, PE | maior volume (SP, 13 em 30 dias) e o mais caro: depende de sessão gov.br; andar junto da frente de sessões logadas |
 | — | ES, RN, PA | 🔴 **diagnosticados em 31/10**, três causas distintas (ES: só o host da certidão fechado, o pai responde · RN: `/24` inteira fechada · PA: aceita TLS e emudece em todo caminho). Falta UM teste pela saída residencial para separar veto ao nosso ASN de origem fora do ar |
-| — | **RR** | ✅ **URL achada em 31/10** (`portalweb.sefaz.rr.gov.br`, GeneXus, campos mapeados). Falta caracterizar o captcha e a faixa de custo |
+| ❌ | **RR** | 🔴 **fora do caminho próprio (31/10)**: o captcha do GeneXus é verificado **no navegador** — a página embute o MD5 da resposta esperada e compara ali mesmo. Não há desafio do servidor para resolver, então qualquer cliente nosso estaria *afirmando* ter passado, não cumprindo a verificação. Segue na revenda; se ganhar volume, pedir acesso ao órgão |
 | 2 | **MA** | ✅ **EMITIU em 31/10** (certidão 269601/26, 9,25 s, R$ 0,0150 de OCR). Cadeia TLS completada pelo AIA com verificação estrita; JSF/RichFaces em **três passos A4J**, com o campo do documento trocando de nome no meio. 26 testes, gate fechado |
-| — | **AP** | ✅ TLS resolvido em 31/10, mas a entrada é shell de app legado montado por JS: falta achar o endpoint da função |
+| ❌ | **AP** | 🔴 **precisa de navegador real (31/10)**: TLS resolvido, mas o portal decide por identidade de navegador **do lado do servidor** e devolve "Esta página utiliza recursos não suportados por seu navegador" como corpo inteiro. O caminho honesto é o nó `rpa` com Chrome, como em SP — ali a gente **é** um navegador, não finge ser |
 | — | PI | credenciamento negado em 19/10: segue na InfoSimples em duas etapas |
 
 ## Pronto por UF

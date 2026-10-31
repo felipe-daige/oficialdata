@@ -270,6 +270,26 @@ prova, e o padrão da CNDT mostra que o veto por ASN é comum: lá o host respon
 Quem funciona é o **residencial IPRoyal** (`RPA_PROXY_RESIDENCIAL_*`), montado por
 `App\Support\ProxyResidencial::url()`.
 
+#### RR: o captcha não tem nada para resolver, e por isso não implementamos
+
+🔴 **Decisão de 31/10/2026: RR fica fora do caminho próprio, e o motivo é técnico, não de custo.**
+
+O controle de captcha da página (`CAPTCHA2`, do GeneXus) é servido por
+`/cnd/static/Captcha/{jcap.js, md5.js, CaptchaRender.js}`, e o `CaptchaRender.js` mostra que a
+verificação acontece **inteira no navegador**: a página escolhe uma das imagens de um conjunto
+fixo, embute o MD5 da resposta esperada no próprio HTML e compara ali mesmo com o que o usuário
+digitou. O resultado viaja no estado do formulário (`CAPTCHA2_Validationresult`, no `GXState`).
+
+⚠️ **Não existe, portanto, desafio do servidor para nós resolvermos.** Comprar OCR não ajuda: a
+origem não pergunta nada: ela confia no que o cliente diz sobre si mesmo. Qualquer cliente nosso
+não estaria *resolvendo* o captcha, e sim **afirmando que passou** — e isso é contornar a
+verificação, não cumpri-la. Diferente de MS, MA e MT, onde há algo real a fazer (ler a imagem que a
+origem serve, ou gastar CPU numa prova de trabalho que ela assina).
+
+✅ **O que fazer com RR:** segue pela InfoSimples (~R$ 0,24). Se a UF passar a ter volume, o caminho
+é **pedir acesso à SEFAZ-RR** — API, credencial ou convênio. O mapeamento abaixo fica registrado
+porque é trabalho feito e vale para essa conversa.
+
 #### RR: a URL estava errada, e o serviço existe — medido em 31/10/2026
 
 🔴 **O `404` não era URL inválida da origem: era host errado no nosso doc.** O serviço não vive em
@@ -292,8 +312,8 @@ Serviço Pública". Campos medidos por GET:
 | Botão | não é submit: é evento GeneXus `E'CONFIRMAR'.` |
 | `GXState` · `GX_AJAX_KEY` · `AJAX_SECURITY_TOKEN` | ocultos de estado — **voltam intactos**, como a assinatura do desafio em MT |
 
-⚠️ **RR tem captcha, e eu NÃO o caracterizei.** O controle é o `CAPTCHA2` do GeneXus. Qual é a
-faixa de custo de RR **segue em aberto** — não assumir que é OCR como MS nem que é grátis como MT.
+⚠️ **O captcha é o que barra RR**, e não por custo — ver a seção acima. Os campos ficam
+registrados para a conversa com o órgão, não para implementar por fora.
 AP usa o mesmo `SEGf_AcessarFuncao.jsp?cdFuncao=DIA_060` do fornecedor ATF que serve PB.
 
 #### PR: a API é ótima, o captcha é o pior — medido em 31/10/2026
@@ -380,7 +400,9 @@ e nós também devemos. É a origem dizendo a cadência em vez de nos deixar adi
 - [ ] **AP: achar o endpoint da função** — a entrada responde `200` mas é shell de app legado montado por JS. Procurar a URL do servidor; não há captcha conhecido ainda.
 - [ ] **Criar o lugar do bundle de CA quando a 1ª fonte de AP ou MA for escrita** — hoje nenhum provider usa bundle próprio, e infra sem consumidor é cerimônia.
 - [x] ✅ **URL de RR encontrada em 31/10/2026**: `portalweb.sefaz.rr.gov.br/cnd/servlet/wp_siate_emitircndcentralservicopublica`, GeneXus, campos mapeados por GET — ver seção acima.
-- [ ] **RR: caracterizar o captcha e a faixa de custo** antes de escrever qualquer código.
+- [x] **RR: captcha caracterizado em 31/10/2026, e a conclusão é NÃO IMPLEMENTAR.** Ver abaixo.
+- [ ] **RR: se a CND de RR importar comercialmente**, o caminho é pedir acesso à SEFAZ-RR (API ou credencial) — não há desafio nosso a resolver ali. Até então, segue na InfoSimples.
+- [ ] **AP: o portal decide por identidade de navegador, do lado do servidor.** A entrada responde `200` mas devolve "Esta página utiliza recursos não suportados por seu navegador" como corpo inteiro, e a função nunca é servida ao nosso cliente HTTP. O caminho honesto é o **navegador real** que já temos (nó `rpa`, Chrome), como em SP — ali não se finge nada, a gente **é** um navegador. Fora disso, AP segue na InfoSimples.
 - [ ] Revisar a priorização: SP depende de sessão gov.br, não de captcha.
 
 ## Log
