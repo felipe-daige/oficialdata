@@ -11,6 +11,7 @@ tags: [provedor, origem, sefaz-ms, cnd-estadual, caminho-proprio]
 
 ## Documentos neste diretório
 
+- [Catálogo operacional](catalogo-operacional.md): a chave vendida, o provider, o estado do gate e o custo por ato.
 - [CND estadual (Certidão Tributária)](certidao-debitos.md): contrato do PNDFIS público medido em 30/10/2026, base do caminho próprio no lugar da InfoSimples.
 - [Smokes](smokes.md): ledger append-only de atos na origem. **Um ato: a negativa 210059/2026, em 30/10/2026.**
 

@@ -11,6 +11,7 @@ tags: [provedor, origem, sefaz-go, cnd-estadual, caminho-proprio]
 
 ## Documentos neste diretório
 
+- [Catálogo operacional](catalogo-operacional.md): a chave vendida, o provider, o estado do gate e o custo por ato.
 - [CND estadual (Certidão de Débitos)](certidao-debitos.md): contrato do portal público medido em 30/10/2026 por GET, base do caminho próprio no lugar da InfoSimples.
 - [Smokes](smokes.md): ledger append-only de atos na origem. **Vazio: nenhuma emissão foi feita.**
 

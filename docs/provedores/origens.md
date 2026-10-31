@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-16
+atualizado: 2026-10-31
 owner: OficialData
 tags: [provedor, organizacao, catalogo]
 ---
@@ -68,8 +68,13 @@ e a matriz por integração/fonte de15/10, abrir [Auditoria de sessões e interv
 | [receita-federal](receita-federal/README.md) | 9 | [Catálogo](receita-federal/catalogo-operacional.md) |
 | [registro-civil](registro-civil/README.md) | 2 | [Catálogo](registro-civil/catalogo-operacional.md) |
 | [registro-pj](registro-pj/README.md) | 1 | [Catálogo](registro-pj/catalogo-operacional.md) |
+| [sefaz-ba](sefaz-ba/README.md) | 1 | [Catálogo](sefaz-ba/catalogo-operacional.md) |
 | [sefaz-estaduais](sefaz-estaduais/README.md) | 2 | [Catálogo](sefaz-estaduais/catalogo-operacional.md) |
+| [sefaz-go](sefaz-go/README.md) | 1 | [Catálogo](sefaz-go/catalogo-operacional.md) |
+| [sefaz-ma](sefaz-ma/README.md) | 1 | [Catálogo](sefaz-ma/catalogo-operacional.md) |
 | [sefaz-mg](sefaz-mg/README.md) | 3 | [Catálogo](sefaz-mg/catalogo-operacional.md) |
+| [sefaz-ms](sefaz-ms/README.md) | 1 | [Catálogo](sefaz-ms/catalogo-operacional.md) |
+| [sefaz-mt](sefaz-mt/README.md) | 1 | [Catálogo](sefaz-mt/catalogo-operacional.md) |
 | [sefaz-rs](sefaz-rs/README.md) | 1 | [Catálogo](sefaz-rs/catalogo-operacional.md) |
 | [sefaz-sp](sefaz-sp/README.md) | 1 | [Catálogo](sefaz-sp/catalogo-operacional.md) |
 | [semad-mg](semad-mg/README.md) | 2 | [Catálogo](semad-mg/catalogo-operacional.md) |
@@ -153,6 +158,13 @@ Classificar a origem pela marca em `orgaos.por_fonte` e confirmar os casos gené
 (e.g. CEAT/TRTs compartilhados, CCC/SVRS, cadastros de terceiros). Não chamar `consultar()`.
 Comparar as chaves do registry e da vitrine com as tabelas: todas precisam estar localizadas,
 mas apenas o catálogo runtime determina seleção. Anotar data; novas provas vão ao ledger.
+
+🔴 **Os cinco diretórios de SEFAZ estadual própria (go, ba, ms, mt, ma) entraram neste índice em
+31/10/2026, e estavam fora desde que nasceram** — o índice exige um `catalogo-operacional.md` por
+órgão e eles foram criados sem. Quem procurasse a origem pelo caminho oficial do `CLAUDE.md` não
+achava, embora as cinco já tivessem contrato medido e certidão emitida. As cinco entregam a mesma
+chave vendida `cnd_estadual` por caminho próprio, **todas com o gate fechado**: ver
+[caminho próprio por UF](sefaz-estaduais/caminho-proprio.md).
 
 Os diretórios `prefeituras/`, `sefaz-estaduais/` e `justica-trabalho/` representam seletores
 multi-origem. Não são um órgão único inventado: quando existir contrato de município/UF/regional,

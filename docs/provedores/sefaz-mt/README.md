@@ -11,6 +11,7 @@ tags: [provedor, origem, sefaz-mt, cnd-estadual, caminho-proprio]
 
 ## Documentos neste diretório
 
+- [Catálogo operacional](catalogo-operacional.md): a chave vendida, o provider, o estado do gate e o custo por ato.
 - [CND estadual](certidao-debitos.md): contrato do servlet público, homologado em 31/10/2026 — gate de captcha gratuito, emissão assíncrona e dedup da origem.
 - [Smokes](smokes.md): ledger append-only de atos na origem. ✅ **Primeira certidão em 31/10/2026.**
 

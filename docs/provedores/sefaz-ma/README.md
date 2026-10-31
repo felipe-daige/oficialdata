@@ -11,6 +11,7 @@ tags: [provedor, origem, sefaz-ma, cnd-estadual, caminho-proprio]
 
 ## Documentos neste diretório
 
+- [Catálogo operacional](catalogo-operacional.md): a chave vendida, o provider, o estado do gate e o custo por ato.
 - [CND estadual](certidao-debitos.md): contrato do formulário JSF medido em 31/10/2026, incluindo a cadeia TLS que a origem não serve e o captcha de imagem.
 - [Smokes](smokes.md): ledger append-only de atos na origem. ✅ **Primeira certidão em 31/10/2026**, mais os três atos que falharam antes.
 
