@@ -2030,6 +2030,10 @@ return [
             // Guarda o objeto `certidao` quando falta campo — cada ato do PR custa um token, e
             // adivinhar nome de campo saiu errado em cinco UFs seguidas.
             'guardar_resposta' => (bool) env('SEFAZ_PR_GUARDAR_RESPOSTA', true),
+            // 🔴 A recusa ANTIAUTOMAÇÃO da origem, medida em 31/10/2026 no 3º ato: `403` com
+            // "seu computador ou rede pode estar enviando consultas automatizadas". Existe para o
+            // desfecho dizer a causa certa — não é indisponibilidade, e repetir só gasta token.
+            'recusa_automacao_regex' => env('SEFAZ_PR_RECUSA_AUTOMACAO_REGEX', '/consultas\\s+automatizadas|automated\\s+queries|unusual\\s+traffic|tr.fego\\s+incomum/iu'),
             // ⚠️ HIPÓTESE até o 1º ato; errar para cá é inofensivo (não vira débito).
             'restrita_regex' => env('SEFAZ_PR_RESTRITA_REGEX', '/pr.pri[oa]\\s+contribuinte|agência\\s+(?:da\\s+)?receita|atendimento\\s+presencial/iu'),
             'timeout' => (int) env('SEFAZ_PR_TIMEOUT', 60),

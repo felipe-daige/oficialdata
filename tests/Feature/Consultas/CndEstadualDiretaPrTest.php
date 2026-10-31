@@ -381,6 +381,23 @@ it('429 é retry que repete a cadência que a própria origem pediu', function (
         ->and($r->raw)->toBe([]);
 });
 
+it('recusa antiautomação da origem é dita pelo nome, não como indisponibilidade', function () {
+    // 🔴 Medido em 31/10/2026, no 3º ato: depois de dois atos bem-sucedidos a origem devolveu
+    // `403` com estas palavras. Não é falha transitória — repetir compra outro token e bate na
+    // mesma porta. O desfecho tem de dizer isso a quem lê, porque a decisão é humana.
+    fakeSefazPr([['corpo' => ['ack' => false, 'mensagem' => 'Desculpe, mas seu computador ou rede pode estar enviando consultas automatizadas. Para proteger nossos usuários, não podemos processar sua solicitação no momento.'], 'http' => 403]]);
+
+    $r = consultarPr();
+
+    expect($r->status)->toBe('retry')
+        ->and($r->httpCode)->toBe(403)
+        ->and($r->mensagem)->toContain('identificando nosso acesso como automatizado')
+        ->and($r->mensagem)->toContain('repetir só gasta token')
+        // Nem veredito, nem documento, nem cobrança ao cliente.
+        ->and($r->raw)->toBe([])
+        ->and($r->billable)->toBeFalse();
+});
+
 it('ack falso é retry com a mensagem da origem, nunca veredito', function () {
     fakeSefazPr([['corpo' => ['ack' => false, 'mensagem' => 'Documento não localizado na base.']]]);
 

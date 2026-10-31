@@ -129,6 +129,19 @@ class SefazPrCndProvider implements ConsultaProvider
                 price: $custo, origemRespondeu: true);
         }
 
+        // 🔴🔴 A origem nos identificou como automação e RECUSOU, com essas palavras. Medido em
+        // 31/10/2026, no 3º ato: `403` e "seu computador ou rede pode estar enviando consultas
+        // automatizadas". Isto NÃO é falha transitória, e tratar como tal faz a fonte martelar a
+        // origem gastando um token por tentativa. Quem vê esta mensagem decide se a frente
+        // continua — não é ajuste de código.
+        if ($this->recusadoComoAutomacao($resposta)) {
+            return $this->falha('retry', $resposta->status(),
+                'A SEFA-PR recusou o pedido identificando nosso acesso como automatizado. '
+                    .'Não é falha transitória: repetir só gasta token. '
+                    .'Mensagem da origem: "'.$this->mensagemDaOrigem($resposta).'"',
+                price: $custo, origemRespondeu: true);
+        }
+
         if ($resposta->json('ack') === false || $resposta->failed()) {
             return $this->falha('retry', $resposta->status(),
                 $this->mensagemDaOrigem($resposta) ?: 'A SEFA-PR recusou o pedido da certidão.',
@@ -402,6 +415,27 @@ class SefazPrCndProvider implements ConsultaProvider
         } catch (\Throwable $e) {
             report($e);
         }
+    }
+
+    /**
+     * A origem está dizendo, em palavras, que nos identificou como automação.
+     *
+     * 🔴 Medido em 31/10/2026: depois de dois atos bem-sucedidos, o terceiro voltou `403` com
+     * *"seu computador ou rede pode estar enviando consultas automatizadas"* — a recusa
+     * antiautomação do reCAPTCHA. O provider a reconhece para **dizer a causa certa** e para que
+     * ninguém a confunda com indisponibilidade: cada repetição aqui compra um token novo e bate
+     * na mesma porta fechada.
+     */
+    private function recusadoComoAutomacao(Response $resposta): bool
+    {
+        if ($resposta->successful()) {
+            return false;
+        }
+
+        $regex = (string) config('consultas.providers.sefaz_pr.recusa_automacao_regex', '');
+
+        return $regex !== '' && preg_match($regex, $this->mensagemDaOrigem($resposta).' '
+            .mb_substr($resposta->body(), 0, 600)) === 1;
     }
 
     private function restritiva(string $mensagem): bool

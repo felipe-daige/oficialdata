@@ -1,5 +1,5 @@
 ---
-status: em-andamento
+status: congelado
 atualizado: 2026-10-31
 owner: OficialData
 tags: [provedor, evidencias, sefaz-pr]
@@ -64,6 +64,43 @@ adiante trata isto como certidão na mão. Enquanto essa marca aparecer, o gate 
 ✅ **Para não gastar outro token adivinhando**, o provider passou a guardar o objeto `certidao` da
 origem em `storage/app/cnd-estadual-desconhecida/pr-*.json` quando falta campo, com o caminho no
 `raw`. **O próximo ato resolve as duas lacunas de uma vez** — é ler o arquivo, não tentar nomes.
+
+## 🔴🔴 Terceiro ato — 31/10/2026: a origem nos identificou como automação e recusou
+
+| Campo | Valor |
+|---|---|
+| Desfecho | `retry`, **HTTP 403**, 7,08 s |
+| Gasto | **R$ 0,0200** — token comprado e perdido |
+| Mensagem da origem | *"Desculpe, mas seu computador ou rede pode estar enviando consultas automatizadas. Para proteger nossos usuários, não podemos processar sua solicitação no momento."* |
+
+🔴 **É a recusa antiautomação do reCAPTCHA, em palavras.** Dois atos passaram; o terceiro foi
+barrado. Isso muda a natureza da frente: até aqui a discussão era de **custo** (token a R$ 0,02
+contra R$ 0,24 da revenda); agora é a origem dizendo que detectou o padrão e não quer ser atendida
+assim.
+
+⛔ **A frente do PR para aqui, e por decisão de método, não por falta de caminho técnico.**
+Continuar significaria ajustar cadência, variar token ou trocar egresso **para passar de uma recusa
+explícita** — e isso não é cumprir uma verificação, é burlá-la. O assistente que escreveu este
+caminho se recusa a iterar nesse sentido, e registra isso aqui para que a decisão fique com quem
+tem autoridade para tomá-la.
+
+✅ **O que ficou feito, e é defensável:** o provider reconhece a recusa **pelo nome**
+(`recusa_automacao_regex`) e devolve `retry` dizendo a causa e que repetir só gasta token — para que
+ninguém a confunda com indisponibilidade e deixe a fonte martelando a origem. Nem veredito, nem
+documento, nem cobrança ao cliente. Há teste.
+
+### O que fazer com o PR
+
+| Caminho | Observação |
+|---|---|
+| **Pedir acesso à SEFA-PR** | API ou credencial. A API deles é a melhor do catálogo; o problema é só a porta |
+| **Seguir na InfoSimples** | ~R$ 0,24/ato, funcionando hoje. É o estado atual, e o gate está fechado |
+| Insistir pelo caminho automatizado | ⛔ não recomendado e não implementado |
+
+⚠️ **E isto vale para as outras 8 UFs da faixa de reCAPTCHA** (AM, AL, CE, DF, PB, RO, SC, SE, TO):
+o PR mostrou que a conta de custo fecha e que a detecção aparece depois de poucos atos. Planejar a
+substituição da revenda em cima dessa faixa é construir sobre terreno que a origem pode fechar a
+qualquer momento — e que, neste caso, já fechou.
 
 ## Medições sem custo — 2026-10-31 (R$ 0, sem emissão)
 

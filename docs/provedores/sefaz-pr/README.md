@@ -1,5 +1,5 @@
 ---
-status: em-andamento
+status: congelado
 atualizado: 2026-10-31
 owner: OficialData
 tags: [provedor, origem, sefaz-pr, cnd-estadual, caminho-proprio]
@@ -39,8 +39,12 @@ e caiu.
 `numeroCertidao`, e as datas têm outro nome na resposta. Falta **um** ato para fechar — o provider
 já guarda o objeto da origem em disco para que esse ato resolva sem adivinhação.
 
-⛔ **Os atos do PR são executados pelo Felipe**, não por mim: comprar token de reCAPTCHA é derrotar
-detecção de bot, diferente de ler por OCR a imagem que a origem serve (MS, MA).
+⛔ **A frente do PR está CONGELADA desde 31/10/2026.** No terceiro ato a origem devolveu `403`
+dizendo que *"seu computador ou rede pode estar enviando consultas automatizadas"* — a recusa
+antiautomação, em palavras. Dois atos passaram, o terceiro não. Continuar exigiria ajustar cadência,
+variar token ou trocar egresso **para passar de uma recusa explícita**, o que é burlar a verificação
+em vez de cumpri-la. Decisão de seguir ou não é do Felipe; o caminho recomendado é **pedir acesso à
+SEFA-PR** ou **seguir na revenda**. Ver [ledger](smokes.md).
 
 🔴 **Gate `cnd_estadual_direta_pr` nasce FECHADO** (linha comentada em `config/advocacia.php`), e a
 virada é conjunta com as demais CND estaduais (decisão de 30/10/2026).
@@ -53,7 +57,8 @@ virada é conjunta com as demais CND estaduais (decisão de 30/10/2026).
 - [x] Fonte, provider, ramo no resolver, gate fechado e **24 testes offline** (31/10/2026).
 - [x] 🟡 **Primeiro ato em 31/10/2026** (executado pelo Felipe): certidão NEGATIVA nº 40727028-20, 8,5 s, R$ 0,0200, token aceito sem proxy e de primeira — ver [ledger](smokes.md).
 - [x] Tempo parametrizado em `consultas.tempos_fontes.cnd_estadual.sefaz_pr_cnd` (8,5 s, 1 amostra).
-- [ ] 🔴 **Falta UM ato para fechar o PR**: descobrir o id que o `certidaoExportar/{id}/arquivo` espera e os nomes reais das datas. O provider guarda o objeto da origem em `storage/app/cnd-estadual-desconhecida/pr-*.json`, então é leitura, não adivinhação.
+- [x] Datas resolvidas contra o objeto real (`emissao`/`validade`, ISO 8601, lidas no fuso de São Paulo).
+- [ ] ⛔ **CONGELADO: o PDF segue sem vir e a origem passou a recusar o acesso como automatizado.** Não há próximo ato planejado.
 - [ ] Exercitar o caminho **assíncrono** (`tokenRequisicao` + polling): o ato de 31/10 saiu síncrono e aquele ramo nunca rodou contra a origem.
 - [ ] Medir os desfechos **Positiva** (que tem endpoint próprio, `certidaoPositivaAutomatica`) e **restritivo**.
 

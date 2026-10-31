@@ -413,8 +413,10 @@ no bundle Angular, endpoints `/certidao/negativa` e `/certidao/imprimir`); **RJ*
 reputação de IP e diz isso na cara, incluindo faixas residenciais; e **AC**, que não tem captcha
 nenhum, anda por `gxajaxReq` — envelope AJAX interno do GeneXus, com token de segurança.
 
-🟢 **PR provou que a faixa do reCAPTCHA é vencível** (token aceito sem proxy, R$ 0,02/ato): o que
-resta nas outras 8 é **decisão de executar**, não problema técnico.
+🔴 **E o PR mostrou o outro lado da faixa do reCAPTCHA, em 31/10/2026:** os dois primeiros atos
+passaram a R$ 0,02 cada, e o **terceiro voltou `403` com a origem dizendo que detectou consultas
+automatizadas**. A conta de custo fecha; a porta não fica aberta. Planejar a substituição da revenda
+em cima dessa faixa é construir onde a origem pode fechar — e neste caso já fechou.
 
 🟢 **Então o teto do caminho próprio sem decisão nova é: as 7 que já emitem, mais PR a um ato de distância.** A única UF em que
 mais trabalho de código ainda resolveria é **AC**, implementando o envelope do GeneXus — e isso é
