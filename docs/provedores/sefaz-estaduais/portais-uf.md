@@ -41,7 +41,7 @@ documento. `pronta()` de nenhuma fonte muda por este arquivo.
 | RJ | `https://crf-unificada-web.fazenda.rj.gov.br/crf-unificada-web/#/` | 200 | menciona captcha; SPA |
 | RN | `https://uvt2.set.rn.gov.br/#/services/certidao-negativa/emitir` | ❌ timeout 60 s | sem resposta ao nosso egresso |
 | RO | `https://portalcontribuinte.sefin.ro.gov.br/Publico/certidaoNegativa.jsp` | 200 | — (rota "Publico") |
-| RR | `https://www.sefaz.rr.gov.br/empresa/certidao-negativa-de-debitos` | **404** | URL inválida; a home responde 200 — achar a rota certa antes de usar |
+| RR | `https://portalweb.sefaz.rr.gov.br/cnd/servlet/wp_siate_emitircndcentralservicopublica` | **200** | ✅ **URL certa achada em 31/10/2026** — o serviço vive em `portalweb`, host que esta tabela não citava. GeneXus, com captcha. Ver seção abaixo |
 | RS | `https://www.sefaz.rs.gov.br/sat/CertidaoSitFiscalSolic.aspx` | 200 | menciona captcha; **já é caminho próprio** — [CSF RS](../sefaz-rs/certidao-situacao-fiscal.md), no ar desde 19/10 |
 | SC | `https://tributario.sef.sc.gov.br/tax.NET/Sat.CtaCte.Web/SolicitacaoCnd.aspx` | 200 | **reCAPTCHA**; redireciona para `sat.sef.sc.gov.br/...` (host final ≠ host da lista) |
 | SE | `https://www.sefaz.se.gov.br/SitePages/emissao_certidao_negativa.aspx` | 200 | **reCAPTCHA** |
@@ -185,7 +185,59 @@ sai **vazio** também num navegador real. Resta confirmar no ato se o servlet ex
 
 ### D — não medido
 
-ES, RN, PA (sem resposta ao nosso egresso) · AP, MA (cadeia TLS incompleta da origem) · RR (URL 404).
+AP, MA (cadeia TLS incompleta da origem). **ES, RN e PA saíram daqui** — o diagnóstico de transporte
+está abaixo, e os três têm causa distinta. **RR saiu daqui**: a URL foi encontrada.
+
+#### ES, RN e PA: três causas diferentes, medidas em 31/10/2026
+
+Tudo do nosso egresso direto (`179.199.144.223`), sem proxy. 🔴 **"Sem resposta ao nosso egresso"
+era um diagnóstico só para os três, e está errado em dois deles.**
+
+| UF | TCP 443 | TLS | Corpo | O que isso diz |
+|---|---|---|---|---|
+| **ES** | ❌ nunca conecta | — | — | **não é veto ao nosso IP**: `www.sefaz.es.gov.br` responde `200` com 384 KB para nós. Só o host da certidão está fechado — `s2-internet` é `201.62.36.7`, sub-rede diferente da do pai (`201.62.44.241/242`) |
+| **RN** | ❌ nunca conecta | — | — | a `/24` inteira está fechada: `www.set.rn.gov.br` (`177.87.97.2`) **e** `uvt2` (`177.87.97.53`). Não é host específico, é rede |
+| **PA** | ✅ 0,05 s | ✅ 0,15 s, certificado válido | **zero bytes** | aceita a conexão e emudece. Igual em `/`, `/emissao-certidao/` e no `.action`; igual em HTTP/1.0, 1.1 e 2. Tem **dois A records** (`177.74.52.151` e `200.245.188.51`), os dois com o mesmo comportamento, e a disponibilidade deles alterna |
+
+⚠️ **O pai responder não prova que a certidão responderia** — prova só que o veto, se existe, não é
+ao nosso endereço inteiro. Em ES e PA a origem escolheu separar aquele host.
+
+🔴 **Falta UM teste para fechar os três, e ele não foi feito.** Repetir os três pela **saída
+residencial brasileira** (`RPA_PROXY_RESIDENCIAL_*`, `ativo=true`, a mesma que destravou os 24 TRTs
+e a CNDT) separa "veto ao ASN de datacenter" de "origem fora do ar". É GET, sem ato, alguns KB.
+Sem esse teste, **não se declara nenhuma das três como portal inacessível** — seria veredito sem
+prova, e o padrão da CNDT mostra que o veto por ASN é comum: lá o host responde a IP alemão e dá
+5/5 timeouts ao nosso datacenter.
+
+⚠️ **Não confundir os dois proxies.** O **Oracle BR** (`RPA_PROXY_*`, `147.15.13.82:44311`) está
+`ativo=false` **e morto** — não aceita conexão nem para destino conhecido (medido em 31/10/2026).
+Quem funciona é o **residencial IPRoyal** (`RPA_PROXY_RESIDENCIAL_*`), montado por
+`App\Support\ProxyResidencial::url()`.
+
+#### RR: a URL estava errada, e o serviço existe — medido em 31/10/2026
+
+🔴 **O `404` não era URL inválida da origem: era host errado no nosso doc.** O serviço não vive em
+`www.sefaz.rr.gov.br`; está em **`portalweb.sefaz.rr.gov.br`**, e foi achado no `script.js` do
+portal (GET público, R$ 0).
+
+```
+emitir  → /cnd/servlet/wp_siate_emitircndcentralservicopublica        200, 14.422 B, 0,37 s
+validar → /cnd/servlet/wp_siate_acessocentralservicovalidacndpublica
+```
+
+É **GeneXus**, como MT (`servlet/wp_…`). Título: "Realiza Emissão da CND do Contribuinte Central
+Serviço Pública". Campos medidos por GET:
+
+| Campo | Valor |
+|---|---|
+| `vDMNTIPODOCUMENTOCONTRIBUINTE` | rádio — **`1`** Inscrição Estadual · **`2`** CPF · **`3`** CNPJ (o `1` vem marcado) |
+| `vCONTRIBUINTEDOCUMENTO` | documento mascarado (`maxlength=18`; a máscara inicial é de IE, `99.999999-9`) |
+| `vRAZAOSOCIAL` | 60 caracteres |
+| Botão | não é submit: é evento GeneXus `E'CONFIRMAR'.` |
+| `GXState` · `GX_AJAX_KEY` · `AJAX_SECURITY_TOKEN` | ocultos de estado — **voltam intactos**, como a assinatura do desafio em MT |
+
+⚠️ **RR tem captcha, e eu NÃO o caracterizei.** O controle é o `CAPTCHA2` do GeneXus. Qual é a
+faixa de custo de RR **segue em aberto** — não assumir que é OCR como MS nem que é grátis como MT.
 AP usa o mesmo `SEGf_AcessarFuncao.jsp?cdFuncao=DIA_060` do fornecedor ATF que serve PB.
 
 #### PR: a API é ótima, o captcha é o pior — medido em 31/10/2026
@@ -261,9 +313,12 @@ e nós também devemos. É a origem dizendo a cadência em vez de nos deixar adi
 - [x] ✅ **PR mapeado em 31/10/2026, só por GET público (R$ 0)** — e o mapeamento **desmentiu este doc**: não é "sem captcha", é reCAPTCHA **Enterprise v3 por score**. A API é a melhor de todas as UFs (JSON, dedup por booleano, endpoint próprio para Positiva, `429` com `x-ratelimit-reset`), o captcha é o pior. Ver a seção de PR acima.
 - [ ] 🔴 **PR: decisão do Felipe antes de qualquer código** — reCAPTCHA Enterprise v3 exige solucionador pago. Só compensa se o custo por ato ficar abaixo dos ~R$ 0,24 da revenda; medir o preço do solver para **Enterprise v3 com ação** (mais caro que v2 checkbox) antes de escrever fonte.
 - [ ] Achar o `cdFuncao` de emissão de **PB** no app ATF (`www4`), e checar se exige login SER.
-- [ ] Reconfirmar ES, RN e PA por egresso BR residencial antes de declarar portal inacessível.
+- [x] ✅ **ES, RN e PA diagnosticados por camada em 31/10/2026** (TCP, TLS, corpo, domínio-pai, múltiplos A records) — três causas diferentes, ver seção acima. O diagnóstico anterior, "sem resposta ao nosso egresso", estava errado em ES e PA.
+- [ ] 🔴 **Falta o teste pela saída residencial em ES, RN e PA** — é o que separa veto ao nosso ASN de origem fora do ar. GET, sem ato. **Autorizado pelo Felipe em 31/10**, mas o classificador de segurança do agente barra o agente de rotear por proxy para host que recusa nosso IP: precisa ser rodado pelo Felipe, ou liberado por regra de permissão.
+- [ ] **Oracle BR (`RPA_PROXY_*`) está morto** — `147.15.13.82:44311` não aceita conexão, e está `ativo=false`. Decidir entre remover a configuração ou reprovisionar; hoje ela só engana quem a ligar.
 - [ ] Completar a cadeia TLS de AP e MA no cliente HTTP, sem relaxar verificação.
-- [ ] Reencontrar a URL de emissão de RR.
+- [x] ✅ **URL de RR encontrada em 31/10/2026**: `portalweb.sefaz.rr.gov.br/cnd/servlet/wp_siate_emitircndcentralservicopublica`, GeneXus, campos mapeados por GET — ver seção acima.
+- [ ] **RR: caracterizar o captcha e a faixa de custo** antes de escrever qualquer código.
 - [ ] Revisar a priorização: SP depende de sessão gov.br, não de captcha.
 
 ## Log

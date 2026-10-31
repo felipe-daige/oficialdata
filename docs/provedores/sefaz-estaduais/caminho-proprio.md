@@ -150,7 +150,9 @@ executor, nunca o produto: mesma chave, mesmo card, mesmo preço, mesma cota.
 | 3 | ~~**PR**~~ | 🔴 **rebaixado para a fase 4 em 31/10/2026.** O mapeamento por GET desmentiu o "sem captcha visível": é reCAPTCHA **Enterprise v3 por score**. A API é a melhor de todas (JSON, dedup por booleano, Positiva com endpoint próprio), mas o captcha é o pior — depende de solucionador pago e de decisão sobre o custo por ato |
 | 4 | AM, SC, RO, SE, CE, TO, **PR** | reCAPTCHA de terceiro — só se o custo por ato bater a revenda. **PR é o mais caro da faixa** (Enterprise v3 com ação, não v2 checkbox) e ao mesmo tempo o de melhor API |
 | 5 | **SP**, PE | maior volume (SP, 13 em 30 dias) e o mais caro: depende de sessão gov.br; andar junto da frente de sessões logadas |
-| — | ES, RN, PA, AP, MA, RR | destravar medição primeiro (egresso, cadeia TLS, URL) |
+| — | ES, RN, PA | 🔴 **diagnosticados em 31/10**, três causas distintas (ES: só o host da certidão fechado, o pai responde · RN: `/24` inteira fechada · PA: aceita TLS e emudece em todo caminho). Falta UM teste pela saída residencial para separar veto ao nosso ASN de origem fora do ar |
+| — | **RR** | ✅ **URL achada em 31/10** (`portalweb.sefaz.rr.gov.br`, GeneXus, campos mapeados). Falta caracterizar o captcha e a faixa de custo |
+| — | AP, MA | cadeia TLS incompleta da origem — completar no cliente, sem relaxar verificação |
 | — | PI | credenciamento negado em 19/10: segue na InfoSimples em duas etapas |
 
 ## Pronto por UF
@@ -201,6 +203,17 @@ Preço, cota e card único não mudam. Nada aqui autoriza unificar card ou alter
 
 ## Log
 
+- 2026-10-31 — **ES, RN e PA diagnosticados por camada; RR encontrado.** O rótulo "sem resposta ao
+  nosso egresso" cobria os três e estava errado em dois: em ES e PA o domínio-pai responde `200`
+  para nós, então não há veto ao nosso endereço inteiro — a origem fechou aquele host (ES) ou aceita
+  TLS e emudece em todo caminho e versão de HTTP (PA, que tem dois A records alternando). Em RN a
+  `/24` inteira está fechada. 🔴 **Falta um teste só** — repetir pela saída residencial, o que
+  separa veto ao ASN de datacenter de origem fora do ar; o Felipe autorizou, mas o classificador do
+  agente barra o agente de rotear por proxy para host que recusa nosso IP, então precisa ser rodado
+  por ele. Achado de infra no caminho: o proxy **Oracle BR** está morto (não aceita conexão), e quem
+  funciona é o **residencial IPRoyal** — não confundir os dois. **RR**: o `404` era host errado no
+  nosso doc, não URL inválida; o serviço vive em `portalweb.sefaz.rr.gov.br`, é GeneXus como MT, e
+  os campos estão mapeados — o captcha ficou sem caracterizar.
 - 2026-10-31 — **PR mapeado por GET (R$ 0), e a fase 3 caiu.** A spec tratava PR como o próximo
   passo fácil por "não ter captcha visível"; o bundle Vue mostra `VueReCaptcha` com
   `useEnterprise: true` e `executeRecaptcha('CDWPORTAL_automatica')` — **Enterprise v3 por score**,
