@@ -10,6 +10,7 @@ use App\Support\ProxyResidencial;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * CND estadual do PARANÁ pelo portal CDW da SEFA-PR — a melhor API de UF nenhuma, e o pior captcha.
@@ -232,10 +233,47 @@ class SefazPrCndProvider implements ConsultaProvider
             'data_validade' => $this->texto($certidao, 'dataValidade'),
             'certidao_pdf_base64' => $pdf !== null ? base64_encode($pdf) : null,
             'certidao_pdf_sha256' => $pdf !== null ? hash('sha256', $pdf) : null,
+            // 🔴 O ato de 31/10/2026 voltou com veredito e número, mas SEM documento: o
+            // `certidaoExportar` recusou o `numeroCertidao`. A marca existe para que ninguém mais
+            // adiante trate este desfecho como certidão entregue — e para que o gate do PR não
+            // abra enquanto ela aparecer.
+            'documento_ausente' => $pdf === null ? true : null,
+            // O corpo da origem fica em disco quando falta campo: é o que evita a próxima rodada
+            // de adivinhação, que em cinco UFs seguidas saiu errada.
+            'resposta_bruta_arquivo' => $pdf === null || $this->texto($certidao, 'dataValidade') === ''
+                ? $this->guardarResposta($certidao)
+                : null,
         ], fn ($v) => $v !== null && $v !== '');
 
         return new RespostaProvider('sucesso', 200, $raw,
             billable: false, price: $custo, origemRespondeu: true);
+    }
+
+    /**
+     * Guarda o objeto `certidao` que a origem devolveu, quando ele não trouxe o que esperávamos.
+     *
+     * Não é segredo: é a resposta pública sobre o NOSSO alvo. Serve para achar o nome real dos
+     * campos sem gastar outro ato — cada ato do PR custa um token de captcha.
+     *
+     * @param  array<string, mixed>  $certidao
+     */
+    private function guardarResposta(array $certidao): ?string
+    {
+        if (! (bool) config('consultas.providers.sefaz_pr.guardar_resposta', true)) {
+            return null;
+        }
+
+        try {
+            $caminho = 'cnd-estadual-desconhecida/pr-'.now()->format('Ymd-His').'.json';
+            Storage::disk('local')->put($caminho,
+                (string) json_encode($certidao, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
+
+            return $caminho;
+        } catch (\Throwable $e) {
+            report($e);
+
+            return null;
+        }
     }
 
     /**

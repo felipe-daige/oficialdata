@@ -181,7 +181,7 @@ sai **vazio** também num navegador real. Resta confirmar no ato se o servlet ex
 | RJ | **interstitial anti-bot F5** antes do app ("Your support ID is…", captcha de imagem/áudio) + SPA. Pode ser só o nosso egresso: reconfirmar por proxy BR |
 | PB | a URL do catálogo é página Joomla; emissão separada em *cidadão* e *empresa*, aparentemente atrás do login SER/PB. App real é `www4.sefaz.pb.gov.br/atf/seg/SEGf_AcessarFuncao.jsp?cdFuncao=…` (mesmo fornecedor ATF do AP) — falta o código da função de emissão |
 | MG | ✅ já no ar como caminho próprio, por A1/mTLS + OAuth ([sefaz-mg](../sefaz-mg/README.md)) |
-| PR | 🔴 **reclassificado em 31/10/2026: NÃO é "sem captcha"** — reCAPTCHA **Enterprise v3 por score**, que exige saída residencial. Código escrito, **gate fechado**, emissão por medir → [sefaz-pr](../sefaz-pr/README.md) |
+| PR | 🟡 **emitiu em 31/10/2026** — certidão 40727028-20, 8,5 s, R$ 0,02, **token aceito SEM proxy**. Mas veio **sem o PDF**, e isso segura o gate → [sefaz-pr](../sefaz-pr/README.md) |
 
 ### D — não medido
 
@@ -390,7 +390,7 @@ Classificação por **o que impede**, não por tecnologia. É o que decide o que
 |---|---|---|
 | ✅ **Nada — já emite por caminho próprio** | **GO, BA, MS, MT, MA** + RS e MG (anteriores) | 7 no ar |
 | 🟠 **Envelope AJAX do GeneXus** | **AC** | **sem captcha**, mas o assistente não anda por POST de formulário: ignora o evento e re-renderiza o passo 1 **byte a byte igual**. Anda por `gxajaxReq` com `GX_AJAX_KEY`/`GX_AJAX_IV` e `AJAX_SECURITY_TOKEN` — protocolo interno do framework. **A única UF onde mais código ainda resolveria** |
-| 🔴 **reCAPTCHA de terceiro** | **AM, CE, DF, PB, RO, SC, SE, TO, PR** | 9 UFs. DF entrou em 31/10 (duas sitekeys no bundle Angular); PR escrito (Enterprise v3), as outras não |
+| 🔴 **reCAPTCHA de terceiro** | **AM, CE, DF, PB, RO, SC, SE, TO** + ~~PR~~ | 8 UFs sem código. **PR saiu desta linha em 31/10**: emitiu, com o token comprado e aceito sem proxy — prova de que a faixa é tecnicamente vencível, e que o que resta nela é decisão, não engenharia |
 | 🔴 **hCaptcha** | **AL** | mesma família do anterior |
 | 🔴 **Captcha verificado no navegador** | **RR** | não há desafio do servidor; fica fora por decisão |
 | 🔴 **Sessão gov.br em navegador** | **SP, PE** | SSO (`idp.sp.gov.br`, `sso.sefaz.pe.gov.br`) → broker gov.br. É frente de RPA, não de HTTP |
@@ -413,7 +413,10 @@ no bundle Angular, endpoints `/certidao/negativa` e `/certidao/imprimir`); **RJ*
 reputação de IP e diz isso na cara, incluindo faixas residenciais; e **AC**, que não tem captcha
 nenhum, anda por `gxajaxReq` — envelope AJAX interno do GeneXus, com token de segurança.
 
-🟢 **Então o teto do caminho próprio sem decisão nova é: as 7 que já emitem.** A única UF em que
+🟢 **PR provou que a faixa do reCAPTCHA é vencível** (token aceito sem proxy, R$ 0,02/ato): o que
+resta nas outras 8 é **decisão de executar**, não problema técnico.
+
+🟢 **Então o teto do caminho próprio sem decisão nova é: as 7 que já emitem, mais PR a um ato de distância.** A única UF em que
 mais trabalho de código ainda resolveria é **AC**, implementando o envelope do GeneXus — e isso é
 uma dependência de protocolo interno de framework, frágil por natureza.
 
@@ -450,7 +453,8 @@ uma dependência de protocolo interno de framework, frágil por natureza.
 - [x] ✅ **PR mapeado em 31/10/2026, só por GET público (R$ 0)** — e o mapeamento **desmentiu este doc**: não é "sem captcha", é reCAPTCHA **Enterprise v3 por score**. A API é a melhor de todas as UFs (JSON, dedup por booleano, endpoint próprio para Positiva, `429` com `x-ratelimit-reset`), o captcha é o pior. Ver a seção de PR acima.
 - [x] ✅ **PR: faixa de custo decidida e código escrito (31/10/2026).** O preço do solver saiu dos NOSSOS custos de reCAPTCHA em produção — **R$ 0,015 a 0,04 por token** (`custo_recaptcha`; R$ 0,04 no TJBA), contra ~R$ 0,24 da revenda: fecha com folga, e cabe na regra do Felipe de pagar solucionador quando o ato sai mais barato. Provider, fonte, ramo do resolver, gate fechado e 20 testes → [sefaz-pr](../sefaz-pr/README.md).
 - [x] 🔴 **E PR exige SAÍDA RESIDENCIAL**, por medição nossa anterior: o `createAssessment` da origem julga a reputação do egresso, então do IP de datacenter o token é bem formado e reprovado — foi o que o Projudi do **TJPR** ensinou, o mesmo estado. Token e pedido saem pelo mesmo nó, com sessão pegajosa. Criado `CapSolver::resolverRecaptchaV3Enterprise`.
-- [ ] 🔴 **PR: falta o 1º ato** (OK do Felipe por chamada). Sem ele não há desfecho, PDF, tempo nem **taxa de aceitação do token**, que depende do nó residencial sorteado.
+- [x] 🟡 **PR emitiu em 31/10/2026** (ato executado pelo Felipe): certidão 40727028-20, NEGATIVA, 8,5 s, R$ 0,0200. 🟢 **O token foi aceito SEM proxy, de primeira** — a exigência de saída residencial era extrapolação minha do Projudi do TJPR (`.jus.br`) e caiu.
+- [ ] 🔴 **PR: falta UM ato para fechar.** A certidão veio **sem o PDF** (`certidaoExportar` não aceita o `numeroCertidao`) e sem as datas (nomes reais desconhecidos). O provider agora guarda o objeto da origem em disco, então o próximo ato resolve por leitura. **Gate não abre até o documento vir.**
 - [ ] Achar o `cdFuncao` de emissão de **PB** no app ATF (`www4`), e checar se exige login SER.
 - [x] ✅ **ES, RN e PA diagnosticados por camada em 31/10/2026** (TCP, TLS, corpo, domínio-pai, múltiplos A records) — três causas diferentes, ver seção acima. O diagnóstico anterior, "sem resposta ao nosso egresso", estava errado em ES e PA.
 - [x] **A sonda rodou em 31/10/2026 e o teste se mostrou IMPOSSÍVEL com o egresso atual**: a saída residencial recusa tunelar `.gov.br` (`CONNECT 403`), então ES, RN e PA não podem ser alcançados por ela. Ver a seção acima.

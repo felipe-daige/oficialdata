@@ -12,10 +12,14 @@ tags: [provedor, contrato, sefaz-pr, cnd-estadual, recaptcha]
 Hoje a chave `cnd_estadual` com `uf=PR` sai pela InfoSimples (~R$ 0,24). O portal do PR é **público,
 sem login**, e tem a API mais limpa que medimos em UF alguma.
 
-🔴 **Nada aqui homologa emissão.** Nenhum POST foi dado: tudo abaixo saiu de **GET público em bundle
-JS**, R$ 0. Os nomes de campo vêm do código do front; o que a origem devolve de fato só o primeiro
-ato dirá — e em GO, BA, MS, MT e MA as primeiras leituras estavam **todas** erradas, com MA
-chegando a inventar um número.
+🟡 **Ato real em 31/10/2026: certidão NEGATIVA nº 40727028-20, 8,5 s, R$ 0,0200 — mas SEM o PDF.**
+O veredito e o número vieram; o documento e as datas, não. Ledger: [smokes](smokes.md).
+
+🟢 **O ato desmentiu a exigência de saída residencial**: o token foi aceito **sem proxy**, de
+primeira. A premissa vinha do Projudi do TJPR (`.jus.br`) e eu a estendi a este portal sem medir.
+
+🔴 **E confirmou, pela sexta UF seguida, que ler o contrato pelo front não basta**: o
+`certidaoExportar` não aceita o `numeroCertidao`, e as datas têm outro nome.
 
 ## 🔴 O captcha: Enterprise v3, por score, e exige saída residencial
 
@@ -64,12 +68,21 @@ GET /cdwportal/project/v1/version → 200 {"ack":true,"cdwportal":"1.0.24","cdwa
 | Emitir (público) | `POST certidao/v1/certidaoAutomatica` | `{cpf, cnpj, tokenRequisicao, novaCertidao}` + header `authorization: <token>` |
 | Emitir (logado) | `certidao/v1/certidaoAutomaticaAuth` | mesmo corpo, sem o header; exige sessão (`usuarios/v1/login`, com `autenticador`) — **não usamos** |
 | Positiva | `GET certidao/v1/certidaoPositivaAutomatica/{id}` | 🟢 o desfecho positivo tem **endpoint próprio** |
-| PDF | `GET certidao/v1/certidaoExportar/{id}/arquivo` | ⚠️ **HIPÓTESE**: o bundle monta a URL sem dizer que id é; mandamos o `numeroCertidao` |
+| PDF | `GET certidao/v1/certidaoExportar/{id}/arquivo` | 🔴 **o `numeroCertidao` NÃO serve** — medido em 31/10/2026 com `40727028-20`. O id correto segue desconhecido, e o bundle não diz |
 | Pendências | `POST pendencia/v1/consultarPendencia` | `{cpf, cnpj, tokenRequisicao}` — é a LISTA de débitos |
 | Exceção | `certidao/v1/excecaoConsultar` | provável caminho do restritivo; por confirmar |
 
 Campos de resposta vistos no front: `ack`, `tokenRequisicao`, `dataRequisicao`, `certidao`,
 `listaCertidao`, e dentro da certidão `numeroCertidao`, `tipoCertidao`, `tipoCertidaoId`.
+
+✅ **Confirmados no ato de 31/10/2026**: `ack`, `certidao.numeroCertidao` e `certidao.tipoCertidao`
+(o valor casou com "Negativa"). 🔴 **NÃO existem** `dataEmissao` nem `dataValidade` — os nomes reais
+são outros, e por isso o provider guarda o objeto inteiro em
+`storage/app/cnd-estadual-desconhecida/pr-*.json` quando falta campo: cada ato custa um token, e
+adivinhar nome de campo saiu errado em cinco UFs antes desta.
+
+🟢 **O fluxo saiu SÍNCRONO**: a certidão veio no primeiro corpo, sem `tokenRequisicao`. O caminho
+assíncrono está implementado e testado, mas **não foi exercitado por nenhum ato**.
 
 🟢 **Dedup por BOOLEANO, e é o melhor dos cinco.** `novaCertidao` no corpo: `false` reaproveita
 certidão no prazo (e a origem devolve `listaCertidao`), `true` força emissão nova. Nada de tela
@@ -114,13 +127,21 @@ efeitos de negativa; qualquer outro valor deixa `situacao` **vazia**, e a fonte 
 | Troca de instância | `CaminhoDiretoResolver::efetiva()`, alvo `uf=PR` + `pronta()` |
 | Gate | `cnd_estadual_direta_pr` — **comentado** em `config/advocacia.php` |
 | Config | `consultas.providers.sefaz_pr` |
-| Testes | `tests/Feature/Consultas/CndEstadualDiretaPrTest.php` (22 casos, sem rede) |
+| Testes | `tests/Feature/Consultas/CndEstadualDiretaPrTest.php` (24 casos, sem rede) |
+| Tempo | `consultas.tempos_fontes.cnd_estadual.sefaz_pr_cnd` — 8,5 s, 1 amostra |
 | Smoke | `php artisan cnd-estadual:smoke-direta PR --cnpj=… --confirmo` |
 
 Preço: `consultas.fontes.cnd_estadual` (R$ 0,40) — **do produto, não do caminho**.
 
 ## Log
 
+- 2026-10-31 — 🟡 **Ato real: certidão 40727028-20, NEGATIVA, 8,5 s, R$ 0,0200 — sem o PDF.**
+  Executado pelo Felipe. Provou que o token é aceito **sem proxy**, de primeira, derrubando a minha
+  extrapolação do TJPR; e que o fluxo pode ser **síncrono** (o polling segue sem medição). Expôs
+  duas lacunas: o `certidaoExportar` não aceita o `numeroCertidao`, e `dataEmissao`/`dataValidade`
+  não existem na resposta. O desfecho passou a carregar `documento_ausente` e a guardar o objeto da
+  origem em disco — **o gate não abre enquanto faltar o documento**, porque certidão sem PDF não é
+  entrega. 24 testes.
 - 2026-10-31 — 🔴 **O desenho mudou no mesmo dia, e por medição:** a saída residencial recusa
   `.gov.br` (`CONNECT 403`), então o caminho que eu havia escrito — token e pedido pelo nó
   residencial — **não existe** para este portal. O token passou a sair `ProxyLess`. Fica

@@ -2027,6 +2027,9 @@ return [
             'nova_certidao' => (bool) env('SEFAZ_PR_NOVA_CERTIDAO', false),
             'espera_tentativas' => (int) env('SEFAZ_PR_ESPERA_TENTATIVAS', 6),
             'espera_intervalo_s' => (int) env('SEFAZ_PR_ESPERA_INTERVALO_S', 5),
+            // Guarda o objeto `certidao` quando falta campo — cada ato do PR custa um token, e
+            // adivinhar nome de campo saiu errado em cinco UFs seguidas.
+            'guardar_resposta' => (bool) env('SEFAZ_PR_GUARDAR_RESPOSTA', true),
             // ⚠️ HIPÓTESE até o 1º ato; errar para cá é inofensivo (não vira débito).
             'restrita_regex' => env('SEFAZ_PR_RESTRITA_REGEX', '/pr.pri[oa]\\s+contribuinte|agência\\s+(?:da\\s+)?receita|atendimento\\s+presencial/iu'),
             'timeout' => (int) env('SEFAZ_PR_TIMEOUT', 60),
@@ -2663,6 +2666,14 @@ return [
                 'medido_em' => '2026-10-30',
                 'sem_classificacao' => ['min_s' => 8.8, 'max_s' => 8.8, 'amostras' => 1],
                 'aviso' => env('SEFAZ_MS_AVISO_TEMPO', 'a emissão no portal da SEFAZ-MS levou cerca de 9 segundos na medição, a maior parte na leitura do captcha; a fila do seu lote pode aumentar esse tempo'),
+            ],
+            // PR: token de reCAPTCHA + a chamada JSON. Medido em 31/10/2026 no ato da certidão
+            // 40727028-20, com o token aceito SEM proxy e na primeira tentativa. O tempo é quase
+            // todo do solucionador, não da origem.
+            'sefaz_pr_cnd' => [
+                'medido_em' => '2026-10-31',
+                'sem_classificacao' => ['min_s' => 8.5, 'max_s' => 8.5, 'amostras' => 1],
+                'aviso' => env('SEFAZ_PR_AVISO_TEMPO', 'a emissão no portal da SEFA-PR levou cerca de 9 segundos na medição, a maior parte na resolução da verificação de segurança; a fila do seu lote pode aumentar esse tempo'),
             ],
             // 🔴 MT é a fonte mais LENTA das cinco, e não por nossa culpa: a origem é assíncrona e
             // a própria tela de espera pede 15 s por volta. Medido em 31/10/2026: 31,1 s em duas

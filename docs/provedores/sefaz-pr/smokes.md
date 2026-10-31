@@ -1,5 +1,5 @@
 ---
-status: pendente
+status: em-andamento
 atualizado: 2026-10-31
 owner: OficialData
 tags: [provedor, evidencias, sefaz-pr]
@@ -12,14 +12,48 @@ tags: [provedor, evidencias, sefaz-pr]
 Ledger **append-only**: uma linha por ato na origem, com data, alvo, desfecho, custo e onde está a
 evidência. Nunca reescrever entrada anterior; nunca guardar segredo ou sessão aqui.
 
-## Nenhuma certidão emitida até 2026-10-31
+## ✅ Primeiro ato — 31/10/2026, certidão emitida (sem o PDF)
 
-🔴 **A certidão do PR NUNCA foi pedida por nós, e nenhum POST foi dado.** Não há desfecho medido,
-PDF arquivado, tempo real nem taxa de aceitação do token.
+Executado **pelo Felipe**, não por mim: comprar token de reCAPTCHA é derrotar detecção de bot, e
+essa é decisão do dono do negócio. Alvo **nosso** (CNPJ da OficialData).
 
-Quando acontecer, registrar aqui: data, alvo, tipo de documento, desfecho, número da certidão, se o
-token passou de primeira, quantas voltas de espera, gasto do solver, tempo e o caminho do PDF em
-`assets-privados/`.
+| Campo | Valor |
+|---|---|
+| Data | 31/10/2026, 18:18 UTC |
+| Alvo | CNPJ próprio, `6311297…0107` |
+| Desfecho | **NEGATIVA** |
+| Certidão nº | **40727028-20** |
+| Tempo real | **8,5 s** — a maior parte no solucionador, não na origem |
+| Gasto nosso | **R$ 0,0200** — 1 token, aceito de primeira |
+| Voltas de espera | **zero** — a certidão veio na PRIMEIRA resposta |
+| PDF | 🔴 **não veio** — ver abaixo |
+
+### 🟢 O que o ato PROVOU, contra a minha própria premissa
+
+🔴 **O token foi aceito SEM proxy, na primeira tentativa.** Horas antes eu havia escrito o provider
+exigindo saída residencial, extrapolando a reprovação medida no Projudi do **TJPR** (`.jus.br`) para
+este portal `.gov.br`. Era suposição, e estava errada: o `createAssessment` do CDW aceita token de
+IP de datacenter. A correção feita no mesmo dia — por causa do veto `.gov.br` do nosso proxy — foi
+a certa por acidente, e agora está certa por medição.
+
+🟢 **O fluxo foi SÍNCRONO.** O caminho assíncrono (`tokenRequisicao` + polling) existe no contrato e
+está implementado e testado, mas **não foi exercitado**: a certidão veio no primeiro corpo. Então o
+polling segue sem medição real.
+
+### 🔴 O que o ato EXPÔS, e segue aberto
+
+| Lacuna | Detalhe |
+|---|---|
+| **Sem PDF** | `GET certidao/v1/certidaoExportar/{numeroCertidao}/arquivo` **não** aceitou `40727028-20`. O id correto é outro, e o bundle não diz qual |
+| **Sem datas** | a resposta não trouxe `dataEmissao` nem `dataValidade` — os nomes reais são outros |
+
+🔴 **Certidão sem documento não é entrega completa**, e é o que segura o gate do PR. O desfecho
+agora carrega `documento_ausente: true` e o bloco **não inventa** `comprovante_sha256` — ninguém
+adiante trata isto como certidão na mão. Enquanto essa marca aparecer, o gate não abre.
+
+✅ **Para não gastar outro token adivinhando**, o provider passou a guardar o objeto `certidao` da
+origem em `storage/app/cnd-estadual-desconhecida/pr-*.json` quando falta campo, com o caminho no
+`raw`. **O próximo ato resolve as duas lacunas de uma vez** — é ler o arquivo, não tentar nomes.
 
 ## Medições sem custo — 2026-10-31 (R$ 0, sem emissão)
 
@@ -34,7 +68,5 @@ Tudo por GET público, com identificação honesta (`OficialData/1.0`).
 | Base da API | `/cdwportal`, `Content-Type: application/json`, timeout 60 s do próprio front |
 | Operações | no [contrato](certidao-debitos.md) |
 
-⚠️ **O solver não foi exercitado nem uma vez.** A faixa de ~R$ 0,02/token vem dos nossos próprios
-custos de reCAPTCHA em produção (`custo_recaptcha`, e R$ 0,04 no TJBA); a **taxa de aceitação** do
-token pela SEFA-PR é desconhecida até o primeiro ato — e, pela lição do Projudi do TJPR, depende da
-reputação do nó residencial sorteado.
+✅ **O solver acertou de primeira, e sem proxy** (1 token, R$ 0,0200). Um acerto **não é uma taxa**:
+a aceitação do token com volume, e em horários diferentes, segue por medir.

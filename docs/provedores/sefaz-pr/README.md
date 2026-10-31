@@ -13,7 +13,7 @@ tags: [provedor, origem, sefaz-pr, cnd-estadual, caminho-proprio]
 
 - [Catálogo operacional](catalogo-operacional.md): a chave vendida, o provider, o estado do gate e o custo por ato.
 - [CND estadual](certidao-debitos.md): contrato da API JSON medido em 31/10/2026, só por GET público.
-- [Smokes](smokes.md): ledger append-only de atos na origem. **Nenhuma emissão ainda.**
+- [Smokes](smokes.md): ledger append-only de atos na origem. 🟡 **Certidão emitida em 31/10/2026, sem o PDF.**
 
 ## Contrato e autoridade
 
@@ -31,12 +31,16 @@ em vez de tela intermediária, endpoint próprio para o desfecho Positiva, e `42
 🔴 **E o captcha mais caro do catálogo: reCAPTCHA Enterprise v3, por score** (~R$ 0,02 o token,
 contra ~R$ 0,24 da revenda). O shell SPA não mostra captcha porque ele é invisível.
 
-🔴 **O token sai sem proxy, por imposição do nosso egresso**: a saída residencial recusa tunelar
-`.gov.br` (medido em 31/10/2026). Se a origem reprovar o token de datacenter — como o Projudi do
-TJPR reprovava, em `.jus.br` — **falta egresso, não código**.
+🟢 **O token sai sem proxy, e a origem ACEITA** — medido no ato de 31/10/2026, de primeira. A
+exigência de saída residencial que eu havia escrito era extrapolação do Projudi do TJPR (`.jus.br`),
+e caiu.
 
-⛔ **O primeiro ato depende do Felipe.** Comprar token de reCAPTCHA é derrotar detecção de bot, o
-que é diferente de ler por OCR a imagem que a origem serve (MS, MA): não executo por conta.
+🔴 **Mas a certidão veio sem o PDF**, e isso segura o gate: `certidaoExportar` não aceita o
+`numeroCertidao`, e as datas têm outro nome na resposta. Falta **um** ato para fechar — o provider
+já guarda o objeto da origem em disco para que esse ato resolva sem adivinhação.
+
+⛔ **Os atos do PR são executados pelo Felipe**, não por mim: comprar token de reCAPTCHA é derrotar
+detecção de bot, diferente de ler por OCR a imagem que a origem serve (MS, MA).
 
 🔴 **Gate `cnd_estadual_direta_pr` nasce FECHADO** (linha comentada em `config/advocacia.php`), e a
 virada é conjunta com as demais CND estaduais (decisão de 30/10/2026).
@@ -46,14 +50,20 @@ virada é conjunta com as demais CND estaduais (decisão de 30/10/2026).
 - [x] Contrato da API mapeado por GET público em bundle JS (31/10/2026), R$ 0, nenhum POST.
 - [x] Faixa de custo decidida: solucionador pago cabe, porque o ato sai abaixo da revenda (regra de 31/10/2026).
 - [x] `CapSolver::resolverRecaptchaV3Enterprise` criado, com saída residencial obrigatória.
-- [x] Fonte, provider, ramo no resolver, gate fechado e **22 testes offline** (31/10/2026).
-- [ ] ⛔ **Primeiro ato: não feito, e não por falta de autorização.** Comprar token de reCAPTCHA é derrotar detecção de bot; a execução é decisão do Felipe, por regra de permissão ou rodando ele mesmo o smoke.
-- [ ] Confirmar as HIPÓTESES do contrato no 1º ato: os valores de `tipoCertidao`, qual id o `certidaoExportar/{id}/arquivo` espera, e a regex do restritivo.
-- [ ] Parametrizar o tempo em `consultas.tempos_fontes.cnd_estadual.sefaz_pr_cnd`.
+- [x] Fonte, provider, ramo no resolver, gate fechado e **24 testes offline** (31/10/2026).
+- [x] 🟡 **Primeiro ato em 31/10/2026** (executado pelo Felipe): certidão NEGATIVA nº 40727028-20, 8,5 s, R$ 0,0200, token aceito sem proxy e de primeira — ver [ledger](smokes.md).
+- [x] Tempo parametrizado em `consultas.tempos_fontes.cnd_estadual.sefaz_pr_cnd` (8,5 s, 1 amostra).
+- [ ] 🔴 **Falta UM ato para fechar o PR**: descobrir o id que o `certidaoExportar/{id}/arquivo` espera e os nomes reais das datas. O provider guarda o objeto da origem em `storage/app/cnd-estadual-desconhecida/pr-*.json`, então é leitura, não adivinhação.
+- [ ] Exercitar o caminho **assíncrono** (`tokenRequisicao` + polling): o ato de 31/10 saiu síncrono e aquele ramo nunca rodou contra a origem.
 - [ ] Medir os desfechos **Positiva** (que tem endpoint próprio, `certidaoPositivaAutomatica`) e **restritivo**.
 
 ## Log
 
+- 2026-10-31 — 🟡 **PR emitiu, mas sem o documento.** Certidão 40727028-20, NEGATIVA, 8,5 s,
+  R$ 0,0200, com o token aceito **sem proxy** — o que derrubou a exigência de saída residencial que
+  eu havia extrapolado do TJPR. Faltam o PDF (o `certidaoExportar` não aceita o número da certidão)
+  e as datas (nomes reais desconhecidos). Gate FECHADO, e agora por um motivo concreto: certidão sem
+  PDF não é entrega.
 - 2026-10-31 — Diretório aberto. API mapeada por GET público em bundle JS, sem um POST: o "sem
   captcha visível" que a spec afirmava era falso — é reCAPTCHA **Enterprise v3 invisível**. Caminho
   próprio escrito com o gate FECHADO: provider, fonte, ramo do resolver, método novo de solver

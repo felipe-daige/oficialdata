@@ -182,14 +182,49 @@ it('busca o PDF e carrega o gasto do captcha, nunca o preço de venda', function
         ->and($r->raw['certidao_pdf_sha256'])->toBe(hash('sha256', '%PDF-1.4 certidao do PR'));
 });
 
-it('documento sem PDF ainda é desfecho, mas sem comprovante inventado', function () {
+it('documento sem PDF ainda é desfecho, mas MARCADO e sem comprovante inventado', function () {
+    config()->set('consultas.providers.sefaz_pr.guardar_resposta', false);
     fakeSefazPr([['corpo' => ['ack' => true, 'certidao' => ['numeroCertidao' => 'PR-1', 'tipoCertidao' => 'Negativa']]]],
         pdf: null);
 
     $r = consultarPr();
 
+    // 🔴 Foi o desfecho do ato real de 31/10/2026: veredito e número, sem documento. A marca
+    // existe para que ninguém adiante trate isto como certidão entregue — e é o que segura o gate.
     expect($r->status)->toBe('sucesso')
-        ->and($r->raw)->not->toHaveKey('certidao_pdf_sha256');
+        ->and($r->raw['documento_ausente'])->toBeTrue()
+        ->and($r->raw)->not->toHaveKey('certidao_pdf_sha256')
+        ->and($r->raw)->not->toHaveKey('certidao_pdf_base64');
+
+    // E o bloco entregue ao cliente não inventa comprovante.
+    expect((new CndEstadualDiretaPrFonte)->normalizar($r->raw)['cnd_estadual'])
+        ->not->toHaveKey('comprovante_sha256');
+});
+
+it('guarda a resposta da origem quando falta campo, para não adivinhar no próximo ato', function () {
+    Illuminate\Support\Facades\Storage::fake('local');
+
+    fakeSefazPr([['corpo' => ['ack' => true, 'certidao' => ['numeroCertidao' => 'PR-1', 'tipoCertidao' => 'Negativa']]]],
+        pdf: null);
+
+    $r = consultarPr();
+
+    expect($r->raw['resposta_bruta_arquivo'])->toContain('cnd-estadual-desconhecida/pr-');
+    Illuminate\Support\Facades\Storage::disk('local')->assertExists($r->raw['resposta_bruta_arquivo']);
+});
+
+it('desfecho completo não guarda nada nem marca ausência', function () {
+    Illuminate\Support\Facades\Storage::fake('local');
+
+    fakeSefazPr([['corpo' => ['ack' => true, 'certidao' => [
+        'numeroCertidao' => 'PR-1', 'tipoCertidao' => 'Negativa', 'dataValidade' => '29/01/2027',
+    ]]]]);
+
+    $r = consultarPr();
+
+    expect($r->raw)->not->toHaveKey('documento_ausente')
+        ->and($r->raw)->not->toHaveKey('resposta_bruta_arquivo')
+        ->and($r->raw['certidao_pdf_sha256'])->not->toBeEmpty();
 });
 
 it('assíncrono: volta no MESMO tokenRequisicao e não abre pedido novo', function () {
