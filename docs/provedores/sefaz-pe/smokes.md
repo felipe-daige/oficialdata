@@ -86,3 +86,25 @@ tags: [provedor, evidencias, sefaz-pe]
 - Evidências sanitizadas acrescentadas a`assets-privados/govbr-erl-20261101/`, manifesto atualizado;
   a leitura anterior não foi substituída. Sem emissão/custo externo/alteração de gate. Perfil e
   automação diferem juntos: eventual comparação não isola causalidade individual.
+
+## 01/11/2026 — autorização informada, retorno com erro PE e depois403
+
+- Operador informou “autorizei o e-Fisco”, mas depois esclareceu não saber se ficou logado.
+  Chrome humano1943430/display95/perfil separado preservados; ainda sem CDP/atendente.
+- Leitura visual X11, excluindo barra de URL: por volta04:59BRT, tela com marca e-Fisco,
+  **“Desculpe! Não foi possível concluir a operação com sucesso.”** Complemento:
+  **“Tente novamente. Persistindo o problema, contate o suporte.”** Código de ocorrência
+  **2026110104584410761467452-Producao**. Botão visível: “Clique aqui para prosseguir (p)”.
+- Antes de clicar em continuação, nova leitura às05:02:48 mostrou outra tela: marca gov.br e
+  **“Erro: 403 Forbidden”**. O agente não clicou nem navegou entre essas leituras; ação/causa da
+  transição não reconstruídas. Marca visual não prova domínio ou status HTTP medido da resposta;
+  endereço atual requer inspeção consentida ou informação humana sanitizada.
+- Isso **não confirma sessão autenticada** ou acesso ao formulário. Não atribuir causa a
+  horário, IP, CDP, cadastro ou permissão sem medição. Não foi repetido login, captcha ou emissão.
+- Solicitado ao operador abrir nova aba`chrome://inspect/#remote-debugging` e habilitar o
+  recurso nativo para permitir conexão consentida **no mesmo Chrome**, sem reiniciar/fechar a
+  tela de erro. O diálogo final “Permitir” é humano; nenhum consentimento automatizado.
+- Evidências:`assets-privados/govbr-erl-20261101/`, captura403 sem barra de URL, metadados e
+  manifestoSHA256. A primeira tela PE está registrada como **transcrição visual**; seu arquivo
+  temporário foi atualizado na captura seguinte e não é apresentado como screenshot preservado.
+- Sem cookies/tokens/credenciais extraídos ou expostos, sem custo/gate/emissão alterados.

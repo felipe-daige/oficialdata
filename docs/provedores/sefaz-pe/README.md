@@ -79,8 +79,9 @@ egresso ou tentativa automatizada de login. Provas sanitizadas e hash no [ledger
 
 - [x] Navegação Chromium real e infraestrutura gov.br existente conferidas, sem emissão.
 - [x] ERL0000900 inspecionado na aba atual, com domínio/mensagem/etapa e limites registrados.
-- [ ] Login humano com eventual2FA/consentimento no perfil existente; VNC temporário e
-  somente abas próprias, sem exportar cookies ou substituir perfis vivos.
+- [ ] Confirmar sessão funcional: operador informou autorização do e-Fisco no Chrome humano
+  separado, mas retorno mostrou erro do PE e depois tela403; detalhes abaixo. Não pedir novo
+  login em loop. Inspeção consentida do mesmo Chrome pendente, sem exportar cookies/reiniciar.
 - [ ] Medir formulário GPF, campos, elegibilidade de terceiro, eventual janela de atendimento,
   ponto que emite e obtenção do original. Não assumir os campos do GCC.
 - [ ] Apresentar alvo/operação/custo/tentativas para autorização antes de qualquer submissão.
@@ -92,6 +93,9 @@ adotando a infraestrutura existente de leases. Login/captcha não provam inviabi
 
 ## Log
 
+- 2026-11-01 — Operador informou autorização e-Fisco no Chrome humano separado. Tela PE mostrou
+  erro com ocorrência2026110104584410761467452-Producao; depois marca gov.br/403 antes de qualquer
+  clique do agente. Sessão autenticada não confirmada; inspeção consentida solicitada sem reinício.
 - 2026-11-01 — Erro na etapa humana CPF→Continuar: captcha inválido no login gov.br,
   HTTP400. Perfil/sessão preservados; prova sanitizada e leitura do handler QR registradas,
   sem atribuir causa a IP/navegador. Um teste humano QR orientado, resultado pendente.
