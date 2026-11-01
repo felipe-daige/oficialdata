@@ -73,7 +73,7 @@ Pedido de continuidade em31/10/2026, com gates fechados e autorização por ato:
 | AC | Bloqueado após descoberta: menu oficial termina em acesso negado. Retomar com acesso regular ao assistente ou orientação do órgão; causa desconhecida. [Contrato/provas](../sefaz-ac/README.md) preservados |
 | AP | Chrome153 abriu `DIA_060` visitante; `noframes` não era recusa. Primeiro ato mostrou negativa, mas perdeu bytes; segundo ato especificamente autorizado entregou **PDF original6.784bytes**, controle88DD.278F.93F5.25A6, R$0. Provider/fonte/resolvers/smoke e teste com PDF real escritos; gate fechado/baseURL vazia, serviço ainda não implantado. [Contrato/ledger](../sefaz-ap/README.md) |
 | SP | SIDEB atual medido em Chrome. **Dias úteis06h–21h BRT**; rodada de sábado fora da janela. Perfil gov.br existente chegou ao login. Retomar com humano/conta prata ou superior e janela útil; [estado](../sefaz-sp/README.md) |
-| PE | Cadastro humano concluído: menu e formulário **Certidão Negativa** acessíveis no portal, CNPJ/CPF/IE e Pesquisar. Sem alvo/pesquisa/emissão; contrato Angular, equivalência de escopo GPF/GCC e documento pendentes. Diagnóstico de iframe corrigido,9testes; erros antigos preservados sem invalidar a sessão atual. [Estado](../sefaz-pe/README.md) |
+| PE | Cadastro/formulário medidos. Código Pesquisar→filtrar→FaaS`certidaoNegativa` espera PDF/base64. Ato próprio preparado,17testes/piloto Chromium aprovados; aguarda autorização específica, sem alvo/clique/emissão real. PDF, transporte HTTP e equivalência GPF/GCC pendentes; gate fechado. [Estado](../sefaz-pe/README.md) |
 
 Nas três frentes novas, nenhuma integração comercial é criada a partir de campos/desfechos
 presumidos. Formulário pode ser implementado antes do ato; provider/fonte/resolver ficam

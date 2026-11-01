@@ -18,7 +18,9 @@ por regularidade fiscal por semelhança de nome. Sem fallback pago após troca d
 abertura das novas UFs conjunta. Nenhum custo próprio de emissão foi homologado.
 
 Em01/11,17:43, cadastro concluído pelo operador liberou menu e formulário **Certidão Negativa**
-no Portal de Atendimento, com CNPJ/CPF/IE e Pesquisar. Sem alvo ou clique de pesquisa; transporte,
-escopo e documento ainda em descoberta. Erros legados preservados, diagnóstico de iframes
+no Portal de Atendimento, com CNPJ/CPF/IE e Pesquisar. Controller medido: Pesquisar chama
+FaaS`certidaoNegativa` e espera PDF/base64; smoke próprio preparado sem executar, aguardando
+autorização específica. Sem alvo/clique real; transporte HTTP, escopo e documento em descoberta.
+Erros legados preservados, diagnóstico de iframes
 corrigido/testado; acesso ao formulário não homologa GPF ou emissão. Sem provider PE, abertura
 de gate ou chamada de descoberta ao intermediário.

@@ -77,11 +77,50 @@ egresso ou tentativa automatizada de login. Provas sanitizadas e hash no [ledger
 
 ## Condição para retomar
 
+### Contrato do botão medido — coleta17:57BRT, preparação18:27BRT
+
+Execução única consentida concluiu e salvou DOM/fontes antes de desconectar. Controller
+referenciado e lido comHTTP200:
+`/lowcode/forms/portal_sfz/Frm_psfz_cert_negativaFormController.js` (13.082caracteres).
+**Correção da atribuição anterior:** `formatarCpnjCpfIe` apenas formata uma string. O botão
+**Pesquisar** chama **`filtrar()`**, que valida seleção/documento e chama **`certidaoNegativa()`**.
+Não foi executado nenhum desses handlers durante a descoberta.
+
+Contrato estático observado, ainda sem resposta real:
+
+| Peça | Código publicado no controller |
+|---|---|
+| Integração | `executeFaaS("IntegracaoSefazCertidao", request)` |
+| Operação | `request.params.execute = "certidaoNegativa"` |
+| Autenticação | `request.params.input_token = LOWCODE_CONFIG.jwtToken()`; somente referência do código, nenhum valor lido/exportado |
+| Entrada | `request.data.tp = selectedOption`; `request.data.nuDoc = filtro.replace(/[.\-\/]/g, "")` |
+| Tipos | CNPJ`2`, CPF`3`, IE`1`, conforme ramificações de máscara do controller |
+| Retorno esperado | Após validação de erro, `scope.result = result.response.data` |
+| PDF esperado | `scope.result.base64`; Visualizar/Imprimir apenas abrem/baixam essa base64 |
+
+Logo **Pesquisar já solicita o documento** e exige autorização por ato. O método/endpoint HTTP
+do transporte FaaS ainda não foi medido; não chamar a API diretamente nem presumirPOST/GET
+pelo form externo. Não há prova de escopo do PDF, terceiro, veredito, validade ou custo real PE.
+
+**Ato preparado, não executado:** `docker/rpa/src/sefaz-pe/{ato,smoke}.mjs` limita o smoke
+à própria OficialData/F D D, CNPJ63.112.970/0001-07. Sem`--confirmo`, só prévia, sem abrir
+perfil/rede. Com autorização específica: sessão existente consentida, preflight, preenchimento
+e validação Angular nativos, **um único clique Pesquisar**, captura dos bytes PDF/hash em
+diretório privado exclusivo. Marcador no disco antes do clique e no browser impedem reenvio;
+resposta sem PDF, captcha ativo, máscara divergente, ambiguidade ou falha interrompem. Nenhum
+cookie/token sai do browser. O capture lê apenas a base64 do resultado dessa operação.
+
+**17 testes Node aprovados (11diagnóstico+6ato)** e piloto Chromium com respostas interceptadas:
+1submissão local, PDF original preservado após remoção do form, reenvio recusado,0requisições
+liberadas para origem. Apenas transporte sintético; não homologa emissão PE. Guardar o PDF real
+e conferir alvo/escopo/datas/desfecho antes de provider/fonte/resolver. Gate continua fechado.
+
 ### Handler identificado e coleta única — 01/11, 17:49–17:55 BRT
 
 Consentimento da inspeção detalhada chegou às17:49:59; evidência salva recuperada depois do
-processo interativo encerrar. O botão **Pesquisar** tem`ng-click` igual a
-`formatarCpnjCpfIe('37903370A10C00')`, e o campo visível usa modelo Angular`filtro` com
+processo interativo encerrar. Um binding inicialmente atribuído a **Pesquisar** traz
+`formatarCpnjCpfIe('37903370A10C00')`; a definição lida depois confirmou ser somente máscara,
+e o clique real é`filtrar()`. O campo visível usa modelo Angular`filtro` com
 `ng-change="filtro = aplicarMascaraDocumento(filtro)"`. Radios usam`selectedOption` e
 `onRadioButtonChange()`. O argumento literal não comprova endpoint ou significado; o handler
 não foi executado. O formulário continua vazio, conta reconhecida, sem nova consulta/emissão.
@@ -217,7 +256,8 @@ seguem sem contrato suficiente para provider PE. Provas sanitizadas no [ledger](
 - [x] Operador concluiu pré-cadastro; menu Certidões e formulário Certidão Negativa acessíveis
   na mesma sessão, com leitura consentida do iframe. Não é prova de emissão/GPF legado.
 - [ ] Identificar contrato de Pesquisar e obtenção do documento no portal novo, incluindo
-  equivalência de escopo com GPF antes de integração.
+  equivalência de escopo com GPF antes de integração. Chamada FaaS/entrada/base64 esperada
+  identificadas no controller; falta ato real autorizado e original conferido.
 - [ ] Medir formulário GPF, campos, elegibilidade de terceiro, eventual janela de atendimento,
   ponto que emite e obtenção do original. Não assumir os campos do GCC.
 - [ ] Apresentar alvo/operação/custo/tentativas para autorização antes de qualquer submissão.
@@ -229,6 +269,9 @@ adotando a infraestrutura existente de leases. Login/captcha não provam inviabi
 
 ## Log
 
+- 2026-11-01 — Coleta17:57 concluiu: Pesquisar→filtrar→certidaoNegativa solicita FaaS e espera
+  base64. Máscara inicialmente confundida corrigida. Ato próprio preparado sem executar,
+  17testes/piloto Chromium aprovados; autorização específica/PDF/contrato do retorno pendentes.
 - 2026-11-01 — Às17:49–17:55BRT, recuperada leitura consentida de bindings: Pesquisar chama
   `formatarCpnjCpfIe` com argumento literal; handler não executado. CLI recebeu modo de coleta
   única sem dependência do terminal,11testes/piloto Chrome aprovados; definição do handler pendente.

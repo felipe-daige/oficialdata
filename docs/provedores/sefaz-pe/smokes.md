@@ -284,3 +284,26 @@ tags: [provedor, evidencias, sefaz-pe]
 - Às17:54, diálogo nativo visivelmente pendente sobre formulário vazio. Definição real do
   handler, payload, endpoint e obtenção do documento ainda não medidos. Custo externoR$0,
   sem solver, proxy pago, intermediário, gate aberto ou mudança de chave/preço/cota.
+
+## 01/11/2026 — coleta única concluída, contrato estático e ato preparado
+
+- Consentimento humano recebido: execução única terminou normalmente. Registro de contrato
+  às17:57:08BRT, DOM e fontes salvos antes de desconectar. Nenhum handler/consulta executado.
+- **Retificação da entrada anterior:** `formatarCpnjCpfIe` é função de máscara; o binding não
+  era o ato de pesquisa. Botão Pesquisar usa`filtrar()` e chama`certidaoNegativa()` se filtro
+  válido. Controller real`Frm_psfz_cert_negativaFormController.js`, HTTP200,13.082caracteres,
+  lido como recurso já referenciado pelo portal; também lidos controllers/repositório auxiliares.
+- Código chama`executeFaaS("IntegracaoSefazCertidao", request)` com operação`certidaoNegativa`,
+  dados`tp`/`nuDoc` (documento sem pontuação). Tipos publicados: CNPJ2/CPF3/IE1. Referência
+  `LOWCODE_CONFIG.jwtToken()` permaneceu código, nenhum valor obtido/exportado. Endpoint/método
+  HTTP FaaS não medidos. Retorno esperado`result.response.data`, PDF em`base64`; abrir/baixar
+  documento usa essa base64. Pesquisar deve ser tratado como ato potencial de emissão.
+- Preparado smoke somente próprio, sem execução real: prévia sem`--confirmo` foi exercitada,
+  sem browser/rede. Caminho autorizado exige um clique, marcador exclusivo, preflight e captura
+  de PDF original/hash, sem reenvio ou classificação fiscal presumida. Nenhum alvo foi preenchido
+  na sessão real, botão Pesquisar não acionado. Ainda falta autorização específica do operador.
+- **17 testes Node aprovados** (11diagnóstico,6ato). Piloto Chromium real descartável, respostas
+  interceptadas:1POST local, PDF sintético original preservado mesmo após remoção do form,
+  segundo envio recusado,0requisições liberadas para origem. Não é emissão nem PDF PE real.
+- Provas sanitizadas no diretório privado existente, manifestoSHA256 atualizado. Sem chamada
+  paga, solver/proxy pago, alteração comercial ou abertura de gate. Provider PE permanece pendente.
