@@ -77,6 +77,58 @@ egresso ou tentativa automatizada de login. Provas sanitizadas e hash no [ledger
 
 ## Condição para retomar
 
+### Retomada — 01/11, 16:49–16:50 BRT
+
+Chrome humano e original continuam vivos. Aba atual mostrou **“Parâmetros ausentes:
+id_token_hint”** em `sso.transdigital.ati.pe.gov.br/auth/realms/sefaz-prd/protocol/openid-connect/logout`.
+Endereço conferido por OCR em memória, sem query/valores. Não há prova do que causou a transição,
+de cadastro concluído ou de TTL; não preencher o parâmetro com token extraído como correção.
+
+Diálogo de depuração permaneceu aberto após o solicitante encerrar; processo da CLI conferido
+ausente. O agente clicou **Cancelar**, sem aprovar consentimento, e abriu um GET da home pública
+em nova aba: portal carregou com **Login com gov.br**. Demais abas/perfil preservados.
+VNC5907 preparado até17:20BRT, mesma credencial/IP autorizado. Retomar login pelo botão oficial
+com o operador e, se ainda exigido, concluir o pré-cadastro descrito abaixo. Não iniciar nova
+conexão CDP enquanto o operador não estiver disponível para consentir; nenhum retry automático.
+
+O diagnóstico local agora também distingue esse erro de logout: **7 testes Node e piloto Chrome
+descartável aprovados**. Isso corrige leitura/classificação, não o serviço externo ou sua causa.
+Não há garantia de sessão permanente; medir TTL e acesso GPF após resolver cadastro/login.
+
+### Pré-cadastro medido — 01/11, 06:20–06:32 BRT
+
+**Pré-requisito medido: pré-cadastro humano no Portal de Atendimento.** Nova inspeção visual
+do mesmo Chrome/perfil mostrou a conta reconhecida no cabeçalho. Abrir **Certidões** exibiu
+**“Este é seu primeiro acesso”**, com exigência de pré-cadastro de endereço. O botão **“Seguir
+para cadastro”** abriu **“Cadastro de Novo Contribuinte”**: nome, CPF, CEP, logradouro, número,
+complemento, bairro, cidade/município, UF, e-mail e telefone, botão **“Cadastrar”**. Campos vazios
+conferidos às06:32. O agente só abriu o formulário; não preencheu, salvou nem aceitou condições.
+
+O reconhecimento da conta **não comprova acesso GPF ou emissão**. A medição anterior da página
+principal era incompleta para esse portal: o conteúdo fica em iframe, e a estrutura carregada
+não permitia concluir bloqueio externo ou ausência permanente de sessão. TELESEFAZ passa a ser
+escalonamento **condicional**, caso o retorno GPF continue falhando após o pré-cadastro. Os
+erros/ocorrências anteriores permanecem no histórico; não há causa ERL/403 confirmada ou garantia
+de que não se repitam.
+
+VNC5907 reaberto às06:22 até06:52BRT, somente ao IP autorizado e mesma credencial. Chrome e
+perfil originais preservados. Operador orientado a preencher/conferir seus dados e concluir o
+cadastro, parando antes de emissão. Não pedir QR/CPF novamente para resolver esse pré-requisito.
+
+**Prevenção corrigível localmente:** `docker/rpa/src/sefaz-pe/diagnostico.mjs` lê os iframes
+acessíveis da mesma origem, distingue cadastro/login/erro/formulário por documento e mantém
+uma aba antiga gov.br403 independente do estado atual do portal. A CLI local
+`docker/rpa/ferramentas/sefaz-pe-inspecionar.mjs` usa uma conexão consentida, trava por perfil,
+prazo de10min para o diálogo e comandos apenas`ler`/`sair`; sem reconexão, navegação ou emissão.
+Não modifica o conector comum ou os mantenedores das demais fontes. A trava é específica desta
+CLI, não substitui leases da infraestrutura para uso comercial. Trava órfã exige revisão manual.
+
+Validação inicial: **6 testes Node aprovados** (`docker/rpa/testes/sefaz-pe-diagnostico.test.mjs`),
+incluindo concorrência, exclusão de valores, classificação e limites de iframe; piloto Chromium
+real com respostas interceptadas aprovou2documentos/iframe/valores excluídos, sem requisição
+liberada para origem ou submissão (`docker/rpa/testes/sefaz-pe-piloto.mjs`). Não é prova de emissão
+PE. Inspeção nova do perfil real aguarda consentimento nativo, sem aprová-lo automaticamente.
+
 ### Inspeção consentida e Portal de Atendimento — 01/11, 05:43–05:49 BRT
 
 Consentimento recebido no mesmo Chrome humano, sem reinício. Leitura atual confirmou
@@ -112,9 +164,9 @@ seguem sem contrato suficiente para provider PE. Provas sanitizadas no [ledger](
 - [x] Navegação Chromium real e infraestrutura gov.br existente conferidas, sem emissão.
 - [x] ERL0000900 inspecionado na aba atual, com domínio/mensagem/etapa e limites registrados.
 - [x] Inspeção consentida do mesmo Chrome e entrada alternativa do Portal de Atendimento medidas.
-- [ ] Confirmar sessão funcional: operador informou autorização do e-Fisco no Chrome humano
-  separado, mas GPF continua em erro e portal não abriu formulário. Não pedir novo login em loop;
-  inspeção consentida concluída, sem exportar cookies/reiniciar.
+- [x] Conta reconhecida no Portal de Atendimento e pré-requisito de primeiro acesso medidos.
+- [ ] Operador concluir pré-cadastro no mesmo perfil; depois medir acesso ao GPF, sem equiparar
+  reconhecimento de conta, cadastro concluído e sessão funcional de emissão.
 - [ ] Medir formulário GPF, campos, elegibilidade de terceiro, eventual janela de atendimento,
   ponto que emite e obtenção do original. Não assumir os campos do GCC.
 - [ ] Apresentar alvo/operação/custo/tentativas para autorização antes de qualquer submissão.
@@ -126,6 +178,12 @@ adotando a infraestrutura existente de leases. Login/captcha não provam inviabi
 
 ## Log
 
+- 2026-11-01 — Às16:49–16:50BRT, erro de logout sem`id_token_hint` e diálogo órfão conferidos;
+  diálogo cancelado, home oficial aberta em nova aba com Login. VNC até17:20;7testes/piloto Chrome
+  aprovados. Perfil preservado, login/cadastro humanos pendentes, sem novo ato ou gate.
+- 2026-11-01 — Às06:20–06:32BRT, conta reconhecida no portal; Certidões exige pré-cadastro
+  humano de endereço, aberto sem salvar. VNC temporário até06:52. Diagnóstico de iframes corrigido,
+  6 testes e piloto Chromium offline aprovados; suporte passa a escalonamento condicional.
 - 2026-11-01 — Às05:43–05:49BRT, inspeção consentida confirmou gov.brHTTP403 e GPFHTTP200
   com erro/ocorrência, sem formulário. Portal alternativo exige login no card; botão abriu
   estrutura sem formulário. Divergência com orientação pública e intervenção TELESEFAZ

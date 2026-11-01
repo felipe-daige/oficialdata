@@ -73,7 +73,7 @@ Pedido de continuidade em31/10/2026, com gates fechados e autorização por ato:
 | AC | Bloqueado após descoberta: menu oficial termina em acesso negado. Retomar com acesso regular ao assistente ou orientação do órgão; causa desconhecida. [Contrato/provas](../sefaz-ac/README.md) preservados |
 | AP | Chrome153 abriu `DIA_060` visitante; `noframes` não era recusa. Primeiro ato mostrou negativa, mas perdeu bytes; segundo ato especificamente autorizado entregou **PDF original6.784bytes**, controle88DD.278F.93F5.25A6, R$0. Provider/fonte/resolvers/smoke e teste com PDF real escritos; gate fechado/baseURL vazia, serviço ainda não implantado. [Contrato/ledger](../sefaz-ap/README.md) |
 | SP | SIDEB atual medido em Chrome. **Dias úteis06h–21h BRT**; rodada de sábado fora da janela. Perfil gov.br existente chegou ao login. Retomar com humano/conta prata ou superior e janela útil; [estado](../sefaz-sp/README.md) |
-| PE | GPF e GCC são distintos. Inspeção consentida confirmou gov.brHTTP403 e GPFHTTP200 com erro/ocorrência, sem formulário. Portal alternativo exige login no card e abriu estrutura sem formulário; orientação publicada dispensa gov.br no GPF. Suporte TELESEFAZ deve identificar ocorrência e orientar retorno/acesso atual; sem novo QR/CPF em loop. [Estado](../sefaz-pe/README.md) |
+| PE | GPF e GCC são distintos. Portal reconheceu conta e exigiu **pré-cadastro humano de endereço**, aberto sem salvar. Retomada16:49 encontrou logout incompleto; home recuperada com Login. Diagnóstico de iframe/erro corrigido,7testes/piloto Chrome; login/cadastro humanos e contrato GPF pendentes. Suporte condicional se persistir após cadastro. [Estado](../sefaz-pe/README.md) |
 
 Nas três frentes novas, nenhuma integração comercial é criada a partir de campos/desfechos
 presumidos. Formulário pode ser implementado antes do ato; provider/fonte/resolver ficam
@@ -290,6 +290,9 @@ Preço, cota e card único não mudam. Nada aqui autoriza unificar card ou alter
 
 ## Log
 
+- 2026-11-01 — PE avançou: portal reconhece conta, Certidões exige pré-cadastro humano.
+  Formulário aberto sem salvar; diagnóstico de iframe corrigido com6testes/piloto Chrome
+  offline. Suporte é condicional após cadastro; nenhuma emissão/abertura de gate.
 - 2026-11-01 — PE inspecionado com consentimento no Chrome preservado: gov.br403, GPF200
   com erro/ocorrência, portal alternativo sem formulário. Retomada com TELESEFAZ especificada;
   SP público200 no domingo, fora da janela útil. Gates/emissões/preço/cota preservados.

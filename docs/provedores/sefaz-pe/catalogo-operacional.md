@@ -17,6 +17,8 @@ Chave, preço, cota e card permanecem nas autoridades existentes. Não substitui
 por regularidade fiscal por semelhança de nome. Sem fallback pago após troca de executor;
 abertura das novas UFs conjunta. Nenhum custo próprio de emissão foi homologado.
 
-Em01/11, inspeção consentida confirmou erro na entrada GPF e portal alternativo ainda sem
-formulário. Ocorrência e intervenção específica TELESEFAZ no contrato/ledger; sessão funcional
-e emissão seguem não comprovadas. Sem provider PE ou chamada de descoberta ao intermediário.
+Em01/11, conta reconhecida no Portal de Atendimento; Certidões exige pré-cadastro humano de
+endereço, aberto sem salvar. Às16:49, aba em erro de logout; home reaberta com Login, sem relogin
+automatizado. Erro GPF/ocorrência preservado, com TELESEFAZ condicional após esse
+pré-requisito. Diagnóstico de iframes corrigido/testado; sessão funcional GPF e emissão seguem
+não comprovadas. Sem provider PE ou chamada de descoberta ao intermediário.

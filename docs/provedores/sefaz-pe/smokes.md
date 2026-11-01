@@ -178,3 +178,60 @@ tags: [provedor, evidencias, sefaz-pe]
 - Evidências privadas em`assets-privados/govbr-erl-20261101/`: `consentida-inspecao-*.json`,
   screenshot do card exigindo login e manifestoSHA256. Sem queries OIDC, valores de campos,
   cookies/tokens/credenciais exportados. CustoR$0, emissão0, gates/chave/preço/cota inalterados.
+
+## 01/11/2026 — conta reconhecida e pré-cadastro obrigatório medidos
+
+- Às06:20–06:22BRT, leitura visual X11 do mesmo Chrome1943430/display95/perfil humano:
+  Portal de Atendimento com conta reconhecida no cabeçalho. Não houve login/QR novo pelo agente.
+- Card **Certidões** abriu **“Este é seu primeiro acesso”**, explicação **“Para prosseguir,
+  é necessário realizar um pré-cadastro com os dados de seu endereço.”** Botão **“Seguir para
+  cadastro”** acionado uma vez para abrir formulário, sem salvar. Tela **“Cadastro de Novo
+  Contribuinte”** traz nome, CPF, CEP, logradouro, número, complemento, bairro, município, UF,
+  e-mail, telefone e **“Cadastrar”**. Campos vazios conferidos às06:32. Nada preenchido/confirmado.
+- Isso substitui a condição de retomada por **pré-cadastro humano no portal**. A inspeção anterior
+  da página principal não lia o iframe e não sustentava concluir dependência exclusiva do suporte.
+  Ocorrências e HTTP403/erro GPF anteriores continuam válidos nas respectivas medições; não
+  determinam causa de ERL/403, expiração ou estado do portal reconhecido em outro documento.
+- Às06:22:51BRT, somente VNC5907 reaberto até06:52:51, mesma credencial/IP autorizado/32,
+  com encerramento automático. Operador orientado a preencher dados próprios e parar antes de
+  emissão. Nenhum perfil/container reiniciado, cookie copiado, ato real ou gate aberto.
+- Prova privada:`assets-privados/govbr-erl-20261101/portal-primeiro-acesso-0624.png`, captura
+  de cadastro vazio, metadata e manifestoSHA256. Nenhum valor de campo ou estado OIDC persistido.
+
+## 01/11/2026 — prevenção de diagnóstico incompleto, sem emissão
+
+- Implementados observador PE e CLI local apenas de leitura: iframes acessíveis da mesma origem,
+  estado por documento/serviço, marcadores de conta/cadastro/erro; nenhum cookie, valor de input,
+  texto completo ou token sai do navegador. Aba gov.br antiga não invalida outra sessão.
+- Conexão única por execução, trava exclusiva por perfil, consentimento nativo até10min e comandos
+  apenas`ler`/`sair`; não há navegação, submissão ou reconexão automática. Conector compartilhado
+  e mantenedores alheios preservados; não há adoção comercial do observador nem gate PE.
+- **6 testes Node aprovados**. Piloto em Chrome real descartável, respostas integralmente
+  interceptadas:2documentos, iframe lido, dados sintéticos excluídos, erro403 classificado
+  independentemente e0submissões/requisições liberadas para origem. Primeira rodada identificou
+  favicon automático abortado; fixture passou a respondê-lo localmente, sem abrir rede externa.
+- Revisão automática impediu inicialmente a preparação no container por limite de uso, sem
+  executar a operação; retomada autorizada pelo usuário passou pela mesma revisão. Ferramenta
+  preparada em`/tmp/sefaz-pe-diagnostico-v1` sem substituir código dos atendentes ou reiniciar
+  Chrome. Nova leitura do perfil real aguarda “Permitir” humano; não confundir piloto com essa prova.
+- Custo externoR$0, sem chamada paga, emissão, abertura de gate ou alteração de preço/cota/chave.
+
+## 01/11/2026 — retomada16:49, logout incompleto e entrada pública recuperada
+
+- Inspeção visual antes de responder: diálogo nativo de depuração sobre mensagem **“Parâmetros
+  ausentes: id_token_hint”**. OCR da barra em memória confirmou domínio
+  `sso.transdigital.ati.pe.gov.br`, caminho`/auth/realms/sefaz-prd/protocol/openid-connect/logout`.
+  Apenas nome do parâmetro registrado; nenhum token obtido, reconstruído ou enviado.
+- Chrome1943430 e originalPID322 vivos. Processo exato da CLI de inspeção conferido ausente.
+  O diálogo órfão foi cancelado por **Cancelar**, nunca aprovado automaticamente. Um GET da
+  home oficial em **nova aba** carregou Portal de Atendimento com **Login com gov.br**.
+  Não houve clique em login, preenchimento, QR, cadastro, logout ou emissão pelo agente nessa
+  retomada. Causa/transição desde pré-cadastro e conclusão desse cadastro não reconstruídas.
+- A CLI não está rodando. Novo consentimento somente quando operador estiver disponível,
+  evitando nova solicitação sem humano. VNC5907 reaberto até17:20BRT, mesma credencial e IP/32,
+  preservando Chrome/perfil e encerramento automático só do acesso.
+- Observador inclui estado`ERRO_RETORNO_LOGOUT`, sem pedir token nem repetir autenticação.
+  **7 testes Node aprovados**, piloto Chrome real descartável repetido e aprovado: iframe,
+  exclusão de valores, erro antigo independente,0submissões/requisições liberadas para origem.
+- Provas privadas no diretório existente: `logout-parametro-ausente-1649.png`/JSON e manifesto
+  SHA256. Nenhum token/cookie exportado, gasto, emissão, gate ou condição comercial alterados.

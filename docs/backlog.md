@@ -7,7 +7,7 @@ tags: [backlog]
 
 - [x] 2026-11-01 — Admin/Pessoas: tempo desde o cadastro e data/hora em Brasília junto à identificação; render Blade e revisão desktop/celular claro/escuro aprovados. [Registro](produtos/admin/README.md#criação-da-conta-na-lista-de-pessoas--01112026).
 
-- [ ] 2026-10-31 — CND própria: AC bloqueado com provas/retomada; AP negativa com PDF original no segundo ato autorizado, provider/integração/testes preparados, gate fechado/nó não implantado. SP/PE login humano via VNC temporário, SP janela útil06h–21h. Chave/preço/cota/sem fallback pago e abertura conjunta preservados. [Estado e provas](provedores/sefaz-estaduais/caminho-proprio.md#frente-atual--ap-depois-sp-e-pe).
+- [ ] 2026-11-01 — CND própria: AC bloqueado com provas; AP com PDF original/provider/testes, gate fechado/nó não implantado; SP aguarda janela útil/login; PE exige pré-cadastro humano, retomada com logout incompleto/home recuperada. Diagnóstico de iframe/erros corrigido,7testes/piloto Chrome aprovados; chave/preço/cota/sem fallback e abertura conjunta preservados. [Estado e provas](provedores/sefaz-estaduais/caminho-proprio.md#frente-atual--ap-depois-sp-e-pe).
 
 - [x] 2026-10-30 — [Localizador de serventias e endereçamento único ONR](provedores/onr/localizador-serventias.md): `GET /v1/cartorios` grátis + endereçamento por CNS, CNM ou município de serventia única nas duas APIs de documento; ambiguidade responde `602` sem cobrar, com os candidatos e a grafia exata. Escopo (a): município do imóvel ≠ da serventia aponta a Pesquisa Prévia. R$ 0 gastos (medição só na página pública).
 
