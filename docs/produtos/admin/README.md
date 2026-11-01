@@ -1,9 +1,16 @@
 ---
 status: concluido
-atualizado: 2026-10-23
+atualizado: 2026-11-01
 owner: Codex
 tags: [produtos, admin]
 ---
+
+## Criação da conta na lista de Pessoas — 01/11/2026
+
+- [x] A aba Pessoas mostra, junto à identificação, “Conta criada há …” em português e a data/hora exata no fuso de Brasília. Usa `users.created_at` da própria pessoa, já retornado pela lista, inclusive para membros.
+- [x] Blade renderizado com dados fictícios: meses, minutos e virada de dia UTC/Brasília conferidos. Chromium em 1440/390 px, claro/escuro, sem overflow; capturas revisadas em `assets-privados/admin-pessoas-criacao-20261101/`. Validação da lista com CSS real, sem sessão administrativa ou ensaio da página completa.
+
+Log 01/11/2026 — Tempo desde o cadastro e data/hora de criação exibidos na aba Pessoas.
 
 ## Plano da conta na trilha de consultas — 23/10/2026
 

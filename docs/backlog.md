@@ -1,9 +1,11 @@
 ---
 status: em-andamento
-atualizado: 2026-10-30
+atualizado: 2026-11-01
 owner: OficialData
 tags: [backlog]
 ---
+
+- [x] 2026-11-01 — Admin/Pessoas: tempo desde o cadastro e data/hora em Brasília junto à identificação; render Blade e revisão desktop/celular claro/escuro aprovados. [Registro](produtos/admin/README.md#criação-da-conta-na-lista-de-pessoas--01112026).
 
 - [ ] 2026-10-31 — CND própria: AC bloqueado com provas/retomada; AP negativa com PDF original no segundo ato autorizado, provider/integração/testes preparados, gate fechado/nó não implantado. SP/PE login humano via VNC temporário, SP janela útil06h–21h. Chave/preço/cota/sem fallback pago e abertura conjunta preservados. [Estado e provas](provedores/sefaz-estaduais/caminho-proprio.md#frente-atual--ap-depois-sp-e-pe).
 
