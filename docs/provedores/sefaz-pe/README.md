@@ -77,6 +77,34 @@ egresso ou tentativa automatizada de login. Provas sanitizadas e hash no [ledger
 
 ## Condição para retomar
 
+### Cadastro liberou Certidões — 01/11, 17:42–17:44 BRT
+
+Operador informou conclusão do cadastro; inspeção consentida confirmou, no iframe da mesma
+sessão, que o aviso de primeiro acesso desapareceu e a conta permanece reconhecida. O menu
+**Certidões** ficou acessível. Aberta apenas **Certidão Negativa**, separada da opção
+**Certidão de Regularidade Fiscal**. Nenhum dado do cadastro preenchido pelo usuário foi lido
+ou persistido pelo agente.
+
+**Formulário medido no Portal de Atendimento:** título “Certidão Negativa”, três opções
+**CNPJ / CPF / Inscrição Estadual**, CNPJ inicialmente selecionado, campo vazio
+“Pesquise pelo CNPJ” e botão **Pesquisar**. Nenhum captcha visível nessa etapa; não prova
+dispensa nas etapas seguintes. Não preencher alvo ou clicar em Pesquisar antes de conferir
+se a operação já emite e apresentar alvo/operação/custo/tentativas para autorização específica.
+
+O formulário pertence ao iframe`/lowcode/form/frm_psfz_home/default`, sob estrutura
+`/portalsefaz/lowcode/form/frm_psfz_home/default`, HTTP200. Nessa renderização, inputs radio
+têm nomes`929`, `930`, `931`; input de pesquisa`id=input-search`, sem`name`; botão inicial
+é`type=submit`. O form genérico declara`method=get`, mas **Angular pode interceptar**:
+isso não homologa método, endpoint, payload ou retorno do serviço. Leitura de bindings e
+JavaScript referenciado preparada, sem executar rotina de pesquisa. Não extrapolar contrato
+do GPF legado nem equiparar os dois documentos pelo nome.
+
+Aba antiga gov.br403, logout400 e erro GPF permanecem independentes desta sessão funcional
+de **acesso ao formulário**, sem confundir essa prova com emissão. Nova ferramenta reconhece
+`FORMULARIO_PORTAL_NEGATIVA`, preserva a rota pública longa GPF e permite apenas GETs de
+JavaScript já referenciado da mesma origem, sem query/cookies/tokens exportados. **9 testes
+Node aprovados**; nova inspeção com bindings aguarda consentimento nativo, sem repetir login.
+
 ### Retomada — 01/11, 16:49–16:50 BRT
 
 Chrome humano e original continuam vivos. Aba atual mostrou **“Parâmetros ausentes:
@@ -165,8 +193,10 @@ seguem sem contrato suficiente para provider PE. Provas sanitizadas no [ledger](
 - [x] ERL0000900 inspecionado na aba atual, com domínio/mensagem/etapa e limites registrados.
 - [x] Inspeção consentida do mesmo Chrome e entrada alternativa do Portal de Atendimento medidas.
 - [x] Conta reconhecida no Portal de Atendimento e pré-requisito de primeiro acesso medidos.
-- [ ] Operador concluir pré-cadastro no mesmo perfil; depois medir acesso ao GPF, sem equiparar
-  reconhecimento de conta, cadastro concluído e sessão funcional de emissão.
+- [x] Operador concluiu pré-cadastro; menu Certidões e formulário Certidão Negativa acessíveis
+  na mesma sessão, com leitura consentida do iframe. Não é prova de emissão/GPF legado.
+- [ ] Identificar contrato de Pesquisar e obtenção do documento no portal novo, incluindo
+  equivalência de escopo com GPF antes de integração.
 - [ ] Medir formulário GPF, campos, elegibilidade de terceiro, eventual janela de atendimento,
   ponto que emite e obtenção do original. Não assumir os campos do GCC.
 - [ ] Apresentar alvo/operação/custo/tentativas para autorização antes de qualquer submissão.
@@ -178,6 +208,9 @@ adotando a infraestrutura existente de leases. Login/captcha não provam inviabi
 
 ## Log
 
+- 2026-11-01 — Às17:42–17:44BRT, cadastro humano removeu pré-requisito e liberou menu/formulário
+  Certidão Negativa, CNPJ/CPF/IE e Pesquisar. Sem alvo, pesquisa, captcha resolvido ou emissão.
+  Bindings/fontes estáticas em descoberta;9testes aprovados, gates/condições comerciais intactos.
 - 2026-11-01 — Às17:38BRT, VNC5907 reaberto a pedido do operador até18:08, somente IP/32
   autorizado e mesma credencial. Home do portal conferida com Login; Chrome/perfil preservados,
   sem nova navegação, login, conexão CDP ou emissão. Operador pode coordenar Astra em paralelo.

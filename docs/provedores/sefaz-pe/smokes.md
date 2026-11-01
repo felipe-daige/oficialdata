@@ -244,3 +244,23 @@ tags: [provedor, evidencias, sefaz-pe]
   listener RFB conferido. Timer específico e timeout encerram somente acesso/regras próprios.
   Chrome/perfil/abas preservados. Não depende de encaminhar o resumo ao Astra primeiro.
 - Custo externoR$0, gates e condições comerciais preservados. Credencial não registrada.
+
+## 01/11/2026 — cadastro concluído, formulário Certidão Negativa acessível
+
+- Operador informou **“PRONTO ME CADASTREI”**. Conexão CDP consentida às17:42:31BRT no mesmo
+  Chrome/perfil, sem reinício; leitura às17:43:49 confirmou aviso primeiro acesso ausente,
+  conta reconhecida e menu Certidões acessível dentro do iframe. Dados cadastrais não lidos.
+- Selecionado somente card **Certidão Negativa**. Captura visual e leitura17:44:10: opções
+  CNPJ/CPF/Inscrição Estadual, CNPJ inicialmente marcado, pesquisa vazia e **Pesquisar**.
+  Sem captcha visível nessa etapa, sem inferir etapas posteriores. Não houve alvo preenchido,
+  clique em Pesquisar, consulta, emissão ou chamada paga.
+- Inputs radio nomes`929`/`930`/`931`, input`id=input-search` sem`name`, botão`type=submit`.
+  Form genérico`method=get`/action home do iframe não define transporte Angular da pesquisa.
+  Endpoint/payload/desfecho/documento ainda não medidos, sem provider ou homologação PE.
+- Nova leitura detalhada de bindings/JavaScript referenciado preparada, uma conexão consentida,
+  mantendo original/perfil/abas. Somente GET estático na própria origem, sem seguir redirects,
+  sem executar handler ou endpoint de pesquisa. **9 testes Node aprovados**; teste inclui
+  exclusão de query/dados e restrição a recurso JS referenciado.
+- Evidências sanitizadas em`assets-privados/govbr-erl-20261101/`: `portal-pos-cadastro-*.json`,
+  metadata, `portal-negativa-formulario-1744.png` e manifestoSHA256. Mantidos erros antigos sem
+  usá-los para invalidar o formulário acessível na sessão atual. Gate/custo/preço/cota intactos.

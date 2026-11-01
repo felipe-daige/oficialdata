@@ -6,6 +6,18 @@ import { pathToFileURL } from 'node:url';
 import readline from 'node:readline';
 import { conectarPorPerfil } from './cdp-browser-ws.mjs';
 import { expressaoPe, classificarPe } from '../src/sefaz-pe/diagnostico.mjs';
+import { expressaoFontesPortal } from '../src/sefaz-pe/fontes-portal.mjs';
+
+export async function lerFontesPortal(browser) {
+  const paginas = await browser.pages();
+  try {
+    for (const p of paginas) {
+      if (new URL(p.url()).hostname === 'atendimento.sefaz.pe.gov.br')
+        return await p.avaliar(expressaoFontesPortal);
+    }
+    return { fontes: [] };
+  } finally { await Promise.allSettled(paginas.map(p => p.soltar())); }
+}
 
 export async function inspecionarPe(browser) {
   const paginas = await browser.pages();
@@ -40,20 +52,22 @@ export async function executar(argv) {
     await mkdir(saida, { recursive: true, mode: 0o700 });
     console.log('AGUARDANDO_PERMITIR: uma conexão, prazo10min, sem reconexão automática.');
     browser = await conectarPorPerfil({ perfil: canonico, consentimentoMs: 600000 });
-    async function ler() {
-      const r = await inspecionarPe(browser);
+    async function ler(fontes = false) {
+      const r = fontes ? { instante: new Date().toISOString(), ...(await lerFontesPortal(browser)) }
+        : await inspecionarPe(browser);
       const nome = join(saida, `${Date.now()}-${randomUUID()}.json`);
       await writeFile(nome, JSON.stringify(r, null, 2), { mode: 0o600, flag: 'wx' });
       console.log(JSON.stringify(r));
     }
     await ler();
-    console.log('CONECTADO: comandos = ler, sair. Nenhum comando de navegação ou emissão. Prazo30min.');
+    console.log('CONECTADO: comandos = ler, fontes (GET JavaScript referenciado), sair. Nenhuma emissão. Prazo30min.');
     const rl = readline.createInterface({ input: process.stdin });
     const timer = setTimeout(() => rl.close(), 30 * 60000);
     try {
       for await (const linha of rl) {
         if (linha.trim() === 'sair') break;
         if (linha.trim() === 'ler') await ler();
+        else if (linha.trim() === 'fontes') await ler(true);
         else console.log('COMANDO_RECUSADO');
       }
     } finally { clearTimeout(timer); rl.close(); }

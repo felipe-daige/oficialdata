@@ -13,7 +13,8 @@ export function observarPe(raiz = window) {
       const u = new URL(valor);
       return permitidos.has(u.hostname) ? u.origin + u.pathname
         .replace(/;[^/]*/g, ';[REMOVIDO]')
-        .replace(/\/[\w-]{40,}(?=\/|$)/g, '/[REMOVIDO]') : null;
+        .replace(/\/[\w-]{40,}(?=\/|$)/g, trecho =>
+          trecho === '/PREmitirCertidaoNegativaNarrativaDebitoFiscal' ? trecho : '/[REMOVIDO]') : null;
     } catch { return null; }
   };
   const documentos = [];
@@ -41,12 +42,17 @@ export function observarPe(raiz = window) {
         visivel(e) && /^Olá,\s*\S/i.test(e.innerText?.trim() ?? '')),
       gpf: tem(/Emitir Certidão Negativa\/Narrativa de Débitos Fiscais/i),
       gcc: tem(/Emitir Certidão de Regularidade Fiscal/i),
+      portalNegativa: new URL(w.location.href).hostname === 'atendimento.sefaz.pe.gov.br' &&
+        [...d.querySelectorAll('h1,h2,h3')].some(e => visivel(e) && /^Certidão Negativa$/i.test(e.innerText?.trim() ?? '')),
     };
     const formularios = [...d.forms].map(f => ({
       nome: publico(f.name), metodo: f.method, action: endereco(f.action),
       campos: [...f.elements].map(e => ({
         nome: publico(e.name), id: publico(e.id), tipo: e.type,
         visivel: visivel(e), obrigatorio: !!e.required, desabilitado: !!e.disabled,
+        modelo: publico(e.getAttribute?.('ng-model')),
+        aoClicar: publico(e.getAttribute?.('ng-click')),
+        aoMudar: publico(e.getAttribute?.('ng-change')),
         // Nenhum value, selected, placeholder ou conteúdo digitado.
       })),
     }));
@@ -60,6 +66,12 @@ export function observarPe(raiz = window) {
       recursosComErro: w.performance.getEntriesByType('resource')
         .filter(e => e.responseStatus >= 400 && endereco(e.name))
         .map(e => ({ url: endereco(e.name), status: e.responseStatus })).slice(0, 40),
+      bindings: [...d.querySelectorAll('[ng-submit],[ng-click]')].filter(visivel).map(e => ({
+        tag: e.tagName, id: publico(e.id),
+        submit: publico(e.getAttribute?.('ng-submit')),
+        click: publico(e.getAttribute?.('ng-click')),
+      })).slice(0, 40),
+      scripts: [...d.querySelectorAll('script[src]')].map(e => endereco(e.src)).filter(Boolean).slice(-30),
     };
     documentos.push(r);
     frames.forEach((f, i) => {
@@ -83,6 +95,8 @@ export function classificarPe({ documentos = [] } = {}) {
     let estado = 'SEM_PROVA_FUNCIONAL';
     if (d.pronto && d.pronto !== 'complete') estado = 'CARREGANDO';
     if (m.contaReconhecida) estado = 'CONTA_RECONHECIDA';
+    if (m.portalNegativa && d.formularios?.some(f => f.campos.some(c => c.visivel && c.tipo === 'text')))
+      estado = 'FORMULARIO_PORTAL_NEGATIVA';
     if (d.pronto === 'complete' && d.url?.includes('/PREmitirCertidaoNegativaNarrativaDebitoFiscal') &&
       m.gpf && d.formularios?.some(f => f.campos.some(c => c.visivel &&
       !['button', 'submit', 'hidden'].includes(c.tipo)))) estado = 'FORMULARIO_GPF';

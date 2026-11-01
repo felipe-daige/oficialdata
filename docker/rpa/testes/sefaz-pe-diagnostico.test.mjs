@@ -4,6 +4,7 @@ import { mkdtemp, writeFile, rm, realpath, readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import { observarPe, classificarPe } from '../src/sefaz-pe/diagnostico.mjs';
+import { fontesPortal } from '../src/sefaz-pe/fontes-portal.mjs';
 import { inspecionarPe, executar } from '../ferramentas/sefaz-pe-inspecionar.mjs';
 
 function pagina(texto, { url = 'https://atendimento.sefaz.pe.gov.br/portalsefaz', frames = [],
@@ -102,4 +103,36 @@ test('duplicação é recusada antes do consentimento e preserva a trava existen
     await rm(trava);
     await rm(perfil, { recursive: true });
   }
+});
+
+test('rota pública longa GPF é preservada e formulário novo do portal tem classificação própria', () => {
+  const url = 'https://efisco.sefaz.pe.gov.br/sfi_trb_gpf/PREmitirCertidaoNegativaNarrativaDebitoFiscal';
+  assert.equal(observarPe(pagina('', { url })).documentos[0].url, url);
+  const r = classificarPe({ documentos: [{ url: 'https://atendimento.sefaz.pe.gov.br/lowcode/form/home/default',
+    pronto: 'complete', marcadores: { portalNegativa: true, contaReconhecida: true },
+    formularios: [{ campos: [{ visivel: true, tipo: 'text' }] }] }] });
+  assert.equal(r[0].estado, 'FORMULARIO_PORTAL_NEGATIVA');
+  assert.equal(r[0].emitir, false);
+});
+
+test('leitura de fontes só faz GET em JavaScript referenciado da mesma origem e exclui query', async () => {
+  const chamadas = [];
+  const root = { location: { hostname: 'atendimento.sefaz.pe.gov.br' }, AbortSignal,
+    document: { querySelectorAll: s => s === 'script[src]' ? [
+      { src: 'https://atendimento.sefaz.pe.gov.br/lowcode/forms/FrmFormController.js?state=SEGREDO' },
+      { src: 'https://externa.example/FrmFormController.js' },
+      { src: 'https://atendimento.sefaz.pe.gov.br/emitir' },
+    ] : [] },
+    fetch: async (url, options) => {
+      chamadas.push({ url, options });
+      return { ok: true, status: 200, headers: { get: () => 'application/javascript' },
+        text: async () => 'function pesquisar(){return api.get("https://atendimento.sefaz.pe.gov.br/rest?token=SEGREDO");}' };
+    },
+  };
+  const r = await fontesPortal(root);
+  assert.equal(chamadas.length, 1);
+  assert.equal(chamadas[0].options.method, 'GET');
+  assert.equal(chamadas[0].options.redirect, 'error');
+  assert.equal(chamadas[0].url, 'https://atendimento.sefaz.pe.gov.br/lowcode/forms/FrmFormController.js');
+  assert.doesNotMatch(JSON.stringify(r), /SEGREDO|token=/);
 });
