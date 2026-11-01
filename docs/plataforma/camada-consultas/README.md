@@ -65,6 +65,8 @@ Log: 18/10/2026 — Espera compartilhada para emissão e proteção contra execu
 
 ## Fluxo executável
 
+- [x] 2026-11-01 — Contratação de páginas relê e trava o resultado antes de orçamento/débito; protege repetição em andamento e estado desatualizado. Contrato e teste em [paginação sob demanda](paginacao-sob-demanda.md#proteção-da-contratação--01112026).
+
 - [x] 2026-10-15 — Entrega de duas etapas sincroniza o bloco direto ainda em emissão somente quando corresponde ao mesmo `numero_pedido`, preservando comprovantes anteriores. Evita pendência residual após entrega pela chave comercial. Regressão própria/revenda/protocolo distinto em `RiDigitalVmMotorTest`; resultado #1915/lote #971 reconciliado sem reemissão ou cobrança.
 
 - [x] 2026-10-07 — Progresso usa `consultas.tempos_fontes.{chave}.{provider}.aviso` quando medido; fallback em `consultas.fontes_lentas` para os demais. SIGEF próprio tem condições/amostras datadas, sem confundir timeout com duração ou herdar revenda.

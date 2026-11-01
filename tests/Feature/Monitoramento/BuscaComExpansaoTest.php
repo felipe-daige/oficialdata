@@ -81,6 +81,33 @@ test('a continuação da relação é OFERECIDA na própria tela, com o total de
         ->and($html)->toContain('data-expandir-url=');
 });
 
+test('expansao repetida nao debita nem enfileira novamente e rele o resultado persistido', function () {
+    \Illuminate\Support\Facades\Http::preventStrayRequests();
+    \Illuminate\Support\Facades\Bus::fake();
+    app(\App\Services\SaldoService::class)->add($this->user, 100, 'manual_add');
+    [, $resultado] = buscaTjgoComMaisPaginas($this->user, $this->cliente, now()->subHour());
+    $servico = app(\App\Services\Consultas\ExpansaoPaginasService::class);
+    $primeira = $servico->iniciar($this->user, $resultado, 'tjgo_projudi_processos', 2);
+    $saldo = app(\App\Services\SaldoService::class)->getBalance($this->user);
+
+    expect(fn () => $servico->iniciar($this->user, $resultado, 'tjgo_projudi_processos', 2))
+        ->toThrow(\RuntimeException::class, 'Já existe uma busca de páginas em andamento');
+    expect(app(\App\Services\SaldoService::class)->getBalance($this->user))->toBe($saldo);
+    \Illuminate\Support\Facades\Bus::assertDispatchedTimes(\App\Jobs\ExpandirPaginasJob::class, 1);
+
+    $primeira->update(['status' => 'concluido']);
+    $dados = $resultado->resultado_dados;
+    $dados['tjgo_projudi_processos']['tem_mais_paginas'] = false;
+    $dados['tjgo_projudi_processos']['pagina_atual'] = 1946;
+    $dados['tjgo_projudi_processos']['paginas_coletadas'] = range(1, 1946);
+    ConsultaResultado::whereKey($resultado->id)->update(['resultado_dados' => $dados]);
+    // A instância antiga ainda declara páginas: o serviço deve reler sob a trava.
+    expect(fn () => $servico->iniciar($this->user, $resultado, 'tjgo_projudi_processos', 2))
+        ->toThrow(\RuntimeException::class, 'Não há páginas adicionais');
+    expect(app(\App\Services\SaldoService::class)->getBalance($this->user))->toBe($saldo);
+    \Illuminate\Support\Facades\Http::assertNothingSent();
+});
+
 test('processos trazidos por uma EXPANSÃO do lote aparecem na tela da busca; os da varredura posterior não', function () {
     $t0 = now()->subHours(3)->startOfMinute();
     [$lote, $resultado] = buscaTjgoComMaisPaginas($this->user, $this->cliente, $t0);

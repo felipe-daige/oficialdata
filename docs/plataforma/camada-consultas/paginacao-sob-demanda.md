@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-09-23
+atualizado: 2026-11-01
 owner: OficialData
 tags: [plataforma, camada-consultas, paginacao-sob-demanda]
 ---
@@ -17,6 +17,19 @@ tags: [plataforma, camada-consultas, paginacao-sob-demanda]
 > `EsajProcessosFonteBase`; quem decide se há oferta é o provider declarar `pagina_atual`/`paginas`.
 
 ## O problema
+
+### Proteção da contratação — 01/11/2026
+
+`ExpansaoPaginasService::iniciar()` relê o resultado de origem com `lockForUpdate` dentro da
+transação antes de orçar, conferir expansão em andamento e debitar. A verificação antes da
+transação permitia que dois pedidos simultâneos passassem pela mesma ausência de expansão.
+Agora pedidos sobre o mesmo resultado são serializados; o segundo observa o lote já iniciado.
+O serviço também abandona a instância antiga recebida do controller, para não vender páginas
+que uma atualização persistida já encerrou. Não há nova tabela, migration ou chamada externa.
+
+Regressão em `BuscaComExpansaoTest`: repetição durante execução não debita/enfileira outra vez;
+estado persistido sem páginas vence a instância antiga. O teste é sequencial; a garantia de
+concorrência depende da trava transacional de linha do PostgreSQL, não de um bloqueio de botão.
 
 O e-SAJ devolve 25 processos por página. A consulta padrão traz a página 1 e informa quantas
 existem — no smoke, uma operadora tinha **40 páginas** (~1.000 processos). Quem precisa da relação

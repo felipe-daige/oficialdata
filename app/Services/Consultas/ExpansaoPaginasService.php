@@ -156,6 +156,17 @@ class ExpansaoPaginasService
      */
     public function iniciar(User $user, ConsultaResultado $resultado, string $chaveFonte, ?int $quantidade = null): ConsultaLote
     {
+        return DB::transaction(function () use ($user, $resultado, $chaveFonte, $quantidade) {
+            // Serializar pelo resultado de origem, antes de ler páginas e expansão pendentes.
+            // A segunda requisição precisa observar o lote criado pela primeira antes de debitar.
+            $atual = ConsultaResultado::whereKey($resultado->getKey())->lockForUpdate()->firstOrFail();
+
+            return $this->iniciarComResultadoTravado($user, $atual, $chaveFonte, $quantidade);
+        });
+    }
+
+    private function iniciarComResultadoTravado(User $user, ConsultaResultado $resultado, string $chaveFonte, ?int $quantidade): ConsultaLote
+    {
         $orcamento = $this->orcamento($resultado, $chaveFonte, $quantidade);
         if ($orcamento === null) {
             throw new \RuntimeException('Não há páginas adicionais para buscar nesta consulta.');
