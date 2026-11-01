@@ -108,3 +108,11 @@ tags: [provedor, evidencias, sefaz-pe]
   manifestoSHA256. A primeira tela PE está registrada como **transcrição visual**; seu arquivo
   temporário foi atualizado na captura seguinte e não é apresentado como screenshot preservado.
 - Sem cookies/tokens/credenciais extraídos ou expostos, sem custo/gate/emissão alterados.
+
+## 01/11/2026 — reabertura somente do acesso VNC expirado
+
+- Operador pediu reabrir a conexão. Conferido: timer anterior expirou, listener e regras5907
+  ausentes, mas Chrome1943430/display95/perfil humano continuavam vivos e preservados.
+- Às05:27BRT, VNC5907 reaberto com a credencial existente, somente IP autorizado/32,
+  até05:57:27BRT; timer e timeout encerram somente o VNC e removem as duas regras específicas.
+- Sem reiniciar Chrome/container, criar perfil, navegar ou repetir login. Gates/emissões intactos.

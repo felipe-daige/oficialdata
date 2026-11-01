@@ -93,6 +93,8 @@ adotando a infraestrutura existente de leases. Login/captcha não provam inviabi
 
 ## Log
 
+- 2026-11-01 — Às05:27BRT, reaberto somente o VNC5907 a pedido do operador, até05:57BRT,
+  mesmo IP/credencial. Chrome1943430 e perfil continuavam vivos; nenhum restart ou novo login.
 - 2026-11-01 — Operador informou autorização e-Fisco no Chrome humano separado. Tela PE mostrou
   erro com ocorrência2026110104584410761467452-Producao; depois marca gov.br/403 antes de qualquer
   clique do agente. Sessão autenticada não confirmada; inspeção consentida solicitada sem reinício.
