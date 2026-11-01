@@ -116,3 +116,21 @@ tags: [provedor, evidencias, sefaz-pe]
 - Às05:27BRT, VNC5907 reaberto com a credencial existente, somente IP autorizado/32,
   até05:57:27BRT; timer e timeout encerram somente o VNC e removem as duas regras específicas.
 - Sem reiniciar Chrome/container, criar perfil, navegar ou repetir login. Gates/emissões intactos.
+
+## 01/11/2026 — localização do403 conferida e configuração interna aberta
+
+- A pedido do operador, tela inspecionada **antes de responder**: marca gov.br e “Erro: 403
+  Forbidden”. Às05:31:43BRT, OCR da barra de endereço identificou **`sso.acesso.gov.br/login`**.
+  Pixels/texto integrais da barra ficaram apenas em memória; query/fragmento descartados antes
+  de saída/registro. Não é leitura de cabeçalho HTTP nem confirma autenticação no PE.
+- Tentativa anterior de ler somente URLs sem query do History em modoRO falhou ao abrir o
+  arquivo; nenhum histórico foi obtido ou copiado. Localização acima vem da barra atual, não
+  de inferência por marca visual ou navegação passada.
+- Nova aba`chrome://inspect/#remote-debugging` aberta por teclado X11 no mesmo Chrome95,
+  preservando aba403/perfil. Leitura visual confirmou **“Allow remote debugging for this browser
+  instance” desmarcada**. O agente não clicou na caixa nem aprovou qualquer diálogo.
+- A primeira leitura local do mapa de teclado falhou antes de enviar teclas; layout da requisição
+  corrigido e validado antes do único atalho de nova aba. Sem ação em login/QR/formulário de emissão.
+- Evidências sanitizadas/manifesto no diretório privado existente: endereço por OCR, captura
+  da página interna sem barra de URL e metadata. Sem novo login, cookies/tokens exportados,
+  restart, emissão, gasto ou mudança de gate. Aguarda habilitação e “Permitir” humanos.

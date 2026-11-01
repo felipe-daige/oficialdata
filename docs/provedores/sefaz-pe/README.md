@@ -93,6 +93,9 @@ adotando a infraestrutura existente de leases. Login/captcha não provam inviabi
 
 ## Log
 
+- 2026-11-01 — Às05:29–05:34BRT, tela atual e endereço conferidos: `sso.acesso.gov.br/login`,
+  “Erro: 403 Forbidden”. Barra lida por OCR em memória, sem registrar query. Configuração de
+  depuração aberta em nova aba, caixa desmarcada aguardando humano; erro/perfil preservados.
 - 2026-11-01 — Às05:27BRT, reaberto somente o VNC5907 a pedido do operador, até05:57BRT,
   mesmo IP/credencial. Chrome1943430 e perfil continuavam vivos; nenhum restart ou novo login.
 - 2026-11-01 — Operador informou autorização e-Fisco no Chrome humano separado. Tela PE mostrou
