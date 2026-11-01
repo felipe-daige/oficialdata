@@ -53,6 +53,22 @@ direta a`hcaptcha`/`onSubmit` em seu corpo. **Não demonstra dispensa de outras 
 nem resolve a causa por si. Usuário se ofereceu para usar QR; orientado um único teste humano
 no fluxo oficial, parando no retorno ao e-Fisco ou em novo erro. Ainda sem resultado confirmado.
 
+**Atualização04:44–04:50BRT:** usuário confirmou que o QR também falhou na tela já em erro e
+pediu atualização. Foi feito **um GET** da entrada GPF oficial na mesma aba, sem recarregar o POST:
+login voltouHTTP200, sem ERL0000900. Na tentativa humana seguinte, o QR apareceu, foi escaneado
+e **confirmado no aplicativo**, mas o navegador retornou ao login com **“Captcha inválido.
+Tente novamente. (ERL0039300)”**, HTTP400. O agente não repetiu: antes de acionar QR já encontrou
+o novo erro e interrompeu. Isso localiza a falha após confirmação humana, antes do retorno ao PE;
+não prova a causa nem que trocar QR/perfil resolverá.
+
+Preparada comparação **humana**, sem CDP/atendente, em Chrome de mesmo binário/egresso,
+perfil novo`/estado/chromes/sefaz-humano-20261101-2/perfil`, display95, no nó RPA existente.
+Perfil original e PID322 preservados, sem limpar/copiar cookies. Sem stealth, alteração de UA,
+sinais ou proxy. VNC5907 restrito ao IP autorizado por30min, até05:19:54BRT, mesma credencial;
+conexão conferida. Um teste humano QR orientado, sem resultado ainda. Mudam perfil e conexão
+de automação em conjunto: eventual sucesso não isola um deles como causa. Essa comparação
+não é homologação, abertura de gate ou nova emissão.
+
 O [diagnóstico de19/10](../../plataforma/rpa/README.md#login-humano-govbr-em-diagnóstico--19102026)
 registra erro semelhante e sucesso manual em outro perfil; não foi comparação que isolasse
 IP, perfil ou CDP como causa. Não repetir esse experimento alterando a sessão atual sem evidência.
@@ -79,6 +95,9 @@ adotando a infraestrutura existente de leases. Login/captcha não provam inviabi
 - 2026-11-01 — Erro na etapa humana CPF→Continuar: captcha inválido no login gov.br,
   HTTP400. Perfil/sessão preservados; prova sanitizada e leitura do handler QR registradas,
   sem atribuir causa a IP/navegador. Um teste humano QR orientado, resultado pendente.
+- 2026-11-01 — Atualização única autorizada removeu erro da tela; QR humano confirmado no app
+  voltouERL0039300/400. Comparação humana isolada preparada no display95/VNC5907, sem CDP,
+  com perfil anterior preservado; aguardando resultado, sem retry automatizado/gate/emissão.
 - 2026-11-01 — A pedido do operador, VNC direto reaberto por30min apenas ao IP informado,
   com a credencial preservada e encerramento automático. Chrome/perfil mantidos; aguardando
   login/2FA/consentimento humanos, sem emissão nem alteração de gate.

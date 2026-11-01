@@ -57,3 +57,32 @@ tags: [provedor, evidencias, sefaz-pe]
 - Evidências:`assets-privados/govbr-erl-20261101/`, três JSONs sanitizados e manifestoSHA256.
   Somente nomes/metadados dos campos, nunca valores de token/cookie/credencial. CustoR$0,
   sem emissão/login automatizado/alteração de gate. Demais abas/perfis preservados.
+
+## 01/11/2026 — atualização autorizada e erro após confirmação QR humana
+
+- Usuário pediu atualizar a página; relatou QR também falhando depois do ERL0000900.
+- Às04:44:57–04:44:58BRT, **um GET** da entrada GPF oficial na mesma aba, preservando perfil:
+  `/login` passou deHTTP400/ERL0000900 paraHTTP200 sem erro. Não foi recarregado/enviado POST
+  de autenticação, CPF, senha ou resposta de captcha pelo agente.
+- Às04:45:52, antes de qualquer clique QR do agente, o guard encontrou **ERL0039300** e parou.
+  Às04:46:06, leitura confirmou **“Captcha inválido. Tente novamente. (ERL0039300)”**,
+  domínio`sso.acesso.gov.br`, caminho`/login`, HTTP400. Nenhum QR/token/cookie lido ou salvo.
+- Usuário confirmou: QR apareceu, foi escaneado e o acesso foi confirmado no aplicativo gov.br
+  antes do erro. Falha após confirmação humana, antes de retornar ao PE; causa ainda indeterminada.
+  Não repetir QR/CPF na mesma condição em loop. Atualizar a tela/trocar para QR não resolveu.
+
+## 01/11/2026 — comparação humana isolada preparada, sem resultado de login
+
+- Mesmo nó/binário/egresso, Chrome de uso humano sem CDP ou atendente conectado; perfil novo
+  `/estado/chromes/sefaz-humano-20261101-2/perfil`, display95. Sem stealth, troca de UA/sinais,
+  proxy ou solver; entrada oficial GPF. OriginalPID322/perfil/abas preservados, sem limpeza/cópia.
+- Primeiro preparo do display94 falhou: socket abstrato ocupado por outro nó, embora sem arquivo
+  no filesystem local. Log preservado no diretório de preparação; nenhum Chrome existente tocado.
+  Seleção corrigida para considerar sockets abstratos; display95/Chrome1943430 vivos e sem
+  `DevToolsActivePort`. Capacidade conferida antes de abrir; não foi alterado limite do container.
+- VNC5907, mesma credencial, restrito ao IP autorizado/32, expira05:19:54BRT; timer remove
+  regras e encerra somente VNC. Chrome/perfil novo persistem. Listener/protocoloRFB conferidos.
+  Operador orientado a um teste humano QR e parar no retorno/erro. Resultado pendente.
+- Evidências sanitizadas acrescentadas a`assets-privados/govbr-erl-20261101/`, manifesto atualizado;
+  a leitura anterior não foi substituída. Sem emissão/custo externo/alteração de gate. Perfil e
+  automação diferem juntos: eventual comparação não isola causalidade individual.
