@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-31
+atualizado: 2026-11-01
 owner: OficialData
 tags: [provedor, origem, sefaz-pe, cnd-estadual, govbr]
 ---
@@ -51,5 +51,8 @@ adotando a infraestrutura existente de leases. Login/captcha não provam inviabi
 
 ## Log
 
+- 2026-11-01 — A pedido do operador, VNC direto reaberto por30min apenas ao IP informado,
+  com a credencial preservada e encerramento automático. Chrome/perfil mantidos; aguardando
+  login/2FA/consentimento humanos, sem emissão nem alteração de gate.
 - 2026-10-31 — GPF/SSO e GCC medidos em navegador e perfil existente; ambos no login.
   Dependência concreta de humano registrada; distinção dos documentos preservada. Sem ato/gasto.

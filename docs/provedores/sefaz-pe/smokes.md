@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-31
+atualizado: 2026-11-01
 owner: OficialData
 tags: [provedor, evidencias, sefaz-pe]
 ---
@@ -26,3 +26,11 @@ tags: [provedor, evidencias, sefaz-pe]
   Nova aba GPF deixada no login gov.br e instruções entregues para login/2FA/consentimento humanos,
   parando antes de emissão. Demais abas e perfil preservados; nenhuma credencial exportada.
 - Autenticação/formulário ainda não comprovados; aguardar operador. Não há emissão/custo.
+
+## 01/11/2026 — VNC reaberto para o IP do operador
+
+- Pedido expresso para acesso direto com a mesma credencial. Porta5906 restrita ao IP
+  informado/32, sem liberação ampla; timer remove as duas regras e encerra somente o VNC
+  às04:48:58BRT. Timeout do processo limita também sua duração. Chrome90/perfil preservados.
+- Listener e regras conferidos; nenhuma interação em login/2FA/consentimento ou emissão,
+  nenhum custo externo e nenhum gate alterado. Credencial e estado OIDC não registrados aqui.
