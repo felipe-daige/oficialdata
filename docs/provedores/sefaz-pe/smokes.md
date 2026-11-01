@@ -264,3 +264,23 @@ tags: [provedor, evidencias, sefaz-pe]
 - Evidências sanitizadas em`assets-privados/govbr-erl-20261101/`: `portal-pos-cadastro-*.json`,
   metadata, `portal-negativa-formulario-1744.png` e manifestoSHA256. Mantidos erros antigos sem
   usá-los para invalidar o formulário acessível na sessão atual. Gate/custo/preço/cota intactos.
+
+## 01/11/2026 — bindings recuperados e coleta única preparada
+
+- Consentimento informado pelo operador; leitura efetivamente salva às17:49:59BRT. Depois,
+  processo interativo ausente, evidência recuperada do arquivo sem nova conexão para recuperá-la.
+  Causa do encerramento não determinada; não foi perda do perfil ou prova de logout.
+- Botão visível Pesquisar:`formatarCpnjCpfIe('37903370A10C00')`; argumento literal sem significado
+  presumido. Campo`ng-model=filtro`, mudança`filtro = aplicarMascaraDocumento(filtro)`; radios
+  modelo`selectedOption`/`onRadioButtonChange()`. Nenhum valor de campo lido ou preenchido.
+  Nenhum handler, pesquisa, consulta ou emissão executado.
+- CLI ganhou`--uma-leitura`: coleta DOM e fontes/definições públicas numa única conexão antes
+  de desconectar, independente de stdin interativo. Execução via processo separado em`/tmp`,
+  log privado, sem alterar processo do Chrome ou atendentes compartilhados. Mesma trava por
+  perfil e consentimento nativo; não há reconexão automática nem aprovação de diálogo pelo agente.
+- **11 testes Node aprovados** e piloto Chromium real com respostas interceptadas: leitura
+  de iframe/handler/fontes estáticas, valores excluídos,0requisições liberadas para origem e
+  0submissões. Modos interativo e único usam apenas leitura, sem endpoint de execução arbitrária.
+- Às17:54, diálogo nativo visivelmente pendente sobre formulário vazio. Definição real do
+  handler, payload, endpoint e obtenção do documento ainda não medidos. Custo externoR$0,
+  sem solver, proxy pago, intermediário, gate aberto ou mudança de chave/preço/cota.

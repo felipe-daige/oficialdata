@@ -38,7 +38,7 @@ export async function inspecionarPe(browser) {
   }
 }
 
-export async function executar(argv) {
+export async function executar(argv, { conectar = conectarPorPerfil } = {}) {
   const arg = nome => argv[argv.indexOf(`--${nome}`) + 1];
   if (!argv.includes('--perfil') || !argv.includes('--saida')) throw Error('Informe --perfil e --saida absolutos.');
   const perfil = arg('perfil'), saida = arg('saida');
@@ -51,7 +51,7 @@ export async function executar(argv) {
   try {
     await mkdir(saida, { recursive: true, mode: 0o700 });
     console.log('AGUARDANDO_PERMITIR: uma conexão, prazo10min, sem reconexão automática.');
-    browser = await conectarPorPerfil({ perfil: canonico, consentimentoMs: 600000 });
+    browser = await conectar({ perfil: canonico, consentimentoMs: 600000 });
     async function ler(fontes = false) {
       const r = fontes ? { instante: new Date().toISOString(), ...(await lerFontesPortal(browser)) }
         : await inspecionarPe(browser);
@@ -60,6 +60,11 @@ export async function executar(argv) {
       console.log(JSON.stringify(r));
     }
     await ler();
+    if (argv.includes('--uma-leitura')) {
+      await ler(true);
+      console.log('LEITURA_UNICA_CONCLUIDA: Chrome/perfil preservados.');
+      return;
+    }
     console.log('CONECTADO: comandos = ler, fontes (GET JavaScript referenciado), sair. Nenhuma emissão. Prazo30min.');
     const rl = readline.createInterface({ input: process.stdin });
     const timer = setTimeout(() => rl.close(), 30 * 60000);

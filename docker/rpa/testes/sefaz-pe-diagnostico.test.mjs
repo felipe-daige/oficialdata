@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, writeFile, rm, realpath, readFile } from 'node:fs/promises';
+import { mkdtemp, writeFile, rm, realpath, readFile, readdir, stat } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import { observarPe, classificarPe } from '../src/sefaz-pe/diagnostico.mjs';
@@ -135,4 +135,44 @@ test('leitura de fontes só faz GET em JavaScript referenciado da mesma origem e
   assert.equal(chamadas[0].options.redirect, 'error');
   assert.equal(chamadas[0].url, 'https://atendimento.sefaz.pe.gov.br/lowcode/forms/FrmFormController.js');
   assert.doesNotMatch(JSON.stringify(r), /SEGREDO|token=/);
+});
+
+test('definições Angular são lidas sem executar pesquisa nem acessar valores do modelo', async () => {
+  let chamadas = 0;
+  const scope = new Proxy({}, { get: (_, nome) => {
+    if (nome === 'formatarCpnjCpfIe') return function pesquisar() { chamadas++; throw Error('Não executar'); };
+    if (['filtrar', 'onRadioButtonChange', 'aplicarMascaraDocumento'].includes(nome)) return undefined;
+    assert.fail('Não ler modelo ou credenciais');
+  } });
+  const root = { location: { hostname: 'atendimento.sefaz.pe.gov.br' },
+    angular: { element: () => ({ scope: () => scope }) },
+    document: { querySelector: () => ({}), querySelectorAll: () => [] },
+  };
+  const r = await fontesPortal(root);
+  assert.equal(chamadas, 0);
+  assert.equal(r.handlers.length, 1);
+  assert.match(r.handlers[0].codigo, /function pesquisar/);
+});
+
+test('execução única salva DOM e contrato antes de desconectar sem depender de stdin', async () => {
+  const perfil = await mkdtemp('/tmp/pe-leitura-unica-');
+  const saida = join(perfil, 'evidencias');
+  let conexoes = 0, leituras = 0, desconexoes = 0;
+  const browser = {
+    pages: async () => [{ url: () => 'https://atendimento.sefaz.pe.gov.br/portalsefaz',
+      avaliar: async expr => { leituras++; return expr.includes('async function fontesPortal')
+        ? { fontes: [], handlers: [] } : { documentos: [] }; }, soltar: async () => {} }],
+    disconnect: async () => { desconexoes++; },
+  };
+  try {
+    await executar(['--perfil', perfil, '--saida', saida, '--uma-leitura'], {
+      conectar: async () => { conexoes++; return browser; },
+    });
+    assert.equal(conexoes, 1);
+    assert.equal(leituras, 2);
+    assert.equal(desconexoes, 1);
+    const nomes = await readdir(saida);
+    assert.equal(nomes.length, 2);
+    for (const nome of nomes) assert.equal((await stat(join(saida, nome))).mode & 0o777, 0o600);
+  } finally { await rm(perfil, { recursive: true }); }
 });

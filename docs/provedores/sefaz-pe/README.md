@@ -77,6 +77,27 @@ egresso ou tentativa automatizada de login. Provas sanitizadas e hash no [ledger
 
 ## Condição para retomar
 
+### Handler identificado e coleta única — 01/11, 17:49–17:55 BRT
+
+Consentimento da inspeção detalhada chegou às17:49:59; evidência salva recuperada depois do
+processo interativo encerrar. O botão **Pesquisar** tem`ng-click` igual a
+`formatarCpnjCpfIe('37903370A10C00')`, e o campo visível usa modelo Angular`filtro` com
+`ng-change="filtro = aplicarMascaraDocumento(filtro)"`. Radios usam`selectedOption` e
+`onRadioButtonChange()`. O argumento literal não comprova endpoint ou significado; o handler
+não foi executado. O formulário continua vazio, conta reconhecida, sem nova consulta/emissão.
+
+Preparado modo`--uma-leitura` na CLI: uma conexão consentida salva **DOM e contrato estático**
+antes de desconectar, sem depender de terminal/stdin permanecer aberto entre turnos. A coleta
+lê definições de quatro funções públicas (`formatarCpnjCpfIe`, `filtrar`,
+`onRadioButtonChange`, `aplicarMascaraDocumento`) sem invocá-las ou ler modelos. GETs continuam
+limitados a JavaScript já referenciado na mesma origem. Conector comum/perfil preservados.
+
+**11 testes Node e piloto Chrome real descartável aprovados**, incluindo saída antes de EOF,
+permissões0600, definição de handler lida sem pesquisa e fontes estáticas interceptadas.
+Uma execução independente do terminal está aguardando o diálogo nativo, sem reconexão
+automática. Não pedir novamente login/cadastro: o próximo requisito é apenas consentir à
+conexão atual para obter a definição do handler. Payload/endpoint/documento PE ainda pendentes.
+
 ### Cadastro liberou Certidões — 01/11, 17:42–17:44 BRT
 
 Operador informou conclusão do cadastro; inspeção consentida confirmou, no iframe da mesma
@@ -208,6 +229,9 @@ adotando a infraestrutura existente de leases. Login/captcha não provam inviabi
 
 ## Log
 
+- 2026-11-01 — Às17:49–17:55BRT, recuperada leitura consentida de bindings: Pesquisar chama
+  `formatarCpnjCpfIe` com argumento literal; handler não executado. CLI recebeu modo de coleta
+  única sem dependência do terminal,11testes/piloto Chrome aprovados; definição do handler pendente.
 - 2026-11-01 — Às17:42–17:44BRT, cadastro humano removeu pré-requisito e liberou menu/formulário
   Certidão Negativa, CNPJ/CPF/IE e Pesquisar. Sem alvo, pesquisa, captcha resolvido ou emissão.
   Bindings/fontes estáticas em descoberta;9testes aprovados, gates/condições comerciais intactos.

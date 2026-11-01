@@ -2,6 +2,12 @@
 export async function fontesPortal(raiz = window) {
   const host = 'atendimento.sefaz.pe.gov.br';
   const urls = new Set();
+  const handlers = [];
+  const limpar = s => s.replace(/https?:\/\/[^\s<>"'`]+/g, v => {
+    try { const u = new URL(v); return u.origin + u.pathname; } catch { return '[URL]'; }
+  }).replace(/eyJ[\w-]+\.[\w-]+\.[\w-]+/g, '[TOKEN]')
+    .replace(/\b\d{11,14}\b/g, '[DOCUMENTO]')
+    .replace(/[\w.+-]+@[\w.-]+\.[a-z]{2,}/gi, '[EMAIL]');
   function achar(w, nivel = 0) {
     if (nivel > 5) return;
     try {
@@ -13,16 +19,18 @@ export async function fontesPortal(raiz = window) {
           u.search = ''; u.hash = ''; urls.add(u.href);
         }
       }
+      // Ler definição de quatro funções públicas do formulário; nunca invocá-las ou ler modelos.
+      const e = w.document.querySelector?.('[ng-click^="formatarCpnjCpfIe"]');
+      const scope = e && w.angular?.element(e)?.scope?.();
+      for (const nome of ['formatarCpnjCpfIe', 'filtrar', 'onRadioButtonChange', 'aplicarMascaraDocumento']) {
+        if (typeof scope?.[nome] === 'function') handlers.push({ nome,
+          codigo: limpar(Function.prototype.toString.call(scope[nome])).slice(0, 12000) });
+      }
       for (const e of w.document.querySelectorAll('iframe,frame')) achar(e.contentWindow, nivel + 1);
     } catch { /* Sem contornar isolamento. */ }
   }
   achar(raiz);
   const saida = [];
-  const limpar = s => s.replace(/https?:\/\/[^\s<>"'`]+/g, v => {
-    try { const u = new URL(v); return u.origin + u.pathname; } catch { return '[URL]'; }
-  }).replace(/eyJ[\w-]+\.[\w-]+\.[\w-]+/g, '[TOKEN]')
-    .replace(/\b\d{11,14}\b/g, '[DOCUMENTO]')
-    .replace(/[\w.+-]+@[\w.-]+\.[a-z]{2,}/gi, '[EMAIL]');
   const candidatos = [...urls].sort((a, b) => Number(b.endsWith('FormController.js')) - Number(a.endsWith('FormController.js'))).slice(0, 6);
   for (const url of candidatos) {
     try {
@@ -39,7 +47,7 @@ export async function fontesPortal(raiz = window) {
       saida.push({ url, status: r.status, tamanho: codigo.length, trechos });
     } catch { saida.push({ url, erro: 'LEITURA_ESTATICA_INDISPONIVEL' }); }
   }
-  return { somenteJavaScriptReferenciado: true, fontes: saida };
+  return { somenteJavaScriptReferenciado: true, handlers, fontes: saida };
 }
 
 export const expressaoFontesPortal = `(${fontesPortal.toString()})()`;
