@@ -93,6 +93,10 @@ adotando a infraestrutura existente de leases. Login/captcha não provam inviabi
 
 ## Log
 
+- 2026-11-01 — Às05:40–05:43BRT, recurso de depuração habilitado pelo operador, mas conexão
+  ainda sem consentimento: diálogo nativo “Permitir a depuração remota?” observado sobre a
+  tela gov.br/403. Duas solicitações expiraram sem conexão; prazo ajustado para10min.
+  Nenhum consentimento automatizado, login repetido ou perfil reiniciado. Prova no ledger.
 - 2026-11-01 — Às05:29–05:34BRT, tela atual e endereço conferidos: `sso.acesso.gov.br/login`,
   “Erro: 403 Forbidden”. Barra lida por OCR em memória, sem registrar query. Configuração de
   depuração aberta em nova aba, caixa desmarcada aguardando humano; erro/perfil preservados.

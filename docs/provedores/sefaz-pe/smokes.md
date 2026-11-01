@@ -134,3 +134,17 @@ tags: [provedor, evidencias, sefaz-pe]
 - Evidências sanitizadas/manifesto no diretório privado existente: endereço por OCR, captura
   da página interna sem barra de URL e metadata. Sem novo login, cookies/tokens exportados,
   restart, emissão, gasto ou mudança de gate. Aguarda habilitação e “Permitir” humanos.
+
+## 01/11/2026 — recurso habilitado, consentimento da conexão ainda pendente
+
+- Operador informou “permiti”; existência do endpoint local confirmou habilitação do recurso,
+  sem registrar porta/caminho do endpoint. Isso não equivale ao consentimento de cada conexão.
+- Às05:40BRT, captura X11 do conteúdo mostrou diálogo nativo **“Permitir a depuração remota?”**,
+  botão **“Permitir”**, sobre a mesma tela gov.br **“Erro: 403 Forbidden”**. Perfil e abas
+  preservados. Nenhum clique de consentimento realizado pelo agente.
+- Duas solicitações de inspeção expiraram por timeout sem estabelecer conexão. Não houve
+  leitura CDP, novo login, reload, limpeza de cookies ou emissão. Prazo da solicitação seguinte
+  ampliado de60s para10min para permitir a interação humana, sem loop de reconexão automática.
+- Prova privada:`assets-privados/govbr-erl-20261101/dialogo-consentimento-pendente-0540.png`,
+  metadata sanitizada e manifestoSHA256 atualizado. Sem tokens/cookies/credenciais exportados,
+  custo externo ou mudança de gate. Sessão funcional PE e status HTTP atual seguem não confirmados.
