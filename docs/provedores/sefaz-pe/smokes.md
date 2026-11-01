@@ -148,3 +148,33 @@ tags: [provedor, evidencias, sefaz-pe]
 - Prova privada:`assets-privados/govbr-erl-20261101/dialogo-consentimento-pendente-0540.png`,
   metadata sanitizada e manifestoSHA256 atualizado. Sem tokens/cookies/credenciais exportados,
   custo externo ou mudança de gate. Sessão funcional PE e status HTTP atual seguem não confirmados.
+
+## 01/11/2026 — inspeção consentida e percurso alternativo, sem emissão
+
+- Às05:43:08–05:43:37BRT, conexão consentida no mesmo Chrome1943430/perfil humano existente:
+  `sso.acesso.gov.br/login`, texto **“Erro: 403 Forbidden”**, HTTP403 medido por
+  PerformanceNavigationTiming, sem formulário/ERL. Leitura sem navegação nessa aba.
+- Às05:43:47, um GET da entrada GPF em aba própria: HTTP200, título “Mensagem ao Usuário”,
+  texto **“Desculpe! Não foi possível concluir a operação com sucesso.”**, complemento
+  **“Tente novamente. Persistindo o problema, contate o suporte.”**, ocorrência
+  **20261101054346332756471-Producao**. Campos ocultos tiveram somente nomes/tipos registrados,
+  nunca valores. Não é formulário de emissão nem sucesso porHTTP200.
+- Conferida [orientação oficial](https://www.sefaz.pe.gov.br/Servicos/ICMS/Paginas/Forms/DispForm.aspx?ID=9)
+  que publica GPF sem conta gov.br, IE/CNPJ/CPF e CAPTCHA. Divergência entre publicação e
+  comportamento observável registrada, sem inventar parâmetro ou caminho de contorno.
+- Às05:44–05:46, Portal de Atendimento em nova aba: home públicaHTTP200; card Certidões
+  abriu **“Necessário estar logado / Para consumir este serviço é necessário estar logado
+  no GovBr”**. Link Login usa `sso.transdigital.ati.pe.gov.br/auth/realms/sefaz-prd/`, diferente
+  do e-Fisco. Uma entrada pelo botão oficial abriuHTTP200 a estrutura Portal SEFAZ-PE com
+  iframe da home, sem formulário. URL do iframe aberta em aba própria e menu “Portal de
+  serviços” selecionado uma vez: estrutura/iframe, ainda sem formulário. Não houve QR,
+  credenciais, 2FA, consentimento adicional ou logout acionados pelo agente.
+- GETs separados de recursos estáticos via cliente HTTP anônimo devolveram401; não foi
+  copiado estado do Chrome para esse cliente. Isso não mede status dos recursos no navegador
+  autenticado e não determina a causa do conteúdo ausente. Nenhuma repetição desses GETs.
+- Dependência específica registrada no contrato: suporte TELESEFAZ identificar a ocorrência e
+  orientar acesso atual ao GPF/retorno funcional, inclusive divergência sobre login. Nenhum
+  chamado enviado. Não inferir causa por IP/CDP, janela ou cadastro, nem inviabilidade.
+- Evidências privadas em`assets-privados/govbr-erl-20261101/`: `consentida-inspecao-*.json`,
+  screenshot do card exigindo login e manifestoSHA256. Sem queries OIDC, valores de campos,
+  cookies/tokens/credenciais exportados. CustoR$0, emissão0, gates/chave/preço/cota inalterados.

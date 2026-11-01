@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-31
+atualizado: 2026-11-01
 owner: OficialData
 tags: [provedor, organizacao, catalogo]
 ---
@@ -78,7 +78,7 @@ e a matriz por integração/fonte de15/10, abrir [Auditoria de sessões e interv
 | [sefaz-ms](sefaz-ms/README.md) | 1 | [Catálogo](sefaz-ms/catalogo-operacional.md) |
 | [sefaz-mt](sefaz-mt/README.md) | 1 | [Catálogo](sefaz-mt/catalogo-operacional.md) |
 | [sefaz-pr](sefaz-pr/README.md) | 1 | [Catálogo](sefaz-pr/catalogo-operacional.md) |
-| [sefaz-pe](sefaz-pe/README.md) | descoberta; consentimento informado, sessão funcional ainda não confirmada | [Catálogo](sefaz-pe/catalogo-operacional.md) |
+| [sefaz-pe](sefaz-pe/README.md) | descoberta; inspeção consentida confirmou erro GPF/gov.br403; portal alternativo sem formulário, ocorrência para TELESEFAZ registrada | [Catálogo](sefaz-pe/catalogo-operacional.md) |
 | [sefaz-rs](sefaz-rs/README.md) | 1 | [Catálogo](sefaz-rs/catalogo-operacional.md) |
 | [sefaz-sp](sefaz-sp/README.md) | 1; CND/SIDEB em descoberta, login/janela útil pendentes | [Catálogo](sefaz-sp/catalogo-operacional.md) |
 | [semad-mg](semad-mg/README.md) | 2 | [Catálogo](semad-mg/catalogo-operacional.md) |

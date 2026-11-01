@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-31
+atualizado: 2026-11-01
 owner: OficialData
 tags: [provedor, origem, sefaz-sp, cnd-estadual, govbr]
 ---
@@ -72,6 +72,9 @@ Não copiar perfil vivo, exportar cookies, reiniciar Chrome alheio ou implantar 
 
 ## Log
 
+- 2026-11-01 — Às05:48BRT, home SIDEB conferida no Chrome humano consentido: HTTP200,
+  visitante, aviso dias úteis06h–21h. Domingo fora da janela; sem login, formulário ou emissão.
+  Prova sanitizada no ledger; retomada na janela útil continua pendente.
 - 2026-10-31 — SIDEB medido em Chrome real; horário conferido antes de diagnóstico. Perfil
   gov.br existente chegou ao login; aguardando humano e janela útil. Sem emissão/gasto/gate.
 - 2026-10-18 — CND-SP da Hidratop testada diretamente no provedor: `615`, API pausada, R$ 0,00; migração ao SIDEB e horário oficial conferidos, sem alteração de gates.

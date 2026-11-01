@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-31
+atualizado: 2026-11-01
 owner: OficialData
 tags: [provedor, evidencias, sefaz-sp]
 ---
@@ -60,3 +60,14 @@ privada, resultado, custo de origem/solver e limitações. Nunca salvar segredo 
   do perfil`govbr-recuperacao`, somente rede Docker e túnel SSH, sem publicar porta/firewall.
 - Nenhum Chrome/perfil reiniciado ou copiado; não automatizar login/2FA/consentimento. SP ainda
   exige janela útil; formulário autenticado/ato não foram medidos. Credencial não entra neste ledger.
+
+## 01/11/2026 — SIDEB público no Chrome humano consentido
+
+- Às05:48:04BRT (domingo), GET da home SIDEB em aba própria do Chrome humano preservado,
+  mesmo nó RPA: HTTP200, visitante, menu e aviso **dias úteis06h–21h, horário de Brasília**.
+  Fora da janela; não é prova de disponibilidade de emissão ou falha de autenticação.
+- Sem entrar no login, informar alvo, acessar pendências ou emitir. CustoR$0; nenhum gate,
+  preço, cota, chave comercial ou fallback alterado. Login humano e formulário na janela útil
+  continuam pendentes, sem descartar essa frente ao registrar a dependência PE.
+- Prova sanitizada no diretório privado`assets-privados/govbr-erl-20261101/`,
+  `consentida-inspecao-*.json` com instante08:48:04UTC, manifestoSHA256. Sem cookies/tokens.

@@ -77,11 +77,44 @@ egresso ou tentativa automatizada de login. Provas sanitizadas e hash no [ledger
 
 ## Condição para retomar
 
+### Inspeção consentida e Portal de Atendimento — 01/11, 05:43–05:49 BRT
+
+Consentimento recebido no mesmo Chrome humano, sem reinício. Leitura atual confirmou
+**`sso.acesso.gov.br/login`, HTTP403**, texto “Erro: 403 Forbidden”, sem formulário ou código ERL.
+O erro já existia antes da conexão CDP; sua causa continua indeterminada.
+
+Um GET GPF em nova aba do mesmo perfil respondeu **HTTP200 com erro de aplicação**, não com
+formulário: “Desculpe! Não foi possível concluir a operação com sucesso.” Ocorrência
+**`20261101054346332756471-Producao`**. Não houve novo CPF/QR, emissão ou retry de autenticação.
+Autorização humana anterior não comprova sessão funcional do e-Fisco.
+
+A [orientação oficial sobre débitos fiscais](https://www.sefaz.pe.gov.br/Servicos/ICMS/Paginas/Forms/DispForm.aspx?ID=9)
+publica GPF com IE/CNPJ/CPF e CAPTCHA, dizendo dispensar certificado/conta gov.br. É requisito
+**publicado**, divergente da navegação medida; não é formulário homologado. No portal oficial
+`atendimento.sefaz.pe.gov.br`, a home pública abriuHTTP200, mas o card **Certidões** mostrou
+“Necessário estar logado / Para consumir este serviço é necessário estar logado no GovBr”.
+
+O botão oficial Login aponta para `sso.transdigital.ati.pe.gov.br`, realm`sefaz-prd`, distinto
+do realm`sefazpe` do e-Fisco. Um clique no botão abriu a estrutura Portal SEFAZ-PE em
+`/portalsefaz/lowcode/form/frm_psfz_home/default`, HTTP200, com iframe
+`/lowcode/form/frm_psfz_home/default`, sem formulário visível. Abrir o endereço do iframe em
+aba própria levou à estrutura`/portalsefaz`; selecionar “Portal de serviços” voltou ao mesmo
+iframe. Nenhum CPF, QR, 2FA ou consentimento adicional solicitado/acionado nessa navegação.
+Isso mede carregamento da estrutura, **não autenticação completa nem equivalência de serviços**.
+
+**Intervenção concreta se a entrada continuar nessa condição:** TELESEFAZ precisa identificar
+a ocorrência acima e indicar como alcançar hoje a função GPF publicada sem gov.br, ou como
+regularizar o retorno ao formulário nesse perfil. Informar horário, URL sem query, mensagem e
+ocorrência; não enviar cookies/tokens. Não pedir repetição de QR/CPF como diagnóstico. Não foi
+aberto chamado ou enviado contato pelo agente. Formulário, autorização de terceiros e documento
+seguem sem contrato suficiente para provider PE. Provas sanitizadas no [ledger](smokes.md).
+
 - [x] Navegação Chromium real e infraestrutura gov.br existente conferidas, sem emissão.
 - [x] ERL0000900 inspecionado na aba atual, com domínio/mensagem/etapa e limites registrados.
+- [x] Inspeção consentida do mesmo Chrome e entrada alternativa do Portal de Atendimento medidas.
 - [ ] Confirmar sessão funcional: operador informou autorização do e-Fisco no Chrome humano
-  separado, mas retorno mostrou erro do PE e depois tela403; detalhes abaixo. Não pedir novo
-  login em loop. Inspeção consentida do mesmo Chrome pendente, sem exportar cookies/reiniciar.
+  separado, mas GPF continua em erro e portal não abriu formulário. Não pedir novo login em loop;
+  inspeção consentida concluída, sem exportar cookies/reiniciar.
 - [ ] Medir formulário GPF, campos, elegibilidade de terceiro, eventual janela de atendimento,
   ponto que emite e obtenção do original. Não assumir os campos do GCC.
 - [ ] Apresentar alvo/operação/custo/tentativas para autorização antes de qualquer submissão.
@@ -93,6 +126,10 @@ adotando a infraestrutura existente de leases. Login/captcha não provam inviabi
 
 ## Log
 
+- 2026-11-01 — Às05:43–05:49BRT, inspeção consentida confirmou gov.brHTTP403 e GPFHTTP200
+  com erro/ocorrência, sem formulário. Portal alternativo exige login no card; botão abriu
+  estrutura sem formulário. Divergência com orientação pública e intervenção TELESEFAZ
+  especificadas; sem novo QR/CPF, emissão, provider ou gate aberto.
 - 2026-11-01 — Às05:40–05:43BRT, recurso de depuração habilitado pelo operador, mas conexão
   ainda sem consentimento: diálogo nativo “Permitir a depuração remota?” observado sobre a
   tela gov.br/403. Duas solicitações expiraram sem conexão; prazo ajustado para10min.
