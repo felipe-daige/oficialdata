@@ -35,9 +35,34 @@ README estadual anterior era pista de autenticação, não prova de equivalênci
 O contrato da revenda `sefaz/pe/certidao-debitos` não é descoberto por chamada paga.
 Antes de integrar, conferir escopo do documento retornado e identidade do alvo.
 
+## Diagnóstico do login — 01/11/2026, 04:31–04:34 BRT
+
+Inspeção somente por leitura da aba visível e em foco, preservando Chrome90 e perfil
+`govbr-recuperacao`: domínio **`sso.acesso.gov.br`**, caminho **`/login`**, mensagem
+**“Captcha inválido. Tente novamente. (ERL0000900)”**. Navegação atual registrada pelo Chrome
+com HTTP400. Usuário confirmou a ação **digitar CPF → Continuar**, antes da senha;
+o campo CPF estava vazio na inspeção. Nenhum valor digitado/credencial foi lido ou registrado.
+
+API/execute do hCaptcha e seus dois frames estão carregados; handler`onSubmit` chama
+`hcaptcha.execute`, e o callback submete`loginData`. Isso comprova código carregado, **não**
+validação bem-sucedida do desafio. Cookies habilitados, contexto HTTPS seguro e NTP sincronizado.
+O navegador informa`webdriver=true`; é observação, não causa confirmada. Nenhum sinal alterado.
+
+O QR oficial usa`showQrCode`, handler distinto que chama XHR/modal e polling sem referência
+direta a`hcaptcha`/`onSubmit` em seu corpo. **Não demonstra dispensa de outras verificações**
+nem resolve a causa por si. Usuário se ofereceu para usar QR; orientado um único teste humano
+no fluxo oficial, parando no retorno ao e-Fisco ou em novo erro. Ainda sem resultado confirmado.
+
+O [diagnóstico de19/10](../../plataforma/rpa/README.md#login-humano-govbr-em-diagnóstico--19102026)
+registra erro semelhante e sucesso manual em outro perfil; não foi comparação que isolasse
+IP, perfil ou CDP como causa. Não repetir esse experimento alterando a sessão atual sem evidência.
+Não houve reinício, navegação/reload pela inspeção, limpeza de cookies, solver, alteração de
+egresso ou tentativa automatizada de login. Provas sanitizadas e hash no [ledger](smokes.md).
+
 ## Condição para retomar
 
 - [x] Navegação Chromium real e infraestrutura gov.br existente conferidas, sem emissão.
+- [x] ERL0000900 inspecionado na aba atual, com domínio/mensagem/etapa e limites registrados.
 - [ ] Login humano com eventual2FA/consentimento no perfil existente; VNC temporário e
   somente abas próprias, sem exportar cookies ou substituir perfis vivos.
 - [ ] Medir formulário GPF, campos, elegibilidade de terceiro, eventual janela de atendimento,
@@ -51,6 +76,9 @@ adotando a infraestrutura existente de leases. Login/captcha não provam inviabi
 
 ## Log
 
+- 2026-11-01 — Erro na etapa humana CPF→Continuar: captcha inválido no login gov.br,
+  HTTP400. Perfil/sessão preservados; prova sanitizada e leitura do handler QR registradas,
+  sem atribuir causa a IP/navegador. Um teste humano QR orientado, resultado pendente.
 - 2026-11-01 — A pedido do operador, VNC direto reaberto por30min apenas ao IP informado,
   com a credencial preservada e encerramento automático. Chrome/perfil mantidos; aguardando
   login/2FA/consentimento humanos, sem emissão nem alteração de gate.

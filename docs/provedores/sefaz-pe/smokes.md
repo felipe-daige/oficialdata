@@ -34,3 +34,26 @@ tags: [provedor, evidencias, sefaz-pe]
   às04:48:58BRT. Timeout do processo limita também sua duração. Chrome90/perfil preservados.
 - Listener e regras conferidos; nenhuma interação em login/2FA/consentimento ou emissão,
   nenhum custo externo e nenhum gate alterado. Credencial e estado OIDC não registrados aqui.
+
+## 01/11/2026 — ERL0000900 na aba atual, inspeção sem nova tentativa
+
+- Pedido explícito: inspecionar domínio/mensagem/etapa sem expor tokens/cookies, preservar
+  perfil/sessão e não reiniciar, limpar cookies ou repetir login em loop.
+- Às04:31:56BRT, Chrome90/PID322/perfil`govbr-recuperacao`, aba visível e em foco:
+  domínio`sso.acesso.gov.br`, caminho`/login`, título`gov.br - Acesse sua conta`.
+  Mensagem literal: **“Captcha inválido. Tente novamente. (ERL0000900)”**.
+  Navegação atual via PerformanceNavigationTiming: **HTTP400**. Não foi feita nova requisição.
+- Usuário confirmou **CPF→Continuar** como ação que gerou o erro. Tela atual de identificação
+  CPF, campo vazio; sem campo de senha/2FA visível. Não lemos valor de CPF, senha, captcha,
+  cookie ou autenticação. Nenhuma querystring/referrer completo persistido.
+- Às04:33:39, API hCaptcha/execute carregadas; `onSubmit` chama`hcaptcha.execute` e callback
+  submete`loginData`. Dois frames hCaptcha presentes, não visíveis. Presença não prova desafio
+  validado. Cookies habilitados, HTTPS seguro, pt-BR, Chrome153;`webdriver=true` observado e
+  preservado. NTP sincronizado; relógio host/container coerente. Causa não determinada.
+- Às04:34:09, leitura do handler oficial QR:`showQrCode`, distinto, com XHR/modal/polling e sem
+  referência direta a`hcaptcha`/`onSubmit` em seu corpo. Não equivale a dispensa de verificações.
+  Usuário se ofereceu para QR; orientado **um teste humano** e parar ao retornar/novo erro,
+  sem repetir CPF. Resultado do QR ainda não observado.
+- Evidências:`assets-privados/govbr-erl-20261101/`, três JSONs sanitizados e manifestoSHA256.
+  Somente nomes/metadados dos campos, nunca valores de token/cookie/credencial. CustoR$0,
+  sem emissão/login automatizado/alteração de gate. Demais abas/perfis preservados.
