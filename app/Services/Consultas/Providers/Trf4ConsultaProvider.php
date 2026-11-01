@@ -53,13 +53,17 @@ class Trf4ConsultaProvider implements ConsultaProvider
         $resposta = $this->executar($slug, $params);
         $alvoNome = trim((string) ($params['alvo_nome'] ?? ''));
 
-        if ($alvoNome === '' || ! isset($resposta->raw['data'][0]['processos'])) {
+        if (! isset($resposta->raw['data'][0]['processos'])) {
             return $resposta;
         }
 
         $raw = $resposta->raw;
+        // Preservar a modalidade para que o relatório não confunda o limite da descoberta
+        // por documento com a leitura de um processo conhecido nas mesmas seções.
+        $raw['data'][0]['forma_consulta'] = ! empty($params['processo']) ? 'numero'
+            : (! empty($params['documento']) ? 'documento' : 'oab');
         foreach ($raw['data'][0]['processos'] as &$processo) {
-            if (is_array($processo) && ($achado = $this->parteConsultada()->resolver($processo, $alvoNome)) !== null) {
+            if ($alvoNome !== '' && is_array($processo) && ($achado = $this->parteConsultada()->resolver($processo, $alvoNome)) !== null) {
                 [$processo['parte_consultada'], $processo['parte_consultada_polo']] = $achado;
             }
         }

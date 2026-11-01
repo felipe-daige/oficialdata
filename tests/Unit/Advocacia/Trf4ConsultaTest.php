@@ -63,6 +63,8 @@ it('por número: escolhe a seção pelo código de origem e lê a ficha com praz
         // Faltam os eventos 1–26: a janela se declara parcial, nunca "trilha inteira".
         ->and($p['janela_movimentacoes'])->toBe('eventos_publicos_parciais')
         ->and(implode(' ', array_column($p['ultimas_movimentacoes'], 'movimento')))->toContain('Prazo: 15 dias');
+    $normalizado = (new Trf4ProcessosPrimeiroGrauFonte)->normalizar($r->raw, $r->status);
+    expect($normalizado['trf4_processos_primeiro_grau']['relacao_parcial'] ?? false)->toBeFalse();
 });
 
 it('por CNPJ no 1º grau percorre PR, RS e SC e junta as relações', function () {
@@ -88,6 +90,8 @@ it('"CPF/CNPJ não cadastrado" nas três seções é nada consta, com os tokens 
     $r = (new Trf4ConsultaProvider(capsolver: trf4Turnstile(3)))->consultar('trf4/primeiro-grau', ['documento' => '29979036000140']);
 
     expect($r->status)->toBe('nao_encontrado')->and($r->price)->toBe(0.03);
+    $normalizado = (new Trf4ProcessosPrimeiroGrauFonte)->normalizar($r->raw, $r->status);
+    expect($normalizado['trf4_processos_primeiro_grau']['relacao_parcial'])->toBeTrue();
 });
 
 it('uma seção que devolve página desconhecida derruba para retry — nunca nada consta', function () {
@@ -146,6 +150,7 @@ it('PR e SC que só devolvem numeração antiga não viram nada consta, e o resu
 
     expect($r->raw['data'][0]['processos_numeracao_antiga'])->toBe(22)
         ->and($bloco['mensagem'])->toContain('No Paraná e em Santa Catarina')
+        ->and($bloco['relacao_parcial'])->toBeTrue()
         ->and($bloco['mensagem'])->toContain('22 processo(s) com numeração antiga');
 });
 

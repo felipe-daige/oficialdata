@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-10-01
+atualizado: 2026-11-01
 owner: OficialData
 tags: [provedor, trf4, eproc, processos, justica-federal]
 ---
@@ -41,6 +41,11 @@ limite de fichas abertas por consulta.
 🔴 **PR e SC: busca por CPF/CNPJ só alcança processos ANTIGOS** (Caixa: 14 no PR, 308 em SC, nenhum
 eproc V2; no RS veio o eproc inteiro). Por número as três seções funcionam. A fonte declara isso na
 mensagem do resultado — "0 no PR" não é "nada consta".
+
+Desde 01/11/2026 o provider preserva `forma_consulta` (`documento`, `numero` ou `oab`) no
+envelope. No primeiro grau, respostas documentais normalizadas levam `relacao_parcial=true`,
+inclusive vazias, pois PR/SC não tiveram o eproc pesquisado. Isso não cria continuação comprável
+nem altera a consulta por número; somente impede o relatório de tratar o recorte como completo.
 
 **Implementação:** `Trf4ConsultaProvider` + `Trf4\Trf4Parser` + `Trf4Processos{Primeiro,Segundo}GrauFonte`
 (provider `trf4_consulta`, slug `trf4/{grau}`, CNJ `4.04`). Seção do número pelo código de origem

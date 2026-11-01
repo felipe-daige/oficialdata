@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-01
+atualizado: 2026-11-01
 owner: OficialData
 tags: [provedor, trf4, smokes]
 ---
@@ -54,3 +54,11 @@ Total desta rodada: 9 Turnstile, ~R$ 0,09 estimados.
 Material preservado integralmente, com SHA-256 conferido, fora da pasta de ativos. Os registros de execução anteriores permanecem intactos. Caminhos atuais:
 
 - `assets-privados/smokes/eproc-tjsp-20261001` → `storage/app/arquivo-assets-20261015/historico-referencia/smokes/eproc-tjsp-20261001`.
+
+## 2026-11-01 — revisão do recorte CNPJ e regressão local
+
+Provas de 01/10 acima conferidas com fontes, provider e fixtures locais: candidatos do kit nos
+dois graus, com os limites de PR/SC, numeração antiga e armazenamento preservados. Provider
+passa a registrar modalidade; normalizador marca o primeiro grau documental como parcial,
+inclusive vazio. Leitura por número não recebe essa marca. Sem chamada externa nem custo;
+histórico positivo não comprova disponibilidade atual nem cobertura criminal integral.

@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-07
+atualizado: 2026-11-01
 owner: OficialData
 tags: [judicial, tribunal, trf4]
 ---
@@ -16,6 +16,13 @@ Ramo: **Federal**. Recorte territorial para organizar o trabalho: **PR, RS, SC**
 ## Onde retomar
 
 Consulta oficial própria, diferente da busca interna do eproc. Contrato registra que a descoberta por documento no PR/SC alcança processos antigos; não prometer carteira integral a partir dela. OAB não homologada no ledger inicial.
+
+**Kit CNPJ (01/11/2026):** ambos os graus têm positivo histórico da Caixa no ledger. O primeiro
+grau entra com ressalva explícita: eproc RS; PR/SC somente legado por documento. A resposta
+documental recebe `relacao_parcial=true`, inclusive quando vazia, para não aparentar carteira
+inteiramente pesquisada. Consulta por número não recebe essa marca de limitação documental.
+O teto de armazenamento e a exclusão da numeração antiga continuam declarados. Não houve
+nova consulta externa; catálogo da conta decide disponibilidade.
 
 ## Documentos neste diretório
 
@@ -36,4 +43,5 @@ Consulta oficial própria, diferente da busca interna do eproc. Contrato registr
 
 ## Log
 
+- 2026-11-01 — Descoberta documental de 1º grau marca alcance parcial, inclusive no vazio; modalidade preservada pelo provider e leitura por número protegida por regressão local.
 - 2026-10-07 — Memória separada por tribunal; inventário de código/runtime e referências consolidados, sem nova consulta externa.

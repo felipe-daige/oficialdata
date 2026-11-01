@@ -92,6 +92,10 @@ abstract class Trf4ProcessosFonteBase extends EsajProcessosFonteBase
 
         $atual = trim((string) ($bloco[$this->chave()]['mensagem'] ?? ''));
         $bloco[$this->chave()]['mensagem'] = trim($atual.' '.$aviso);
+        if (($raw['data'][0]['forma_consulta'] ?? null) === 'documento') {
+            // Mesmo sem ocorrências, a descoberta não alcançou o eproc de PR/SC.
+            $bloco[$this->chave()]['relacao_parcial'] = true;
+        }
 
         return $bloco;
     }
