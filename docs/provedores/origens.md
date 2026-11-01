@@ -78,7 +78,7 @@ e a matriz por integração/fonte de15/10, abrir [Auditoria de sessões e interv
 | [sefaz-ms](sefaz-ms/README.md) | 1 | [Catálogo](sefaz-ms/catalogo-operacional.md) |
 | [sefaz-mt](sefaz-mt/README.md) | 1 | [Catálogo](sefaz-mt/catalogo-operacional.md) |
 | [sefaz-pr](sefaz-pr/README.md) | 1 | [Catálogo](sefaz-pr/catalogo-operacional.md) |
-| [sefaz-pe](sefaz-pe/README.md) | descoberta; cadastro/formulário/contrato estático medidos; Pesquisar solicita PDF, ato próprio preparado aguardando autorização, sem documento real | [Catálogo](sefaz-pe/catalogo-operacional.md) |
+| [sefaz-pe](sefaz-pe/README.md) | negativa própria com PDF real autorizado; dívida ativa, inválida para licitação; integração/sessão contínua pendentes, gate fechado | [Catálogo](sefaz-pe/catalogo-operacional.md) |
 | [sefaz-rs](sefaz-rs/README.md) | 1 | [Catálogo](sefaz-rs/catalogo-operacional.md) |
 | [sefaz-sp](sefaz-sp/README.md) | 1; CND/SIDEB em descoberta, login/janela útil pendentes | [Catálogo](sefaz-sp/catalogo-operacional.md) |
 | [semad-mg](semad-mg/README.md) | 2 | [Catálogo](semad-mg/catalogo-operacional.md) |

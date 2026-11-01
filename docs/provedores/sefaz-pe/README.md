@@ -5,7 +5,7 @@ owner: OficialData
 tags: [provedor, origem, sefaz-pe, cnd-estadual, govbr]
 ---
 
-# SEFAZ-PE — e-Fisco em descoberta
+# SEFAZ-PE — negativa própria em homologação
 
 [Origens](../origens.md) · [Spec estadual](../sefaz-estaduais/caminho-proprio.md)
 
@@ -76,6 +76,35 @@ Não houve reinício, navegação/reload pela inspeção, limpeza de cookies, so
 egresso ou tentativa automatizada de login. Provas sanitizadas e hash no [ledger](smokes.md).
 
 ## Condição para retomar
+
+### Primeiro ato PE concluído — 01/11, 18:37:58–18:38:00 BRT
+
+Autorização expressa do operador para uma tentativa da própria OficialData/F D D,
+CNPJ**63.112.970/0001-07**, R$0 previsto, sem reenvio. Mesmo Chrome/perfil consentido:
+preflight, preenchimento validado e **um clique Pesquisar** às18:37:58.571; original capturado
+às18:38:00.649. Nenhum segundo pedido. Nenhum solver/proxy pago ou chamada ao intermediário.
+
+**PDF real conferido por texto e visualização:** Certidão Negativa de Débitos Fiscais
+**2026.000021511881-06**, emissão**01/11/2026,18:37:59**, validade explícita**29/01/2027**,
+CNPJ correto,50.676bytes,1página, SHA256
+`2a9477330d9e9dbef32a597127e94ea9830c8d69821cb3bf20bc3542ceb34228`.
+Retorno do controller trouxe apenas a chave`base64`, cujos bytes foram preservados.
+
+**Escopo e ressalvas obrigatórios:** ausência de débitos em situação irregular **inscritos na
+Dívida Ativa de Pernambuco**; o alvo não possui inscrição ativa no cadastro estadual. O texto
+exclui débitos com exigibilidade suspensa e preserva a cobrança futura. Documento declara
+**“Inválida para Licitação Pública”**; para licitação aponta **Certidão de Regularidade Fiscal**.
+Não normalizar como regularidade fiscal geral ou omitir essa ressalva. Não emitir GCC sem novo
+ato autorizado. Autenticidade deve ser conferida no ARE Virtual segundo o próprio documento;
+validação externa do número ainda não realizada.
+
+Originais, texto, JSONs do ato e manifesto:
+`assets-privados/sefaz-pe-20261101/ato01/`. PDF e timestamp provam este ato próprio, não a
+emissão para terceiro, positividade/restrição, TTL, renovação da sessão ou dedup. Falha nunca
+autoriza reenvio. **Gate fechado/baseURL ainda ausente; provider/integração com escopo fiel e
+testes offline são o próximo trabalho**, sem nova emissão. Perfil separado existe para a
+descoberta PE; serviço persistente com fila/lease, TTL e recuperação humana ainda por homologar
+antes de uso em volume. Não conectar e pedir consentimento novo a cada consulta comercial.
 
 ### Contrato do botão medido — coleta17:57BRT, preparação18:27BRT
 
@@ -256,12 +285,13 @@ seguem sem contrato suficiente para provider PE. Provas sanitizadas no [ledger](
 - [x] Operador concluiu pré-cadastro; menu Certidões e formulário Certidão Negativa acessíveis
   na mesma sessão, com leitura consentida do iframe. Não é prova de emissão/GPF legado.
 - [ ] Identificar contrato de Pesquisar e obtenção do documento no portal novo, incluindo
-  equivalência de escopo com GPF antes de integração. Chamada FaaS/entrada/base64 esperada
-  identificadas no controller; falta ato real autorizado e original conferido.
+  transporte HTTP e operação para terceiro. Chamada FaaS/entrada/base64 e PDF real próprio
+  conferidos; escopo negativo de dívida ativa, distinto de regularidade fiscal GCC.
 - [ ] Medir formulário GPF, campos, elegibilidade de terceiro, eventual janela de atendimento,
   ponto que emite e obtenção do original. Não assumir os campos do GCC.
 - [ ] Apresentar alvo/operação/custo/tentativas para autorização antes de qualquer submissão.
 - [ ] Provider, fonte, resolver e testes só com contrato suficiente; gate permanece fechado.
+- [x] Uma emissão real própria autorizada, original/identidade/escopo/validade/hash conferidos.
 
 Sessão compartilhada serve à descoberta. Uso comercial exige medir TTL, fila e concorrência;
 perfil persistente dedicado se a autenticação ou operação disputar estado com outras fontes,
@@ -269,6 +299,9 @@ adotando a infraestrutura existente de leases. Login/captcha não provam inviabi
 
 ## Log
 
+- 2026-11-01 — Único ato PE autorizado concluiu18:38: PDF negativo2026.000021511881-06,
+  próprio CNPJ, válido29/01/2027,50.676bytes/hash conferidos. Escopo dívida ativa e invalidez
+  para licitação preservados. Sem reenvio/custo externo/gate aberto; integração e sessão contínua pendentes.
 - 2026-11-01 — Coleta17:57 concluiu: Pesquisar→filtrar→certidaoNegativa solicita FaaS e espera
   base64. Máscara inicialmente confundida corrigida. Ato próprio preparado sem executar,
   17testes/piloto Chromium aprovados; autorização específica/PDF/contrato do retorno pendentes.

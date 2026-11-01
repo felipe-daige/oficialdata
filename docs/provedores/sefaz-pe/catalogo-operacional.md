@@ -17,10 +17,7 @@ Chave, preço, cota e card permanecem nas autoridades existentes. Não substitui
 por regularidade fiscal por semelhança de nome. Sem fallback pago após troca de executor;
 abertura das novas UFs conjunta. Nenhum custo próprio de emissão foi homologado.
 
-Em01/11,17:43, cadastro concluído pelo operador liberou menu e formulário **Certidão Negativa**
-no Portal de Atendimento, com CNPJ/CPF/IE e Pesquisar. Controller medido: Pesquisar chama
-FaaS`certidaoNegativa` e espera PDF/base64; smoke próprio preparado sem executar, aguardando
-autorização específica. Sem alvo/clique real; transporte HTTP, escopo e documento em descoberta.
-Erros legados preservados, diagnóstico de iframes
-corrigido/testado; acesso ao formulário não homologa GPF ou emissão. Sem provider PE, abertura
-de gate ou chamada de descoberta ao intermediário.
+Em01/11,18:38, **único ato próprio autorizado** entregou PDF negativo original, válido até
+29/01/2027, R$0. Abrange dívida ativa PE e declara **inválida para licitação**; não substituir
+regularidade fiscal GCC. Provider/integração offline e serviço persistente ainda pendentes;
+gate fechado, sem chamada de descoberta ao intermediário. Contrato/limites e hash no ledger.

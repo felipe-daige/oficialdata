@@ -307,3 +307,30 @@ tags: [provedor, evidencias, sefaz-pe]
   segundo envio recusado,0requisições liberadas para origem. Não é emissão nem PDF PE real.
 - Provas sanitizadas no diretório privado existente, manifestoSHA256 atualizado. Sem chamada
   paga, solver/proxy pago, alteração comercial ou abertura de gate. Provider PE permanece pendente.
+
+## 01/11/2026 — ato01 próprio autorizado, original negativo capturado
+
+- Autorização do operador **“autorizo prossiga”** após apresentação concreta: OficialData/F D D,
+  CNPJ63.112.970/0001-07, selecionarCNPJ/Pesquisar uma vez/capturar original, R$0 previsto,
+  sem solver/proxy pago, sem repetição, gate fechado. Não é autorização para outro alvo/novo ato.
+- Chrome/perfil preservados; tela vazia/CNPJ conferida antes de iniciar. VNC5907 preparado até
+  19:06BRT ao mesmo IP/32, para consentimento nativo humano. Um clique às18:37:58.571BRT,
+  captura concluída18:38:00.649; PDF emitido18:37:59.1clique e0reenvios do robô.
+- Retorno da operação: dados com somente`base64`. Bytes originais50.676, assinaturaPDF1.4,
+  1página, sem criptografia/JavaScript. SHA256
+  **2a9477330d9e9dbef32a597127e94ea9830c8d69821cb3bf20bc3542ceb34228**.
+- Conferência textual/visual: **CERTIDÃO NEGATIVA DE DÉBITOS FISCAIS**, número
+  **2026.000021511881-06**, CNPJ correto, emissão01/11/2026, validade explícita**29/01/2027**.
+  Declara ausência de débito irregular inscrito na dívida ativa PE e identificação sem inscrição
+  ativa no cadastro estadual. Exclui exigibilidade suspensa e não impede cobrança futura.
+- Ressalva literal **“Inválida para Licitação Pública”**; documento adequado para licitação é a
+  Certidão de Regularidade Fiscal. Não houve emissão dessa outra certidão. Escopo não é prova
+  de regularidade fiscal geral; manter ressalva no normalizador e na mensagem da fonte.
+- Evidências:`assets-privados/sefaz-pe-20261101/ato01/`: `documento-original.pdf`, texto extraído,
+  `ato-iniciado.json`, `resultado.json`, manifestoSHA256. Hash comparado ao capturador.
+  Nenhum cookie/token ou dado do cadastro humano exportado. Sem novo pedido para validar captura.
+- Custo externo medidoR$0 (nenhuma cobrança apresentada, solver/proxy/intermediário ausentes),
+  sem movimentação de saldo/cota de cliente. Gate fechado, preço/chave/abertura conjunta intactos.
+- Não provados: terceiro, CPF/IE/alfanumérico, positiva/restritiva, escopo GCC, dedup, validação
+  externa do número, TTL, mantenedor contínuo e volume. Primeiro PDF autoriza implementação
+  conservadora offline; não libera venda ou mantém autenticação por si.
