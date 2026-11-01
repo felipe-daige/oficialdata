@@ -178,6 +178,9 @@ adotando a infraestrutura existente de leases. Login/captcha não provam inviabi
 
 ## Log
 
+- 2026-11-01 — Às17:38BRT, VNC5907 reaberto a pedido do operador até18:08, somente IP/32
+  autorizado e mesma credencial. Home do portal conferida com Login; Chrome/perfil preservados,
+  sem nova navegação, login, conexão CDP ou emissão. Operador pode coordenar Astra em paralelo.
 - 2026-11-01 — Às16:49–16:50BRT, erro de logout sem`id_token_hint` e diálogo órfão conferidos;
   diálogo cancelado, home oficial aberta em nova aba com Login. VNC até17:20;7testes/piloto Chrome
   aprovados. Perfil preservado, login/cadastro humanos pendentes, sem novo ato ou gate.

@@ -235,3 +235,12 @@ tags: [provedor, evidencias, sefaz-pe]
   exclusão de valores, erro antigo independente,0submissões/requisições liberadas para origem.
 - Provas privadas no diretório existente: `logout-parametro-ausente-1649.png`/JSON e manifesto
   SHA256. Nenhum token/cookie exportado, gasto, emissão, gate ou condição comercial alterados.
+
+## 01/11/2026 — VNC solicitado novamente, 17:38BRT
+
+- Chrome1943430 vivo, home do Portal de Atendimento visualmente conferida com **Login com
+  gov.br**. Nenhuma navegação, nova conexão CDP, login ou emissão realizado nesta reabertura.
+- VNC5907 reaberto às17:38:38 até18:08:38BRT, mesma credencial, apenas IP autorizado/32;
+  listener RFB conferido. Timer específico e timeout encerram somente acesso/regras próprios.
+  Chrome/perfil/abas preservados. Não depende de encaminhar o resumo ao Astra primeiro.
+- Custo externoR$0, gates e condições comerciais preservados. Credencial não registrada.
