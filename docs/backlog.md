@@ -1,9 +1,35 @@
 ---
 status: em-andamento
-atualizado: 2026-11-01
+atualizado: 2026-11-02
 owner: OficialData
 tags: [backlog]
 ---
+
+- [x] 2026-11-02 — TJAL/eproc: fonte criada para os dois graus (motor eproc compartilhado), nascida fechada por 403 do balanceador contra o nosso egresso; 3 testes travam o estado fechado, inclusive um que liga o gate e exige `pronta()` verdadeira. [Ledger](provedores/tjal/eproc-smokes.md#2026-11-02--fonte-criada-fechada-balanceador-recusa-o-nosso-egresso).
+
+- [x] 2026-11-02 — TJAL/eproc: veredito. Quatro transportes recusados pela borda do tribunal (HTTP direto, HTTP residencial, nó fixado nos dois nós e **Chrome real**, este com título "403 Forbidden" na página entregue). Fonte fica fechada com limite escrito. De quebra, a ponte de navegação eproc deixou de ser TRF6-only e passou a registrar a causa da falha. [Veredito](provedores/tjal/eproc-smokes.md#2026-11-02--veredito-nem-o-chrome-real-passa-quatro-transportes-recusados).
+
+- [ ] 🔴 Build da imagem do RPA tem de carregar `docker/rpa/ferramentas/eproc-transporte-atendente.mjs` do repositório: a correção da ponte (allowlist por host, checagens genéricas e log de causa) está hoje só no container em pé, por `docker cp`. Recreate sem rebuild apaga a correção em silêncio.
+
+- [ ] TJAL/eproc: única combinação não medida é navegador honesto saindo pelo residencial. Pelo acumulado, a aposta é 403 também; só vale tentar se a frente do AL voltar a importar.
+
+- [x] 2026-11-02 — Controle por número fecha a varredura dos cinco tribunais. TJRJ 3/3 a R$ 0 pelo DCP (2008→2026, três competências); TJBA com PJe 1º grau íntegro nos dois eixos e os dois autos do DJEN achados no **Projudi** — o que corrige a afirmação anterior de que eram do acervo SAJ. [TJBA](provedores/tjba/smokes.md#2026-11-02--controle-por-número-pje-1º-grau-íntegro-2º-grau-em-403) · [TJRJ](provedores/tjrj/smokes.md#2026-11-02--controle-por-número-no-dcp-33-r-0-e-o-buraco-que-ele-revela).
+
+- [ ] 🔴 TJBA PJe **2º grau**: `403` já no GET do formulário (`pje2g.tjba.jus.br`), do nosso egresso — o canário o bloqueou em 22/10 18:11 e a causa só foi medida em 02/11. Não há exposição comercial, mas também **não há alternativa**: `outrosSistemas` devolve cadeia vazia para o `8…`/origem `0000`, porque o e-SAJ baiano é acervo histórico. Destravar exige outro egresso (residencial ou navegador honesto), a mesma pergunta do eproc do TJAL. [Ledger](provedores/tjba/smokes.md#2026-11-02--controle-por-número-pje-1º-grau-íntegro-2º-grau-em-403).
+
+- [ ] 🔴 **O acervo legado do TJRJ não é descobrível por documento.** `tjrj_dcp_processos` é só por número e fica fora da vitrine, então um CPF/CNPJ do Rio só alcança o que o eproc (`3…`) enxerga — mesmo formato do buraco do TJCE. Fechar exige descoberta por parte na SPA do DCP (existe, não medida) ou o 2º grau do `ejud`. Não vender cobertura integral do Rio por documento. [Contrato](provedores/tjrj/dcp.md).
+
+- [ ] ⚠️ Chamada direta a provider não registra custo: quem grava em `provedor_custos` é a camada `Fonte`. Medir pelo provider (como nas 5 buscas do TJBA em 02/11, ~R$ 0,20) deixa gasto real fora do ledger. Decidir se o registro desce para o provider ou se a medição passa a ser sempre pela fonte.
+
+- [x] 2026-11-02 — Cobertura medida de TJAM e TJCE: o e-SAJ do AM responde só pela origem 0001 (9,3% da publicação recente do tribunal, 0 de 5 fora dela) e o 1º grau do CE está partido entre e-SAJ e PJe, com descoberta por documento só no e-SAJ. Restrição declarada no kit e no card em nota âmbar; nada pausado. [Medição](produtos/consulta-cnpj/README.md#cobertura-real-de-tjam-e-tjce--02112026).
+
+- [ ] TJAM: criar fonte do PJe (descoberta por documento e leitura por número). Hoje 90,7% da publicação recente do tribunal não é alcançável por caminho nenhum. [Contexto](provedores/tjam/smokes.md#2026-11-02--a-base-do-e-saj-responde-só-pela-origem-0001-medição).
+
+- [ ] TJCE: descoberta por documento no PJe de 1º grau. A leitura por número já funciona; sem isso, processo novo de Fortaleza não aparece na varredura. [Contexto](provedores/tjce/smokes.md#2026-11-02--1º-grau-partido-entre-e-saj-e-pje-descoberta-só-no-e-saj-medição).
+
+- [x] 2026-11-02 — Varredura judicial PF (rodada 2): alvo passou a vir do DJEN do CNJ (parte estruturada + CNJ para conferir em laço fechado) e mais 8 fontes entraram em CPF; PF agora em 16 fontes e 11 estados. Vazios de AC/DF/RJ 2º grau e TJCE 1º grau registrados sem liberação. [Registro](produtos/consulta-cnpj/README.md#pf-em-11-estados-alvo-vindo-do-djen--02112026-rodada-2).
+
+- [x] 2026-11-02 — Dossiê Judicial: 42 certidões judiciais já vendidas no catálogo passaram a entrar pelo bloco próprio do dossiê (8 UFs + 6 regionais federais), natureza do mapa deixou de decidir tipo de pessoa e TRF1/TJTO ficaram de fora com motivo medido; 354 testes/1.881 asserções. [Registro](produtos/relatorios/README.md#certidões-disponíveis-que-o-dossiê-não-enxergava--02112026).
 
 - [x] 2026-11-01 — Admin/Pessoas: tempo desde o cadastro e data/hora em Brasília junto à identificação; render Blade e revisão desktop/celular claro/escuro aprovados. [Registro](produtos/admin/README.md#criação-da-conta-na-lista-de-pessoas--01112026).
 

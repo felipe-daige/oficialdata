@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-23
+atualizado: 2026-11-02
 owner: OficialData
 tags: [judicial, tjrj, dcp, contrato]
 ---
@@ -28,6 +28,12 @@ exige comarca e competência e nunca devolveu `200` (sempre `600`). Segue deslig
 
 - **Só por número, só 1º grau.** Fora da vitrine (`advocacia.grupos.processual`) e da vigilância por
   documento. Liberada em `advocacia.fontes_publicas_liberadas` para o motor.
+- 🔴 **Consequência de cobertura, medida em 02/11/2026:** como a descoberta por documento não passa
+  por aqui, o acervo legado `0…` **não é descobrível por CPF/CNPJ** — quem nos dá um documento do Rio
+  recebe só o que o eproc (`3…`) enxerga. O controle por número do DCP passou 3/3 em 18 anos de
+  acervo e três competências, a R$ 0 ([ledger](smokes.md)), o que mostra que o limite é de produto,
+  não de leitura. Mesmo formato do buraco do TJCE (1º grau partido entre e-SAJ e PJe, descoberta só
+  no e-SAJ). Não vender cobertura do Rio como integral por documento.
 - 2º grau do sistema antigo (`ejud`, `ConsultaProcesso.aspx?N=…`) não implementado: é ASPX, e o mesmo
   CNJ pode ter recurso lá (o `0041110-05.2022` teve apelação na 8ª Câmara de Direito Público).
 

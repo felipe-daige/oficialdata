@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-18
+atualizado: 2026-11-02
 owner: OficialData
 tags: [judicial, estados, planejamento]
 ---
@@ -44,10 +44,10 @@ militar sem TJM próprio deve ser investigada no TJ competente; não inferir aus
 | UF / estado | Estadual | Federal | Trabalho | Eleitoral | Militar estadual com tribunal próprio | Próxima frente |
 |---|---|---|---|---|---|---|
 | AC — Acre | [TJAC](../tjac/README.md) | [TRF1](../trf1/README.md) | [TRT14](../trt14/README.md) | [TRE-AC](../tre-ac/README.md) | Ver TJ | Escolher após fechar ou registrar limites da frente atual |
-| AL — Alagoas | [TJAL](../tjal/README.md) | [TRF5](../trf5/README.md) | [TRT19](../trt19/README.md) | [TRE-AL](../tre-al/README.md) | Ver TJ | Escolher após fechar ou registrar limites da frente atual |
+| AL — Alagoas | [TJAL](../tjal/README.md) | [TRF5](../trf5/README.md) | [TRT19](../trt19/README.md) | [TRE-AL](../tre-al/README.md) | Ver TJ | 02/11: e-SAJ com CPF nos dois graus; fonte do **eproc** criada e fechada — 403 em quatro transportes (HTTP direto, HTTP residencial, dois nós fixados e Chrome real, cujo título de página era `403 Forbidden`). Falta só navegador honesto **com** saída residencial. A certidão do próprio TJAL declara que não contempla o Eproc ([ledger](../tjal/eproc-smokes.md)) |
 | AP — Amapá | [TJAP](../tjap/README.md) | [TRF1](../trf1/README.md) | [TRT8](../trt8/README.md) | [TRE-AP](../tre-ap/README.md) | Ver TJ | Escolher após fechar ou registrar limites da frente atual |
 | AM — Amazonas | [TJAM](../tjam/README.md) | [TRF1](../trf1/README.md) | [TRT11](../trt11/README.md) | [TRE-AM](../tre-am/README.md) | Ver TJ | Escolher após fechar ou registrar limites da frente atual |
-| BA — Bahia | [TJBA](../tjba/README.md) | [TRF1](../trf1/README.md) | [TRT5](../trt5/README.md) | [TRE-BA](../tre-ba/README.md) | Ver TJ | Escolher após fechar ou registrar limites da frente atual |
+| BA — Bahia | [TJBA](../tjba/README.md) | [TRF1](../trf1/README.md) | [TRT5](../trt5/README.md) | [TRE-BA](../tre-ba/README.md) | Ver TJ | 02/11: controle por número OK no PJe 1º (ledger) e no Projudi (2 autos do DJEN); PJe **2º grau em 403** no formulário, bloqueado pelo canário desde 22/10 e **sem acervo alternativo** na cadeia. Destravar o 2º grau exige outro egresso ([ledger](../tjba/smokes.md)) |
 | CE — Ceará | [TJCE](../tjce/README.md) | [TRF5](../trf5/README.md) | [TRT7](../trt7/README.md) | [TRE-CE](../tre-ce/README.md) | Ver TJ | Escolher após fechar ou registrar limites da frente atual |
 | DF — Distrito Federal | [TJDFT](../tjdft/README.md) | [TRF1](../trf1/README.md) | [TRT10](../trt10/README.md) | [TRE-DF](../tre-df/README.md) | Ver TJ | Escolher após fechar ou registrar limites da frente atual |
 | ES — Espírito Santo | [TJES](../tjes/README.md) | [TRF2](../trf2/README.md) | [TRT17](../trt17/README.md) | [TRE-ES](../tre-es/README.md) | Ver TJ | Escolher após fechar ou registrar limites da frente atual |
@@ -61,7 +61,7 @@ militar sem TJM próprio deve ser investigada no TJ competente; não inferir aus
 | PR — Paraná | [TJPR](../tjpr/README.md) | [TRF4](../trf4/README.md) | [TRT9](../trt9/README.md) | [TRE-PR](../tre-pr/README.md) | Ver TJ | Escolher após fechar ou registrar limites da frente atual |
 | PE — Pernambuco | [TJPE](../tjpe/README.md) | [TRF5](../trf5/README.md) | [TRT6](../trt6/README.md) | [TRE-PE](../tre-pe/README.md) | Ver TJ | Escolher após fechar ou registrar limites da frente atual |
 | PI — Piauí | [TJPI](../tjpi/README.md) | [TRF1](../trf1/README.md) | [TRT22](../trt22/README.md) | [TRE-PI](../tre-pi/README.md) | Ver TJ | Escolher após fechar ou registrar limites da frente atual |
-| RJ — Rio de Janeiro | [TJRJ](../tjrj/README.md) | [TRF2](../trf2/README.md) | [TRT1](../trt1/README.md) | [TRE-RJ](../tre-rj/README.md) | Ver TJ | Escolher após fechar ou registrar limites da frente atual |
+| RJ — Rio de Janeiro | [TJRJ](../tjrj/README.md) | [TRF2](../trf2/README.md) | [TRT1](../trt1/README.md) | [TRE-RJ](../tre-rj/README.md) | Ver TJ | 02/11: CPF positivo no eproc 1º; controle do **DCP** 3/3 a R$ 0 (2008→2026). 🔴 O legado `0…` é **só por número**: não é descobrível por documento — próxima frente é descoberta por parte no DCP ([contrato](../tjrj/dcp.md)) |
 | RN — Rio Grande do Norte | [TJRN](../tjrn/README.md) | [TRF5](../trf5/README.md) | [TRT21](../trt21/README.md) | [TRE-RN](../tre-rn/README.md) | Ver TJ | Escolher após fechar ou registrar limites da frente atual |
 | RS — Rio Grande do Sul | [TJRS](../tjrs/README.md) | [TRF4](../trf4/README.md) | [TRT4](../trt4/README.md) | [TRE-RS](../tre-rs/README.md) | [TJMRS](../tjmrs/README.md) | Escolher após fechar ou registrar limites da frente atual |
 | RO — Rondônia | [TJRO](../tjro/README.md) | [TRF1](../trf1/README.md) | [TRT14](../trt14/README.md) | [TRE-RO](../tre-ro/README.md) | Ver TJ | Escolher após fechar ou registrar limites da frente atual |

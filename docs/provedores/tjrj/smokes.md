@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-23
+atualizado: 2026-11-02
 owner: OficialData
 tags: [provedor, evidencias, tjrj]
 ---
@@ -38,3 +38,50 @@ privada, resultado, custo de origem/solver e limitações. Nunca salvar segredo 
   cURL aborta (erro 61). Corrigido com `decode_content: false` e reconferido nos quatro casos.
 - **Evidência:** JSON real em `tests/Fixtures/TjrjDcp/` (nomes trocados por fictícios).
 - **Limites:** 2º grau (`ejud`), processo volumoso e segredo de justiça não medidos.
+
+## 2026-11-02 — positivo por CPF no eproc de 1º grau
+
+A busca devolveu **2 execuções fiscais de 2026** (`3113402-92` e `3113403-77.2026.8.19.0001`) para o
+CPF do alvo — positivo, embora não sejam o auto que o DJEN publicou, que corre em regional servida
+por outro acervo. `tjrj_eproc_primeiro_grau` passou a atender CPF; o 2º grau deu vazio e segue só
+CNPJ. O sistema antigo DCP continua fora desta fonte.
+
+Método: parte PF de processo cível publicado no **DJEN do CNJ** (`comunicaapi.pje.jus.br`, campo
+`destinatarios` com o número CNJ), nome raro escolhido à mão e resolvido em CPF pela nossa fonte
+`busca_cpf_por_nome`. Classe criminal, família, infância e interdição ficaram fora do sorteio. CPF e
+nome ficam na evidência privada `assets-privados/varredura-pf-20261102/`; aqui só o CNJ, que é
+público. Autorização do Felipe em 02/11/2026, inclusive para o custo de captcha.
+
+## 2026-11-02 — controle por número no DCP: 3/3, R$ 0, e o buraco que ele revela
+
+Fechamento da varredura dos cinco tribunais. Três números do DJEN do CNJ lidos por número, todos
+roteados pelo `TribunalRouter` para `tjrj_dcp_processos` e todos **positivos**, de graça:
+
+| Número | O que voltou | Tempo |
+|---|---|---|
+| `0117588-45.2008.8.19.0001` | Cumprimento de sentença, Comarca da Capital | 1,58 s |
+| `0048318-14.2021.8.19.0021` | Reintegração/manutenção de posse, Duque de Caxias | 0,65 s |
+| `0004085-89.2026.8.19.0203` | Ação penal sumária (violência doméstica), Regional de Jacarepaguá | 0,32 s |
+
+R$ 0,00 nas três, sem captcha e sem login. O controle cobre 18 anos de acervo (2008 → 2026) e três
+competências diferentes, inclusive criminal.
+
+🔴 **O que o controle revela é o buraco, não a cobertura.** `tjrj_dcp_processos` é **só por número** e
+está deliberadamente fora da vitrine e da vigilância por documento ([contrato](dcp.md)). Então o
+acervo legado `0…` do TJRJ — exatamente o que estes três números provam que o DCP lê bem — **não é
+descobrível por documento**: quem nos der um CPF/CNPJ do Rio recebe só o que o eproc enxerga, que
+numera `3…`. É o mesmo formato do buraco do TJCE, onde o 1º grau se divide entre e-SAJ e PJe e só o
+e-SAJ descobre por documento.
+
+Consequência comercial, para não prometer o que não entregamos: a cobertura PF do Rio provada em
+02/11 (duas execuções fiscais de 2026 por CPF, seção acima) é **do eproc**, e não deve ser lida como
+"todos os processos do TJRJ para aquele documento". O legado só aparece quando o cliente já tem o
+número.
+
+A cadeia por número está correta e foi conferida de graça: `resolver()` manda os `0…` ao DCP e
+`outrosSistemas` oferece `tjrj_eproc_primeiro_grau` em seguida, então um número migrado não cai no
+vazio. Fechar o buraco exige descoberta por documento no DCP (a SPA tem busca por nome/parte, não
+medida) ou o 2º grau do `ejud`, ambos fora desta frente.
+
+Sem emissão, protocolo, captcha ou débito de cliente. Os CNJs são públicos e ficam aqui; nome e CPF
+dos alvos em `assets-privados/varredura-pf-20261102/`.

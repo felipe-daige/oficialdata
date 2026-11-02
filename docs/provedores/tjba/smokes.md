@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-20
+atualizado: 2026-11-02
 owner: OficialData
 tags: [provedor, tjba, smokes]
 ---
@@ -542,3 +542,75 @@ Smokes autorizados pelo usuário em 19/10, sem cobrança/persistência de client
 
 O 2Captcha respondeu `520` a todas as tarefas de imagem a partir de 21:59 SP; o desfecho do eproc
 para número alheio fica medido só pelas chamadas do próprio job (`retry`), sem HTML preservado.
+
+## 2026-11-02 — CPF continua sem prova no eproc e no PJe
+
+Duas corridas vazias (eproc 1º grau e PJe 1º grau) com CPF de parte publicada no DJEN em vara de
+Salvador. O número do processo é do acervo SAJ, que estas duas fontes não cobrem — o vazio é
+coerente com isso e **não** autoriza liberação nem condena as fontes. Próxima tentativa precisa de
+alvo cujo processo esteja comprovadamente no eproc ou no PJe baiano.
+
+Alvo colhido no DJEN do CNJ (parte de processo cível, com o número CNJ para conferência), CPF
+resolvido pela nossa `busca_cpf_por_nome`. Nome e CPF em `assets-privados/varredura-pf-20261102/`;
+aqui só o CNJ. Sem emissão, protocolo ou débito de cliente. Autorização do Felipe em 02/11/2026.
+
+## 2026-11-02 — controle por número: PJe 1º grau íntegro, 2º grau em 403
+
+Fechamento da varredura dos cinco tribunais. A leitura por número é o **controle** da leitura por
+documento: sem ela, uma "negativa" não distingue "não tem processo" de "a fonte não lê nada".
+
+| Leitura | Resultado | Custo |
+|---|---|---|
+| PJe 1º, controle do ledger (`0000002-31.1005.8.05.0066`) | `sucesso`, 1 processo | R$ 0,04 |
+| PJe 1º por CNPJ público do INSS (`29979036000140`), só relação | `sucesso`, **30 CNJs** (truncada pelo teto de 2 captchas que impus, não pela origem) | R$ 0,08 |
+| Projudi 1º, `0105512-46.2026.8.05.0001` (DJEN) | `sucesso`, 1 processo | R$ 0,00 |
+| Projudi 1º, `0002233-74.2026.8.05.0088` (DJEN) | `sucesso`, 1 processo | R$ 0,04 |
+| SAJ 1º, os dois números do DJEN | `nao_encontrado` | R$ 0,00 |
+| SAJ 2º, `8062224-12.2026.8.05.0000` (DJEN) | `nao_encontrado` | R$ 0,00 |
+| PJe 2º, o mesmo número | `retry`: **HTTP 403 no GET do formulário**, antes do captcha | R$ 0,00 |
+
+**PJe 1º grau está íntegro nos dois eixos** — número e documento. ⚠️ A linha
+`integracao_statuses` dele segue `degradado` com motivo de 04/10 ("3 falhas consecutivas sem nenhum
+sucesso em 60 min", atualizada em 15/10): a marca está **velha** frente às provas de hoje, e as
+sondas de CLI não alimentam o breaker. Some quando uma consulta real de cliente tiver sucesso.
+
+**PJe 2º grau não é legível hoje.** O canário de porta já havia bloqueado a fonte em **22/10 18:11**
+(`status = fora`, origem `auto`); o que esta medição acrescenta é a **causa**: `pje2g.tjba.jus.br`
+devolve `403` já no GET do formulário, do nosso egresso, sem chegar ao captcha. Mesma borda que
+recusou o eproc do TJAL no mesmo dia ([ledger](../tjal/eproc-smokes.md)). Não há exposição comercial
+(fora do catálogo, `fontesDe()` devolve vazio pelo breaker) — e também **não há alternativa**:
+`TribunalRouter::outrosSistemas` devolve cadeia **vazia** para o `8…`/origem `0000`, porque o e-SAJ do
+TJBA é acervo histórico e está fora da cadeia de propósito.
+
+🔴 **Correção da seção anterior deste ledger.** Ela afirma que o número do alvo PF "é do acervo SAJ,
+que estas duas fontes não cobrem". Medido agora: os dois números de 1º grau estão no **Projudi**, e o
+SAJ responde `nao_encontrado` para eles. O vazio do PJe por CPF continua não condenando a fonte — mas
+o motivo é Projudi, não SAJ.
+
+Roteamento conferido (R$ 0): o `TribunalRouter` manda o `0…` de 2026 ao PJe 1º grau e a cadeia alcança
+`tjba_projudi_primeiro_grau`, então quem monitora esses autos é atendido mesmo com o PJe devolvendo
+relação vazia. O `esaj:smoke` não percorre a cadeia — é sonda de uma fonte só, e foi por isso que a
+primeira leitura pareceu uma falha do tribunal.
+
+### Diagnóstico que faltava
+
+`TjbaPjeProvider::pesquisarComRetentativa` engolia a causa das três tentativas e **toda** falha virava
+"a origem não respondeu à pesquisa" — o 403 ficava indistinguível de captcha recusado ou de contrato
+mudado. Agora a mensagem carrega a causa (só `RuntimeException`, pela mesma regra do catch de
+`consultar()`: exceção de HTTP pode trazer token de sessão) e a recusa por número informa as contagens
+medidas (`origem declarou N, relação trouxe M`), que separam "número não é deste sistema" de "o filtro
+foi ignorado". Foi isso que produziu o veredito. Mesmo defeito, mesma correção e mesmo dia da ponte de
+navegação do eproc.
+
+Comportamento medido e que vale registrar: perguntado por um número de **outro** sistema, o PJe 1º
+grau devolve a tabela montada, zero linhas e o contador do datascroller vazio
+(`«««»»»resultados encontrados`, resposta AJAX de 6 KB) — é `0`, não erro.
+
+⚠️ **Custo fora do ledger.** As cinco buscas que rodei chamando `TjbaPjeProvider` direto (com o teto de
+captcha travado em memória para não furar o orçamento) **não** entraram em `provedor_custos`: quem
+registra custo é a camada `Fonte`, não o provider. ~R$ 0,20 medidos e não ledgerados — pendência de
+instrumentação, não gasto escondido. Ledgerado hoje em TJBA: R$ 0,46.
+
+Alvos de 1º grau colhidos no DJEN do CNJ; os CNJs são públicos e ficam aqui, nome e CPF em
+`assets-privados/varredura-pf-20261102/`. Nenhuma emissão, protocolo ou débito de cliente.
+Autorização do Felipe em 02/11/2026, com teto de R$ 1,00 de captcha.

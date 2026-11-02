@@ -28,6 +28,14 @@ class TjbaPjeProvider implements ConsultaProvider
 
     private int $buscas = 0;
 
+    /**
+     * Causa da última pesquisa que falhou. As três tentativas eram engolidas e todas as
+     * falhas viravam "a origem não respondeu" — indistinguível entre captcha recusado,
+     * contrato do captcha mudado e portal fora. Só RuntimeException entra, pela mesma
+     * regra do catch de `consultar()`: exceção de HTTP pode trazer token da sessão.
+     */
+    private ?string $ultimaFalhaPesquisa = null;
+
     private float $inicio = 0;
 
     public function nome(): string
@@ -40,6 +48,7 @@ class TjbaPjeProvider implements ConsultaProvider
         $this->evidencias = [];
         $this->custo = 0;
         $this->buscas = 0;
+        $this->ultimaFalhaPesquisa = null;
         $this->inicio = microtime(true);
         $grau = match ($slug) {
             'tjba-pje/primeiro-grau' => 1, 'tjba-pje/segundo-grau' => 2, default => 0
@@ -75,10 +84,16 @@ class TjbaPjeProvider implements ConsultaProvider
             if ($numero !== '') {
                 $tentativas = 3;
                 $r = $this->pesquisarComRetentativa(['numero' => $this->mascara($numero)], null, null, $tentativas)
-                    ?? throw new \RuntimeException('A origem não respondeu à pesquisa.');
+                    ?? throw new \RuntimeException('A origem não respondeu à pesquisa.'
+                        .($this->ultimaFalhaPesquisa !== null ? ' Causa: '.$this->ultimaFalhaPesquisa : ''));
                 $lista = $r['lista'];
                 if ($r['total'] !== 1 || count($lista) !== 1 || preg_replace('/\D/', '', $lista[0]['processo']) !== $numero) {
-                    throw new \RuntimeException('Relação incompleta ou número não confirmado.');
+                    // Contagens, nunca conteúdo: distinguem "número não está neste sistema"
+                    // (relação vazia) de "o filtro foi ignorado" (relação com outros processos).
+                    throw new \RuntimeException(sprintf(
+                        'Relação incompleta ou número não confirmado (origem declarou %d, relação trouxe %d).',
+                        $r['total'], count($lista)
+                    ));
                 }
                 $pendentes = [];
             } else {
@@ -289,6 +304,9 @@ class TjbaPjeProvider implements ConsultaProvider
             try {
                 return $this->pesquisar($filtro, $de, $ate);
             } catch (\Throwable $e) {
+                if (get_class($e) === \RuntimeException::class) {
+                    $this->ultimaFalhaPesquisa = $e->getMessage();
+                }
                 if ($tentativa >= 3) {
                     return null;
                 }
