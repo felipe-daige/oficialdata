@@ -36,7 +36,7 @@ estão no catálogo operacional. Nenhuma homologação foi inventada por esta or
 - [x] Origem, chaves e referências localizadas no inventário de 07/10/2026.
 - [ ] Revalidar contrato e smoke da operação antes de ampliar ou alterar o conector.
 - [ ] Consolidar eventuais parâmetros ainda dispersos na implementação, somente após medição.
-- [ ] **CND estadual própria por UF** (pedido do Felipe, 2026-10-14): MG/RS ativos; GO/BA/MS/MT/MA têm negativa com PDF e gates fechados; PR congelado sem PDF. **Frente AP→SP→PE**: atendente/URLs implantados sem restart de Chrome/container,gates fechados. AP E2E9,04s/original3982.3278.9CBD.49A9;SP E2E2,30s/original B427F6B195C73/datas pareadas após renovação humana;ambosR$0. PE tem original de dívida ativa **inválido para licitação**;ponte/sonda implantadas e conexão consentida;login humano/TTL/terceiros pendentes. **AC bloqueado após descoberta**,com [evidências/retomada](../sefaz-ac/README.md). [Spec](caminho-proprio.md#frente-atual--ap-depois-sp-e-pe);abertura conjunta e chave/preço/cota/fallback preservados.
+- [ ] **CND estadual própria por UF** (pedido do Felipe, 2026-10-14): MG/RS ativos; GO/BA/MS/MT/MA têm negativa com PDF e gates fechados; PR congelado sem PDF. **Frente AP→SP→PE**: atendente/URLs implantados sem restart de Chrome/container,gates fechados. AP E2E9,04s/original3982.3278.9CBD.49A9;SP E2E2,30s/original B427F6B195C73/datas pareadas após renovação humana;ambosR$0. PE E2E2,57s/R$0 com original de dívida ativa **inválido para licitação**;ponte implantada,TTL/terceiros pendentes. **AC bloqueado após descoberta**,com [evidências/retomada](../sefaz-ac/README.md). [Spec](caminho-proprio.md#frente-atual--ap-depois-sp-e-pe);abertura conjunta e chave/preço/cota/fallback preservados.
 
 ## Atendente estadual isolado — implantação02/11/2026
 
@@ -70,6 +70,10 @@ Provas/manifestos em`assets-privados/sefaz-estaduais-implantacao-20261102/`;smok
 nos ledgers dos órgãos. Estado de conexão ouHTTP200 não equivale à homologação comercial.
 
 ## Log
+
+- 2026-11-02 — PE completou E2E Laravel em2,57s/R$0 após login humano;PDF original
+  2026.000021515986-14,validade explícita30/01/2027,escopo dívida ativa/inválida licitação.
+  Gate fechado;sonda corrigida/testada ainda fora da release,preservada conexão atual.
 
 - 2026-11-02 — PE conectado após Permitir humano;Central de Serviços requer login. SP
   reconectou após restart do atendente e leu formulário autenticado em705ms,sem novo login

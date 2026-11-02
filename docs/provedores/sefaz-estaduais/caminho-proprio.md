@@ -79,7 +79,7 @@ Pedido de continuidade em31/10/2026, com gates fechados e autorização por ato:
 | AC | Bloqueado após descoberta: menu oficial termina em acesso negado. Retomar com acesso regular ao assistente ou orientação do órgão; causa desconhecida. [Contrato/provas](../sefaz-ac/README.md) preservados |
 | AP | Atendente/URL internos implantados;gate fechado. Ato próprio E2E em02/11:**9,04s,negativa original6.784bytes**,controle3982.3278.9CBD.49A9,R$0. Sem retry;volume/CPF/IE/outros desfechos pendentes. Provas anteriores preservadas;[contrato/ledger](../sefaz-ap/README.md) |
 | SP | Atendente/URL implantados,gate fechado. Renovação humana do QR recuperada;403HTML/TypeError do acompanhamento capturados,causa403 aberta. Ato próprio E2E**2,30s/PDF original B427F6B195C73,R$0**,datas pareadas. Restart do atendente preservou Chrome;TTL/terceiros/CPF/CPEN/volume pendentes;[estado/provas](../sefaz-sp/README.md) |
-| PE | Original próprio2026.000021511881-06,R$0,dívida ativa,**inválida para licitação**. Integração/ponte/URL implantados;gate fechado,conexão consentida confirmada;login humano/TTL/terceiros/desfechos pendentes. Não confundir GCC;[estado/provas](../sefaz-pe/README.md) |
+| PE | E2E Laravel próprio**2,57s/R$0**,original2026.000021515986-14,válido30/01/2027,dívida ativa,**inválida para licitação**. Integração/ponte/URL implantados;gate fechado,TTL/terceiros/desfechos pendentes. Não confundir GCC;[estado/provas](../sefaz-pe/README.md) |
 
 Nas três frentes novas, nenhuma integração comercial é criada a partir de campos/desfechos
 presumidos. Formulário pode ser implementado antes do ato; provider/fonte/resolver ficam
@@ -297,6 +297,10 @@ Preço, cota e card único não mudam. Nada aqui autoriza unificar card ou alter
   `606`/`615`/`620` faturado sem certidão, não no preço unitário.
 
 ## Log
+
+- 2026-11-02 — PE login humano renovado e um atoE2E próprio viaLaravel:2,57s/R$0,
+  original2026.000021515986-14,válido30/01/2027. Escopo/ressalva preservados;gate fechado.
+  Sonda sem título/form corrigida,testada e reservada à próxima manutenção do atendente.
 
 - 2026-11-02 — PE conexão consentida após Permitir;Central de Serviços requer login humano.
   SP reconectado ao atendente leu formulário autenticado em705ms,sem login/emissão.

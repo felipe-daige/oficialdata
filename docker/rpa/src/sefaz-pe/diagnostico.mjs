@@ -30,7 +30,22 @@ export function observarPe(raiz = window) {
     const texto = d.body?.innerText ?? '';
     const tem = re => re.test(texto);
     const status = w.performance.getEntriesByType('navigation')[0]?.responseStatus || null;
+    // O portal pode renderizar campos fora de <form> e sem o título do serviço.
+    // Reconhecer só a estrutura/handlers medidos; não ler filtro, resultado ou credenciais.
+    let portalNegativaContrato = false;
+    if (w.location.hostname === 'atendimento.sefaz.pe.gov.br') {
+      const botao = d.querySelector?.('button[ng-click="filtrar()"]');
+      const entrada = [...d.querySelectorAll('input[ng-model="filtro"]')].find(visivel);
+      if (botao && visivel(botao) && botao.type === 'button' && entrada) {
+        const scope = w.angular?.element(botao)?.scope?.();
+        portalNegativaContrato = typeof scope?.certidaoNegativa === 'function'
+          && typeof scope?.filtrar === 'function'
+          && /IntegracaoSefazCertidao/.test(Function.prototype.toString.call(scope.certidaoNegativa))
+          && /certidaoNegativa\s*\(/.test(Function.prototype.toString.call(scope.filtrar));
+      }
+    }
     const marcadores = {
+      portalNegativaContrato,
       erro403: status === 403 || tem(/Erro:\s*403 Forbidden/i),
       erroAplicacao: tem(/Não foi possível concluir a operação com sucesso/i),
       exigeLogin: tem(/Necessário estar logado/i),
@@ -95,7 +110,8 @@ export function classificarPe({ documentos = [] } = {}) {
     let estado = 'SEM_PROVA_FUNCIONAL';
     if (d.pronto && d.pronto !== 'complete') estado = 'CARREGANDO';
     if (m.contaReconhecida) estado = 'CONTA_RECONHECIDA';
-    if (m.portalNegativa && d.formularios?.some(f => f.campos.some(c => c.visivel && c.tipo === 'text')))
+    if (m.portalNegativaContrato || (m.portalNegativa
+      && d.formularios?.some(f => f.campos.some(c => c.visivel && c.tipo === 'text'))))
       estado = 'FORMULARIO_PORTAL_NEGATIVA';
     if (d.pronto === 'complete' && d.url?.includes('/PREmitirCertidaoNegativaNarrativaDebitoFiscal') &&
       m.gpf && d.formularios?.some(f => f.campos.some(c => c.visivel &&

@@ -13,7 +13,36 @@ tags: [provedor, origem, sefaz-pe, cnd-estadual, govbr]
 
 - Este README: contrato de navegação medido e dependência de autenticação.
 - [Catálogo operacional](catalogo-operacional.md): executor da chave vendida.
-- [Smokes](smokes.md): provas de navegação sem emissão.
+- [Smokes](smokes.md): ledger de navegação, atos autorizados e PDFs originais.
+
+## Estado atual — E2E próprio concluído em02/11,gate fechado
+
+Login humano renovado no mesmo Chrome/perfil;portal reconheceu a conta às12:48.
+Menu **Certidões → Certidão Negativa** abriu campo vazio/CNPJ selecionado. Um único ato
+pelo smoke Laravel e atendente implantado concluiu em **2,57s**,custo externo **R$0**,
+sem nova conexão/consentimento por pedido,solver,proxy pago ou retry.
+
+Original **2026.000021515986-14**,50.677bytes,emissão **02/11/2026 12:49:59**,
+validade explícita **30/01/2027**,SHA256
+`cce8d92670ce3092b805467bcbf5c02b81779c8fb662061ecb36029bbce1e471`.
+CNPJ próprio **63.112.970/0001-07**,identidade/texto/visual/hash conferidos. Escopo continua
+**dívida ativa**,alvo sem inscrição ativa e **“Inválida para Licitação Pública”**;não equivale
+à regularidade fiscalGCC. Original anterior preservado. Provas privadas:
+`assets-privados/sefaz-estaduais-implantacao-20261102/pe-ato01/`.
+
+O gate permanece fechado;chave/preço/cota/card/ausência de fallback e abertura conjunta
+preservados. Próximos passos:TTL/renovação controlada,fila/concorrência,terceiros e demais
+identificadores/desfechos,além de conferência externa do número. Nenhuma emissão adicional
+é necessária só para provar disponibilidade técnica. AC bloqueado e PR congelado seguem
+com evidências e condições de retomada.
+
+**Sonda:** a release atual reconheceu a conta,mas omitiu o formulário. Seu classificador
+exigia título visível e campo dentro de`form`;a tela não mostrava o título. Provider fez
+preflight próprio e concluiu. Correção do
+classificador preparada para reconhecer exclusivamente a estrutura Angular/handlers medidos,
+sem ler valores ou executá-los;**12testes diagnóstico+6ponte Node22 passaram**. Mudança ainda
+fora da release atual;aplicar na próxima manutenção do atendente,evitando nova conexão
+consentida só para atualizar uma sonda. Estado técnico não substitui o preflight do ato.
 
 ## Contrato parcial e distinção dos serviços
 
@@ -111,7 +140,8 @@ Configurações aplicadas só ao processo estadual,perfil`/estado/chromes/sefaz-
 conector versionado na release privada. **Conexão consentida confirmada às12:21** após
 Permitir humano. A leitura passiva encontrou login PE, sem formulário de certidão. Um GET
 da home canônica na mesma aba retornou a Central de Serviços, em “Login de usuário”;
-autenticação humana pendente, sem novo ato PE. Trava por perfil impede simultaneidade
+login humano concluído às12:48 e ato E2E às12:49:58–12:50:00, descrito acima.
+Trava por perfil impede simultaneidade
 com inspeção/smoke; consultas usam conexão única e fila serial. Falha/timeout não chama revenda,
 não repete e não cria pendência (`FonteNaoIdempotente`, ver testes do job). Limpeza/reuso de form
 após um ato e recuperação da sessão ainda precisam de medição; a ponte não apaga resultado
@@ -123,7 +153,7 @@ após guarda adicional da fonte, PE isolado **9testes/64asserções** passou. **
 Prévia Artisan PE sem`--confirmo` validada, sem rede. Runtime conferido: GO/BA/MS/MT/MA/PR/AP/PE
 fechados, basePE vazia. Nenhum rebuild, restart, nova emissão ou implantação nesta etapa.
 
-**Pendências preservadas:** concluir autenticação humana e conferir formulário,medir lease/TTL/fila em operação,
+**Pendências preservadas:** medir lease/TTL/fila em operação,
 terceiros e demais tipos/desfechos, autenticação do número
 existente e transporte HTTP observável sem tokens. SP tem perfil exclusivo e seu próprio
 contrato/ledger,sem confundir sucesso pontual fora da janela com24/7. AC/PR continuam
@@ -344,9 +374,9 @@ Autorização de terceiros segue pendente. Provas sanitizadas no [ledger](smokes
   conferidos; escopo negativo de dívida ativa, distinto de regularidade fiscal GCC.
 - [ ] Medir formulário GPF, campos, elegibilidade de terceiro, eventual janela de atendimento,
   ponto que emite e obtenção do original. Não assumir os campos do GCC.
-- [ ] Apresentar alvo/operação/custo/tentativas para autorização antes de qualquer submissão.
+- [x] Autorização ampla do operador vigente;alvo/operação/custo/limite registrados antes de cada ato.
 - [x] Provider, fonte, resolvers e testes com o PDF real, restritos ao contrato próprio
-  medido; ponte implantada em02/11,gate fechado e conexão consentida;login ainda pendente.
+  medido; ponte implantada e E2E comprovado em02/11,gate fechado.
 - [x] Uma emissão real própria autorizada, original/identidade/escopo/validade/hash conferidos.
 
 Sessão compartilhada serve à descoberta. Uso comercial exige medir TTL, fila e concorrência;
@@ -354,6 +384,10 @@ perfil persistente dedicado se a autenticação ou operação disputar estado co
 adotando a infraestrutura existente de leases. Login/captcha não provam inviabilidade.
 
 ## Log
+
+- 2026-11-02 — Login humano renovado,formulário acessível e um atoPE viaLaravel concluiu
+  em2,57s/R$0;original2026.000021515986-14/validade30/01/2027 conferido. Ressalva licitação
+  preservada,gate fechado;sonda corrigida/testada,implantação na próxima manutenção.
 
 - 2026-11-02 — Permitir humano confirmado;sondaDOM leu loginPE,sem formulário. Home
   canônica aberta uma vez na mesma aba: Central de Serviços,Login de usuário. Sessão/perfil

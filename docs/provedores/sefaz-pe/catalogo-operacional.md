@@ -11,7 +11,7 @@ tags: [provedor, catalogo, sefaz-pe]
 
 | Chave vendida | Executor atual | Caminho próprio |
 |---|---|---|
-| `cnd_estadual`, `uf=PE` | Normal:`infosimples`,`sefaz/pe/certidao-debitos`;condicional:`sefaz_pe_certidao` | Gate`cnd_estadual_direta_pe` fechado; ponte implantada em`http://rpa:3018`,conexão consentida;login humano/TTL pendentes |
+| `cnd_estadual`, `uf=PE` | Normal:`infosimples`,`sefaz/pe/certidao-debitos`;condicional:`sefaz_pe_certidao` | Gate`cnd_estadual_direta_pe` fechado; ponte implantada em`http://rpa:3018`,E2E próprio2,57s/PDF original;TTL/terceiros pendentes |
 
 Chave, preço, cota e card permanecem nas autoridades existentes. Não substituir negativa/narrativa
 por regularidade fiscal por semelhança de nome. Sem fallback pago após troca de executor;

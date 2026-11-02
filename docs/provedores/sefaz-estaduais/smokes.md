@@ -101,3 +101,32 @@ Releitura do ledger via métodos reais do model: RS1018 e1028 sem estorno (`tota
   pertencente ao atendente nem interpretá-lo como TTL expirado.
 - Provas sanitizadas:`assets-privados/sefaz-estaduais-implantacao-20261102/`. Zero novas
   submissões/custoR$0 nesta verificação;gates/preço/cota/chave/fallback preservados.
+
+
+## 02/11/2026 — PE E2E via Laravel, uma submissão própria
+
+- Autorização ampla vigente do operador para todos os UFs,sem novo pedido por ato;plano
+  privado registrado antes da execução:CNPJ63112970000107/OficialData F D D,Portal de
+  Atendimento → CNPJ → um Pesquisar → PDF original,R$0,sem retry/solver/proxy pago/fallback.
+- Login humano renovado no mesmo perfil;às12:48:37 sonda confirmouCONTA_RECONHECIDA no
+  iframe. Navegação regular pelo menuCertidões → Certidão Negativa abriu campo vazio/CNPJ.
+  Sonda manteveCONTA_RECONHECIDA;essa classificação incompleta não era prova de form ausente.
+- `cnd-estadual:smoke-direta PE --cnpj=63112970000107 --confirmo` acionou provider/ponte
+  implantados,preflight específico antes do ato,marcador12:49:58.454BRT e um Pesquisar.
+  ResultadoLaravel sucessoHTTP200 em**2,57s**,R$0,sem nova conexão/Permitir por pedido.
+- Original**2026.000021515986-14**,**50.677bytes**,1página,CNPJ correto,emissão explícita
+  **02/11/2026 12:49:59**,validade explícita**30/01/2027**,SHA256
+  `cce8d92670ce3092b805467bcbf5c02b81779c8fb662061ecb36029bbce1e471`. Bytes/texto/visual
+  conferidos. Escopo**dívida ativa**,alvo sem inscrição ativa e**Inválida para Licitação
+  Pública** preservados no bloco normalizado;GCC não foi consultada. Número externo não validado.
+- Provas/marker/plano/log/PDF/texto/manifesto em
+  `assets-privados/sefaz-estaduais-implantacao-20261102/pe-ato01/`. Original01/11 preservado.
+  Uma submissão nesta rodada,não provaTTL,terceiros,CPF/IE,positiva/restrição ou volume.
+- Classificador da sonda exigia título e campo dentro de`form`;tela sem título não era
+  reconhecida apesar do preflight específico funcionar. Correção preparada por estrutura
+  Angular/handlers medidos,sem ler valores/executar funções. **12diagnóstico+6ponte=18testes
+  Node22 passaram**,com caso sem título/form e recusa de handlers genéricos/outra origem.
+  Esses6ponte se sobrepõem ao conjunto21 anterior. Correção **ainda não implantada**:manter
+  a conexão consentida atual,aplicar na próxima manutenção do atendente. Sem novo ato para testá-la.
+- Runtime permanece na release91f087ce-a130d02215d2;gates novos fechados,chave/preço/cota/card,
+  ausência de fallback pago e abertura conjunta mantidos. Sem restart de Chrome/perfil/container.

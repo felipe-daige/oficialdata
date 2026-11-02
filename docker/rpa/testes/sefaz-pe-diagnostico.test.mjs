@@ -115,6 +115,31 @@ test('rota pública longa GPF é preservada e formulário novo do portal tem cla
   assert.equal(r[0].emitir, false);
 });
 
+test('portal sem título ou form exige handlers específicos, sem ler valores nem executá-los', () => {
+  let chamadas = 0;
+  const input = campo('text');
+  const botao = { type: 'button', getClientRects: () => [1] };
+  const scope = new Proxy({
+    certidaoNegativa() { chamadas++; return 'IntegracaoSefazCertidao'; },
+    filtrar() { chamadas++; return this.certidaoNegativa(); },
+  }, { get(alvo, chave) {
+    assert.ok(['certidaoNegativa', 'filtrar'].includes(chave), 'Não ler modelo ou sessão');
+    return alvo[chave];
+  } });
+  const w = pagina('');
+  w.location.hostname = 'atendimento.sefaz.pe.gov.br';
+  w.document.querySelector = () => botao;
+  w.document.querySelectorAll = s => s === 'input[ng-model="filtro"]' ? [input] : [];
+  w.angular = { element: () => ({ scope: () => scope }) };
+  assert.equal(classificarPe(observarPe(w))[0].estado, 'FORMULARIO_PORTAL_NEGATIVA');
+  assert.equal(chamadas, 0);
+  w.angular = { element: () => ({ scope: () => ({ filtrar() {}, certidaoNegativa() {} }) }) };
+  assert.equal(classificarPe(observarPe(w))[0].estado, 'SEM_PROVA_FUNCIONAL');
+  w.location.hostname = 'efisco.sefaz.pe.gov.br';
+  w.angular = { element: () => assert.fail('Não adotar contrato do portal em outra origem') };
+  assert.equal(classificarPe(observarPe(w))[0].estado, 'SEM_PROVA_FUNCIONAL');
+});
+
 test('leitura de fontes só faz GET em JavaScript referenciado da mesma origem e exclui query', async () => {
   const chamadas = [];
   const root = { location: { hostname: 'atendimento.sefaz.pe.gov.br' }, AbortSignal,
