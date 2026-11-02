@@ -85,3 +85,62 @@ medida) ou o 2º grau do `ejud`, ambos fora desta frente.
 
 Sem emissão, protocolo, captcha ou débito de cliente. Os CNJs são públicos e ficam aqui; nome e CPF
 dos alvos em `assets-privados/varredura-pf-20261102/`.
+
+## 2026-11-02 — existe busca por parte no acervo legado do Rio? Medição, R$ 0
+
+Frente aberta porque o controle por número mostrou que o DCP lê bem e não é descobrível por
+documento. A pergunta era: a origem tem busca por parte que a gente ainda não usa?
+
+**Resposta: não para o 1º grau.** O que foi medido, sem captcha, sem busca cobrada e sem emissão:
+
+| Caminho | Resultado |
+|---|---|
+| SPA pública `www3.tjrj.jus.br/consultaprocessual/` (a que o DCP usa) | **só por processo**. Varri os 9 bundles (5,2 MB): toda rota interna cai em `detalhes-processo`, e `nomeParte` é campo de EXIBIÇÃO (nome mostrado quando o processo exige senha), não de busca |
+| Portal antigo `www4.tjrj.jus.br/consultaProcessoWebV2/` (tinha busca por nome) | **HTTP 503 em três caminhos, 62 bytes — aposentado** |
+| `www3.tjrj.jus.br/ejud/ConsultaProcesso.aspx` | HTTP 200, ASP.NET WebForms, com campos escondidos `NomeParte`, `NomeSocial`, `NumeroOAB`, `CPF`, `ProcCNJ`, `AnoInicio`/`AnoFinal` |
+
+### O achado que não estava no plano: um web service aberto
+
+`https://www3.tjrj.jus.br/ejud/WS/ConsultaEjud.asmx` — **WSDL público** (HTTP 200, 73.376 bytes).
+Operações: `DadosProcesso`, `ConsultarProcessos`, `ConsultarMovimentos`,
+`ConsultarMovimentosPaginado`, `ListarProtocolos`, `ConsultarProtocolo`, `ConsultarProcInsconst`,
+`ConsultarPrecatorio`, `ConsultarProcessoHolos`.
+
+Assinatura da descoberta: **`ConsultarProcessos(cnj, nome, oab, anoInicial, anoFinal)`** →
+`ArrayOfProcesso`. O tipo `Processo` é rico: `Partes`/`Personagens`, `NomeAutor`/`NomeReu`,
+`Movimentos`, `Assuntos`, `Audiencias`, `RecursosInterpostos`, `InteiroTeor`, `Apensos`,
+`Sigiloso`/`SegredoJustica`, `DescrOrigem`, `UrlConsultaPJE`.
+
+- 🔴 **Os eixos são NOME e OAB — não CPF/CNPJ.** Mesmo aqui a descoberta seria nominal, com a
+  confirmação de identidade que o nome exige (o problema de homônimo do TJBA, de novo).
+- A faixa de anos (`anoInicial`/`anoFinal`) é a alça natural para fatiar relação grande, igual à
+  partição por data de autuação do PJe do TJBA.
+- **Responde sem reCAPTCHA.** A página faz v3 no cliente (chave visível, limiar 0,3) e o serviço
+  atendeu POST JSON direto, em 0,1–3,2 s nas consultas estreitas.
+- Formato importa: com o número interno antigo (`2008.001.115614-9`) as duas operações devolvem
+  **HTTP 500**; com CNJ formatado devolvem `200` com `{"d":[]}`.
+
+### O que FALTA para fechar, e por que não afirmo mais que isto
+
+**Não tenho controle positivo.** As três respostas vazias que colhi (dois CNJs de 1º grau provados
+hoje pelo DCP, e um nome raro de parte do Rio) são compatíveis com "o serviço é do 2º grau", que é o
+que o `ejud` sempre foi — mas vazio sem positivo não prova escopo, e essa é a regra da casa. Nome de
+órgão público (`ESTADO DO RIO DE JANEIRO`, `MUNICIPIO DO RIO DE JANEIRO`, ano 2024) estourou 120 s
+com 0 byte, o que sugere relação enorme, não ausência.
+
+Uma chamada resolve: um CNJ de 2º grau do TJRJ conhecido. A amostra de 100 publicações do DJEN que
+peguei era toda de varas de 1º grau, então falta paginar o DJEN por data ou pegar o recurso de um
+auto que já temos.
+
+### Leitura comercial
+
+A frente como imaginada — "o site tem busca por nome, basta usá-la" — **não existe para o 1º grau**.
+Para descobrir processo do Rio por CPF, o caminho que já temos é a **certidão de distribuição do
+TJRJ** (quatro competências, PF provado, emitida sobre o acervo do distribuidor). Em troca,
+apareceu um caminho barato para um buraco diferente e hoje descoberto: o **2º grau legado**, que
+`dcp.md` registra como não implementado por ser ASPX — se o positivo confirmar, é um serviço aberto,
+sem captcha e com resposta rica.
+
+Nenhuma consulta paga, captcha, emissão, protocolo ou débito de cliente nesta medição. O nome de
+parte usado é de alvo já registrado em `assets-privados/varredura-pf-20261102/`; aqui não vai nome
+nem CPF.

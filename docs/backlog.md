@@ -5,6 +5,14 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 2026-11-02 — TJRJ: medida a hipótese de busca por parte no acervo legado. **Não existe para o 1º grau** — a SPA pública é só por processo (varri os 9 bundles) e o portal antigo `consultaProcessoWebV2` está em 503. Apareceu outra coisa: web service com WSDL público em `/ejud/WS/ConsultaEjud.asmx`, sem reCAPTCHA, com `ConsultarProcessos(cnj, nome, oab, anoInicial, anoFinal)` e tipo de retorno rico — eixos NOME e OAB, nunca CPF. R$ 0. [Medição](provedores/tjrj/smokes.md#2026-11-02--existe-busca-por-parte-no-acervo-legado-do-rio-medição-r-0).
+
+- [ ] TJRJ/ejud: falta o **controle positivo** — um CNJ de 2º grau do TJRJ conhecido — antes de afirmar o escopo do `ConsultarProcessos`. As três respostas vazias que tenho são compatíveis com "serviço é do 2º grau", mas vazio sem positivo não prova nada. Uma chamada resolve; o DJEN precisa ser paginado por data, porque a amostra de 100 publicações do TJRJ veio toda de 1º grau.
+
+- [ ] TJRJ: se o positivo confirmar, o **2º grau legado** fica barato de implementar (sem captcha, 0,1–3,2 s, resposta com partes/movimentos/assuntos) e hoje não temos cobertura nenhuma dele. [Contrato](provedores/tjrj/dcp.md).
+
+- [x] 2026-11-02 — Card do Rio passou a declarar o limite, como AM e CE já faziam: `tjrj_eproc_primeiro_grau` e `_segundo_grau` ganharam descrição e ressalva âmbar dizendo que o acervo anterior ao eproc não é pesquisável por CPF/CNPJ, e que nada consta ali não é prova de ausência no estado. Só texto — `tipos_pessoa`/`uf_escopo` ficaram de fora para não mexer em quem vê o card, conferido antes e depois.
+
 - [x] 2026-11-02 — TJAL/eproc: fonte criada para os dois graus (motor eproc compartilhado), nascida fechada por 403 do balanceador contra o nosso egresso; 3 testes travam o estado fechado, inclusive um que liga o gate e exige `pronta()` verdadeira. [Ledger](provedores/tjal/eproc-smokes.md#2026-11-02--fonte-criada-fechada-balanceador-recusa-o-nosso-egresso).
 
 - [x] 2026-11-02 — TJAL/eproc: veredito. Quatro transportes recusados pela borda do tribunal (HTTP direto, HTTP residencial, nó fixado nos dois nós e **Chrome real**, este com título "403 Forbidden" na página entregue). Fonte fica fechada com limite escrito. De quebra, a ponte de navegação eproc deixou de ser TRF6-only e passou a registrar a causa da falha. [Veredito](provedores/tjal/eproc-smokes.md#2026-11-02--veredito-nem-o-chrome-real-passa-quatro-transportes-recusados).

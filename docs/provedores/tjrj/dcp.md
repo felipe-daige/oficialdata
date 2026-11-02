@@ -36,6 +36,11 @@ exige comarca e competência e nunca devolveu `200` (sempre `600`). Segue deslig
   no e-SAJ). Não vender cobertura do Rio como integral por documento.
 - 2º grau do sistema antigo (`ejud`, `ConsultaProcesso.aspx?N=…`) não implementado: é ASPX, e o mesmo
   CNJ pode ter recurso lá (o `0041110-05.2022` teve apelação na 8ª Câmara de Direito Público).
+  ⚠️ **Medido em 02/11/2026:** por baixo daquele ASPX há um web service com **WSDL público**
+  (`/ejud/WS/ConsultaEjud.asmx`), que responde POST JSON **sem reCAPTCHA** em 0,1–3,2 s e expõe
+  `ConsultarProcessos(cnj, nome, oab, anoInicial, anoFinal)` — descoberta por NOME e OAB, nunca por
+  CPF/CNPJ. Falta o controle positivo (um CNJ de 2º grau conhecido) antes de afirmar escopo; detalhes
+  e o que ainda não se pode afirmar estão no [ledger](smokes.md).
 
 ## Roteamento entre DCP e eproc
 
