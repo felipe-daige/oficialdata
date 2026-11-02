@@ -593,10 +593,31 @@ no Chrome real** ([ledger](../tjal/eproc-smokes.md)). Borda que recusa datacente
 que borda que recusa a gente; só a medição separa as duas, e a conclusão de um estado não se
 transporta para o outro.
 
-Enquanto o egresso não for declarado não há exposição comercial (fora do catálogo, `fontesDe()` devolve
-vazio pelo breaker) e também não há alternativa interna: `TribunalRouter::outrosSistemas` devolve cadeia
-**vazia** para o `8…`/origem `0000`, porque o e-SAJ do TJBA é acervo histórico e está fora da cadeia de
-propósito.
+### Egresso declarado, e o controle refeito pelo caminho do produto
+
+A medição acima foi feita com script, que prova a rede mas não o produto. O ponto de egresso passou a
+ser declarado (`Catalogo::declaracao`): **`tjba_pje_segundo_grau` → `['residencial']` com `recusa`** —
+sair direto é 403 garantido, e recusar é melhor que queimar captcha. O 1º grau continua `direto`.
+`TjbaPjeProvider` resolve o ponto pelo grau e passa o proxy ao `RichFacesPje`, que já aceitava `proxy`
+nas opções Guzzle.
+
+Controle refeito pelo comando do produto, não mais por script:
+
+| Comando | Resultado |
+|---|---|
+| `tjba:processos --sistema=pje --grau=2 --processo=80622241220268050000` | **`sucesso`, 1 processo, R$ 0,04** |
+| `tjba:processos --sistema=pje --grau=1 --processo=00000023110058050066` | `sucesso`, 1 processo — 1º grau não regrediu |
+
+O `EgressoCaracterizacaoTest` passou a caracterizar o ponto novo (e também os dois do eproc do TJAL,
+que eu havia declarado ao criar a fonte **sem** atualizar a matriz — o teste estava vermelho desde
+então, por minha conta). 29 testes de egresso e 68 testes do TJBA passando.
+
+⚠️ **Nada voltou à venda, de propósito.** `tjba_pje_segundo_grau` segue `fora` em
+`integracao_statuses` pelo canário de 22/10 e `fontesDe()` continua devolvendo vazio; conferido depois
+da mudança, PF e PJ. O que foi restaurado é a CAPACIDADE DE LER — a volta à prateleira depende do
+breaker se recuperar num sucesso real. E não há alternativa interna enquanto isso:
+`TribunalRouter::outrosSistemas` devolve cadeia **vazia** para o `8…`/origem `0000`, porque o e-SAJ do
+TJBA é acervo histórico e está fora da cadeia de propósito.
 
 🔴 **Correção da seção anterior deste ledger.** Ela afirma que o número do alvo PF "é do acervo SAJ,
 que estas duas fontes não cobrem". Medido agora: os dois números de 1º grau estão no **Projudi**, e o

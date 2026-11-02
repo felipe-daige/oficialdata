@@ -94,6 +94,14 @@ final class Catalogo
                 : new Declaracao('trts');
         }
 
+        // PJe do TJBA: o 1º grau responde direto; o 2º grau devolve 403 no GET do formulário para o
+        // nosso datacenter e abre normalmente pela saída residencial — medido em 02/11/2026, com o
+        // controle por número do DJEN (`8062224-12.2026.8.05.0000`) voltando na 1ª tentativa.
+        // `recusa` porque sair direto é 403 garantido: melhor não sair do que queimar captcha.
+        if ($ponto === 'tjba_pje_segundo_grau') {
+            return new Declaracao('pje', ['residencial'], 'recusa');
+        }
+
         if (preg_match('/^(\w+?)_esaj_porta_eproc$/', $ponto)) {
             return new Declaracao('esaj', ['oracle', 'residencial'], 'recusa');
         }

@@ -8,6 +8,7 @@ use App\Services\Consultas\Dto\RespostaProvider;
 use App\Services\Consultas\PjeLegado\RichFacesPje;
 use App\Services\Djen\TjbaMilitanciaCarteira;
 use App\Support\Documento;
+use App\Support\Egresso\Egresso;
 use App\Support\Oab;
 use DOMXPath;
 use GuzzleHttp\Cookie\CookieJar;
@@ -35,6 +36,9 @@ class TjbaPjeProvider implements ConsultaProvider
      * regra do catch de `consultar()`: exceção de HTTP pode trazer token da sessão.
      */
     private ?string $ultimaFalhaPesquisa = null;
+
+    /** Ponto de egresso do grau em curso: o 2º só responde pela saída residencial. */
+    private string $ponto = 'tjba_pje_primeiro_grau';
 
     private float $inicio = 0;
 
@@ -78,6 +82,7 @@ class TjbaPjeProvider implements ConsultaProvider
             return $this->resposta('fatal', 'Data inicial de autuação inválida.');
         }
         $this->base = $grau === 1 ? 'https://consultapublicapje.tjba.jus.br' : 'https://pje2g.tjba.jus.br';
+        $this->ponto = $grau === 1 ? 'tjba_pje_primeiro_grau' : 'tjba_pje_segundo_grau';
         $this->appId = $grau === 1 ? '189956587' : '189939991';
         $this->cookies = new CookieJar;
         try {
@@ -391,8 +396,13 @@ class TjbaPjeProvider implements ConsultaProvider
      */
     private function pje(): RichFacesPje
     {
+        // 🔴 O egresso é do PONTO, não do provider: o 2º grau do TJBA é 403 pelo datacenter e abre
+        // pelo residencial (medido em 02/11/2026). Sem isto a fonte nunca lê, por melhor que seja o
+        // parser — foi o que manteve `tjba_pje_segundo_grau` fora desde 22/10.
+        $proxy = Egresso::para($this->ponto)->url();
+
         return new RichFacesPje($this->base ?? '', '/pje', $this->cookies ??= new CookieJar, 'TJBA — PJe',
-            fn (array $e) => $this->evidencias[] = $e);
+            fn (array $e) => $this->evidencias[] = $e, $proxy === null ? [] : ['proxy' => $proxy]);
     }
 
     private function mascara(string $n): string

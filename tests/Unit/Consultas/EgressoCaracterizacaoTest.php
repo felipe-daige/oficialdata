@@ -139,6 +139,10 @@ function egcMatrizLegada(): array
     $m['portal_transparencia_waf_captcha'] = config('consultas.providers.portal_transparencia.comprovante_oficial')
         ? ($oraBruto ? 'oracle(ignora-ativo)' : 'sem-proxy-recusa') : 'desligado';
 
+    // PJe do TJBA: ponto é a chave da FONTE, não portal de config, então entra à mão. Só o 2º grau
+    // sai pelo residencial — o 1º responde direto (medido em 02/11/2026).
+    $m['tjba_pje_segundo_grau'] = $res ? 'residencial' : 'recusa';
+
     ksort($m);
 
     return $m;
@@ -172,6 +176,13 @@ it('a matriz de egresso do config versionado bate com a medida em produção em 
         'tjpr_projudi_segundo_grau' => 'residencial',
         'tjrj_eproc_segundo_grau' => 'residencial',
         'tjsp_esaj_porta_eproc' => 'residencial',
+        // eproc do TJAL (2026-11-02): declarado residencial ao criar a fonte; o 403 do balanceador
+        // resiste aos quatro transportes, então a fonte nasceu fechada — mas o PONTO é residencial.
+        'tjal_eproc_primeiro_grau' => 'residencial',
+        'tjal_eproc_segundo_grau' => 'residencial',
+        // PJe do TJBA 2º grau (2026-11-02): 403 pelo datacenter, abre pelo residencial, e o controle
+        // por número do DJEN voltou na 1ª tentativa. O 1º grau segue direto e não entra aqui.
+        'tjba_pje_segundo_grau' => 'residencial',
     ];
     ksort($esperado);
 
