@@ -149,3 +149,26 @@ atendente1684 preservados. Mantenedor59686 carregou patches sob trava/lease vazi
 central recebe INDEFINIDO com `falha_desde=2026-10-28T23:02:40Z`, recuperado pelo JSONL.
 Fonte fora/auto. Consentimento e autenticação se necessária pendentes. Nenhuma consulta,
 emissão, solver ou gasto.44 testes locais da infraestrutura aprovados.
+
+## 02/11/2026,20h — CSF pela API comercial em manutenção
+
+Alvos autorizados63.112.970/0001-07 e44.230.464/0001-60. UmPOST por alvo, sem solver,
+proxy pago, autenticação humana ou fallback. HTTPS/orçamento/aceite202/filaapi/worker-api/
+arquivo privado/acompanhamento/download200 com TLS validado; somenteadmin, gates preservados.
+
+| Alvo | Protocolo | Controle | Bytes | SHA256 |
+|---|---|---|---|---|
+| Própria |1070|42671374|92129|`d227c656e0e69049440de4c381ff04faad76ac233cb7dde65c34ffa15d05f432`|
+| Brasil Salomão |1072|42671382|91968|`aa2951ffd05e5c7d3e8b9b9fd6faef2f01d77e31110efd8f258c63c36216384e`|
+
+Negativas/identidade/texto/visual/hash conferidos. PDF identifica CNPJ base63112970/44230464,
+matriz/filiais, sem nome do titular na base tributária; escopoIN45/98/DRP, ressalvasDASN/
+PGDAS-D eITCD/ITBI literais, validade explícita31/12/2026. Atédownload4,215/3,287s.
+Uma unidade da cota cada, débito de saldoR$0, custo externoR$0. Replay202/protocolo mantido,
+conflito422 sem novos jobs/atos; tokens revogados. API limita uma tentativa e conserva
+reserva persistente por intenção mesmo sem cache; web mantém sua política anterior.
+Duas operações são prova funcional, não capacidade sustentada/SLA. CSF não depende da
+sessãoCCC/gov.br deste órgão; supervisor/fila não substituem monitor de emissãoCSF.
+Provas privadas:`assets-privados/sefaz-estaduais-pb-api-20261102/api-rs-*/` e
+`api-mg-rs-conferencia-banco.json`. Prévia do terceiro recusada localmente antes dePOST;
+metadados do piloto preservados, prova própria reconferida no banco/arquivos.

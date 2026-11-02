@@ -217,7 +217,7 @@ class CaminhoDiretoResolver
         // A API estadual vende execução própria. Uma UF fechada nunca volta à revenda,
         // inclusive se o gate mudar entre orçamento, aceite e execução do job.
         if ($fonte instanceof CndEstadualFonte && ($alvo['canal'] ?? '') === 'api') {
-            return match (strtoupper((string) ($alvo['uf'] ?? ''))) {
+            $propria = match (strtoupper((string) ($alvo['uf'] ?? ''))) {
                 'MG' => $this->estadualMg,
                 'RS' => $this->estadualRs,
                 'GO' => $this->estadualGo,
@@ -230,6 +230,9 @@ class CaminhoDiretoResolver
                 'PB' => $this->estadualPb,
                 default => new \App\Services\Consultas\Fontes\CndEstadualApiIndisponivelFonte,
             };
+
+            return $propria instanceof \App\Services\Consultas\Fontes\CndEstadualApiIndisponivelFonte
+                ? $propria : new \App\Services\Consultas\Fontes\CndEstadualApiFonte($propria);
         }
 
         if ($fonte instanceof CndEstadualFonte

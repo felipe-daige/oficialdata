@@ -530,3 +530,35 @@ tags: [provedor, evidencias, sefaz-pe]
 - Atualização19:31 —3018 recebeuUUIDv4/v5 e diagnósticoPE na release`ff588c6b-ec61fc992217`;
   mesmos Chromes/PIDs/inícios,SP reconectado,PE conectado apósPermitir humano e formulário
   reconhecido sem emissão. WorkerAPI ocioso recarregado,sem afetar outros workers ou RPAs.
+
+## 02/11/2026,20h18–20h25 — GPF original e comparação funcional
+
+- Alvo próprio autorizado63.112.970/0001-07; URL exata publicada pelaInfoSimples:
+  `https://efisco.sefaz.pe.gov.br/sfi_trb_gpf/PREmitirCertidaoNegativaNarrativaDebitoFiscal`.
+  Login humano preservado; sem leitura de senha/cookies/tokens. Formulário medidoCNPJ/órgão
+  ReceitaFederal, atualização assíncrona; preenchimento inicial foi apagado pela atualização
+  e corrigido antes do ato. Nenhuma submissão nesse preparo, captcha não visível na amostra.
+- Um cliqueEmitir às20:18:57, retorno sucesso, um cliqueSalvar documento; original
+  `RelatorioCertidaoNegativaNaoInscrito.pdf`,50.678bytes,controle2026.000021519833-48,
+  sha`0e83325360a60075a10de1fcee21137792784bb6c6dd2d4f41118607ff3f232d`.
+  R$0 externo,zero solver/proxy pago/retry. CNPJ completo conferido,sem razão social;
+  dívida ativa/sem inscrição ativa, exigibilidade suspensa excluída/cobrança futura,
+  validade explícita30/01/2027 e **Inválida para Licitação Pública**.
+- Texto integral comparado aoPortal2026.000021516321-21: igualdade após normalizar
+  somente controle e instante do rodapé;visual conferido. Correspondência medida para
+  negativaCNPJ sem IE ativa; não provaCPF/IE/narrativa/positiva/CRF ou execução intermediária.
+  Nenhum novo ato doBrasilSalomão noGPF. Integração atual permanecePortal;gates fechados.
+- Inspeção anterior morreu antes deabrir socket aos301.025ms. Conexão isolada`ws` com
+  orçamento600s abriu/confirmouBrowser em154.084ms apósPermitir humano; perfil preservado.
+  Não atribuir falha à expiração de login. CorreçãoPE separada,sem editar conector comum.
+- SondaGPF de leitura implantada19:52 na release`1fb8b2ce-e61d7201c3f9`;sem reiniciar
+  os Chromes. DuranteCLI exclusivo a pontePE3018 não possui conexão, sem monitorGPF contínuo.
+  Provas privadas:`assets-privados/sefaz-estaduais-pb-api-20261102/pe-gpf-propria/`.
+
+###20:28 — transporte PE aplicado em manutenção
+
+Release`16dee0cb-a834f7617ce8`,manifesto conferido,74Node aprovados. SóPE passa
+WebSocketws com handshake600s;conector comum e comandos20s preservados. Cli diagnóstico
+encerrado/trava liberada;ponteSP reconectou,PE aguardaPermitir humano. PIDs/inícios dos
+Chromes1943430/73636973 e2193895/80983903 preservados;zero emissão na manutenção.
+Semconsentimento não há leituraPE3018 ativa; não atribuir isso à expiração do login.

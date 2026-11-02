@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-07
+atualizado: 2026-11-02
 owner: OficialData
 tags: [provedor, catalogo, sefaz-rs]
 ---
@@ -24,3 +24,12 @@ Preços, custo de captcha e reservas não são inferidos: autoridade em catálog
 - [Resolver de providers](../../../app/Services/Consultas/ProviderResolver.php): execução concreta e envelope observado.
 - [Catálogo comercial](../../../app/Services/Advocacia/CatalogoFontesAvulsas.php): seleção/preço/acordo; não copiar valores para outra autoridade.
 - [Contrato comercial das fontes](../../plataforma/rpa/contrato-fonte-comercial.md): disponibilidade, autenticação, custo, duração e falhas.
+
+## Atualização02/11 — CND estadual própria e API em manutenção
+
+`cnd_estadual`,UF=RS, resolve o caminho próprio já ativo na web. NovaAPI
+`cnd-estadual` somenteadmin/`integravel=false`, sem abertura de oferta ou alteração de
+preço/cota. Dois alvos autorizados atravessaramHTTPS/filaapi/worker/arquivo/download;
+identidade, escopo/ressalvas e custoR$0 externo no[ledger](smokes.md).
+Tentativa única/reserva persistente são política exclusiva do canalAPI; não alteramweb.
+Capacidade/disponibilidade sustentadas e validaçãoCADDI permanecem pendentes.

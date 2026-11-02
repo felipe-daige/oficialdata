@@ -1,0 +1,88 @@
+<?php
+
+namespace App\Services\Consultas\Fontes;
+
+use App\Services\Consultas\Contracts\Fonte;
+use App\Services\Consultas\Contracts\FonteDocumentoVigente;
+use App\Services\Consultas\Contracts\FonteNaoIdempotente;
+
+/** Política do canal API; não altera emissão/retentativa dos caminhos web já ativos. */
+final class CndEstadualApiFonte implements Fonte, FonteDocumentoVigente, FonteNaoIdempotente
+{
+    public function __construct(private Fonte&FonteDocumentoVigente $origem) {}
+
+    public function chave(): string
+    {
+        return $this->origem->chave();
+    }
+
+    public function fornece(): array
+    {
+        return $this->origem->fornece();
+    }
+
+    public function provider(): string
+    {
+        return $this->origem->provider();
+    }
+
+    public function slug(): string
+    {
+        return $this->origem->slug();
+    }
+
+    public function slugPara(array $alvo): string
+    {
+        return $this->origem->slugPara($alvo);
+    }
+
+    public function params(array $alvo): array
+    {
+        return $this->origem->params($alvo) + ['somente_um_ato' => true];
+    }
+
+    public function normalizar(array $raw, string $status = 'sucesso'): array
+    {
+        return $this->origem->normalizar($raw, $status);
+    }
+
+    public function custoCreditos(): float
+    {
+        return $this->origem->custoCreditos();
+    }
+
+    public function aceitaPessoa(): array
+    {
+        return $this->origem->aceitaPessoa();
+    }
+
+    public function pronta(): bool
+    {
+        return $this->origem->pronta();
+    }
+
+    public function aplicavelPara(array $alvo): bool
+    {
+        return $this->origem->aplicavelPara($alvo);
+    }
+
+    public function motivoIndisponivel(array $alvo): string
+    {
+        return $this->origem->motivoIndisponivel($alvo);
+    }
+
+    public function documentoComVigencia(): bool
+    {
+        return $this->origem->documentoComVigencia();
+    }
+
+    public function blocoCertidao(array $bloco): array
+    {
+        return $this->origem->blocoCertidao($bloco);
+    }
+
+    public function motivoSemReteste(): string
+    {
+        return 'A emissão estadual não foi concluída de forma conferível. Confira o pedido anterior; não repetimos automaticamente nem usamos revenda. O valor não entregue será devolvido.';
+    }
+}

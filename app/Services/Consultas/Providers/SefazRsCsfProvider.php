@@ -44,7 +44,8 @@ class SefazRsCsfProvider implements ConsultaProvider
             return $this->falha('fatal', 400, 'A certidão da SEFAZ-RS precisa de CNPJ ou CPF.');
         }
 
-        $tentativas = max(1, (int) config('consultas.providers.sefaz_rs.tentativas_processamento', 4));
+        $tentativas = ($params['somente_um_ato'] ?? false) === true ? 1
+            : max(1, (int) config('consultas.providers.sefaz_rs.tentativas_processamento', 4));
 
         for ($tentativa = 1; $tentativa <= $tentativas; $tentativa++) {
             if ($tentativa > 1) {

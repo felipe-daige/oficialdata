@@ -17,6 +17,11 @@ Chave, preço, cota e card permanecem nas autoridades existentes. Não substitui
 por regularidade fiscal por semelhança de nome. Sem fallback pago após troca de executor;
 abertura das novas UFs conjunta. Ato próprio de01/11 teve custo externoR$0.
 
+Atualização02/11,20h25: original emitido no endereçoGPF publicado pela revenda, CNPJ próprio
+sem IE ativa, tem texto igual aoPortal exceto controle/instante; hash e limites noREADME/ledger.
+Isso prova correspondência deste desfecho, não contratosCPF/IE/narrativa/positiva/CRF nem
+execução do intermediário. Restrição licitação preservada,PE ainda excluída daAPI/gate fechado.
+
 Em01/11,18:38, **único ato próprio autorizado** entregou PDF negativo original, válido até
 29/01/2027, R$0. Abrange dívida ativa PE e declara **inválida para licitação**; não substituir
 regularidade fiscal GCC. Provider/parser/integração offline e ponte de sessão preparados/testados;

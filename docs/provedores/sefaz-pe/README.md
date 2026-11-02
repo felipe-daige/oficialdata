@@ -17,6 +17,39 @@ tags: [provedor, origem, sefaz-pe, cnd-estadual, govbr]
 
 ## Estado verificado — 02/11, sonda aplicada e terceiro concluído
 
+### Atualização20h25 — original do GPF comparado com o Portal
+
+- [x] Login humano no GPF preservado. O formulário oficial oferece IE/CNPJ/CPF;
+  CNPJ exige órgão emissor Receita Federal e atualização assíncrona antes do preenchimento.
+  Nenhum captcha visível nesta amostra. Não presumir contrato igual ao Portal.
+- [x] Um cliqueEmitir autorizado para63.112.970/0001-07, R$0, sem repetição; retorno
+  “Operação concluída com sucesso” e botão oficialSalvar documento entregaram o original
+  **2026.000021519833-48**,50.678bytes,02/11/2026 20:18:57,validade30/01/2027,
+  SHA256`0e83325360a60075a10de1fcee21137792784bb6c6dd2d4f41118607ff3f232d`.
+  Identidade/texto/visual conferidos. Texto integral igual ao originalPortal do mesmo alvo
+  após substituir apenas número de controle e instante do rodapé. Ambos dívida ativa,
+  sem inscrição ativa, ressalva de exigibilidade suspensa/cobrança futura e
+  **Inválida para Licitação Pública**. Prova privada:`assets-privados/sefaz-estaduais-pb-api-20261102/pe-gpf-propria/`.
+- [ ] Equivalência geral permanece parcial: correspondência funcional medida no endereço
+  publicado pela revenda para **negativa CNPJ sem IE ativa**. Não há prova da execução do
+  intermediário nem de CPF/IE/narrativa/positiva/CRF. API continua excluindoPE; gate fechado.
+  AtoGPF foi interaçãoX11, não integraçãoLaravel automatizada; provider atual usaPortal.
+
+**Inspeção separada de autenticação:** tentativa anterior falhou no socket aos301.025ms,
+antes deBrowser.getVersion; não demonstra expiração do login nem primeiro comando lento.
+Diagnóstico isolado com`ws`/handshake600s conectou em154.084ms apósPermitir humano, no
+mesmo perfil. Correção de transporte sóPE testada/aplicada20:28, release`16dee0cb-a834f7617ce8`;
+conector comum e tetos de comandos preservados. Só o handshake usa orçamento600s com
+bibliotecaws já presente/declarada explicitamente.74testesNode aprovados, incluindo
+upgradeWebSocket atrasado local. MesmoPID/início dosChromes. CLI encerrou liberando a
+trava;pontePE aguardaPermitir humano,SP reconectou. Até consentir, não há monitoramentoPE
+ativo nessa ponte;sem vigilância funcional permanente. DOM não medeTTL no servidor.
+SondaGPF de leitura foi implantada19:52 na release`1fb8b2ce-e61d7201c3f9`, preservando
+PIDs/inícios dos Chromes. Não confundir essa implantação com a correção posterior do socket.
+
+Log02/11,20h25 — OriginalGPF ePortal correspondem nesta negativa; limites comerciais e
+restrição licitação explícitos. Um ato/R$0;sem gate, fallback ou alteração de preço/cota.
+
 **Manutenção19:26 aplicada:** diagnóstico adicional da ponte separa primeiro comandoCDP
 expirado/perfil em inspeção/conexão não confirmada. PIDs/inícios dos Chromes preservados;
 PE reconectou após umPermitir humano e sonda19:31 reconheceuFORMULARIO_PORTAL_NEGATIVA.

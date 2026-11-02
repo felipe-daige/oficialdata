@@ -19,6 +19,20 @@ function pagina(texto, { url = 'https://atendimento.sefaz.pe.gov.br/portalsefaz'
 const campo = tipo => ({ type: tipo, name: tipo, id: tipo, required: false, disabled: false,
   getClientRects: () => [1], get value() { assert.fail('Valor pessoal/token não pode ser lido'); } });
 
+test('enum público do GPF não lê selected/value e elimina códigos ou links com segredo', () => {
+  const select = Object.assign(campo('select-one'), { tagName: 'SELECT', options: [
+    { textContent: 'CNPJ', getAttribute: () => '2' },
+    { textContent: 'Outra', getAttribute: () => 'TOKEN_PRIVADO_MUITO_LONGO_QUE_NAO_PODE_SAIR' },
+  ] });
+  const r = observarPe(pagina('Emitir Certidão Negativa/Narrativa de Débitos Fiscais', {
+    url: 'https://efisco.sefaz.pe.gov.br/sfi_trb_gpf/PREmitirCertidaoNegativaNarrativaDebitoFiscal',
+    forms: [{ name: 'frm', method: 'post', action: 'https://efisco.sefaz.pe.gov.br/sfi_trb_gpf/emitir?state=SEGREDO', elements: [select] }],
+  }));
+  assert.deepEqual(r.documentos[0].formularios[0].campos[0].opcoes,
+    [{ rotulo: 'CNPJ', codigo: '2' }, { rotulo: 'Outra', codigo: '[REMOVIDO]' }]);
+  assert.doesNotMatch(JSON.stringify(r), /SEGREDO|TOKEN_PRIVADO/);
+});
+
 test('iframe carregado com pré-cadastro não vira portal vazio ou pedido de outro login', () => {
   const child = pagina('Este é seu primeiro acesso\nCadastro de Novo Contribuinte\nOlá, NOME PRIVADO', {
     url: 'https://atendimento.sefaz.pe.gov.br/lowcode/form/cadastro/default?token=SEGREDO',

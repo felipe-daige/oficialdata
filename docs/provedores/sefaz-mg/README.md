@@ -1,11 +1,27 @@
 ---
 status: em-andamento
-atualizado: 2026-10-19
+atualizado: 2026-11-02
 owner: OficialData
 tags: [provedor, origem, sefaz-mg]
 ---
 
 # SEFAZ-MG — fontes e integrações
+
+## CDT pela API em manutenção — 02/11,20h
+
+- [x] Própria e Brasil Salomão atravessaramHTTPS→fila`api`→worker comercial→CDT mTLS→arquivo
+  original→download,protocolos1071/1073,sem RPA/InfoSimples/humano/solver pago. Ambos negativos,
+  CNPJ completo/razão social e validade explícita31/01/2027 conferidos,texto/visual/hash.
+- [x]1071:31s no worker;cliente ainda via202 após29s,GET posterior entregou sem novo pedido.
+  1073:21,873s atédownload. Cada pedidoR$0 externo euma unidade da cota;saldo preservado.
+  Replay202/protocolo preservado e conflito422 sem novo ato. API limita uma consulta e
+  não repete após401/419;intenção persistente bloqueia job duplicado/cache perdido. Web preservada.
+- [ ] OfertaAPI conjunta/CADDI,capacidade/disponibilidade sustentadas. WebMG existente ativa,
+  API nova somenteadmin em manutenção;duas operações não homologam escala ouSLA.
+
+[Contrato CDT](../../plataforma/camada-consultas/sefaz-mg-cdt.md),[API](../../plataforma/api/cnd-estadual.md)
+e[ledger](smokes.md). Log02/11 — Dois alvos concluídos pelaAPI/worker comercial,sem abrir
+gate novo ou alterar chave/preço/cota;ressalvaITCD e alcance administrativo/dívida ativa noPDF.
 
 [Índice de origens](../origens.md) · [Catálogo operacional completo](../catalogo-operacional.md)
 

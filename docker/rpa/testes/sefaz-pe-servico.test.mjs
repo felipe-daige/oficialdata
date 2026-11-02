@@ -3,7 +3,29 @@ import assert from 'node:assert/strict';
 import { mkdtemp, rm, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
-import { ServicoPe } from '../src/sefaz-pe/servico.mjs';
+import { ServicoPe, socketConsentidoPe } from '../src/sefaz-pe/servico.mjs';
+import { createServer } from 'node:http';
+import { WebSocketServer } from 'ws';
+
+test('handshake PE aguarda consentimento atrasado e respeita orçamento próprio', async t => {
+  const http = createServer();
+  const wss = new WebSocketServer({ noServer: true });
+  const sockets = new Set();
+  http.on('connection', socket => { sockets.add(socket);socket.on('close', () => sockets.delete(socket)); });
+  http.on('upgrade', (req, socket, head) => {
+    setTimeout(() => { if (!socket.destroyed) wss.handleUpgrade(req, socket, head, ws => ws.close()); }, 100);
+  });
+  await new Promise(resolve => http.listen(0, '127.0.0.1', resolve));
+  t.after(async () => { for (const s of sockets) s.destroy();wss.close();await new Promise(r => http.close(r)); });
+  const url = `ws://127.0.0.1:${http.address().port}`;
+  const conectar = ms => new Promise(resolve => {
+    const Socket = socketConsentidoPe(ms), ws = new Socket(url);
+    ws.on('open', () => { resolve(true);ws.close(); });
+    ws.on('error', () => resolve(false));
+  });
+  assert.equal(await conectar(20), false);
+  assert.equal(await conectar(2000), true);
+});
 
 const documento = '63112970000107';
 const pdf = Buffer.from('%PDF-1.4\nfixture local\n%%EOF');
@@ -42,6 +64,22 @@ test('consulta sem sessão e alvo não homologado não reconectam ou emitem', as
   const s = new ServicoPe({ conectar: () => assert.fail('Consulta nunca conecta'), capturar: () => assert.fail('Sem emissão') });
   assert.equal((await s.consultar({ documento })).codigo, 'AGUARDANDO_HUMANO');
   assert.equal((await s.consultar({ documento: '19131243000197' })).codigo, 'ALVO_NAO_HOMOLOGADO');
+});
+
+test('sonda expõe contrato público somente do GPF exato, sem DOM bruto ou valores pessoais', async t => {
+  const f = await fixture(t, () => assert.fail('Não emitir'));
+  await f.servico.preparar();await f.servico.preparando;
+  const url = 'https://efisco.sefaz.pe.gov.br/sfi_trb_gpf/PREmitirCertidaoNegativaNarrativaDebitoFiscal';
+  const contrato = { url, pronto: 'complete', marcadores: { gpf: true }, status: 200,
+    formularios: [{ nome: 'frm', campos: [{ nome: 'tipo', tipo: 'select-one', visivel: true,
+      opcoes: [{ rotulo: 'CNPJ', codigo: '2' }] }] }], scripts: [], linksPublicos: [],
+    corpo: 'NUNCA_EXPORTAR', valores: 'SEGREDO' };
+  f.servico.browser.pages = async () => [{ url: () => url,
+    avaliar: async () => ({ documentos: [contrato, { ...contrato, url: 'https://efisco.sefaz.pe.gov.br/outra' }] }),
+    soltar: async () => {} }];
+  const r = await f.servico.sondar();assert.equal(r.contratos_gpf.length, 1);
+  assert.equal(r.contratos_gpf[0].formularios[0].campos[0].opcoes[0].rotulo, 'CNPJ');
+  assert.doesNotMatch(JSON.stringify(r), /NUNCA_EXPORTAR|SEGREDO/);assert.equal(r.emissao, false);
 });
 
 test('preparações concorrentes compartilham uma conexão consentida e encerramento só desconecta', async t => {

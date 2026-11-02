@@ -26,9 +26,10 @@ Bearer da conta e liberaçãoAPI usuais; nenhum token de humano é reaproveitado
 e cadastro de alvo seguem o contrato comum. UF é obrigatória para disponibilidade: ausente,
 sem caminho próprio liberado ou alvo fora do escopo retorna indisponível, sem cobrança.
 MG/RS/GO/BA/MS/MT/MA/AP/SP/PB possuem seleção própria porUF, sujeita a gates/requisitos.
-AC/PR e demais sem caminho homologado são recusadas. **PE permanece excluído**, até comparar
-equivalência da certidão hoje vendida; o PDF próprio cobre dívida ativa e é inválido para
-licitação pública. Não transformar implementação de provider em cobertura comercial.
+AC/PR e demais sem caminho homologado são recusadas. **PE permanece excluído**: GPF publicado pela revenda ePortal entregaram texto igual
+para negativa do próprioCNPJ semIE ativa (controle/instante diferentes). A correspondência
+dessa amostra não cobreCPF/IE/narrativa/positiva nem a execução do intermediário. Ambos
+cobrem dívida ativa e são inválidos para licitação pública. Não transformar implementação de provider em cobertura comercial.
 
 `CaminhoDiretoResolver` no canalAPI conserva a fonte própria mesmo se o gate fechar após
 aceite. Matriz recusa cedo e job não volta à InfoSimples. Preço/chave/cota continuam no motor
@@ -62,13 +63,52 @@ que troca de alvo no mesmo pedido conflite. Intenções novas não são deduplic
 Cliente deve enviar o POST de execução uma vez e acompanhar pelo protocolo recebido;
 não usar emissão como polling ou keep-alive. Replay explícito segue proteção comum da API.
 
+### MG e RS pela entradaHTTPS e worker comercial — 02/11,20h
+
+Prova além do pilotoPB: orçamento,aceite202,fila`api` normal/worker-api existente,
+acompanhamento,download e replay passaram pela entradaHTTPS real, sem gate em memória,
+mock de origem ou fila auxiliar. MG/RS já estavam ativos na web; ofertaAPI continua somente
+admin em manutenção. Cada alvo/UF consumiuuma unidade da cota, sem débito de saldo/custo
+externoR$0. Mesma chave comercial; PDF/arquivo/controle/intenções distintos entre pedidos.
+
+| UF/alvo autorizado | ProtocoloAPI | Controle | Bytes | Medição |
+|---|---|---|---|---|
+| RS/própria63.112.970/0001-07 |1070|42671374|92129|4,215s atédownload|
+| RS/Brasil Salomão44.230.464/0001-60 |1072|42671382|91968|3,287s atédownload|
+| MG/própria |1071|5DBFA3B4BE67AE7EC31AE0D444DDCA92|268437|31s no worker;primeira espera do cliente encerrou ainda202,GET posterior entregou sem novo pedido|
+| MG/Brasil Salomão |1073|81A0DA367C70ED476D67FA39658FAD4A|268430|21,873s atédownload|
+
+MG imprime CNPJ completo e razão social:F.D.D.SERVICOSLTDA/BRASIL SALOMAO E MATTHES ADVOCACIA;
+alcance administrativo e dívida ativa, com ressalvaITCD no original. RS imprime CNPJ base,
+matriz/filiais, sem nome do titular, exclusõesDASN/PGDAS-D eITCD/ITBI conforme original;
+não afirmar quitação desses itens. Validade explícitaMG31/01/2027 eRS31/12/2026. Texto,
+visual,identidade e hashes dos quatro downloads conferidos; hashes no ledger de cada órgão.
+Replay202 manteve os protocolos;mesma chave com outro alvo422. Nenhum novo job/emissão,
+nenhum token temporário remanescente. Uma prévia do terceiro apontou ao diretório da rodada
+própria e foi recusada localmente antes dePOSTAPI/origem; intento corrigido em diretório
+separado. Metadados desse erro de piloto preservados como tal, conferência dos resultados
+próprios refeita pelo banco e arquivos. Não confundir essa recusa com indisponibilidade da UF.
+
+**Proteção do canal, sem alterar a web:** `CndEstadualApiFonte` conserva o contrato da fonte,
+marca emissão não idempotente e passa`somente_um_ato`. RS não repetePOST “em processamento”
+naAPI;MG não repete consulta após401/419. Falha estorna/encerra sem pendência emissora.
+UUIDv5 por intenção, mais reserva atômica0600 em`storage/app/private/cnd-estadual-intencoes`,
+fora do cache apagável, bloqueia nova entrega do mesmo job inclusive comattempts=1/cache
+ausente. Reserva vazia/corrompida não libera ato; revisão manual necessária, semTTL liberador.
+Arquivos não contêm credenciais/cookies/tokens. Preço/cota/comportamento webMG/RS preservados.
+Datas legadasdd/mm passam à representaçãoISO estrita no contratoAPI, sem tocar no PDF;
+data inválida vira`null`, não outra data por inferência. Testes verificam esses limites.
+
 Provas privadas:`assets-privados/sefaz-estaduais-pb-api-20261102/`. Esta é prova real da cadeia
 em manutenção e de uma operaçãoPB; não homologa clienteCADDI, outras UFs por extrapolação,
 capacidade sustentada, disponibilidade ou custo humano recorrente.
 
 ## Implantação e pendências para CADDI
 
-Validação final:94testesPHP/1117asserções em banco exclusivo,62Node ePint12arquivos.
+Validação da implantaçãoPB:94testesPHP/1117asserções,62Node ePint12arquivos. Após a política
+MG/RS/intenção/datas:109testesPHP/1187asserções em banco exclusivo,mais regressãoMG401
+com1teste/6asserções ePint9arquivos;regressãoNode estadual final74testes aprovados,
+incluindo handshakePE com upgradeWebSocket atrasado local e zero acessos àSEFAZ.
 Deadlocks de migrations no banco de teste compartilhado foram registrados como falha de
 ambiente, sem contar como aprovação; a suíte passou no banco temporário exclusivo. Prévia
 Blade da nova entrada revisada em1440/390px,claro/escuro,comInter carregada e sem overflow;
@@ -93,3 +133,5 @@ sem mudança de layout. OriginaisSP/PB também conferidos visualmente.
 
 - 2026-11-02 — ContratoAPI estadual em manutenção implantado;1068 recusado sem emissão e
   1069 concluiuPB/worker/arquivo/downloadHTTPS. Gates, preço/cota e ausência de fallback preservados.
+- 2026-11-02 — MG/RS próprios e terceiro atravessaramHTTPS/fila comercial/download; reserva
+  persistente e tentativa única no canalAPI, datasISO;nenhuma abertura comercial ou prova de escala.

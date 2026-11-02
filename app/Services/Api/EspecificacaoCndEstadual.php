@@ -79,10 +79,25 @@ class EspecificacaoCndEstadual extends EspecificacaoApiBase
     public function projetarResposta(array $dados): array
     {
         return ['versao' => 'v1', 'uf' => $dados['uf'] ?? null, 'status' => $dados['status'] ?? 'INDETERMINADO',
-            'certidao_codigo' => $dados['certidao_codigo'] ?? null, 'emissao_data' => $dados['emissao_data'] ?? null,
-            'data_validade' => $dados['data_validade'] ?? null, 'validade_calculada' => $dados['validade_calculada'] ?? null,
+            'certidao_codigo' => $dados['certidao_codigo'] ?? null, 'emissao_data' => $this->dataIso($dados['emissao_data'] ?? null),
+            'data_validade' => $this->dataIso($dados['data_validade'] ?? null), 'validade_calculada' => $dados['validade_calculada'] ?? null,
             'escopo' => $dados['escopo'] ?? null, 'situacao_origem' => $dados['situacao_origem'] ?? null,
             'mensagem' => $dados['mensagem'] ?? '', 'documento_url' => $dados['documento_url'] ?? null];
+    }
+
+    private function dataIso(mixed $data): ?string
+    {
+        if (! is_string($data)) {
+            return null;
+        }
+        foreach (['Y-m-d', 'd/m/Y'] as $formato) {
+            $d = \DateTimeImmutable::createFromFormat('!'.$formato, $data);
+            if ($d && $d->format($formato) === $data) {
+                return $d->format('Y-m-d');
+            }
+        }
+
+        return null;
     }
 
     public function exemploRequisicao(): array

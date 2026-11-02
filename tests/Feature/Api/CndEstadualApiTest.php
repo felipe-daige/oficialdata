@@ -47,6 +47,8 @@ function executarJobEstadualApi(int $loteId): void
 beforeEach(function () {
     Bus::fake();
     Storage::fake('local');
+    app()->instance(App\Services\Api\IntencaoCndEstadual::class,
+        new App\Services\Api\IntencaoCndEstadual(Storage::disk('local')->path('intencoes-cnd-api')));
     Http::preventStrayRequests();
     config()->set('advocacia.fontes_publicas_liberadas', ['cnd_estadual_direta_pb']);
     config()->set('rpa.sefaz_pb.base_url', 'http://rpa-pb.test');
@@ -151,4 +153,62 @@ it('gate fechado depois do aceite não chama revenda e devolve o valor', functio
     executarJobEstadualApi((int) $r->json('data.0.protocolo'));
     expect(app(SaldoService::class)->getBalance($owner->fresh()))->toBe($saldo);
     Http::assertNothingSent();
+});
+
+it('publica datas ISO estritas das UFs legadas sem alterar arquivos ou inventar datas', function () {
+    $spec = app(CatalogoApisProprias::class)->porSlug('cnd-estadual');
+    foreach ([['30/10/2026', '2026-10-30'], ['2026-11-02', '2026-11-02'],
+        ['31/02/2026', null], ['12/31/2026', null], ['', null], [null, null]] as [$data, $esperada]) {
+        $r = $spec->projetarResposta(['emissao_data' => $data, 'data_validade' => $data]);
+        expect($r['emissao_data'])->toBe($esperada)->and($r['data_validade'])->toBe($esperada);
+    }
+});
+
+it('RS em processamento pela API executa uma vez devolve saldo e não cria retentativa', function () {
+    config()->set('advocacia.fontes_publicas_liberadas', ['cnd_estadual_direta_rs']);
+    config()->set('consultas.providers.sefaz_rs.tentativas_processamento', 4);
+    $salt = 'fixture-local';
+    Http::fake([
+        'api2.sefaz.rs.gov.br/captcha/api/altcha/challenge' => Http::response([
+            'algorithm' => 'SHA-256', 'salt' => $salt, 'challenge' => hash('sha256', $salt.'0'),
+            'signature' => 'assinatura-local', 'maxnumber' => 1,
+        ]),
+        'www.sefaz.rs.gov.br/sat/CertidaoSitFiscalSolic_result.aspx' => Http::response(
+            file_get_contents(base_path('tests/Fixtures/SefazRs/em-processamento.html'))),
+    ]);
+    [$owner, $token] = contaApiEstadual();
+    $saldo = app(SaldoService::class)->getBalance($owner);
+    $r = $this->withToken($token)->postJson('/v1/consultas/cnd-estadual', ['cpf_cnpj' => '63112970000107', 'uf' => 'RS'])->assertStatus(202);
+    executarJobEstadualApi((int) $r->json('data.0.protocolo'));
+    Http::assertSentCount(2);
+    expect(app(SaldoService::class)->getBalance($owner->fresh()))->toBe($saldo)
+        ->and(App\Models\ConsultaPendencia::where('fonte', 'cnd_estadual')->count())->toBe(0);
+});
+
+it('reserva privada impede entregar o mesmo job API novamente mesmo sem cache de resposta', function () {
+    Http::fake(['rpa-pb.test/sefaz-pb/certidao' => Http::response(['estado' => 'FALHA', 'codigo' => 'RESULTADO_INDETERMINADO_SEM_REPETICAO'])]);
+    [, $token] = contaApiEstadual();
+    $r = $this->withToken($token)->postJson('/v1/consultas/cnd-estadual', ['cpf_cnpj' => '63112970000107', 'uf' => 'PB'])->assertStatus(202);
+    $id = (int) $r->json('data.0.protocolo');
+    executarJobEstadualApi($id);
+    // Nova entrega do mesmo job, inclusive attempts=1, não pode depender do cache de sucesso.
+    executarJobEstadualApi($id);
+    Http::assertSentCount(1);
+    expect(Storage::disk('local')->allFiles('intencoes-cnd-api'))->toHaveCount(1);
+});
+
+it('MG pela API não renova e repete a consulta emissora após 401', function () {
+    config()->set('advocacia.fontes_publicas_liberadas', ['cnd_estadual_direta_mg']);
+    $sessao = Mockery::mock(App\Services\Consultas\SefazMg\SefazMgSessao::class);
+    $sessao->shouldReceive('temCertificado')->andReturn(true);
+    $sessao->shouldReceive('token')->withNoArgs()->once()->andReturn('token-local');
+    app()->instance(App\Services\Consultas\SefazMg\SefazMgSessao::class, $sessao);
+    Http::fake(['cdt.fazenda.mg.gov.br/api/consultar/cnpj/63112970000107' => Http::response(['message' => 'Não autorizado'], 401)]);
+    [$owner, $token] = contaApiEstadual();
+    $saldo = app(SaldoService::class)->getBalance($owner);
+    $r = $this->withToken($token)->postJson('/v1/consultas/cnd-estadual', ['cpf_cnpj' => '63112970000107', 'uf' => 'MG'])->assertStatus(202);
+    executarJobEstadualApi((int) $r->json('data.0.protocolo'));
+    Http::assertSentCount(1);
+    expect(app(SaldoService::class)->getBalance($owner->fresh()))->toBe($saldo)
+        ->and(App\Models\ConsultaPendencia::where('fonte', 'cnd_estadual')->count())->toBe(0);
 });

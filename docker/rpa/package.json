@@ -12,6 +12,7 @@
     "node": ">=20"
   },
   "dependencies": {
+    "ws": "8.21.3",
     "puppeteer-core": "23.11.1",
     "puppeteer-extra": "3.3.6",
     "puppeteer-extra-plugin-stealth": "2.11.2"

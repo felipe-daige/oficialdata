@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-30
+atualizado: 2026-11-02
 owner: OficialData
 tags: [api, integracao, catalogo, produto, indice]
 ---
@@ -13,11 +13,14 @@ tags: [api, integracao, catalogo, produto, indice]
   clientes404, sem token401. Mesma chave`cnd_estadual`/preço/cota e nenhum fallback pago.
 - [x] Prova realPB1069: worker database isolado, original arquivado e downloadHTTPS com hash
   idêntico; replay/conflicto sem novo ato. Gates persistidos fechados.
+- [x] MG1071/1073 eRS1070/1072: própria/terceiro porHTTPS,filaapi eworker comercial,
+  originais arquivados/download conferidos;tentativa única e reserva privada persistente.
 - [ ] Abertura conjunta/CADDI, provas funcionais porUF, capacidade e disponibilidade;
-  UUIDv5/diagnósticoPE alinhados no3018 preservando perfis;PE exige equivalência comercial.
+  perfis preservados;PEGPF/Portal correspondem nesta negativaCNPJ semIE ativa,com restrição
+  licitação e contratos restantes pendentes. PE continua excluída daAPI.
 
 Contrato, limites e procedimento: [CND estadual](cnd-estadual.md). Log02/11 — API preparada
-e prova realPB concluída; nenhuma liberação comercial ou homologação de escala.
+e provas reaisPB/MG/RS concluídas; nenhuma liberação comercial ou homologação de escala.
 
 ## Localizar o cartório e endereçar o imóvel por CNS, CNM ou cidade — 30/10/2026
 

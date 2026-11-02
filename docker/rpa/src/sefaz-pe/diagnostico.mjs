@@ -68,6 +68,11 @@ export function observarPe(raiz = window) {
         modelo: publico(e.getAttribute?.('ng-model')),
         aoClicar: publico(e.getAttribute?.('ng-click')),
         aoMudar: publico(e.getAttribute?.('ng-change')),
+        // Opções publicadas de SELECT são contrato, não o valor selecionado/digitado.
+        opcoes: e.tagName === 'SELECT' ? [...(e.options ?? [])].map(o => ({
+          rotulo: publico(o.textContent), codigo: /^[A-Za-z0-9_-]{0,20}$/.test(o.getAttribute('value') ?? '')
+            ? o.getAttribute('value') : '[REMOVIDO]',
+        })).slice(0, 40) : undefined,
         // Nenhum value, selected, placeholder ou conteúdo digitado.
       })),
     }));
@@ -87,6 +92,9 @@ export function observarPe(raiz = window) {
         click: publico(e.getAttribute?.('ng-click')),
       })).slice(0, 40),
       scripts: [...d.querySelectorAll('script[src]')].map(e => endereco(e.src)).filter(Boolean).slice(-30),
+      linksPublicos: [...d.querySelectorAll('a[href]')].filter(visivel)
+        .map(e => ({ texto: publico(e.innerText), url: endereco(e.href) }))
+        .filter(e => e.url).slice(0, 40),
     };
     documentos.push(r);
     frames.forEach((f, i) => {

@@ -1,11 +1,26 @@
 ---
 status: em-andamento
-atualizado: 2026-10-30
+atualizado: 2026-11-02
 owner: OficialData
 tags: [provedor, origem, sefaz-rs]
 ---
 
 # SEFAZ-RS / SVRS — fontes e integrações
+
+## CSF pela API em manutenção — 02/11,20h
+
+- [x] Própria e Brasil Salomão autorizados atravessaramHTTPS→fila`api`→worker comercial→CSF
+  original→arquivo→download;1070/1072,controles42671374/42671382,4,215/3,287s,R$0 externo.
+- [x] CNPJ base,escopo/ressalvas,validade explícita31/12/2026 e hashes/texto/visual conferidos;
+  replay202/protocolo preservado,conflito422 sem novo ato. Uma unidade da cota por pedido,
+  saldo preservado. NaAPI uma tentativa/reserva persistente e sem pendência emissora;
+  comportamento web existente preservado. Fonte ativa na web,ofertaAPI nova permanece fechada.
+- [ ] Capacidade/disponibilidade sustentadas e liberação conjunta/CADDI. Duas operações
+  não sãoSLA. Sem sessão humanaCSF/solver pago; não confundir com a sessãoCCC abaixo.
+
+Contrato e hashes:[CSF](certidao-situacao-fiscal.md)/[ledger](smokes.md), canalAPI em
+[contrato próprio](../../plataforma/api/cnd-estadual.md). Log02/11 — Dois alvos pelaAPI real,
+sem mudança de preço/gate/cota ou fallback;supervisão de fila não substitui disponibilidadeCSF.
 
 [Índice de origens](../origens.md) · [Catálogo operacional completo](../catalogo-operacional.md)
 
@@ -23,7 +38,7 @@ não substitui parâmetros, autenticação, escopo ou desfechos medidos. O provi
 ser revenda, caminho próprio ou serviço assistido. Confira as substituições por alvo antes de
 concluir quem executa a consulta.
 
-Providers declarados no registry: `ccc`.
+Providers declarados no registry: `ccc`; caminho direto deCND estadual: `sefaz_rs_csf`.
 
 ## Próximos passos e manutenção
 

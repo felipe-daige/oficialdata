@@ -3,8 +3,15 @@ import { open, realpath, unlink, mkdir, writeFile, readFile } from 'node:fs/prom
 import { join, isAbsolute } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { createHash, randomUUID } from 'node:crypto';
+import WebSocket from 'ws';
 import { planoPe, capturarAtoPe, expressaoAtoPe } from './ato.mjs';
 import { expressaoPe, classificarPe } from './diagnostico.mjs';
+
+// O WebSocket global encerrou o handshake real aos301s, antes do consentimento.
+// Só PE usa este transporte; os comandos CDP conservam o teto do conector comum.
+export const socketConsentidoPe = (consentimentoMs = 600000) => class extends WebSocket {
+  constructor(url) { super(url, { handshakeTimeout: consentimentoMs }); }
+};
 
 export class ServicoPe {
   constructor({ perfil = () => process.env.RPA_SEFAZ_PE_PERFIL ?? '',
@@ -12,7 +19,9 @@ export class ServicoPe {
     conectar = async opts => {
       const modulo = process.env.RPA_SEFAZ_PE_CDP_MODULO ?? '';
       if (!isAbsolute(modulo)) throw Error('CONECTOR_PE_NAO_CONFIGURADO');
-      return (await import(pathToFileURL(modulo).href)).conectarPorPerfil(opts);
+      return (await import(pathToFileURL(modulo).href)).conectarPorPerfil({
+        ...opts, WebSocketImpl: socketConsentidoPe(opts.consentimentoMs),
+      });
     }, capturar = capturarAtoPe } = {}) {
     Object.assign(this, { perfil, saida, conectar, capturar });
     this.browser = null;this.preparando = null;this.ocupado = false;this.fd = null;this.trava = null;
@@ -49,6 +58,9 @@ export class ServicoPe {
         try { documentos.push(...(await p.avaliar(expressaoPe)).documentos); } catch {}
       }
       return { estado: 'LEITURA_CONCLUIDA', estados: classificarPe({ documentos }),
+        contratos_gpf: documentos.filter(d => d.url === 'https://efisco.sefaz.pe.gov.br/sfi_trb_gpf/PREmitirCertidaoNegativaNarrativaDebitoFiscal'
+          && d.marcadores?.gpf).map(d => ({ url: d.url, status: d.status, formularios: d.formularios,
+          scripts: d.scripts, links: d.linksPublicos, codigos: d.codigos })),
         observado_em: new Date().toISOString(), emissao: false };
     } catch { return { estado: 'SONDAGEM_INDETERMINADA', emissao: false }; }
     finally { await Promise.allSettled(paginas.map(p => p.soltar()));this.ocupado = false; }

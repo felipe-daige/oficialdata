@@ -37,3 +37,27 @@ Log16/10/2026: entrada incluída na vigilância compartilhada; evidência e limi
 ## 2026-10-19 — revisão local dos403
 
 Lotes1010/1027: `cnd_estadual_direta_mg`,403/fatal, mensagem Erro de permissão, sem novo veredito. Classificador continua recusando inferência de regularidade. Não foi repetida consulta; nenhuma emissão/solver/fallback/cobrança/estorno, custo novo R$0. Próxima investigação na ficha, sem causa presumida.
+
+## 02/11/2026,20h — CDT pela API comercial em manutenção
+
+Alvos autorizados63.112.970/0001-07 e44.230.464/0001-60. Um ato por alvo, sem solver,
+proxy pago ou fallback. HTTPS real/orçamento/aceite202/filaapi/worker-api/arquivo privado/
+acompanhamento/download200, TLS validado; oferta somenteadmin, nenhum gate novo aberto.
+
+| Alvo | Protocolo | Controle | Bytes | SHA256 |
+|---|---|---|---|---|
+| Própria |1071|5DBFA3B4BE67AE7EC31AE0D444DDCA92|268437|`9e9292594fb3ddb71afdd4d37843400d79a90963a5919126f48808b01c7fb83b`|
+| Brasil Salomão |1073|81A0DA367C70ED476D67FA39658FAD4A|268430|`94b65dc9b12f0e11ffa69c91c1789b3304ea912609bd7ce0f644e75b6b4bda99`|
+
+Ambos negativos, CNPJ completo/razão social conferidos noPDF: F.D.D.SERVICOSLTDA e
+BRASIL SALOMAO E MATTHES ADVOCACIA. Texto/visual/hash conferidos; administrativo+dívida
+ativa, exceçãoITCD literal, validade explícita31/01/2027.1071 levou31s no worker, cliente
+encerrou espera ainda202 aos29s, GET posterior recuperou sem reemitir;1073 atédownload21,873s.
+Cada pedido consumiuuma unidade da cota, débito de saldoR$0 e custo externoR$0. Tokens
+revogados, replay202 conservou protocolo e conflito422 não gerou novo job/ato. Intenção
+persistente fora do cache e políticaAPI impedem nova emissão após redelivery/401/419;
+web preservada. Capacidade medida: duas operações nesta rodada, sem carga/concorrência
+sustentada/SLA. Não há sessão humana nestaCDT; canárioSIARE não mede emissãoCDT.
+Provas privadas:`assets-privados/sefaz-estaduais-pb-api-20261102/api-mg-*/` e
+`api-mg-rs-conferencia-banco.json`. Prévia do terceiro recusou diretório compartilhado antes
+dePOSTAPI/origem;metadados do piloto preservados, prova própria reconferida no banco/arquivos.

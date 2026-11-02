@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-19
+atualizado: 2026-11-02
 owner: OficialData
 tags: [provedor, sefaz-rs, cnd-estadual, csf, altcha, caminho-proprio]
 ---
@@ -9,11 +9,21 @@ tags: [provedor, sefaz-rs, cnd-estadual, csf, altcha, caminho-proprio]
 
 [Visão geral](README.md) · [Smokes](smokes.md)
 
-Hoje a chave `cnd_estadual` com `uf=RS` sai pela InfoSimples (`sefaz/rs/certidao-debitos`). Os dois
-únicos usos na base (lotes 1018/1028, 18/10/2026) voltaram `620` cobrado e nunca deram veredito.
+O caminho próprioRS da chave`cnd_estadual` está ativo na web desde a implementação19/10.
+Os usos anteriores pela InfoSimples (`sefaz/rs/certidao-debitos`,lotes1018/1028,18/10)
+voltaram`620` cobrado sem veredito;isso descreve o incidente anterior, não o executor atual.
 Medido em 19/10/2026: o portal é simples o bastante para um caminho próprio no molde da
 `cnd_municipal_direta` de MG ([WebCidadão](../../plataforma/camada-consultas/webcidadao.md)):
 HTTP puro, sem login, sem navegador e sem custo de solver.
+
+**02/11,API em manutenção:**1070 própria/1072 Brasil Salomão emitiram negativas42671374/
+42671382,originais92129/91968bytes,4,215/3,287s atédownloadHTTPS,R$0 externo/uma unidade da
+cota cada. CNPJ base/ressalvas/validade explícita31/12/2026 conferidos;sem nome impresso.
+O canalAPI limita uma tentativa na origem e reserva intenção fora do cache; não repetePOST
+em processamento nem cria pendência emissora. A política web existente de processamento foi
+preservada. API comercial nova fechada;capacidade/disponibilidade/CADDI ainda pendentes.
+Provas e hashes no[ledger](smokes.md), contratos do canal em
+[CNDAPI](../../plataforma/api/cnd-estadual.md).
 
 ## Contrato medido (19/10/2026)
 

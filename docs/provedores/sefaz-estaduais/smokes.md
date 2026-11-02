@@ -225,3 +225,14 @@ Releitura do ledger via métodos reais do model: RS1018 e1028 sem estorno (`tota
 - Atualização19:31 —3018 recebeuUUIDv4/v5 e diagnósticoPE na release`ff588c6b-ec61fc992217`;
   mesmos Chromes/PIDs/inícios,SP reconectado,PE conectado apósPermitir humano e formulário
   reconhecido sem emissão. WorkerAPI ocioso recarregado,sem afetar outros workers ou RPAs.
+
+## 02/11,20h25 — provas adicionais preservadas nos órgãos
+
+MG1071/1073 eRS1070/1072 porHTTPS/filaapi/worker comercial/originais arquivados/download,
+própria+BrasilSalomão,R$0 externo/cota usual;hashes/identidade/escopo nos ledgersMG/RS.
+PEum atoGPF próprio20:18:57,original2026.000021519833-48,texto igual aoPortal exceto
+controle/instante;mesma restrição licitação,sem equivalência geral ou troca deprovider.
+SondaGPF aplicada19:52/release1fb8b2ce-e61d7201c3f9;Chromes/PIDs/inícios preservados.
+Falha de socket anterior301s e conexão diagnóstica154s registradas,separadas deTTL/login.
+Sem canário emissor/abertura de gate;sem volume sustentado/CADDI. Evidências privadas
+em`assets-privados/sefaz-estaduais-pb-api-20261102/`;109PHP+1regressãoMG401/74Node aprovados.

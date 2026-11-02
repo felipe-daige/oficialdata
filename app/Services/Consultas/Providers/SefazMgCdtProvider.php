@@ -63,7 +63,8 @@ class SefazMgCdtProvider implements ConsultaProvider
 
         // Token de 5 minutos pode vencer no meio de um lote longo. Um `401` aqui é isso, não um
         // problema do alvo: joga fora o token guardado e refaz o login UMA vez.
-        if ($resposta !== null && in_array($resposta->status(), [401, 419], true)) {
+        if (($params['somente_um_ato'] ?? false) !== true
+            && $resposta !== null && in_array($resposta->status(), [401, 419], true)) {
             $token = $this->sessao()->token(forcarNovo: true);
 
             if ($token === null) {

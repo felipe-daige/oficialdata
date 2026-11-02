@@ -46,7 +46,7 @@ AC bloqueado e PR congelado mantêm evidências e condições de retomada.
 Monitor passivo30min concluído com7amostras/zero navegação ou emissão; supervisor técnico3018
 ativo, **sem canário funcional24/7 novo**. Não se emite para manter sessão viva. As observações
 não determinam TTL nominal. PB opera isolado na release`ff588c6b-ec61fc992217`;3018 permanece
-`ff588c6b-ec61fc992217` após manutenção19:26, com escopoAP/SP/PE eUUIDv4/v5. Diagnóstico
+`1fb8b2ce-e61d7201c3f9` após manutençãoGPF19:52, com escopoAP/SP/PE eUUIDv4/v5. Diagnóstico
 adicionalPE aplicado;SP reconectou ePE confirmouPermitir/formulário19:31. Mesmos PIDs/inícios
 dos Chromes; nenhum login/emissão na manutenção. WorkerAPI recarregado ocioso19:31.
 Os198testesPHP/869asserções e60Node eram a regressão de preparação anterior; provas atuais
@@ -270,3 +270,29 @@ Só leitura das páginas públicas (GET), sem login e sem emissão. RS já está
 - [ ] **PE** — `efisco.sefaz.pe.gov.br/sfi_trb_gcc/PREmitirCertidaoRegularidadeFiscal` redireciona para o SSO `sso.sefaz.pe.gov.br` (realm `sefazpe`), que manda direto ao broker gov.br: não há certificado nem senha própria. Robô próprio exigiria sessão gov.br em navegador (mesma infraestrutura do MTE/juntas). Por ora segue na InfoSimples com a credencial gov.br já configurada.
 
 Log: 19/10/2026 — levantamento por GET das páginas públicas de PE e PI; custo R$ 0, sem login, emissão ou cobrança.
+
+## Atualização20h25 — API funcional MG/RS e correspondência GPF/Portal
+
+- [x] MG1071/1073 eRS1070/1072: própria eBrasilSalomão porHTTPS real, orçamento/aceite,
+  filaapi/worker comercial/arquivo/acompanhamento/download e replay sem novos atos.
+  Identidades/escopos/ressalvas/hashes conferidos nos ledgers. R$0 externo,uma unidade da
+  cota por pedido; novos gates/API pública fechados,webMG/RS preservada.
+- [x] CanalAPI: fonte não idempotente,RSuma tentativa,MGsem reenvio401/419;UUIDv5 e reserva
+  atômica privada fora do cache bloqueiam entrega repetida do job. Datas legadas→ISO estrito.
+  Última recarga do workerAPI ocioso19:58:36BRT,sem reiniciar demaisworkers/RPAs.
+- [x] PE20:18:57: um atoGPF próprio/R$0, original2026.000021519833-48;texto igual aoPortal
+  exceto controle/instante, mesma dívida ativa/semIE ativa/inválida licitação. Correspondência
+  medida desta negativa, nãoCPF/IE/narrativa/positiva/CRF ou execução do intermediário.
+  Provider atualPortal não foi trocado;PE ainda excluída daAPI e gate fechado.
+- [ ] Monitoramento: SP20:05:52SONDAGEM_INDETERMINADA não comprova expiração;sem nova
+  emissão. PECLI exclusivo temporário confirmou socket/Browser apósPermitir; ponte3018
+  desconectada durante a inspeção. Falha anterior de socket aos301s medida, correção sóPE
+  aplicada20:28/release`16dee0cb-a834f7617ce8`,mesmosChromes,SP reconectado ePE aguardando
+  Permitir. CLI diagnóstico encerrado,sem monitorPE conectado atéconsentimento;nenhum
+  canário funcional24/7 novo.
+- [ ] Capacidade/disponibilidade e validação com conta/integraçãoCADDI;provas acima não sãoSLA.
+
+Regressão109PHP/1187asserções maisMG4011teste/6asserções,Pint9arquivos e74Node aprovados.
+SondaGPF aplicada19:52 sem reiniciarChromes; procedimento/limites noREADMEPE e ledger.
+Log02/11,20h25 — APIsMG/RS com dois alvos reais e originalGPF comparado;gates,preço,cota,
+abertura conjunta e ausência de fallback preservados;AC bloqueado/PR congelado mantidos.

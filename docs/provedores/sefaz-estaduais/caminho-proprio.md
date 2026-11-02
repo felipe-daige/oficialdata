@@ -510,3 +510,17 @@ Preço, cota e card único não mudam. Nada aqui autoriza unificar card ou alter
   submit é `__doPostBack`. Nenhum preço, cota, card ou disponibilidade alterado.
 - 2026-10-30 — Spec aberta a partir das duas sondagens de 29/10, com invariantes tiradas dos caminhos
   de MG, RS, CND Federal e TCU. Nenhum código, gate, preço ou contrato alterado; nenhuma emissão.
+
+## Atualização02/11,20h25 — continuidade sem abertura comercial
+
+PB3019 isolada, dois alvos/fila/perfis/PDFs/replay apósrestart eAPI1069 funcionais.
+MG1071/1073 eRS1070/1072 medidos naAPI porHTTPS/filaapi/worker comercial/arquivo/download,
+própria eBrasilSalomão; contratos/ressalvas e hashes nos órgãos. PolíticaAPI de tentativa
+única e intenção persistente fora do cache aplicada,sem modificar awebexistente.
+PEGPF do endereço publicado pela revenda entregou original próprio2026.000021519833-48,
+texto igual aoPortal salvo controle/instante: correspondência desta negativaCNPJ semIEativa,
+nãoCPF/IE/narrativa/positiva/CRF ou execução intermediária. Dívida ativa/inválida licitação
+continuam explícitas ePE segue fora daAPI. PonteGPF em diagnóstico não é vigia permanente.
+SP20:05SONDAGEM_INDETERMINADA sem emissão não prova login expirado. Capacidade/disponibilidade
+sustentadas, esforço operacional e validaçãoCADDI continuam pendentes. Novos gates fechados,
+abertura conjunta,sem fallback pago;AC bloqueado/PR congelado com condições preservadas.
