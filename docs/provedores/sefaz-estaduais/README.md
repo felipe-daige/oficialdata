@@ -46,7 +46,7 @@ AC bloqueado e PR congelado mantêm evidências e condições de retomada.
 Monitor passivo30min concluído com7amostras/zero navegação ou emissão; supervisor técnico3018
 ativo, **sem canário funcional24/7 novo**. Não se emite para manter sessão viva. As observações
 não determinam TTL nominal. PB opera isolado na release`ff588c6b-ec61fc992217`;3018 permanece
-`1fb8b2ce-e61d7201c3f9` após manutençãoGPF19:52, com escopoAP/SP/PE eUUIDv4/v5. Diagnóstico
+`16dee0cb-a834f7617ce8` após manutençãoPE20:28, com escopoAP/SP/PE eUUIDv4/v5. Diagnóstico
 adicionalPE aplicado;SP reconectou ePE confirmouPermitir/formulário19:31. Mesmos PIDs/inícios
 dos Chromes; nenhum login/emissão na manutenção. WorkerAPI recarregado ocioso19:31.
 Os198testesPHP/869asserções e60Node eram a regressão de preparação anterior; provas atuais

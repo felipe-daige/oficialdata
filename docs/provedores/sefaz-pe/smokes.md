@@ -555,7 +555,7 @@ tags: [provedor, evidencias, sefaz-pe]
   os Chromes. DuranteCLI exclusivo a pontePE3018 não possui conexão, sem monitorGPF contínuo.
   Provas privadas:`assets-privados/sefaz-estaduais-pb-api-20261102/pe-gpf-propria/`.
 
-###20:28 — transporte PE aplicado em manutenção
+### 20:28 — transporte PE aplicado em manutenção
 
 Release`16dee0cb-a834f7617ce8`,manifesto conferido,74Node aprovados. SóPE passa
 WebSocketws com handshake600s;conector comum e comandos20s preservados. Cli diagnóstico
@@ -563,7 +563,7 @@ encerrado/trava liberada;ponteSP reconectou,PE aguardaPermitir humano. PIDs/iní
 Chromes1943430/73636973 e2193895/80983903 preservados;zero emissão na manutenção.
 Semconsentimento não há leituraPE3018 ativa; não atribuir isso à expiração do login.
 
-###20:32 — consentimento e sonda reais após correção
+### 20:32 — consentimento e sonda reais após correção
 
 Permitir humano confirmado;PE/SPCONEXAO_EXISTENTE. SondaPELEITURA_CONCLUIDA reconheceu
 FORMULARIO_PORTAL_NEGATIVA. GPF em tela de sucesso anterior,sem novo formulário;classificação
