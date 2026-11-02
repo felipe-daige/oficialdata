@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-25
+atualizado: 2026-11-02
 owner: OficialData
 tags: [judicial, tribunal, tjce]
 ---
@@ -42,3 +42,22 @@ Há fontes específicas no inventário abaixo. Revisar contrato, fixture e ledge
 - [x] 2026-10-25 — Leitor compartilhado reconhece `ativo/passivo` do PJe e separa advogados/documentos; ficha destaca logo, localização e portal do grau/sistema salvo. Contrato em [pje.md](pje.md); conferência local no [ledger](smokes.md), sem reconsulta.
 - 2026-10-07 — Memória separada por tribunal; inventário de código/runtime e referências consolidados, sem nova consulta externa.
 - 2026-10-24 — PJe por número, 1º e 2º grau (`tjce_pje_*`): o `3036376-49.2024`, monitorado desde 21/09 e "não localizado" no e-SAJ, passa a ser lido no PJe com a apelação no 2º grau. Medição gratuita no [ledger](smokes.md).
+
+## 1º grau partido entre e-SAJ e PJe — 02/11/2026
+
+Dois processos da **mesma vara** de Fortaleza: o de 2026 respondeu pelo PJe, o de 2012 pelo e-SAJ.
+A leitura por número cobre os dois (o roteador troca de sistema); a **descoberta por documento**
+cobre só o e-SAJ, porque o PJe do CE não declara busca por documento. É a explicação do vazio de PF
+no 1º grau — alcance de base, não defeito de leitor.
+
+Declarado no `limite` do kit e no card, com nota âmbar "Sem o acervo do PJe". Frente aberta:
+**descoberta por documento no PJe do TJCE**.
+[Medição](smokes.md#2026-11-02--1º-grau-partido-entre-e-saj-e-pje-descoberta-só-no-e-saj-medição).
+
+## CPF liberado no 2º grau; 1º grau segue sem prova — 02/11/2026
+
+`tjce_esaj_segundo_grau` passou a atender **CPF** (1 auto). 🔴 O **1º grau continua só CNPJ**: dois
+alvos deram vazio, um deles com processo ativo em Vara Cível de Fortaleza publicado no DJEN sob
+numeração de Núcleo de Justiça 4.0 — suspeita de acervo fora do índice do e-SAJ de 1º grau, que
+precisa ser medida antes de qualquer liberação.
+[Provas](smokes.md#2026-11-02--positivo-por-cpf-no-2º-grau-1º-grau-segue-sem-prova).

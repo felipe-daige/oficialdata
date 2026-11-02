@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-10-19
+atualizado: 2026-11-02
 owner: OficialData
 tags: [provedor, trf6, smokes]
 ---
@@ -69,3 +69,13 @@ Material preservado integralmente, com SHA-256 conferido, fora da pasta de ativo
 ## 2026-10-19 — gate local de sessões/processos
 
 Vigia ligado ao breaker conforme [ficha](README.md#sessões-e-processos-bloqueiam-a-venda--19102026). Testes isolados de vigia/breaker: 90 aprovados, 205 asserções, notificações simuladas. Preserva decisão manual, queda por voto e revenda. Sem consulta externa, emissão, solver, cobrança ou estorno; custo novo R$ 0. Valida bloqueio local, não homologação integral da origem.
+
+## 2026-11-02 — sem veredito por CPF: duas corridas em `retry`
+
+`trf6_eproc_processos` não completou em duas tentativas (origem sem resposta), e o 2º grau devolveu
+vazio com o mesmo CPF. Nenhuma das duas coisas libera ou condena a fonte para PF. Sem custo
+registrado. Repetir quando a origem estiver respondendo.
+
+Alvo colhido no DJEN do CNJ (parte de processo cível, com o número CNJ para conferência), CPF
+resolvido pela nossa `busca_cpf_por_nome`. Nome e CPF em `assets-privados/varredura-pf-20261102/`;
+aqui só o CNJ. Sem emissão, protocolo ou débito de cliente. Autorização do Felipe em 02/11/2026.

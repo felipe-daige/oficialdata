@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-25
+atualizado: 2026-11-02
 owner: OficialData
 tags: [provedor, evidencias, tjce]
 ---
@@ -49,3 +49,38 @@ privada, resultado, custo de origem/solver e limitações. Nunca salvar segredo 
 - Ficha com logo TJCE, sistema, grau, foro/vara e portal público do grau salvo. Testes de PJe nos dois graus integram as 16 regressões aprovadas/212 asserções de partes/localização e tabela.
 - Chromium com HTML sintético/rede interceptada: TJCE em 1440/390/320, claro/escuro, foco/hover/alternância e sem overflow/erro JS; evidências em `assets-privados/partes-localizacao-20261025/`.
 - Custo de origem/solver/cliente: R$ 0. Esta conferência não amplia a homologação judicial.
+
+## 2026-11-02 — positivo por CPF no 2º grau; 1º grau segue sem prova
+
+2º grau devolveu **1 auto** (`0621481-54.2025.8.06.0000`), de parte publicada na ata de sessão do
+próprio tribunal: `tjce_esaj_segundo_grau` passou a atender CPF.
+
+🔴 **`tjce_esaj_primeiro_grau` continua só CNPJ.** Dois alvos distintos deram vazio, um deles com
+processo ativo em Vara Cível de Fortaleza publicado no DJEN sob numeração de Núcleo de Justiça 4.0 —
+indício de que aquele acervo não responde pelo índice do e-SAJ de 1º grau. Vazio não libera grau.
+
+Método: parte PF de processo cível publicado no **DJEN do CNJ** (`comunicaapi.pje.jus.br`, campo
+`destinatarios` com o número CNJ), nome raro escolhido à mão e resolvido em CPF pela nossa fonte
+`busca_cpf_por_nome`. Classe criminal, família, infância e interdição ficaram fora do sorteio. CPF e
+nome ficam na evidência privada `assets-privados/varredura-pf-20261102/`; aqui só o CNJ, que é
+público. Autorização do Felipe em 02/11/2026, inclusive para o custo de captcha.
+
+## 2026-11-02 — 1º grau partido entre e-SAJ e PJe; descoberta só no e-SAJ (medição)
+
+Leitura por NÚMERO, R$ 0, de dois processos da **mesma vara** (1ª Vara Cível da Comarca de Fortaleza),
+publicados no DJEN:
+
+| número | sistema que respondeu | desfecho |
+|---|---|---|
+| 3091275-26.2026.8.06.0001 | `tjce_pje_primeiro_grau` | sucesso, ficha completa |
+| 0154638-29.2012.8.06.0001 | `tjce_esaj_primeiro_grau` | sucesso, ficha completa |
+
+O roteador troca de sistema sozinho na leitura por número (`TribunalRouter::outroSistema`), então
+**por número** o tribunal está coberto. A **descoberta por documento**, não: o PJe do CE não declara
+busca por documento (`sem_descoberta_documental`), e a varredura por CPF/CNPJ fala só com o e-SAJ.
+
+Isso explica o vazio de 02/11 no 1º grau com dois alvos distintos — um deles com processo ativo
+justamente sob a numeração do PJe. **Não é defeito do leitor; é alcance de base**, e agora está
+declarado no `limite` do kit e no card (nota âmbar "Sem o acervo do PJe").
+
+Pendência aberta: descoberta por documento no PJe do TJCE. Sem consulta paga nesta medição.

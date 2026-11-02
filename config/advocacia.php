@@ -2511,6 +2511,40 @@ return [
                 'texto' => 'Exclui baixa definitiva, segredo e juizados. Distribuições novas podem levar até 48 horas para aparecer. Certidão vazia não comprova ausência no TJBA.',
                 'leitura' => 'Lista complementar por classe, sem histórico de movimentações.']],
         ],
+        /*
+         * 🔴 TJAM e TJCE — restrição de BASE medida em 02/11/2026, declarada no card porque muda o
+         * que o cliente recebe por CNPJ, não só por CPF.
+         *
+         * O acervo desses tribunais está partido entre sistemas e a nossa busca por documento fala
+         * com um só. No TJAM, leitura por número reconheceu origem 0001 (Fórum de Manaus) em 2 de 2
+         * — uma delas em segredo de justiça, o que também prova presença na base — e devolveu "não
+         * localizado" em 4 de 4 da origem 1000 e em 2 de 2 de comarcas do interior; numa amostra de
+         * 300 publicações recentes do tribunal no DJEN, só 9,3% são origem 0001, e não existe fonte
+         * PJe do TJAM. No TJCE, um processo de 2026 da 1ª Vara Cível de Fortaleza foi lido pelo PJe e
+         * um de 2012 da MESMA vara pelo e-SAJ: a leitura por número cobre os dois, a descoberta por
+         * documento só o e-SAJ.
+         */
+        'tjam_esaj_primeiro_grau' => [
+            'descricao' => 'Processos do 1º grau do Amazonas no e-SAJ, por CPF/CNPJ. Esta base responde pela origem 0001 (Fórum de Manaus); o tribunal mantém acervo em outro sistema, que esta busca não alcança.',
+            'uf_escopo' => ['AM'], 'tipos_pessoa' => ['PF', 'PJ'],
+            'especificidades' => [['rotulo' => 'Base parcial do tribunal', 'peso' => 5, 'nivel' => 'atencao',
+                'texto' => 'Medido em 02/11/2026: processos de origem 1000 e de comarcas do interior não estão nesta base, e não há fonte PJe do TJAM — numa amostra de 300 publicações recentes do tribunal, apenas 9,3% caem na origem coberta. Nada consta aqui NÃO é prova de ausência no Amazonas.',
+                'leitura' => 'Relação do acervo e-SAJ do Fórum de Manaus; o restante do tribunal não é coberto por esta fonte.']],
+        ],
+        'tjam_esaj_segundo_grau' => [
+            'descricao' => 'Processos do 2º grau do Amazonas no e-SAJ, por CPF/CNPJ.',
+            'uf_escopo' => ['AM'], 'tipos_pessoa' => ['PF', 'PJ'],
+            'especificidades' => [['rotulo' => 'Base parcial do tribunal', 'peso' => 5, 'nivel' => 'atencao',
+                'texto' => 'A restrição de base medida no 1º grau em 02/11/2026 recomenda a mesma cautela aqui: nada consta não é prova de ausência no tribunal enquanto o outro acervo do TJAM não tiver fonte própria.',
+                'leitura' => 'Relação do acervo e-SAJ de segundo grau; outros sistemas do tribunal não entram.']],
+        ],
+        'tjce_esaj_primeiro_grau' => [
+            'descricao' => 'Processos do 1º grau do Ceará no e-SAJ, por CPF/CNPJ. O tribunal mantém um segundo acervo no PJe, lido por número mas fora da busca por documento.',
+            'uf_escopo' => ['CE'], 'tipos_pessoa' => ['PF', 'PJ'],
+            'especificidades' => [['rotulo' => 'Sem o acervo do PJe', 'peso' => 5, 'nivel' => 'atencao',
+                'texto' => 'Medido em 02/11/2026: processo de 2026 na 1ª Vara Cível de Fortaleza foi localizado pelo PJe e um de 2012 da mesma vara pelo e-SAJ. A leitura por número cobre os dois sistemas; esta busca por documento cobre só o e-SAJ, então processo novo da capital pode não aparecer. Nada consta aqui não é prova de ausência no Ceará.',
+                'leitura' => 'Relação do acervo e-SAJ de primeiro grau; o acervo do PJe do Ceará não entra nesta busca.']],
+        ],
         'tjba_projudi_primeiro_grau' => [
             'descricao' => 'Busca por número, CPF/CNPJ, OAB com UF e nome no Projudi da Bahia. Nomes retornam candidatos sujeitos à confirmação de identidade. A consulta pública limita a relação aos processos ativos.',
             'uf_escopo' => ['BA'], 'tipos_pessoa' => ['PF', 'PJ'],

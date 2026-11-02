@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-07
+atualizado: 2026-11-02
 owner: OficialData
 tags: [judicial, tribunal, tjac]
 ---
@@ -37,3 +37,11 @@ Há fontes específicas no inventário abaixo. Revisar contrato, fixture e ledge
 ## Log
 
 - 2026-10-07 — Memória separada por tribunal; inventário de código/runtime e referências consolidados, sem nova consulta externa.
+
+## CPF liberado no 1º grau, e-SAJ e eproc — 02/11/2026
+
+`tjac_esaj_primeiro_grau` entrou em **CPF** por laço fechado (o auto devolvido é o mesmo que o DJEN
+publicou) e `tjac_eproc_primeiro_grau` por positivo de 2 autos, depois de um `retry` que não é
+veredito. O **2º grau do e-SAJ deu vazio** e segue só CNPJ.
+[e-SAJ](smokes.md#2026-11-02--positivo-por-cpf-no-e-saj-de-1º-grau-em-laço-fechado) ·
+[eproc](eproc-smokes.md#2026-11-02--positivo-por-cpf-no-eproc-de-1º-grau).

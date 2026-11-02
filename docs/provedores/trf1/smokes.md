@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-25
+atualizado: 2026-11-02
 owner: OficialData
 tags: [judicial, trf1, pje, smokes]
 ---
@@ -146,3 +146,9 @@ preço.
 - Ficha com logo TRF1, PJe, grau, foro/vara e consulta pública no host do grau salvo sob `/consultapublica`. Testes dos dois graus integram as 16 regressões aprovadas/212 asserções de partes/localização e tabela.
 - Chromium com HTML sintético/rede interceptada: TRF1 em 1440/390/320, claro/escuro, foco/hover/alternância e sem overflow/erro JS; evidências em `assets-privados/partes-localizacao-20261025/`.
 - Custo de origem/solver/cliente: R$ 0. Esta conferência não amplia a homologação judicial.
+
+## 2026-11-02 — publicação autorizada do preset CPF
+
+A ampliação do preset a CPF foi autorizada em02/11/2026, mas TRF1 permanece excluído pela saúde automática atual. Prova histórica não reabre o disjuntor. Não houve consulta, reset manual de saúde ou ampliação de prova para outros graus.
+
+Referências: [contrato PJe](pje-consulta-publica.md) e [provas](smokes.md). Bootstrap/catálogo/Blade verificados sem HTTP; nenhuma nova consulta, emissão, solver ou gasto. Este registro comprova a publicação, não novo smoke positivo da origem.

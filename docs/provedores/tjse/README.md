@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-07
+atualizado: 2026-11-02
 owner: OficialData
 tags: [judicial, tribunal, tjse]
 ---
@@ -37,3 +37,9 @@ Eproc de 1º grau tem contrato próprio. O censo não comprovou acervo eproc de 
 ## Log
 
 - 2026-10-07 — Memória separada por tribunal; inventário de código/runtime e referências consolidados, sem nova consulta externa.
+
+## CPF liberado no eproc de 1º grau — 02/11/2026
+
+`tjse_eproc_primeiro_grau` passou a atender **CPF** por laço fechado: a busca devolveu o mesmo auto
+publicado no DJEN (1ª Vara Cível e Criminal). O sistema próprio de 2º grau continua fora.
+[Provas](eproc-smokes.md#2026-11-02--positivo-por-cpf-no-eproc-de-1º-grau-em-laço-fechado).

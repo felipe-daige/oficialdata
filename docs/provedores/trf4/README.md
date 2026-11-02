@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-01
+atualizado: 2026-11-02
 owner: OficialData
 tags: [judicial, tribunal, trf4]
 ---
@@ -45,3 +45,10 @@ nova consulta externa; catálogo da conta decide disponibilidade.
 
 - 2026-11-01 — Descoberta documental de 1º grau marca alcance parcial, inclusive no vazio; modalidade preservada pelo provider e leitura por número protegida por regressão local.
 - 2026-10-07 — Memória separada por tribunal; inventário de código/runtime e referências consolidados, sem nova consulta externa.
+
+## CPF liberado no 1º grau, em laço fechado — 02/11/2026
+
+`trf4_processos_primeiro_grau` passou a atender **CPF** — vale para PR, RS e SC — depois de a busca
+devolver o mesmo auto publicado no DJEN (`5002313-55.2024.4.04.7210`, JEF em SC). O 2º grau deu
+vazio e segue só CNPJ. Antes disso, outro alvo deu `retry` duas vezes, que não é veredito.
+[Provas](consulta-smokes.md#2026-11-02--positivo-por-cpf-no-1º-grau-em-laço-fechado-2º-grau-vazio).

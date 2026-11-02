@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-25
+atualizado: 2026-11-02
 owner: OficialData
 tags: [judicial, tribunal, trf1, pje]
 ---
@@ -66,3 +66,39 @@ e aprova pelo que chegou. Até `cdcd2acc` isso virava `INDEFINIDO` falso (16/10,
 - 2026-10-16 — S4: provider/fonte do PJe 1.x registrados (núcleo RichFaces compartilhado com o TJBA), contrato e prova técnica R$ 0.
 - 2026-10-16 — Janela de admin, prova pelo produto (lote #986) e abertura ao cliente com OK do Felipe.
 - 2026-10-16 — Canário dos dois graus incluído na vigilância compartilhada; `INDEFINIDO` falso (conexão presa aberta) consertado em `cdcd2acc`, leitura real VIVO.
+
+## Consulta pública virou SPA: `listView.seam` responde 404 — 02/11/2026
+
+A fonte está fora da venda desde 01/11 19:20 por saúde automática (`motivo_auto`: "Canário: teste de
+porta TRF1 · formulário 2º grau: ERRO_REDE"). **Não é rede.** Medido hoje às 16:13 UTC, pelo egresso
+de produção, sem POST, alvo ou solver:
+
+| URL | HTTP |
+|---|---|
+| `pje1g-consultapublica.trf1.jus.br/consultapublica/ConsultaPublica/listView.seam` | **404** |
+| `pje2g-consultapublica.trf1.jus.br/consultapublica/ConsultaPublica/listView.seam` | **404** |
+| `pje1g-consultapublica.trf1.jus.br/` | 302 → `consultapublica/ConsultaPublica/` |
+| `consultapublica/ConsultaPublica/` | 200 |
+
+O 200 da raiz entrega `<!doctype html>` com `<html lang="en" data-beasties-container>`,
+`<base href="/consultapublica/ConsultaPublica/">` e `<title>Consulta pública · Processo Judicial
+Eletrônico</title>`: a origem trocou o PJe JSF/Seam por uma **aplicação Angular**. Caminhos de
+sondagem (`consultapublica/`, `login.seam`, `main.js`, `assets/config.json`, `api/processos`) devolvem
+404 com corpo de ~28 KB — o fallback do index, não arquivo servido.
+
+Consequência: o contrato do raspador morreu junto com o `.seam`. O canário acusa certo (o formulário
+não existe mais) e **religar o disjuntor à mão não traz a fonte de volta**. Retomar exige ler o bundle
+da SPA para achar a API JSON que ela consome e portar o provider, ou trocar o caminho pelo PDPJ.
+Enquanto isso, as 13 UFs + DF ficam sem a camada federal no dossiê e no preset.
+
+Nenhuma consulta, emissão, solver ou alteração de gate nesta medição; só GET de porta.
+
+## Publicação do preset CPF — 02/11/2026
+
+A ampliação do preset a CPF foi autorizada em02/11/2026, mas TRF1 permanece excluído pela saúde automática atual. Prova histórica não reabre o disjuntor. Não houve consulta, reset manual de saúde ou ampliação de prova para outros graus.
+
+Referências: [contrato PJe](pje-consulta-publica.md) e [provas](smokes.md). Orçamento antes da cobrança e certidões independentes mantidos. Sem nova consulta de pessoa, emissão ou gasto nesta publicação.
+
+[Estados](../tribunais/estados.md) · [Convenções e índice](../tribunais/README.md) · [Fontes nacionais](../tribunais/fontes-nacionais.md)
+
+Ramo: **Federal**. Recorte territorial para organizar o trabalho: **AC, AP, AM, BA, DF, GO, MA, MT, PA, PI, RO, RR, TO**.

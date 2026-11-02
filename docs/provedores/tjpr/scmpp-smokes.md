@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-21
+atualizado: 2026-11-02
 owner: OficialData
 tags: [provedor, tjpr, smokes]
 ---
@@ -180,3 +180,16 @@ sem sessão), página 2 pela busca completa (R$ 0,03, 21,4 s, guardou a sessão)
 sessão (**R$ 0, 4,8 s**).
 
 Custo desta rodada: 5 solves (R$ 0,15) + tráfego residencial. Sem cobrança de saldo, sem persistência.
+
+## 2026-11-02 — positivo por CPF nos dois graus do Projudi
+
+1º grau: origem declarou **46 autos**, 20 entregues na página 1. 2º grau: **40 declarados**, 20 na
+página 1. Cada grau com prova própria; `tjpr_projudi_primeiro_grau` e `tjpr_projudi_segundo_grau`
+passaram a atender CPF.
+
+⚠️ Relação PF grande cai na mesma paginação paga da de CNPJ — a página 1 não é o acervo todo, e a
+continuação é ação explícita do usuário.
+
+Alvo colhido no DJEN do CNJ (parte de processo cível, com o número CNJ para conferência), CPF
+resolvido pela nossa `busca_cpf_por_nome`. Nome e CPF em `assets-privados/varredura-pf-20261102/`;
+aqui só o CNJ. Sem emissão, protocolo ou débito de cliente. Autorização do Felipe em 02/11/2026.

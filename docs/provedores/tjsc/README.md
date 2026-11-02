@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-15
+atualizado: 2026-11-02
 owner: OficialData
 tags: [judicial, tribunal, tjsc]
 ---
@@ -47,3 +47,11 @@ O comando existente */20 agora relata por tribunal ao mesmo vigia (silêncio em 
 Ver [matriz de sessões e intervenção](../origens.md#auditoria-de-sessões-e-intervenção--15102026).
 
 Log 15/10/2026: sessão de certidões eproc no vigia compartilhado revisado com implementação e produção; evidências e limites no ledger do órgão.
+
+## CPF liberado nos dois graus do eproc — 02/11/2026
+
+`tjsc_eproc_primeiro_grau` e `tjsc_eproc_segundo_grau` passaram a atender **CPF** na varredura
+judicial, cada um com positivo próprio medido no mesmo dia (7 autos no 1º grau, um deles já no
+acervo; 1 auto no 2º). Nenhum grau entrou por herança.
+[Provas e custo](eproc-smokes.md#2026-11-02--positivo-por-cpf-nos-dois-graus). Teto de 1.000
+registros por grau continua valendo.

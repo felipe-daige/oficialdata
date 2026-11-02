@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-27
+atualizado: 2026-11-02
 owner: OficialData
 tags: [provedor, evidencias, tjmg]
 ---
@@ -114,3 +114,24 @@ privada, resultado, custo de origem/solver e limitações. Nunca salvar segredo 
   tentativa e o código cURL; 28 = tempo esgotado). O limite de 60 s fica como está até o log dizer se
   o portal trava (quedas perto de 60 s) ou só demora; baixá-lo sem isso troca leitura lenta por falha.
 - Custo de origem/solver/cliente: R$ 0.
+
+## 2026-11-02 — positivo por CPF no eproc de 1º grau, em laço fechado
+
+Supera o registro anterior deste ledger ("não localizado positivo CPF nesses graus"): agora existe.
+
+Alvo escolhido entre as PARTES de processos que já estavam no nosso acervo — parte PF com 8 autos de
+Juizado Especial na comarca 0024. O nome foi resolvido em CPF pela nossa própria fonte
+`busca_cpf_por_nome`; o bot devolveu três homônimas e a primeira testada deu vazio, o que por si já
+mostra que homônimo não se promove por nome. A segunda devolveu **8 de 8**, os mesmos CNJs que o
+acervo tinha: 1094920-29, 1094923-81, 1094924-66, 1094931-58, 1094933-28, 1094937-65, 1094939-35 e
+1094941-05, todos `2026.8.13.0024`. Prova em laço fechado — a busca por documento reencontrou o que
+já havíamos lido por outro caminho, então não é vazio nem é homônimo.
+
+🔴 **O 2º grau continua FORA de PF.** Rodado com o mesmo CPF, devolveu vazio: isso não é prova
+nenhuma, nem contra nem a favor, e grau não herda positivo do outro. `tjmg_eproc_segundo_grau`
+segue só CNPJ.
+
+Custo: R$ 0,015 por corrida de captcha, três corridas (duas no 1º grau, uma no 2º), em
+`provedor_custos` com origem `cli:consulta:conferir-tribunal`. Nenhuma emissão, protocolo ou débito
+de cliente. CPF e nome ficam na evidência privada `assets-privados/varredura-pf-20261102/`.
+Autorização do Felipe em 02/11/2026 para usar CPF de parte do acervo e o custo de captcha.

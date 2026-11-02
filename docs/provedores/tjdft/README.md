@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-15
+atualizado: 2026-11-02
 owner: OficialData
 tags: [judicial, tribunal, tjdft]
 ---
@@ -47,3 +47,10 @@ Há fontes específicas no inventário abaixo. Revisar contrato, fixture e ledge
 Ver [matriz de sessões e intervenção](../origens.md#auditoria-de-sessões-e-intervenção--15102026).
 
 Log 15/10/2026: contrato defensivo pje público revisado com implementação e produção; evidências e limites no ledger do órgão.
+
+## CPF liberado no PJe de 1º grau — 02/11/2026
+
+`tjdft_pje_primeiro_grau` passou a atender **CPF** por laço fechado: a busca devolveu o mesmo auto
+publicado no DJEN (Vara Cível de Planaltina). O 2º grau deu vazio com o mesmo CPF e segue só CNPJ.
+[Provas](smokes.md#2026-11-02--positivo-por-cpf-no-pje-de-1º-grau-em-laço-fechado). Teto por busca e
+janelas de data continuam valendo.

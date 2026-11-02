@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-23
+atualizado: 2026-11-02
 owner: OficialData
 tags: [judicial, tribunal, tjrj]
 ---
@@ -41,3 +41,9 @@ Há fontes específicas no inventário abaixo. Revisar contrato, fixture e ledge
 
 - 2026-10-07 — Memória separada por tribunal; inventário de código/runtime e referências consolidados, sem nova consulta externa.
 - 2026-10-23 — Sistema antigo (DCP) por número (`tjrj_dcp_processos`): dois `0…` monitorados desde 20/10 nunca liam andamento pelo eproc. Medição gratuita no [ledger](smokes.md).
+
+## CPF liberado no eproc de 1º grau — 02/11/2026
+
+`tjrj_eproc_primeiro_grau` passou a atender **CPF**: a busca devolveu duas execuções fiscais de 2026
+para o alvo. O 2º grau deu vazio e segue só CNPJ; o sistema antigo DCP continua fora desta fonte.
+[Provas](smokes.md#2026-11-02--positivo-por-cpf-no-eproc-de-1º-grau).

@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-01
+atualizado: 2026-11-02
 owner: OficialData
 tags: [provedor, tjac, smokes]
 ---
@@ -48,3 +48,15 @@ Configuração final do código, gate habilitado apenas em memória durante a so
 Material preservado integralmente, com SHA-256 conferido, fora da pasta de ativos. Os registros de execução anteriores permanecem intactos. Caminhos atuais:
 
 - `assets-privados/smokes/eproc-expansao-20261001` → `storage/app/arquivo-assets-20261015/historico-referencia/smokes/eproc-expansao-20261001`.
+
+## 2026-11-02 — positivo por CPF no eproc de 1º grau
+
+Primeira corrida deu `retry` (origem sem resposta) e a segunda devolveu **2 autos**
+(`5002478-15.2025.8.01.0001` e `5011934-52.2026.8.01.0001`). `tjac_eproc_primeiro_grau` passou a
+atender CPF. Registro do `retry` fica aqui porque ele não é veredito: repetir antes de concluir.
+
+Método: parte PF de processo cível publicado no **DJEN do CNJ** (`comunicaapi.pje.jus.br`, campo
+`destinatarios` com o número CNJ), nome raro escolhido à mão e resolvido em CPF pela nossa fonte
+`busca_cpf_por_nome`. Classe criminal, família, infância e interdição ficaram fora do sorteio. CPF e
+nome ficam na evidência privada `assets-privados/varredura-pf-20261102/`; aqui só o CNJ, que é
+público. Autorização do Felipe em 02/11/2026, inclusive para o custo de captcha.

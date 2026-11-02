@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-15
+atualizado: 2026-11-02
 owner: OficialData
 tags: [provedor, evidencias, tjdft]
 ---
@@ -35,3 +35,15 @@ Infraestrutura e testes simulados na [matriz de sessões e intervenção](../ori
 Material preservado integralmente, com SHA-256 conferido, fora da pasta de ativos. Os registros de execução anteriores permanecem intactos. Caminhos atuais:
 
 - `assets-privados/auditoria-fontes-proprias-20261015` → `storage/app/arquivo-assets-20261015/historico-referencia/auditoria-fontes-proprias-20261015`.
+
+## 2026-11-02 — positivo por CPF no PJe de 1º grau, em laço fechado
+
+A busca por CPF devolveu **o mesmo auto** publicado no DJEN (`0702488-89.2026.8.07.0005`, Vara Cível
+de Planaltina): `tjdft_pje_primeiro_grau` passou a atender CPF. O 2º grau deu **vazio** com o mesmo
+CPF e segue só CNPJ.
+
+Método: parte PF de processo cível publicado no **DJEN do CNJ** (`comunicaapi.pje.jus.br`, campo
+`destinatarios` com o número CNJ), nome raro escolhido à mão e resolvido em CPF pela nossa fonte
+`busca_cpf_por_nome`. Classe criminal, família, infância e interdição ficaram fora do sorteio. CPF e
+nome ficam na evidência privada `assets-privados/varredura-pf-20261102/`; aqui só o CNJ, que é
+público. Autorização do Felipe em 02/11/2026, inclusive para o custo de captcha.

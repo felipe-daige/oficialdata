@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-14
+atualizado: 2026-11-02
 owner: OficialData
 tags: [judicial, tribunal, tjms]
 ---
@@ -163,3 +163,13 @@ eproc "deverão ser objeto de certidão complementar própria", sem indicar onde
 `eproc` (nomes testados devolvem "Cliente não encontrado").
 
 - 2026-10-14 — Consumo nos relatórios espera emissão/arquivamento do pedido, mesmo com lote concluído; regra compartilhada, sem mudança no contrato/gates do tribunal. Validação local, sem emissão, registrada no ledger.
+
+## CPF no e-SAJ: 2º grau liberado, 1º grau só PF — 02/11/2026
+
+`tjms_esaj_segundo_grau` passou a atender **CPF** (3 autos, um deles o mesmo publicado no DJEN).
+O 1º grau ganhou entrada própria com **`pessoas => ['PF']` apenas**: o positivo por CPF foi medido
+(26 declarados, 25 na página 1) e a prova por CNPJ continua faltando — uma não arrasta a outra.
+✅ O 1º grau estava fora da venda pela saúde automática desde 01/11 e **voltou a `operacional`
+às 17:32 de 02/11 pela própria corrida de prova**, que fala com o provider observado e vota no
+disjuntor. O eproc de 1º grau deu vazio e segue só CNPJ.
+[Provas](smokes.md#2026-11-02--positivo-por-cpf-nos-dois-graus-do-e-saj-com-assimetria-entre-eles).

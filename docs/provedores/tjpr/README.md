@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-07
+atualizado: 2026-11-02
 owner: OficialData
 tags: [judicial, tribunal, tjpr]
 ---
@@ -38,3 +38,9 @@ SCMPP e Projudi são portas distintas. A presença de relações Projudi e gate 
 ## Log
 
 - 2026-10-07 — Memória separada por tribunal; inventário de código/runtime e referências consolidados, sem nova consulta externa.
+
+## CPF liberado nos dois graus do Projudi — 02/11/2026
+
+`tjpr_projudi_primeiro_grau` (46 declarados, 20 na página 1) e `tjpr_projudi_segundo_grau` (40 e 20)
+passaram a atender **CPF**, cada grau com prova própria. Relação PF grande cai na mesma paginação
+paga da de CNPJ. [Provas](scmpp-smokes.md#2026-11-02--positivo-por-cpf-nos-dois-graus-do-projudi).

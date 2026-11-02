@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-20
+atualizado: 2026-11-02
 owner: OficialData
 tags: [provedor, tjsc, smokes]
 ---
@@ -125,3 +125,16 @@ Vitrine confirmada à parte do registry (registry não é vitrine): `CatalogoFon
 Material preservado integralmente, com SHA-256 conferido, fora da pasta de ativos. Os registros de execução anteriores permanecem intactos. Caminhos atuais:
 
 - `assets-privados/smokes/tjsc-20260920` → `storage/app/arquivo-assets-20261015/historico-referencia/smokes/tjsc-20260920`.
+
+## 2026-11-02 — positivo por CPF nos DOIS graus
+
+Supera "não há positivo CPF de controle nessa medição" de 01/11: cada grau ganhou positivo PRÓPRIO,
+não herdado do outro.
+
+Alvo: parte PF de processo que já estava no nosso acervo, nome resolvido em CPF pela nossa fonte
+`busca_cpf_por_nome` (resultado único, sem homônimo). 1º grau devolveu **7 autos**, entre eles
+`5006626-92.2022.8.24.0079`, que já constava do acervo — laço fechado. 2º grau devolveu **1 auto**.
+
+Custo: R$ 0,01 por corrida de captcha, duas corridas, em `provedor_custos` com origem
+`cli:consulta:conferir-tribunal`. Sem emissão, protocolo ou débito de cliente. CPF e nome na
+evidência privada `assets-privados/varredura-pf-20261102/`. Autorização do Felipe em 02/11/2026.

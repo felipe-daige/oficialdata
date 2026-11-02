@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-14
+atualizado: 2026-11-02
 owner: OficialData
 tags: [provedor, evidencias, tjms]
 ---
@@ -145,3 +145,22 @@ Teste simulado com `CertidaoPedido` PROCESSANDO/DISPONIVEL/BAIXADA ligado a lote
 Material preservado integralmente, com SHA-256 conferido, fora da pasta de ativos. Os registros de execução anteriores permanecem intactos. Caminhos atuais:
 
 - `assets-privados/relatorios-cobertura-20261011` → `storage/app/evidencias-frontend/relatorios-cobertura-20261011`.
+
+## 2026-11-02 — positivo por CPF nos dois graus do e-SAJ, com assimetria entre eles
+
+2º grau devolveu **3 autos**, um deles (`0821975-27.2026.8.12.0001`) o mesmo publicado no DJEN —
+laço fechado. `tjms_esaj_segundo_grau` passou a atender CPF.
+
+🔴 **1º grau: prova de CPF existe, prova de CNPJ não.** A corrida declarou **26 autos** e entregou
+**25 na página 1** (paginação). Por isso a entrada em `varredura_judicial.fontes` nasceu com
+`pessoas => ['PF']` apenas, e o texto de pendência por CNPJ continua valendo. ✅ O grau estava **fora da venda pela saúde
+automática desde 01/11** e **voltou a `operacional` às 17:32 de 02/11 por causa desta corrida**: a
+conferência fala com o provider OBSERVADO, então o sucesso dela vota no disjuntor (diferente do
+canário de tribunal, que não vota). A fonte voltou à venda e a liberação de PF chegou ao catálogo.
+
+O 1º grau cobra captcha próprio (~R$ 0,01 por busca); o eproc de 1º grau deu vazio com o mesmo CPF e
+segue só CNPJ.
+
+Alvo colhido no DJEN do CNJ (parte de processo cível, com o número CNJ para conferência), CPF
+resolvido pela nossa `busca_cpf_por_nome`. Nome e CPF em `assets-privados/varredura-pf-20261102/`;
+aqui só o CNJ. Sem emissão, protocolo ou débito de cliente. Autorização do Felipe em 02/11/2026.

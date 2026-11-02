@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-01
+atualizado: 2026-11-02
 owner: OficialData
 tags: [provedor, trf4, smokes]
 ---
@@ -62,3 +62,16 @@ dois graus, com os limites de PR/SC, numeração antiga e armazenamento preserva
 passa a registrar modalidade; normalizador marca o primeiro grau documental como parcial,
 inclusive vazio. Leitura por número não recebe essa marca. Sem chamada externa nem custo;
 histórico positivo não comprova disponibilidade atual nem cobertura criminal integral.
+
+## 2026-11-02 — positivo por CPF no 1º grau, em laço fechado; 2º grau vazio
+
+A busca por CPF devolveu **o mesmo auto** publicado no DJEN (`5002313-55.2024.4.04.7210`, Juizado
+Especial Federal em SC): `trf4_processos_primeiro_grau` passou a atender CPF, valendo para PR, RS e
+SC. O **2º grau deu vazio** com o mesmo CPF e segue só CNPJ.
+
+⚠️ A corrida anterior, em outro alvo, deu `retry` duas vezes seguidas (origem sem resposta, UF PR) e
+não gerou custo. `retry` não é veredito: repetir antes de concluir qualquer coisa.
+
+Alvo colhido no DJEN do CNJ (parte de processo cível, com o número CNJ para conferência), CPF
+resolvido pela nossa `busca_cpf_por_nome`. Nome e CPF em `assets-privados/varredura-pf-20261102/`;
+aqui só o CNJ. Sem emissão, protocolo ou débito de cliente. Autorização do Felipe em 02/11/2026.
