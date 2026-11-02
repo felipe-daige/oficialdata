@@ -27,7 +27,7 @@ class SefazPeCertidaoProvider implements ConsultaProvider
             return $this->falha('fatal', 'O piloto PE aceita somente os dois CNPJs autorizados; demais alvos e tipos não estão homologados.');
         }
 
-        $r = ($this->rpa ??= app(RpaClient::class))->sefazPeCertidao($documento);
+        $r = ($this->rpa ??= app(RpaClient::class))->sefazPeCertidao($documento, $params['pedido_id'] ?? null);
         $respondeu = isset($r['origem_respondeu']) ? (bool) $r['origem_respondeu'] : null;
         $pdf = base64_decode((string) ($r['pdf_base64'] ?? ''), true);
         if (($r['estado'] ?? '') !== 'SUCESSO' || ! is_string($pdf)

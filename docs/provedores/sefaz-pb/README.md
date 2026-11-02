@@ -5,7 +5,7 @@ owner: OficialData
 tags: [provedor, origem, sefaz-pb, cnd-estadual, atf]
 ---
 
-# SEFAZ-PB — ATF em descoberta
+# SEFAZ-PB — ATF próprio em manutenção
 
 [Origens](../origens.md) · [Spec estadual](../sefaz-estaduais/caminho-proprio.md)
 
@@ -19,9 +19,9 @@ tags: [provedor, origem, sefaz-pb, cnd-estadual, atf]
 
 Chromium153 real no RPA existente alcançou o formulário público **como visitante**, sem
 login SER, e emitiu dois originais REGULAR para os alvos autorizados. Provider/fonte/resolver,
-parser, cliente RPA, rota estadual e testes preparados. **Rota PB ainda não implantada**, baseURL
-vazia e gate fechado; sem E2E Laravel contra serviço PB nesta rodada. A nova release deverá
-preservar as sessões SP/PE e seguir a manutenção estadual. Não abrir gate com base nos PDFs.
+parser, cliente RPA, rota estadual e testes implantados em processo exclusivo na porta3019.
+**E2E Laravel e fila real concluídos**, inclusive para o terceiro autorizado; API em manutenção
+também atravessou worker database e downloadHTTPS. Gate fechado; não abrir com base nos PDFs.
 
 Gate fechado;
 chave `cnd_estadual`, preço, cota, ausência de fallback pago e abertura conjunta preservados.
@@ -35,6 +35,40 @@ Não inferir login necessário pela sondaHTTP isolada. Não adivinhar esse contr
 o `DIA_060` oferece **IE/CNPJ/CPF**.
 
 ## Originais e contrato de documento medidos — 02/11
+
+### Implantação e prova funcional — 18h57–19h18
+
+`oficialdata-sefaz-pb.service` exclusivo, `RPA_ESTADUAIS_UFS=PB`, porta3019 só na rede Docker,
+`RPA_SEFAZ_PB_BASE_URL=http://rpa:3019`, estado em`/estado/sefaz-pb/atendente`.
+Release final`ff588c6b-ec61fc992217`, manifestoSHA256 conferido. Nenhum import/conectorSP/PE
+na instânciaPB; rotaSP nela responde404. Atendente3018 e Chromes humanos permaneceram com
+mesmos PIDs/inícios e conexões. PB reiniciado isoladamente para provar reserva durável.
+
+| Laravel → RPA → ComprovanteArquivador | Original | Bytes | Tempo total | SHA256 |
+|---|---|---|---|---|
+| Própria63.112.970/0001-07 |9468.C720.9E46.4E36|5797|9,357s|`a13ffc41cd26d7a36d760a02b6b3c113cd44b7429a82e05156e8c9385382af34`|
+| Brasil Salomão44.230.464/0001-60 |45BD.5069.9E46.6BAA|5796|17,411s incluindo fila|`8adcb3abd0aada16b6bd32e999a2f96a334523f6bb34ea6ed9a76b38982d400e`|
+| API própria, lote1069 |833A.74DC.9E51.5F33|5797|worker e download conferidos|`704206fde10361890b8f4a108a5bc63f75bc823a4357b86930b0024a099986bb`|
+
+Pedidos próprios/terceiro chegaram juntos18:59:21. Fila executou9,307s e8,072s, sem
+sobreposição; `esperouMs=0` do logger não inclui espera no mutex da mesma conta. Cada pedido
+abriu Chrome/perfil descartável, fezumPOST e entregou bytes/CNPJ/código distintos. Replay de
+ambos, conflito de CNPJ no mesmoUUID e replay após restartPB recusados antes da fila, sem
+novos atos. Isso prova esta fila de dois, não volume sustentado ou semáforo agregado de outros
+processos RPA. Custo externoR$0 por emissão; sem captcha humano nas amostras.
+
+API: orçamento/aceite pelo KernelHTTP de produção em processo de manutenção; worker database
+real consumiu fila exclusiva, sem mock de origem. Acompanhamento/download/replay passaram
+pela entradaHTTPS; PDF preservou hash/identidade, replay202 mesmo protocolo, conflito422 e
+zero novos jobs. Saldo preservado, uma unidade da cota consumida. Tokens temporários revogados.
+Não é homologação de clienteCADDI nem abertura comercial. [Contrato API](../../plataforma/api/README.md#cnd-estadual-própria-em-manutenção--02112026).
+
+Lote1068 foi recusado antes da filaRPA: UUIDv5 do Laravel incompatível com validadorv4.
+Zero POST naSEFAZ e cota devolvida. Contrato corrigido/testado para v4/v5 e aplicado só emPB;
+1069 é novo intento explícito. PilotoCLIroot criou diretório mensal privado sem acesso web:
+propriedade dos arquivos/diretório da rodada corrigida parawww-data, sem mudar bytes.
+Próximos pilotos devem usar`docker exec -u www-data`. Provas separadas em
+`assets-privados/sefaz-estaduais-pb-api-20261102/`.
 
 | Alvo autorizado | Código | Tempo observado | SHA256 |
 |---|---|---|---|
@@ -82,22 +116,23 @@ Simples Nacional; preservar essa distinção no futuro documento.
 
 ## Próximo ato e dependências
 
-Próxima etapa: aplicar a rotaHTTP preparada na manutenção do atendente, confirmar UUID/token,
-baseURL e gates; depois planejar uma operação E2E Laravel explícita, sem refazer emissões para
-sustentar sessão. A conexãoPE existente precisa ser preservada ou reconectada com Permitir
-humano, se a manutenção realmente a interromper. O detector de desafio considera framesATF
+Próxima etapa: ampliar desfechos/identificadores autorizados, medir capacidade sustentada e
+validar a abertura conjunta. RotaHTTP/baseURL/UUID/token/E2E já foram conferidos. Não refazer
+emissões para sustentar sessão. A instânciaPB preservou a conexãoPE existente.
+O detector de desafio considera framesATF
 aninhados; o request de captcha não é contado como emissão. Nunca transplantar o contratoAP.
 
 Na descoberta inicial não se testou clique; os dois atos posteriores passaram pelo reCAPTCHA
 nativo sem desafio humano observado. Nenhuma barreira humana obrigatória foi demonstrada. Presença de reCAPTCHA
 não prova necessidade de solver, intervenção humana ou inviabilidade. Se o clique apresentar
 desafio, pedir resolução humana específica no VNC mantendo esse formulário; não usar serviço pago.
-Resposta/PDF/identidade/escopo/prazo medidos acima; validação pública, E2E Laravel implantado,
+Resposta/PDF/identidade/escopo/prazo e E2E implantado medidos acima; validação pública,
 volume e demais desfechos continuam pendentes.
 
 ## Testes
 
-Regressão estadualPHP:198testes/869asserções; suíteNode60testes,zero falhas/cancelamentos.
+Preparação anterior:198testesPHP/869asserções e60Node. Validação final desta implantação:
+94testesPHP/1117asserções em banco exclusivo e62Node,zero falhas/cancelamentos;Pint12arquivos.
 Inclui parser dos dois originais, troca de CNPJ, escopo/prazo/ressalvas alterados, HTML/hash
 inválido, gate/preço/UF, job sem retry e reserva durávelPB antes de fila. Dry-run ArtisanPB
 resolveu a própria fonte sem enviar pedido. PilotoPE reproduziu proteçãoSPA/contexto novo
@@ -106,9 +141,9 @@ com doisPOSTs interceptados e zero rede externa. Testes não equivalem à implan
 ## Sessão, capacidade e monitoramento
 
 Sem login persistente noDIA_060: Chrome/perfil descartável por pedido. Portanto TTL humano e
-reuso de sessão não se aplicam ao desenho atual. Dois atos **sequenciais**, ainda sem carga
-sustentada/filaPB real ou concorrência agregada. Rota preparada usa fila e reserva durável de
-pedido existentes; testes recusam replay antes da fila, sem garantir dedup de UUIDs novos.
+reuso de sessão não se aplicam ao desenho atual. Dois pedidos concorrentes foram serializados
+na filaPB real; sem carga sustentada ou concorrência agregada. Reserva durável recusa replay;
+job conserva UUIDv5 por lote/alvo/provider, sem garantir dedup de intenções novas/UUIDs novos.
 Sem monitor funcionalPB ativo: sonda GET existe, mas não foi agendada. Dependência humana
 atual: nenhuma nestes dois atos; captcha interativo futuro deve ser resolvido no fluxo oficial,
 sem solver pago/retry. CLI manual conserva desafio até10min; adapter automático para sem
@@ -119,11 +154,13 @@ repetir e encerra seu Chrome, exigindo diagnóstico/ato humano coordenado em cas
 - [x] Formulário visitante e códigos publicados identificados, com Chromium real e zero POST.
 - [x] Sonda independente e dois testes de contrato, inclusive rejeição de semântica AP.
 - [x] Clique nativo limitado e dois originais com identidade/escopo medidos; provider/integração/testes preparados.
-- [ ] Implantação HTTP/baseURL/E2E Laravel e demais requisitos, sem reiniciar perfis humanos.
-- [ ] Alvos autorizados, fila/isolamento/duplicidade e abertura conjunta após homologação.
+- [x] Implantação HTTP/baseURL/E2E Laravel, fila/isolamento/replay real e dois alvos autorizados, sem reiniciar perfis humanos.
+- [ ] Demais contratos, capacidade/disponibilidade sustentadas e abertura conjunta após homologação.
 
 - 2026-11-02 — `DIA_060` visitante medido; reCAPTCHA observado sem concluir barreira humana.
   Sonda somente GET em2,846s; nenhum documento/solver/gate ou chamada paga.
 
 - 2026-11-02 — Dois originaisREGULAR/R$0 porumPOST nativo cada;sem desafio humano nestas
   amostras. Provider/fonte/resolvers/parser/rota/testes preparados,sem implantaçãoPB ou gate.
+- 2026-11-02 — PB exclusivo3019 implantado; dois E2E em fila e API1069 com downloadHTTPS,
+  identidades/hash/replay conferidos. UUIDv5 corrigido após recusa sem emissão1068; gates fechados.

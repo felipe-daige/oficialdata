@@ -55,3 +55,16 @@ test('sondas gratuitas passam pela fila sem preparar ou consultar', async t => {
   }
   assert.deepEqual(f.calls, ['fila-sefaz-sp', 'sondar-sp', 'fila-sefaz-pe', 'sondar-pe']);
 });
+
+test('instância PB isolada não expõe rotas nem acessa conexões SP PE AP', async t => {
+  const s = criarServidorEstadual({ token, ufs: ['PB'], pb: async () => ({ estado: 'SUCESSO' }),
+    sp: new Proxy({}, { get: () => assert.fail('Não acessar SP') }),
+    pe: new Proxy({}, { get: () => assert.fail('Não acessar PE') }) });
+  await new Promise(r => s.listen(0, '127.0.0.1', r));
+  t.after(async () => { s.closeAllConnections();await new Promise(r => s.close(r)); });
+  const url = `http://127.0.0.1:${s.address().port}`, headers = { Authorization: `Bearer ${token}` };
+  const estado = await (await fetch(url + '/estado', { headers })).json();
+  assert.equal(estado.pb.estado, 'SEM_SESSAO');assert.equal(estado.sp, undefined);assert.equal(estado.pe, undefined);
+  for (const uf of ['ap', 'sp', 'pe']) assert.equal((await fetch(url + `/sefaz-${uf}/certidao`,
+    { headers, method: 'POST' })).status, 404);
+});

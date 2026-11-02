@@ -17,6 +17,27 @@ tags: [provedor, origem, sefaz-pe, cnd-estadual, govbr]
 
 ## Estado verificado — 02/11, sonda aplicada e terceiro concluído
 
+**Manutenção19:26 aplicada:** diagnóstico adicional da ponte separa primeiro comandoCDP
+expirado/perfil em inspeção/conexão não confirmada. PIDs/inícios dos Chromes preservados;
+PE reconectou após umPermitir humano e sonda19:31 reconheceuFORMULARIO_PORTAL_NEGATIVA.
+Sem login/navegação/emissão nessa etapa. Falha de monitoramento remanescente:DOM não afere
+TTL/autenticação no servidor, sem canário funcional24/7 ou alarme de silêncio novo.
+
+**Equivalência reavaliada19h — permanece aberta:** a
+[fonte vendida](https://infosimples.com/consultas/sefaz-pe-certidao-debitos/) declara o caminho
+GPF`PREmitirCertidaoNegativaNarrativaDebitoFiscal`; sua captura pública mostra esse formulário.
+GET sem login ainda redireciona aoSSO. O caminho novo é a negativa do Portal de Atendimento.
+A [orientação oficial](https://www.sefaz.pe.gov.br/Servicos/Paginas/Forms/DispForm.aspx?ID=3)
+distingue negativa de débitos inscritos em dívida ativa de regularidade fiscal/CRF para
+licitações. Correspondência de família é indício; endpoint/nome/captura pública não comprovam
+igualdade do PDF efetivamente vendido para estes alvos. Não há original anterior da revenda
+para os dois CNPJs autorizados no acervo conferido; nenhum ato pago de descoberta foi feito.
+Pendência concreta: comparar original já contratado da fonte vendida e mesmo alvo/desfecho,
+ou obter confirmação oficial verificável do contratoGPF→Portal, preservando abrangência,
+ressalvas e validade. Documento próprio é **dívida ativa, inválido para licitação pública**.
+PE fica explicitamente excluído da API estadual própria, mesmo em manutenção, até resolver
+essa equivalência; a integração técnica não encerra a pendência. Perfil/ponte não reiniciados.
+
 Às14:11:10BRT, após **Permitir humano** pelo VNC, ponte conectou e sonda corrigida reconheceu
 `FORMULARIO_PORTAL_NEGATIVA` na tela real. Correção aplicada/verificada; leitura sem valores,
 handlers executados, navegação ou emissão. Isso não prova sessão no servidor.

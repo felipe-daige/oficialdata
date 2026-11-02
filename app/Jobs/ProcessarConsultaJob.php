@@ -2117,6 +2117,13 @@ class ProcessarConsultaJob implements ShouldQueue
 
         $slug = $fonte->slugPara($alvo);
         $params = $fonte->params($alvo);
+        // Mesma intenção de negócio conserva UUID entre entregas duplicadas do job/cache perdido.
+        // O documento fica fora do UUID: mudar o alvo no mesmo pedido deve conflitar no RPA.
+        if (in_array($fonte->provider(), ['sefaz_ap_certidao', 'sefaz_sp_certidao', 'sefaz_pe_certidao', 'sefaz_pb_certidao'], true)) {
+            $params['pedido_id'] = (string) \Ramsey\Uuid\Uuid::uuid5(\Ramsey\Uuid\Uuid::NAMESPACE_URL,
+                "oficialdata:estadual:{$this->userId}:{$this->loteId}:{$this->alvoTipo}:{$this->alvoId}:".$fonte->provider(),
+            );
+        }
         $chaveDedup = "consulta_dedup:{$this->loteId}:".md5($fonte->provider().'|'.$slug.'|'.json_encode($params));
 
         $hit = Cache::get($chaveDedup);

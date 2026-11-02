@@ -25,12 +25,22 @@ class SefazPbCertidaoProvider implements ConsultaProvider
         if (($params['tipo'] ?? 'cnpj') !== 'cnpj' || ! in_array($doc, ['63112970000107', '44230464000160'], true)) {
             return $this->falha('fatal', 'O piloto PB aceita somente os dois CNPJs autorizados; demais alvos e tipos não estão homologados.');
         }
-        $r = ($this->rpa ??= app(RpaClient::class))->sefazPbCertidao($doc);
+        $r = ($this->rpa ??= app(RpaClient::class))->sefazPbCertidao($doc, $params['pedido_id'] ?? null);
+        if (($r['estado'] ?? '') !== 'SUCESSO') {
+            $mensagem = match ($r['codigo'] ?? '') {
+                'PEDIDO_INVALIDO' => 'O atendente PB recusou o identificador ou corpo do pedido antes da fila; nenhum ato foi iniciado.',
+                'CAPTCHA_HUMANO_NECESSARIO' => 'PB apresentou desafio interativo no captcha oficial. É necessária resolução humana coordenada; não repetimos o ato.',
+                'PEDIDO_JA_RECEBIDO_CONFERIR_RESULTADO', 'PEDIDO_ID_CONFLITANTE' => 'O identificador PB já foi recebido ou pertence a outro alvo. Confira o pedido anterior; nenhuma nova emissão foi iniciada.',
+                default => 'O atendimento PB não concluiu documento conferível. A causa requer diagnóstico; não repetimos o ato nem usamos revenda.',
+            };
+
+            return $this->falha('retry', $mensagem, $r['origem_respondeu'] ?? null);
+        }
         $pdf = base64_decode((string) ($r['pdf_base64'] ?? ''), true);
         if (($r['estado'] ?? '') !== 'SUCESSO' || ($r['posts_atf'] ?? null) !== 1
             || ! is_string($pdf) || ! str_starts_with($pdf, '%PDF-') || strlen($pdf) > 5 * 1024 * 1024
             || ! is_string($r['sha256'] ?? null) || ! hash_equals($r['sha256'], hash('sha256', $pdf))) {
-            return $this->falha('retry', 'PB não entregou PDF original conferível. Pode exigir resolução humana do captcha; não repetimos o ato nem usamos revenda.', $r['origem_respondeu'] ?? null);
+            return $this->falha('retry', 'PB não entregou PDF original com hash e contagem conferíveis; não repetimos o ato nem usamos revenda.', $r['origem_respondeu'] ?? null);
         }
         $dados = CertidaoPbDocumento::deTexto(TextoPdf::melhorEsforco($pdf, true), $doc);
         if ($dados === null) {

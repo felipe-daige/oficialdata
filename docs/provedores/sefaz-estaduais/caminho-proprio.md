@@ -64,7 +64,8 @@ executor, nunca o produto: mesma chave, mesmo card, mesmo preço, mesma cota.
    pedir”. Substitui a exigência anterior de novo OK por emissão nesta migração. Prosseguir
    com atos necessários ao contrato, registrando alvo, operação, custo e limite; não autoriza
    abrir gates, alterar preço/cota, ligar fallback pago ou repetir em loop. Alvo corrente:
-   própria OficialData/F D D, CNPJ63.112.970/0001-07; SP base63112970, um clique, R$0.
+   própria OficialData/F D D, CNPJ63.112.970/0001-07, e Brasil Salomão44.230.464/0001-60,
+   expressamente autorizados em02/11. SP confereCNPJ base;umPOST por alvo/rodada,sem retry.
    Preservar limites financeiros já acordados. O comando de smoke sem `--confirmo` continua
    apenas prévia; manter marcadores exclusivos e guardas técnicas contra repetição. Cada ato
    real entra no ledger do órgão com data, alvo, custo e desfecho. Pedidos humanos de login,
@@ -72,14 +73,14 @@ executor, nunca o produto: mesma chave, mesmo card, mesmo preço, mesma cota.
 
 ## Frente atual — AP, depois SP e PE
 
-Pedido de continuidade em31/10/2026, com gates fechados e autorização por ato:
+Pedido de continuidade em31/10/2026, atualizado02/11 às19h; gates fechados e autorização vigente abaixo:
 
 | UF | Comportamento medido e próximo passo |
 |---|---|
 | AC | Bloqueado após descoberta: menu oficial termina em acesso negado. Retomar com acesso regular ao assistente ou orientação do órgão; causa desconhecida. [Contrato/provas](../sefaz-ac/README.md) preservados |
-| AP | Atendente/URL internos implantados;gate fechado. Ato próprio E2E em02/11:**9,04s,negativa original6.784bytes**,controle3982.3278.9CBD.49A9,R$0. Sem retry;volume/CPF/IE/outros desfechos pendentes. Provas anteriores preservadas;[contrato/ledger](../sefaz-ap/README.md) |
-| SP | Atendente/URL implantados,gate fechado. Renovação humana do QR recuperada;403HTML/TypeError do acompanhamento capturados,causa403 aberta. Ato próprio E2E**2,30s/PDF original B427F6B195C73,R$0**,datas pareadas. Restart do atendente preservou Chrome;TTL/terceiros/CPF/CPEN/volume pendentes;[estado/provas](../sefaz-sp/README.md) |
-| PE | E2E Laravel próprio**2,57s/R$0**,original2026.000021515986-14,válido30/01/2027,dívida ativa,**inválida para licitação**. Integração/ponte/URL implantados;gate fechado,TTL/terceiros/desfechos pendentes. Não confundir GCC;[estado/provas](../sefaz-pe/README.md) |
+| AP | Atendente implantado;própria e Brasil Salomão com PDFs corretos/R$0 e fila serial real. Gates fechados;volume/CPF/IE/demais desfechos pendentes. UUIDv5 aplicado3018;[contrato/ledger](../sefaz-ap/README.md) |
+| SP | Dois alvos/PDFs corretos e recuperação19h após login semQR/callback500→SSO200 sem novo login;novo originalC283221B19508/2,974s/R$0. Login humano recorrente limita escala;TTL nominal/volume/CPF/CPEN pendentes. Gate fechado;[estado/provas](../sefaz-sp/README.md) |
+| PE | Própria+terceiro/SSO reutilizado/PDFs corretos/R$0;dívida ativa,**inválida para licitação**. Equivalência com slug vendido aberta;excluída daAPI. Sonda/UUIDv5 aplicados,perfil preservado;gate fechado. [Estado/provas](../sefaz-pe/README.md) |
 
 Nas três frentes novas, nenhuma integração comercial é criada a partir de campos/desfechos
 presumidos. Formulário pode ser implementado antes do ato; provider/fonte/resolver ficam
@@ -251,8 +252,13 @@ SP renovou humano,doisPOSTs únicos,abas separadas,2,58/2,60s;PE recuperouSSO se
 2,52/2,51s,mas exige novo contexto de documento entre pedidos. ReusoSPA recusado antes de
 POST;sem apagar guard. Replay/conflicto de IDs reais emSP/PE recusados sem novos atos.
 Monitor passivo30min encerrado,sem navegação/emissão/TTL nominal. SP17:16 voltou ao login;
-PE sóDOM. PB agora tem dois originaisREGULAR/R$0 e provider/integração/testes preparados,
-ainda sem rota implantada/E2E Laravel. [Estado porUF](README.md#estado-desta-rodada--dois-alvos-sessões-e-pb).
+PE sóDOM. PB começou com dois originaisREGULAR/R$0 e implementação preparada;
+**implantação18h57** agora exclusiva3019, preservandoSP/PE. Própria+terceiro atravessaram
+Laravel/RPA/arquivo em fila real9,357/17,411s;replay/conflito/restart não emitiram. API1069
+concluiu com worker database e downloadHTTPS original;1068 foi recusado internamente sem ato.
+SP19h: login semQR retornou500 emsignin-wsfed;reentrada regular recuperouSSO200 sem outro
+login e novo originalC283221B19508 concluiu2,974s/R$0. Quatro autenticações humanas no
+histórico deste dia limitam escala;não sãoTTL/SLA. [Estado porUF](README.md#estado-desta-rodada--dois-alvos-sessões-e-pb).
 Gates/abertura conjunta intactos; AC bloqueado/PR congelado. PE equivalência comercial aberta.
 
 
@@ -267,7 +273,7 @@ Gates/abertura conjunta intactos; AC bloqueado/PR congelado. PE equivalência co
 | pausada | **PR** | Negativa 40727028-20 em 31/10, sem PDF; datas resolvidas no segundo ato, recusa 403 por automação no terceiro. Gate fechado, frente congelada no [ledger](../sefaz-pr/smokes.md) |
 | a decidir | AM, SC, RO, SE, CE, TO, DF, AL | Captcha de terceiro ou navegador; cada contrato e custo ainda precisam de prova própria. A recusa do PR não homologa nem inviabiliza outra UF |
 | 4 → 5 | **SP**, **PE** | E2E próprio medido; reuso/terceiros em validação. SP: sessão expirou entre12:26/13:22; renovar humano. PE: dívida ativa, inválida licitação, equivalência com revenda pendente |
-| 6, implementação | **PB** | ATF060 visitante emitiu dois originaisREGULAR/R$0,sem solver;provider/integração/testes preparados,rota não implantada. [Órgão](../sefaz-pb/README.md) |
+| 6, implantada em manutenção | **PB** | ATF060/3019 próprio+terceiro em fila real/PDFs arquivados/R$0;API1069/downloadHTTPS;sem volume sustentado ou gate. [Órgão](../sefaz-pb/README.md) |
 | — | ES, RN, PA | 🔴 **diagnosticados em 31/10**, três causas distintas (ES: só o host da certidão fechado, o pai responde · RN: `/24` inteira fechada · PA: aceita TLS e emudece em todo caminho). Falta UM teste pela saída residencial para separar veto ao nosso ASN de origem fora do ar |
 | pausada | **RR** | O formulário GeneXus faz a verificação observada no navegador; caminho próprio não priorizado. Segue na revenda; reavaliar contrato ou acesso com a SEFAZ-RR se houver demanda |
 | concluída, gate fechado | **MA** | ✅ **EMITIU em 31/10** (certidão 269601/26, 9,25 s, R$ 0,0150 de OCR). Cadeia TLS completada pelo AIA com verificação estrita; JSF/RichFaces em **três passos A4J**, com o campo do documento trocando de nome no meio. 26 testes |

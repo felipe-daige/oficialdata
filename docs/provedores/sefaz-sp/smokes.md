@@ -437,3 +437,27 @@ privada, resultado, custo de origem/solver e limitações. Nunca salvar segredo 
   não é TTL nominal. Recuperação após nova autenticação comprovada, sem loop/keep-alive emissor.
 - Planos/logs/originais/marcadores/replay em`assets-privados/sefaz-estaduais-reuso-20261102/`.
   Fonte/preço/cota/fallback/abertura conjunta preservados, gate fechado.
+
+## 02/11/2026 — recuperação após login semQR e nova operação19h18
+
+- Entrada18:59 voltou ao gov.br/992ms,zero emissão. Operador concluiu loginCPF/senha semQR
+  e relatou500;inspeção19:13:48 confirmou retorno
+  `www4.fazenda.sp.gov.br/SIDEB/CertidaoNegativaDebitos/signin-wsfed`,HTTP500.
+  Histórico gov.br→SSO estadual registrado somente com domínio/caminho,sem queries/tokens/cookies.
+- Primeira sonda regular pós500 indeterminada/1001ms. Reentrada observada19:17 percorreu
+  SSO e terminouEmitirECND200/formulário/Sair,sem credenciais ou login humano novos.
+  Causa500 aberta. CatálogoInfoSimples publica exatamenteEmitirECND, não outro portal.
+- Novo ato próprio19:18:10:umPOST e umdownload,2,974sLaravel/R$0,
+  **C283221B19508**,228170bytes,original arquivado porwww-data,
+  SHA256`11305df3c2298946105efc65aedf7f20142fd39d1dafac7cfdaabfa03ede5c3e`.
+  Base63112970/SFP-PGE/matriz-filiais/datas pareadas/prazo90dias conferidos;validade calculada
+  31/01/2027. Não usou emissão para manter sessão. Perfil/ponte preservados.
+- Quatro autenticações humanas neste histórico01:16/12:10/14:33/19h13; não extrapolar taxa
+  diária ouTTL. Preparo19:00:33→documento19:18:10=17min37s, inclui disponibilidade humana,
+  não esforço ativo cronometrado. Dependência recorrente limita escala;volume não homologado.
+- Provas privadas`assets-privados/sefaz-estaduais-pb-api-20261102/sp-*`;gate fechado.
+  UUIDv5 dos jobsAPI AP/SP/PE ainda depende de manutenção3018;esta operação usouUUIDv4.
+
+- Atualização19:31 —3018 recebeuUUIDv4/v5 e diagnósticoPE na release`ff588c6b-ec61fc992217`;
+  mesmos Chromes/PIDs/inícios,SP reconectado,PE conectado apósPermitir humano e formulário
+  reconhecido sem emissão. WorkerAPI ocioso recarregado,sem afetar outros workers ou RPAs.

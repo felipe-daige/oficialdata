@@ -29,7 +29,7 @@ class SefazApCertidaoProvider implements ConsultaProvider
             return $this->falha('fatal', 'O caminho próprio AP está medido apenas para CNPJ numérico válido.');
         }
 
-        $r = ($this->rpa ??= app(RpaClient::class))->sefazApCertidao($documento);
+        $r = ($this->rpa ??= app(RpaClient::class))->sefazApCertidao($documento, $params['pedido_id'] ?? null);
         $origemRespondeu = isset($r['origem_http']) && (int) $r['origem_http'] > 0;
         $pdf = base64_decode((string) ($r['pdf_base64'] ?? ''), true);
         if (($r['estado'] ?? '') !== 'SUCESSO' || ($r['origem_http'] ?? null) !== 200

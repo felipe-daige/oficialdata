@@ -511,3 +511,22 @@ tags: [provedor, evidencias, sefaz-pe]
   isolou contexto; zero requisições externas. Parser testa originais reais e troca de CNPJ.
 - Provas em`assets-privados/sefaz-estaduais-reuso-20261102/pe-*/`; sonda tardia17:16 apenas
   DOM, sem prova de autenticação servidor. Gates fechados; sessão/perfil preservados.
+
+## 02/11/2026 — equivalência reavaliada, sem emissão
+
+- Catálogo públicoInfoSimples ainda apontaGPF`PREmitirCertidaoNegativaNarrativaDebitoFiscal`;
+  captura publicada mostra negativa/narrativa. GET sem login redirecionaSSO. Novo caminho
+  Portal não se torna equivalente apenas por nome/família ou sucesso técnico.
+- Orientação oficialSEFAZ distingue negativa de dívida ativa e regularidade fiscal/CRF para
+  licitação. Originais próprios mantêm literal dívida ativa/inválida para licitação pública.
+- Sem original anterior da revenda dos dois alvos no acervo conferido. Pendência: comparar
+  original já contratado do mesmo alvo/desfecho ou confirmação oficial verificável da
+  transiçãoGPF→Portal. Nenhuma chamada paga de descoberta;nenhum novo documentoPE.
+- API estadual própria excluiPE atéresolver equivalência. Ponte/perfil preservados na
+  implantaçãoPB;diagnóstico adicionalPE aguarda manutenção3018,sem nova solicitaçãoPermitir.
+- Fontes/limites noREADME;prova pública sanitizada em
+  `assets-privados/sefaz-estaduais-pb-api-20261102/pe-equivalencia.json`.
+
+- Atualização19:31 —3018 recebeuUUIDv4/v5 e diagnósticoPE na release`ff588c6b-ec61fc992217`;
+  mesmos Chromes/PIDs/inícios,SP reconectado,PE conectado apósPermitir humano e formulário
+  reconhecido sem emissão. WorkerAPI ocioso recarregado,sem afetar outros workers ou RPAs.

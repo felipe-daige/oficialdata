@@ -7,6 +7,18 @@ tags: [api, integracao, catalogo, produto, indice]
 
 # API pública — vender as consultas por integração
 
+## CND estadual própria em manutenção — 02/11/2026
+
+- [x] Orçamento/execução porUF, acompanhamento e download implementados, somente admin;
+  clientes404, sem token401. Mesma chave`cnd_estadual`/preço/cota e nenhum fallback pago.
+- [x] Prova realPB1069: worker database isolado, original arquivado e downloadHTTPS com hash
+  idêntico; replay/conflicto sem novo ato. Gates persistidos fechados.
+- [ ] Abertura conjunta/CADDI, provas funcionais porUF, capacidade e disponibilidade;
+  UUIDv5/diagnósticoPE alinhados no3018 preservando perfis;PE exige equivalência comercial.
+
+Contrato, limites e procedimento: [CND estadual](cnd-estadual.md). Log02/11 — API preparada
+e prova realPB concluída; nenhuma liberação comercial ou homologação de escala.
+
 ## Localizar o cartório e endereçar o imóvel por CNS, CNM ou cidade — 30/10/2026
 
 - [x] `GET /v1/cartorios` — **grátis**, sem escopo por fonte e sem `Idempotency-Key`: lê o catálogo

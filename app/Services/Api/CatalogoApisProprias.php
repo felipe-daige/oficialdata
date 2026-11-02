@@ -51,6 +51,7 @@ class CatalogoApisProprias
         EspecificacaoCertidaoTjmgCriminal::class,
         EspecificacaoCndt::class,
         EspecificacaoCndEstadualDiretaMg::class,
+        EspecificacaoCndEstadual::class,
         EspecificacaoCndMunicipalDireta::class,
 
         // Ambiental: leitura estruturada de portal público, sem documento emitido.

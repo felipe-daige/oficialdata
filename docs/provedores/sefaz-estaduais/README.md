@@ -39,17 +39,47 @@ AC bloqueado e PR congelado mantêm evidências e condições de retomada.
 | UF | Funciona e foi medido | Capacidade/concorrência | Monitoramento e humano |
 |---|---|---|---|
 | AP | Dois originais corretos viaLaravel/R$0;6,86s e13,65s incluindo fila | Duas chegadas simultâneas, execução serial6754/6829ms, perfil isolado por pedido;sem carga sustentada | Sem sessão humana/TTL;status técnico disponível,sem canário funcional novo |
-| SP | Recuperação humana confirmada14:33;dois originais viaLaravel2,58/2,60s/R$0,mesma conexão/abas isoladas;replay/conflicto recusados sem ato | Dois pedidos sequenciais,concorrência1;sem volume sustentado/agregado | SondaGET17:16 voltou ao login;TTL exato não medido. Novo uso depende de login humano,sem loop |
+| SP | Recuperação19h: login semQR→callback500→reentrada regular/SSO200,sem outro login;novo originalC283221B19508/2,974s/R$0 arquivado | Dois alvos já emitidos sequencialmente;novo ato após recuperação,sem volume sustentado/agregado | Quatro autenticações humanas registradas neste dia;TTL nominal aberto,operação assistida ainda limita escala |
 | PE | Sonda corrigida validada14:11;SSO recuperou sem QR;dois originais2,52/2,51s/R$0;IDs/bytes distintos/replay recusado | Sequencial;breadcrumb SPA não prepara outro ato:preflight impediuPOST,entrada regular nova funcionou. Sem volume ou preparo automático | DOM tardio não prova sessão servidor;ponte ativa,humano só se conexão/login exigir. Equivalência comercial continua aberta |
-| PB | Dois originaisREGULAR/R$0 porChrome descartável;9,636sCLI e10,544sadapter;sem desafio humano nas amostras | Sequencial,perfis distintos;fila/reservaPB testadas localmente,sem carga real de filaPB | Provider/integração preparados,rota não implantada/URL vazia;sem canárioPB agendado. Captcha humano somente se ocorrer |
+| PB | Ponte exclusiva3019/URL implantadas;própria+terceiro viaLaravel/arquivo,9,357/17,411s;API1069/HTTPS/PDF original/R$0 | Duas chegadas juntas,execução serial9,307/8,072s;perfis/PDFs isolados,replay/conflito/restart recusados sem ato novo;sem volume sustentado | Supervisor técnico ativo,sem canário funcional agendado;nenhuma intervenção humana nas amostras,captcha somente se ocorrer |
 
 Monitor passivo30min concluído com7amostras/zero navegação ou emissão; supervisor técnico3018
 ativo, **sem canário funcional24/7 novo**. Não se emite para manter sessão viva. As observações
-não determinam TTL nominal. RotaPB e diagnóstico adicionalPE estão prontos para a próxima
-manutenção; a release em execução permanece50ae8e6a-dd400a8b6df1, preservando a pontePE.
-Regressão atual:198testesPHP/869asserções e60Node,sem falhas/cancelamentos;dry-runPB sem envio.
+não determinam TTL nominal. PB opera isolado na release`ff588c6b-ec61fc992217`;3018 permanece
+`ff588c6b-ec61fc992217` após manutenção19:26, com escopoAP/SP/PE eUUIDv4/v5. Diagnóstico
+adicionalPE aplicado;SP reconectou ePE confirmouPermitir/formulário19:31. Mesmos PIDs/inícios
+dos Chromes; nenhum login/emissão na manutenção. WorkerAPI recarregado ocioso19:31.
+Os198testesPHP/869asserções e60Node eram a regressão de preparação anterior; provas atuais
+de implantação/emissão e limitações estão nos ledgers dos órgãos.
 Escopo PE: dívida ativa/inválida para licitação; equivalência ao slug vendido é pendência
 mesmo após terceiro bem-sucedido. PB tem escopo/ressalvas próprios, não herdar AP.
+
+### API e procedimento PB — implantação isolada02/11
+
+Rotas `/v1/orcamento/cnd-estadual` e `/v1/consultas/cnd-estadual` registradas em manutenção,
+apenas admin; clientes recebem404, sem token401. Mesma chave`cnd_estadual`, preço/cota comuns.
+Orçamento e job recusam UF/alvo sem caminho próprio liberado, sem revenda; PE excluído por
+equivalência. MG/RS anteriores preservados. [Contrato e prova API](../../plataforma/api/README.md#cnd-estadual-própria-em-manutenção--02112026).
+
+PB: executar snapshot conferido porSHA256 com `RPA_ESTADUAIS_UFS=PB`,
+`RPA_ESTADUAIS_PORTA=3019`,`RPA_ESTADUAIS_ESTADO_DIR=/estado/sefaz-pb/atendente` e
+`RPA_SEFAZ_PB_ATOS_DIR=/estado/sefaz-pb/atos`, token existente eDISPLAY95. Dependências da
+imagem por link privado; nenhuma porta externa. Unidade exclusiva`oficialdata-sefaz-pb.service`
+usa`parar.mjs` com o mesmo estadoPB para validar PID/início/argv antes deSIGTERM. Não alterar
+unidade3018, conector compartilhado, perfis ou Chromes. Backoff30s/3partidas por10min.
+RecargaAPI: a imagem temStopSignalSIGQUIT eCLI sempcntl. Com filaAPI ociosa, um job técnico
+nessa fila marcou`app('queue.worker')->shouldQuit=true`;encerrou entre jobs e a recarga
+terminou19:31:07,semSIGKILL ou`queue:restart` global. Demais workers/RPAs preservados.
+URLPB explícita aplicada ao`.env` e somente à entradaPB dos caches gerados, preservando
+demais configurações concorrentes; processos PHP longos precisam recarregar configuração
+na manutenção antes de tráfego comercial. Gates permanecem fechados.
+
+Verificar antes/depois: PID/início1943430/73636973 e2193895/80983903, estados das conexões
+3018 iguais;3019`GET /estado` sóPB, rotasSP404, token inválido401; unidadeactive e manifesto.
+Prova funcional deve ser ato autorizado separado, como os originais no [ledgerPB](../sefaz-pb/smokes.md).
+Rollback:`systemctl disable --now oficialdata-sefaz-pb.service`; retirar sóURLPB; manter3018,
+perfis, originais e reservas. Não apagar reserva para retentar. Pilotos Laravel com
+`docker exec -u www-data` para arquivo privado legível pela aplicação.
 
 
 ## Próximos passos e manutenção
@@ -58,7 +88,7 @@ mesmo após terceiro bem-sucedido. PB tem escopo/ressalvas próprios, não herda
 - [x] Origem, chaves e referências localizadas no inventário de 07/10/2026.
 - [ ] Revalidar contrato e smoke da operação antes de ampliar ou alterar o conector.
 - [ ] Consolidar eventuais parâmetros ainda dispersos na implementação, somente após medição.
-- [ ] **CND estadual própria por UF** (pedido do Felipe, 2026-10-14): MG/RS ativos; GO/BA/MS/MT/MA têm negativa com PDF e gates fechados; PR congelado sem PDF. **Frente AP→SP→PE**: atendente/URLs implantados sem restart de Chrome/container,gates fechados. AP E2E9,04s/original3982.3278.9CBD.49A9;SP E2E2,30s/original B427F6B195C73/datas pareadas após renovação humana;ambosR$0. PE E2E2,57s/R$0 com original de dívida ativa **inválido para licitação**;ponte implantada,TTL/terceiros pendentes. **AC bloqueado após descoberta**,com [evidências/retomada](../sefaz-ac/README.md). [Spec](caminho-proprio.md#frente-atual--ap-depois-sp-e-pe);abertura conjunta e chave/preço/cota/fallback preservados.
+- [ ] **CND estadual própria por UF**: MG/RS ativos;novos gates fechados/abertura conjunta. AP/SP/PE com própria+Brasil Salomão/PDFs conferidos;SP recuperou sessão19h e novo ato2,974s/R$0,mas login humano limita escala. PB3019 isolada com dois alvos/fila real/arquivos/API1069/downloadHTTPS;3018 recebeuUUIDv5/sondaPE sem reiniciar perfis. PE equivalência comercial aberta/inválida licitação;CADDI/capacidade/disponibilidade sustentadas pendentes. AC bloqueado/PR congelado com evidências preservadas. [Spec e invariantes](caminho-proprio.md#frente-atual--ap-depois-sp-e-pe).
 
 ## Atendente estadual isolado — implantação02/11/2026
 

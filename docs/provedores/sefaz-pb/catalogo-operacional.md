@@ -11,7 +11,7 @@ tags: [provedor, catalogo, sefaz-pb]
 
 | Chave vendida | Executor atual | Caminho próprio |
 |---|---|---|
-| `cnd_estadual`, `uf=PB` | `infosimples`, `sefaz/pb/certidao-debitos`, sujeito à cobertura/configuração vigente | ATF visitanteDIA_060: dois originais REGULAR/R$0;provider/integração preparados, rota não implantada/URL vazia/gate fechado |
+| `cnd_estadual`, `uf=PB` | `infosimples`, `sefaz/pb/certidao-debitos`, sujeito à cobertura/configuração vigente | ATF visitanteDIA_060: ponte exclusiva3019/URL implantadas, própria+terceiro em fila real e API1069/downloadHTTPS/R$0;gate fechado |
 
 Instituição, executor e chave são conceitos distintos. Não inferir disponibilidade comercial
 da sonda nem contrato do catálogo. Preço/cota/card preservados; nenhum fallback pago após

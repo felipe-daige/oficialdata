@@ -777,7 +777,7 @@ return [
         'timeout' => (int) env('RPA_SEFAZ_PE_TIMEOUT', 150),
     ],
 
-    // PB: contrato próprio medido, integração preparada; URL vazia até manutenção/implantação.
+    // PB: atendente exclusivo 3019; URL explícita, sem cair no nó genérico ou nos perfis humanos.
     'sefaz_pb' => [
         'base_url' => env('RPA_SEFAZ_PB_BASE_URL', ''),
         'timeout' => (int) env('RPA_SEFAZ_PB_TIMEOUT', 120),

@@ -12,6 +12,21 @@ async function fixture(t) {
 }
 const pedido = () => ({ pedido_id: randomUUID(), documento: '63112970000107' });
 
+test('UUID v5 de intenção Laravel atravessa HTTP PB e conserva reserva após reinício', async t => {
+  const f = await fixture(t);let atos = 0;
+  const corpo = { ...pedido(), pedido_id: '886313e1-3b8a-5372-9b90-0c9aee199e5d' };
+  const s = criarServidorEstadual({ token: 'token-interno-teste', registrar: f.registrar, ufs: ['PB'],
+    pb: async () => { atos++;return { estado: 'SUCESSO' }; } });
+  await new Promise(r => s.listen(0, '127.0.0.1', r));
+  t.after(async () => { s.closeAllConnections();await new Promise(r => s.close(r)); });
+  const r = await fetch(`http://127.0.0.1:${s.address().port}/sefaz-pb/certidao`, { method: 'POST',
+    headers: { Authorization: 'Bearer token-interno-teste' }, body: JSON.stringify(corpo) });
+  assert.equal((await r.json()).estado, 'SUCESSO');
+  assert.equal((await criarRegistroPedidos(f.dir)('PB', corpo, () => assert.fail('Não emitir'))).codigo,
+    'PEDIDO_JA_RECEBIDO_CONFERIR_RESULTADO');
+  assert.equal(atos, 1);
+});
+
 test('replay concorrente, terminado e após recriar serviço não faz segunda operação', async t => {
   const f = await fixture(t), corpo = pedido();let atos = 0, liberar, sinalizar;
   const espera = new Promise(r => { liberar = r; });

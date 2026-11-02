@@ -58,3 +58,31 @@ tags: [provedor, evidencias, sefaz-pb]
 - Release ativa50ae8e6a-dd400a8b6df1 preservada; novas peçasPB/diagnósticoPE aguardam
   manutenção. URLPB vazia e gate fechado. Nenhum reboot/restartChrome/container nesta etapa.
 - Manifesto final e verificações em`assets-privados/sefaz-estaduais-reuso-20261102/`.
+
+## 02/11/2026 — implantação PB exclusiva e prova funcional real
+
+- AtendentePB3019/URL implantados em manutenção; releasefinal`ff588c6b-ec61fc992217`,
+  manifesto conferido.3018 e Chromes1943430/2193895/inícios/conexões preservados.
+- Duas chegadas18:59:21, fila serial9,307/8,072s, umPOST por alvo e perfis descartáveis:
+  própria9468.C720.9E46.4E36,5797bytes,9,357s total,R$0,
+  SHA256`a13ffc41cd26d7a36d760a02b6b3c113cd44b7429a82e05156e8c9385382af34`;
+  Brasil Salomão45BD.5069.9E46.6BAA,5796bytes,17,411s incluindo fila,R$0,
+  SHA256`8adcb3abd0aada16b6bd32e999a2f96a334523f6bb34ea6ed9a76b38982d400e`.
+  Originais arquivados viaComprovanteArquivador;CNPJ/hash/texto/visual/escopo/ressalvas conferidos.
+- Replay de ambos/conflito de alvo/replay após restart somentePB recusados sem novos atos.
+  Duas chegadas não homologam volume sustentado ou concorrência entre outros processos RPA.
+- API1068 recusada antes de reserva/filaRPA porUUIDv5 incompatível;zeroPOST/cota devolvida.
+  Contrato corrigido para v4/v5 apenasPB. Novo intentoAPI1069: umPOST próprio,REGULAR
+  833A.74DC.9E51.5F33,5797bytes,R$0 externo/uma unidade da cota,
+  SHA256`704206fde10361890b8f4a108a5bc63f75bc823a4357b86930b0024a099986bb`.
+  Worker database real em fila de manutenção;acompanhamento/downloadHTTPS200 com bytes
+  originais, replay202/protocolo1069,conflito422,zero novos jobs/atos. Tokens revogados.
+- PilotoCLIroot deixou diretório privado sem acesso web;propriedade dos arquivos/diretório
+  da rodada corrigida parawww-data,sem alterar bytes. Futuro piloto deve usar-uwww-data.
+- Nenhuma intervenção humana/captcha nas emissões desta rodada; não garante desafio futuro.
+  Supervisor técnico ativo,sem monitor funcionalPB agendado/SLA. Gates fechados. Provas:
+  `assets-privados/sefaz-estaduais-pb-api-20261102/`. Não homologaCADDI nem todas asUFs.
+
+- Atualização19:31 —3018 recebeuUUIDv4/v5 e diagnósticoPE na release`ff588c6b-ec61fc992217`;
+  mesmos Chromes/PIDs/inícios,SP reconectado,PE conectado apósPermitir humano e formulário
+  reconhecido sem emissão. WorkerAPI ocioso recarregado,sem afetar outros workers ou RPAs.

@@ -26,7 +26,7 @@ class SefazSpCertidaoProvider implements ConsultaProvider
             return $this->falha('fatal', 'O piloto SP aceita somente os dois CNPJs autorizados; demais alvos e desfechos não estão homologados.');
         }
 
-        $r = ($this->rpa ??= app(RpaClient::class))->sefazSpCertidao($documento);
+        $r = ($this->rpa ??= app(RpaClient::class))->sefazSpCertidao($documento, $params['pedido_id'] ?? null);
         $respondeu = isset($r['origem_respondeu']) ? (bool) $r['origem_respondeu'] : null;
         $pdf = base64_decode((string) ($r['pdf_base64'] ?? ''), true);
         if (($r['estado'] ?? '') !== 'SUCESSO' || ! is_string($pdf) || ! str_starts_with($pdf, '%PDF-')

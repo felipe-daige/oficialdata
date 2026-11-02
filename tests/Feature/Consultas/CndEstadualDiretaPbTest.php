@@ -124,3 +124,18 @@ it('job PB não repete falha ambígua ou captcha e não abre pendência automát
         etapas: ['Preparando consulta', 'Certidão estadual']);
     expect($pedidos)->toBe(1)->and(\App\Models\ConsultaPendencia::where('fonte', 'cnd_estadual')->count())->toBe(0);
 })->with(['captcha' => false, 'timeout' => true]);
+
+it('entregas duplicadas do mesmo job PB conservam a intenção mesmo sem resposta cacheável', function () {
+    config()->set('advocacia.fontes_publicas_liberadas', [CndEstadualDiretaPbFonte::GATE]);
+    Http::fake(['rpa-pb.test/sefaz-pb/certidao' => Http::response(['estado' => 'FALHA', 'codigo' => 'RESULTADO_INDETERMINADO_SEM_REPETICAO'])]);
+    [$lote, $participante, $user] = montarLoteParticipante();
+    for ($i = 0; $i < 2; $i++) {
+        \App\Jobs\ProcessarConsultaJob::dispatchSync(loteId: $lote, alvoTipo: 'participante',
+            alvoId: $participante, userId: $user, tabId: 'pb-intencao-estavel', consultasIncluidas: ['cnd_estadual'],
+            alvo: ['documento' => '63112970000107', 'cnpj' => '63112970000107', 'uf' => 'PB'],
+            etapas: ['Preparando consulta', 'Certidão estadual']);
+    }
+    $ids = Http::recorded()->map(fn ($par) => $par[0]['pedido_id'])->all();
+    expect($ids)->toHaveCount(2)->and(\Illuminate\Support\Str::isUuid($ids[0]))->toBeTrue()
+        ->and(array_unique($ids))->toHaveCount(1);
+});

@@ -206,3 +206,22 @@ Releitura do ledger via métodos reais do model: RS1018 e1028 sem estorno (`tota
 - Release ativa50ae8e6a-dd400a8b6df1 preservada; novas peçasPB/diagnósticoPE aguardam
   manutenção. URLPB vazia e gate fechado. Nenhum reboot/restartChrome/container nesta etapa.
 - Manifesto final e verificações em`assets-privados/sefaz-estaduais-reuso-20261102/`.
+
+## 02/11/2026 — PB isolada, recuperaçãoSP e API em manutenção
+
+- [PB](../sefaz-pb/smokes.md):3019 exclusivo implantado sem reiniciar3018/Chromes;própria e
+  terceiro em fila real/PDFs originais/R$0,replay/conflito/restart sem atos novos. API1068
+  recusouUUID antes da origem;correçãoPB e1069 concluíram worker/arquivo/downloadHTTPS.
+- [SP](../sefaz-sp/smokes.md):login semQR→callback500→reentradaSSO200 sem outro login;
+  novo originalC283221B19508/2,974s/R$0,arquivo/identidade/hash conferidos. Frequência de
+  autenticação humana observada registrada,sem inventarTTL/SLA ou correção do servidor.
+- [PE](../sefaz-pe/smokes.md):equivalência revisada e ainda aberta;dívida ativa/inválida
+  licitação preservadas,sem emissão ou descoberta paga. Excluída da API até resolver contrato.
+- [API](../../plataforma/api/cnd-estadual.md):orçamento/execução/acompanhamento/download
+  implementados em manutenção/admin;clientes404/sem token401,nenhum fallback pago. Não
+  homologaCADDI/capacidade/ disponibilidade por extrapolação.3018 ainda precisa atualizar
+  UUIDv5 AP/SP/PE e diagnósticoPE em manutenção preservando perfis. Gates fechados e abertura conjunta.
+
+- Atualização19:31 —3018 recebeuUUIDv4/v5 e diagnósticoPE na release`ff588c6b-ec61fc992217`;
+  mesmos Chromes/PIDs/inícios,SP reconectado,PE conectado apósPermitir humano e formulário
+  reconhecido sem emissão. WorkerAPI ocioso recarregado,sem afetar outros workers ou RPAs.

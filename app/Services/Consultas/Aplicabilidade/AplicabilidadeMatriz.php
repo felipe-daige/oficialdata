@@ -95,14 +95,29 @@ class AplicabilidadeMatriz
     ): ?array {
         $nome = \App\Support\NomeFonte::de($chave);
 
-        if (! in_array($chave, $disponiveis, true)) {
+        $estadualPropria = $chave === 'cnd_estadual' && ($alvo['canal'] ?? '') === 'api';
+        if ($estadualPropria) {
+            $propria = app(\App\Services\Consultas\CaminhoDiretoResolver::class)->efetiva(
+                new \App\Services\Consultas\Fontes\CndEstadualFonte, $alvo,
+            );
+            if (! $propria->pronta() || ! in_array($tipoPessoa, $propria->aceitaPessoa(), true)
+                || ! $propria->aplicavelPara($alvo)) {
+                return $this->exclusao(Matriz::INDISPONIVEL,
+                    $propria instanceof \App\Services\Consultas\Fontes\CndEstadualApiIndisponivelFonte
+                        ? $propria->motivoIndisponivel($alvo)
+                        : 'CND estadual própria da UF está em manutenção ou fora do escopo homologado. Nenhum pedido, cobrança ou fallback pago.',
+                );
+            }
+        }
+
+        if (! $estadualPropria && ! in_array($chave, $disponiveis, true)) {
             return $this->exclusao(
                 Matriz::INDISPONIVEL,
                 $nome.' está indisponível no momento e não será consultada.',
             );
         }
 
-        if ($tipoPessoa !== '' && ! $this->catalogo->aceitaTipo($chave, $tipoPessoa)) {
+        if (! $estadualPropria && $tipoPessoa !== '' && ! $this->catalogo->aceitaTipo($chave, $tipoPessoa)) {
             $documento = $tipoPessoa === 'PF' ? 'CPF' : 'CNPJ';
 
             return $this->exclusao(

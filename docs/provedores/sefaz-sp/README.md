@@ -9,6 +9,41 @@ tags: [provedor, origem, sefaz-sp, cnd-estadual, govbr]
 
 [Origens](../origens.md) · [Spec estadual](../sefaz-estaduais/caminho-proprio.md)
 
+## Recuperação para nova operação — 02/11, 19h18
+
+Entrada regular18:59 voltou ao gov.br, sem500/ato. Login humano desta rodada foi por CPF/senha,
+**sem QR**, conforme operador. Inspeção19:13:48 encontrou página de erro do Chrome:
+`www4.fazenda.sp.gov.br/SIDEB/CertidaoNegativaDebitos/signin-wsfed`, HTTP500, após gov.br e
+SSO estadual. Domínio/caminho/histórico sanitizados, sem query/token/cookie. Não houve refresh
+do callback, limpeza de cookies ou loop de login. Primeira sonda regular ficou indeterminada.
+
+Reentrada regular observada19:17 percorreu302/SSO e terminou em **EmitirECND200**, formulário
+e Sair presentes, **sem outro login humano**. Nova operação própria19:18:10 concluiu viaLaravel
+e arquivo privado em **2,974s/R$0**, um POST e um download: **C283221B19508**,228170bytes,
+SHA256`11305df3c2298946105efc65aedf7f20142fd39d1dafac7cfdaabfa03ede5c3e`.
+PDF confere base63112970/SFP-PGE/matriz-filiais, datas pareadas MM/dd×dd/MM e90dias;
+validade calculada31/01/2027. Original preservado. Recuperação funcional comprovada;
+causa do500 não esclarecida e nenhuma correção do servidor alegada.
+
+A [InfoSimples](https://infosimples.com/consultas/sefaz-sp-certidao-debitos/) publica exatamente
+`https://www4.fazenda.sp.gov.br/SIDEB/CertidaoNegativaDebitos/EmitirECND`. Não é outro portal
+nesta comparação. Publica dias úteis06h–21hBRT. Emissão no feriado02/11 prova esta operação,
+não disponibilidade24/7; horário não explica isoladamente o500 de autenticação.
+
+**Frequência observada, não SLA:** autenticações humanas confirmadas neste histórico em
+01:16,12:10,14:33 e nesta recuperação19h13, com método semQR apenas na última explicitado.
+Houve intervalos sem observação; não extrapolar quatro sessões deste dia para taxa diária.
+Último formulário12:26:59→login13:22:29 e último sucesso14:37:15→login17:16:46 delimitam
+expiração entre observações, não TTL nominal de55min31s ou2h39min31s. A operação atual exigiu
+humano e diagnóstico de retorno; do preparo19:00:33 ao documento19:18:10 decorreram17min37s,
+incluindo disponibilidade do operador, **não tempo de trabalho humano ativo cronometrado**.
+Essa dependência limita escala e exige operação assistida; não prometer renovação autônoma.
+Nenhum documento foi emitido para manter login vivo. Perfis/conexões preservados.
+
+Provas: `assets-privados/sefaz-estaduais-pb-api-20261102/sp-*`. Gates fechados. UUIDv5 foi
+aplicado no3018 às19:26, release`ff588c6b-ec61fc992217`;SP reconectou ePE confirmou
+ponte apósPermitir humano19:31,sem reiniciar Chromes/perfis ou emitir nessa manutenção.
+
 ## Documentos neste diretório
 
 - Este README: contrato público e condição para retomar a navegação autenticada.

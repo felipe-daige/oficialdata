@@ -214,6 +214,24 @@ class CaminhoDiretoResolver
             return $this->municipal;
         }
 
+        // A API estadual vende execução própria. Uma UF fechada nunca volta à revenda,
+        // inclusive se o gate mudar entre orçamento, aceite e execução do job.
+        if ($fonte instanceof CndEstadualFonte && ($alvo['canal'] ?? '') === 'api') {
+            return match (strtoupper((string) ($alvo['uf'] ?? ''))) {
+                'MG' => $this->estadualMg,
+                'RS' => $this->estadualRs,
+                'GO' => $this->estadualGo,
+                'BA' => $this->estadualBa,
+                'MS' => $this->estadualMs,
+                'MT' => $this->estadualMt,
+                'MA' => $this->estadualMa,
+                'AP' => $this->estadualAp,
+                'SP' => $this->estadualSp,
+                'PB' => $this->estadualPb,
+                default => new \App\Services\Consultas\Fontes\CndEstadualApiIndisponivelFonte,
+            };
+        }
+
         if ($fonte instanceof CndEstadualFonte
             && $this->estadualMg->pronta()
             && $this->estadualMg->aplicavelPara($alvo)) {
