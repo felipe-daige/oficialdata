@@ -71,13 +71,14 @@ e a matriz por integração/fonte de15/10, abrir [Auditoria de sessões e interv
 | [sefaz-ba](sefaz-ba/README.md) | 1 | [Catálogo](sefaz-ba/catalogo-operacional.md) |
 | [sefaz-estaduais](sefaz-estaduais/README.md) | 2 | [Catálogo](sefaz-estaduais/catalogo-operacional.md) |
 | [sefaz-ac](sefaz-ac/README.md) | descoberta, sem executor próprio | [Catálogo](sefaz-ac/catalogo-operacional.md) |
-| [sefaz-ap](sefaz-ap/README.md) | 1 condicional;atendente implantado/PDF próprio E2E9,04s,gate fechado/volume pendente | [Catálogo](sefaz-ap/catalogo-operacional.md) |
+| [sefaz-ap](sefaz-ap/README.md) | 1 condicional;PDF próprio/terceiro autorizado, fila1 medida;gate fechado/volume sustentado pendente | [Catálogo](sefaz-ap/catalogo-operacional.md) |
 | [sefaz-go](sefaz-go/README.md) | 1 | [Catálogo](sefaz-go/catalogo-operacional.md) |
 | [sefaz-ma](sefaz-ma/README.md) | 1 | [Catálogo](sefaz-ma/catalogo-operacional.md) |
 | [sefaz-mg](sefaz-mg/README.md) | 3 | [Catálogo](sefaz-mg/catalogo-operacional.md) |
 | [sefaz-ms](sefaz-ms/README.md) | 1 | [Catálogo](sefaz-ms/catalogo-operacional.md) |
 | [sefaz-mt](sefaz-mt/README.md) | 1 | [Catálogo](sefaz-mt/catalogo-operacional.md) |
 | [sefaz-pr](sefaz-pr/README.md) | 1 | [Catálogo](sefaz-pr/catalogo-operacional.md) |
+| [sefaz-pb](sefaz-pb/README.md) | ATF visitante descoberto; reCAPTCHA/zeroPOST, sem provider/PDF/gate | [Catálogo](sefaz-pb/catalogo-operacional.md) |
 | [sefaz-pe](sefaz-pe/README.md) | ponte implantada/E2E próprio2,57s/PDF original,gate fechado;dívida ativa,inválida para licitação,TTL/terceiros pendentes | [Catálogo](sefaz-pe/catalogo-operacional.md) |
 | [sefaz-rs](sefaz-rs/README.md) | 1 | [Catálogo](sefaz-rs/catalogo-operacional.md) |
 | [sefaz-sp](sefaz-sp/README.md) | 1;atendente implantado/E2E próprio2,30s/PDF negativo/datas pareadas;gate fechado,TTL/volume/terceiros pendentes | [Catálogo](sefaz-sp/catalogo-operacional.md) |

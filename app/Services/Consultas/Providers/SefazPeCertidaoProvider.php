@@ -22,9 +22,9 @@ class SefazPeCertidaoProvider implements ConsultaProvider
     public function consultar(string $slug, array $params): RespostaProvider
     {
         $documento = Documento::normalizar((string) ($params['documento'] ?? '')) ?? '';
-        // Ato real só da própria empresa: não generalizar para terceiros antes de medir.
-        if (($params['tipo'] ?? 'cnpj') !== 'cnpj' || $documento !== '63112970000107') {
-            return $this->falha('fatal', 'O caminho próprio PE está homologado apenas para o CNPJ próprio medido; terceiros e outros tipos ainda não foram homologados.');
+        // Piloto fechado: dois CNPJs expressamente autorizados; demais alvos não homologados.
+        if (($params['tipo'] ?? 'cnpj') !== 'cnpj' || ! in_array($documento, ['63112970000107', '44230464000160'], true)) {
+            return $this->falha('fatal', 'O piloto PE aceita somente os dois CNPJs autorizados; demais alvos e tipos não estão homologados.');
         }
 
         $r = ($this->rpa ??= app(RpaClient::class))->sefazPeCertidao($documento);

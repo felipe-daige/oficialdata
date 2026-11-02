@@ -19,12 +19,13 @@ function pagina({ preflight = {}, falhaEnvio = false, semPdf = false, mascara = 
 }
 const opcoes = { confirmo: true, marcarInicio: async () => {}, esperar: async () => {} };
 
-test('prévia limita alvo próprio, uma operação e gate fechado', () => {
+test('prévia limita aos dois alvos autorizados, uma operação e gate fechado', () => {
   const p = planoPe('63.112.970/0001-07');
   assert.equal(p.documento, cnpj);
   assert.equal(p.maximo_cliques_pesquisar, 1);
   assert.equal(p.gate_aberto, false);
   assert.equal(p.custo_externo_previsto_reais, 0);
+  assert.equal(planoPe('44.230.464/0001-60').alvo, 'BRASIL SALOMAO E MATTHES ADVOCACIA');
   assert.throws(() => planoPe('12345678000195'), /limitado/);
 });
 

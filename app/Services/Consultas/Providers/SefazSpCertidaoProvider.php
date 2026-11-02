@@ -9,7 +9,7 @@ use App\Services\Consultas\SefazSp\CertidaoSpDocumento;
 use App\Services\Rpa\RpaClient;
 use App\Support\Documento;
 
-/** Piloto próprio SIDEB; sem terceiros/CPF/CPEN ou fallback até medição. */
+/** Piloto SIDEB com dois alvos autorizados; sem CPF/CPEN ou fallback até medição. */
 class SefazSpCertidaoProvider implements ConsultaProvider
 {
     public function __construct(private ?RpaClient $rpa = null) {}
@@ -22,8 +22,8 @@ class SefazSpCertidaoProvider implements ConsultaProvider
     public function consultar(string $slug, array $params): RespostaProvider
     {
         $documento = Documento::normalizar((string) ($params['documento'] ?? '')) ?? '';
-        if (($params['tipo'] ?? 'cnpj') !== 'cnpj' || $documento !== '63112970000107') {
-            return $this->falha('fatal', 'O piloto SP foi medido apenas para o CNPJ próprio; outros alvos e desfechos não estão homologados.');
+        if (($params['tipo'] ?? 'cnpj') !== 'cnpj' || ! in_array($documento, ['63112970000107', '44230464000160'], true)) {
+            return $this->falha('fatal', 'O piloto SP aceita somente os dois CNPJs autorizados; demais alvos e desfechos não estão homologados.');
         }
 
         $r = ($this->rpa ??= app(RpaClient::class))->sefazSpCertidao($documento);

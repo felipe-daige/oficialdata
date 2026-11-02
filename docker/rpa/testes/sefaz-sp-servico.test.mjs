@@ -23,6 +23,7 @@ test('não conecta sem configuração local nem emite para alvo não homologado'
   assert.equal((await s.consultar({ documento: CNPJ })).codigo, 'AGUARDANDO_HUMANO');
   assert.equal((await s.consultar({ documento: '19131243000197' })).codigo, 'ALVO_NAO_HOMOLOGADO');
   assert.throws(() => planoSp('AA112970000107'));
+  assert.equal(planoSp('44.230.464/0001-60').documento_base, '44230464');
 });
 
 test('recusa CDP externo ou com credenciais antes de conectar', async () => {

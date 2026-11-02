@@ -381,3 +381,15 @@ privada, resultado, custo de origem/solver e limitações. Nunca salvar segredo 
   GateSPfalse;latência única não homologa TTL/volume. Janela publicada não foi alterada.
 - Provas:`assets-privados/sefaz-estaduais-implantacao-20261102/sp-ato01/`,plano/log Artisan,
   originalPDF/texto/resultado/manifesto;redeQR sanitizada em`qr-diagnostico/`.
+
+## 02/11/2026 — expiração observada sem emissão
+
+- Último formulário autenticado12:26:59; sonda GET13:22:29 retornou login gov.br/597ms,
+  sem500, ato emissor ou novo login automático. Conexão técnica permaneceu existente.
+- Intervalo55min31s entre observações não comprova TTL nominal; reentrada regular no mesmo
+  perfil preparada para QR humano. Às13:35:56 ainda no `/login`, sem códigoERL, sem QR novo
+  acionado pelo agente. Perfil e sessão preservados; VNC temporário restrito ao IP autorizado.
+- Alvo terceiro autorizado pelo usuário identificado como44.230.464/0001-60, BRASIL SALOMAO
+  E MATTHES ADVOCACIA; lista piloto fechada em código/testes. Ainda nenhum ato desse alvoSP.
+- Monitor técnico passivo13:32–14:02 previsto, sem navegar/emitir/renovar. Provas privadas
+  `assets-privados/sefaz-estaduais-reuso-20261102/`; externoR$0, gates intactos.

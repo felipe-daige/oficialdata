@@ -10,3 +10,8 @@
 
 Contrato e ledger: `docs/provedores/sefaz-ap/`. Originais e contexto privado em
 `assets-privados/cnd-estadual-descoberta-20261031/`. Não refazer emissão ao atualizar fixtures.
+
+- `negativa-brasil-salomao.pdf` e `.txt`: original do terceiro expressamente autorizado em
+  02/11/2026,13:26:04, CNPJ44.230.464/0001-60; controleEF2E.FA5E.9D15.0F61,
+  SHA256`8bc2395392ff95e3b9e8031a49d88372e1ff995ca781f9a376df1cd34a492bab`.
+  PDF não traz razão social; teste exige CNPJ correto e recusa bytes para o outro alvo.

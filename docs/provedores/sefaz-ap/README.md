@@ -48,6 +48,18 @@ generalizar latência/volume/CPF/IE/outros desfechos pela única amostra implant
 
 ## Entrega e pendências
 
+**Terceiros02/11,13:25:58–13:26:12BRT:** usuário autorizou os dois CNPJs. Duas chamadas
+simultâneas ao Laravel, um POST por alvo/R$0, foram serializadas no atendente. Brasil Salomão
+(`44.230.464/0001-60`): **EF2E.FA5E.9D15.0F61**,6.786bytes,6,86s; própria
+(`63.112.970/0001-07`): **5F50.72A8.9D15.2A10**,6.784bytes,13,65s incluindo fila.
+Eventos do nó:6754ms/6829ms sem sobreposição, concorrência1. PDFs identificam requerente
+**somente pelo CNPJ**, sem razão social; identidade numérica/escopo/controle/prazo/ressalvas
+conferidos. Hashes/planos/logs em `assets-privados/sefaz-estaduais-reuso-20261102/` e ledger.
+
+Reuso validado de atendente/fila; sessão humana/TTL não se aplicam ao Chrome descartável.
+Sem ensaio de volume sustentado ou concorrência agregada. Guarda por UUID preparada para
+manutenção; ID novo ainda pode gerar outro documento do mesmo alvo.
+
 - [x] Formulário/frames/JavaScript públicos medidos em navegador real, sem alvo.
 - [x] Replay Chromium offline do HTML bruto confirmou controles associados ao form e campos CPF.
 - [x] Smoke exige confirmação, preserva primeira resposta e limita uma submissão sem solver/fallback.
@@ -64,6 +76,10 @@ generalizar latência/volume/CPF/IE/outros desfechos pela única amostra implant
 - [ ] Abertura conjunta das novas UFs após decisão do usuário, nunca por `pronta()`.
 
 ## Log
+
+- 2026-11-02 — Dois alvos autorizados emitiram negativos corretos/R$0; chegadas simultâneas
+  e execução serial medidas. PDF terceiro no teste de identidade, sem ampliar CPF/IE/desfechos,
+  abrir gates ou prometer volume sustentado.
 
 - 2026-11-02 — Atendente interno implantado, gate fechado; ato próprio autorizado pelo
   Laravel entregou negativo original3982.3278.9CBD.49A9 em9,04s,R$0. Hash/ressalvas/ledger

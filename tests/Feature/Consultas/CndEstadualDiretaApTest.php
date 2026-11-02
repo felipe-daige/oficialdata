@@ -78,6 +78,18 @@ it('lê somente o contrato negativo medido e calcula validade pelo prazo do docu
     expect(CertidaoApDocumento::deTexto($outroPrazo, '63112970000107')['data_validade'])->toBe('2026-11-30');
 });
 
+it('confere PDF real do terceiro autorizado e rejeita sua entrega para outro alvo', function () {
+    $pdf = file_get_contents(base_path('tests/Fixtures/SefazAp/negativa-brasil-salomao.pdf'));
+    expect(hash('sha256', $pdf))->toBe('8bc2395392ff95e3b9e8031a49d88372e1ff995ca781f9a376df1cd34a492bab');
+    Http::fake(['rpa-ap.test/sefaz-ap/certidao' => Http::response(respostaApRpa($pdf))]);
+    $provider = app(SefazApCertidaoProvider::class);
+    $r = $provider->consultar('', ['documento' => '44230464000160']);
+    expect($r->status)->toBe('sucesso')->and($r->raw['documento'])->toBe('44230464000160')
+        ->and($r->raw['certidao_codigo'])->toBe('EF2E.FA5E.9D15.0F61');
+    expect($provider->consultar('', ['documento' => '63112970000107'])->status)->toBe('retry');
+    Http::assertSentCount(2);
+});
+
 it('não transforma restrição, desconhecido, alvo divergente ou datas inválidas em veredito', function () {
     $texto = textoApMedido();
     foreach (['Somente o contribuinte pode acessar', 'Em processamento',

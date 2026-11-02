@@ -130,3 +130,22 @@ Releitura do ledger via métodos reais do model: RS1018 e1028 sem estorno (`tota
   a conexão consentida atual,aplicar na próxima manutenção do atendente. Sem novo ato para testá-la.
 - Runtime permanece na release91f087ce-a130d02215d2;gates novos fechados,chave/preço/cota/card,
   ausência de fallback pago e abertura conjunta mantidos. Sem restart de Chrome/perfil/container.
+
+## 02/11/2026 — observação de sessões e dois alvos AP
+
+- Dois CNPJs autorizados:63.112.970/0001-07 e44.230.464/0001-60 (Brasil Salomão).
+  AP emitiu um negativo correto por alvo/R$0 cada; dois pedidos chegaram simultaneamente,
+  execução serial medida,6754ms/6829ms no nó, sem sobreposição;6,86s/13,65s no Laravel.
+  Identidade/escopo/hash conferidos; detalhes no ledger AP. Não é prova de volume sustentado.
+- SP autenticado12:26:59→login13:22:29, sem emissão/500. Intervalo entre observações não é
+  TTL nominal. Recuperação humana pendente. PE DOM reconhecido não prova sessão no servidor.
+- Monitor passivo limitado7amostras/30min, sem emissão/navegação/renovação, iniciado13:32:22.
+- Guarda por `(UF,pedido_id)` e bloqueio durávelPE preparados/testados; UUID novo não resolve
+  duplicidade de negócio entre jobs. SondaPE com aplicação/verificação documentadas para manutenção.
+- PE equivalência vendida pendente: GPF anunciado versus Portal medido; negativos de dívida
+  ativa inválidos para licitação preservados. Busca local nos dois alvos sem original históricoPE;
+  sem chamada paga de descoberta.
+- PB visitanteDIA_060 medido no Chromium em2,846s, reCAPTCHA observado/zeroPOST; ainda
+  sem desafio humano demonstrado/PDF/provider. Contrato e ledger no novo diretório do órgão.
+- Provas privadas em`assets-privados/sefaz-estaduais-reuso-20261102/`. Gates fechados,
+  chave/preço/cota/card/ausência de fallback e abertura conjunta preservados; AC/PR intactos.

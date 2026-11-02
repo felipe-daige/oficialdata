@@ -436,3 +436,18 @@ tags: [provedor, evidencias, sefaz-pe]
   a conexão consentida atual,aplicar na próxima manutenção do atendente. Sem novo ato para testá-la.
 - Runtime permanece na release91f087ce-a130d02215d2;gates novos fechados,chave/preço/cota/card,
   ausência de fallback pago e abertura conjunta mantidos. Sem restart de Chrome/perfil/container.
+
+## 02/11/2026 — monitor passivo, terceiro autorizado e equivalência pendente
+
+- DOM13:22 reportou conta reconhecida; não é autenticação atual no servidor. Monitor passivo
+  limitado começou13:32:22, sem navegação/reset de resultado/login/emissão; custoR$0.
+- Usuário autorizou própria e Brasil Salomão,44.230.464/0001-60. Lista piloto/testes preparados;
+  nenhum ato terceiroPE ainda. Guarda de ambiguidade durável e sonda para manutenção, não
+  implantadas na release91f087ce-a130d02215d2.50Node/29PHP200asserções e piloto local passaram.
+- Página pública da revenda consultada sem API paga: slug vendido aponta GPF/e-Fisco, enquanto
+  nosso documento vem do Portal; orientação oficial distingue negativa/dívida ativa de CRF.
+- Busca local só nos dois CNPJs: zero blocos históricosPE e zero certidõesPE arquivadas;606
+  antigo não contém original. Não concluída equivalência com a fonte vendida. PDF próprio
+  continua dívida ativa/sem inscrição ativa, **inválido para licitação**, sem transformar emGCC.
+- Referências públicas e evidência em`assets-privados/sefaz-estaduais-reuso-20261102/`;
+  nenhum novo documentoPE nem fallback/revenda/solver pago/gate nessa observação.

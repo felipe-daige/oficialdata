@@ -145,3 +145,11 @@ it('job PE não reenvia após falha ambígua nem abre pendência automática', f
     $dados = (array) \App\Models\ConsultaResultado::where('consulta_lote_id', $loteId)->firstOrFail()->resultado_dados;
     expect($dados['_fontes_erro']['cnd_estadual'] ?? null)->not->toBeNull();
 })->with(['falha' => false, 'timeout' => true]);
+
+it('aceita o segundo alvo autorizado no transporte sem reaproveitar PDF de outro CNPJ', function () {
+    Http::fake(['rpa-pe.test/sefaz-pe/certidao' => Http::response(envelopePe(pdfPeReal()))]);
+    expect(app(SefazPeCertidaoProvider::class)->consultar('', ['documento' => '44230464000160'])->status)->toBe('retry');
+    Http::assertSentCount(1);
+    Http::assertSent(fn ($r) => $r['documento'] === '44230464000160'
+        && \Illuminate\Support\Str::isUuid($r['pedido_id']));
+});

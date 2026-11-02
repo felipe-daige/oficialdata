@@ -23,6 +23,21 @@ Hidratop via `sefaz/sp/certidao-debitos` devolveu615/API pausada, sem cobrança 
 Não prova causa por horário nem funcionamento após a migração SIDEB. O ledger original está
 preservado abaixo da entrada de organização de07/10, sem novas chamadas ao intermediário.
 
+## Reuso observado e retomada — atualização02/11 após13h22
+
+Sonda sem emissão encontrou formulário autenticado às12:26:59BRT, sem login novo; um GET
+às13:22:29 voltou ao gov.br em597ms, sem500. A expiração ocorreu entre essas observações:
+**não é medição de TTL nominal de55min31s**. A conexão CDP continuou existente, portanto
+conexão técnica não prova login. Reentrada regular aberta no mesmo perfil e VNC restrito
+preparado para QR humano; recuperação ainda não confirmada. Não houve emissão para manter
+sessão, refresh de callback ou limpeza de cookies. Monitor técnico passivo não renova login.
+
+Usuário autorizou própria e **BRASIL SALOMAO E MATTHES ADVOCACIA,44.230.464/0001-60**.
+Provider/adapter preparados para esses dois CNPJs, sem aceitar outros alvos ou homologar o
+segundo por antecipação; PDF de outro CNPJ/base é recusado. A proteção persistente de ato
+ambíguo já existente é preservada; reserva por UUID preparada para manutenção. Reuso de dois
+atos e capacidade continuam pendentes. A fila1 comprovada em AP não é benchmark SP.
+
 ## Estado e contrato medido
 
 Em 31/10/2026, Chromium153 no nó `oficialdata-rpa-cjf-1`, sem login, abriu com HTTP200

@@ -1,0 +1,66 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtemp, rm, readdir, readFile } from 'node:fs/promises';
+import { randomUUID } from 'node:crypto';
+import { criarRegistroPedidos } from '../src/sefaz-estaduais/pedidos.mjs';
+import { criarServidorEstadual } from '../src/sefaz-estaduais/servidor.mjs';
+
+async function fixture(t) {
+  const dir = await mkdtemp('/tmp/uf-pedidos-');
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  return { dir, registrar: criarRegistroPedidos(dir) };
+}
+const pedido = () => ({ pedido_id: randomUUID(), documento: '63112970000107' });
+
+test('replay concorrente, terminado e após recriar serviço não faz segunda operação', async t => {
+  const f = await fixture(t), corpo = pedido();let atos = 0, liberar;
+  const espera = new Promise(r => { liberar = r; });
+  const executar = async () => { atos++;await espera;return { estado: 'SUCESSO', pdf_base64: 'PRIVADO' }; };
+  const primeiro = f.registrar('SP', corpo, executar);
+  const segundo = await f.registrar('SP', corpo, executar);
+  assert.equal(segundo.estado, 'FALHA');liberar();await primeiro;
+  for (const registrar of [f.registrar, criarRegistroPedidos(f.dir)]) {
+    assert.equal((await registrar('SP', corpo, executar)).codigo, 'PEDIDO_JA_RECEBIDO_CONFERIR_RESULTADO');
+  }
+  assert.equal(atos, 1);
+  const registro = await readFile(f.dir + '/' + (await readdir(f.dir))[0], 'utf8');
+  assert.doesNotMatch(registro, /PRIVADO|pdf_base64/);
+});
+
+test('mesmo ID com outro alvo recusa sem vazar resultado; IDs distintos mantêm isolamento', async t => {
+  const f = await fixture(t), a = pedido();let atos = 0;
+  const emitir = async () => { atos++;return { estado: 'SUCESSO' }; };
+  await f.registrar('AP', a, emitir);
+  assert.equal((await f.registrar('AP', { ...a, documento: '44230464000160' }, emitir)).codigo, 'PEDIDO_ID_CONFLITANTE');
+  await f.registrar('AP', { ...pedido(), documento: '44230464000160' }, emitir);
+  assert.equal(atos, 2);assert.equal((await readdir(f.dir)).length, 2);
+});
+
+test('queda da captura conserva reserva e bloqueia replay após reinício, sem TTL liberador', async t => {
+  const f = await fixture(t), corpo = pedido();
+  await assert.rejects(f.registrar('PE', corpo, async () => { throw Error('Resposta perdida'); }));
+  const r = await criarRegistroPedidos(f.dir)('PE', corpo, () => assert.fail('Não repetir'));
+  assert.equal(r.codigo, 'PEDIDO_JA_RECEBIDO_CONFERIR_RESULTADO');assert.equal(r.recuperavel, false);
+});
+
+test('requisição sem UUID ou com caminho no ID nunca chega à operação', async t => {
+  const f = await fixture(t);
+  for (const id of [undefined, '../../outro', '', 'abc']) {
+    assert.equal((await f.registrar('AP', { ...pedido(), pedido_id: id }, () => assert.fail('Não emitir'))).codigo,
+      'PEDIDO_INVALIDO');
+  }
+});
+
+test('fronteira HTTP usa registro antes da fila; replay não ocupa fila nem emite', async t => {
+  const f = await fixture(t);let fila = 0, atos = 0;
+  const s = criarServidorEstadual({ token: 'token-interno-teste', registrar: f.registrar,
+    fila: async (_a, _b, fn) => { fila++;return fn(); },
+    ap: async () => { atos++;return { estado: 'SUCESSO' }; }, sp: {}, pe: {} });
+  await new Promise(r => s.listen(0, '127.0.0.1', r));
+  t.after(async () => { s.closeAllConnections();await new Promise(r => s.close(r)); });
+  const opts = { method: 'POST', headers: { Authorization: 'Bearer token-interno-teste' }, body: JSON.stringify(pedido()) };
+  const url = `http://127.0.0.1:${s.address().port}/sefaz-ap/certidao`;
+  assert.equal((await (await fetch(url, opts)).json()).estado, 'SUCESSO');
+  assert.equal((await (await fetch(url, opts)).json()).codigo, 'PEDIDO_JA_RECEBIDO_CONFERIR_RESULTADO');
+  assert.equal(fila, 1);assert.equal(atos, 1);
+});

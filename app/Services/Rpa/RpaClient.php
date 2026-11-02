@@ -585,35 +585,38 @@ class RpaClient
     }
 
     /** CND AP: um único POST emissor no Chrome, sem solver ou fallback. */
-    public function sefazApCertidao(string $documento): array
+    public function sefazApCertidao(string $documento, ?string $pedidoId = null): array
     {
         if (trim((string) config('rpa.sefaz_ap.base_url', '')) === '') {
             return $this->falha('RPA_NAO_CONFIGURADO', 'O nó AP ainda não foi implantado e configurado.');
         }
 
-        return $this->chamar('post', '/sefaz-ap/certidao', ['documento' => $documento],
+        return $this->chamar('post', '/sefaz-ap/certidao', ['documento' => $documento,
+            'pedido_id' => $pedidoId ?? (string) \Illuminate\Support\Str::uuid()],
             (int) config('rpa.sefaz_ap.timeout', 120));
     }
 
     /** SP: POST emissor e download no perfil exclusivo; sem relogin, retry ou fallback. */
-    public function sefazSpCertidao(string $documento): array
+    public function sefazSpCertidao(string $documento, ?string $pedidoId = null): array
     {
         if (trim((string) config('rpa.sefaz_sp.base_url', '')) === '') {
             return $this->falha('RPA_NAO_CONFIGURADO', 'O serviço autenticado SP ainda não foi implantado e configurado.');
         }
 
-        return $this->chamar('post', '/sefaz-sp/certidao', ['documento' => $documento],
+        return $this->chamar('post', '/sefaz-sp/certidao', ['documento' => $documento,
+            'pedido_id' => $pedidoId ?? (string) \Illuminate\Support\Str::uuid()],
             (int) config('rpa.sefaz_sp.timeout', 150));
     }
 
     /** PE: um clique emissor no portal autenticado; sem relogin, retry ou fallback. */
-    public function sefazPeCertidao(string $documento): array
+    public function sefazPeCertidao(string $documento, ?string $pedidoId = null): array
     {
         if (trim((string) config('rpa.sefaz_pe.base_url', '')) === '') {
             return $this->falha('RPA_NAO_CONFIGURADO', 'O serviço autenticado PE ainda não foi implantado e configurado.');
         }
 
-        return $this->chamar('post', '/sefaz-pe/certidao', ['documento' => $documento],
+        return $this->chamar('post', '/sefaz-pe/certidao', ['documento' => $documento,
+            'pedido_id' => $pedidoId ?? (string) \Illuminate\Support\Str::uuid()],
             (int) config('rpa.sefaz_pe.timeout', 150));
     }
 

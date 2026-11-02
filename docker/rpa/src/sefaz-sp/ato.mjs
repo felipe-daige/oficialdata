@@ -5,8 +5,10 @@ export const RAIZ = '/SIDEB/CertidaoNegativaDebitos';
 export const CNPJ = '63112970000107';
 
 export function planoSp(documento) {
-  if (String(documento ?? '').replace(/[.\/-]/g, '') !== CNPJ) throw Error('ALVO_NAO_HOMOLOGADO');
-  return { documento: CNPJ, documento_base: CNPJ.slice(0, 8), uf: 'SP',
+  const cnpj = String(documento ?? '').replace(/[.\/-]/g, '');
+  // Piloto fechado: somente os dois alvos expressamente autorizados em02/11/2026.
+  if (![CNPJ, '44230464000160'].includes(cnpj)) throw Error('ALVO_NAO_HOMOLOGADO');
+  return { documento: cnpj, documento_base: cnpj.slice(0, 8), uf: 'SP',
     maximo_cliques_emitir: 1, maximo_cliques_baixar: 1,
     custo_externo_previsto_reais: 0, fallback_pago: false, gate_aberto: false };
 }

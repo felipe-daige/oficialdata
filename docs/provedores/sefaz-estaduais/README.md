@@ -69,7 +69,61 @@ Chromes,evidências e demais serviços.** Não remover marcador de ato ambíguo 
 Provas/manifestos em`assets-privados/sefaz-estaduais-implantacao-20261102/`;smokes emissores
 nos ledgers dos órgãos. Estado de conexão ouHTTP200 não equivale à homologação comercial.
 
+## Reuso, isolamento e manutenção preparada — 02/11 após13h22
+
+O monitor `docker/rpa/src/sefaz-estaduais/monitor.mjs` separa observação de emissão:
+somente `GET /estado` e DOM já carregado PE, sete amostras a cada5min por30min. Não navega,
+prepara conexão, autentica ou emite. Começou às13:32:22BRT; arquivo privado
+`/estado/sefaz-estaduais/evidencias/reuso-20261102-1333/monitor-passivo.jsonl`.
+Tela carregada pode sobreviver à expiração: **não prova autenticação no servidor nem TTL**.
+É monitor limitado, não canário24/7 ou mecanismo de manter sessão viva.
+
+SP estava autenticado às12:26:59; um GET às13:22:29 voltou ao login em597ms, sem500.
+Os55min31s entre observações não são TTL nominal. Não houve emissão para prolongar sessão.
+Reentrada regular no mesmo perfil preparada; recuperação humana ainda não confirmada.
+A janela publicada permanece útil06h–21h; sucesso em02/11 não prova24/7.
+
+AP reutiliza atendente/fila, mas **descarta Chrome/perfil por pedido**. Dois pedidos
+simultâneos autorizados foram executados sem sobreposição:6,754s e6,829s no nó;
+6,86s e13,65s no Laravel. Validada só amostra de dois pedidos com concorrência1, sem capacidade
+sustentada ou concorrência agregada entre processos RPA. Cada processo Node tem fila própria.
+
+Preparada reserva durável por `(UF,pedido_id)` no atendente3018: replay inclusive após
+reinício não enfileira/emite; ID com outro CNPJ é recusado; registro não guarda nem devolve PDF.
+`RpaClient` envia UUID por chamada e aceita ID explícito. **UUIDs novos do mesmo alvo não são
+deduplicados**: falta propagar identidade de negócio persistente entre jobs. Reserva não expira
+sozinha. PE ganhou bloqueio persistente de ato ambíguo equivalente à guarda SP. Esses guardas
+precisam da nova release; não estão na antiga. Testes Node50/50, PHP29/200 e piloto Chromium
+com um POST interceptado/zero requisição externa passaram.
+
+### Procedimento de manutenção da sonda e guardas
+
+1. Registrar release/estado, PIDs/início dos Chromes. Recusar troca com ato em voo ou marcador
+   ambíguo sem conferência. Manter gates fechados.
+2. Criar snapshot privado revisado/manifestoSHA256; incluir diagnósticoPE/teste, pontes, atos,
+   servidor, registro e monitor. Dependências da imagem atual por link privado.
+3. Conferir testes acima e somente os hunks estaduais do `RpaClient`. Atualizar apenas os
+   caminhos da unidade `oficialdata-sefaz-estaduais.service`, verificar unidade/manifesto e
+   reiniciar **só o atendente**, preservando Chrome/container/perfis.
+4. Verificar revisão/HTTP/token/gates. Preparar SP; PE pode exigir **Permitir humano** para
+   reconectar. Consentimento CDP não é login gov.br.
+5. A sonda PE deve reconhecer `FORMULARIO_PORTAL_NEGATIVA` por estrutura/handlers medidos,
+   sem título/`form`, leitura de valores ou execução. `CONTA_RECONHECIDA` não prova sessão
+   no servidor. Verificar replay por pedido recusado/inválido, sem emissão.
+6. Falha: retornar unidade à release anterior e preservar reservas/perfis/evidências/gates;
+   não repetir ato. Release antiga não tem os novos guardas; suspender smokes até recompor
+   contrato de `pedido_id`.
+
+**Falha que permanece até aplicar:** release antiga omite formulárioPE sem título/form e
+reporta só conta reconhecida; preflight emissor é independente. A correção não adiciona
+verificação de TTL no servidor nem renovação automática.
+
 ## Log
+
+- 2026-11-02 — AP: dois alvos autorizados, dois PDFs corretos, fila serial medida; SP expirado
+  entre observações, recuperação humana preparada; monitor passivo de30min sem navegação/emissão.
+  PB visitante medido em2,846s/zeroPOST. Guardas duráveis e manutenção preparados/testados;
+  equivalência PE segue pendente, com escopo de dívida ativa e restrição de licitação.
 
 - 2026-11-02 — PE completou E2E Laravel em2,57s/R$0 após login humano;PDF original
   2026.000021515986-14,validade explícita30/01/2027,escopo dívida ativa/inválida licitação.

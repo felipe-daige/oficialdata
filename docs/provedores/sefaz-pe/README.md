@@ -44,6 +44,36 @@ sem ler valores ou executá-los;**12testes diagnóstico+6ponte Node22 passaram**
 fora da release atual;aplicar na próxima manutenção do atendente,evitando nova conexão
 consentida só para atualizar uma sonda. Estado técnico não substitui o preflight do ato.
 
+## Reuso, terceiros e equivalência — atualização02/11 após13h22
+
+Usuário autorizou OficialData e **BRASIL SALOMAO E MATTHES ADVOCACIA,
+44.230.464/0001-60**, identificado em comprovante local anterior. Provider/adapter passam
+por lista fechada desses dois CNPJs; isso autoriza experimento, não declara homologação do
+segundo alvo. Resposta do próprio entregue para o terceiro é recusada pelo parser/teste.
+
+Às13:22, DOM ainda reconhecia conta; isso não comprova autenticação atual no servidor.
+Monitor passivo iniciado13:32 por30min não navega, limpa formulário/resultado, reloga ou
+emite. Duração efetiva e reuso de dois atos continuam pendentes. A guarda persistente de ato
+ambíguo está preparada/testada, inclusive após reinício e troca de alvo, para a manutenção
+junto à sonda. Procedimento e limites no [atendente estadual](../sefaz-estaduais/README.md#procedimento-de-manutenção-da-sonda-e-guardas).
+Até aplicar, a release antiga ainda omite o formulário sem título/form, e a proteção
+persistente global de PE não está implantada. Não declarar volume ou atendimento geral.
+
+**Equivalência comercial continua aberta.** Código da fonte vendida resolve PE para
+`sefaz/pe/certidao-debitos`. A [página pública do fornecedor](https://infosimples.com/consultas/sefaz-pe-certidao-debitos/)
+aponta ao GPF do e-Fisco, aceita CPF/CNPJ/IE e login/A1; o nosso ato veio do novo Portal de
+Atendimento. Coincidência de nome ou origem institucional não prova igualdade de cobertura.
+A [orientação oficial](https://www.sefaz.pe.gov.br/Servicos/Paginas/Forms/DispForm.aspx?ID=3)
+diferencia dívida ativa (negativa) de irregularidades/uso em licitação (regularidade fiscal).
+O PDF próprio mantém dívida ativa, sem inscrição ativa, exclusão de exigibilidade suspensa,
+ressalva de cobrança futura e **Inválida para Licitação Pública**.
+
+Busca local restrita aos dois CNPJs não encontrou resultados PE no bloco `cnd_estadual` nem
+certidão PE arquivada para comparação; não houve chamada paga de descoberta. O resultado
+antigo606 do lote1014 já documentado não contém PDF e não resolve equivalência. Fechar a
+pendência exige comparar documento/comprovante anterior do slug vendido ou comprovar a
+relação GPF→Portal e escopos medidos, sem substituir GCC nem inventar abrangência por IE.
+
 ## Contrato parcial e distinção dos serviços
 
 Em31/10/2026, Chromium153 real no nó RPA existente visitou:

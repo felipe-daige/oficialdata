@@ -110,3 +110,22 @@ tags: [provedor, evidencias, sefaz-ap]
   token401/200 e restart só do atendente no ledger estadual;perfis preservados.
 - Provas:`assets-privados/sefaz-estaduais-implantacao-20261102/ap-ato01/`,plano,log Artisan,
   original PDF/texto,resultado e manifestoSHA256. Não confundir configuração de nó com abertura comercial.
+
+## 02/11/2026 — dois alvos autorizados, fila e identidade reais
+
+- Autorização adicional do usuário: “e o do brasil salomao, faz nos 2”. CNPJ44.230.464/0001-60,
+  razão social BRASIL SALOMAO E MATTHES ADVOCACIA, conferido em comprovante local anterior.
+- Duas chamadas Laravel simultâneas às13:25:58, uma tentativa/POST por CNPJ, sem retry;
+  custo externoR$0 por ato. Gate fechado. Brasil Salomão negativo, controleEF2E.FA5E.9D15.0F61,
+  emissão13:26:04,6786bytes,6,86s; SHA256`8bc2395392ff95e3b9e8031a49d88372e1ff995ca781f9a376df1cd34a492bab`.
+- Própria negativa,5F50.72A8.9D15.2A10,13:26:11,6784bytes,13,65s incluindo espera;
+  SHA256`ad5b9ce30f8f59d584e6ca0497b3d61ba6c5929d6be4d4a6fce992804608bc98`.
+- CNPJs dos PDFs conferidos, sem nomes/razão social impressos; escopo SEFAZ/PGE-SATE,
+  prazo literal60dias, validade calculada01/01/2027, ressalvas de licitação/cartão preservadas.
+- Eventos13:25:58.975→13:26:05.729 e13:26:05.729→13:26:12.558 provam execução sem
+  sobreposição de6754ms/6829ms no mesmo nó; cada pedido usa Chrome/perfil descartável.
+  `esperouMs=0` mede espera após mutex da conta, **não** espera total do segundo pedido.
+- Amostra2/concorrência1; não homologar volume sustentado nem concorrência agregada de RPAs.
+  PDF terceiro real virou fixture de teste; bytes trocados entre CNPJs são recusados.
+- Planos, logs, eventos e originais em`assets-privados/sefaz-estaduais-reuso-20261102/`.
+  Proteção durável por UUID preparada/testada, não presente na release que executou esta amostra.

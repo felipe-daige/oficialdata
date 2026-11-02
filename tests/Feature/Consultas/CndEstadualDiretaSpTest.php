@@ -130,3 +130,11 @@ it('job SP não repete falha ambígua ou timeout nem abre pendência automática
         etapas: ['Preparando consulta', 'Certidão estadual']);
     expect($pedidos)->toBe(1)->and(\App\Models\ConsultaPendencia::where('fonte', 'cnd_estadual')->count())->toBe(0);
 })->with(['falha' => false, 'timeout' => true]);
+
+it('aceita o segundo alvo autorizado no transporte mas recusa PDF do CNPJ próprio', function () {
+    Http::fake(['rpa-sp.test/sefaz-sp/certidao' => Http::response(envelopeSpReal())]);
+    expect(app(SefazSpCertidaoProvider::class)->consultar('', ['documento' => '44230464000160'])->status)->toBe('retry');
+    Http::assertSentCount(1);
+    Http::assertSent(fn ($r) => $r['documento'] === '44230464000160'
+        && \Illuminate\Support\Str::isUuid($r['pedido_id']));
+});

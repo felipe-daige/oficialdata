@@ -3,8 +3,10 @@ import { createServer } from 'node:http';
 import { timingSafeEqual } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { criarRegistroPedidos } from './pedidos.mjs';
 
-export function criarServidorEstadual({ token, ap, sp, pe, fila = async (_a, _b, f) => f(), revisao = 'desconhecida' }) {
+export function criarServidorEstadual({ token, ap, sp, pe, fila = async (_a, _b, f) => f(), revisao = 'desconhecida',
+  registrar = async (_uf, _corpo, executar) => executar() }) {
   if (typeof token !== 'string' || token.length < 16) throw Error('TOKEN_INTERNO_AUSENTE');
   const rotas = {
     'GET /estado': async () => ({ versao: 1, revisao, gate_aberto: false,
@@ -12,12 +14,15 @@ export function criarServidorEstadual({ token, ap, sp, pe, fila = async (_a, _b,
     'GET /sefaz-sp/estado': async () => sp.estado(),
     'POST /sefaz-sp/preparar': async () => sp.preparar(),
     'POST /sefaz-sp/sondar': async () => fila('sefaz-sp', 'sefaz-sp-sondar', () => sp.sondar()),
-    'POST /sefaz-sp/certidao': async corpo => fila('sefaz-sp', 'sefaz-sp-certidao', () => sp.consultar(corpo)),
+    'POST /sefaz-sp/certidao': async corpo => registrar('SP', corpo,
+      () => fila('sefaz-sp', 'sefaz-sp-certidao', () => sp.consultar(corpo))),
     'GET /sefaz-pe/estado': async () => pe.estado(),
     'POST /sefaz-pe/preparar': async () => pe.preparar(),
     'POST /sefaz-pe/sondar': async () => fila('sefaz-pe', 'sefaz-pe-sondar', () => pe.sondar()),
-    'POST /sefaz-pe/certidao': async corpo => fila('sefaz-pe', 'sefaz-pe-certidao', () => pe.consultar(corpo)),
-    'POST /sefaz-ap/certidao': async corpo => fila('sefaz-ap', 'sefaz-ap-certidao', () => ap(corpo)),
+    'POST /sefaz-pe/certidao': async corpo => registrar('PE', corpo,
+      () => fila('sefaz-pe', 'sefaz-pe-certidao', () => pe.consultar(corpo))),
+    'POST /sefaz-ap/certidao': async corpo => registrar('AP', corpo,
+      () => fila('sefaz-ap', 'sefaz-ap-certidao', () => ap(corpo))),
   };
   return createServer(async (req, res) => {
     const enviar = (status, obj) => { res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8',
@@ -60,11 +65,12 @@ export async function iniciar() {
   ]);
   const porta = Number(process.env.RPA_ESTADUAIS_PORTA ?? 3018);
   if (!Number.isInteger(porta) || porta < 1024 || porta > 65535 || porta === 3000) throw Error('PORTA_INVALIDA');
+  const diretorio = process.env.RPA_ESTADUAIS_ESTADO_DIR ?? '/estado/sefaz-estaduais';
   const servidor = criarServidorEstadual({ token: config.token, ap: pedirCertidao,
-    sp: servicoSp, pe: servicoPe, fila: emFila, revisao: process.env.RPA_ESTADUAIS_REVISAO ?? 'desconhecida' });
+    sp: servicoSp, pe: servicoPe, fila: emFila, revisao: process.env.RPA_ESTADUAIS_REVISAO ?? 'desconhecida',
+    registrar: criarRegistroPedidos(`${diretorio}/pedidos`) });
   servidor.requestTimeout = 180000;
   await new Promise((resolve, reject) => { servidor.once('error', reject);servidor.listen(porta, '0.0.0.0', resolve); });
-  const diretorio = process.env.RPA_ESTADUAIS_ESTADO_DIR ?? '/estado/sefaz-estaduais';
   await mkdir(diretorio, { recursive: true, mode: 0o700 });
   const stat = (await readFile(`/proc/${process.pid}/stat`, 'utf8')).split(') ')[1].split(' ');
   await writeFile(`${diretorio}/atendente-processo.json`, JSON.stringify({ pid: process.pid,

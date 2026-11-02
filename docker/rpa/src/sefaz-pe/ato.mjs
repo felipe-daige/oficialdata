@@ -4,8 +4,8 @@ export const CNPJ_PILOTO = '63112970000107';
 
 export function planoPe(documento) {
   const cnpj = String(documento ?? '').replace(/[.\/-]/g, '');
-  if (cnpj !== CNPJ_PILOTO) throw Error('Este smoke está limitado à própria OficialData/F D D.');
-  return { uf: 'PE', documento: cnpj, alvo: 'OficialData/F D D',
+  if (![CNPJ_PILOTO, '44230464000160'].includes(cnpj)) throw Error('Este piloto está limitado aos dois CNPJs autorizados.');
+  return { uf: 'PE', documento: cnpj, alvo: cnpj === CNPJ_PILOTO ? 'OficialData/F D D' : 'BRASIL SALOMAO E MATTHES ADVOCACIA',
     operacao: 'Portal de Atendimento → CNPJ → Pesquisar uma vez → capturar PDF original',
     servico_observado: 'IntegracaoSefazCertidao', execute: 'certidaoNegativa',
     tipo: '2', maximo_cliques_pesquisar: 1, custo_externo_previsto_reais: 0,
@@ -15,7 +15,7 @@ export function planoPe(documento) {
 /** Expressão fixa no browser: usa a sessão existente e nunca retorna credenciais. */
 export function portalPe(acao, documento, confirmo = false, raiz = window) {
   if (!['preflight', 'preencher', 'conferir', 'submeter', 'resultado', 'liberar'].includes(acao)) throw Error('ACAO_INVALIDA');
-  if (acao !== 'preflight' && (confirmo !== true || documento !== '63112970000107'))
+  if (acao !== 'preflight' && (confirmo !== true || !['63112970000107', '44230464000160'].includes(documento)))
     throw Error('AUTORIZACAO_ESPECIFICA_AUSENTE');
   let alvo;
   function achar(w, nivel = 0) {

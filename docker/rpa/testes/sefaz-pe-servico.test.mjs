@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, rm, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { ServicoPe } from '../src/sefaz-pe/servico.mjs';
@@ -18,7 +18,7 @@ async function fixture(t, captura) {
   const servico = new ServicoPe({ perfil: () => dir, saida: () => join(dir, 'atos'),
     conectar: async () => { conexoes++;return browser; }, capturar: captura });
   t.after(async () => { await servico.soltar();await rm(dir, { recursive: true }); });
-  return { servico, conexoes: () => conexoes, desconexoes: () => desconexoes };
+  return { servico, dir, conexoes: () => conexoes, desconexoes: () => desconexoes };
 }
 
 test('sem configuração não pede consentimento nem inicia navegador', async () => {
@@ -74,6 +74,7 @@ test('captura original usa a conexão preparada, persiste marcador e serializa p
   assert.equal(r.sha256, sha256);
   assert.equal(atos, 1);
   assert.equal(f.conexoes(), 1);
+
 });
 
 test('falha após marcador conserva ambiguidade sem reenvio ou reconexão', async t => {
@@ -87,5 +88,38 @@ test('falha após marcador conserva ambiguidade sem reenvio ou reconexão', asyn
   assert.equal(r.solicitacao_iniciada, true);
   assert.equal(r.recuperavel, false);
   assert.equal(atos, 1);
+  assert.equal(f.conexoes(), 1);
+  assert.equal((await f.servico.consultar({ documento })).codigo, 'CONFERIR_ATO_ANTERIOR');
+  assert.equal(atos, 1);
+  const marcador = JSON.parse(await readFile(join(f.dir, 'atos/ato-a-conferir.json')));
+  assert.equal(marcador.documento, documento);
+  await f.servico.soltar();
+  const novo = new ServicoPe({ perfil: () => f.dir, saida: () => join(f.dir, 'atos'),
+    conectar: () => assert.fail('Ambiguidade persistida impede reconexão') });
+  await novo.preparar();await novo.preparando;
+  assert.equal(novo.estado().estado, 'CONFERIR_ATO_ANTERIOR');
+  assert.equal((await novo.consultar({ documento: '44230464000160' })).codigo, 'CONFERIR_ATO_ANTERIOR');
+  await novo.soltar();
+});
+
+test('dois pedidos autorizados reutilizam conexão e guardam bytes em diretórios distintos', async t => {
+  const documentos = [documento, '44230464000160'];
+  const f = await fixture(t, async (_p, doc, opts) => {
+    await opts.marcarInicio({ documento: doc });
+    const bytes = Buffer.from('%PDF-1.4\n' + doc + '\n%%EOF');
+    return { bytes, sha256: createHash('sha256').update(bytes).digest('hex') };
+  });
+  await f.servico.preparar();await f.servico.preparando;
+  for (const doc of documentos) {
+    const r = await f.servico.consultar({ documento: doc });
+    assert.equal(r.estado, 'SUCESSO');
+    assert.match(Buffer.from(r.pdf_base64, 'base64').toString(), new RegExp(doc));
+    await assert.rejects(readFile(join(f.dir, 'atos/ato-a-conferir.json')), { code: 'ENOENT' });
+  }
+  const { readdir } = await import('node:fs/promises');
+  const dirs = await readdir(join(f.dir, 'atos'));
+  assert.equal(dirs.length, 2);
+  const salvos = await Promise.all(dirs.map(d => readFile(join(f.dir, 'atos', d, 'documento-original.pdf'), 'utf8')));
+  for (const doc of documentos) assert.equal(salvos.filter(s => s.includes(doc)).length, 1);
   assert.equal(f.conexoes(), 1);
 });

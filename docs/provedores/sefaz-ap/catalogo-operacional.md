@@ -17,7 +17,7 @@ Origem institucional, executor e chave comercial são distintos. Preço/cota con
 `CatalogoFontesAvulsas`, `config/consultas.php` e planos; não criar card/chave nova.
 Gate fechado; sem fallback pago após selecionar executor próprio. Abertura conjunta das novas UFs.
 Ato CNPJ próprio: custo externoR$0, PDF original negativo arquivado no segundo ato autorizado.
-Uma amostra E2E implantada:9,04s,R$0,controle3982.3278.9CBD.49A9; volume e demais desfechos
+Amostra inicial E2E9,04s/R$0 e dois alvos autorizados com originais/execução serial em02/11; volume sustentado e demais desfechos
 pendentes. Controles/horários novos nas emissões medidas, sem dedup
 observada. Fonte própria limitada a PJ/CNPJ numérico; CPF/IE continuam no caminho
 comercial existente, sem prometer sua homologação própria.
