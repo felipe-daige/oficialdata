@@ -598,3 +598,17 @@ adotando a infraestrutura existente de leases. Login/captcha não provam inviabi
   login/2FA/consentimento humanos, sem emissão nem alteração de gate.
 - 2026-10-31 — GPF/SSO e GCC medidos em navegador e perfil existente; ambos no login.
   Dependência concreta de humano registrada; distinção dos documentos preservada. Sem ato/gasto.
+
+### Reconexão confirmada20:32 e observação passiva
+
+ApósPermitir humano,pontePE confirmouCONEXAO_EXISTENTE e sondaLEITURA_CONCLUIDA com
+FORMULARIO_PORTAL_NEGATIVA;SP tambémCONEXAO_EXISTENTE. Sem login,navegação ou emissão.
+GPF está na tela de sucesso do ato anterior;SEM_PROVA_FUNCIONAL nesse resultado não é
+login expirado nem falha da emissão. Correção de transporte validada em produção.
+Monitor passivo existente iniciado20:32:56,7amostras/30min,previsão até21:02:56BRT;
+primeira amostra positiva para ambas as conexões. Só estado técnico/DOM,sem renovar login
+ou manter sessão viva por documentos. Resultado final/TTL no servidor ainda não medidos.
+Provas:`assets-privados/sefaz-estaduais-pb-api-20261102/verificacao-apos-permitir-2032-20261102.json`;
+coleta privada`/estado/sefaz-estaduais/evidencias/monitor-pos-gpf-2033-20261102/`.
+Log02/11,20:32 — conexãoPE reconfirmada após manutenção; monitor passivo limitado ativo,
+sem necessidade dePermitir por pedido e sem promessa de disponibilidade permanente.

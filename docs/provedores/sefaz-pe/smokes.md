@@ -562,3 +562,11 @@ WebSocketws com handshake600s;conector comum e comandos20s preservados. Cli diag
 encerrado/trava liberada;ponteSP reconectou,PE aguardaPermitir humano. PIDs/inícios dos
 Chromes1943430/73636973 e2193895/80983903 preservados;zero emissão na manutenção.
 Semconsentimento não há leituraPE3018 ativa; não atribuir isso à expiração do login.
+
+###20:32 — consentimento e sonda reais após correção
+
+Permitir humano confirmado;PE/SPCONEXAO_EXISTENTE. SondaPELEITURA_CONCLUIDA reconheceu
+FORMULARIO_PORTAL_NEGATIVA. GPF em tela de sucesso anterior,sem novo formulário;classificação
+SEM_PROVA_FUNCIONAL não representa expiração do login. Nenhum novo login/navegação/emissão.
+Monitor passivo de7amostras/30min iniciou20:32:56 com ambas as conexões presentes,sem
+prova deTTL no servidor;previsão21:02:56,resultado final pendente. Evidências noREADME.
