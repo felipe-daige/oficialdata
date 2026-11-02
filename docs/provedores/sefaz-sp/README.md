@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-01
+atualizado: 2026-11-02
 owner: OficialData
 tags: [provedor, origem, sefaz-sp, cnd-estadual, govbr]
 ---
@@ -27,7 +27,9 @@ preservado abaixo da entrada de organização de07/10, sem novas chamadas ao int
 
 Em 31/10/2026, Chromium153 no nó `oficialdata-rpa-cjf-1`, sem login, abriu com HTTP200
 `https://www4.fazenda.sp.gov.br/SIDEB/CertidaoNegativaDebitos`.
-A tela é Blazor Server (`_framework/blazor.server.js`), com menu nativo por `location.href`:
+A página carrega Blazor Server (`_framework/blazor.server.js`), com menu nativo por `location.href`.
+Isso não define o transporte da emissão: em02/11, o formulário emissor foi medido como
+HTML/JavaScript com POST tradicional, descrito abaixo.
 
 | Ação | Caminho sob `/SIDEB/CertidaoNegativaDebitos` |
 |---|---|
@@ -121,6 +123,62 @@ por horário. Conector provado preparado para observar o retorno e inventariar a
 de inventário consentido; fechar só erros SP já documentados e validação visitante vazia,
 preservando emissor ativo, PE e outras sessões. Nenhuma aba foi fechada nesta rodada até aqui.
 
+**Diagnóstico02/11,01:03–01:14BRT:** operador relatou refresh antes do login. Tela atual era
+Validação/Reemissão como **Visitante**, não prova de sessão autenticada nem de falha causada
+pelo refresh. Entrada regular mostrou erro IDPSP **Cookie not found**; leitura posterior
+estabilizou em `signin-wsfed`,HTTP500 visual. Sem novo clique Emitir, nem replay do callback.
+
+Foi identificado erro no auxiliar X11 do agente: ignorava CapsLock ligado e invertia letras.
+O DOM confirmou `/sideb/cERTIDAOnEGATIVAdEBITOS/vALIDACAO`; antes alguns caminhos foram
+tratados apenas como OCR incerto. Leitura **somente de metadados** confirmou cookies de
+autenticação SP no path canônico `/SIDEB/CertidaoNegativaDebitos`, além de paths invertidos.
+A diferença de caixa pode alterar o envio de cookies ([regra de path](https://www.rfc-editor.org/rfc/rfc6265#section-5.1.4));
+isso não fecha a causa do500. Auxiliar corrigido para respeitar LockMask,104casos ASCII
+aprovados; uma entrada pela home com correção também terminou em500. Nenhum cookie,
+preferência ou perfil alterado. Não atribuir ao usuário/refresh a falha do auxiliar.
+
+**Comparação isolada preparada:** novo Chrome normal, no mesmo RPA/display95, perfil
+`/estado/chromes/sefaz-sp-isolado-20261102/perfil`, exclusivo SP; perfil anterior e PE intactos,
+sem copiar cookies. Inspeção do perfil novo configurada no início, somente loopback no nó;
+listener127.0.0.1:9346 conferido, sem porta CDP pública. Uma entrada canônica via CDP chegou
+ao login gov.br com CPF vazio;1aba, login humano concluído às01:16:56. Objetivo é separar estado acumulado
+do perfil e falha do serviço, não provar inviabilidade nem garantir solução. VNC existente
+mostra essa nova janela. Depois do login, conferir **Minhas Solicitações** antes de novo ato;
+efeito do primeiro clique permanece indeterminado. Isolamento de cookies não homologa
+TTL/concorrência/lease/escala nem implanta serviço comercial. Provas no [ledger](smokes.md).
+
+## Contrato medido no perfil exclusivo — 02/11/2026
+
+QR confirmado pelo operador: callback WS-Fed302, emissor200 e estado autenticado. Não
+houve500 no perfil exclusivo nessa sequência; comparação não determina a causa completa
+do perfil anterior. **Minhas Solicitações** abriu autenticada, sem resultados, mas seus
+filtros de tributos/status de análise não provam histórico de emissão. Portanto não usar
+essa lista vazia para dedup nem concluir que o primeiro clique não gerou pedido.
+
+| Etapa | Medido |
+|---|---|
+| Formulário | GET `/EmitirECND`; `formEmitir`,POST para o mesmo caminho; JS público `js/emitir-ecnd.js` |
+| Campos | `tipoDocumento=CNPJ`, `cnpjBase`8caracteres, `cpf`, `numeroDocumento` e `__RequestVerificationToken`; valores de sessão nunca exportados |
+| Tipos | Select `tipoDocumento`: `CNPJ`/`CPF`; piloto só CNPJ numérico próprio, CPF/alfa não homologados |
+| Clique Emitir | `btnEmitir`,submit; JS copia a base para `numeroDocumento`; **POST HTML**, não evento Blazor inferido pelos assets |
+| Resultado | `/EmitirECND/CertidaoEmitida`,HTTP200; pesquisa02/11/2026 01:24:10, sucesso para63112970 |
+| Documento | Expandir informações revela **Baixar eCND**,âncora GET `/EmitirECND/BaixarCertidao`; parâmetros observados `numeroDocumento`, `tipoCertidao`, `dataEmissao`, `idConsultaPGE` |
+| Validação | POST `/Validacao/ValidarOuReemitir`, `NumeroCertidao`13caracteres e antiforgery do próprio browser |
+
+**Ato02:** um Emitir, expandir informações e um Baixar eCND, sem novo Emitir. Original
+**228.730bytes**,PDF1.7,1página, negativa **8843B540B02C7**, base63.112.970, tributos estaduais
+SFP e dívida ativa PGE, válida para matriz/filiais. CustoR$0, sem solver/proxy/API paga.
+SHA256`47ccb5f450ba25838bb51d10ed1bad6b4977c45ec774943bb4caab7abb88cea6`.
+Captura HTTP antes do visualizador; nenhuma reemissão para recuperar bytes. Um sucesso
+às01:24 fora da janela anunciada não homologa24/7 nem a janela útil.
+
+**Data exige guarda:** tela e link do documento dizem `02/11/2026 01:24:10`, PDF imprime
+`11/02/2026 01:24:10`; prazo literal90dias. Metadata PDF foi criada02/11 às01:27:13.
+Validação única pelo número reconheceu a mesma base e voltou à tela de sucesso, com pesquisa
+`02/11/2026 01:27:13`; não expôs vencimento nem esclareceu formato do PDF. Não normalizar
+como dd/MM ou calcular validade silenciosamente. Conservar ambos os valores; parser/adapter
+devem tratar essa divergência explicitamente antes de homologação comercial. Não alterar o PDF.
+
 - [x] Home, menu, stack e janela medidos em Chromium real, sem documento.
 - [x] Infra gov.br existente conferida; navegação em aba própria chegou ao login.
 - [x] Operador confirmou QR no aplicativo; retorno ao SIDEB observado com HTTP500.
@@ -128,9 +186,10 @@ preservando emissor ativo, PE e outras sessões. Nenhuma aba foi fechada nesta r
 - [x] Tipos CNPJ Base/CPF e campo dos8primeiros dígitos medidos, sem informar alvo/submeter.
 - [ ] Confirmar nível da conta e disponibilidade de emissão na janela **dia útil06h–21h**;
   medir possibilidade de emissão por terceiro. Formulário acessível não prova essas condições.
-- [ ] Medir transporte Blazor/evento, documento, restrições, dedup e tempo; registrar alvo,
-  custo e quantidade de tentativas sob a autorização ampla vigente, sem pedir novo OK por ato.
-- [ ] Só então provider/fonte/resolver, testes offline e gate fechado. Não há essas peças SP.
+- [x] Medir POST HTML, fluxo até Baixar eCND, original negativo próprio e validação por número;
+  limites e custos no ledger, sem repetir Emitir para obter bytes.
+- [ ] Resolver tratamento explícito de datas divergentes, homologar tempos/TTL e outros desfechos.
+- [ ] Provider/fonte/resolver, adapter e testes offline com a prova real, mantendo gate fechado.
 
 **Sessão:** abas separadas bastam para a descoberta, mas não são isolamento de credenciais ou
 capacidade. Antes de atender volume, medir TTL/concorrência e adotar lease/fila na infraestrutura
@@ -139,6 +198,12 @@ Não copiar perfil vivo, exportar cookies, reiniciar Chrome alheio ou implantar 
 
 ## Log
 
+- 2026-11-02 — Perfil exclusivo autenticou e ato02 trouxe original negativo8843B540B02C7,
+  228.730bytes,R$0, fora da janela; fluxo POST HTML→resultado→Baixar medido. Validação por
+  número reconheceu base; data UI/PDF divergente preservada, sem vencimento presumido/gates.
+- 2026-11-02 — Refresh relatado, validação Visitante e retorno500 inspecionados. Erro de
+  capitalização do auxiliar X11 corrigido/testado; hipótese de cookies não fecha causa.
+  Perfil SP exclusivo preparado, login humano pendente; zero novas emissões/gates/custos.
 - 2026-11-01 — Às23:48BRT, primeiro clique Emitir SP/base63112970 autorizado retornou ao
   login gov.br, sem PDF/confirmação. Marcadores/provas preservados, efeito indeterminado;
   sem retry. Recuperar humano e conferir Minhas Solicitações antes de novo ato.

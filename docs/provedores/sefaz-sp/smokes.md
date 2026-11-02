@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-01
+atualizado: 2026-11-02
 owner: OficialData
 tags: [provedor, evidencias, sefaz-sp]
 ---
@@ -205,3 +205,83 @@ privada, resultado, custo de origem/solver e limitações. Nunca salvar segredo 
 - Prova privada:`assets-privados/sefaz-sp-20261101/ato01/`,preflight.png,ato-iniciado.json,
   retorno-login.png,resultado.json e manifestoSHA256. Contagem: **1clique**, emissão/documento
   não comprovados. Não há contrato de retorno suficiente para provider comercial SP.
+
+## 02/11/2026 — refresh relatado, CapsLock medido e perfil SP exclusivo preparado
+
+- Operador permitiu inspeção e relatou refresh antes de entrar no gov.br. Às01:03BRT,
+  conector ativo e tela atual de Validação/Reemissão como Visitante, campo vazio. Não prova
+  sessão SIDEB reconhecida nessa aba nem que refresh causou falha. Inventário inicial11abas.
+- Uma entrada regular na mesma aba às01:04 mostrou IDPSP “Cookie not found. Please make
+  sure cookies are enabled in your browser.”. Mensagem transitória observada visualmente,
+  screenshot dessa etapa não preservada. Leitura posterior mostrou callback canônico
+  `www4.fazenda.sp.gov.br/SIDEB/CertidaoNegativaDebitos/signin-wsfed`,HTTP ERROR500 visual.
+  Sem novo login/captcha/consentimento automatizado, refresh ou replay direto do callback.
+- Diagnóstico próprio: auxiliar de digitação X11 ignorava CapsLock. QueryPointer mostrou
+  CapsLock ligado e Shift/Ctrl/Alt soltos. DOM leu caminho exato
+  `/sideb/cERTIDAOnEGATIVAdEBITOS/vALIDACAO`, não mero OCR. Preferências consultadas sem
+  regra explícita de bloqueio de cookies; não é prova de habilitação efetiva por request.
+- SQLite do perfil vivo aberto **somente leitura**, consulta agrupada de domínio/path/flags/
+  contagem/tamanho cifrado, sem SELECT de valores ou nomes completos e sem cópia do banco.
+  Cookies autenticação SP no path canônico; também há sessão/cookies em paths invertidos.
+  Isso sustenta hipótese de incompatibilidade de path, não diagnóstico final do500. A
+  [RFC6265§5.1.4](https://www.rfc-editor.org/rfc/rfc6265#section-5.1.4) define comparação por
+  identidade/prefixo de path; diferenças de caixa não são equivalentes nesse algoritmo.
+- Auxiliar corrigido: respeita LockMask e rejeita outros modificadores humanos ativos antes
+  de digitar;104casos ASCII com CapsLock ligado/desligado aprovados. Uma entrada regular
+  pela home após correção ainda terminou500. Portanto CapsLock não está provado como causa
+  suficiente nem única. Auxiliar antigo não deve ser reutilizado para URLs autenticadas.
+- Inventário passou11→4abas durante a rodada. O agente não enviou comando de limpeza;
+  autoria da mudança não determinada. PE, inspeção e duas abas SP restantes observadas.
+- Comparação preparada às01:14BRT: novo Chrome normal em perfil persistente **exclusivo SP**,
+  `/estado/chromes/sefaz-sp-isolado-20261102/perfil`, mesmo RPA/display95. Perfil antigo/PE
+  preservados, sem copiar sessão ou reiniciar navegador anterior. Inspeção própria do novo
+  perfil definida no lançamento, listener127.0.0.1:9346 validado, sem publicação CDP externa.
+  Uma entrada canônica via CDP chegou a `sso.acesso.gov.br/login`,CPF vazio e opção QR;
+ 1aba. Tamanho da janela ajustado para VNC; login solicitado ao humano, sem clicar Emitir.
+- Limites: comparação pós-login ainda pendente; não prova causa/solução, disponibilidade
+  fora da janela ou escala. Depois de autenticar, conferir Minhas Solicitações antes de
+  considerar outro ato; primeiro clique anterior continua indeterminado. Emissões novas0,
+  custoR$0, gates/chave/preço/cota/fallback/decisão conjunta preservados.
+- Provas privadas:`assets-privados/sefaz-sp-20261102/`,inventários antes/depois, path DOM,
+  screenshot inicial Visitante e posterior500, metadados agrupados, auxiliar corrigido,
+  resumo/limites e manifestoSHA256. Sem tokens/cookies/credenciais exportados.
+
+## 02/11/2026 — perfil exclusivo autenticado, ato02 com original e validação existente
+
+- Operador confirmou QR na janela exclusiva. Retorno observado01:16:54–01:16:56BRT:
+  broker gov.br/IDPSP e bridges SSO completos, POST signin-wsfed302 e GET EmitirECND200,
+  autenticado. Uma aba no perfil exclusivo; anterior/PE intactos. Não prova solução definitiva
+  do perfil anterior, causa do500 ou TTL/concorrência.
+- **Minhas Solicitações** em `/Solicitacoes/MinhasSolicitacoes`: filtros de tributos e status
+  administrativos, todos selecionados, campo vazio, “Nenhum resultado encontrado”. Não é
+  prova de que o primeiro clique não emitiu; lista de emissão/dedup não demonstrada.
+- Contrato DOM/JS conferido: POST tradicional em `/EmitirECND`,formEmitir,campos
+  tipoDocumento/cnpjBase/cpf/numeroDocumento/antiforgery; JS copia base ao campo oculto e
+  valida8caracteres. Select CNPJ/CPF, inputcnpjBase maxlength8. Assets Blazor no layout não
+  fazem do submit um evento Blazor. Nenhum token/valor antiforgery exportado.
+- Sob autorização ampla vigente, novo ato controlado para própria OficialData/F D D,
+  CNPJ63.112.970/0001-07/base63112970: **um clique Emitir** com marcador exclusivo. Resultado
+ 01:24:10BRT: `/EmitirECND/CertidaoEmitida`,sucesso para a base. Sem repetição automática.
+- Expandir “ver mais informações” revelou “Baixar eCND”. **Um clique Baixar** no mesmo
+  resultado, sem novo Emitir: GET `/EmitirECND/BaixarCertidao`,parâmetros públicos de contrato
+  numeroDocumento/tipoCertidao/dataEmissao/idConsultaPGE. Identificador PGE não exportado.
+  Original capturado antes do visualizador por resposta HTTP; Blob/download tinham guardas
+  adicionais. Preparação do capturador entre as etapas não é latência do órgão.
+- PDF1.7,1página,228.730bytes,SHA256
+  `47ccb5f450ba25838bb51d10ed1bad6b4977c45ec774943bb4caab7abb88cea6`.
+  **CERTIDÃO NEGATIVA**,nº**8843B540B02C7**,CNPJ base63.112.970; escopo SFP/PGE, tributos
+  estaduais e dívida ativa, matriz/filiais. Prazo literal90dias, sem inventar data de vencimento.
+- **Divergência:** tela/linkdataEmissao=`02/11/2026 01:24:10`; PDF=`11/02/2026 01:24:10`.
+  Metadata de criação do arquivo02/11/2026 01:27:13. Não normalizar automaticamente como
+  dd/MM, trocar formato por suposição ou modificar o original. Interpretação necessita
+  contexto/guarda explícita; essa amostra não homologa formato em outras datas.
+- Uma validação da certidão existente: NumeroCertidao8843B540B02C7, POST
+  `/Validacao/ValidarOuReemitir` com antiforgery do browser. HTTP200 e mesma tela de sucesso
+  para base63112970, pesquisa02/11/2026 01:27:13. Nenhum novo clique Baixar após validar.
+  Reconheceu o número, mas não exibiu vencimento nem resolveu a divergência do PDF.
+- Horário01:24–01:30BRT fora do aviso útil06h–21h; sucesso real dessa emissão não prova24/7.
+  Custo conhecidoR$0, sem solver/proxy/API paga, gates/chave/preço/cota/fallback/abertura
+  conjunta intactos. Primeiro ato permanece indeterminado; terceiros/CPF/CPEN não medidos.
+- Provas privadas:`assets-privados/sefaz-sp-20261102/ato02/`,original PDF/texto,resultado,
+  marcadores,contratos/eventos sanitizados,resumo e manifesto; validação em
+  `validacao-8843B540B02C7/`. Evidências de login/cookies permanecem no diretório pai.
