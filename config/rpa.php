@@ -759,22 +759,28 @@ return [
         'base_url' => env('RPA_MPF_BASE_URL', 'http://rpa-cjf:3000'),
     ],
 
-    // AP ainda não implantado como serviço. Vazio não envia a rota nova ao RPA principal.
+    // AP: atendente estadual implantado; vazio nunca envia a rota ao nó genérico.
     'sefaz_ap' => [
         'base_url' => env('RPA_SEFAZ_AP_BASE_URL', ''),
         'timeout' => (int) env('RPA_SEFAZ_AP_TIMEOUT', 120),
     ],
 
-    // SP: perfil exclusivo e prova original; serviço preparado, sem implantação/gate.
+    // SP: perfil exclusivo, serviço implantado e gate comercial fechado.
     'sefaz_sp' => [
         'base_url' => env('RPA_SEFAZ_SP_BASE_URL', ''),
         'timeout' => (int) env('RPA_SEFAZ_SP_TIMEOUT', 150),
     ],
 
-    // PE: sessão humana persistente própria ainda não implantada; não cair no nó genérico.
+    // PE: ponte implantada com sessão humana; não cair no nó genérico.
     'sefaz_pe' => [
         'base_url' => env('RPA_SEFAZ_PE_BASE_URL', ''),
         'timeout' => (int) env('RPA_SEFAZ_PE_TIMEOUT', 150),
+    ],
+
+    // PB: contrato próprio medido, integração preparada; URL vazia até manutenção/implantação.
+    'sefaz_pb' => [
+        'base_url' => env('RPA_SEFAZ_PB_BASE_URL', ''),
+        'timeout' => (int) env('RPA_SEFAZ_PB_TIMEOUT', 120),
     ],
 
     'ceat' => [

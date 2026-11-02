@@ -53,7 +53,21 @@ try {
   // Mesmo com o form removido pelo retorno, os bytes foram preservados e não há reenvio.
   await assert.rejects(capturarAtoPe(adapter, '63112970000107', opcoes));
   assert.equal(posts, 1);
+  // Uma SPA pode redesenhar o formulário sem criar outro window. Isso não libera o marker.
+  await page.evaluate(() => {
+    document.body.insertAdjacentHTML('beforeend', '<form><input ng-model="filtro"><button type="button" ng-click="filtrar()">Pesquisar</button></form>');
+    const scope = window.angular.element(document.querySelector('button')).scope();
+    scope.filtro = '';scope.result = null;scope.isValid = false;scope.showResponse = false;
+  });
+  await assert.rejects(capturarAtoPe(adapter, '63112970000107', opcoes), /PREFLIGHT/);
+  assert.equal(posts, 1);
+  // Entrada regular nova preserva o browser/sessão e cria contexto de documento separado.
+  await page.goto(url);
+  const outro = await capturarAtoPe(adapter, '63112970000107', opcoes);
+  assert.deepEqual(outro.bytes, pdf);
+  assert.equal(posts, 2);assert.equal(marcadores, 2);assert.equal(inesperadas, 0);
   console.log(JSON.stringify({ chrome_real: true, fixture_interceptada: true, posts_locais: posts,
     pdf_original_capturado: true, formulario_removido_apos_resposta: true, sem_reenvio: true,
+    reuso_spa_recusado: true, entrada_nova_isola_contexto: true,
     requisicoes_liberadas_para_origem: 0, veredito: r.veredito, gate_aberto: false }));
 } finally { await browser.close(); }

@@ -5,7 +5,7 @@ import { pathToFileURL } from 'node:url';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { criarRegistroPedidos } from './pedidos.mjs';
 
-export function criarServidorEstadual({ token, ap, sp, pe, fila = async (_a, _b, f) => f(), revisao = 'desconhecida',
+export function criarServidorEstadual({ token, ap, sp, pe, pb, fila = async (_a, _b, f) => f(), revisao = 'desconhecida',
   registrar = async (_uf, _corpo, executar) => executar() }) {
   if (typeof token !== 'string' || token.length < 16) throw Error('TOKEN_INTERNO_AUSENTE');
   const rotas = {
@@ -24,6 +24,8 @@ export function criarServidorEstadual({ token, ap, sp, pe, fila = async (_a, _b,
     'POST /sefaz-ap/certidao': async corpo => registrar('AP', corpo,
       () => fila('sefaz-ap', 'sefaz-ap-certidao', () => ap(corpo))),
   };
+  if (pb) rotas['POST /sefaz-pb/certidao'] = async corpo => registrar('PB', corpo,
+    () => fila('sefaz-pb', 'sefaz-pb-certidao', () => pb(corpo)));
   return createServer(async (req, res) => {
     const enviar = (status, obj) => { res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8',
       'Cache-Control': 'no-store' });res.end(JSON.stringify(obj)); };
@@ -59,15 +61,16 @@ export function criarServidorEstadual({ token, ap, sp, pe, fila = async (_a, _b,
 }
 
 export async function iniciar() {
-  const [{ config }, { emFila }, { pedirCertidao }, { servicoSp }, { servicoPe }] = await Promise.all([
+  const [{ config }, { emFila }, { pedirCertidao }, { servicoSp }, { servicoPe }, { pedirCertidaoPb }] = await Promise.all([
     import('../config.js'), import('../fila.js'), import('../sefaz-ap/certidao.mjs'),
     import('../sefaz-sp/servico.mjs'), import('../sefaz-pe/servico.mjs'),
+    import('../sefaz-pb/certidao.mjs'),
   ]);
   const porta = Number(process.env.RPA_ESTADUAIS_PORTA ?? 3018);
   if (!Number.isInteger(porta) || porta < 1024 || porta > 65535 || porta === 3000) throw Error('PORTA_INVALIDA');
   const diretorio = process.env.RPA_ESTADUAIS_ESTADO_DIR ?? '/estado/sefaz-estaduais';
   const servidor = criarServidorEstadual({ token: config.token, ap: pedirCertidao,
-    sp: servicoSp, pe: servicoPe, fila: emFila, revisao: process.env.RPA_ESTADUAIS_REVISAO ?? 'desconhecida',
+    sp: servicoSp, pe: servicoPe, pb: pedirCertidaoPb, fila: emFila, revisao: process.env.RPA_ESTADUAIS_REVISAO ?? 'desconhecida',
     registrar: criarRegistroPedidos(`${diretorio}/pedidos`) });
   servidor.requestTimeout = 180000;
   await new Promise((resolve, reject) => { servidor.once('error', reject);servidor.listen(porta, '0.0.0.0', resolve); });

@@ -834,6 +834,9 @@ $fontesPublicasValidadas = [
     // SP: original SFP/PGE e datas pareadas com a origem; implantação/terceiros/TTL pendentes.
     // docs/provedores/sefaz-sp/README.md. Abertura conjunta, gate fechado.
     // 'cnd_estadual_direta_sp',
+    // PB: PDF REGULAR próprio medido, com ressalvas; implantação/terceiros pendentes.
+    // docs/provedores/sefaz-pb/README.md. Abertura conjunta, gate fechado.
+    // 'cnd_estadual_direta_pb',
     // CND estadual do PI em DUAS etapas pela InfoSimples (2026-10-19): `certidao-debitos` solicita e
     // `visualizar-cert` entrega. Gate de `CndEstadualPiFonte`, sob a própria `cnd_estadual`; tirar
     // daqui volta à chamada única, que só solicitava. docs/provedores/sefaz-estaduais/README.md

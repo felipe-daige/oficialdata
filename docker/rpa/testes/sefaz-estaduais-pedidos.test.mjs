@@ -13,10 +13,12 @@ async function fixture(t) {
 const pedido = () => ({ pedido_id: randomUUID(), documento: '63112970000107' });
 
 test('replay concorrente, terminado e após recriar serviço não faz segunda operação', async t => {
-  const f = await fixture(t), corpo = pedido();let atos = 0, liberar;
+  const f = await fixture(t), corpo = pedido();let atos = 0, liberar, sinalizar;
   const espera = new Promise(r => { liberar = r; });
-  const executar = async () => { atos++;await espera;return { estado: 'SUCESSO', pdf_base64: 'PRIVADO' }; };
+  const entrou = new Promise(r => { sinalizar = r; });
+  const executar = async () => { atos++;sinalizar();await espera;return { estado: 'SUCESSO', pdf_base64: 'PRIVADO' }; };
   const primeiro = f.registrar('SP', corpo, executar);
+  await entrou;
   const segundo = await f.registrar('SP', corpo, executar);
   assert.equal(segundo.estado, 'FALHA');liberar();await primeiro;
   for (const registrar of [f.registrar, criarRegistroPedidos(f.dir)]) {
@@ -63,4 +65,18 @@ test('fronteira HTTP usa registro antes da fila; replay não ocupa fila nem emit
   assert.equal((await (await fetch(url, opts)).json()).estado, 'SUCESSO');
   assert.equal((await (await fetch(url, opts)).json()).codigo, 'PEDIDO_JA_RECEBIDO_CONFERIR_RESULTADO');
   assert.equal(fila, 1);assert.equal(atos, 1);
+});
+
+test('rota PB preparada usa reserva antes da fila e recusa replay sem segunda emissão', async t => {
+  const f = await fixture(t);let atos = 0;
+  const s = criarServidorEstadual({ token: 'token-interno-teste', registrar: f.registrar,
+    fila: async (conta, _r, fn) => { assert.equal(conta, 'sefaz-pb');return fn(); },
+    pb: async () => { atos++;return { estado: 'SUCESSO' }; }, ap: () => {}, sp: {}, pe: {} });
+  await new Promise(r => s.listen(0, '127.0.0.1', r));
+  t.after(async () => { s.closeAllConnections();await new Promise(r => s.close(r)); });
+  const opts = { method: 'POST', headers: { Authorization: 'Bearer token-interno-teste' }, body: JSON.stringify(pedido()) };
+  const url = `http://127.0.0.1:${s.address().port}/sefaz-pb/certidao`;
+  assert.equal((await (await fetch(url, opts)).json()).estado, 'SUCESSO');
+  assert.equal((await (await fetch(url, opts)).json()).codigo, 'PEDIDO_JA_RECEBIDO_CONFERIR_RESULTADO');
+  assert.equal(atos, 1);
 });

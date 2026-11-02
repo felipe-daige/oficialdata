@@ -23,6 +23,34 @@ Hidratop via `sefaz/sp/certidao-debitos` devolveu615/API pausada, sem cobrança 
 Não prova causa por horário nem funcionamento após a migração SIDEB. O ledger original está
 preservado abaixo da entrada de organização de07/10, sem novas chamadas ao intermediário.
 
+## Estado verificado — 02/11, recuperação e dois alvos concluídos
+
+Login humano renovado no perfil dedicado; às14:33:43BRT, aba existente em `/EmitirECND`
+estava completa/autenticada, sem500/ERL. Uma emissão própria às14:35:42 e uma do Brasil
+Salomão às14:37:15 reutilizaram **a mesma conexão/sessão**, sem login ou consentimento por
+pedido. Cada operação abriu e fechou apenas sua aba própria; marcadores e PDFs separados.
+
+| Alvo autorizado | Código | Bytes | Laravel | SHA256 |
+|---|---|---|---|---|
+| OficialData63.112.970/0001-07 |3ECAB9ADDF48E|227596|2,58s|`f1dd9b7db3ca7520fe7c68bf4c00149d68f98a0fe38c8c476018bc2ab7f30841`|
+| Brasil Salomão44.230.464/0001-60 |83234F183084B|229273|2,60s|`b05967a5322554030abdcd534e453a5075ead7bc61697ef74e20afbe5083237c`|
+
+R$0 cada, um POST por alvo. PDF identifica **CNPJ base**, sem razão social; confere8dígitos,
+matriz/filiais, SFP/PGE. Data brutaMM/dd pareada ao linkdd/MM, validade **calculada**90dias
+→31/01/2027; não alterar original nem inventar data explícita. Terceiro foi identificado em
+comprovante local autorizado; isso não homologa outros alvos/CPEN/CPF.
+
+Replay do ID terceiro e mesmo ID com CNPJ próprio foram recusados antes da fila, sem PDF
+no retorno e sem novos diretórios/atos. Às17:16:46, sonda GET voltou ao gov.br em1188ms,
+sem500; último sucesso emissor14:37:15. Intervalo2h39min31s **não é TTL nominal**. Entrada
+nova após renovação humana comprova recuperação; não há relogin automático ou emissão
+para manter sessão. Monitor passivo30min terminou; supervisor técnico ativo, sem canário
+funcional24/7/alarme de silêncio novo. Para retomar SP agora, renovar login humano uma vez.
+
+Capacidade: dois pedidos **sequenciais**, uma execução por vez; não houve benchmark de
+volume sustentado SP nem concorrência agregada de processos. Gate fechado e abertura conjunta.
+Provas: `assets-privados/sefaz-estaduais-reuso-20261102/sp-*/` e `sp-reuso-alvos-20261102.json`.
+
 ## Reuso observado e retomada — atualização02/11 após13h22
 
 Sonda sem emissão encontrou formulário autenticado às12:26:59BRT, sem login novo; um GET
@@ -276,6 +304,10 @@ existente; se houver disputa de conta, sessão ou reinício, usar perfil persist
 Não copiar perfil vivo, exportar cookies, reiniciar Chrome alheio ou implantar mantenedor não medido.
 
 ## Log
+
+- 2026-11-02 — Recuperação humana e dois alvos reais viaLaravel2,58/2,60s/R$0;mesma
+  sessão/abas isoladas,originais e replay conferidos. Sonda tardia voltou ao login,TTL nominal
+  desconhecido. Gates fechados,sem benchmark de volume ou repetição emissora.
 
 - 2026-11-02 — Ponte reconectada após manutenção estadual, perfil preservado; login humano
   ainda pendente. Reserva por UUID recusou replay/conflito com alvo sintético rejeitado

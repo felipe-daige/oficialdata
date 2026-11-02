@@ -129,6 +129,7 @@ class SmokeCndEstadualDiretaCommand extends Command
             \App\Services\Consultas\Fontes\Advocacia\CndEstadualDiretaApFonte::class,
             \App\Services\Consultas\Fontes\Advocacia\CndEstadualDiretaPeFonte::class,
             \App\Services\Consultas\Fontes\Advocacia\CndEstadualDiretaSpFonte::class,
+            \App\Services\Consultas\Fontes\Advocacia\CndEstadualDiretaPbFonte::class,
             \App\Services\Consultas\Fontes\Advocacia\CndEstadualDiretaRsFonte::class,
         ] as $classe) {
             if ($classe::UF === $uf) {

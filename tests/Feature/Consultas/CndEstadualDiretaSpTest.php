@@ -138,3 +138,23 @@ it('aceita o segundo alvo autorizado no transporte mas recusa PDF do CNPJ própr
     Http::assertSent(fn ($r) => $r['documento'] === '44230464000160'
         && \Illuminate\Support\Str::isUuid($r['pedido_id']));
 });
+
+it('confere original SP do terceiro com CNPJ base e data pareada sem trocar alvos', function () {
+    $pdf = file_get_contents(base_path('tests/Fixtures/SefazSp/negativa-brasil-salomao.pdf'));
+    $contexto = ['documento_base_origem' => '44230464', 'data_emissao_origem' => '02/11/2026 14:37:15'];
+    $sha = hash('sha256', $pdf);
+    expect($sha)->toBe('b05967a5322554030abdcd534e453a5075ead7bc61697ef74e20afbe5083237c');
+    Http::fake(['rpa-sp.test/sefaz-sp/certidao' => Http::response($contexto + [
+        'estado' => 'SUCESSO', 'origem_respondeu' => true, 'pdf_base64' => base64_encode($pdf), 'sha256' => $sha,
+    ])]);
+    $provider = app(SefazSpCertidaoProvider::class);
+    $r = $provider->consultar('', ['documento' => '44230464000160']);
+    expect($r->status)->toBe('sucesso')->and($r->raw['documento_base'])->toBe('44230464')
+        ->and($r->raw['certidao_codigo'])->toBe('83234F183084B')
+        ->and($r->raw['data_emissao'])->toBe('2026-11-02')
+        ->and($r->raw['data_validade'])->toBe('2027-01-31')
+        ->and($r->raw['validade_calculada'])->toBeTrue()
+        ->and($r->raw['abrange_matriz_filiais'])->toBeTrue();
+    expect($provider->consultar('', ['documento' => '63112970000107'])->status)->toBe('retry');
+    Http::assertSentCount(2);
+});

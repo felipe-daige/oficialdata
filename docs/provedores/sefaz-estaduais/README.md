@@ -30,6 +30,28 @@ Providers declarados no registry: `infosimples`.
 Contrato específico consolidado ainda pendente: a implementação e as referências compartilhadas
 estão no catálogo operacional. Nenhuma homologação foi inventada por esta organização.
 
+## Estado desta rodada — dois alvos, sessões e PB
+
+Gates novos continuam fechados; própria63.112.970/0001-07 e Brasil Salomão44.230.464/0001-60
+expressamente autorizados. Preço/cota/card/chave/fallback e abertura conjunta preservados.
+AC bloqueado e PR congelado mantêm evidências e condições de retomada.
+
+| UF | Funciona e foi medido | Capacidade/concorrência | Monitoramento e humano |
+|---|---|---|---|
+| AP | Dois originais corretos viaLaravel/R$0;6,86s e13,65s incluindo fila | Duas chegadas simultâneas, execução serial6754/6829ms, perfil isolado por pedido;sem carga sustentada | Sem sessão humana/TTL;status técnico disponível,sem canário funcional novo |
+| SP | Recuperação humana confirmada14:33;dois originais viaLaravel2,58/2,60s/R$0,mesma conexão/abas isoladas;replay/conflicto recusados sem ato | Dois pedidos sequenciais,concorrência1;sem volume sustentado/agregado | SondaGET17:16 voltou ao login;TTL exato não medido. Novo uso depende de login humano,sem loop |
+| PE | Sonda corrigida validada14:11;SSO recuperou sem QR;dois originais2,52/2,51s/R$0;IDs/bytes distintos/replay recusado | Sequencial;breadcrumb SPA não prepara outro ato:preflight impediuPOST,entrada regular nova funcionou. Sem volume ou preparo automático | DOM tardio não prova sessão servidor;ponte ativa,humano só se conexão/login exigir. Equivalência comercial continua aberta |
+| PB | Dois originaisREGULAR/R$0 porChrome descartável;9,636sCLI e10,544sadapter;sem desafio humano nas amostras | Sequencial,perfis distintos;fila/reservaPB testadas localmente,sem carga real de filaPB | Provider/integração preparados,rota não implantada/URL vazia;sem canárioPB agendado. Captcha humano somente se ocorrer |
+
+Monitor passivo30min concluído com7amostras/zero navegação ou emissão; supervisor técnico3018
+ativo, **sem canário funcional24/7 novo**. Não se emite para manter sessão viva. As observações
+não determinam TTL nominal. RotaPB e diagnóstico adicionalPE estão prontos para a próxima
+manutenção; a release em execução permanece50ae8e6a-dd400a8b6df1, preservando a pontePE.
+Regressão atual:198testesPHP/869asserções e60Node,sem falhas/cancelamentos;dry-runPB sem envio.
+Escopo PE: dívida ativa/inválida para licitação; equivalência ao slug vendido é pendência
+mesmo após terceiro bem-sucedido. PB tem escopo/ressalvas próprios, não herdar AP.
+
+
 ## Próximos passos e manutenção
 
 - [x] Marca local para as 27 UFs nos resultados de CND, incluindo MG própria; identificação pelo lugar consultado, com [acervo e validação](../../produtos/consulta-cnpj/README.md#marcas-oficiais-nas-cnds--15102026). Sem mudança de disponibilidade, contrato ou execução.
@@ -138,6 +160,10 @@ a ponte estiver desconectada, a sonda não lê o DOM. Mesmo conectada, não mede
 nem renova autenticação; preflight emissor continua independente.
 
 ## Log
+
+- 2026-11-02 — SP/PE concluíram ambos alvos autorizados e reuso/isolamento/replay;PB dois
+  originaisREGULAR/R$0,provider/integração prontos,sem implantar rota.198PHP/869asserções e
+ 60Node passaram. Monitor30min encerrado,TTL/volume e equivalênciaPE pendentes;gates fechados.
 
 - 2026-11-02 — Manutenção50ae8e6a-dd400a8b6df1 aplicada sem reiniciar Chrome/container;
   replay/conflito recusados na infraestrutura sem origem. SP reconectou; pontePE

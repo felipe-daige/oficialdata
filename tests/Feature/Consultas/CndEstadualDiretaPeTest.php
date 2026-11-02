@@ -153,3 +153,17 @@ it('aceita o segundo alvo autorizado no transporte sem reaproveitar PDF de outro
     Http::assertSent(fn ($r) => $r['documento'] === '44230464000160'
         && \Illuminate\Support\Str::isUuid($r['pedido_id']));
 });
+
+it('confere o original do terceiro autorizado sem ampliar escopo ou entregar para o próprio', function () {
+    $pdf = file_get_contents(base_path('tests/Fixtures/SefazPe/negativa-brasil-salomao.pdf'));
+    expect(hash('sha256', $pdf))->toBe('2899b74aaae63ebc8c2b05e681739f937dbb989429ca3f17fe2b15042d398c43');
+    Http::fake(['rpa-pe.test/sefaz-pe/certidao' => Http::response(envelopePe($pdf))]);
+    $provider = app(SefazPeCertidaoProvider::class);
+    $r = $provider->consultar('', ['documento' => '44230464000160']);
+    expect($r->status)->toBe('sucesso')->and($r->raw['documento'])->toBe('44230464000160')
+        ->and($r->raw['certidao_codigo'])->toBe('2026.000021516297-65')
+        ->and($r->raw['escopo'])->toBe('divida_ativa')->and($r->raw['invalida_licitacao'])->toBeTrue()
+        ->and($r->raw['data_validade'])->toBe('2027-01-30');
+    expect($provider->consultar('', ['documento' => '63112970000107'])->status)->toBe('retry');
+    Http::assertSentCount(2);
+});

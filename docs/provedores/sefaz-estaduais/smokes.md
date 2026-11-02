@@ -176,3 +176,33 @@ Releitura do ledger via métodos reais do model: RS1018 e1028 sem estorno (`tota
 - Originais de amostras/resultado e manifesto final em
   `assets-privados/sefaz-estaduais-reuso-20261102/`. Aguardando IP celular para VNC restrito;
   nenhuma nova tentativa CDP ou QR iniciada em loop para prolongar sessão.
+
+## 02/11/2026 — SP/PE com terceiros e PB com dois originais
+
+- SP: login humano conferido14:33:43,dois alvos/POSTs únicos em14:35/14:37,2,58/2,60sLaravel,
+  R$0;originais/base/escopo/datas/hash conferidos. Replay/conflito recusados sem novos atos.
+ 17:16 sondaGET voltou gov.br/1188ms,sem500. TTL nominal desconhecido;sem emissão keep-alive.
+- PE: Permitir confirmou ponte14:11,sonda corrigida reconheceu formulário;SSO recuperou conta
+  sem QR/senha novos. Terceiro2026.000021516297-65 e própria2026.000021516321-21,
+ 2,52/2,51s/R$0;mesma conexão,IDs/bytes separados. Tentativa própria intermediária noSPA
+  parou no preflight/0,11s,semmarker/POST;entrada regular nova isolou contexto. Replay recusado.
+  Escopo dívida ativa/inválida licitação e equivalência comercial pendente preservados.
+- PB: CLI próprio5796bytes/9,636s e adapter terceiro10,544s,R$0,umclique/POST por alvo,
+  reCAPTCHA nativo sem desafio humano nas amostras. OriginaisREGULAR/ressalvas próprias.
+  Provider/parser/fonte/resolvers/RpaClient/rota preparados,gatecomentado/URL vazia;
+  sem implantação/E2E Laravel. Sem restart de atendente/Chrome humano nesta entregaPB.
+- Provas detalhadas nos ledgers dos órgãos e em`assets-privados/sefaz-estaduais-reuso-20261102/`.
+  Não homologar concorrência sustentada/outros alvos/desfechos. Monitor30min encerrado;
+  supervisor técnico ativo,sem monitor funcional24/7 novo. AC/PR/gates/comercial preservados.
+
+## 02/11/2026 — verificação final sem nova emissão
+
+- 198testesPHP/869asserções e60Node passaram (zero cancelados/falhas), incluindo fontes
+  estaduais anteriores/cardmultiUF, parsers de terceirosSP/PE/PB, sem retry/fallback e rotaPB
+  com reserva antes da fila. Corrida no teste de replay corrigida com barreira explícita;
+  execução anterior com testes cancelados não foi tratada como aprovação.
+- Detector PB verifica iframeATF aninhado sem ler tokens/framesGoogle; não homologa ausência
+  de desafio futuro. Dry-run ArtisanPB mostrou fonte/params e não enviou pedido.
+- Release ativa50ae8e6a-dd400a8b6df1 preservada; novas peçasPB/diagnósticoPE aguardam
+  manutenção. URLPB vazia e gate fechado. Nenhum reboot/restartChrome/container nesta etapa.
+- Manifesto final e verificações em`assets-privados/sefaz-estaduais-reuso-20261102/`.

@@ -15,6 +15,43 @@ tags: [provedor, origem, sefaz-pe, cnd-estadual, govbr]
 - [Catálogo operacional](catalogo-operacional.md): executor da chave vendida.
 - [Smokes](smokes.md): ledger de navegação, atos autorizados e PDFs originais.
 
+## Estado verificado — 02/11, sonda aplicada e terceiro concluído
+
+Às14:11:10BRT, após **Permitir humano** pelo VNC, ponte conectou e sonda corrigida reconheceu
+`FORMULARIO_PORTAL_NEGATIVA` na tela real. Correção aplicada/verificada; leitura sem valores,
+handlers executados, navegação ou emissão. Isso não prova sessão no servidor.
+
+Entrada regular pública às14:11:54 mostrou botão Login; um clique oficial recuperou a conta
+às14:12:32 **sem QR/senha/consentimento humano de login novos**. A home pública mostrar
+Login não prova expiração: o SSO ainda pôde recuperar a sessão. Último ato próprio anterior
+às12:49:59, terceiro às14:13:57; esse intervalo não mede TTL, pois houve navegações/SSO.
+
+| Alvo autorizado | Número | Bytes | Laravel | SHA256 |
+|---|---|---|---|---|
+| Brasil Salomão44.230.464/0001-60 |2026.000021516297-65|50680|2,52s|`2899b74aaae63ebc8c2b05e681739f937dbb989429ca3f17fe2b15042d398c43`|
+| OficialData63.112.970/0001-07 |2026.000021516321-21|50677|2,51s|`04e5658f1f0b0ad20cdc2073373a47ee072f045f7e14b8a632d8d66b7b9066bc`|
+
+Um POST por alvo/R$0 cada, mesma ponte e perfil. PDF confere CNPJ completo, sem razão social;
+portal mostrou razão social Brasil Salomão esperada. Validade explícita30/01/2027 e escopo
+**dívida ativa/sem inscrição ativa/Inválida para Licitação Pública** preservados. Equivalência
+com `sefaz/pe/certidao-debitos` continua aberta; segundo alvo não transforma essa pendência
+em concluída, nem substitui GCC/regularidade fiscal.
+
+**Limite real de reuso da SPA:** voltar pelo breadcrumb abriu campo vazio, mas o pedido
+próprio às14:16:16 foi recusado pelo preflight antes do marker/POST (0,11s). Diretório vazio
+e ausência de marker obrigatório confirmados. Não repetir em loop. A entrada regular nova,
+seguida do fluxo oficial até formulário vazio, permitiu o único POST próprio às14:23:04,
+sem remover marker JavaScript. Piloto Chromium inteiramente interceptado reproduziu bloqueio
+no contexto SPA e liberação apenas em novo documento, sem requisições à origem. Não declarar
+reuso comercial automático de formulário: a preparação entre operações ainda é manual.
+
+Replay do ID terceiro e conflito de CNPJ recusados antes da fila, sem novos atos/diretórios
+ou PDF no retorno. Capacidade provada: dois atos sequenciais, sem benchmark de volume ou
+concorrência agregada. Às17:16 só DOM permaneceu reconhecido; autenticação atual de servidor
+não conferida. Monitor30min encerrou; atendente/ponte ativos, sem canário funcional24/7 novo.
+Não é necessário novo Permitir por pedido; humano apenas se conexão/login realmente exigir.
+Provas: `assets-privados/sefaz-estaduais-reuso-20261102/pe-*/` e `pe-replay-real-20261102.json`.
+
 ## Estado atual — E2E próprio concluído em02/11,gate fechado
 
 Login humano renovado no mesmo Chrome/perfil;portal reconheceu a conta às12:48.
@@ -434,6 +471,10 @@ perfil persistente dedicado se a autenticação ou operação disputar estado co
 adotando a infraestrutura existente de leases. Login/captcha não provam inviabilidade.
 
 ## Log
+
+- 2026-11-02 — Sonda aplicada validada após Permitir;SSO recuperou semQR. Dois alvos reais
+ 2,52/2,51s/R$0,bytes/IDs isolados e replay recusado. SPA protegeu o ato anterior antes doPOST;
+  entrada nova funcionou. Equivalência comercial continua pendente;gates fechados.
 
 - 2026-11-02 — Sonda/guardas implantados na release50ae8e6a-dd400a8b6df1; Chrome preservado.
   PontePE voltou sem conexão/causa preservada, sem diagnosticar expiração de login ou emitir.

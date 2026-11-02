@@ -305,6 +305,7 @@ class ProviderResolver
             'sefaz_ma_cnd' => app(SefazMaCndProvider::class),
             'sefaz_pr_cnd' => app(SefazPrCndProvider::class),
             'sefaz_ap_certidao' => app(\App\Services\Consultas\Providers\SefazApCertidaoProvider::class),
+            'sefaz_pb_certidao' => app(\App\Services\Consultas\Providers\SefazPbCertidaoProvider::class),
             'sefaz_pe_certidao' => app(\App\Services\Consultas\Providers\SefazPeCertidaoProvider::class),
             'sefaz_sp_certidao' => app(\App\Services\Consultas\Providers\SefazSpCertidaoProvider::class),
             // TCU — webservices públicos SEM AUTENTICAÇÃO de certidão consolidada e CNI

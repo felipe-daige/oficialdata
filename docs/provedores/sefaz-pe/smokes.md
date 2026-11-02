@@ -488,3 +488,26 @@ tags: [provedor, evidencias, sefaz-pe]
 - Originais de amostras/resultado e manifesto final em
   `assets-privados/sefaz-estaduais-reuso-20261102/`. Aguardando IP celular para VNC restrito;
   nenhuma nova tentativa CDP ou QR iniciada em loop para prolongar sessão.
+
+## 02/11/2026 — consentimento real, sonda corrigida e terceiro com original
+
+-14:11:10: Permitir humano confirmado, ponte existente e sonda corrigida reconheceu formulário.
+  Entrada pública14:11:54 mostrou Login; botão oficial recuperou conta14:12:32 sem QR/senha
+  ou nova confirmação humana de login. Isso não prova expiração anterior nem TTL nominal.
+- Brasil Salomão: marker14:13:56.240, PDF14:13:57,2026.000021516297-65,50680bytes,
+  2,52sLaravel/R$0,sha`2899b74aaae63ebc8c2b05e681739f937dbb989429ca3f17fe2b15042d398c43`.
+  CNPJ conferido e portal com razão social esperada; PDF só CNPJ completo.
+- Volta pelo breadcrumb deixou campo vazio, mas contexto SPA conservou proteção do ato anterior.
+  Tentativa própria14:16:16 parou no preflight/0,11s; diretório vazio, sem marker/POST confirmado.
+  Um caminho interno da SPA abriu apenas shell; não é contrato de entrada reutilizável.
+- Entrada regular nova sem apagar guard → formulário vazio → único POST próprio14:23:04.355,
+  PDF2026.000021516321-21,50677bytes,2,51s/R$0,
+  sha`04e5658f1f0b0ad20cdc2073373a47ee072f045f7e14b8a632d8d66b7b9066bc`.
+- Mesma ponte/perfil sem nova conexão/Permitir por pedido; separação de bytes/marcadores/IDs.
+  Replay/conflito do ID terceiro recusados antes da fila,4diretórios antes/depois, zero atos novos.
+- Ambos validade explícita30/01/2027, dívida ativa/sem inscrição ativa/inválida licitação.
+  Equivalência com revenda permanece pendente; sem teste sustentado/concorrência/CPF/IE/GCC.
+- Piloto Chromium local: dois POSTs distintos interceptados, reuso SPA recusado e novo documento
+  isolou contexto; zero requisições externas. Parser testa originais reais e troca de CNPJ.
+- Provas em`assets-privados/sefaz-estaduais-reuso-20261102/pe-*/`; sonda tardia17:16 apenas
+  DOM, sem prova de autenticação servidor. Gates fechados; sessão/perfil preservados.

@@ -420,3 +420,20 @@ privada, resultado, custo de origem/solver e limitações. Nunca salvar segredo 
 - Originais de amostras/resultado e manifesto final em
   `assets-privados/sefaz-estaduais-reuso-20261102/`. Aguardando IP celular para VNC restrito;
   nenhuma nova tentativa CDP ou QR iniciada em loop para prolongar sessão.
+
+## 02/11/2026 — recuperação humana, dois alvos e isolamento reais
+
+-14:33:43BRT: usuário informou login; leitura da aba existente confirmou SIDEB/EmitirECND,
+  autenticado/formulário, sem500/ERL, sem refresh/ato pela inspeção. Método humano não inferido.
+- Própria: único POST14:35:42,3ECAB9ADDF48E,227596bytes,2,58sLaravel/R$0;
+  SHA256`f1dd9b7db3ca7520fe7c68bf4c00149d68f98a0fe38c8c476018bc2ab7f30841`.
+- Brasil Salomão: único POST14:37:15,83234F183084B,229273bytes,2,60s/R$0;
+  SHA256`b05967a5322554030abdcd534e453a5075ead7bc61697ef74e20afbe5083237c`.
+- Mesma ponte/sessão e abas próprias distintas; CNPJ base/escopo matriz-filiais SFP/PGE, data
+  brutaMM/dd pareada à origemdd/MM e prazo90dias conferidos; validade calculada31/01/2027.
+  PDF não imprime razão social nem CNPJ14completo. Sem CPEN/CPF/outros alvos/volume homologados.
+- Replay de ID concluído e conflito de CNPJ recusados antes de fila;3diretórios antes/depois,
+  sem PDF no retorno. Medição17:16:46 voltou ao login/1188ms, sem500; intervalo desde14:37:15
+  não é TTL nominal. Recuperação após nova autenticação comprovada, sem loop/keep-alive emissor.
+- Planos/logs/originais/marcadores/replay em`assets-privados/sefaz-estaduais-reuso-20261102/`.
+  Fonte/preço/cota/fallback/abertura conjunta preservados, gate fechado.

@@ -244,6 +244,18 @@ no [atendente](README.md#reuso-isolamento-e-manutenção-preparada--0211-após13
 PE mantém dívida ativa/inválida licitação e pendência de equivalência com o slug vendido.
 PB agora tem contrato visitante independente, ainda sem documento/provider; AC/PR mantidos.
 
+## Retomada concluída nesta rodada — 02/11 após14h11
+
+SP e PE completaram os dois CNPJs autorizados, mesma conexão porUF e originais corretos.
+SP renovou humano,doisPOSTs únicos,abas separadas,2,58/2,60s;PE recuperouSSO sem QR e fez
+2,52/2,51s,mas exige novo contexto de documento entre pedidos. ReusoSPA recusado antes de
+POST;sem apagar guard. Replay/conflicto de IDs reais emSP/PE recusados sem novos atos.
+Monitor passivo30min encerrado,sem navegação/emissão/TTL nominal. SP17:16 voltou ao login;
+PE sóDOM. PB agora tem dois originaisREGULAR/R$0 e provider/integração/testes preparados,
+ainda sem rota implantada/E2E Laravel. [Estado porUF](README.md#estado-desta-rodada--dois-alvos-sessões-e-pb).
+Gates/abertura conjunta intactos; AC bloqueado/PR congelado. PE equivalência comercial aberta.
+
+
 ## Ordem proposta
 
 | Fase | UFs | Por quê |
@@ -255,7 +267,7 @@ PB agora tem contrato visitante independente, ainda sem documento/provider; AC/P
 | pausada | **PR** | Negativa 40727028-20 em 31/10, sem PDF; datas resolvidas no segundo ato, recusa 403 por automação no terceiro. Gate fechado, frente congelada no [ledger](../sefaz-pr/smokes.md) |
 | a decidir | AM, SC, RO, SE, CE, TO, DF, AL | Captcha de terceiro ou navegador; cada contrato e custo ainda precisam de prova própria. A recusa do PR não homologa nem inviabiliza outra UF |
 | 4 → 5 | **SP**, **PE** | E2E próprio medido; reuso/terceiros em validação. SP: sessão expirou entre12:26/13:22; renovar humano. PE: dívida ativa, inválida licitação, equivalência com revenda pendente |
-| 6, descoberta | **PB** | ATF060 visitante em2,846s, reCAPTCHA observado sem clique/POST; contrato independente de AP, documento pendente. [Órgão](../sefaz-pb/README.md) |
+| 6, implementação | **PB** | ATF060 visitante emitiu dois originaisREGULAR/R$0,sem solver;provider/integração/testes preparados,rota não implantada. [Órgão](../sefaz-pb/README.md) |
 | — | ES, RN, PA | 🔴 **diagnosticados em 31/10**, três causas distintas (ES: só o host da certidão fechado, o pai responde · RN: `/24` inteira fechada · PA: aceita TLS e emudece em todo caminho). Falta UM teste pela saída residencial para separar veto ao nosso ASN de origem fora do ar |
 | pausada | **RR** | O formulário GeneXus faz a verificação observada no navegador; caminho próprio não priorizado. Segue na revenda; reavaliar contrato ou acesso com a SEFAZ-RR se houver demanda |
 | concluída, gate fechado | **MA** | ✅ **EMITIU em 31/10** (certidão 269601/26, 9,25 s, R$ 0,0150 de OCR). Cadeia TLS completada pelo AIA com verificação estrita; JSF/RichFaces em **três passos A4J**, com o campo do documento trocando de nome no meio. 26 testes |
