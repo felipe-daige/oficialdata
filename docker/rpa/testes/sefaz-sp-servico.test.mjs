@@ -112,3 +112,24 @@ test('sondagem apenas lê formulário em aba própria, sem marcador ou captura',
   assert.equal(r.emissao, false);assert.equal(navegacoes, 1);assert.equal(fechadas, 1);
   await assert.rejects(readFile(join(f.dir, 'atos/ato-a-conferir.json')), { code: 'ENOENT' });
 });
+
+test('pedidos de dois alvos reutilizam uma conexão mas isolam abas e arquivos', async t => {
+  const documentos = [CNPJ, '44230464000160'];
+  const f = await fixture(t, async (_p, doc, opts) => {
+    await opts.marcarInicio({ documento: doc });
+    const bytes = Buffer.from('%PDF-1.4\n' + doc + '\n%%EOF');
+    return { bytes, sha256: createHash('sha256').update(bytes).digest('hex'),
+      documento_base_origem: doc.slice(0, 8), data_emissao_origem: '02/11/2026 13:00:00' };
+  });
+  await f.s.preparar();await f.s.preparando;
+  for (const documento of documentos) {
+    const r = await f.s.consultar({ documento });
+    assert.equal(r.documento_base_origem, documento.slice(0, 8));
+    assert.match(Buffer.from(r.pdf_base64, 'base64').toString(), new RegExp(documento));
+  }
+  const { readdir } = await import('node:fs/promises');
+  const dirs = await readdir(join(f.dir, 'atos'));
+  assert.equal(dirs.length, 2);assert.equal(f.fechadas(), 2);assert.equal(f.conexoes(), 1);
+  const bytes = await Promise.all(dirs.map(d => readFile(join(f.dir, 'atos', d, 'documento-original.pdf'), 'utf8')));
+  for (const doc of documentos) assert.equal(bytes.filter(s => s.includes(doc)).length, 1);
+});

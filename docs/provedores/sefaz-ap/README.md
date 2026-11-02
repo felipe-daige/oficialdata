@@ -57,8 +57,7 @@ Eventos do nó:6754ms/6829ms sem sobreposição, concorrência1. PDFs identifica
 conferidos. Hashes/planos/logs em `assets-privados/sefaz-estaduais-reuso-20261102/` e ledger.
 
 Reuso validado de atendente/fila; sessão humana/TTL não se aplicam ao Chrome descartável.
-Sem ensaio de volume sustentado ou concorrência agregada. Guarda por UUID preparada para
-manutenção; ID novo ainda pode gerar outro documento do mesmo alvo.
+Sem ensaio de volume sustentado ou concorrência agregada. Guarda por UUID aplicada na manutenção13:42; ID novo ainda pode gerar outro documento do mesmo alvo.
 
 - [x] Formulário/frames/JavaScript públicos medidos em navegador real, sem alvo.
 - [x] Replay Chromium offline do HTML bruto confirmou controles associados ao form e campos CPF.

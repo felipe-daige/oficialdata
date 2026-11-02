@@ -35,7 +35,7 @@ sessão, refresh de callback ou limpeza de cookies. Monitor técnico passivo nã
 Usuário autorizou própria e **BRASIL SALOMAO E MATTHES ADVOCACIA,44.230.464/0001-60**.
 Provider/adapter preparados para esses dois CNPJs, sem aceitar outros alvos ou homologar o
 segundo por antecipação; PDF de outro CNPJ/base é recusado. A proteção persistente de ato
-ambíguo já existente é preservada; reserva por UUID preparada para manutenção. Reuso de dois
+ambíguo já existente é preservada; reserva por UUID aplicada na manutenção13:42, com replay/conflito recusados sem origem. Reuso de dois
 atos e capacidade continuam pendentes. A fila1 comprovada em AP não é benchmark SP.
 
 ## Estado e contrato medido
@@ -276,6 +276,10 @@ existente; se houver disputa de conta, sessão ou reinício, usar perfil persist
 Não copiar perfil vivo, exportar cookies, reiniciar Chrome alheio ou implantar mantenedor não medido.
 
 ## Log
+
+- 2026-11-02 — Ponte reconectada após manutenção estadual, perfil preservado; login humano
+  ainda pendente. Reserva por UUID recusou replay/conflito com alvo sintético rejeitado
+  antes da origem; teste local de duas abas/identidades passou. Não é emissão de terceiro.
 
 - 2026-11-02 — QR recuperado no mesmo perfil,emissor200;403HTML no acompanhamentoQR e
   TypeError capturados,causa do403 aberta. Ato próprio implantado B427F6B195C73/PDF228.210bytes

@@ -71,6 +71,16 @@ nos ledgers dos órgãos. Estado de conexão ouHTTP200 não equivale à homologa
 
 ## Reuso, isolamento e manutenção preparada — 02/11 após13h22
 
+**Atualização13:42–13:51:** manutenção aplicada na release
+`50ae8e6a-dd400a8b6df1`, manifestoSHA256 conferido. Só o atendente reiniciou;
+Chromes1943430/2193895 mantiveram início73636973/80983903. HTTP/revisão/token/gates
+conferidos; SP reconectou. PE solicitou Permitir humano e voltou a AGUARDANDO_HUMANO sem conexão
+confirmada; o conector não preservou a causa. Timeout/recusa são hipóteses, não medições. Não houve nova tentativa em loop. Replay e conflito
+foram recusados na infraestrutura com alvo sintético localmente rejeitado, zero origem/ato;
+registro recriado em processo separado também recusou replay. Sonda/guardas estão na
+release, mas a verificação funcional da sonda PE aguarda conexão consentida.
+
+
 O monitor `docker/rpa/src/sefaz-estaduais/monitor.mjs` separa observação de emissão:
 somente `GET /estado` e DOM já carregado PE, sete amostras a cada5min por30min. Não navega,
 prepara conexão, autentica ou emite. Começou às13:32:22BRT; arquivo privado
@@ -88,18 +98,18 @@ simultâneos autorizados foram executados sem sobreposição:6,754s e6,829s no n
 6,86s e13,65s no Laravel. Validada só amostra de dois pedidos com concorrência1, sem capacidade
 sustentada ou concorrência agregada entre processos RPA. Cada processo Node tem fila própria.
 
-Preparada reserva durável por `(UF,pedido_id)` no atendente3018: replay inclusive após
+Aplicada reserva durável por `(UF,pedido_id)` no atendente3018: replay inclusive após
 reinício não enfileira/emite; ID com outro CNPJ é recusado; registro não guarda nem devolve PDF.
 `RpaClient` envia UUID por chamada e aceita ID explícito. **UUIDs novos do mesmo alvo não são
 deduplicados**: falta propagar identidade de negócio persistente entre jobs. Reserva não expira
 sozinha. PE ganhou bloqueio persistente de ato ambíguo equivalente à guarda SP. Esses guardas
-precisam da nova release; não estão na antiga. Testes Node50/50, PHP29/200 e piloto Chromium
+estão na nova release; não estavam na anterior. Testes Node50/50, PHP29/200 e piloto Chromium
 com um POST interceptado/zero requisição externa passaram.
 
 ### Procedimento de manutenção da sonda e guardas
 
-1. Registrar release/estado, PIDs/início dos Chromes. Recusar troca com ato em voo ou marcador
-   ambíguo sem conferência. Manter gates fechados.
+1. Registrar release/estado, PIDs/início dos Chromes. Recusar troca com ato em voo, preparação
+   ou consentimento pendente, ou marcador ambíguo sem conferência. Manter gates fechados.
 2. Criar snapshot privado revisado/manifestoSHA256; incluir diagnósticoPE/teste, pontes, atos,
    servidor, registro e monitor. Dependências da imagem atual por link privado.
 3. Conferir testes acima e somente os hunks estaduais do `RpaClient`. Atualizar apenas os
@@ -114,11 +124,16 @@ com um POST interceptado/zero requisição externa passaram.
    não repetir ato. Release antiga não tem os novos guardas; suspender smokes até recompor
    contrato de `pedido_id`.
 
-**Falha que permanece até aplicar:** release antiga omite formulárioPE sem título/form e
-reporta só conta reconhecida; preflight emissor é independente. A correção não adiciona
-verificação de TTL no servidor nem renovação automática.
+**Falha anterior:** release antiga omitia formulárioPE sem título/form e reportava só conta
+reconhecida; a correção está aplicada, com validação real pendente do consentimento. Enquanto
+a ponte estiver desconectada, a sonda não lê o DOM. Mesmo conectada, não mede TTL de servidor
+nem renova autenticação; preflight emissor continua independente.
 
 ## Log
+
+- 2026-11-02 — Manutenção50ae8e6a-dd400a8b6df1 aplicada sem reiniciar Chrome/container;
+  replay/conflito recusados na infraestrutura sem origem. SP reconectou; pontePE
+  não conectou e não preservou a causa; não confundir com login expirado.54Node/29PHP200asserções passaram.
 
 - 2026-11-02 — AP: dois alvos autorizados, dois PDFs corretos, fila serial medida; SP expirado
   entre observações, recuperação humana preparada; monitor passivo de30min sem navegação/emissão.

@@ -17,12 +17,14 @@ export class ServicoPe {
     Object.assign(this, { perfil, saida, conectar, capturar });
     this.browser = null;this.preparando = null;this.ocupado = false;this.fd = null;this.trava = null;
     this.bloqueado = false;
+    this.falhaPreparacao = null;
   }
 
   estado() {
     return { estado: this.bloqueado ? 'CONFERIR_ATO_ANTERIOR' : this.preparando ? 'AGUARDANDO_CONSENTIMENTO' : this.browser?.isConnected()
       ? 'CONEXAO_EXISTENTE' : 'AGUARDANDO_HUMANO', ocupado: this.ocupado,
-    funcional: 'NAO_HOMOLOGADO_PARA_VOLUME', gate_aberto: false };
+    funcional: 'NAO_HOMOLOGADO_PARA_VOLUME', gate_aberto: false,
+    motivo_conexao: this.falhaPreparacao };
   }
 
   async soltar() {
@@ -57,6 +59,7 @@ export class ServicoPe {
     const perfil = this.perfil();
     if (!perfil || !isAbsolute(perfil)) return { estado: 'RPA_NAO_CONFIGURADO' };
     this.preparando = (async () => {
+      this.falhaPreparacao = null;
       await this.soltar();
       const canonico = await realpath(perfil);
       this.trava = join('/tmp', `sefaz-pe-inspecao-${createHash('sha256').update(canonico).digest('hex')}.lock`);
@@ -66,7 +69,13 @@ export class ServicoPe {
       try { await readFile(join(this.saida(), 'ato-a-conferir.json'));this.bloqueado = true;return; }
       catch (e) { if (e.code !== 'ENOENT') throw e; }
       this.browser = await this.conectar({ perfil: canonico, consentimentoMs: 600000 });
-    })().catch(() => this.soltar()).finally(() => { this.preparando = null; });
+    })().catch(async e => {
+      // Só códigos fechados: não exportar mensagem, caminhos, endpoint ou erro original.
+      this.falhaPreparacao = e.code === 'CDP_TIMEOUT' && e.operacao === 'Browser.getVersion'
+        ? 'PRIMEIRO_COMANDO_CDP_EXPIRADO' : e.code === 'EEXIST' && e.path === this.trava
+          ? 'PERFIL_EM_INSPECAO' : 'CONEXAO_NAO_CONFIRMADA';
+      await this.soltar();
+    }).finally(() => { this.preparando = null; });
     return this.estado();
   }
 

@@ -129,3 +129,20 @@ tags: [provedor, evidencias, sefaz-ap]
   PDF terceiro real virou fixture de teste; bytes trocados entre CNPJs são recusados.
 - Planos, logs, eventos e originais em`assets-privados/sefaz-estaduais-reuso-20261102/`.
   Proteção durável por UUID preparada/testada, não presente na release que executou esta amostra.
+
+## 02/11/2026 — manutenção13:42 e guardas verificados sem emissão
+
+- Release50ae8e6a-dd400a8b6df1, snapshot/manifesto conferidos; somente atendente estadual
+  reiniciado, Chromes/perfis preservados. Gates AP/SP/PE/PB e demais novos fechados.
+- Reserva por pedido e guardasPE implantados; replay e conflito recusados na infraestrutura
+  para documento sintético rejeitado localmente por SP, sem visitar origem ou gerar documento.
+  Recriação do registro em outro processo conservou recusa. Não generalizar isso a dedup de
+  negócio com UUIDs novos; nem a ensaio de volume/concorrência entre processos RPA.
+- SondaPE corrigida implantada, mas pontePE aguarda Permitir: solicitação voltou sem
+  conexão confirmada/causa preservada, sem retry. Timeout/recusa são hipóteses; não há prova
+  de expiração gov.br.
+  SP reconectou tecnicamente; login humano/terceiro ainda pendentes. Nenhuma nova emissão.
+- 54 testes Node e29 PHP/200asserções passaram, incluindo seis tarefas na fila real local com
+  uma falha e isolamento de dois alvosSP em abas/arquivos distintos. São testes sem origem.
+- Provas privadas: pre/pos-manutencao.json, manifestos e monitor-passivo-parcial.jsonl em
+  `assets-privados/sefaz-estaduais-reuso-20261102/`.

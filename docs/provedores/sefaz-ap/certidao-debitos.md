@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-31
+atualizado: 2026-11-02
 owner: OficialData
 tags: [provedor, contrato, sefaz-ap, atf, chromium]
 ---
@@ -72,11 +72,14 @@ O primeiro ato mostrou que`response.buffer()` pode entregar apenas a casca HTML 
 
 Provider`sefaz_ap_certidao`, fonte`CndEstadualDiretaApFonte` (somente PJ numérica), resolver por UF,
 rota`POST /sefaz-ap/certidao` na fila serial existente e smoke Artisan estão escritos/testados.
-**Rota não implantada no nó; baseURL vazia e gate comentado**. Não houve rebuild/restart dos RPAs.
+**Rota implantada em02/11 no atendente estadual3018; baseURL interna configurada e gate fechado**.
+Não houve rebuild/restart do container ou dos Chromes humanos. A release50ae8e6a-dd400a8b6df1
+exige `pedido_id` UUID no envelope interno e conserva reserva durável contra replay.
 O Laravel extrai por`TextoPdf::melhorEsforco`, confere alvo, título, controle, data/prazo e hash.
 Desconhecido/positivo/restritivo ainda sem contrato retorna falha sem veredito; sem fallback pago.
 
-Antes de qualquer nova submissão real: autorização específica com alvo/operação/custo/tentativas.
+Autorização atual do usuário abrange as UFs da migração e os CNPJs próprio/Brasil Salomão.
+Antes do ato, registrar alvo/operação/custo/tentativas; não pedir novamente autorização já dada.
 Falha depois do clique é pedido ambíguo; não repetir sozinho. O primeiro documento visível é
 negativo, emitido31/10/2026,18:18:25, prazo60dias, controle`D401.7147.93D3.FE85`, CNPJ próprio.
 Não há número separado do controle na amostra. Validade calculada pelo prazo declarado:30/12/2026.
@@ -88,7 +91,8 @@ original ficou incompleta. O segundo ato, autorizado separadamente, entregou PDF
 O PDF também condiciona validade à apresentação conjunta do cartão CPF/CNPJ da Receita; aviso
 preservado na normalização. Original, texto extraído e teste do provider contra os bytes reais
 estão disponíveis. A fixture transcrita e o PDF sintético continuam identificados como tais.
-Tempo E2E/volume, restrição ao contribuinte, processamento e positiva ainda por medir. **Não há
+E2E medido em02/11 e dois alvos com fila1/identidade conferidos no [ledger](smokes.md);
+volume sustentado, restrição ao contribuinte, processamento e positiva ainda por medir. **Não há
 dedup observada:** os dois atos do mesmo alvo tiveram controle e horário novos. Não repetir sozinho.
 Resposta desconhecida nunca vira negativa/positiva; a fonte implementa`FonteNaoIdempotente`.
 

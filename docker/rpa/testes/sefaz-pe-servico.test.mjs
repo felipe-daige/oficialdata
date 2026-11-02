@@ -123,3 +123,25 @@ test('dois pedidos autorizados reutilizam conexão e guardam bytes em diretório
   for (const doc of documentos) assert.equal(salvos.filter(s => s.includes(doc)).length, 1);
   assert.equal(f.conexoes(), 1);
 });
+
+test('falha de preparação expõe só motivo fechado, sem inferir expiração do login', async t => {
+  const f = await fixture(t, () => assert.fail('Não emitir'));
+  f.servico.conectar = async () => { throw Object.assign(Error('ws://NAO_EXPORTAR/?token=privado'),
+    { code: 'CDP_TIMEOUT', operacao: 'Browser.getVersion' }); };
+  await f.servico.preparar();await f.servico.preparando;
+  assert.equal(f.servico.estado().motivo_conexao, 'PRIMEIRO_COMANDO_CDP_EXPIRADO');
+  assert.equal(f.servico.estado().estado, 'AGUARDANDO_HUMANO');
+  assert.doesNotMatch(JSON.stringify(f.servico.estado()), /NAO_EXPORTAR|privado|login_expirado/);
+});
+
+test('outro atendente não assume o perfil PE e não remove trava da conexão original', async t => {
+  const f = await fixture(t, () => assert.fail('Não emitir'));
+  await f.servico.preparar();await f.servico.preparando;
+  const outro = new ServicoPe({ perfil: () => f.dir, saida: () => join(f.dir, 'atos'),
+    conectar: () => assert.fail('Perfil já tem dono') });
+  await outro.preparar();await outro.preparando;
+  assert.equal(outro.estado().motivo_conexao, 'PERFIL_EM_INSPECAO');
+  await outro.soltar();
+  await readFile(f.servico.trava);
+  assert.equal(f.servico.estado().estado, 'CONEXAO_EXISTENTE');
+});

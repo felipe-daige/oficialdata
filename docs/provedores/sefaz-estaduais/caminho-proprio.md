@@ -239,7 +239,7 @@ ambíguo não abrem nova emissão/token automaticamente nem criam pendência. Ga
 Usuário autorizou própria e Brasil Salomão (44.230.464/0001-60). AP entregou dois PDFs
 corretos/R$0, chegadas simultâneas e fila1 sem sobreposição; não é volume sustentado.
 SP expirou entre observações, recuperação humana pendente; PE DOM não afere TTL de servidor.
-Monitor passivo limitado30min não navega, renova ou emite. Guardas por UUID e manutenção
+Monitor passivo limitado30min não navega, renova ou emite. Guardas por UUID e sonda aplicados13:42; validação PE aguarda consentimento. Procedimento
 no [atendente](README.md#reuso-isolamento-e-manutenção-preparada--0211-após13h22).
 PE mantém dívida ativa/inválida licitação e pendência de equivalência com o slug vendido.
 PB agora tem contrato visitante independente, ainda sem documento/provider; AC/PR mantidos.

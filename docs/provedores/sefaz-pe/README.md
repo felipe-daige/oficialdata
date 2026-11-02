@@ -36,13 +36,13 @@ identificadores/desfechos,além de conferência externa do número. Nenhuma emis
 é necessária só para provar disponibilidade técnica. AC bloqueado e PR congelado seguem
 com evidências e condições de retomada.
 
-**Sonda:** a release atual reconheceu a conta,mas omitiu o formulário. Seu classificador
+**Sonda (antes da manutenção13:42):** a release anterior reconheceu a conta,mas omitiu o formulário. Seu classificador
 exigia título visível e campo dentro de`form`;a tela não mostrava o título. Provider fez
 preflight próprio e concluiu. Correção do
 classificador preparada para reconhecer exclusivamente a estrutura Angular/handlers medidos,
-sem ler valores ou executá-los;**12testes diagnóstico+6ponte Node22 passaram**. Mudança ainda
-fora da release atual;aplicar na próxima manutenção do atendente,evitando nova conexão
-consentida só para atualizar uma sonda. Estado técnico não substitui o preflight do ato.
+sem ler valores ou executá-los;**12testes diagnóstico+6ponte Node22 passaram**. Mudança aplicada na manutenção13:42 junto aos guardas de pedidos,
+na release50ae8e6a-dd400a8b6df1. Verificação real do classificador aguarda conexão PE
+consentida; ponte voltou a AGUARDANDO_HUMANO sem causa preservada, sem retry automático. Estado técnico não substitui o preflight do ato.
 
 ## Reuso, terceiros e equivalência — atualização02/11 após13h22
 
@@ -56,8 +56,8 @@ Monitor passivo iniciado13:32 por30min não navega, limpa formulário/resultado,
 emite. Duração efetiva e reuso de dois atos continuam pendentes. A guarda persistente de ato
 ambíguo está preparada/testada, inclusive após reinício e troca de alvo, para a manutenção
 junto à sonda. Procedimento e limites no [atendente estadual](../sefaz-estaduais/README.md#procedimento-de-manutenção-da-sonda-e-guardas).
-Até aplicar, a release antiga ainda omite o formulário sem título/form, e a proteção
-persistente global de PE não está implantada. Não declarar volume ou atendimento geral.
+A manutenção13:42 aplicou a sonda e a proteção persistente global PE. A ponte de
+reconexão não conectou e não informou a causa; validação funcional pendente, sem relogar ou emitir. Não declarar volume ou atendimento geral.
 
 **Equivalência comercial continua aberta.** Código da fonte vendida resolve PE para
 `sefaz/pe/certidao-debitos`. A [página pública do fornecedor](https://infosimples.com/consultas/sefaz-pe-certidao-debitos/)
@@ -73,6 +73,26 @@ certidão PE arquivada para comparação; não houve chamada paga de descoberta.
 antigo606 do lote1014 já documentado não contém PDF e não resolve equivalência. Fechar a
 pendência exige comparar documento/comprovante anterior do slug vendido ou comprovar a
 relação GPF→Portal e escopos medidos, sem substituir GCC nem inventar abrangência por IE.
+
+### Diagnóstico de consentimento preparado para a próxima manutenção
+
+O conector atual distingue orçamento do handshake (`consentimentoMs=600000` nesta ponte)
+e orçamento de cada comando (`tetoMs=20000` padrão). Piloto com socket simulado reproduziu
+primeiro comando expirando antes do orçamento de consentimento; **não prova que essa foi
+a causa da falha real**. A tela antiga pode continuar mostrando Permitir sem conexão confirmada.
+Não automatizar sua aprovação nem repetir em loop.
+
+Preparada instrumentação na ponte PE para expor somente motivos fechados:
+`PRIMEIRO_COMANDO_CDP_EXPIRADO`, `PERFIL_EM_INSPECAO`, `CONEXAO_NAO_CONFIRMADA`.
+Testes recusam mensagens/endpoint/segredos no retorno e impedem segunda instância de
+assumir ou destravar o perfil original. **Essa instrumentação ainda não está
+na release50ae8e6a-dd400a8b6df1**; próxima manutenção deverá incluir o hunk e testar a causa
+sem classificar falha técnica como sessão gov.br expirada. Não alterar o conector compartilhado
+sem a coordenação de [infraestrutura](../../plataforma/rpa/infraestrutura-chromes.md).
+
+Em13:54, após nova disponibilidade do operador, aviso antigo foi cancelado com Escape,
+sem aprovação, e uma nova conexão solicitada uma vez. Às13:57 ainda aguardava consentimento;
+VNC restrito preparado, adaptação para celular depende do IP público informado pelo usuário.
 
 ## Contrato parcial e distinção dos serviços
 
@@ -414,6 +434,10 @@ perfil persistente dedicado se a autenticação ou operação disputar estado co
 adotando a infraestrutura existente de leases. Login/captcha não provam inviabilidade.
 
 ## Log
+
+- 2026-11-02 — Sonda/guardas implantados na release50ae8e6a-dd400a8b6df1; Chrome preservado.
+  PontePE voltou sem conexão/causa preservada, sem diagnosticar expiração de login ou emitir.
+  Verificação da sonda e terceiro ainda dependem de conexão humana; equivalência comercial aberta.
 
 - 2026-11-02 — Login humano renovado,formulário acessível e um atoPE viaLaravel concluiu
   em2,57s/R$0;original2026.000021515986-14/validade30/01/2027 conferido. Ressalva licitação

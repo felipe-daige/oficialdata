@@ -451,3 +451,30 @@ tags: [provedor, evidencias, sefaz-pe]
   continua dívida ativa/sem inscrição ativa, **inválido para licitação**, sem transformar emGCC.
 - Referências públicas e evidência em`assets-privados/sefaz-estaduais-reuso-20261102/`;
   nenhum novo documentoPE nem fallback/revenda/solver pago/gate nessa observação.
+
+## 02/11/2026 — manutenção13:42 e guardas verificados sem emissão
+
+- Release50ae8e6a-dd400a8b6df1, snapshot/manifesto conferidos; somente atendente estadual
+  reiniciado, Chromes/perfis preservados. Gates AP/SP/PE/PB e demais novos fechados.
+- Reserva por pedido e guardasPE implantados; replay e conflito recusados na infraestrutura
+  para documento sintético rejeitado localmente por SP, sem visitar origem ou gerar documento.
+  Recriação do registro em outro processo conservou recusa. Não generalizar isso a dedup de
+  negócio com UUIDs novos; nem a ensaio de volume/concorrência entre processos RPA.
+- SondaPE corrigida implantada, mas pontePE aguarda Permitir: solicitação voltou sem
+  conexão confirmada/causa preservada, sem retry. Timeout/recusa são hipóteses; não há prova
+  de expiração gov.br.
+  SP reconectou tecnicamente; login humano/terceiro ainda pendentes. Nenhuma nova emissão.
+- 54 testes Node e29 PHP/200asserções passaram, incluindo seis tarefas na fila real local com
+  uma falha e isolamento de dois alvosSP em abas/arquivos distintos. São testes sem origem.
+- Provas privadas: pre/pos-manutencao.json, manifestos e monitor-passivo-parcial.jsonl em
+  `assets-privados/sefaz-estaduais-reuso-20261102/`.
+
+## 02/11/2026 — retomada solicitada às13:54, sem emissão
+
+- Operador perguntou como permitir e depois optou por celular, com IP a informar. VNC temporário
+  renovado restritamente; aviso antigo cancelado com Escape, sem aprovação, uma nova conexão
+  solicitada.13:57 ainda AGUARDANDO_CONSENTIMENTO; nenhum login/emissão/retry em loop.
+- Falha da primeira conexão não teve causa preservada. Timeout/recusa permanecem hipóteses,
+  não fato. Piloto local/socket simulado mostrou que comando inicial tem orçamento distinto
+  do handshake; zero socket/browser real. Instrumentação da ponte preparada e testada para
+  próxima manutenção, ainda fora da release; conector compartilhado preservado.
