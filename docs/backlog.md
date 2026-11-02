@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [ ] 🔴 `EprocTjrjTest` tem duas asserções vermelhas esperando a label do TJRJ **sem** `/ eproc`, que o `config/consultas.php` já traz commitada desde antes desta frente — quem renomeou não atualizou o teste. Eu havia alinhado as duas strings em 02/11 e **reverti**, porque a instrução do Felipe para esta frente era não consertar teste pré-existente de outra sessão. O conserto é de duas linhas; a decisão é dele.
+
 - [x] 2026-11-02 — TJRJ: medida a hipótese de busca por parte no acervo legado. **Não existe para o 1º grau** — a SPA pública é só por processo (varri os 9 bundles) e o portal antigo `consultaProcessoWebV2` está em 503. Apareceu outra coisa: web service com WSDL público em `/ejud/WS/ConsultaEjud.asmx`, sem reCAPTCHA, com `ConsultarProcessos(cnj, nome, oab, anoInicial, anoFinal)` e tipo de retorno rico — eixos NOME e OAB, nunca CPF. R$ 0. [Medição](provedores/tjrj/smokes.md#2026-11-02--existe-busca-por-parte-no-acervo-legado-do-rio-medição-r-0).
 
 - [ ] TJRJ/ejud: falta o **controle positivo** — um CNJ de 2º grau do TJRJ conhecido — antes de afirmar o escopo do `ConsultarProcessos`. As três respostas vazias que tenho são compatíveis com "serviço é do 2º grau", mas vazio sem positivo não prova nada. Uma chamada resolve; o DJEN precisa ser paginado por data, porque a amostra de 100 publicações do TJRJ veio toda de 1º grau.

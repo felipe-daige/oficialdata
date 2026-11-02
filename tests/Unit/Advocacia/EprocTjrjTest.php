@@ -280,7 +280,7 @@ it('o card processual do Rio é o eproc direto, e as duas revendas saem da prate
         ->not->toContain('tjrj_eproc_processos')
         ->not->toContain('tjrj_processos')
         ->and(config('advocacia.esferas.tjrj_eproc_primeiro_grau'))->toBe('estadual')
-        ->and(config('consultas.fonte_nome.tjrj_eproc_primeiro_grau'))->toBe('TJRJ / eproc — Processos do 1º grau (Rio de Janeiro)')
+        ->and(config('consultas.fonte_nome.tjrj_eproc_primeiro_grau'))->toBe('TJRJ — Processos do 1º grau (Rio de Janeiro)')
         ->and(config('advocacia.precos_por_plano.tjrj_eproc_primeiro_grau'))->toBe(config('advocacia.precos_por_plano.tjmg_eproc_primeiro_grau'));
 });
 
@@ -362,5 +362,5 @@ it('o Rio passa a ser coberto nos DOIS graus', function () {
         ->and($router->cobreDestino('8.19', 2))->toBeTrue()
         ->and($router->cobreDestinoPorDocumento('8.19', 2))->toBeTrue()
         ->and(config('advocacia.grupos.processual.fontes'))->toContain('tjrj_eproc_segundo_grau')
-        ->and(config('consultas.fonte_nome.tjrj_eproc_segundo_grau'))->toBe('TJRJ / eproc — Processos do 2º grau (Rio de Janeiro)');
+        ->and(config('consultas.fonte_nome.tjrj_eproc_segundo_grau'))->toBe('TJRJ — Processos do 2º grau (Rio de Janeiro)');
 });
