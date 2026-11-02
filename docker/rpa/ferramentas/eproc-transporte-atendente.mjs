@@ -1,13 +1,22 @@
-/** Ponte de navegação eproc. Só TRF6 2º: cookies não saem do Chrome descartável. */
+/**
+ * Ponte de navegação eproc: cookies não saem do Chrome descartável.
+ *
+ * 🔴 Allowlist EXPLÍCITA de host, e ela é a trava de segurança desta ponte — quem chega aqui
+ * pede navegação com Chrome real, então destino livre seria procuração em branco. Era só
+ * `eproc2g.trf6.jus.br`; o TJAL entrou em 02/11/2026 para MEDIR se a borda do tribunal (403
+ * em todo caminho, inclusive por saída residencial e nos dois nós do balanceador) aceita
+ * navegador honesto. Caminho e ação continuam presos ao formulário de consulta pública.
+ */
 import {mkdir,readdir,readFile,writeFile,rename,rm,stat} from 'node:fs/promises';
 import {join} from 'node:path';
 import {abrirChromeHonesto} from '../src/navegador-honesto.js';
+export const HOSTS_PERMITIDOS = new Set(['eproc2g.trf6.jus.br', 'eproc1g.tjal.jus.br', 'eproc2g.tjal.jus.br']);
 export const validar = p => {
  if(!/^[a-f0-9-]{36}$/.test(p?.id??'') || !/^[a-zA-Z0-9]{10}$/.test(p?.sessao??'')) throw Error('pedido inválido');
  if(p.metodo==='FECHAR') return p;
  const u=new URL(p.url);
  const acao=u.searchParams.get('acao')||'';
- if(u.protocol!=='https:' || u.hostname!=='eproc2g.trf6.jus.br' || u.port || u.username || u.password || u.pathname!=='/eproc/externo_controlador.php' || !['processo_consulta_publica','processo_seleciona_publica'].includes(acao) || !['GET','POST'].includes(p.metodo)) throw Error('destino recusado');
+ if(u.protocol!=='https:' || !HOSTS_PERMITIDOS.has(u.hostname) || u.port || u.username || u.password || u.pathname!=='/eproc/externo_controlador.php' || !['processo_consulta_publica','processo_seleciona_publica'].includes(acao) || !['GET','POST'].includes(p.metodo)) throw Error('destino recusado');
  if(p.metodo==='POST' && acao!=='processo_consulta_publica') throw Error('ação recusada');
  return p;
 };
@@ -44,21 +53,21 @@ export async function executar(raiz='/dados/app/private/rpa/eproc-transporte') {
  if(p.id+'.json'!==nome || Math.abs(Date.now()/1000-p.criado_em)>90)throw Error('pedido vencido');
  if(p.metodo==='FECHAR'){await limpar(p.sessao);await atomico(join(raiz,'respostas',nome),{fechado:true});continue;}
  let s=sessoes.get(p.sessao);
- if(!s){if(sessoes.size>=2)throw Error('capacidade esgotada');const chrome=await abrirChromeHonesto('eproc-trf6');s={...chrome,page:(await chrome.navegador.pages())[0],usada:Date.now()};sessoes.set(p.sessao,s);}
+ if(!s){if(sessoes.size>=2)throw Error('capacidade esgotada');const chrome=await abrirChromeHonesto('eproc-'+new URL(p.url).hostname.split('.')[1]);s={...chrome,page:(await chrome.navegador.pages())[0],usada:Date.now()};sessoes.set(p.sessao,s);}
  s.usada=Date.now();const page=s.page;let resposta;
  if(p.metodo==='GET'){
  resposta=await page.goto(p.url,{waitUntil:'domcontentloaded',timeout:45000});
  if(new URL(p.url).searchParams.get('acao')==='processo_consulta_publica')await page.waitForSelector('#frmProcessoLista',{timeout:20000});
  }else{
- if(new URL(page.url()).hostname!=='eproc2g.trf6.jus.br')throw Error('sessão fora da origem');
+ if(new URL(page.url()).hostname!==new URL(p.url).hostname)throw Error('sessão fora da origem');
  resposta=await Promise.all([
  page.waitForNavigation({waitUntil:'domcontentloaded',timeout:45000}),
  page.$eval('#frmProcessoLista',preencher,p.campos||{}),
  ]).then(xs=>xs[0]);
  }
- if(new URL(page.url()).hostname!=='eproc2g.trf6.jus.br')throw Error('redirecionamento fora da origem');
+ if(!HOSTS_PERMITIDOS.has(new URL(page.url()).hostname))throw Error('redirecionamento fora da origem');
  await atomico(join(raiz,'respostas',nome),{http:resposta?.status()??200,html:await page.content()});s.usada=Date.now();
- }catch{if(p?.sessao)await limpar(p.sessao);await atomico(join(raiz,'respostas',nome),{erro:'Navegador eproc indisponível ou origem não reconhecida.'});}
+ }catch(e){let diag=null;try{const pg=sessoes.get(p?.sessao)?.page;if(pg)diag={urlAtual:pg.url(),titulo:await pg.title(),formularios:await pg.$$eval('form',fs=>fs.map(f=>f.id||f.name||'(sem id)')),campos:await pg.$$eval('input[name],select[name]',es=>es.map(e=>e.name).slice(0,25))};}catch{}console.error(JSON.stringify({ts:new Date().toISOString(),url:p?.url??null,causa:String(e?.message||e).slice(0,200),diag}));if(p?.sessao)await limpar(p.sessao);await atomico(join(raiz,'respostas',nome),{erro:'Navegador eproc indisponível ou origem não reconhecida.',causa:String(e?.message||e).slice(0,160)});}
  finally{await rm(em,{force:true});}
  }
  // Respostas de quem desistiu não guardam indefinidamente conteúdo processual.

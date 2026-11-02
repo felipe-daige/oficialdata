@@ -1293,6 +1293,55 @@ return [
                         'app' => 'eproc',
                     ],
                 ],
+                /*
+                 * ⚠️ TJAL — NASCE FECHADO, e o motivo é medido (02/11/2026).
+                 *
+                 * O tribunal está MIGRANDO para o eproc: desde 20/07/2026 o 1º Juizado Especial
+                 * Cível da Capital protocola aqui, o SAJ fica com o legado, e há cronograma de
+                 * implantação por unidade. Endereço oficial publicado pelo próprio TJAL no bundle
+                 * de `tjal.jus.br/eproc`: `https://eproc1g.tjal.jus.br/`.
+                 *
+                 * 🔴 O balanceador (`server: awselb/2.0`) devolve **403 em TODO caminho** para o
+                 * nosso egresso — raiz, `externo_controlador.php`, imagem e favicon, nos dois graus.
+                 * Não é rota nem método: do MESMO egresso, `eproc1g.tjac.jus.br` devolve 200 com
+                 * 62 KB e o TJSE devolve 405. É o mesmo retrato do `-cp` do TJRJ, que recusa
+                 * datacenter no balanceador — por isso `via_proxy_residencial`, que faz
+                 * `Egresso::pronto()` exigir a saída residencial e mantém `pronta()` em `false`
+                 * enquanto ela não estiver ativa. Falta a prova pela saída residencial; sem ela
+                 * NÃO abrir o gate: fonte "coberta" que só sabe dar `retry` é pior que descoberta.
+                 *
+                 * `prefixosDoSequencial()` fica vazio de propósito: em 300 publicações recentes do
+                 * TJAL no DJEN não apareceu nenhum sequencial `5…` (99,7% começa com `0`), então
+                 * não há prefixo medido para o eproc disputar número com o e-SAJ.
+                 */
+                'tjal' => [
+                    /*
+                     * `fixar_no` pelo mesmo motivo do TJRJ, e o docblock do `EprocProvider` já o
+                     * explica: o 403 do balanceador da AWS é do NÓ, não do IP. `eproc1g.tjal.jus.br`
+                     * resolve para 56.126.71.1 e 54.233.84.130; com o nó descoberto a cada consulta,
+                     * o provider tenta um a um e fica com o que serviu o formulário do captcha.
+                     */
+                    'primeiro-grau' => [
+                        'habilitado' => (bool) env('EPROC_TJAL_1G_HABILITADO', false),
+                        'url' => env('EPROC_TJAL_1G_URL', 'https://eproc1g.tjal.jus.br'),
+                        'app' => 'eproc',
+                        'via_proxy_residencial' => true,
+                        // ⚠️ `fixar_no` fica, mas NÃO resolveu: medido em 02/11/2026, os dois nós
+                        // (54.233.84.130 e 56.126.71.1) devolvem 403 pelo cliente do produto, e
+                        // TAMBÉM pela saída residencial — IP residencial BR confirmado na mesma
+                        // corrida contra a api.ipify (191.242.144.220 contra 179.199.144.223 direto).
+                        // `navegador_honesto` NÃO foi declarado porque não foi medido aqui.
+                        'fixar_no' => true,
+                        'teto_relacao' => 1000,
+                    ],
+                    'segundo-grau' => [
+                        'habilitado' => (bool) env('EPROC_TJAL_2G_HABILITADO', false),
+                        'url' => env('EPROC_TJAL_2G_URL', 'https://eproc2g.tjal.jus.br'),
+                        'app' => 'eproc',
+                        'via_proxy_residencial' => true,
+                        'fixar_no' => true,
+                    ],
+                ],
                 'tjms' => [
                     'primeiro-grau' => [
                         'habilitado' => (bool) env('EPROC_TJMS_1G_HABILITADO', false),
@@ -3383,6 +3432,8 @@ return [
         'tjrs_eproc_segundo_grau' => 'TJRS / eproc — Processos do 2º grau (Rio Grande do Sul)',
         'tjsc_eproc_segundo_grau' => 'TJSC / eproc — Processos do 2º grau (Santa Catarina)',
         'tjac_eproc_primeiro_grau' => 'TJAC / eproc — Processos do 1º grau (Acre)',
+        'tjal_eproc_primeiro_grau' => 'TJAL / eproc — Processos do 1º grau (Alagoas)',
+        'tjal_eproc_segundo_grau' => 'TJAL / eproc — Processos do 2º grau (Alagoas)',
         'tjac_eproc_segundo_grau' => 'TJAC / eproc — Processos do 2º grau (Acre)',
         'tjms_eproc_primeiro_grau' => 'TJMS / eproc — Processos do 1º grau (Mato Grosso do Sul)',
         'tjms_eproc_segundo_grau' => 'TJMS / eproc — Processos do 2º grau (Mato Grosso do Sul)',

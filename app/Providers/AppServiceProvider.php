@@ -678,6 +678,15 @@ class AppServiceProvider extends ServiceProvider
              */
             new \App\Services\Consultas\Fontes\Advocacia\TjacEprocPrimeiroGrauFonte,
             new \App\Services\Consultas\Fontes\Advocacia\TjacEprocSegundoGrauFonte,
+            /*
+             * TJAL — eproc DEPOIS do e-SAJ do mesmo tribunal, pela mesma razão do TJAC: sem número,
+             * o roteador devolve a primeira vendável, e em Alagoas o acervo grande ainda é o do SAJ
+             * (a migração começou em 20/07/2026, unidade por unidade). Estas duas nascem fechadas
+             * (403 do balanceador contra o nosso egresso, medido em 02/11/2026) e por isso não
+             * disputam nada hoje — ficam registradas para que a abertura seja um gate, não um deploy.
+             */
+            new \App\Services\Consultas\Fontes\Advocacia\TjalEprocPrimeiroGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjalEprocSegundoGrauFonte,
             new \App\Services\Consultas\Fontes\Advocacia\TjmsEprocPrimeiroGrauFonte,
             new \App\Services\Consultas\Fontes\Advocacia\TjmsEprocSegundoGrauFonte,
             new \App\Services\Consultas\Fontes\Advocacia\TjseEprocPrimeiroGrauFonte,

@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-07
+atualizado: 2026-11-02
 owner: OficialData
 tags: [judicial, tribunal, tjal]
 ---
@@ -37,3 +37,22 @@ Há fontes específicas no inventário abaixo. Revisar contrato, fixture e ledge
 ## Log
 
 - 2026-10-07 — Memória separada por tribunal; inventário de código/runtime e referências consolidados, sem nova consulta externa.
+
+## Fonte do eproc criada, fechada por egresso — 02/11/2026
+
+O tribunal migra para o **eproc** unidade por unidade desde 20/07/2026 (1º Juizado Especial Cível da
+Capital primeiro), e a própria certidão do TJAL declara que não contempla processos do eproc: o
+acervo está partido e a descoberta por documento falava só com o e-SAJ.
+
+`tjal_eproc_primeiro_grau` e `tjal_eproc_segundo_grau` existem desde hoje e **nascem fechadas**: o
+balanceador do tribunal devolve 403 em todo caminho para o nosso egresso, enquanto o TJAC responde
+200 do mesmo lugar. Falta uma corrida pela saída residencial — o caminho que o TJSE e o TJRJ `-cp`
+já usam em produção. Gate: `EPROC_TJAL_1G_HABILITADO` / `_2G_`, mais liberação da chave.
+[Medição e contrato](eproc-smokes.md#2026-11-02--fonte-criada-fechada-balanceador-recusa-o-nosso-egresso).
+
+## CPF liberado nos dois graus do e-SAJ — 02/11/2026
+
+`tjal_esaj_primeiro_grau` (10 autos) e `tjal_esaj_segundo_grau` (1 auto) passaram a atender **CPF**
+na varredura judicial, cada grau com positivo próprio medido.
+[Provas](smokes.md#2026-11-02--positivo-por-cpf-nos-dois-graus-do-e-saj). Limites do acervo e-SAJ e
+a paginação sob demanda não mudaram.
