@@ -183,3 +183,23 @@ tem de carregar o arquivo do repositório**, senão a correção desaparece em s
 Flags de medição revertidos: portal com `fixar_no => true` e sem `navegador_honesto`,
 `EPROC_TJAL_1G/2G_HABILITADO=false`. `pronta()` = `false`, chaves fora do catálogo. Nenhuma consulta
 paga, emissão ou captcha nesta frente.
+
+## 2026-11-02 (adendo) — o contraste com o TJBA é o que fecha o estado
+
+No mesmo dia, o PJe de 2º grau do **TJBA** dava 403 pelo mesmo egresso de produção e **abriu pela
+saída residencial**, com o controle por número voltando na primeira tentativa
+([ledger do TJBA](../tjba/smokes.md)). Isso separa duas coisas que o 403 sozinho confunde:
+
+| Borda | Datacenter | Residencial | Chrome real |
+|---|---|---|---|
+| TJBA, PJe 2º grau | 403 | **abre** | não precisou |
+| TJAL, eproc 1º e 2º | 403 | **403** | **403** (título da página: `403 Forbidden`) |
+
+Ou seja: o TJAL não recusa *datacenter*, recusa **tudo que não está na lista dele**. O 403 do TJBA era
+um problema de rota, resolvido declarando o egresso; o do TJAL não é — e por isso a fonte fica fechada
+com limite escrito, não com dúvida. Junta-se a isso a declaração da própria certidão do TJAL, de que
+ela **não contempla o Sistema Eproc**: o estado tem acervo partido e nenhum dos dois lados é alcançável
+por nós hoje, a descoberta por documento segue só pelo e-SAJ, e o eproc não entra no catálogo.
+
+Resta uma única combinação não medida — navegador honesto **saindo pelo residencial**. Pelo acumulado
+a aposta é 403, e ela não muda o veredito comercial: nada a abrir hoje.

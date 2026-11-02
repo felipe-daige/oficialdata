@@ -19,7 +19,9 @@ tags: [backlog]
 
 - [ ] 🔴 Build da imagem do RPA tem de carregar `docker/rpa/ferramentas/eproc-transporte-atendente.mjs` do repositório: a correção da ponte (allowlist por host, checagens genéricas e log de causa) está hoje só no container em pé, por `docker cp`. Recreate sem rebuild apaga a correção em silêncio.
 
-- [ ] TJAL/eproc: única combinação não medida é navegador honesto saindo pelo residencial. Pelo acumulado, a aposta é 403 também; só vale tentar se a frente do AL voltar a importar.
+- [x] 2026-11-02 — TJAL/eproc: **estado fechado pelo contraste com o TJBA.** No mesmo dia o PJe 2º do TJBA levava 403 pelo datacenter e abriu pelo residencial (rota), enquanto o TJAL recusa datacenter, residencial e Chrome real (lista de rede). Somado à declaração da própria certidão do TJAL, de que não contempla o Eproc, o acervo do estado está partido e nenhum lado do eproc é nosso hoje: descoberta por documento segue só no e-SAJ. [Adendo](provedores/tjal/eproc-smokes.md#2026-11-02-adendo--o-contraste-com-o-tjba-é-o-que-fecha-o-estado).
+
+- [ ] TJAL/eproc: única combinação não medida é navegador honesto saindo pelo residencial. Pelo acumulado a aposta é 403, e ela não muda o veredito comercial — só vale tentar se a frente do AL voltar a importar.
 
 - [x] 2026-11-02 — Controle por número fecha a varredura dos cinco tribunais. TJRJ 3/3 a R$ 0 pelo DCP (2008→2026, três competências); TJBA com PJe 1º grau íntegro nos dois eixos e os dois autos do DJEN achados no **Projudi** — o que corrige a afirmação anterior de que eram do acervo SAJ. [TJBA](provedores/tjba/smokes.md#2026-11-02--controle-por-número-pje-1º-grau-íntegro-2º-grau-em-403) · [TJRJ](provedores/tjrj/smokes.md#2026-11-02--controle-por-número-no-dcp-33-r-0-e-o-buraco-que-ele-revela).
 
