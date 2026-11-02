@@ -117,3 +117,45 @@ privada, resultado, custo de origem/solver e limitações. Nunca salvar segredo 
   do operador, preservando a sequência. Sem tokens/cookies/credenciais nos artefatos.
 - Emissões0; custo externoR$0; gates, chave, preço, cota, ausência de fallback pago e abertura
   conjunta preservados. Não há contrato de formulário ou retorno suficiente para provider SP.
+
+## 01/11/2026 — diagnóstico adicional alcança emissor autenticado, sem emissão
+
+- Pedido do operador: testar SP antes de esperar pela janela útil. Quatro rotas conhecidas
+  sondadas anonimamente por GET: home e `/Validacao`200; `/Login` e `/EmitirECND` redirecionam
+  pelo `www.identityprd.fazenda.sp.gov.br` até `idp.sp.gov.br`. Primeira coleta parou nesse
+  domínio por allowlist; o302 final não era falha do órgão. Sessões HTTP transitórias,
+  sem cookies do Chrome humano. Três scripts públicos200, auxiliares de UI/logout/expiração;
+  nenhuma regra neles prova ausência de controle de horário no servidor. FAQ público200,
+  sem trecho pertinente extraído; sem conclusão adicional por essa leitura.
+- Cadeia anônima completa por urllib terminou431 no broker gov.br do IDP. **Não reproduziu
+  em Chrome153 descartável**: mesma entrada chegou ao login gov.br, HTTP200, CPF vazio,
+  sem500/431/ERL. Browser isolado só permitiu GET/HEAD, bloqueando POSTs de configuração
+  hCaptcha; não é teste de captcha ou autenticação completa. O431 não foi atribuído ao Chrome
+  humano nem à causa do500. Perfil descartável separado, sem copiar ou reiniciar o humano.
+- Às22:36BRT, `/Validacao` em nova aba do Chrome humano abriu formulário público, campo vazio,
+  Visitante e aviso útil06h–21h. Sem clicar Validar/Reemitir; status HTTP não coletado nessa aba.
+- Operador clicou **Permitir** na inspeção nativa. Às22:40:55–22:40:56BRT, **uma entrada regular**
+  por GET `/EmitirECND`, com captura sanitizada de rede, reconheceu a sessão SSO existente.
+  Páginas do SSO executaram seus POSTs de autenticação, sem cliques de login/QR pelo agente:
+  retorno por POST `/signin-wsfed` →302 →GET `/EmitirECND` →200. Duração1,131s entre primeiro
+  request e resposta final; não inclui consentimento. Nome do operador e formulário autenticado
+  visíveis. Não houve novo QR. O500 anterior não se repetiu; causa segue indeterminada.
+- No formulário, seletor **CNPJ Base/CPF**. Um clique abriu opções, outro selecionou CNPJ Base:
+  campo vazio, instrução para **8primeiros dígitos** e botão **Emitir** visualmente habilitado.
+  Nenhum alvo digitado ou clique Emitir; não se testou validação, pedido, PDF ou reemissão.
+  Não inferir funcionamento emissor fora do horário pela disponibilidade do formulário.
+- Rede mostrou um cookie recusado na resposta do IDP por `NameValuePairExceedsMaxSize`, na
+  navegação que **concluiu** autenticação. Sem nexo causal demonstrado com500 anterior; demais
+  motivos de elegibilidade domínio/caminho não são falha por si. Nenhum cookie alterado.
+  Registro contém só método, origem/caminho, nomes de campos de query, status, contagens e
+  motivos de bloqueio; sem valores de query, tokens, cookies, headers completos ou corpos.
+- Sanitizador local:5asserções aprovadas, incluindo segredos sentinela em query/cookies/POST,
+  hosts estranhos e respostas sem documento conhecido. Inspetor desconectou após formulário,
+  sem fechar abas, reiniciar Chrome ou reconectar automaticamente. Nova navegação não foi
+  replay direto do callback. Nenhuma garantia de eliminação futura do500 ou TTL da sessão.
+- Provas privadas:`assets-privados/sefaz-sp-20261101/diagnostico-publico/`, JSONs de rotas,
+  recursos/FAQ, cadeia anônima, Chrome anônimo, rede humana consentida, screenshots sem barra
+  de URL, resultado/limites e manifestoSHA256. Emissões0; custoR$0; invariantes comerciais intactos.
+- Próximo teste emissor exige autorização própria: alvo/CNPJ base, um clique Emitir, custo,
+  número de tentativas e ciência da janela, sem retry. Contrato do retorno, escopo/PDF,
+  terceiros, TTL/concorrência e integração comercial SP ainda pendentes.

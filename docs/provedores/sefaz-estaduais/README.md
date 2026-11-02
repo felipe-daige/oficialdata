@@ -36,10 +36,13 @@ estão no catálogo operacional. Nenhuma homologação foi inventada por esta or
 - [x] Origem, chaves e referências localizadas no inventário de 07/10/2026.
 - [ ] Revalidar contrato e smoke da operação antes de ampliar ou alterar o conector.
 - [ ] Consolidar eventuais parâmetros ainda dispersos na implementação, somente após medição.
-- [ ] **CND estadual própria por UF** (pedido do Felipe, 2026-10-14): MG/RS ativos; GO/BA/MS/MT/MA têm negativa com PDF e gates fechados; PR congelado sem PDF. **Frente AP→SP→PE**: AP original/provider/testes preparados, gate fechado/nó não implantado. PE emitiu negativa própria autorizada de dívida ativa, **inválida para licitação**, com provider/parser/ponte preparados; gate fechado/serviço não implantado, TTL/terceiros pendentes. SP aguarda login e janela útil06h–21h. **AC bloqueado após descoberta**, com [evidências e retomada](../sefaz-ac/README.md). [Spec](caminho-proprio.md#frente-atual--ap-depois-sp-e-pe); abertura conjunta preservada, sem mudar chave/preço/cota/fallback.
+- [ ] **CND estadual própria por UF** (pedido do Felipe, 2026-10-14): MG/RS ativos; GO/BA/MS/MT/MA têm negativa com PDF e gates fechados; PR congelado sem PDF. **Frente AP→SP→PE**: AP original/provider/testes preparados, gate fechado/nó não implantado. PE emitiu negativa própria autorizada de dívida ativa, **inválida para licitação**, com provider/parser/ponte preparados; gate fechado/serviço não implantado, TTL/terceiros pendentes. SP alcançou formulário autenticado após diagnóstico do500; CNPJ Base/CPF medidos, emissão/retorno pendentes, janela útil06h–21h publicada. **AC bloqueado após descoberta**, com [evidências e retomada](../sefaz-ac/README.md). [Spec](caminho-proprio.md#frente-atual--ap-depois-sp-e-pe); abertura conjunta preservada, sem mudar chave/preço/cota/fallback.
 
 ## Log
 
+- 2026-11-01 — SP: diagnóstico adicional chegou ao emissor autenticado com sessão SSO
+  preservada, callback302→200 fora da janela, sem novo QR ou emissão. Campos CNPJ Base/CPF
+  medidos; causa do500 anterior desconhecida. Provas no órgão, gates/oferta intactos.
 - 2026-11-01 — PE teve único ato próprio autorizado com original; escopo dívida ativa e ressalva
   de licitação preservados. Integração/ponte preparadas/testadas, sem implantar ou abrir gates;
   SP aguarda janela útil, AC/PR mantidos. Estado por órgão e ledger atualizados juntos.

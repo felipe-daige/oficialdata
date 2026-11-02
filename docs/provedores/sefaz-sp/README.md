@@ -78,16 +78,38 @@ público independente às22:32 respondeu HTTP200 com o aviso de janela. Isso loc
 observado no retorno da autenticação, mas não prova sessão SIDEB válida, causa por horário,
 recusa por automação ou indisponibilidade geral. Headers e cadeia de redirects não coletados.
 Perfil e abas preservados; nenhum refresh/reenvio direto do callback, limpeza de cookies ou emissão.
-Retomar pela entrada regular em dia útil06h–21h, preservando o perfil; não repetir callback.
-Se persistir dentro da janela, preparar relato ao suporte SIDEB com instante, domínio, etapa
-e mensagem, sem tokens/cookies; intervenção do órgão ainda não demonstrada como necessária.
+Essa rodada deixou a entrada regular na janela útil como condição de retomada. A medição
+seguinte avançou no diagnóstico antes dela, sem repetir diretamente o callback.
+
+**Avanço01/11,22:35–22:42BRT:** home e validação públicas HTTP200; entrada anônima em
+Chrome153 descartável chegou a `sso.acesso.gov.br/login`, HTTP200, CPF vazio. No Chrome
+humano preservado, `/Validacao` abriu o formulário público como Visitante. Após o operador
+permitir a inspeção nativa, **uma entrada regular** no emissor reutilizou a sessão SSO:
+POST de autenticação `signin-wsfed` →302 →GET `/EmitirECND` →200 às22:40:56BRT, com
+formulário autenticado visível, sem novo QR/login humano. Navegação medida em1,131s, sem
+contar o tempo de consentimento. Não houve emissão. O500 anterior não se reproduziu nesta
+entrada; sua causa continua desconhecida. Não foi necessário esperar para alcançar o formulário.
+
+O seletor oferece **CNPJ Base** e **CPF**. Selecionar CNPJ Base revelou campo vazio e instrução
+**“Digite apenas os 8 primeiros dígitos do CNPJ”**; o botão **Emitir** ficou visualmente
+habilitado mesmo sem alvo, sem clique nele. Isso não prova validação, emissão por terceiro
+ou funcionamento emissor fora da janela. Transporte Blazor do ato, retorno/PDF e dedup pendentes.
+O próximo ato deve informar alvo/base, clique único, custo e limite antes da autorização.
+
+A captura registrou `NameValuePairExceedsMaxSize` em uma resposta do IDP, mas essa mesma
+navegação concluiu a autenticação. Não é causa comprovada do500; não alterar cookies por
+essa hipótese. Exclusões por domínio/caminho não provam falha. Valores de cookies, tokens,
+query e corpos não foram gravados. Provas/limites completos no [ledger](smokes.md).
+Se o500 voltar, capturar nova entrada regular com diagnóstico; a janela publicada continua
+referência para testar emissão e acionar suporte, sem impedir descoberta independente.
 
 - [x] Home, menu, stack e janela medidos em Chromium real, sem documento.
 - [x] Infra gov.br existente conferida; navegação em aba própria chegou ao login.
 - [x] Operador confirmou QR no aplicativo; retorno ao SIDEB observado com HTTP500.
-- [ ] Concluir autenticação SIDEB e confirmar nível da conta; aprovação no aplicativo não prova sessão no serviço.
-- [ ] Reabrir o formulário **em dia útil, entre06h e21h**, verificar nível da conta,
-  possibilidade de emissão por terceiro e ponto de efeito; não emitir por navegar no menu.
+- [x] Autenticação SIDEB e formulário emissor alcançados em nova entrada regular, sem novo QR.
+- [x] Tipos CNPJ Base/CPF e campo dos8primeiros dígitos medidos, sem informar alvo/submeter.
+- [ ] Confirmar nível da conta e disponibilidade de emissão na janela **dia útil06h–21h**;
+  medir possibilidade de emissão por terceiro. Formulário acessível não prova essas condições.
 - [ ] Medir transporte Blazor/evento, documento, restrições, dedup e tempo; apresentar ato
   com alvo, custo e quantidade de tentativas antes de submeter.
 - [ ] Só então provider/fonte/resolver, testes offline e gate fechado. Não há essas peças SP.
@@ -99,6 +121,9 @@ Não copiar perfil vivo, exportar cookies, reiniciar Chrome alheio ou implantar 
 
 ## Log
 
+- 2026-11-01 — Diagnóstico adicional fora da janela alcançou emissor autenticado: entrada
+  regular, SSO existente, callback302 e formulário200, sem novo QR. CNPJ Base/CPF medidos;
+  zero cliques Emitir, sem cookie/token exportado ou mudança de gates.500 anterior sem causa fechada.
 - 2026-11-01 — QR confirmado pelo operador; retorno `signin-wsfed` com HTTP500, antes do
   formulário. Home em outra aba repete erro; GET público200. Provas sanitizadas preservadas,
   causa indeterminada fora da janela; sem loop, limpeza, emissão ou mudança comercial.
