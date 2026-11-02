@@ -3946,6 +3946,51 @@ return [
                     .'região e não aparece aqui.',
             ]],
         ],
+        /*
+         * 🔴 TJRJ — o acervo ANTERIOR ao eproc não é alcançado por esta busca, e isso vai ao card
+         * porque muda o que o comprador recebe.
+         *
+         * O Rio tem dois acervos de 1º grau: o eproc, que numera `3…`, e o sistema antigo (o próprio
+         * TJRJ o chama de DCP), que numera `0…` e guarda décadas de processo. A nossa fonte do DCP
+         * (`tjrj_dcp_processos`) lê muito bem — 3 de 3 por número em 02/11/2026, a R$ 0, de um
+         * cumprimento de sentença de 2008 a uma ação penal de 2026 —, mas lê SÓ POR NÚMERO: ela está
+         * fora da vitrine e da vigilância por documento de propósito (contrato em
+         * docs/provedores/tjrj/dcp.md). Logo, quem nos dá um CPF/CNPJ do Rio recebe apenas o eproc.
+         * Mesma forma do buraco do TJCE, e aqui pesa mais porque o acervo antigo do Rio é grande.
+         *
+         * Só texto: `tipos_pessoa` e `uf_escopo` ficam de fora de propósito, para não mexer em quem
+         * vê o card — a correção é de honestidade do que já está à venda, não de disponibilidade.
+         */
+        'tjrj_eproc_primeiro_grau' => [
+            'descricao' => 'Processos do 1º grau do TJRJ no acervo eletrônico (eproc) em que o CPF/CNPJ '
+                .'figura como parte. O tribunal mantém em outro sistema o acervo anterior ao eproc, '
+                .'que esta busca por documento não alcança.',
+            'especificidades' => [[
+                'rotulo' => 'Sem o acervo anterior ao eproc',
+                'peso' => 5,
+                'nivel' => 'atencao',
+                'texto' => 'Medido em 02/11/2026: o sistema antigo do TJRJ (processos numerados `0…`, '
+                    .'inclusive de anos como 2008) responde quando já se tem o número do processo, mas '
+                    .'não é pesquisável por CPF/CNPJ. Esta busca cobre o eproc (`3…`). Nada consta aqui '
+                    .'NÃO é prova de ausência de processos no Rio de Janeiro.',
+                'leitura' => 'Relação do acervo eproc de primeiro grau; o acervo anterior ao eproc não '
+                    .'entra nesta busca por documento.',
+            ]],
+        ],
+        'tjrj_eproc_segundo_grau' => [
+            'descricao' => 'Processos do 2º grau do TJRJ no acervo eletrônico (eproc) em que o CPF/CNPJ '
+                .'figura como parte.',
+            'especificidades' => [[
+                'rotulo' => 'Sem o acervo anterior ao eproc',
+                'peso' => 5,
+                'nivel' => 'atencao',
+                'texto' => 'A mesma ressalva do 1º grau vale aqui: o acervo do Rio anterior ao eproc não '
+                    .'é pesquisável por CPF/CNPJ. Em 02/11/2026 a busca por CPF neste grau voltou vazia '
+                    .'enquanto o 1º grau trouxe positivos, então nada consta aqui não é prova de ausência '
+                    .'de recurso no tribunal.',
+                'leitura' => 'Relação do acervo eproc de segundo grau; outros acervos do tribunal não entram.',
+            ]],
+        ],
         'tjrj_processos' => [
             'tipos_pessoa' => ['PF', 'PJ'],
             'descricao' => 'Processos no TJRJ em que o CPF/CNPJ figura como parte.',
