@@ -36,10 +36,12 @@ estão no catálogo operacional. Nenhuma homologação foi inventada por esta or
 - [x] Origem, chaves e referências localizadas no inventário de 07/10/2026.
 - [ ] Revalidar contrato e smoke da operação antes de ampliar ou alterar o conector.
 - [ ] Consolidar eventuais parâmetros ainda dispersos na implementação, somente após medição.
-- [ ] **CND estadual própria por UF** (pedido do Felipe, 2026-10-14): MG/RS ativos; GO/BA/MS/MT/MA têm negativa com PDF e gates fechados; PR congelado sem PDF. **Frente AP→SP→PE**: AP original/provider/testes preparados, gate fechado/nó não implantado. PE emitiu negativa própria autorizada de dívida ativa, **inválida para licitação**, com provider/parser/ponte preparados; gate fechado/serviço não implantado, TTL/terceiros pendentes. SP tem original negativo próprio8843B540B02C7 pelo perfil exclusivo, R$0, POST HTML→Baixar medido; data UI/PDF divergente, implementação pendente e gate fechado. **AC bloqueado após descoberta**, com [evidências e retomada](../sefaz-ac/README.md). [Spec](caminho-proprio.md#frente-atual--ap-depois-sp-e-pe); abertura conjunta preservada, sem mudar chave/preço/cota/fallback.
+- [ ] **CND estadual própria por UF** (pedido do Felipe, 2026-10-14): MG/RS ativos; GO/BA/MS/MT/MA têm negativa com PDF e gates fechados; PR congelado sem PDF. **Frente AP→SP→PE**: AP original/provider/testes preparados, gate fechado/nó não implantado. PE emitiu negativa própria autorizada de dívida ativa, **inválida para licitação**, com provider/parser/ponte preparados; gate fechado/serviço não implantado, TTL/terceiros pendentes. SP tem original negativo próprio8843B540B02C7 pelo perfil exclusivo, R$0; integração/adapter/testes preparados com guarda de datas pareadas, gate fechado/serviço não implantado, TTL/terceiros pendentes. **AC bloqueado após descoberta**, com [evidências e retomada](../sefaz-ac/README.md). [Spec](caminho-proprio.md#frente-atual--ap-depois-sp-e-pe); abertura conjunta preservada, sem mudar chave/preço/cota/fallback.
 
 ## Log
 
+- 2026-11-02 — SP: integração/adapter/testes preparados com original e guarda de datas
+  pareadas ao link; sem nova emissão, deploy ou gate. Datas brutas/limites preservados no órgão.
 - 2026-11-02 — SP exclusivo entregou original negativo próprio8843B540B02C7,R$0, fora
   da janela anunciada; fluxo HTML/validação medidos e divergência de datas preservada.
   Sem inferir24/7, normalizar validade, abrir gates ou apagar pendências AC/PR/AP/PE.

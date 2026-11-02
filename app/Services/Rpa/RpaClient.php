@@ -595,6 +595,17 @@ class RpaClient
             (int) config('rpa.sefaz_ap.timeout', 120));
     }
 
+    /** SP: POST emissor e download no perfil exclusivo; sem relogin, retry ou fallback. */
+    public function sefazSpCertidao(string $documento): array
+    {
+        if (trim((string) config('rpa.sefaz_sp.base_url', '')) === '') {
+            return $this->falha('RPA_NAO_CONFIGURADO', 'O serviço autenticado SP ainda não foi implantado e configurado.');
+        }
+
+        return $this->chamar('post', '/sefaz-sp/certidao', ['documento' => $documento],
+            (int) config('rpa.sefaz_sp.timeout', 150));
+    }
+
     /** PE: um clique emissor no portal autenticado; sem relogin, retry ou fallback. */
     public function sefazPeCertidao(string $documento): array
     {
@@ -1236,6 +1247,10 @@ class RpaClient
      */
     private function baseUrlDe(string $rota): string
     {
+        if (str_starts_with($rota, '/sefaz-sp/')) {
+            return (string) config('rpa.sefaz_sp.base_url', '');
+        }
+
         if (str_starts_with($rota, '/sefaz-pe/')) {
             return (string) config('rpa.sefaz_pe.base_url', '');
         }

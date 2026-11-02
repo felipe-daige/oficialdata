@@ -80,7 +80,7 @@ e a matriz por integração/fonte de15/10, abrir [Auditoria de sessões e interv
 | [sefaz-pr](sefaz-pr/README.md) | 1 | [Catálogo](sefaz-pr/catalogo-operacional.md) |
 | [sefaz-pe](sefaz-pe/README.md) | negativa própria com PDF real; provider/fonte/ponte preparados, gate fechado/não implantado; dívida ativa, inválida para licitação, TTL/terceiros pendentes | [Catálogo](sefaz-pe/catalogo-operacional.md) |
 | [sefaz-rs](sefaz-rs/README.md) | 1 | [Catálogo](sefaz-rs/catalogo-operacional.md) |
-| [sefaz-sp](sefaz-sp/README.md) | 1; SIDEB próprio com original negativo, datas divergentes/implementação pendentes, gate fechado | [Catálogo](sefaz-sp/catalogo-operacional.md) |
+| [sefaz-sp](sefaz-sp/README.md) | 1; SIDEB original negativo e integração/adapter preparados, datas pareadas ao link; gate fechado/implantação pendente | [Catálogo](sefaz-sp/catalogo-operacional.md) |
 | [semad-mg](semad-mg/README.md) | 2 | [Catálogo](semad-mg/catalogo-operacional.md) |
 | [ses-sp](ses-sp/README.md) | 1 | [Catálogo](ses-sp/catalogo-operacional.md) |
 | [sicar](sicar/README.md) | 2 | [Catálogo](sicar/catalogo-operacional.md) |

@@ -1,0 +1,92 @@
+/** SIDEB: POST HTML e GET Baixar no perfil exclusivo, sem login ou retry. */
+import { createHash } from 'node:crypto';
+export const ORIGEM = 'https://www4.fazenda.sp.gov.br';
+export const RAIZ = '/SIDEB/CertidaoNegativaDebitos';
+export const CNPJ = '63112970000107';
+
+export function planoSp(documento) {
+  if (String(documento ?? '').replace(/[.\/-]/g, '') !== CNPJ) throw Error('ALVO_NAO_HOMOLOGADO');
+  return { documento: CNPJ, documento_base: CNPJ.slice(0, 8), uf: 'SP',
+    maximo_cliques_emitir: 1, maximo_cliques_baixar: 1,
+    custo_externo_previsto_reais: 0, fallback_pago: false, gate_aberto: false };
+}
+
+export function conferirDownload(href, base, origem = ORIGEM) {
+  const u = new URL(href);
+  if (u.origin !== origem || u.pathname !== `${RAIZ}/EmitirECND/BaixarCertidao`
+    || u.searchParams.get('numeroDocumento') !== base || u.searchParams.get('tipoCertidao') !== 'Negativa'
+    || !/^\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}:\d{2}$/.test(u.searchParams.get('dataEmissao') ?? '')
+    || !u.searchParams.get('idConsultaPGE')) throw Error('DOWNLOAD_NAO_CONFERIDO');
+  return { data_emissao_origem: u.searchParams.get('dataEmissao'), documento_base_origem: base };
+}
+
+export async function capturarSp(page, documento, { marcarInicio, timeout = 60000, origem = ORIGEM } = {}) {
+  const plano = planoSp(documento);
+  if (typeof marcarInicio !== 'function') throw Error('MARCADOR_OBRIGATORIO');
+  let cdp, timer;
+  const dialogo = async d => { await d.dismiss(); };
+  page.on('dialog', dialogo);
+  try {
+    await page.goto(`${origem}${RAIZ}/EmitirECND`, { waitUntil: 'domcontentloaded', timeout });
+    if (page.url().split('?')[0] !== `${origem}${RAIZ}/EmitirECND`) throw Error('AGUARDANDO_HUMANO');
+    const preflight = await page.evaluate(() => {
+      const f = document.querySelector('#formEmitir'), s = document.querySelector('#tipoDocumento');
+      return { form: f?.method === 'post' && new URL(f.action).origin === location.origin
+          && new URL(f.action).pathname === location.pathname,
+        autenticado: [...document.querySelectorAll('button')].some(e => e.innerText.trim() === 'Sair'),
+        cnpj: [...(s?.options ?? [])].some(e => e.value === 'CNPJ'),
+        alvo_vazio: document.querySelector('#cnpjBase')?.value === '',
+        csrf: !!f?.querySelector('input[name="__RequestVerificationToken"]'),
+        sem_captcha_visivel: ![...document.querySelectorAll('iframe[src*="captcha" i]')].some(e => e.getClientRects().length) };
+    });
+    if (!Object.values(preflight).every(Boolean)) throw Error('FORMULARIO_NAO_CONFERIDO');
+    await page.select('#tipoDocumento', 'CNPJ');
+    await page.type('#cnpjBase', plano.documento_base);
+    if (!(await page.evaluate(base => document.querySelector('#cnpjBase')?.value === base
+      && !document.querySelector('#btnEmitir')?.disabled, plano.documento_base))) throw Error('ALVO_NAO_CONFERIDO');
+    await marcarInicio({ ...plano, instante: new Date().toISOString() });
+    await Promise.all([page.waitForNavigation({ waitUntil: 'domcontentloaded', timeout }), page.click('#btnEmitir')]);
+    if (page.url().split('?')[0] !== `${origem}${RAIZ}/EmitirECND/CertidaoEmitida`) throw Error('RETORNO_NAO_CONFERIDO');
+    const conferir = await page.evaluate(base => {
+      const t = document.body.innerText;
+      if (!t.includes('Certidão emitida com sucesso') || !t.includes(base)) return false;
+      const b = [...document.querySelectorAll('button')].find(e => /ver mais informações/.test(e.innerText));
+      if (b) b.click();
+      return true;
+    }, plano.documento_base);
+    if (!conferir) throw Error('RESULTADO_NAO_CONFERIDO');
+    await page.waitForFunction(() => [...document.querySelectorAll('a')]
+      .some(a => a.innerText.trim() === 'Baixar eCND' && a.getClientRects().length), { timeout });
+    const link = await page.evaluate(() => {
+      const a = [...document.querySelectorAll('a')].find(e => e.innerText.trim() === 'Baixar eCND');
+      if (!a || !['', '_self'].includes(a.target)) return null;
+      a.setAttribute('data-oficialdata-sp-baixar', '1');return a.href;
+    });
+    if (!link) throw Error('LINK_ORIGINAL_AUSENTE');
+    const contexto = conferirDownload(link, plano.documento_base, origem);
+    cdp = await page.target().createCDPSession();
+    let concluir;
+    const original = new Promise(resolve => { concluir = resolve; });
+    timer = setTimeout(() => concluir(null), timeout);
+    cdp.on('Fetch.requestPaused', async e => {
+      try {
+        if (e.request.url === link && e.request.method === 'GET') {
+          if (e.responseStatusCode !== 200) { concluir(null);return; }
+          const b = await cdp.send('Fetch.getResponseBody', { requestId: e.requestId });
+          const bytes = Buffer.from(b.body, b.base64Encoded ? 'base64' : 'utf8');
+          concluir(bytes.length <= 5 * 1024 * 1024 && bytes.subarray(0, 5).toString() === '%PDF-' ? bytes : null);
+        }
+      } catch { concluir(null); }
+      finally { await cdp.send('Fetch.continueRequest', { requestId: e.requestId }).catch(() => {}); }
+    });
+    await cdp.send('Fetch.enable', { patterns: [{ urlPattern: `${origem}${RAIZ}/EmitirECND/BaixarCertidao*`, requestStage: 'Response' }] });
+    await page.click('[data-oficialdata-sp-baixar="1"]');
+    const bytes = await original;
+    if (!bytes) throw Error('DOCUMENTO_NAO_CAPTURADO_SEM_REPETICAO');
+    return { bytes, sha256: createHash('sha256').update(bytes).digest('hex'), ...contexto,
+      cliques_emitir: 1, cliques_baixar: 1 };
+  } finally {
+    clearTimeout(timer);page.off('dialog', dialogo);
+    await cdp?.send('Fetch.disable').catch(() => {});await cdp?.detach().catch(() => {});
+  }
+}

@@ -831,6 +831,9 @@ $fontesPublicasValidadas = [
     // PE: negativa de dívida ativa, inválida para licitação; só CNPJ próprio medido.
     // Provider/rota preparados; sessão contínua/terceiros pendentes. Abertura conjunta.
     // 'cnd_estadual_direta_pe',
+    // SP: original SFP/PGE e datas pareadas com a origem; implantação/terceiros/TTL pendentes.
+    // docs/provedores/sefaz-sp/README.md. Abertura conjunta, gate fechado.
+    // 'cnd_estadual_direta_sp',
     // CND estadual do PI em DUAS etapas pela InfoSimples (2026-10-19): `certidao-debitos` solicita e
     // `visualizar-cert` entrega. Gate de `CndEstadualPiFonte`, sob a própria `cnd_estadual`; tirar
     // daqui volta à chamada única, que só solicitava. docs/provedores/sefaz-estaduais/README.md

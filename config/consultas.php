@@ -120,7 +120,7 @@ return [
     // lado. Faltando aqui, `consulta:smoke-fonte` anunciava "1 consulta PAGA ao InfoSimples"
     // antes de auditar um TJMG ou um TRF1 — e ainda exigia o documento na allowlist de teste
     // do InfoSimples para deixar rodar o que não custa nada.
-    'providers_gratuitos' => ['minhareceita', 'cetesb', 'siam', 'esaj', 'pje', 'tjrs_certidoes', 'tjdft_certidoes', 'stj_certidoes', 'rpa_mpf', 'rpa_trf3', 'rpa_trf6', 'mte_sit', 'datageo', 'geosampa', 'rfb_dump', 'sefaz_mg_cdt', 'sefaz_rs_csf', 'sefaz_go_certidao', 'sefaz_ba_dscre', 'sefaz_ms_pndfis', 'sefaz_mt_cnd', 'sefaz_ma_cnd', 'sefaz_pr_cnd', 'sefaz_ap_certidao', 'sefaz_pe_certidao', 'assistido', 'datajud', 'portal_transparencia', 'tcu_certidoes', 'tjrj_certidoes', 'tjba_certidoes', 'tjba_saj', 'tjto_sproc', 'tjto_certidoes', 'tjgo_certidoes', 'seeu_publico', 'requerimento_email', 'sicar_wfs'],
+    'providers_gratuitos' => ['minhareceita', 'cetesb', 'siam', 'esaj', 'pje', 'tjrs_certidoes', 'tjdft_certidoes', 'stj_certidoes', 'rpa_mpf', 'rpa_trf3', 'rpa_trf6', 'mte_sit', 'datageo', 'geosampa', 'rfb_dump', 'sefaz_mg_cdt', 'sefaz_rs_csf', 'sefaz_go_certidao', 'sefaz_ba_dscre', 'sefaz_ms_pndfis', 'sefaz_mt_cnd', 'sefaz_ma_cnd', 'sefaz_pr_cnd', 'sefaz_ap_certidao', 'sefaz_pe_certidao', 'sefaz_sp_certidao', 'assistido', 'datajud', 'portal_transparencia', 'tcu_certidoes', 'tjrj_certidoes', 'tjba_certidoes', 'tjba_saj', 'tjto_sproc', 'tjto_certidoes', 'tjgo_certidoes', 'seeu_publico', 'requerimento_email', 'sicar_wfs'],
 
     // Caminho público medido por CNJ; documento continua no contrato da revenda.
     'cnj_seeu_provider' => env('CONSULTAS_CNJ_SEEU_PROVIDER', 'infosimples'),

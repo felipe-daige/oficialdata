@@ -1,0 +1,70 @@
+<?php
+
+namespace App\Services\Consultas\SefazSp;
+
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
+
+/** SIDEB: negativa consolidada medida; a data do PDF exige contexto do próprio download. */
+class CertidaoSpDocumento
+{
+    public static function deTexto(string $texto, string $documento, array $contexto = []): ?array
+    {
+        $texto = preg_replace('/\s+/u', ' ', Str::ascii($texto)) ?? '';
+        $base = substr($documento, 0, 8);
+        if (! preg_match('/^\d{14}$/', $documento)
+            || ($contexto['documento_base_origem'] ?? null) !== $base
+            || ! str_contains($texto, 'CERTIDAO NEGATIVA DE DEBITOS RELATIVOS AOS TRIBUTOS ESTADUAIS E A DIVIDA ATIVA DO ESTADO DE SAO PAULO')
+            || ! preg_match('/CNPJ:\s*([\d.]+)/i', $texto, $cnpj)
+            || preg_replace('/\D/', '', $cnpj[1]) !== $base
+            || ! preg_match('/Certidao n(?:o|[º°])?/i', $texto)
+            || ! preg_match('/nao constam pendencias/i', $texto)
+            || ! str_contains($texto, '(SFP)') || ! str_contains($texto, '(PGE)')
+            || ! str_contains($texto, 'matriz e suas filiais')
+            || ! preg_match('/90 dias, contados da data de sua expedicao/i', $texto)) {
+            return null;
+        }
+
+        preg_match_all('/\b[A-F0-9]{13}\b/i', $texto, $codigos);
+        $codigos = array_values(array_unique($codigos[0]));
+        preg_match_all('/\b\d{2}\/\d{2}\/\d{4}\s+\d{2}:\d{2}:\d{2}\b/', $texto, $datas);
+        $datas = array_values(array_unique($datas[0]));
+        if (count($codigos) !== 1 || count($datas) !== 1) {
+            return null;
+        }
+
+        $original = $datas[0];
+        $origem = $contexto['data_emissao_origem'] ?? '';
+        if (! is_string($origem)) {
+            return null;
+        }
+
+        try {
+            // Medido: link dataEmissao em dd/MM; mesmo instante impresso em MM/dd no PDF.
+            // Sem as duas provas concordantes não adivinhar formato nem vencimento.
+            $data = Carbon::createFromFormat('!d/m/Y H:i:s', $origem, 'America/Sao_Paulo');
+            $pdf = Carbon::createFromFormat('!m/d/Y H:i:s', $original, 'America/Sao_Paulo');
+            if ($data->format('d/m/Y H:i:s') !== $origem || $pdf->format('m/d/Y H:i:s') !== $original
+                || ! $data->equalTo($pdf)) {
+                return null;
+            }
+        } catch (\Throwable) {
+            return null;
+        }
+
+        return [
+            'documento' => $documento, 'documento_base' => $base,
+            'situacao' => 'NEGATIVA', 'certidao_codigo' => strtoupper($codigos[0]),
+            'data_emissao' => $data->toDateString(),
+            'data_validade' => $data->copy()->addDays(90)->toDateString(),
+            'data_emissao_pdf_original' => $original,
+            'data_emissao_origem_original' => $origem,
+            'data_pdf_formato' => 'm/d/Y H:i:s',
+            'data_conferida_com_origem' => true,
+            'prazo_validade_dias' => 90, 'validade_calculada' => true,
+            'escopo' => 'tributos_estaduais_e_divida_ativa',
+            'abrange_matriz_filiais' => true,
+            'observacao_origem' => 'O PDF apresenta a data no formato mês/dia/ano, conferida com o campo dataEmissao do portal. O arquivo original foi preservado.',
+        ];
+    }
+}

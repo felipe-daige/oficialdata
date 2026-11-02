@@ -1,0 +1,99 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtemp, rm, readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { createHash } from 'node:crypto';
+import { ServicoSp, processoSpConfere } from '../src/sefaz-sp/servico.mjs';
+import { conferirDownload, planoSp, CNPJ, ORIGEM, RAIZ } from '../src/sefaz-sp/ato.mjs';
+
+async function fixture(t, capturar) {
+  const dir = await mkdtemp('/tmp/sp-servico-');let conexoes = 0, fechadas = 0;
+  const browser = { connected: true, newPage: async () => ({ close: async () => { fechadas++; } }), disconnect: async () => {} };
+  const opts = { perfil: () => dir, saida: () => join(dir, 'atos'), endpoint: () => 'http://127.0.0.1:9346',
+    verificarPerfil: async () => true,
+    conectar: async () => { conexoes++;return browser; }, capturar };
+  const s = new ServicoSp(opts);
+  t.after(async () => { await s.soltar();await rm(dir, { recursive: true, force: true }); });
+  return { s, opts, dir, conexoes: () => conexoes, fechadas: () => fechadas };
+}
+
+test('não conecta sem configuração local nem emite para alvo não homologado', async () => {
+  const s = new ServicoSp({ conectar: () => assert.fail('Sem conexão'), capturar: () => assert.fail('Sem ato') });
+  assert.equal((await s.preparar()).estado, 'RPA_NAO_CONFIGURADO');
+  assert.equal((await s.consultar({ documento: CNPJ })).codigo, 'AGUARDANDO_HUMANO');
+  assert.equal((await s.consultar({ documento: '19131243000197' })).codigo, 'ALVO_NAO_HOMOLOGADO');
+  assert.throws(() => planoSp('AA112970000107'));
+});
+
+test('recusa CDP externo ou com credenciais antes de conectar', async () => {
+  for (const url of ['http://externo.test:9346', 'http://usuario:segredo@127.0.0.1:9346', 'http://127.0.0.1:9346/?token=segredo']) {
+    const s = new ServicoSp({ endpoint: () => url, perfil: () => '/tmp', conectar: () => assert.fail('Não conectar') });
+    assert.equal((await s.preparar()).estado, 'RPA_NAO_CONFIGURADO');
+  }
+});
+
+test('porta local precisa pertencer ao processo do perfil exclusivo, não a outro Chrome', () => {
+  const args = ['/usr/bin/google-chrome', '--user-data-dir=/estado/sp/perfil', '--remote-debugging-port=9346'];
+  assert(processoSpConfere(args, '/estado/sp/perfil', '9346'));
+  assert(!processoSpConfere(args, '/estado/pe/perfil', '9346'));
+  assert(!processoSpConfere(args, '/estado/sp/perfil', '9347'));
+  assert(!processoSpConfere([...args, '--type=renderer'], '/estado/sp/perfil', '9346'));
+  assert(!processoSpConfere([...args, '--remote-debugging-address=0.0.0.0'], '/estado/sp/perfil', '9346'));
+});
+
+test('pareia link próprio com base/data e nunca devolve identificador PGE', () => {
+  const u = new URL(`${ORIGEM}${RAIZ}/EmitirECND/BaixarCertidao`);
+  for (const [k, v] of Object.entries({ numeroDocumento: '63112970', tipoCertidao: 'Negativa',
+    dataEmissao: '02/11/2026 01:24:10', idConsultaPGE: 'NAO_EXPORTAR' })) u.searchParams.set(k, v);
+  assert.deepEqual(conferirDownload(u.href, '63112970'), {
+    documento_base_origem: '63112970', data_emissao_origem: '02/11/2026 01:24:10' });
+  assert(!JSON.stringify(conferirDownload(u.href, '63112970')).includes('NAO_EXPORTAR'));
+  for (const [k, v] of [['numeroDocumento', '19131243'], ['tipoCertidao', 'Positiva'], ['dataEmissao', ''], ['idConsultaPGE', '']]) {
+    const outro = new URL(u);outro.searchParams.set(k, v);assert.throws(() => conferirDownload(outro.href, '63112970'));
+  }
+  assert.throws(() => conferirDownload(u.href.replace(ORIGEM, 'https://outro.test'), '63112970'));
+});
+
+test('preparação serializa conexão e bloqueia outro atendente no mesmo perfil', async t => {
+  const f = await fixture(t, () => assert.fail('Preparar não emite'));
+  await Promise.all([f.s.preparar(), f.s.preparar()]);await f.s.preparando;
+  assert.equal(f.conexoes(), 1);
+  const outro = new ServicoSp(f.opts);await outro.preparar();await outro.preparando;
+  assert.equal(outro.estado().estado, 'AGUARDANDO_HUMANO');assert.equal(f.conexoes(), 1);
+});
+
+test('sucesso persiste original/contexto e fecha apenas a aba própria', async t => {
+  const bytes = Buffer.from('%PDF-1.4\noriginal\n%%EOF');let atos = 0;
+  const f = await fixture(t, async (_p, documento, opts) => {
+    atos++;assert.equal(documento, CNPJ);await opts.marcarInicio({ documento });
+    return { bytes, sha256: createHash('sha256').update(bytes).digest('hex'),
+      documento_base_origem: '63112970', data_emissao_origem: '02/11/2026 01:24:10' };
+  });
+  await f.s.preparar();await f.s.preparando;
+  const r = await f.s.consultar({ documento: CNPJ });assert.equal(r.estado, 'SUCESSO');
+  assert.deepEqual(Buffer.from(r.pdf_base64, 'base64'), bytes);assert.equal(r.documento_base_origem, '63112970');
+  assert.equal(f.fechadas(), 1);assert.equal(atos, 1);assert.equal(f.conexoes(), 1);
+  await assert.rejects(readFile(join(f.dir, 'atos/ato-a-conferir.json')), { code: 'ENOENT' });
+});
+
+test('falha após marcador bloqueia próximos atos inclusive depois de reconectar', async t => {
+  let atos = 0;
+  const f = await fixture(t, async (_p, _d, opts) => { atos++;await opts.marcarInicio({ documento: CNPJ });throw Error('Resposta perdida'); });
+  await f.s.preparar();await f.s.preparando;
+  assert.equal((await f.s.consultar({ documento: CNPJ })).codigo, 'RESULTADO_INDETERMINADO_SEM_REPETICAO');
+  assert.equal((await f.s.consultar({ documento: CNPJ })).codigo, 'CONFERIR_ATO_ANTERIOR');
+  assert.equal(f.fechadas(), 0);assert.equal(atos, 1);
+  await f.s.soltar();
+  const outro = new ServicoSp(f.opts);await outro.preparar();await outro.preparando;
+  assert.equal(outro.estado().estado, 'CONFERIR_ATO_ANTERIOR');assert.equal(f.conexoes(), 1);
+  await outro.soltar();
+});
+
+test('consulta concorrente não cria segundo ato', async t => {
+  let liberar;const espera = new Promise(r => { liberar = r; });
+  const f = await fixture(t, async (_p, _d, opts) => { await opts.marcarInicio({});await espera;throw Error('Falha'); });
+  await f.s.preparar();await f.s.preparando;
+  const primeira = f.s.consultar({ documento: CNPJ });
+  assert.equal((await f.s.consultar({ documento: CNPJ })).codigo, 'SESSAO_OCUPADA');
+  liberar();await primeira;
+});

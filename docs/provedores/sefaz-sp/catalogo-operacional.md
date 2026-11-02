@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-31
+atualizado: 2026-11-02
 owner: OficialData
 tags: [provedor, catalogo, sefaz-sp]
 ---
@@ -11,7 +11,7 @@ tags: [provedor, catalogo, sefaz-sp]
 
 | Chave vendida | Executor atual | Caminho próprio |
 |---|---|---|
-| `cnd_estadual`, alvo `uf=SP` | `infosimples`, `sefaz/sp/certidao-debitos` | SIDEB em descoberta, sem provider/fonte/gate SP |
+| `cnd_estadual`, alvo `uf=SP` | Normal: `infosimples`, `sefaz/sp/certidao-debitos`; condicional preparado: `sefaz_sp_certidao` | SIDEB próprio com original negativo/piloto próprio; provider/fonte/resolvers/adapter/testes preparados, gate fechado/baseURL vazia/serviço não implantado |
 
 ## Demais fontes preservadas — fotografia de07/10/2026
 
@@ -22,6 +22,11 @@ tags: [provedor, catalogo, sefaz-sp]
 Fotografia histórica do registry/catálogo, sem nova chamada à origem. `pronta()` não prova
 disponibilidade comercial, homologação ou custo. O [resolver](../../../app/Services/Consultas/CaminhoDiretoResolver.php)
 decide os caminhos condicionais; conferir o catálogo runtime antes de prometer seleção.
+
+O próprio mantém a chave comercial, sem registro duplicado no FonteRegistry. Só o CNPJ
+próprio foi medido; a guarda PHP exige hash/PDF/base/escopo e data pareada com o link da
+origem. Ausência de contexto não vira validade presumida. CPF, terceiros, CPEN e volume
+pendentes; contrato e provas no README/ledger, sem ampliar cobertura a partir do catálogo.
 
 Preço e cota continuam nas autoridades comerciais (`CatalogoFontesAvulsas`,
 `config/consultas.php` e planos). Não criar chave/card novo. Futuro gate fechado mantém a

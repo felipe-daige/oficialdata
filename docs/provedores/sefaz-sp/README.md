@@ -5,7 +5,7 @@ owner: OficialData
 tags: [provedor, origem, sefaz-sp, cnd-estadual, govbr]
 ---
 
-# SEFAZ-SP — fontes e integrações; SIDEB em descoberta
+# SEFAZ-SP — SIDEB próprio preparado, gate fechado
 
 [Origens](../origens.md) · [Spec estadual](../sefaz-estaduais/caminho-proprio.md)
 
@@ -172,12 +172,40 @@ SHA256`47ccb5f450ba25838bb51d10ed1bad6b4977c45ec774943bb4caab7abb88cea6`.
 Captura HTTP antes do visualizador; nenhuma reemissão para recuperar bytes. Um sucesso
 às01:24 fora da janela anunciada não homologa24/7 nem a janela útil.
 
-**Data exige guarda:** tela e link do documento dizem `02/11/2026 01:24:10`, PDF imprime
+**Data exige contexto pareado:** tela e link do documento dizem `02/11/2026 01:24:10`, PDF imprime
 `11/02/2026 01:24:10`; prazo literal90dias. Metadata PDF foi criada02/11 às01:27:13.
 Validação única pelo número reconheceu a mesma base e voltou à tela de sucesso, com pesquisa
-`02/11/2026 01:27:13`; não expôs vencimento nem esclareceu formato do PDF. Não normalizar
-como dd/MM ou calcular validade silenciosamente. Conservar ambos os valores; parser/adapter
-devem tratar essa divergência explicitamente antes de homologação comercial. Não alterar o PDF.
+`02/11/2026 01:27:13`; não expôs vencimento nem esclareceu formato do PDF. O parser preparado
+não usa essa validação para supor formato: exige **base do link igual à do PDF** e o mesmo
+instante, lendo `dataEmissao` do link como dd/MM e a impressão como MM/dd. Só aceita quando
+ambos coincidem exatamente. Para o original: emissão normalizada02/11/2026, vencimento
+**calculado**31/01/2027 pelo prazo literal90dias. Preserva ambos os valores originais,
+`data_pdf_formato`, `data_conferida_com_origem`, `validade_calculada` e ressalva de formato.
+Sem contexto, data impossível ou diferença de um segundo, recusa resultado/vencimento;
+não altera o PDF nem generaliza o formato para outros portais. Outra amostra segue pendente.
+
+## Implementação preparada, ainda sem implantação
+
+- Parser `App\Services\Consultas\SefazSp\CertidaoSpDocumento`,provider
+  `SefazSpCertidaoProvider`,fonte `CndEstadualDiretaSpFonte` sob **cnd_estadual**,resolvers,
+  `RpaClient::sefazSpCertidao` e prévia `cnd-estadual:smoke-direta SP` integrados.
+  Gate `cnd_estadual_direta_sp` comentado, baseURL vazia; sem cair no RPA genérico/revenda
+  após seleção direta. Só CNPJ próprio medido; CPF/terceiros/CPEN não habilitados.
+- Adapter `docker/rpa/src/sefaz-sp/{ato,servico}.mjs`: conecta só Chrome **já iniciado**,
+  configurado por `RPA_SEFAZ_SP_PERFIL` e `RPA_SEFAZ_SP_CDP_HTTP`. Endpoint só loopback e
+  processo precisa corresponder ao perfil/porta; nada de login ou novo Chrome automático.
+  `POST /sefaz-sp/preparar`, `GET /sefaz-sp/estado`, `POST /sefaz-sp/certidao` preparados no
+  servidor/fila/token existentes. Estado técnico não é saúde comercial nem homologação.
+- Trava no perfil e exclusão de concorrência; marcador persistente antes do POST emissor.
+  Ambiguidade bloqueia pedidos seguintes inclusive após reconectar. Não remover trava órfã
+  ou marcador sem conferir o ato. Só fecha a aba criada pelo próprio serviço após arquivar;
+  preserva aba ambígua, Chrome e abas humanas. Evita acumular abas a cada pedido.
+- Captura exige resultado negativo/base correta, link original conferido, no máximo1Emitir
+  e1Baixar. PDF capturado por resposta antes do visualizador, limite5MB; sem repetir para
+  recuperar bytes. Validação PHP confere assinatura/hash/alvo/escopo e datas pareadas.
+- **Não implantado:** módulo ausente de `/app/src/sefaz-sp` no RPA atual; imagem/serviço não
+  reiniciados, nenhum env/baseURL de venda ativado. Novo adapter passou em piloto local,
+  não foi usado para emitir outro documento real. Perfil exclusivo e anterior seguem vivos.
 
 - [x] Home, menu, stack e janela medidos em Chromium real, sem documento.
 - [x] Infra gov.br existente conferida; navegação em aba própria chegou ao login.
@@ -188,8 +216,10 @@ devem tratar essa divergência explicitamente antes de homologação comercial. 
   medir possibilidade de emissão por terceiro. Formulário acessível não prova essas condições.
 - [x] Medir POST HTML, fluxo até Baixar eCND, original negativo próprio e validação por número;
   limites e custos no ledger, sem repetir Emitir para obter bytes.
-- [ ] Resolver tratamento explícito de datas divergentes, homologar tempos/TTL e outros desfechos.
-- [ ] Provider/fonte/resolver, adapter e testes offline com a prova real, mantendo gate fechado.
+- [x] Tratar datas pareadas com a origem, preservar valores/formato e recusar contexto ausente.
+- [x] Provider/fonte/resolver, adapter e testes offline com a prova real, mantendo gate fechado.
+- [ ] Implantar serviço, medir TTL/retomada/tempos, terceiros/CPF/CPEN e amostras adicionais;
+  manter abertura conjunta das novas UFs. Não inferir homologação integral do piloto próprio.
 
 **Sessão:** abas separadas bastam para a descoberta, mas não são isolamento de credenciais ou
 capacidade. Antes de atender volume, medir TTL/concorrência e adotar lease/fila na infraestrutura
@@ -198,6 +228,9 @@ Não copiar perfil vivo, exportar cookies, reiniciar Chrome alheio ou implantar 
 
 ## Log
 
+- 2026-11-02 — Integração/adapter SP preparados com fixture original e guarda de datas;
+  167testesPHP/675asserções,SP isolado8/63 após marca de validade calculada,8Node e2pilotos
+  Chrome153 locais aprovados. Prévia sem emissão; gatefalse/baseURL vazia, serviço não implantado.
 - 2026-11-02 — Perfil exclusivo autenticou e ato02 trouxe original negativo8843B540B02C7,
   228.730bytes,R$0, fora da janela; fluxo POST HTML→resultado→Baixar medido. Validação por
   número reconheceu base; data UI/PDF divergente preservada, sem vencimento presumido/gates.

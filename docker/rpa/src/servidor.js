@@ -8,6 +8,7 @@ import { pedirCertidao as pedirCertidaoCjf } from './cjf/certidao.js';
 import { pedirCertidao as pedirCertidaoMpf } from './mpf/certidao.js';
 import { pedirCertidao as pedirCertidaoAp } from './sefaz-ap/certidao.mjs';
 import { servicoPe } from './sefaz-pe/servico.mjs';
+import { servicoSp } from './sefaz-sp/servico.mjs';
 import { consultarCadastroPf } from './cadastro-pf/consulta.js';
 import { consultarCrf } from './crf-fgts/consulta.js';
 import { prepararCertificado } from './certificado.js';
@@ -217,6 +218,10 @@ const rotas = {
   'POST /sefaz-pe/preparar': async () => servicoPe.preparar(),
   'GET /sefaz-pe/estado': async () => servicoPe.estado(),
   'POST /sefaz-pe/certidao': async (corpo) => emFila('sefaz-pe', 'sefaz-pe-certidao', () => servicoPe.consultar(corpo)),
+  // SP: perfil exclusivo já iniciado; consulta não conecta nem reloga automaticamente.
+  'POST /sefaz-sp/preparar': async () => servicoSp.preparar(),
+  'GET /sefaz-sp/estado': async () => servicoSp.estado(),
+  'POST /sefaz-sp/certidao': async (corpo) => emFila('sefaz-sp', 'sefaz-sp-certidao', () => servicoSp.consultar(corpo)),
 
   // CRF FGTS direto na CAIXA. Fila PRÓPRIA: cada consulta sobe um Chrome honesto só dela, saindo pelo
   // proxy ISP da rota (`RPA_CRF_PROXY_*`) — o Azion da CAIXA recusa o IP do contêiner. Serial de

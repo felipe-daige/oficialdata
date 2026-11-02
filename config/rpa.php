@@ -765,6 +765,12 @@ return [
         'timeout' => (int) env('RPA_SEFAZ_AP_TIMEOUT', 120),
     ],
 
+    // SP: perfil exclusivo e prova original; serviço preparado, sem implantação/gate.
+    'sefaz_sp' => [
+        'base_url' => env('RPA_SEFAZ_SP_BASE_URL', ''),
+        'timeout' => (int) env('RPA_SEFAZ_SP_TIMEOUT', 150),
+    ],
+
     // PE: sessão humana persistente própria ainda não implantada; não cair no nó genérico.
     'sefaz_pe' => [
         'base_url' => env('RPA_SEFAZ_PE_BASE_URL', ''),

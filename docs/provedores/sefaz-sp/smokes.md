@@ -285,3 +285,30 @@ privada, resultado, custo de origem/solver e limitações. Nunca salvar segredo 
 - Provas privadas:`assets-privados/sefaz-sp-20261102/ato02/`,original PDF/texto,resultado,
   marcadores,contratos/eventos sanitizados,resumo e manifesto; validação em
   `validacao-8843B540B02C7/`. Evidências de login/cookies permanecem no diretório pai.
+
+## 02/11/2026 — integração/adapter e guarda de datas, validação offline
+
+- Sem outra emissão: original8843B540B02C7 usado como fixture imutável. Parser não interpreta
+  o PDF isoladamente: exige base do link igual ao alvo/PDF e igualdade do instante ao ler
+  dataEmissao do link como dd/MM e a impressão como MM/dd. Para esta amostra normaliza
+  2026-11-02, calcula2027-01-31 pelo prazo literal90dias, marca validade_calculada e preserva
+  ambos os valores/formato/ressalva. A validação anterior não é usada como prova de vencimento.
+  Contexto ausente, base divergente, data impossível ou diferença de segundo são recusados.
+- Provider/fonte/resolvers/RpaClient/smoke preparados, chave/preço/cota inalterados. Gate
+  cnd_estadual_direta_sp comentado e baseURL default vazia. Provider só aceita CNPJ próprio
+  medido e PDF/hash/escopo negativo; não inventa CPF/CPEN/terceiros, restrições ou débito.
+- Adapter/ponte no servidor/fila existentes: preparar conecta Chrome já iniciado no perfil
+  exclusivo; consulta não lança navegador, conecta, reloga ou tenta solver/proxy pago.
+  Endpoint CDP só loopback, processo/porta/perfil conferidos, trava compartilhada no perfil.
+  Marcador persistente bloqueia novo ato após ambiguidade inclusive em reconexão; uma aba
+  própria por pedido, arquivada/fechada no sucesso, preservada na ambiguidade. Sem tocar PE.
+- Testes PHP do SP:8/62 iniciais; regressão estaduais+card único167/675; depois apenas marca
+  explícita de validade calculada, SP8/63. Conjuntos se sobrepõem; não somar contagens.
+- Node22:8casos da ponte aprovados (config/loopback/perfil/privacidade/link/trava/concorrência/
+  sucesso/ambiguidade). Chrome153 descartável e servidor local:2pilotos reais,1POST local e
+ 1GET local por cenário, original preservado/HTML recusado, **zero requests à origem**.
+  Perfil humano e endpoint comercial não usados no piloto. Sintaxe e Pint11arquivos aprovados.
+- Runtime: prévia Artisan SP **sem --confirmo** enviou nada; gateSPfalse,baseURL vazia;
+  AP/PEfalse. Módulo SP ausente do serviço RPA em execução; nenhum deploy/restart de imagem,
+  configuração comercial ou liberação. Chromes1943430 e2193895/perfis anteriores e exclusivo
+  preservados. Falta implantação, TTL/retomada, outros alvos/desfechos/amostras, abertura conjunta.
