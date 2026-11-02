@@ -71,3 +71,22 @@ privada, resultado, custo de origem/solver e limitações. Nunca salvar segredo 
   continuam pendentes, sem descartar essa frente ao registrar a dependência PE.
 - Prova sanitizada no diretório privado`assets-privados/govbr-erl-20261101/`,
   `consentida-inspecao-*.json` com instante08:48:04UTC, manifestoSHA256. Sem cookies/tokens.
+
+## 01/11/2026 — entrada exata do catálogo, 22:24BRT, sem emissão
+
+- Usuário enviou`https://www4.fazenda.sp.gov.br/SIDEB/CertidaoNegativaDebitos/EmitirECND`.
+  Página pública InfoSimples`/consultas/sefaz-sp-certidao-debitos/` conferida por GET,HTTP200:
+  fonte consultada aponta exatamente essa URL e informa dias úteis06h–21h. Slug usado no
+  código e catálogo local:`sefaz/sp/certidao-debitos`. Sem chamada à API paga ou token.
+- Um GET do endereço exato em **nova aba** do Chrome1943430/display95/perfil humano preservado:
+  tela de identificação gov.br, domínio`sso.acesso.gov.br` por OCR/visual, CPF vazio e opção QR,
+  sem erro visível. Caminho OCR`login2` não tratado como exato sem DOM; status HTTP não medido.
+  Solicitação nativa de localização visível, não respondida pelo agente. Nenhum login, CPF,
+  captcha, consentimento, alvo ou emissão automatizado. Abas/perfil PE mantidos.
+- Domingo22:24, fora da janela publicada; não prova emissão fora dela, falha por horário ou
+  impossibilidade de autenticar. Descoberta/login humano podem avançar sem presumir emissão.
+- VNC5907 reaberto até22:55:21BRT, mesma credencial/IP autorizado/32, encerramento automático
+  somente do acesso/regras próprias. Perfil/Chrome sem reinício. Operador orientado a login
+  humano e parar no SIDEB/erro, antes de emissão; nenhuma repetição automática.
+- Provas privadas:`assets-privados/sefaz-sp-20261101/`, screenshot sem barra de URL,
+  metadata sanitizada e manifestoSHA256. CustoR$0, gates/preço/cota/chave/abertura conjunta intactos.

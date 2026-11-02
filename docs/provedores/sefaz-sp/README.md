@@ -56,6 +56,20 @@ implementar emissão nova. Os requisitos publicados não substituem resposta/PDF
 
 ## Condição de retomada e implementação
 
+**Retomada01/11,22:24BRT:** operador enviou o endereço exato`/EmitirECND`. Nova aba no Chrome
+humano preservado chegou ao domínio`sso.acesso.gov.br`, tela de identificação com CPF vazio
+e opção QR, sem erro visível; caminho OCR não confirmado por DOM, status HTTP não inferido.
+Nenhum login, localização, alvo ou emissão acionado pelo agente. PE e demais abas preservados.
+VNC5907 preparado até22:55BRT, somente IP autorizado/32 e mesma credencial. Login humano pode
+ser medido agora; descoberta fora da janela não é prova de disponibilidade emissora nem causa
+para eventual falha. Parar no retorno ao SIDEB ou erro, sem repetir login em loop.
+
+Conferida também a [página pública da InfoSimples](https://infosimples.com/consultas/sefaz-sp-certidao-debitos/):
+slug`sefaz/sp/certidao-debitos`, fonte consultada é exatamente
+`https://www4.fazenda.sp.gov.br/SIDEB/CertidaoNegativaDebitos/EmitirECND`; a página publica
+janela útil06h–21h. Identifica o portal anunciado, não expõe a implementação interna do fornecedor.
+Nenhuma chamada paga foi feita para essa comparação. Provas no [ledger](smokes.md).
+
 - [x] Home, menu, stack e janela medidos em Chromium real, sem documento.
 - [x] Infra gov.br existente conferida; navegação em aba própria chegou ao login.
 - [ ] Login humano, 2FA e eventual consentimento no mesmo Chrome, com acesso VNC temporário.
@@ -72,6 +86,9 @@ Não copiar perfil vivo, exportar cookies, reiniciar Chrome alheio ou implantar 
 
 ## Log
 
+- 2026-11-01 — Às22:24BRT, URL exata indicada pelo operador e catálogo InfoSimples conferidos:
+  mesma entrada SIDEB; navegação no Chrome preservado chegou ao login gov.br sem erro visível.
+  VNC até22:55 preparado para humano, sem login/emissão/gate ou inferência por horário.
 - 2026-11-01 — Às05:48BRT, home SIDEB conferida no Chrome humano consentido: HTTP200,
   visitante, aviso dias úteis06h–21h. Domingo fora da janela; sem login, formulário ou emissão.
   Prova sanitizada no ledger; retomada na janela útil continua pendente.
