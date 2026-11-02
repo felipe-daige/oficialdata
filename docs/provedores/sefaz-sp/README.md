@@ -107,6 +107,20 @@ query e corpos não foram gravados. Provas/limites completos no [ledger](smokes.
 Se o500 voltar, capturar nova entrada regular com diagnóstico; a janela publicada continua
 referência para testar emissão e acionar suporte, sem impedir descoberta independente.
 
+**Primeiro ato01/11,23:48BRT:** com autorização ampla vigente, base63112970 conferida
+visualmente, marcadores exclusivos em disco/host e um clique nativo em **Emitir**. O retorno
+observado foi `sso.acesso.gov.br/login`, CPF vazio e opção QR, sem PDF, número ou confirmação.
+Conexão de inspeção havia terminado antes do ato; não há medição HTTP/Blazor desse clique.
+**Resultado indeterminado:** não afirmar pedido criado nem ausência dele. Reautenticação é
+a dependência observada; causa/TTL/efeito do clique permanecem desconhecidos. A tela anterior
+autenticada não provou sessão válida na operação. Sem repetir Emitir: recuperar login humano
+e conferir **Minhas Solicitações** primeiro. Navegação regular fora da janela não prova causa
+por horário. Conector provado preparado para observar o retorno e inventariar abas, sem emissão.
+
+**Abas:** muitas abas são resíduos da descoberta, não requisito do serviço. Limpeza depende
+de inventário consentido; fechar só erros SP já documentados e validação visitante vazia,
+preservando emissor ativo, PE e outras sessões. Nenhuma aba foi fechada nesta rodada até aqui.
+
 - [x] Home, menu, stack e janela medidos em Chromium real, sem documento.
 - [x] Infra gov.br existente conferida; navegação em aba própria chegou ao login.
 - [x] Operador confirmou QR no aplicativo; retorno ao SIDEB observado com HTTP500.
@@ -125,6 +139,9 @@ Não copiar perfil vivo, exportar cookies, reiniciar Chrome alheio ou implantar 
 
 ## Log
 
+- 2026-11-01 — Às23:48BRT, primeiro clique Emitir SP/base63112970 autorizado retornou ao
+  login gov.br, sem PDF/confirmação. Marcadores/provas preservados, efeito indeterminado;
+  sem retry. Recuperar humano e conferir Minhas Solicitações antes de novo ato.
 - 2026-11-01 — Operador autorizou emissões em todas as UFs sem novo pedido por ato;
   preparo SP próprio/base63112970, um clique/R$0, captura e inventário/limpeza seletiva de abas.
   Aguardando consentimento nativo do Chrome, sem emissão ou fechamento de aba nesta preparação.

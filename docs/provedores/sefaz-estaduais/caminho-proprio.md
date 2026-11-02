@@ -78,7 +78,7 @@ Pedido de continuidade em31/10/2026, com gates fechados e autorização por ato:
 |---|---|
 | AC | Bloqueado após descoberta: menu oficial termina em acesso negado. Retomar com acesso regular ao assistente ou orientação do órgão; causa desconhecida. [Contrato/provas](../sefaz-ac/README.md) preservados |
 | AP | Chrome153 abriu `DIA_060` visitante; `noframes` não era recusa. Primeiro ato mostrou negativa, mas perdeu bytes; segundo ato especificamente autorizado entregou **PDF original6.784bytes**, controle88DD.278F.93F5.25A6, R$0. Provider/fonte/resolvers/smoke e teste com PDF real escritos; gate fechado/baseURL vazia, serviço ainda não implantado. [Contrato/ledger](../sefaz-ap/README.md) |
-| SP | SIDEB em Chrome; **dias úteis06h–21h BRT**. Em01/11, primeiro retorno QR mostrou500; diagnóstico adicional às22:40 reutilizou SSO e abriu emissor autenticado: callback302→formulário200, sem novo QR. CNPJ Base8dígitos/CPF medidos, zero cliques Emitir. Causa do500 indeterminada; emissão/retorno/PDF e nível da conta pendentes, próximo ato exige autorização; [estado/provas](../sefaz-sp/README.md) |
+| SP | SIDEB em Chrome; **dias úteis06h–21h BRT**. Após500, entrada regular22:40 abriu emissor200 com SSO existente; CNPJ Base8dígitos/CPF medidos. Primeiro clique autorizado23:48/base63112970 terminou no login gov.br, sem PDF/confirmação; efeito indeterminado. Humano recupera login e agente confere Minhas Solicitações antes de novo ato, sem retry. Autorização ampla vigente, gate fechado; [estado/provas](../sefaz-sp/README.md) |
 | PE | Um ato próprio autorizado entregou **PDF negativo2026.000021511881-06**, válido29/01/2027, R$0. Dívida ativa, **inválida para licitação**; não confundir GCC. Provider/parser/fonte/resolvers/RpaClient e ponte preparados/testados, gate fechado/baseURL vazia/serviço não implantado. TTL/terceiros/outros desfechos pendentes. [Estado](../sefaz-pe/README.md) |
 
 Nas três frentes novas, nenhuma integração comercial é criada a partir de campos/desfechos
@@ -296,6 +296,9 @@ Preço, cota e card único não mudam. Nada aqui autoriza unificar card ou alter
 
 ## Log
 
+- 2026-11-01 — SP: primeiro clique Emitir/base63112970 às23:48 retornou ao login, sem
+  PDF/confirmação; efeito indeterminado. Sem repetir, retomar humano e conferir solicitações;
+  provas/marcadores no órgão. Gates, preço/cota e demais frentes preservados.
 - 2026-11-01 — Autorização atualizada pelo operador: emissões em todas as UFs desta migração
   sem novo pedido por ato, preservando limites financeiros/gates/fallback. Ato SP próprio
   preparado com captura/anti-repetição; consentimento nativo pendente, nenhuma nova emissão.

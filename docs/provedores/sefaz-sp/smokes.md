@@ -178,3 +178,30 @@ privada, resultado, custo de origem/solver e limitações. Nunca salvar segredo 
   sem restart/limpeza. Essa preparação não é prova de emissão ou teste positivo do capturador.
 - Evidência privada:`assets-privados/sefaz-sp-20261101/preparacao-ato01/`, plano/script e
   manifestoSHA256. Emissões0 nesta preparação; autorização de emissão não abre gates.
+
+## 01/11/2026 — primeiro clique Emitir SP, retorno ao login e efeito indeterminado
+
+- Autorização ampla do operador registrada na entrada anterior; alvo própria OficialData/
+  F D D,CNPJ63.112.970/0001-07,base63112970, custo externo previstoR$0, um clique, sem retry.
+- Conexão de inspeção preparada terminou `CDP_INDISPONIVEL` às23:34:22BRT, sem inventário,
+  contrato capturado, fechamento de abas ou ato. Operador informou Permitir posteriormente.
+  Conferência X11 às23:46 encontrou emissor autenticado visível, campo vazio. Não houve
+  reinício, limpeza de cookies ou novo login para essa leitura.
+- Campo CNPJ Base preenchido por teclado nativo; captura visual confirmou exatamente63112970.
+  Marcador exclusivo no host às23:48:02BRT, outro no RPA antes do clique. Um clique em Emitir
+  enviado por X11, sem repetição. Esse clique não é contagem de requests ou prova de emissão.
+- Leitura seguinte às23:48:14BRT: domínio`sso.acesso.gov.br`, tela login com CPF vazio e opção
+  QR; solicitação de localização não respondida pelo agente. Não houve PDF, número ou confirmação
+  capturados. Não afirmar pedido criado nem ausência dele; status HTTP/cadeia/evento Blazor
+  não coletados no ato. Captura visual preservada; nenhum token/cookie exportado.
+- Resultado **indeterminado**, dependência de login humano observada. Tela anterior autenticada
+  não provou sessão válida no momento da operação; causa,TTL e ponto de efeito desconhecidos.
+  Domingo23:48, fora da janela publicada; isso não prova que horário causou o redirecionamento.
+- Retomada: humano autentica por QR, sem clicar Emitir; conector já provado foi preparado
+  para observar o retorno e conferir **Minhas Solicitações** antes de considerar novo ato.
+  Nenhum retry automático; custo externo conhecidoR$0, sem solver/proxy/API paga/gate.
+- Abas extras ainda preservadas: limpeza seletiva preparada, mas não executada sem inventário.
+  Emissor ativo/PE/outras sessões não serão fechados por mera contagem de abas.
+- Prova privada:`assets-privados/sefaz-sp-20261101/ato01/`,preflight.png,ato-iniciado.json,
+  retorno-login.png,resultado.json e manifestoSHA256. Contagem: **1clique**, emissão/documento
+  não comprovados. Não há contrato de retorno suficiente para provider comercial SP.
