@@ -5,6 +5,106 @@ owner: Felipe
 tags: [produtos, relatorios, dossie, due-diligence, comercial]
 ---
 
+## Auditoria completa das fontes do dossiê — 02/11/2026
+
+Varri o catálogo contra o dossiê, chave por chave, para PF e PJ. Resultado: **uma** fonte vendível
+estava invisível, e o resto do que está fora está fora **de propósito, com motivo escrito**.
+
+- [x] `mp_sp_inquerito_civil` entrou em **SP**. A avulsa a vende para PF e PJ e o dossiê não a
+  enxergava. Não é certidão de tribunal, é a relação de inquéritos civis do MP estadual — então
+  entrou com **limite próprio**: `relatorios.limites_dossie_por_chave` é consultado ANTES do limite
+  por UF, porque o texto genérico ("Certidão do tribunal estadual, modelo e prazo próprios") seria
+  falso nela. Teste novo trava isso e afirma primeiro que a chave está vendível, para não passar por
+  ausência no catálogo.
+- Fora de propósito, conferido: `certidao_obito` (registro civil), `certidao_florestal_mg`
+  (ambiental), `certidao_tcu` (controle externo) — nenhuma é de tribunal.
+- Fora com motivo no ledger da varredura (`config/varredura_judicial.php`, bloco `pendencias`), não
+  por esquecimento: `tjto_sproc_historico` (busca **nominal**, exige nome e numeração antiga),
+  `tjba_carteira_cnpj` e `tjba_carteira_falencias_cnpj` (descoberta **derivada de certidão**, entram
+  como complemento e nunca como negativa que interrompe busca), `tjsp_eproc_distribuicao` (índice de
+  distribuição por nome, não por documento).
+- Fora porque **não têm prova por pessoa** no ledger medido: os 2º graus de MG, RJ, AC, TRF4 e
+  TRF6, o 1º grau do TJMS para PJ, e as fontes do TJBA para PF. O dossiê promete descoberta por
+  documento; fonte sem positivo medido entraria prometendo o que não entrega. Esta é a fila da
+  frente de cobertura, não defeito de fiação.
+
+Estado medido hoje: **85 fontes para PF** (20 processuais + 65 certidões) e **85 para PJ** (33 + 52).
+14 UFs com varredura PF, 16 com PJ, 9 UFs com certidão. **12 UFs sem nada em PF** (AM AP ES MA PA PB
+PE PI RN RO RR TO) e 11 em PJ (as mesmas menos AM). Sete fontes nacionais sem UF (CJF cível/criminal/
+eleitoral, MPF, MPT, STJ, CNDT).
+
+Log: 02/11/2026 — 344 testes/1.759 asserções em `tests/Feature/Relatorios` antes da mudança e 24/166
+no arquivo do dossiê depois dela; Pint em três arquivos. Config publicada em app, scheduler e quatro
+workers, com `queue:restart`. Sem nova origem, robô, gate ou consulta paga.
+
+## Certidões disponíveis que o dossiê não enxergava — 02/11/2026
+
+- [x] O dossiê passou a oferecer as certidões judiciais que o catálogo já vende e que não entravam
+  por falta de UF declarada: **42 chaves** em 8 UFs mais 6 regionais federais. Entram pelo bloco
+  próprio `relatorios.certidoes_dossie` e `relatorios.certidoes_dossie_regionais` — nunca em
+  `tj.*.certidoes`, que é a composição dos CINCO relatórios (`ComposicaoEssencial` lê a mesma
+  chave): mexer lá mudaria escopo e preço de R1, R3 e R4 sem pedido. Inclui as seis do SEC em MT,
+  2º grau e MPSP em SP, oito do TJRS, seis do TJBA, TJMS, TJRJ, TJDFT e a criminal PJ de 2º grau do
+  TJGO. A UF é declarada à mão; não é derivada do nome da chave.
+- [x] Certidão federal por região (TRF3 → SP e MS, TRF6 → MG) entra uma vez, com as UFs da região e
+  esfera `federal`: pinta o mapa nos estados certos e é cobrada uma só vez, não por estado.
+- [x] Escopo próprio ganhou CJF criminal e eleitoral, MPF e MPT (este na esfera trabalhista, emitido
+  pela PRT da UF escolhida). Continuam sem pintar os 27 estados.
+- [x] **A natureza do mapa deixou de decidir tipo de pessoa — quem decide é o catálogo.** O filtro
+  `criminal` só PF / `falencia` só PJ escondia certidão que a avulsa vende: medidas em 02/11/2026,
+  7 criminais de CNPJ (SP, MS, AL, DF, RJ, MG, BA) e 5 falências de CPF (SP, AL, RS, RJ, BA).
+  `chavesDisponiveis($pessoa)` já era o gate real.
+- [x] Fora de propósito, embora disponíveis: `certidao_florestal_mg` (ambiental), `certidao_obito`
+  (registro civil) e `certidao_tcu` (controle externo). Não são certidão de tribunal.
+
+Log: 02/11/2026 — Fiação de catálogo, sem nova origem, robô, gate ou consulta paga. **354 testes/1.881
+asserções** aprovados em `tests/Feature/Relatorios`, `VarreduraJudicialTest`,
+`ComposicaoVarreduraJudicialTest` e `ElegibilidadeVarreduraJudicialTest`, provando que os cinco
+relatórios não mudaram de composição; 4 testes novos cobrem UF declarada, natureza × tipo de pessoa,
+regional cobrada uma vez e exclusão do que não é judicial. Pint aprovado em três arquivos. A suíte
+`tests/Unit/Advocacia` completa não roda hoje por quebra alheia e pré-existente
+(`ExpandirPaginasJobTest.php:64` tem assinatura antiga de `ProviderResolver::resolver()`, que ganhou
+`$contextoTecnico`) — reproduzida sem o meu diff e não corrigida aqui. Sem revisão visual: a mudança
+é de composição, não de tela. Duas frentes **não** foram liberadas e por quê: `trf1_pje_processos`
+está fora por saúde automática desde 01/11 e a consulta pública do TRF1 virou SPA Angular, com
+`listView.seam` em 404 nos dois graus ([medição](../../provedores/trf1/README.md#consulta-pública-virou-spa-listviewseam-responde-404--02112026));
+as certidões do TJTO seguem suspensas à mão desde 20/10 porque o emissor passou a exigir login
+gov.br, e só voltam depois de uma emissão real conferida.
+
+## Continuação administrativa e entrega segura — 02/11/2026
+
+- [x] O gate judicial também protege o PDF consolidado em Meus Arquivos (listagem, download, prévia e exclusão), o agrupamento de arquivos e a linha no histórico de Consultas. Confere o ator real, inclusive membro com papel administrativo em conta de dono admin; bytes restritos continuam contando na quota. Comprovantes originais conservam seu contrato de acesso existente.
+- [x] Arquivamento verifica o retorno do disco antes de concluir ou estornar fontes. A gravação do PDF fica sob a mesma trava da conclusão; montagem tardia não sobrescreve entrega já pronta nem reabre pedido encerrado.
+
+Log: 02/11/2026 — Continuação a partir das três modalidades existentes, mantendo acesso somente admin. Três regressões reproduzidas antes da correção; validação final: **57 testes/366 asserções** e Pint em cinco arquivos. Banco exclusivo, HTTP bloqueado e disco de teste. Chromium com Blade real: admin/equipe em 1440/390 px, claro/escuro, alternância de tema, arquivo comum preservado e grupo judicial oculto para equipe; oito cenários sem erros JS/overflow. Revisão visual da peça isolada; casca da fixture conserva sobreposição preexistente da sidebar no desktop e rótulos comprimidos no resumo mobile. Evidências em `assets-privados/dossie-judicial-continuacao-20261102/`. Celular emulado. Sem nova consulta paga ou alteração de pedidos/PDFs de clientes; esta rodada não homologa execução paga nas origens.
+
+## Dossiê Judicial com três modalidades e mapa — 02/11/2026
+
+- [x] Um configurador administrativo em `/app/relatorios/judicial`: **Certidões R$ 9,90**, **Varredura processual R$ 19,90** e **Dossiê aprofundado R$ 29,90**, valores do serviço **mais as fontes aplicáveis**. Autoridade dos valores e escopos: `DossieJudicial::CLASSES`. A opção aprofundada reúne certidões e descoberta independentes, com detalhamento já disponível no acervo; não promete consulta nova por CNJ, páginas adicionais ou monitoramento.
+- [x] Seleção das 27 UFs pelo SVG canônico `_mapa-ufs`, teclado e botões equivalentes; filtros Estadual, Federal, Trabalhista e Tribunais superiores. Cor representa alguma fonte estadual/regional candidata ao documento/modalidade/esfera; contorno representa a seleção. Fonte de escopo próprio fica separada e não pinta os 27 estados. “Selecionar todas” seleciona UFs, sem prometer cobertura nacional integral. Certidão CJF conserva as regiões efetivamente emitidas; CNDT é BNDT, não carteira processual trabalhista.
+- [x] Processos restritos à composição comprovada de `ComposicaoVarreduraJudicial`. Certidões usam a composição já existente de relatórios por UF e as três fontes de escopo próprio, sempre cruzadas com catálogo da conta/pessoa e `AplicabilidadeMatriz` em `OFERTA`, sem HTTP. Campos de identidade PF são opcionais no formulário; ausência de requisito exclui a fonte do orçamento e mostra o motivo. Não libera fontes ou pessoas por inferência de `pronta()`.
+- [x] Cotação de 15 minutos, presa a conta/ator, com serviço/fontes/total, escopo e lacunas. Confirmação exige aceite e revalida cobertura/preço antes do débito. Pedido idempotente pelo token e lock no usuário; replay encontra o pedido mesmo após expirar a cotação. Fontes regionais e de escopo próprio são cobradas uma vez por chave, sem multiplicar por UF. Condições de preço vêm do catálogo; esta compra não usa cota de consultas avulsas nem franquia dos cinco relatórios anteriores.
+- [x] Pedido persistido em `relatorio_pedidos`, tipos `judicial_certidoes`, `judicial_varredura` e `judicial_aprofundado`, usando colunas existentes, sem migration. `GerarDossieJudicialJob` abre lotes por etapa/UF no motor compartilhado a R$ 0: o pedido é o único débito. As duas etapas são independentes; emissão/retorno ainda ativo impede montar o PDF. Fonte sem entrega devolve seu preço uma vez; serviço de montagem fica cobrado com PDF entregue. Falha terminal da montagem devolve o saldo restante uma vez.
+- [x] Resultado com mapa do escopo contratado, links aos lotes e PDF consolidado; mapa também no PDF. CNJs únicos conservam ocorrências por origem, instância/polo/situação informados, respostas parciais, datas de origem separadas do registro no sistema e limites. Dados atuais do acervo são datados na emissão. Originais disponíveis são anexados pelo contrato de `AnexosPdf`; sem Poppler, a limitação é explícita. Retenção segue o serviço existente. PDF pronto não é reemitido por replay.
+- [x] Histórico geral retoma pedido judicial no configurador. Atores comuns continuam com card “Em breve”; orçamento, compra, status, leitura/download/preview gerais e histórico judicial verificam o ator administrador. O endpoint geral não aceita contratar esses tipos. Rascunho/orçamento e pedido sobrevivem a F5/Back na entrada de histórico, presos à conta/ator, sem dados pessoais em `localStorage`; restauração não refaz orçamento nem compra.
+
+Artefatos: `DossieJudicial`, `PedidoDossieJudicial`, `MontarDossieJudicial`, `GerarDossieJudicialJob`, `RelatorioJudicialController`, `_judicial-configurador.blade.php`, `reports/judicial/dossie.blade.php` e `public/js/relatorio-judicial.js`. Contratos e provas das origens continuam no [índice institucional](../../provedores/tribunais/estados.md); este empacotamento não é nova homologação.
+
+Log: 02/11/2026 — Três modalidades, preço discriminado, mapa de seleção/cobertura, compra, fila, histórico e PDF implementados. **64 testes/416 asserções** aprovados, incluindo regressões dos cinco relatórios, preços e histórico anteriores. Cobrem CPF/CNPJ, filtros, preço, dados faltantes, mudança de orçamento, aceite/saldo, replay, isolamento, gates, etapas independentes, emissão pendente, CNJ/ocorrências e estornos. Pint aprovado nos arquivos próprios. Chromium com Blade real e transporte simulado: 24 combinações modalidade × pessoa × tamanho/tema, mapa por clique/teclado, filtros, F5/Back sem recompra, resultado e “Em breve”; contraste do download conferido em repouso/hover/foco. Amostras de 2/2/3 páginas revisadas por raster, sem corte de texto nos limites. Amostras e evidências em `assets-privados/dossie-judicial-20261102/`; somente dados fictícios, banco isolado/rollback e HTTP bloqueado. Celular emulado, sem aparelho físico. Rotas administrativas publicadas; campo existente `tipo` varchar(20) conferido por leitura, sem DDL. Nenhuma consulta, emissão paga, alteração de gates de fonte ou PDF de cliente.
+
+## Relatório Judicial administrativo — entrada inicial de 02/11/2026
+
+Registro histórico da primeira entrada, substituída pelo configurador acima. O fluxo atual cria pedido de relatório com as três modalidades; o preset avulso anterior permanece disponível em Processos.
+
+- [x] Card “Judicial” em `/app/relatorios`, com orçamento conforme as fontes. Administrador da plataforma abre `/app/relatorios/judicial`; demais usuários veem “Em breve” e botão desabilitado. Rota e controller verificam o ator real, inclusive em conta cujo dono é administrador; papel administrativo da equipe não libera este acesso.
+- [x] Página com estrutura do PDF, etapas, cobertura atual por CPF/CNPJ e limites de leitura. Fontes vêm de `ComposicaoVarreduraJudicial`, por documento e conta, com os mesmos gates e provas do preset; contagens são dinâmicas, não representam número de tribunais ou cobertura nacional. Abertura da página não consulta provedores nem cobra saldo.
+- [x] “Preparar relatório” usa o formulário e orçamento processuais existentes, com seleção restrita à cobertura comprovada e confirmação antes de contratar. Após contratar, acompanha em `/app/processos/busca/{lote}` e baixa o PDF consolidado pelo fluxo existente. Esta entrada não cria outro tipo de `RelatorioPedido` nem outro histórico: a busca fica no histórico processual. Os cinco relatórios atuais conservam seus próprios gates; consultas processuais avulsas continuam com a regra existente.
+- [x] Prévia estrutural sem achados fictícios, distinção entre processo/condenação e valor da causa/dívida, respostas parciais e acervos não cobertos. Certidões, páginas extras, aprofundamento e monitoramento permanecem opcionais, com contratação própria; certidão negativa não interrompe a descoberta.
+
+Artefatos: `RelatorioJudicialController`, views `autenticado/relatorios/{_judicial-card,judicial}.blade.php` e `public/css/relatorio-judicial.css`; inicialização SPA reutiliza `initProcessosPage`. Contrato de cobertura, orçamento, execução e PDF em [Consulta CNPJ](../consulta-cnpj/README.md#publicação-cpf-e-conferência-da-entrega--02112026).
+
+Log: 02/11/2026 — Entrada administrativa implementada; oito testes de acesso/renderização (58 asserções) e regressão processual/PDF aprovados: 37 testes/207 asserções. Pint aprovado nos três arquivos PHP novos. Chromium com Blade real e transporte simulado em 1440/390 px, claro/escuro: card administrativo, “Em breve”, cobertura, seleção por CPF/CNPJ, orçamento, reabertura, histórico SPA, contraste do selo e alternância de tema. Evidências em `assets-privados/relatorio-judicial-20261102/`; fixture usa banco isolado, rollback e nenhuma chamada externa. Contagens da fixture não são o runtime de produção; celular emulado, sem aparelho físico. Reutiliza o PDF existente, sem alterar ou reemitir documentos de clientes. Captura de viewport usada para revisão desktop: a captura longa do Chromium distorce a largura herdada da sidebar fixa.
+
 ## Histórico SPA e transição — 18/10/2026
 
 - [x] Entrada/acompanhamento em `public/js/relatorios.js`, com dados iniciais em ilha JSON e inicializador na raiz. Compra de imóvel usa `public/js/relatorio-imovel.js`, inicializado antes de restaurar o estado: retorno conserva matrícula, vendedores e orçamento sem recotar.
@@ -646,37 +746,3 @@ Suíte conjunta das salvaguardas: 234 testes/995 asserções aprovados; revalida
 Log: 12/10/2026 — Ressalva criminal TJMS exige certidão complementar SEEU; fonte processual existente não substitui documento oficial. Viabilidade e pendência de acesso no [CNJ](../../provedores/cnj/README.md).
 
 Log: 12/10/2026 — TJMS PF cível/criminal liberadas após emissão/PDF reais; ressalvas de eproc/SEEU no catálogo e PDF consolidado. Dados obrigatórios por modelo e entrega posterior pelo lote preservados. SEEU complementar segue pendente.
-
-## Certidões disponíveis que o dossiê não enxergava — 02/11/2026
-
-- [x] O dossiê passou a oferecer as certidões judiciais que o catálogo já vende e que não entravam
-  por falta de UF declarada: **42 chaves** em 8 UFs mais 6 regionais federais. Entram pelo bloco
-  próprio `relatorios.certidoes_dossie` e `relatorios.certidoes_dossie_regionais` — nunca em
-  `tj.*.certidoes`, que é a composição dos CINCO relatórios (`ComposicaoEssencial` lê a mesma
-  chave): mexer lá mudaria escopo e preço de R1, R3 e R4 sem pedido. Inclui as seis do SEC em MT,
-  2º grau e MPSP em SP, oito do TJRS, seis do TJBA, TJMS, TJRJ, TJDFT e a criminal PJ de 2º grau do
-  TJGO. A UF é declarada à mão; não é derivada do nome da chave.
-- [x] Certidão federal por região (TRF3 → SP e MS, TRF6 → MG) entra uma vez, com as UFs da região e
-  esfera `federal`: pinta o mapa nos estados certos e é cobrada uma só vez, não por estado.
-- [x] Escopo próprio ganhou CJF criminal e eleitoral, MPF e MPT (este na esfera trabalhista, emitido
-  pela PRT da UF escolhida). Continuam sem pintar os 27 estados.
-- [x] **A natureza do mapa deixou de decidir tipo de pessoa — quem decide é o catálogo.** O filtro
-  `criminal` só PF / `falencia` só PJ escondia certidão que a avulsa vende: medidas em 02/11/2026,
-  7 criminais de CNPJ (SP, MS, AL, DF, RJ, MG, BA) e 5 falências de CPF (SP, AL, RS, RJ, BA).
-  `chavesDisponiveis($pessoa)` já era o gate real.
-- [x] Fora de propósito, embora disponíveis: `certidao_florestal_mg` (ambiental), `certidao_obito`
-  (registro civil) e `certidao_tcu` (controle externo). Não são certidão de tribunal.
-
-Log: 02/11/2026 — Fiação de catálogo, sem nova origem, robô, gate ou consulta paga. **354 testes/1.881
-asserções** aprovados em `tests/Feature/Relatorios`, `VarreduraJudicialTest`,
-`ComposicaoVarreduraJudicialTest` e `ElegibilidadeVarreduraJudicialTest`, provando que os cinco
-relatórios não mudaram de composição; 4 testes novos cobrem UF declarada, natureza × tipo de pessoa,
-regional cobrada uma vez e exclusão do que não é judicial. Pint aprovado em três arquivos. A suíte
-`tests/Unit/Advocacia` completa não roda hoje por quebra alheia e pré-existente
-(`ExpandirPaginasJobTest.php:64` tem assinatura antiga de `ProviderResolver::resolver()`, que ganhou
-`$contextoTecnico`) — reproduzida sem o meu diff e não corrigida aqui. Sem revisão visual: a mudança
-é de composição, não de tela. Duas frentes **não** foram liberadas e por quê: `trf1_pje_processos`
-está fora por saúde automática desde 01/11 e a consulta pública do TRF1 virou SPA Angular, com
-`listView.seam` em 404 nos dois graus ([medição](../../provedores/trf1/README.md#consulta-pública-virou-spa-listviewseam-responde-404--02112026));
-as certidões do TJTO seguem suspensas à mão desde 20/10 porque o emissor passou a exigir login
-gov.br, e só voltam depois de uma emissão real conferida.

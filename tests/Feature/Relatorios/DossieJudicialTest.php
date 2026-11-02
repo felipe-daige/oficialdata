@@ -371,3 +371,21 @@ test('fonte que nao e certidao judicial nunca entra no dossie', function () {
     $chaves = collect(app(DossieJudicial::class)->catalogo('PF', $this->admin->id))->pluck('chave');
     expect($chaves)->not->toContain('certidao_florestal_mg')->not->toContain('certidao_obito')->not->toContain('certidao_tcu');
 });
+
+test('fonte do MP estadual entra em SP e declara o proprio limite, nao o texto de tribunal', function () {
+    config(['advocacia.fontes_publicas_liberadas' => ['tjsp_esaj_primeiro_grau', 'tjsp_esaj_segundo_grau',
+        'certidao_tjsp_civel', 'mp_sp_inquerito_civil']]);
+
+    // Só vale se a chave ESTIVER vendível: senão a asserção passaria por ausência no catálogo.
+    $disponiveis = app(\App\Services\Advocacia\CatalogoFontesAvulsas::class)->chavesDisponiveis('PF', $this->admin->id);
+    expect($disponiveis)->toContain('mp_sp_inquerito_civil');
+
+    $mp = collect(app(DossieJudicial::class)->catalogo('PF', $this->admin->id))->firstWhere('chave', 'mp_sp_inquerito_civil');
+
+    expect($mp)->not->toBeNull()
+        ->and($mp['ufs'])->toBe(['SP'])
+        ->and($mp['esfera'])->toBe('estadual')
+        // 🔴 O limite é da CHAVE, não da UF: chamar isto de "certidão do tribunal estadual" seria falso.
+        ->and($mp['limite'])->toContain('não é certidão de tribunal')
+        ->and($mp['limite'])->not->toContain('Certidão do tribunal estadual');
+});

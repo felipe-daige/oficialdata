@@ -252,9 +252,25 @@ return [
      * `certidao_florestal_mg` (ambiental, IEF-MG), `certidao_obito` (cartório de registro civil) e
      * `certidao_tcu` (controle externo: inidôneos e inabilitados, não acervo de tribunal).
      */
+    /*
+     * Limite por CHAVE, consultado antes do limite por UF. Existe porque `certidoes_dossie` passou a
+     * carregar fonte que NÃO é certidão de tribunal (relação do Ministério Público estadual), e o
+     * texto genérico por UF — "Certidão do tribunal estadual, modelo e prazo próprios" — seria falso
+     * ali. Quem entra aqui declara o próprio alcance.
+     */
+    'limites_dossie_por_chave' => [
+        'mp_sp_inquerito_civil' => 'Relação de inquéritos civis do Ministério Público do ESTADO de São Paulo — '
+            .'não é certidão de tribunal. Não alcança MP de outro estado, MPF nem MPT, e procedimento '
+            .'sigiloso não aparece.',
+    ],
+
     'certidoes_dossie' => [
         'SP' => ['certidao_tjsp', 'certidao_tjsp_civel_2grau', 'certidao_tjsp_criminal_eproc', 'certidao_tjsp_execucao_penal',
-            'certidao_tjsp_inventarios', 'certidao_mpsp_civel', 'certidao_mpsp_criminal'],
+            'certidao_tjsp_inventarios', 'certidao_mpsp_civel', 'certidao_mpsp_criminal',
+            // Não é certidão de tribunal: é a relação de inquéritos civis do MP estadual, vendida na
+            // avulsa para PF e PJ e invisível no dossiê até 02/11/2026. Limite próprio abaixo, porque
+            // o texto genérico de certidão estadual seria falso aqui.
+            'mp_sp_inquerito_civil'],
         'RS' => ['certidao_tjrs_familia', 'certidao_tjrs_orfanologica', 'certidao_tjrs_insolvencia', 'certidao_tjrs_execucao_patrimonial',
             'certidao_tjrs_execucao_fiscal', 'certidao_tjrs_folha_corrida', 'certidao_tjrs_inelegibilidade_civel',
             'certidao_tjrs_inelegibilidade_criminal'],

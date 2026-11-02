@@ -58,7 +58,11 @@ class DossieJudicial
         foreach ($porUf as $uf => $chaves) {
             foreach (array_intersect($chaves, $disponiveis) as $chave) {
                 $fontes[] = ['chave' => $chave, 'tipo' => 'certidoes', 'ufs' => [$uf], 'esfera' => 'estadual',
-                    'limite' => config('relatorios.observacoes_tj.'.$uf) ?? 'Certidão do tribunal estadual. Modelo, sistemas e prazo próprios; não comprova ausência em outros acervos.'];
+                    // Limite por CHAVE antes do limite por UF: o bloco do dossiê carrega fonte que não é
+                    // certidão de tribunal (relação do MP estadual), e o texto por UF seria falso nela.
+                    'limite' => config('relatorios.limites_dossie_por_chave.'.$chave)
+                        ?? config('relatorios.observacoes_tj.'.$uf)
+                        ?? 'Certidão do tribunal estadual. Modelo, sistemas e prazo próprios; não comprova ausência em outros acervos.'];
             }
         }
         // Certidão federal emitida por REGIÃO: uma emissão vale para as UFs da região, e `compor()`
