@@ -574,13 +574,29 @@ documento: sem ela, uma "negativa" não distingue "não tem processo" de "a font
 sucesso em 60 min", atualizada em 15/10): a marca está **velha** frente às provas de hoje, e as
 sondas de CLI não alimentam o breaker. Some quando uma consulta real de cliente tiver sucesso.
 
-**PJe 2º grau não é legível hoje.** O canário de porta já havia bloqueado a fonte em **22/10 18:11**
-(`status = fora`, origem `auto`); o que esta medição acrescenta é a **causa**: `pje2g.tjba.jus.br`
-devolve `403` já no GET do formulário, do nosso egresso, sem chegar ao captcha. Mesma borda que
-recusou o eproc do TJAL no mesmo dia ([ledger](../tjal/eproc-smokes.md)). Não há exposição comercial
-(fora do catálogo, `fontesDe()` devolve vazio pelo breaker) — e também **não há alternativa**:
-`TribunalRouter::outrosSistemas` devolve cadeia **vazia** para o `8…`/origem `0000`, porque o e-SAJ do
-TJBA é acervo histórico e está fora da cadeia de propósito.
+**PJe 2º grau: o 403 é contra o DATACENTER, e o residencial passa.** O canário de porta bloqueou a
+fonte em **22/10 18:11** (`status = fora`, origem `auto`); esta medição dá a causa e, na mesma rodada,
+a saída.
+
+| Rota | IP de saída | Formulário |
+|---|---|---|
+| direta | `179.199.144.223` | **HTTP 403** |
+| residencial (IPRoyal) | `170.244.97.91` | **OK** — 23 campos, botão `fPP:j_id246`, captcha `189939991` declarado |
+
+🟢 **Controle por número fechado pelo residencial, na primeira tentativa** (1 captcha, R$ 0,04): o
+`8062224-12.2026.8.05.0000` do DJEN voltou na relação, com classe e partes
+(`AGRAVO DE INSTRUMENTO — Cabimento`, `BRADESCO SAUDE S/A X …`), e o CNJ pedido confere. Então a
+fonte não está quebrada: o que falta é **declarar o egresso**, não reescrever leitura.
+
+⚠️ Note o contraste com o TJAL do mesmo dia: lá o 403 persiste **inclusive pela saída residencial e
+no Chrome real** ([ledger](../tjal/eproc-smokes.md)). Borda que recusa datacenter não é a mesma coisa
+que borda que recusa a gente; só a medição separa as duas, e a conclusão de um estado não se
+transporta para o outro.
+
+Enquanto o egresso não for declarado não há exposição comercial (fora do catálogo, `fontesDe()` devolve
+vazio pelo breaker) e também não há alternativa interna: `TribunalRouter::outrosSistemas` devolve cadeia
+**vazia** para o `8…`/origem `0000`, porque o e-SAJ do TJBA é acervo histórico e está fora da cadeia de
+propósito.
 
 🔴 **Correção da seção anterior deste ledger.** Ela afirma que o número do alvo PF "é do acervo SAJ,
 que estas duas fontes não cobrem". Medido agora: os dois números de 1º grau estão no **Projudi**, e o
