@@ -334,3 +334,29 @@ tags: [provedor, evidencias, sefaz-pe]
 - Não provados: terceiro, CPF/IE/alfanumérico, positiva/restritiva, escopo GCC, dedup, validação
   externa do número, TTL, mantenedor contínuo e volume. Primeiro PDF autoriza implementação
   conservadora offline; não libera venda ou mantém autenticação por si.
+
+## 01/11/2026 — integração offline e ponte de sessão, sem novo ato
+
+- Implementados provider/parser/fonte/resolvers/RpaClient/configuração/smoke Artisan e rotas
+  internas PE no servidor/fila existentes. Serviço de sessão preparado em código, não implantado:
+  só operação administrativa preparar pode pedir conexão consentida; consulta reutiliza a mesma
+  conexão e nunca faz login/reconexão automática. Trava por perfil e exclusão durante captura.
+- Provider/RPA limitados ao alvo próprio medido; fonte com mesma chave/preço/cota de`cnd_estadual`,
+  gate comentado/baseURL vazia. Desfechos não medidos falham sem veredito. Documento mantém
+  escopo dívida ativa e invalidez para licitação; PDF original usado como fixture, hash preservado.
+- Primeiro teste identificou ordem diferente das datas na extração interna iText/RReport.
+  Corrigida somente a leitura das duas disposições medidas, sem nova emissão ou inferência de
+  prazo; validação exige datas válidas e validade posterior à emissão. GCC, positiva, alvo errado,
+  documento sem ressalva, HTML/hash incorretos rejeitados. Job PE não reenvia nem cria pendência.
+- Regressão offline das UFs próprias/card único: **158testes/609asserções** aprovados. Após
+  guarda adicional que recusa normalizar desfecho PE não medido, **9testes PE/64asserções**
+  aprovados. **22testes Node** (11diagnóstico+6ato+5ponte), pilotos Chromium registrados e Pint
+  aprovados. Prévia Artisan sem`--confirmo` não enviou nada. Mocks impedem chamadas externas.
+- Rodada ampliada foi inicialmente impedida pela revisão automática por limite de uso, antes
+  de executar o comando; retomada solicitada pelo usuário passou pela mesma revisão. Não houve
+  contorno da aprovação nem tentativa de emissão durante a validação.
+- Configuração runtime conferida por leitura: gates GO/BA/MS/MT/MA/PR/AP/PE`false`, basePE
+  vazia. Sem rebuild/restart, implantação de serviço, novo clique, chamada paga ou alteração
+  comercial. Originais/manifesto em`assets-privados/sefaz-pe-20261101/ato01/` íntegros.
+- Pendências: serviço/leases/TTL/recuperação em execução, terceiros, outros tipos/desfechos,
+  validação de número existente e transporte HTTP sanitizado. Abertura conjunta preservada.

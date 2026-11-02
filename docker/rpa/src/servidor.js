@@ -7,6 +7,7 @@ import { pedirCertidao as pedirCertidaoMpsp } from './mpsp/certidao.js';
 import { pedirCertidao as pedirCertidaoCjf } from './cjf/certidao.js';
 import { pedirCertidao as pedirCertidaoMpf } from './mpf/certidao.js';
 import { pedirCertidao as pedirCertidaoAp } from './sefaz-ap/certidao.mjs';
+import { servicoPe } from './sefaz-pe/servico.mjs';
 import { consultarCadastroPf } from './cadastro-pf/consulta.js';
 import { consultarCrf } from './crf-fgts/consulta.js';
 import { prepararCertificado } from './certificado.js';
@@ -212,6 +213,10 @@ const rotas = {
   // (o compartilhado, com stealth, não ganha o token do Turnstile) — serial para nunca haver dois.
   'POST /mpf/certidao': async (corpo) => emFila('mpf', 'mpf-certidao', () => pedirCertidaoMpf(corpo)),
   'POST /sefaz-ap/certidao': async (corpo) => emFila('sefaz-ap', 'sefaz-ap-certidao', () => pedirCertidaoAp(corpo)),
+  // PE: só a operação administrativa preparar inicia conexão consentida. Consulta não reloga.
+  'POST /sefaz-pe/preparar': async () => servicoPe.preparar(),
+  'GET /sefaz-pe/estado': async () => servicoPe.estado(),
+  'POST /sefaz-pe/certidao': async (corpo) => emFila('sefaz-pe', 'sefaz-pe-certidao', () => servicoPe.consultar(corpo)),
 
   // CRF FGTS direto na CAIXA. Fila PRÓPRIA: cada consulta sobe um Chrome honesto só dela, saindo pelo
   // proxy ISP da rota (`RPA_CRF_PROXY_*`) — o Azion da CAIXA recusa o IP do contêiner. Serial de

@@ -595,6 +595,17 @@ class RpaClient
             (int) config('rpa.sefaz_ap.timeout', 120));
     }
 
+    /** PE: um clique emissor no portal autenticado; sem relogin, retry ou fallback. */
+    public function sefazPeCertidao(string $documento): array
+    {
+        if (trim((string) config('rpa.sefaz_pe.base_url', '')) === '') {
+            return $this->falha('RPA_NAO_CONFIGURADO', 'O serviço autenticado PE ainda não foi implantado e configurado.');
+        }
+
+        return $this->chamar('post', '/sefaz-pe/certidao', ['documento' => $documento],
+            (int) config('rpa.sefaz_pe.timeout', 150));
+    }
+
     /**
      * CEAT "física" dos TRTs 5, 7, 11 e 18 pelo nó `rpa-ceat`. O requerente (nome + CPF do dono da
      * conta) só o TRT18 exige, e ele NUNCA é inventado.
@@ -1225,6 +1236,10 @@ class RpaClient
      */
     private function baseUrlDe(string $rota): string
     {
+        if (str_starts_with($rota, '/sefaz-pe/')) {
+            return (string) config('rpa.sefaz_pe.base_url', '');
+        }
+
         if (str_starts_with($rota, '/sefaz-ap/')) {
             return (string) config('rpa.sefaz_ap.base_url', '');
         }

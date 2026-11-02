@@ -77,6 +77,52 @@ egresso ou tentativa automatizada de login. Provas sanitizadas e hash no [ledger
 
 ## Condição para retomar
 
+### Integração preparada, gate fechado — 01/11, 22h BRT
+
+Implementados `SefazPeCertidaoProvider`, `SefazPe/CertidaoPeDocumento` e
+`CndEstadualDiretaPeFonte`, ligados aos resolvers por UF, `RpaClient`, configuração e smoke
+Artisan existentes. Mesma chave **`cnd_estadual`**, preço/cota/card preservados. Fonte fora do
+registry, gate**`cnd_estadual_direta_pe` comentado**, `RPA_SEFAZ_PE_BASE_URL` vazio: nenhuma
+troca comercial ocorreu. Provider/RPA recusam alvos diferentes do CNPJ próprio medido antes de
+consultar, inclusive CPF/IE/alfanumérico. Abrir gate por si não homologa terceiros/desfechos.
+
+O parser exige o contrato negativo medido: alvo, número, datas explícitas válidas, texto de dívida
+ativa/sem inscrição ativa e ressalva de licitação. Resposta desconhecida, GCC, positiva, datas ou
+hash divergentes falham sem veredito. O leitor interno do PDF iText/RReport devolve datas antes
+ou depois de seus labels; parser cobre as **duas extrações medidas** (interna/layout), sem
+deduzir prazo. Normalização mantém`escopo=divida_ativa`, `invalida_licitacao=true` e o aviso
+explícito, sem a frase genérica “nada consta na Receita Estadual”. Não inventar autenticação:
+o original traz número de certidão, não código de controle separado.
+
+**Ponte RPA preparada, não implantada:** `docker/rpa/src/sefaz-pe/servico.mjs`, usando o
+`servidor.js` autenticado e fila existentes:
+
+| Rota interna | Limite |
+|---|---|
+| `POST /sefaz-pe/preparar` | Operador inicia uma conexão consentida; não emite, não reloga, não reinicia Chrome |
+| `GET /sefaz-pe/estado` | Estado técnico da conexão; não declara disponibilidade comercial |
+| `POST /sefaz-pe/certidao` | Reutiliza conexão preparada, trava/captura exclusiva e um clique; ausente/expirada pede humano sem reconectar |
+
+O serviço exige `RPA_SEFAZ_PE_PERFIL` absoluto, `RPA_SEFAZ_PE_CDP_MODULO` absoluto apontando
+para cópia controlada do conector existente e diretório privado`RPA_SEFAZ_PE_ATOS_DIR`.
+Essas configurações de serviço **não foram aplicadas**. Trava por perfil impede simultaneidade
+com inspeção/smoke; consultas usam conexão única e fila serial. Falha/timeout não chama revenda,
+não repete e não cria pendência (`FonteNaoIdempotente`, ver testes do job). Limpeza/reuso de form
+após um ato e recuperação da sessão ainda precisam de medição; a ponte não apaga resultado
+anterior para permitir emissão nova. Não usar esse rascunho como serviço em volume.
+
+**Validação offline:** regressão das UFs próprias/card único **158 testes/609asserções** passou;
+após guarda adicional da fonte, PE isolado **9testes/64asserções** passou. **22testes Node**
+(11diagnóstico+6ato+5ponte), pilotos Chromium de coleta/ato já registrados e Pint aprovados.
+Prévia Artisan PE sem`--confirmo` validada, sem rede. Runtime conferido: GO/BA/MS/MT/MA/PR/AP/PE
+fechados, basePE vazia. Nenhum rebuild, restart, nova emissão ou implantação nesta etapa.
+
+**Pendências preservadas:** implantar/adotar serviço em coordenação com a infraestrutura,
+sessão/lease/TTL e fila em execução, terceiros e demais tipos/desfechos, autenticação do número
+existente e transporte HTTP observável sem tokens. SP segue para medição **em dia útil06h–21h**;
+esta rodada de domingo não resolve esse requisito. AC/PR continuam bloqueados com suas provas.
+Antes de qualquer novo ato emissor, nova autorização específica de alvo/operação/custo/tentativas.
+
 ### Primeiro ato PE concluído — 01/11, 18:37:58–18:38:00 BRT
 
 Autorização expressa do operador para uma tentativa da própria OficialData/F D D,
@@ -102,7 +148,7 @@ Originais, texto, JSONs do ato e manifesto:
 `assets-privados/sefaz-pe-20261101/ato01/`. PDF e timestamp provam este ato próprio, não a
 emissão para terceiro, positividade/restrição, TTL, renovação da sessão ou dedup. Falha nunca
 autoriza reenvio. **Gate fechado/baseURL ainda ausente; provider/integração com escopo fiel e
-testes offline são o próximo trabalho**, sem nova emissão. Perfil separado existe para a
+testes offline preparados**, sem nova emissão. Perfil separado existe para a
 descoberta PE; serviço persistente com fila/lease, TTL e recuperação humana ainda por homologar
 antes de uso em volume. Não conectar e pedir consentimento novo a cada consulta comercial.
 
@@ -275,8 +321,9 @@ Isso mede carregamento da estrutura, **não autenticação completa nem equival�
 a ocorrência acima e indicar como alcançar hoje a função GPF publicada sem gov.br, ou como
 regularizar o retorno ao formulário nesse perfil. Informar horário, URL sem query, mensagem e
 ocorrência; não enviar cookies/tokens. Não pedir repetição de QR/CPF como diagnóstico. Não foi
-aberto chamado ou enviado contato pelo agente. Formulário, autorização de terceiros e documento
-seguem sem contrato suficiente para provider PE. Provas sanitizadas no [ledger](smokes.md).
+aberto chamado ou enviado contato pelo agente. Naquela rodada, formulário e documento ainda
+não tinham contrato suficiente; o portal novo e o PDF próprio foram medidos depois, acima.
+Autorização de terceiros segue pendente. Provas sanitizadas no [ledger](smokes.md).
 
 - [x] Navegação Chromium real e infraestrutura gov.br existente conferidas, sem emissão.
 - [x] ERL0000900 inspecionado na aba atual, com domínio/mensagem/etapa e limites registrados.
@@ -290,7 +337,8 @@ seguem sem contrato suficiente para provider PE. Provas sanitizadas no [ledger](
 - [ ] Medir formulário GPF, campos, elegibilidade de terceiro, eventual janela de atendimento,
   ponto que emite e obtenção do original. Não assumir os campos do GCC.
 - [ ] Apresentar alvo/operação/custo/tentativas para autorização antes de qualquer submissão.
-- [ ] Provider, fonte, resolver e testes só com contrato suficiente; gate permanece fechado.
+- [x] Provider, fonte, resolvers e testes preparados com o PDF real, restritos ao contrato próprio
+  medido; gate permanece fechado e serviço não implantado.
 - [x] Uma emissão real própria autorizada, original/identidade/escopo/validade/hash conferidos.
 
 Sessão compartilhada serve à descoberta. Uso comercial exige medir TTL, fila e concorrência;
@@ -299,6 +347,9 @@ adotando a infraestrutura existente de leases. Login/captcha não provam inviabi
 
 ## Log
 
+- 2026-11-01 — Provider/parser/fonte/resolvers/RpaClient e ponte de sessão preparados, sem
+  implantar/reemitir. Escopo/ressalva preservados;158testes de regressão, PE9/64 após guarda,
+  22Node e Pint aprovados. Gates novos fechados/basePE vazia; TTL/terceiros/implantação pendentes.
 - 2026-11-01 — Único ato PE autorizado concluiu18:38: PDF negativo2026.000021511881-06,
   próprio CNPJ, válido29/01/2027,50.676bytes/hash conferidos. Escopo dívida ativa e invalidez
   para licitação preservados. Sem reenvio/custo externo/gate aberto; integração e sessão contínua pendentes.

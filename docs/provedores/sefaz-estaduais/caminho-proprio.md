@@ -73,7 +73,7 @@ Pedido de continuidade em31/10/2026, com gates fechados e autorização por ato:
 | AC | Bloqueado após descoberta: menu oficial termina em acesso negado. Retomar com acesso regular ao assistente ou orientação do órgão; causa desconhecida. [Contrato/provas](../sefaz-ac/README.md) preservados |
 | AP | Chrome153 abriu `DIA_060` visitante; `noframes` não era recusa. Primeiro ato mostrou negativa, mas perdeu bytes; segundo ato especificamente autorizado entregou **PDF original6.784bytes**, controle88DD.278F.93F5.25A6, R$0. Provider/fonte/resolvers/smoke e teste com PDF real escritos; gate fechado/baseURL vazia, serviço ainda não implantado. [Contrato/ledger](../sefaz-ap/README.md) |
 | SP | SIDEB atual medido em Chrome. **Dias úteis06h–21h BRT**; rodada de sábado fora da janela. Perfil gov.br existente chegou ao login. Retomar com humano/conta prata ou superior e janela útil; [estado](../sefaz-sp/README.md) |
-| PE | Um ato próprio autorizado entregou **PDF negativo2026.000021511881-06**, válido29/01/2027, R$0. Escopo dívida ativa, **inválida para licitação**; não confundir GCC. Original/hash conferidos, sem reenvio; integração offline/sessão contínua pendentes, gate fechado. [Estado](../sefaz-pe/README.md) |
+| PE | Um ato próprio autorizado entregou **PDF negativo2026.000021511881-06**, válido29/01/2027, R$0. Dívida ativa, **inválida para licitação**; não confundir GCC. Provider/parser/fonte/resolvers/RpaClient e ponte preparados/testados, gate fechado/baseURL vazia/serviço não implantado. TTL/terceiros/outros desfechos pendentes. [Estado](../sefaz-pe/README.md) |
 
 Nas três frentes novas, nenhuma integração comercial é criada a partir de campos/desfechos
 presumidos. Formulário pode ser implementado antes do ato; provider/fonte/resolver ficam

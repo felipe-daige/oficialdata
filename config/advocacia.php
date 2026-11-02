@@ -825,9 +825,12 @@ $fontesPublicasValidadas = [
     // IP de datacenter a origem reprova a reputação do egresso. Gate fechado porque a EMISSÃO não
     // foi medida — nenhum POST foi dado. docs/provedores/sefaz-pr/certidao-debitos.md
     // 'cnd_estadual_direta_pr',
-    // AP: Chromium/ATF, um POST emissor; caminho integrado, homologação do PDF original pendente.
+    // AP: Chromium/ATF, PDF negativo original conferido; implantação e demais desfechos pendentes.
     // docs/provedores/sefaz-ap/README.md. Abertura das novas UFs continua conjunta.
     // 'cnd_estadual_direta_ap',
+    // PE: negativa de dívida ativa, inválida para licitação; só CNPJ próprio medido.
+    // Provider/rota preparados; sessão contínua/terceiros pendentes. Abertura conjunta.
+    // 'cnd_estadual_direta_pe',
     // CND estadual do PI em DUAS etapas pela InfoSimples (2026-10-19): `certidao-debitos` solicita e
     // `visualizar-cert` entrega. Gate de `CndEstadualPiFonte`, sob a própria `cnd_estadual`; tirar
     // daqui volta à chamada única, que só solicitava. docs/provedores/sefaz-estaduais/README.md

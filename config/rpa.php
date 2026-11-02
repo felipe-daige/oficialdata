@@ -765,6 +765,12 @@ return [
         'timeout' => (int) env('RPA_SEFAZ_AP_TIMEOUT', 120),
     ],
 
+    // PE: sessão humana persistente própria ainda não implantada; não cair no nó genérico.
+    'sefaz_pe' => [
+        'base_url' => env('RPA_SEFAZ_PE_BASE_URL', ''),
+        'timeout' => (int) env('RPA_SEFAZ_PE_TIMEOUT', 150),
+    ],
+
     'ceat' => [
         // CEAT "física" pelo navegador (TRT5, 7, 11, 18) — `POST /ceat/emitir`. Medido em
         // 2026-09-29: TRT7 3–19 s; TRT18 27–55 s (dois graus); TRT11 50–95 s; TRT5 130–150 s (AWS
