@@ -236,6 +236,54 @@ return [
         ],
     ],
 
+    /*
+     * Certidões que o DOSSIÊ JUDICIAL oferece ALÉM das de `tj.{UF}.certidoes` — bloco próprio, lido
+     * só por `DossieJudicial`.
+     *
+     * 🔴 Por que não entram em `tj.*.certidoes`: aquela lista é a composição dos CINCO relatórios
+     * (`ComposicaoEssencial` lê a mesma chave). Acrescentar fonte lá mudaria escopo e PREÇO de R1,
+     * R3 e R4 sem ninguém ter pedido. O dossiê lê os dois blocos; os cinco relatórios, só o primeiro.
+     *
+     * A UF é declarada à MÃO, porque quem emite é o tribunal daquele estado — nunca derivada do nome
+     * da chave. Quem atende CPF ou CNPJ continua sendo decisão do catálogo (`chavesDisponiveis`),
+     * não desta lista: aqui não há natureza, e marcar a chave aqui não libera tipo de pessoa.
+     *
+     * Ficam DE FORA por não serem certidão judicial, mesmo disponíveis no catálogo:
+     * `certidao_florestal_mg` (ambiental, IEF-MG), `certidao_obito` (cartório de registro civil) e
+     * `certidao_tcu` (controle externo: inidôneos e inabilitados, não acervo de tribunal).
+     */
+    'certidoes_dossie' => [
+        'SP' => ['certidao_tjsp', 'certidao_tjsp_civel_2grau', 'certidao_tjsp_criminal_eproc', 'certidao_tjsp_execucao_penal',
+            'certidao_tjsp_inventarios', 'certidao_mpsp_civel', 'certidao_mpsp_criminal'],
+        'RS' => ['certidao_tjrs_familia', 'certidao_tjrs_orfanologica', 'certidao_tjrs_insolvencia', 'certidao_tjrs_execucao_patrimonial',
+            'certidao_tjrs_execucao_fiscal', 'certidao_tjrs_folha_corrida', 'certidao_tjrs_inelegibilidade_civel',
+            'certidao_tjrs_inelegibilidade_criminal'],
+        'BA' => ['certidao_tjba_criminal_2g', 'certidao_tjba_juizado_civel', 'certidao_tjba_juizado_criminal',
+            'certidao_tjba_inventario', 'certidao_tjba_interdicao', 'certidao_tjba_eleitoral_2g'],
+        // Seis certidões online do SEC homologadas na frente MT (S2a). As de custas continuam fora.
+        'MT' => ['certidao_tjmt_civel', 'certidao_tjmt_criminal', 'certidao_tjmt_civel_2g', 'certidao_tjmt_criminal_2g',
+            'certidao_tjmt_eleitoral_1g', 'certidao_tjmt_eleitoral_2g'],
+        'MS' => ['certidao_tjms_crime_militar', 'certidao_tjms_inventarios'],
+        'RJ' => ['certidao_tjrj_fazendaria'],
+        'DF' => ['certidao_tjdft_especial'],
+        // A criminal PJ de 2º grau existe na avulsa e ficou fora do R1 de propósito (ver `observacoes_tj.GO`).
+        'GO' => ['certidao_tjgo_criminal_2g_pj'],
+    ],
+
+    /*
+     * Certidão da Justiça Federal cuja emissão cobre uma REGIÃO: uma chamada vale para todas as UFs
+     * da lista, nunca uma por estado. `DossieJudicial::compor()` já cobra a chave uma vez só; o que
+     * esta lista faz é pintar o mapa nas UFs certas e declarar a esfera.
+     */
+    'certidoes_dossie_regionais' => [
+        'certidao_trf3' => ['ufs' => ['SP', 'MS'], 'esfera' => 'federal'],
+        'certidao_trf3_criminal' => ['ufs' => ['SP', 'MS'], 'esfera' => 'federal'],
+        'certidao_trf3_eleitoral' => ['ufs' => ['SP', 'MS'], 'esfera' => 'federal'],
+        'certidao_trf6_civel' => ['ufs' => ['MG'], 'esfera' => 'federal'],
+        'certidao_trf6_criminal' => ['ufs' => ['MG'], 'esfera' => 'federal'],
+        'certidao_trf6_eleitoral' => ['ufs' => ['MG'], 'esfera' => 'federal'],
+    ],
+
     'observacoes_tj' => [
         'MS' => 'MS · TJMS: o tribunal oferece certidões cíveis e criminais para CPF. A emissão nesta plataforma depende da liberação específica e dos dados exigidos por modelo; CPF sozinho não basta. A cível SAJ não cobre eproc; a criminal exclui execuções penais no SEEU e exige certidão complementar desse sistema. As pesquisas processuais consultam e-SAJ e eproc conforme disponibilidade.',
         'GO' => 'GO · TJGO: processos públicos do Projudi em 1º e 2º grau; certidões negativas cíveis e criminais PF em 1º e 2º grau, e cível PJ em 2º grau. PF de 1º grau abrange todas as comarcas desde 05/1996. PJ de 1º grau, falência/recuperação e positivas dependem de atendimento próprio. Processos físicos e execução penal do SEEU ainda não estão cobertos. Criminal PJ de 2º grau disponível na consulta avulsa.',

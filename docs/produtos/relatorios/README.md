@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-18
+atualizado: 2026-11-02
 owner: Felipe
 tags: [produtos, relatorios, dossie, due-diligence, comercial]
 ---
@@ -646,3 +646,37 @@ Suíte conjunta das salvaguardas: 234 testes/995 asserções aprovados; revalida
 Log: 12/10/2026 — Ressalva criminal TJMS exige certidão complementar SEEU; fonte processual existente não substitui documento oficial. Viabilidade e pendência de acesso no [CNJ](../../provedores/cnj/README.md).
 
 Log: 12/10/2026 — TJMS PF cível/criminal liberadas após emissão/PDF reais; ressalvas de eproc/SEEU no catálogo e PDF consolidado. Dados obrigatórios por modelo e entrega posterior pelo lote preservados. SEEU complementar segue pendente.
+
+## Certidões disponíveis que o dossiê não enxergava — 02/11/2026
+
+- [x] O dossiê passou a oferecer as certidões judiciais que o catálogo já vende e que não entravam
+  por falta de UF declarada: **42 chaves** em 8 UFs mais 6 regionais federais. Entram pelo bloco
+  próprio `relatorios.certidoes_dossie` e `relatorios.certidoes_dossie_regionais` — nunca em
+  `tj.*.certidoes`, que é a composição dos CINCO relatórios (`ComposicaoEssencial` lê a mesma
+  chave): mexer lá mudaria escopo e preço de R1, R3 e R4 sem pedido. Inclui as seis do SEC em MT,
+  2º grau e MPSP em SP, oito do TJRS, seis do TJBA, TJMS, TJRJ, TJDFT e a criminal PJ de 2º grau do
+  TJGO. A UF é declarada à mão; não é derivada do nome da chave.
+- [x] Certidão federal por região (TRF3 → SP e MS, TRF6 → MG) entra uma vez, com as UFs da região e
+  esfera `federal`: pinta o mapa nos estados certos e é cobrada uma só vez, não por estado.
+- [x] Escopo próprio ganhou CJF criminal e eleitoral, MPF e MPT (este na esfera trabalhista, emitido
+  pela PRT da UF escolhida). Continuam sem pintar os 27 estados.
+- [x] **A natureza do mapa deixou de decidir tipo de pessoa — quem decide é o catálogo.** O filtro
+  `criminal` só PF / `falencia` só PJ escondia certidão que a avulsa vende: medidas em 02/11/2026,
+  7 criminais de CNPJ (SP, MS, AL, DF, RJ, MG, BA) e 5 falências de CPF (SP, AL, RS, RJ, BA).
+  `chavesDisponiveis($pessoa)` já era o gate real.
+- [x] Fora de propósito, embora disponíveis: `certidao_florestal_mg` (ambiental), `certidao_obito`
+  (registro civil) e `certidao_tcu` (controle externo). Não são certidão de tribunal.
+
+Log: 02/11/2026 — Fiação de catálogo, sem nova origem, robô, gate ou consulta paga. **354 testes/1.881
+asserções** aprovados em `tests/Feature/Relatorios`, `VarreduraJudicialTest`,
+`ComposicaoVarreduraJudicialTest` e `ElegibilidadeVarreduraJudicialTest`, provando que os cinco
+relatórios não mudaram de composição; 4 testes novos cobrem UF declarada, natureza × tipo de pessoa,
+regional cobrada uma vez e exclusão do que não é judicial. Pint aprovado em três arquivos. A suíte
+`tests/Unit/Advocacia` completa não roda hoje por quebra alheia e pré-existente
+(`ExpandirPaginasJobTest.php:64` tem assinatura antiga de `ProviderResolver::resolver()`, que ganhou
+`$contextoTecnico`) — reproduzida sem o meu diff e não corrigida aqui. Sem revisão visual: a mudança
+é de composição, não de tela. Duas frentes **não** foram liberadas e por quê: `trf1_pje_processos`
+está fora por saúde automática desde 01/11 e a consulta pública do TRF1 virou SPA Angular, com
+`listView.seam` em 404 nos dois graus ([medição](../../provedores/trf1/README.md#consulta-pública-virou-spa-listviewseam-responde-404--02112026));
+as certidões do TJTO seguem suspensas à mão desde 20/10 porque o emissor passou a exigir login
+gov.br, e só voltam depois de uma emissão real conferida.
