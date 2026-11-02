@@ -70,9 +70,22 @@ slug`sefaz/sp/certidao-debitos`, fonte consultada é exatamente
 janela útil06h–21h. Identifica o portal anunciado, não expõe a implementação interna do fornecedor.
 Nenhuma chamada paga foi feita para essa comparação. Provas no [ledger](smokes.md).
 
+**Retorno01/11,22:28–22:33BRT:** operador confirmou o QR no aplicativo gov.br. O Chrome
+mostrou `HTTP ERROR 500` no domínio `www4.fazenda.sp.gov.br`, caminho
+`/SIDEB/CertidaoNegativaDebitos/signin-wsfed` por OCR, antes do formulário. Um GET da home
+em outra aba do mesmo Chrome voltou ao mesmo caminho/erro, sem outro login humano; um GET
+público independente às22:32 respondeu HTTP200 com o aviso de janela. Isso localiza o erro
+observado no retorno da autenticação, mas não prova sessão SIDEB válida, causa por horário,
+recusa por automação ou indisponibilidade geral. Headers e cadeia de redirects não coletados.
+Perfil e abas preservados; nenhum refresh/reenvio direto do callback, limpeza de cookies ou emissão.
+Retomar pela entrada regular em dia útil06h–21h, preservando o perfil; não repetir callback.
+Se persistir dentro da janela, preparar relato ao suporte SIDEB com instante, domínio, etapa
+e mensagem, sem tokens/cookies; intervenção do órgão ainda não demonstrada como necessária.
+
 - [x] Home, menu, stack e janela medidos em Chromium real, sem documento.
 - [x] Infra gov.br existente conferida; navegação em aba própria chegou ao login.
-- [ ] Login humano, 2FA e eventual consentimento no mesmo Chrome, com acesso VNC temporário.
+- [x] Operador confirmou QR no aplicativo; retorno ao SIDEB observado com HTTP500.
+- [ ] Concluir autenticação SIDEB e confirmar nível da conta; aprovação no aplicativo não prova sessão no serviço.
 - [ ] Reabrir o formulário **em dia útil, entre06h e21h**, verificar nível da conta,
   possibilidade de emissão por terceiro e ponto de efeito; não emitir por navegar no menu.
 - [ ] Medir transporte Blazor/evento, documento, restrições, dedup e tempo; apresentar ato
@@ -86,6 +99,9 @@ Não copiar perfil vivo, exportar cookies, reiniciar Chrome alheio ou implantar 
 
 ## Log
 
+- 2026-11-01 — QR confirmado pelo operador; retorno `signin-wsfed` com HTTP500, antes do
+  formulário. Home em outra aba repete erro; GET público200. Provas sanitizadas preservadas,
+  causa indeterminada fora da janela; sem loop, limpeza, emissão ou mudança comercial.
 - 2026-11-01 — Às22:24BRT, URL exata indicada pelo operador e catálogo InfoSimples conferidos:
   mesma entrada SIDEB; navegação no Chrome preservado chegou ao login gov.br sem erro visível.
   VNC até22:55 preparado para humano, sem login/emissão/gate ou inferência por horário.

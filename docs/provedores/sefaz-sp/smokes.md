@@ -90,3 +90,30 @@ privada, resultado, custo de origem/solver e limitações. Nunca salvar segredo 
   humano e parar no SIDEB/erro, antes de emissão; nenhuma repetição automática.
 - Provas privadas:`assets-privados/sefaz-sp-20261101/`, screenshot sem barra de URL,
   metadata sanitizada e manifestoSHA256. CustoR$0, gates/preço/cota/chave/abertura conjunta intactos.
+
+## 01/11/2026 — QR humano confirmado, retorno SIDEB com HTTP500
+
+- Operador confirmou: imediatamente antes do erro, escaneou o QR e confirmou o acesso no
+  aplicativo gov.br. Não foi automação de login/2FA/consentimento pelo agente.
+- Às22:28–22:29BRT, Chrome mostrou “Esta página não está funcionando”, domínio
+  `www4.fazenda.sp.gov.br`, mensagem de que não consegue atender à solicitação e
+  `HTTP ERROR 500`. Caminho da barra por OCR: `/SIDEB/CertidaoNegativaDebitos/signin-wsfed`;
+  domínio confirmado visualmente, query e fragmento descartados antes do registro.
+  Status é o exibido pelo Chrome; headers/corpo de resposta e redirects não coletados.
+- Preservada a aba do erro, um GET da home SIDEB em outra aba do mesmo Chrome terminou
+  no mesmo caminho por OCR e mesma tela HTTP500, observado às22:29:48BRT. Nenhum novo login
+  humano, refresh ou reenvio direto do callback. Chrome/perfil/cookies preservados.
+- Comparação independente às22:32:42BRT: um GET público da home, sem credenciais/sessão
+  do Chrome, respondeu HTTP200 e publicou dias úteis06h–21h Brasília. Não mede emissão.
+- Conclusão limitada: falha observada no retorno ao SIDEB após aprovação no aplicativo,
+  antes do formulário; não comprova sessão SIDEB válida, causa por horário ou bloqueio por
+  automação. Domingo fora da janela; não é teste de atendimento útil ou inviabilidade.
+- Retomada: entrada regular em dia útil06h–21h, mesmo perfil, sem replay do callback ou
+  login em loop. Se persistir nessa condição, preparar relato sanitizado ao suporte SIDEB;
+  dependência de intervenção do órgão ainda não comprovada. Emissão exigirá ato específico.
+- Evidências privadas:`assets-privados/sefaz-sp-20261101/retorno-signin-wsfed-500-2228.{png,json}`,
+  `home-apos-500-2229.{png,json}`, `home-publica-comparacao-500.json` e manifestoSHA256.
+  A metadata inicial registra confirmação humana ainda pendente; a posterior inclui a resposta
+  do operador, preservando a sequência. Sem tokens/cookies/credenciais nos artefatos.
+- Emissões0; custo externoR$0; gates, chave, preço, cota, ausência de fallback pago e abertura
+  conjunta preservados. Não há contrato de formulário ou retorno suficiente para provider SP.
