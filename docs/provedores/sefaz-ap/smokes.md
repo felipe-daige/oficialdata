@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-31
+atualizado: 2026-11-02
 owner: OficialData
 tags: [provedor, evidencias, sefaz-ap]
 ---
@@ -88,3 +88,25 @@ tags: [provedor, evidencias, sefaz-ap]
 - Validação final após o original: **41 testes AP+PR/160asserções**,9 testes Node, piloto CDP
   Chromium local e Pint aprovados. O teste do PDF real passa no container de testes sem poppler,
   exercitando o leitor nativo; não houve nova emissão para testar o parser.
+
+
+## 02/11/2026 — prova E2E pelo atendente implantado, gate fechado
+
+- Autorização ampla vigente do operador: todas as UFs da migração,sem novo pedido por ato;
+  limites financeiros e ausência de retry preservados. Plano/marcador privado exclusivo
+  antes de iniciar: própria OficialData/F D D,CNPJ63.112.970/0001-07,um POST máximo,R$0.
+- Artisan `cnd-estadual:smoke-direta AP --cnpj=63112970000107 --confirmo` passou pelo
+  RpaClient e atendente isolado `http://rpa:3018`,token/fila existentes,Chromium real.
+  Resultado02/11 11:50:13BRT: sucesso200,negativa,original6.784bytes,controle
+  **3982.3278.9CBD.49A9**,prazo60dias,validade calculada01/01/2027.
+- Tempo observado no Laravel **9,04s**. SHA256
+  `51747e2481f5be1156f295c5b1fd1dcc7f20683c7f16aa0625dc753611d3c21c`.
+  Original PDF/texto/normalização arquivados. Ressalva sobre licitação/requerente no AP e
+  apresentação conjunta do cartãoCPF/CNPJ preservada,não suprimida pela negativa.
+- Custo externoR$0,sem solver/proxy pago/InfoSimples,saldo ou lote de cliente. Um atendimento
+  autorizado,sem repetição;novo controle/horário não demonstra dedup. A fonte permanece
+  não idempotente,gateAPfalse. Amostra própria não homologa CPF/IE/outros desfechos/volume.
+- Atendente/release/URL configurados sem restart de container ou Chrome humano. Prova de
+  token401/200 e restart só do atendente no ledger estadual;perfis preservados.
+- Provas:`assets-privados/sefaz-estaduais-implantacao-20261102/ap-ato01/`,plano,log Artisan,
+  original PDF/texto,resultado e manifestoSHA256. Não confundir configuração de nó com abertura comercial.

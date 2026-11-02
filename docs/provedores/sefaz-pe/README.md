@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-01
+atualizado: 2026-11-02
 owner: OficialData
 tags: [provedor, origem, sefaz-pe, cnd-estadual, govbr]
 ---
@@ -77,12 +77,12 @@ egresso ou tentativa automatizada de login. Provas sanitizadas e hash no [ledger
 
 ## Condição para retomar
 
-### Integração preparada, gate fechado — 01/11, 22h BRT
+### Integração e ponte implantada, gate fechado — atualização02/11
 
 Implementados `SefazPeCertidaoProvider`, `SefazPe/CertidaoPeDocumento` e
 `CndEstadualDiretaPeFonte`, ligados aos resolvers por UF, `RpaClient`, configuração e smoke
 Artisan existentes. Mesma chave **`cnd_estadual`**, preço/cota/card preservados. Fonte fora do
-registry, gate**`cnd_estadual_direta_pe` comentado**, `RPA_SEFAZ_PE_BASE_URL` vazio: nenhuma
+registry, gate**`cnd_estadual_direta_pe` comentado**, `RPA_SEFAZ_PE_BASE_URL=http://rpa:3018`: nenhuma
 troca comercial ocorreu. Provider/RPA recusam alvos diferentes do CNPJ próprio medido antes de
 consultar, inclusive CPF/IE/alfanumérico. Abrir gate por si não homologa terceiros/desfechos.
 
@@ -94,18 +94,24 @@ deduzir prazo. Normalização mantém`escopo=divida_ativa`, `invalida_licitacao=
 explícito, sem a frase genérica “nada consta na Receita Estadual”. Não inventar autenticação:
 o original traz número de certidão, não código de controle separado.
 
-**Ponte RPA preparada, não implantada:** `docker/rpa/src/sefaz-pe/servico.mjs`, usando o
-`servidor.js` autenticado e fila existentes:
+**Ponte RPA implantada02/11:** `docker/rpa/src/sefaz-pe/servico.mjs`,servida pelo
+[atendente estadual separado](../sefaz-estaduais/README.md#atendente-estadual-isolado--implantação02112026),
+token/fila existentes,sem restart do container ou Chrome. O servidor antigo3000 permanece:
 
 | Rota interna | Limite |
 |---|---|
 | `POST /sefaz-pe/preparar` | Operador inicia uma conexão consentida; não emite, não reloga, não reinicia Chrome |
 | `GET /sefaz-pe/estado` | Estado técnico da conexão; não declara disponibilidade comercial |
+| `POST /sefaz-pe/sondar` | Só lê DOM já carregado nas abas PE; não navega, limpa resultado, autentica ou emite |
 | `POST /sefaz-pe/certidao` | Reutiliza conexão preparada, trava/captura exclusiva e um clique; ausente/expirada pede humano sem reconectar |
 
 O serviço exige `RPA_SEFAZ_PE_PERFIL` absoluto, `RPA_SEFAZ_PE_CDP_MODULO` absoluto apontando
 para cópia controlada do conector existente e diretório privado`RPA_SEFAZ_PE_ATOS_DIR`.
-Essas configurações de serviço **não foram aplicadas**. Trava por perfil impede simultaneidade
+Configurações aplicadas só ao processo estadual,perfil`/estado/chromes/sefaz-humano-20261101-2/perfil`;
+conector versionado na release privada. **Conexão consentida confirmada às12:21** após
+Permitir humano. A leitura passiva encontrou login PE, sem formulário de certidão. Um GET
+da home canônica na mesma aba retornou a Central de Serviços, em “Login de usuário”;
+autenticação humana pendente, sem novo ato PE. Trava por perfil impede simultaneidade
 com inspeção/smoke; consultas usam conexão única e fila serial. Falha/timeout não chama revenda,
 não repete e não cria pendência (`FonteNaoIdempotente`, ver testes do job). Limpeza/reuso de form
 após um ato e recuperação da sessão ainda precisam de medição; a ponte não apaga resultado
@@ -117,11 +123,13 @@ após guarda adicional da fonte, PE isolado **9testes/64asserções** passou. **
 Prévia Artisan PE sem`--confirmo` validada, sem rede. Runtime conferido: GO/BA/MS/MT/MA/PR/AP/PE
 fechados, basePE vazia. Nenhum rebuild, restart, nova emissão ou implantação nesta etapa.
 
-**Pendências preservadas:** implantar/adotar serviço em coordenação com a infraestrutura,
-sessão/lease/TTL e fila em execução, terceiros e demais tipos/desfechos, autenticação do número
-existente e transporte HTTP observável sem tokens. SP segue para medição **em dia útil06h–21h**;
-esta rodada de domingo não resolve esse requisito. AC/PR continuam bloqueados com suas provas.
-Antes de qualquer novo ato emissor, nova autorização específica de alvo/operação/custo/tentativas.
+**Pendências preservadas:** concluir autenticação humana e conferir formulário,medir lease/TTL/fila em operação,
+terceiros e demais tipos/desfechos, autenticação do número
+existente e transporte HTTP observável sem tokens. SP tem perfil exclusivo e seu próprio
+contrato/ledger,sem confundir sucesso pontual fora da janela com24/7. AC/PR continuam
+bloqueados com suas provas.
+Autorização ampla do operador01/11 substitui novo pedido por ato nesta migração; registrar
+alvo/operação/custo/limite e manter guardas,sem loop ou abertura de gate.
 
 ### Primeiro ato PE concluído — 01/11, 18:37:58–18:38:00 BRT
 
@@ -337,8 +345,8 @@ Autorização de terceiros segue pendente. Provas sanitizadas no [ledger](smokes
 - [ ] Medir formulário GPF, campos, elegibilidade de terceiro, eventual janela de atendimento,
   ponto que emite e obtenção do original. Não assumir os campos do GCC.
 - [ ] Apresentar alvo/operação/custo/tentativas para autorização antes de qualquer submissão.
-- [x] Provider, fonte, resolvers e testes preparados com o PDF real, restritos ao contrato próprio
-  medido; gate permanece fechado e serviço não implantado.
+- [x] Provider, fonte, resolvers e testes com o PDF real, restritos ao contrato próprio
+  medido; ponte implantada em02/11,gate fechado e conexão consentida;login ainda pendente.
 - [x] Uma emissão real própria autorizada, original/identidade/escopo/validade/hash conferidos.
 
 Sessão compartilhada serve à descoberta. Uso comercial exige medir TTL, fila e concorrência;
@@ -347,6 +355,15 @@ adotando a infraestrutura existente de leases. Login/captcha não provam inviabi
 
 ## Log
 
+- 2026-11-02 — Permitir humano confirmado;sondaDOM leu loginPE,sem formulário. Home
+  canônica aberta uma vez na mesma aba: Central de Serviços,Login de usuário. Sessão/perfil
+  preservados;autenticação humana pendente,nenhum novo atoPE.
+
+- 2026-11-02 — Sonda PE sem emissão implantada e validada com mocks;21testes Node do
+  atendente/SP/PE passaram. Preparação da conexão pediu consentimento nativo ao humano,
+  sem login,reset de formulário ou nova emissão. SP/AP avançaram independentemente.
+- 2026-11-02 — Ponte implantada no atendente estadual interno e URL configurada,sem
+  restart de perfil/Chrome/container. Conexão humana pendente,nenhum novo ato ou gate.
 - 2026-11-01 — Provider/parser/fonte/resolvers/RpaClient e ponte de sessão preparados, sem
   implantar/reemitir. Escopo/ressalva preservados;158testes de regressão, PE9/64 após guarda,
   22Node e Pint aprovados. Gates novos fechados/basePE vazia; TTL/terceiros/implantação pendentes.

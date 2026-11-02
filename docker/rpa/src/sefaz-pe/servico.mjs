@@ -1,9 +1,10 @@
-/** Ponte PE preparada, não implantada. Só preparar() pede consentimento; consulta nunca reloga. */
+/** Ponte PE implantada no atendente estadual. Só preparar() pede consentimento; consulta nunca reloga. */
 import { open, realpath, unlink, mkdir, writeFile } from 'node:fs/promises';
 import { join, isAbsolute } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { createHash, randomUUID } from 'node:crypto';
 import { planoPe, capturarAtoPe, expressaoAtoPe } from './ato.mjs';
+import { expressaoPe, classificarPe } from './diagnostico.mjs';
 
 export class ServicoPe {
   constructor({ perfil = () => process.env.RPA_SEFAZ_PE_PERFIL ?? '',
@@ -26,6 +27,28 @@ export class ServicoPe {
   async soltar() {
     await Promise.resolve(this.browser?.disconnect()).catch(() => {});this.browser = null;
     if (this.fd) { await this.fd.close();this.fd = null;await unlink(this.trava).catch(() => {}); }
+  }
+
+  /** DOM já carregado; não navega, autentica, limpa resultado ou emite. */
+  async sondar() {
+    if (this.ocupado) return { estado: 'SESSAO_OCUPADA', emissao: false };
+    if (!this.browser?.isConnected()) return { estado: 'AGUARDANDO_HUMANO', emissao: false };
+    this.ocupado = true;
+    let paginas = [];
+    try {
+      paginas = await this.browser.pages();
+      const documentos = [];
+      for (const p of paginas) {
+        let host;
+        try { host = new URL(p.url()).hostname; } catch { continue; }
+        if (!['efisco.sefaz.pe.gov.br', 'atendimento.sefaz.pe.gov.br', 'sso.acesso.gov.br',
+          'sso.sefaz.pe.gov.br', 'sso.transdigital.ati.pe.gov.br'].includes(host)) continue;
+        try { documentos.push(...(await p.avaliar(expressaoPe)).documentos); } catch {}
+      }
+      return { estado: 'LEITURA_CONCLUIDA', estados: classificarPe({ documentos }),
+        observado_em: new Date().toISOString(), emissao: false };
+    } catch { return { estado: 'SONDAGEM_INDETERMINADA', emissao: false }; }
+    finally { await Promise.allSettled(paginas.map(p => p.soltar()));this.ocupado = false; }
   }
 
   async preparar() {

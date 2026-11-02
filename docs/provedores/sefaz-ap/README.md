@@ -1,11 +1,11 @@
 ---
 status: em-andamento
-atualizado: 2026-10-31
+atualizado: 2026-11-02
 owner: OficialData
 tags: [provedor, origem, sefaz-ap, cnd-estadual]
 ---
 
-# SEFAZ-AP — CND própria em descoberta Chromium
+# SEFAZ-AP — caminho próprio implantado, gate fechado
 
 [Origens](../origens.md) · [Spec estadual](../sefaz-estaduais/caminho-proprio.md)
 
@@ -24,8 +24,11 @@ tiveram timeout isolado; não demonstram inviabilidade nem requisito de interven
 
 Há adapter/smoke e executor RPA em `docker/rpa/src/sefaz-ap/`, provider
 `SefazApCertidaoProvider`, fonte`CndEstadualDiretaApFonte`, ramo AP nos resolvers e smoke Artisan.
-**Gate AP fechado e nó de serviço não implantado/configurado** (`RPA_SEFAZ_AP_BASE_URL` vazio).
-Sem essa configuração a rota não é enviada ao RPA principal. Nenhuma chave/preço/cota/card mudou.
+**Gate AP fechado; atendente implantado em02/11**,sem reiniciar o RPA principal/Chromes.
+`RPA_SEFAZ_AP_BASE_URL=http://rpa:3018`; token e rede Docker internos existentes. A rota
+é servida por processo estadual separado, não pelo servidor3000 antigo sem o módulo AP.
+Nenhuma chave/preço/cota/card mudou. Contrato operacional no
+[atendente estadual](../sefaz-estaduais/README.md#atendente-estadual-isolado--implantação02112026).
 
 **Segundo ato, autorizado separadamente,31/10,18:54:38BRT:** um POST capturado antes do
 visualizador entregou **PDF original6.784bytes**, negativa para CNPJ próprio, controle
@@ -34,6 +37,14 @@ teste do provider lê os bytes reais. No primeiro ato,18:18:25, controle`D401.71
 a negativa ficou visível, mas a captura guardou a casca HTML do plugin. Histórico preservado no
 ledger. A correção CDP foi validada localmente antes do segundo ato; nenhum terceiro POST foi feito.
 Os dois controles e horários diferentes mostram emissão nova nessa amostra, sem dedup presumida.
+
+**Prova implantada02/11,11:50BRT:** sob autorização ampla vigente, um ato para a própria
+OficialData/F D D,CNPJ63.112.970/0001-07,executado via Artisan→RpaClient→atendente→Chrome.
+Negativa com **PDF original6.784bytes**,controle**3982.3278.9CBD.49A9**,prazo60dias,
+validade calculada01/01/2027,custoR$0,tempo **9,04s** no Laravel. SHA256
+`51747e2481f5be1156f295c5b1fd1dcc7f20683c7f16aa0625dc753611d3c21c`.
+Ressalvas de licitação/requerente localizado no AP e cartãoCPF/CNPJ preservadas. Não
+generalizar latência/volume/CPF/IE/outros desfechos pela única amostra implantada.
 
 ## Entrega e pendências
 
@@ -44,15 +55,19 @@ Os dois controles e horários diferentes mostram emissão nova nessa amostra, se
 - [x] Provider/fonte/resolver/testes de integração com `FonteNaoIdempotente`, gate fechado.
 - [x] 41 testes Laravel AP+PR/160asserções,9 testes Node e piloto CDP Chromium local aprovados; Pint.
 - [x] PDF original real arquivado, identidade/hash/extração/prazo conferidos no segundo ato autorizado.
-- [ ] Medir tempo E2E/volume; dois atos do mesmo alvo tiveram controle e horário novos, sem
+- [x] Medir tempo E2E da implantação para CNPJ próprio:9,04s,original conferido,sem retry.
+- [ ] Medir volume; atos do mesmo alvo tiveram controle e horário novos, sem
   dedup observada. A fonte permanece não idempotente, sem retry automático.
-- [ ] Implantar rota RPA sem reiniciar navegadores humanos e configurar nó. Não apontar ao nó
-  sem a rota nem abrir gate por causa dos testes.
+- [x] Implantar rota RPA em atendente separado sem reiniciar navegadores humanos,configurar
+  URL interna e conferir caminho Laravel real. Gate continua fechado.
 - [ ] Homologar CPF/IE e desfechos além da amostra; CPF exige campos adicionais no JavaScript legado.
 - [ ] Abertura conjunta das novas UFs após decisão do usuário, nunca por `pronta()`.
 
 ## Log
 
+- 2026-11-02 — Atendente interno implantado, gate fechado; ato próprio autorizado pelo
+  Laravel entregou negativo original3982.3278.9CBD.49A9 em9,04s,R$0. Hash/ressalvas/ledger
+  preservados, sem restart de Chrome/container ou liberação comercial.
 - 2026-10-31 — ATF visitante medido no Chrome existente; corrigida a leitura de `noframes`.
   Adapter/smoke iniciados, autorização de uma submissão CNPJ registrada no ledger; contrato
   de documento ainda pendente. SP e PE avançados independentemente até login humano.

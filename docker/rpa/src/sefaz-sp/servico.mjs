@@ -1,4 +1,4 @@
-/** Preparado, não implantado: conecta só Chrome dedicado já iniciado; não reloga. */
+/** SIDEB no atendente estadual: conecta só Chrome dedicado já iniciado; não reloga. */
 import { open, realpath, mkdir, writeFile, unlink, readFile, readdir } from 'node:fs/promises';
 import { join, isAbsolute } from 'node:path';
 import { randomUUID } from 'node:crypto';
@@ -41,6 +41,32 @@ export class ServicoSp {
     try { await this.browser?.disconnect(); } catch {}
     this.browser = null;
     if (this.fd) { await this.fd.close();this.fd = null;await unlink(this.trava).catch(() => {}); }
+  }
+  /** Um GET do formulário em aba própria. Não emite, não inicia conexão nem faz login. */
+  async sondar() {
+    if (this.ocupado) return { estado: 'SESSAO_OCUPADA', emissao: false };
+    if (!this.browser?.connected) return { estado: 'AGUARDANDO_HUMANO', emissao: false };
+    this.ocupado = true;
+    let page;
+    const inicio = Date.now();
+    try {
+      page = await this.browser.newPage();
+      await page.goto('https://www4.fazenda.sp.gov.br/SIDEB/CertidaoNegativaDebitos/EmitirECND',
+        { waitUntil: 'domcontentloaded', timeout: 30000 });
+      const resultado = await page.evaluate(() => ({
+        emissor: location.origin === 'https://www4.fazenda.sp.gov.br'
+          && location.pathname === '/SIDEB/CertidaoNegativaDebitos/EmitirECND',
+        autenticado: [...document.querySelectorAll('button')].some(e => e.innerText.trim() === 'Sair'),
+        formulario: !!document.querySelector('#formEmitir #tipoDocumento'),
+        login: location.hostname === 'sso.acesso.gov.br',
+        erro500: /HTTP ERROR 500/.test(document.body?.innerText ?? ''),
+      }));
+      return { estado: resultado.emissor && resultado.autenticado && resultado.formulario
+        ? 'FORMULARIO_AUTENTICADO' : resultado.login ? 'AGUARDANDO_HUMANO' : 'SESSAO_NAO_CONFERIDA',
+      ...resultado, emissao: false, milissegundos: Date.now() - inicio, observado_em: new Date().toISOString() };
+    } catch {
+      return { estado: 'SONDAGEM_INDETERMINADA', emissao: false, milissegundos: Date.now() - inicio };
+    } finally { await page?.close().catch(() => {});this.ocupado = false; }
   }
   async preparar() {
     if (this.preparando || this.ocupado || this.browser?.connected || this.bloqueado) return this.estado();

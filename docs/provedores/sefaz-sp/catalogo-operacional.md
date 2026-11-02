@@ -11,7 +11,7 @@ tags: [provedor, catalogo, sefaz-sp]
 
 | Chave vendida | Executor atual | Caminho próprio |
 |---|---|---|
-| `cnd_estadual`, alvo `uf=SP` | Normal: `infosimples`, `sefaz/sp/certidao-debitos`; condicional preparado: `sefaz_sp_certidao` | SIDEB próprio com original negativo/piloto próprio; provider/fonte/resolvers/adapter/testes preparados, gate fechado/baseURL vazia/serviço não implantado |
+| `cnd_estadual`, alvo `uf=SP` | Normal:`infosimples`,`sefaz/sp/certidao-debitos`;condicional:`sefaz_sp_certidao` | SIDEB/atendente implantado em`http://rpa:3018`,gate fechado;login humano renovado e ato próprio E2E2,30s/PDF original B427F6B195C73,R$0. TTL/terceiros/volume pendentes |
 
 ## Demais fontes preservadas — fotografia de07/10/2026
 

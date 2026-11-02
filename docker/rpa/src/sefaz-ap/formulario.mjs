@@ -1,5 +1,5 @@
 /**
- * SEFAZ-AP / ATF DIA_060. Contrato medido em 31/10/2026, sem emissão homologada.
+ * SEFAZ-AP / ATF DIA_060. Contrato CNPJ/PDF medido; E2E implantado em02/11/2026,gate fechado.
  * docs/provedores/sefaz-ap/certidao-debitos.md
  * O HTML legado associa controles a form.elements apesar do outerHTML vazio do form.
  * Nenhuma tentativa automática, solver, troca de identidade ou fallback pago.
@@ -50,7 +50,7 @@ export async function lerContrato(frame) {
   });
 }
 
-/** Apenas smoke autorizado: ainda não registrado no servidor comercial. */
+/** Adapter/smoke autorizado: um submit nativo; não repetir após resultado ambíguo. */
 export async function submeterUmaVez(frame, documento, { confirmo = false } = {}) {
   if (confirmo !== true) throw Error('Emissão AP exige autorização específica e confirmo=true.');
   const plano = planoDoAto(documento);

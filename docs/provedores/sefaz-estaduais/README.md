@@ -36,10 +36,51 @@ estão no catálogo operacional. Nenhuma homologação foi inventada por esta or
 - [x] Origem, chaves e referências localizadas no inventário de 07/10/2026.
 - [ ] Revalidar contrato e smoke da operação antes de ampliar ou alterar o conector.
 - [ ] Consolidar eventuais parâmetros ainda dispersos na implementação, somente após medição.
-- [ ] **CND estadual própria por UF** (pedido do Felipe, 2026-10-14): MG/RS ativos; GO/BA/MS/MT/MA têm negativa com PDF e gates fechados; PR congelado sem PDF. **Frente AP→SP→PE**: AP original/provider/testes preparados, gate fechado/nó não implantado. PE emitiu negativa própria autorizada de dívida ativa, **inválida para licitação**, com provider/parser/ponte preparados; gate fechado/serviço não implantado, TTL/terceiros pendentes. SP tem original negativo próprio8843B540B02C7 pelo perfil exclusivo, R$0; integração/adapter/testes preparados com guarda de datas pareadas, gate fechado/serviço não implantado, TTL/terceiros pendentes. **AC bloqueado após descoberta**, com [evidências e retomada](../sefaz-ac/README.md). [Spec](caminho-proprio.md#frente-atual--ap-depois-sp-e-pe); abertura conjunta preservada, sem mudar chave/preço/cota/fallback.
+- [ ] **CND estadual própria por UF** (pedido do Felipe, 2026-10-14): MG/RS ativos; GO/BA/MS/MT/MA têm negativa com PDF e gates fechados; PR congelado sem PDF. **Frente AP→SP→PE**: atendente/URLs implantados sem restart de Chrome/container,gates fechados. AP E2E9,04s/original3982.3278.9CBD.49A9;SP E2E2,30s/original B427F6B195C73/datas pareadas após renovação humana;ambosR$0. PE tem original de dívida ativa **inválido para licitação**;ponte/sonda implantadas e conexão consentida;login humano/TTL/terceiros pendentes. **AC bloqueado após descoberta**,com [evidências/retomada](../sefaz-ac/README.md). [Spec](caminho-proprio.md#frente-atual--ap-depois-sp-e-pe);abertura conjunta e chave/preço/cota/fallback preservados.
+
+## Atendente estadual isolado — implantação02/11/2026
+
+`docker/rpa/src/sefaz-estaduais/servidor.mjs`,processo separado **dentro do nó RPA existente**,
+sem recriar container,editar compose,substituir servidor3000 ou reiniciar Chrome. Usa o token
+RPA e `emFila` existentes; escopo AP/SP/PE,rotaexata,corpo máximo4KB,sem API arbitrária de
+CDP/JavaScript/cookies. `GET /estado` autenticado só lê estado técnico; não prepara nem emite.
+
+| Operação | Estado medido |
+|---|---|
+| Rotas internas | `/sefaz-ap/certidao`;SP/PE`/preparar`,`/estado`,`/certidao`,`/sondar`;sondaSP só GET do formulário,PE só DOM carregado |
+| Endereço | `http://rpa:3018`,somente rede Docker,sem porta host/Traefik;sem token401,com token200 |
+| Laravel | `RPA_SEFAZ_AP_BASE_URL`,`RPA_SEFAZ_SP_BASE_URL`,`RPA_SEFAZ_PE_BASE_URL` apontam ao endereço interno;cache regenerado |
+| Supervisor | `oficialdata-sefaz-estaduais.service`,enabled/active,backoff30s,limite3partidas/10min |
+| Release inicial | `/estado/sefaz-estaduais/releases/91f087ce-414ae7ca5616`,snapshot do código conferido por manifestoSHA256;dependências da imagem atual via link privado |
+| Release com sondaPE | `/estado/sefaz-estaduais/releases/91f087ce-a130d02215d2`,implantada12:14,21testes Node aprovados,sem restart de Chrome |
+| Persistência | Código/estado/perfis no volume`/estado`;PID/início/argumento conferidos por`parar.mjs`,SIGTERM só no atendente |
+| Restart testado | Atendente recuperado eHTTP200;Chromes1943430/2193895 com mesmo início,sem emissão ou perda do processo do navegador |
+
+O supervisor recupera **o atendente**,não cria Chrome nem autentica. SP usa o perfil exclusivo
+já iniciado/loopback9346;PE requer conexão humana consentida no perfil anterior;AP usa Chrome
+descartável por pedido. Conexões não são preparadas automaticamente ao iniciar. Sonda gratuita
+não confere emissão nem abre gate. Fotografia do cgroup:2629MiB/3072MiB,sem homologação de
+volume/concorrência com outros RPAs. Nenhum monitor/porta de venda foi alterado.
+
+Inspeção técnica:`systemctl show oficialdata-sefaz-estaduais.service -p ActiveState -p ExecMainStatus`.
+Rollback:`systemctl disable --now oficialdata-sefaz-estaduais.service`;se necessário,retirar
+somente as três URLs estaduais do`.env` e regenerar config. **Manter gates fechados,perfis,
+Chromes,evidências e demais serviços.** Não remover marcador de ato ambíguo sem conferência.
+Provas/manifestos em`assets-privados/sefaz-estaduais-implantacao-20261102/`;smokes emissores
+nos ledgers dos órgãos. Estado de conexão ouHTTP200 não equivale à homologação comercial.
 
 ## Log
 
+- 2026-11-02 — PE conectado após Permitir humano;Central de Serviços requer login. SP
+  reconectou após restart do atendente e leu formulário autenticado em705ms,sem novo login
+  ou emissão. PREPARANDO era conexão técnica em andamento,não prova de sessão expirada.
+
+- 2026-11-02 — SP recuperou QR e passou E2E no atendente em2,30s/original B427F6B195C73,
+  R$0;403HTML/TypeError do acompanhamentoQR preservados. SondaPE implantada,21testesNode
+  aprovados;aguardaPermitir humano,sem nova emissãoPE/gate.
+- 2026-11-02 — Atendente/URLs AP/SP/PE implantados com gates fechados;restart só do processo
+  preservou os Chromes. AP próprio E2E9,04s/R$0 com original,SP GET exige humano,PE conexão
+  humana pendente.14testes Node aprovados,evidências nos órgãos e no diretório privado.
 - 2026-11-02 — SP: integração/adapter/testes preparados com original e guarda de datas
   pareadas ao link; sem nova emissão, deploy ou gate. Datas brutas/limites preservados no órgão.
 - 2026-11-02 — SP exclusivo entregou original negativo próprio8843B540B02C7,R$0, fora

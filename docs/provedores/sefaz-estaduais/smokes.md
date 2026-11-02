@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-18
+atualizado: 2026-11-02
 owner: OficialData
 tags: [provedor, evidencias, sefaz-estaduais]
 ---
@@ -51,3 +51,53 @@ Reaproveitamento aprovado em seguida: a ficha também mostra cadastro anterior d
 Lotes1010/1027 preservam MG403/fatal;1014 PE606/fatal/billable;1018/1028 RS620/erro_participante/billable e texto genérico com mojibake. Nenhuma chamada repetida. PE configurada com MG em ufs_govbr, credencial enviada apenas como parâmetros da próxima operação autorizada; teste sintético verifica indisponibilidade sem credencial e SP preservada. Conjunto relacionado:102 testes/237 asserções. Custo novo R$0; sem emissão, cobrança ou estorno. Propostas de MG/RS na ficha; causa de RS não comprovada.
 
 Releitura do ledger via métodos reais do model: RS1018 e1028 sem estorno (`totalEstornado=0`), líquido R$4,90 cada. Somente leitura; eventual devolução R$9,80 depende de autorização expressa e não foi realizada.
+
+
+## 02/11/2026 — implantação isolada AP/SP/PE com gates fechados
+
+- Atendente novo`src/sefaz-estaduais/servidor.mjs` no nó RPA existente,release privada
+  `91f087ce-414ae7ca5616`,token/fila existentes,porta3018 só na rede Docker,sem porta host
+  ou Traefik. Unidade própria enabled/active;sem token401,com token200,estado não emite.
+- Três URLs estaduais adicionadas ao `.env` montado e cache Laravel regenerado. Runtime
+  GO/BA/MS/MT/MA/PR/AP/SP/PE todosfalse. Chave/preço/cota/sem fallback pago e decisão de
+  abertura conjunta preservados;nenhum lote/saldo/worker/monitor alterado.
+-14testes Node22 (5servidor+9ponteSP) passaram. Restart somente do atendente testado,
+  Chrome1943430 e2193895 com mesmo início,sem reiniciar container ou navegador. Supervisor
+  não inicia Chrome nem prepara login ao subir. Sem ensaio de reboot do host/container.
+- AP:um ato próprio autorizado viaLaravel entregou original negativo6.784bytes em9,04s,
+  controle3982.3278.9CBD.49A9,R$0;prova fiscal no ledger AP. SP:sondaGET do formulário
+  retornou login/AGUARDANDO_HUMANO em1.159ms,sem500/emissão;PE conexão humana ainda pendente.
+- Fotografia cgroup2629MiB/3072MiB;sem homologação de volume/concorrência com demais RPAs.
+  Provas/manifestos em`assets-privados/sefaz-estaduais-implantacao-20261102/`.
+  Rollback só da unidade nova e URLs estaduais;preservar perfis/Chromes/evidências/gates.
+
+
+## 02/11/2026 — SP E2E e atualização passiva PE
+
+- SP renovou QR humano após observação de403HTML/TypeError do acompanhamento,sem patch
+  ou solver;formulário autenticado verificado pelo atendente em407ms. Novo ato próprio
+  autorizado viaLaravel entregou original negativoB427F6B195C73,228.210bytes,2,30s,R$0;
+  datas pareadas/ressalvas preservadas no ledgerSP.
+- Release91f087ce-a130d02215d2 incluiu sondaPE só DOM já carregado,sem emitir ou navegar.
+ 21testesNode22 (6HTTP+9SP+6PE) passaram. Restart só do atendente,sem reiniciar Chrome ou
+  container;PE pediu Permitir humano para conectar,sem novo ato. Não somar esses testes
+  com o conjunto inicial14,pois se sobrepõem.
+- AP/SP/PE continuam com URLs internas configuradas e gates fechados;abertura conjunta,
+  preço/cota/chave/fallback preservados. Implantação de rota não homologa sessão,volume
+  ou todos os alvos/desfechos. Provas nos ledgers/diretório privado da implantação.
+
+
+## 02/11/2026 — conexão PE consentida e retomada regular, sem emissão
+
+- Operador confirmou Permitir;atendente confirmouCONEXAO_EXISTENTE às12:21. Sonda sóDOM
+  encontrou SSO PE sem formulário. Um GET da home canônica na mesma aba retornou
+  `https://atendimento.sefaz.pe.gov.br/lowcode/public/form/frm_psfz_home/default`,Central
+  de Serviços/“Login de usuário”. Leitura passiva12:26:45 confirmaSEM_PROVA_FUNCIONAL.
+- Solicitada só autenticação humana pelo botão oficial,com eventualQR/app,parando no
+  retorno ao portal. Sem clicar Pesquisar/Emitir,limpar cookies,reiniciar perfil/Chrome,
+  copiar sessão ou exportar credenciais. Conexão técnica não prova sessão fiscal autenticada.
+- SP após reconexão técnica:formulário autenticado em705ms às12:26:59,sem novo login
+  ou emissão. EstadoPREPARANDO anterior era conexão em andamento;não remover trava
+  pertencente ao atendente nem interpretá-lo como TTL expirado.
+- Provas sanitizadas:`assets-privados/sefaz-estaduais-implantacao-20261102/`. Zero novas
+  submissões/custoR$0 nesta verificação;gates/preço/cota/chave/fallback preservados.

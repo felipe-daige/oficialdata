@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-01
+atualizado: 2026-11-02
 owner: OficialData
 tags: [provedor, evidencias, sefaz-pe]
 ---
@@ -360,3 +360,50 @@ tags: [provedor, evidencias, sefaz-pe]
   comercial. Originais/manifesto em`assets-privados/sefaz-pe-20261101/ato01/` íntegros.
 - Pendências: serviço/leases/TTL/recuperação em execução, terceiros, outros tipos/desfechos,
   validação de número existente e transporte HTTP sanitizado. Abertura conjunta preservada.
+
+
+## 02/11/2026 — ponte implantada, sem nova emissão PE
+
+- Atendente estadual separado no nó RPA existente,porta interna3018,token/fila existentes;
+  `/sefaz-pe/preparar`,`/estado`,`/certidao` disponíveis sem substituir servidor3000 antigo.
+  RPA_SEFAZ_PE_BASE_URL configurada e cache Laravel regenerado;gatePEfalse.
+- Perfil configurado é o mesmo preservado `/estado/chromes/sefaz-humano-20261101-2/perfil`;
+  conector versionado na release privada. A implantação não chamou preparar automaticamente,
+  não pediu consentimento/login nem clicou Pesquisar. Estado técnicoAGUARDANDO_HUMANO.
+- Restart somente do atendente passou:PID1943430 e início do Chrome mantidos;nenhum restart
+  de container/Chrome,limpeza de cookies,exportação de sessão ou nova emissão PE.
+- Dependência concreta para avançar: conexão nativa consentida do Chrome do PE;depois medir
+  formulário/sessão,sem repetir emissão pelo mero estado técnico. TTL/reuso/terceiros e GCC
+  continuam pendentes;original de dívida ativa e ressalva inválida para licitação preservados.
+- Provas técnicas no diretório privado`assets-privados/sefaz-estaduais-implantacao-20261102/`.
+  Custo novoPE R$0,chave/preço/cota/fallback/abertura conjunta mantidos.
+
+
+## 02/11/2026 — sonda passiva implantada, aguarda consentimento PE
+
+- Preparada/implantada rotaPOST`/sefaz-pe/sondar`,somente leitura DOM/frames já carregados
+  pelo diagnóstico existente;não navega,limpa resultado,preenche,religa sessão ou emite.
+  Chamada sem conexão apenas pede humano.6testes da pontePE passaram,incluindo sonda;
+  conjunto atendente/SP/PE total21Node22,sem origem.
+- Release91f087ce-a130d02215d2 implantada às12:14 por restart só do atendente,preservando
+  os dois Chromes. PrepararPE pediu uma conexão nativa consentida ao perfil original;
+  operador orientado a Permitir,sem login/refresh/Pesquisar. Sem reconexão automática.
+- Estado técnicoAGUARDANDO_CONSENTIMENTO;nenhuma nova emissãoPE ou alteração comercial.
+  Permissão aparece no Chrome antigo,que ainda contém uma aba histórica de500SP;essa
+  tela não descreve o SP atual autenticado,em janela exclusiva. Evidências por órgão mantidas.
+
+
+## 02/11/2026 — conexão PE consentida e retomada regular, sem emissão
+
+- Operador confirmou Permitir;atendente confirmouCONEXAO_EXISTENTE às12:21. Sonda sóDOM
+  encontrou SSO PE sem formulário. Um GET da home canônica na mesma aba retornou
+  `https://atendimento.sefaz.pe.gov.br/lowcode/public/form/frm_psfz_home/default`,Central
+  de Serviços/“Login de usuário”. Leitura passiva12:26:45 confirmaSEM_PROVA_FUNCIONAL.
+- Solicitada só autenticação humana pelo botão oficial,com eventualQR/app,parando no
+  retorno ao portal. Sem clicar Pesquisar/Emitir,limpar cookies,reiniciar perfil/Chrome,
+  copiar sessão ou exportar credenciais. Conexão técnica não prova sessão fiscal autenticada.
+- SP após reconexão técnica:formulário autenticado em705ms às12:26:59,sem novo login
+  ou emissão. EstadoPREPARANDO anterior era conexão em andamento;não remover trava
+  pertencente ao atendente nem interpretá-lo como TTL expirado.
+- Provas sanitizadas:`assets-privados/sefaz-estaduais-implantacao-20261102/`. Zero novas
+  submissões/custoR$0 nesta verificação;gates/preço/cota/chave/fallback preservados.

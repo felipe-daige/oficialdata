@@ -26,6 +26,18 @@ test('sem configuração não pede consentimento nem inicia navegador', async ()
   assert.equal((await s.preparar()).estado, 'RPA_NAO_CONFIGURADO');
 });
 
+test('sondagem usa só DOM carregado, sem preparar conexão, navegar ou emitir', async t => {
+  const s = new ServicoPe({ conectar: () => assert.fail('Não conectar') });
+  assert.equal((await s.sondar()).estado, 'AGUARDANDO_HUMANO');
+  const f = await fixture(t, () => assert.fail('Não emitir'));
+  await f.servico.preparar();await f.servico.preparando;
+  f.servico.browser.pages = async () => [{ url: () => 'https://atendimento.sefaz.pe.gov.br/portalsefaz',
+    avaliar: async () => ({ documentos: [{ url: 'https://atendimento.sefaz.pe.gov.br/portalsefaz',
+      pronto: 'complete', marcadores: { exigeLogin: true }, formularios: [] }] }), soltar: async () => {} }];
+  const r = await f.servico.sondar();assert.equal(r.emissao, false);
+  assert.equal(r.estados[0].estado, 'AGUARDANDO_LOGIN_HUMANO');assert.equal(f.conexoes(), 1);
+});
+
 test('consulta sem sessão e alvo não homologado não reconectam ou emitem', async () => {
   const s = new ServicoPe({ conectar: () => assert.fail('Consulta nunca conecta'), capturar: () => assert.fail('Sem emissão') });
   assert.equal((await s.consultar({ documento })).codigo, 'AGUARDANDO_HUMANO');

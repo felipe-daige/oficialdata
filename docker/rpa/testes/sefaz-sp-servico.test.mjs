@@ -97,3 +97,17 @@ test('consulta concorrente não cria segundo ato', async t => {
   assert.equal((await f.s.consultar({ documento: CNPJ })).codigo, 'SESSAO_OCUPADA');
   liberar();await primeira;
 });
+
+test('sondagem apenas lê formulário em aba própria, sem marcador ou captura', async t => {
+  const f = await fixture(t, () => assert.fail('Sondagem não emite'));
+  assert.equal((await f.s.sondar()).estado, 'AGUARDANDO_HUMANO');
+  let navegacoes = 0, fechadas = 0;
+  f.opts.conectar = async () => ({ connected: true, disconnect: async () => {},
+    newPage: async () => ({ goto: async () => { navegacoes++; },
+      evaluate: async () => ({ emissor: true, autenticado: true, formulario: true, login: false }),
+      close: async () => { fechadas++; } }) });
+  f.s.conectar = f.opts.conectar;await f.s.preparar();await f.s.preparando;
+  const r = await f.s.sondar();assert.equal(r.estado, 'FORMULARIO_AUTENTICADO');
+  assert.equal(r.emissao, false);assert.equal(navegacoes, 1);assert.equal(fechadas, 1);
+  await assert.rejects(readFile(join(f.dir, 'atos/ato-a-conferir.json')), { code: 'ENOENT' });
+});

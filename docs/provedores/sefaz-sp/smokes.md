@@ -312,3 +312,72 @@ privada, resultado, custo de origem/solver e limitações. Nunca salvar segredo 
   AP/PEfalse. Módulo SP ausente do serviço RPA em execução; nenhum deploy/restart de imagem,
   configuração comercial ou liberação. Chromes1943430 e2193895/perfis anteriores e exclusivo
   preservados. Falta implantação, TTL/retomada, outros alvos/desfechos/amostras, abertura conjunta.
+
+
+## 02/11/2026 — atendente implantado e sondagem GET pede humano
+
+- Processo estadual separado em release privada no mesmo nó RPA,porta interna3018 com
+  token/fila existentes;URL SP configurada no Laravel,gateSPfalse. Imagem/container,servidor
+  antigo3000 e Chromes não reiniciados. Módulo implantado na release,não em`/app/src`.
+- Preparar conectou ao Chrome exclusivo existente PID2193895/perfil/porta9346 conferidos.
+  Às11:47:44BRT,POST administrativo`/sefaz-sp/sondar` fez um GET do formulário em aba
+  própria e a fechou: **AGUARDANDO_HUMANO**,login gov.br,sem500,sem emissão,**1.159ms**.
+  Intervalo desde login01:16 não mede TTL exato ou ociosidade contínua;comprova somente a
+  necessidade atual de intervenção humana. Não conclui inviabilidade ou causa por horário.
+- Restart só do atendente às11:51:HTTP200/novo processo;Chrome2193895 e1943430 com mesmo
+  início. Preparar reconectou ao perfil,sem login automático. Não é prova de sessão válida.
+- VNC temporário e entrada regular de login preparados,sem clicar QR/consentimento/Emitir
+  pelo agente. Renovação humana pendente;autorização ampla não permite automatizar login.
+-14testes Node22 (5HTTP+9ponteSP) passaram:sonda não cria marcador nem chama capturador,
+  token inválido/query/corpo excessivo recusados. Custo novoSP R$0,nenhuma nova emissão.
+- Provas:`assets-privados/sefaz-estaduais-implantacao-20261102/`,implantação,manifesto de
+  release,sondagem,identidades/restart e runtime. Gate/baseURL são conceitos distintos:base
+  agora aponta ao atendente;venda continua fechada.
+
+## 02/11/2026 — QR autorizado no app, acompanhamento do browser interrompido
+
+- Operador relatou confirmação no app sem avanço do navegador. Às12:00BRT,tela em
+  `sso.acesso.gov.br/login`,modalQR aberto,semERL/500 visível. QR não foi arquivado/exportado;
+  nenhum refresh ou repetição foi acionado antes de diagnosticar.
+- Observação passiva12:01:20–12:01:45,25s,zero requests novos do fluxo autorizado. DOM
+  completo,visível,cookies habilitados,modal aberto;hcaptcha e widget carregados. Isso não
+  homologa sucesso de captcha ou explica a resposta do servidor.
+- Runtime devolveu **TypeError** lendo propriedade**status**,documento`/login`,linha869
+  (índiceCDP). Estrutura do código QR extraída com todos os literais redigidos no browser:
+  callback de erro lê `xhr.responseJSON.status` sem guarda antes de agendar nova consulta.
+  Estado localcanceladofalse/intervalo5s,mas nenhuma consulta em25s;erro interrompe rotina.
+- Limite:status/formato da resposta que originou a primeira exceção não foi capturado.
+  Não atribuir à noite/TTL,IP,conta,QR inválido,captcha ou janela SIDEB sem prova. Não alterar
+  callback/captcha/JavaScript do gov.br para contornar a falha.
+- Evidências salvas;uma entrada regular nova no mesmo perfil,sem limpar cookies ou reiniciar,
+  chegou à identificação comQR fechado. Observador começou **antes** da tentativa humana,
+  só status/caminhos/formato/chaves e presença booleana de status/token;nenhum valor de
+  token,CSRF,cookie,QR ou corpo bruto gravado. Operador orientado a uma tentativa e aguardar.
+- Provas:`assets-privados/sefaz-estaduais-implantacao-20261102/qr-diagnostico/`,observação,
+  estrutura redigida/erro e limites. EmissõesSP novas0,custoR$0,gates fechados. AP/PE e
+  diagnóstico do primeiro ato indeterminado preservados.
+
+
+## 02/11/2026 — renovação QR concluída e prova E2E SP implantada
+
+- Na entrada regular nova,observador começou antes do QR humano. Registrou respostas de
+  criação200JSON e acompanhamento401JSON;às12:08:50 uma consulta recebeu **403,text/html,
+  nãoJSON**,semcampo status/token,e o browser lançou TypeError lendo status na linha869.
+  Houve também resposta200JSON válida às12:08:55. Valores de tokens/CSRF/QR/cookies não
+  gravados;somente status,mime,campos e presença booleana. Sem patch ou callbacks de login.
+- Operador confirmou retorno ao SIDEB. Às12:10:16,emissorHTTP200 e DOM autenticado;isso
+  recuperou o fluxo,preservando a causa do403 como desconhecida. Não prometer que não volta.
+- Sonda do atendente às12:11:29:formulário autenticado,407ms,sem emissão. Sob autorização
+  ampla vigente,plano/marcador exclusivo para própria OficialData/F D D,base63112970,um
+  Emitir/um Baixar,R$0,sem retry. Artisan próprio passou porRpaClient/atendente/Chrome/parser.
+- Resultado12:11:38BRT:sucesso200,**negativa B427F6B195C73**,original228.210bytes,**2,30s**.
+  SHA256`d76a066801f9f0bf8312187fe5d2a31be669e386722dfb8e0d9ed3eac8937a2e`.
+  EscopoSFP/PGE,matriz/filiais,sem ampliar CPF/terceiros/CPEN pela amostra própria.
+- PDF imprime11/02/2026 12:11:37,link02/11/2026 12:11:37;guarda pareou base/instante,
+  emissão normalizada02/11/2026 e validade calculada31/01/2027 pelo prazo literal90dias.
+  Ambos os brutos/formato/ressalva evalidade_calculada=true preservados;PDF não modificado.
+- Não é retry automático do primeiro ato indeterminado;este novo teste controlado validou
+  a implantação sob autorização vigente. Sem solver/proxy/InfoSimples,lote ou saldo de cliente.
+  GateSPfalse;latência única não homologa TTL/volume. Janela publicada não foi alterada.
+- Provas:`assets-privados/sefaz-estaduais-implantacao-20261102/sp-ato01/`,plano/log Artisan,
+  originalPDF/texto/resultado/manifesto;redeQR sanitizada em`qr-diagnostico/`.

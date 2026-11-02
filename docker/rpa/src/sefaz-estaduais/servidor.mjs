@@ -1,0 +1,86 @@
+/** Rotas estaduais isoladas: mesmo nó RPA/token/fila, sem reiniciar o servidor principal. */
+import { createServer } from 'node:http';
+import { timingSafeEqual } from 'node:crypto';
+import { pathToFileURL } from 'node:url';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+
+export function criarServidorEstadual({ token, ap, sp, pe, fila = async (_a, _b, f) => f(), revisao = 'desconhecida' }) {
+  if (typeof token !== 'string' || token.length < 16) throw Error('TOKEN_INTERNO_AUSENTE');
+  const rotas = {
+    'GET /estado': async () => ({ versao: 1, revisao, gate_aberto: false,
+      sp: sp.estado(), pe: pe.estado(), ap: { estado: 'SEM_SESSAO', funcional: 'NAO_HOMOLOGADO_PARA_VOLUME' } }),
+    'GET /sefaz-sp/estado': async () => sp.estado(),
+    'POST /sefaz-sp/preparar': async () => sp.preparar(),
+    'POST /sefaz-sp/sondar': async () => fila('sefaz-sp', 'sefaz-sp-sondar', () => sp.sondar()),
+    'POST /sefaz-sp/certidao': async corpo => fila('sefaz-sp', 'sefaz-sp-certidao', () => sp.consultar(corpo)),
+    'GET /sefaz-pe/estado': async () => pe.estado(),
+    'POST /sefaz-pe/preparar': async () => pe.preparar(),
+    'POST /sefaz-pe/sondar': async () => fila('sefaz-pe', 'sefaz-pe-sondar', () => pe.sondar()),
+    'POST /sefaz-pe/certidao': async corpo => fila('sefaz-pe', 'sefaz-pe-certidao', () => pe.consultar(corpo)),
+    'POST /sefaz-ap/certidao': async corpo => fila('sefaz-ap', 'sefaz-ap-certidao', () => ap(corpo)),
+  };
+  return createServer(async (req, res) => {
+    const enviar = (status, obj) => { res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store' });res.end(JSON.stringify(obj)); };
+    const recebido = Buffer.from((req.headers.authorization ?? '').replace(/^Bearer\s+/i, ''));
+    const esperado = Buffer.from(token);
+    if (recebido.length !== esperado.length || !timingSafeEqual(recebido, esperado)) {
+      req.resume();enviar(401, { estado: 'FALHA', codigo: 'NAO_AUTORIZADO' });return;
+    }
+    // Caminho exato; nenhuma query com segredo/JavaScript/URL de destino é aceita.
+    const rota = rotas[`${req.method} ${req.url}`];
+    if (!rota) { req.resume();enviar(404, { estado: 'FALHA', codigo: 'ROTA_AUSENTE' });return; }
+    let raw = '', tamanho = 0;
+    try {
+      for await (const chunk of req) {
+        tamanho += chunk.length;
+        if (tamanho > 4096) { enviar(413, { estado: 'FALHA', codigo: 'CORPO_EXCESSIVO' });return; }
+        raw += chunk.toString('utf8');
+      }
+      let corpo = {};
+      if (raw) {
+        try { corpo = JSON.parse(raw); }
+        catch { enviar(400, { estado: 'FALHA', codigo: 'JSON_INVALIDO' });return; }
+        if (!corpo || typeof corpo !== 'object' || Array.isArray(corpo)) {
+          enviar(400, { estado: 'FALHA', codigo: 'CORPO_INVALIDO' });return;
+        }
+      }
+      enviar(200, await rota(corpo));
+    } catch {
+      // Não imprimir erros originais, URLs/cookies ou payloads de autenticação.
+      if (!res.headersSent) enviar(500, { estado: 'FALHA', codigo: 'ATENDIMENTO_INTERROMPIDO', recuperavel: false });
+    }
+  });
+}
+
+export async function iniciar() {
+  const [{ config }, { emFila }, { pedirCertidao }, { servicoSp }, { servicoPe }] = await Promise.all([
+    import('../config.js'), import('../fila.js'), import('../sefaz-ap/certidao.mjs'),
+    import('../sefaz-sp/servico.mjs'), import('../sefaz-pe/servico.mjs'),
+  ]);
+  const porta = Number(process.env.RPA_ESTADUAIS_PORTA ?? 3018);
+  if (!Number.isInteger(porta) || porta < 1024 || porta > 65535 || porta === 3000) throw Error('PORTA_INVALIDA');
+  const servidor = criarServidorEstadual({ token: config.token, ap: pedirCertidao,
+    sp: servicoSp, pe: servicoPe, fila: emFila, revisao: process.env.RPA_ESTADUAIS_REVISAO ?? 'desconhecida' });
+  servidor.requestTimeout = 180000;
+  await new Promise((resolve, reject) => { servidor.once('error', reject);servidor.listen(porta, '0.0.0.0', resolve); });
+  const diretorio = process.env.RPA_ESTADUAIS_ESTADO_DIR ?? '/estado/sefaz-estaduais';
+  await mkdir(diretorio, { recursive: true, mode: 0o700 });
+  const stat = (await readFile(`/proc/${process.pid}/stat`, 'utf8')).split(') ')[1].split(' ');
+  await writeFile(`${diretorio}/atendente-processo.json`, JSON.stringify({ pid: process.pid,
+    inicio_ticks: stat[19], arquivo: process.argv[1], revisao: process.env.RPA_ESTADUAIS_REVISAO ?? 'desconhecida' }), { mode: 0o600 });
+  let fechando = false;
+  const fechar = () => {
+    if (fechando) return;fechando = true;
+    servidor.close(async () => { await servicoSp.soltar();await servicoPe.soltar(); });
+    servidor.closeIdleConnections();
+  };
+  process.on('SIGTERM', fechar);process.on('SIGINT', fechar);
+  console.log(JSON.stringify({ evento: 'ESTADUAIS_ATENDENTE_INICIADO', porta,
+    revisao: process.env.RPA_ESTADUAIS_REVISAO ?? 'desconhecida', gate_aberto: false }));
+  return servidor;
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  iniciar().catch(() => { console.error('ESTADUAIS_NAO_INICIOU');process.exitCode = 2; });
+}

@@ -77,9 +77,9 @@ Pedido de continuidade em31/10/2026, com gates fechados e autorização por ato:
 | UF | Comportamento medido e próximo passo |
 |---|---|
 | AC | Bloqueado após descoberta: menu oficial termina em acesso negado. Retomar com acesso regular ao assistente ou orientação do órgão; causa desconhecida. [Contrato/provas](../sefaz-ac/README.md) preservados |
-| AP | Chrome153 abriu `DIA_060` visitante; `noframes` não era recusa. Primeiro ato mostrou negativa, mas perdeu bytes; segundo ato especificamente autorizado entregou **PDF original6.784bytes**, controle88DD.278F.93F5.25A6, R$0. Provider/fonte/resolvers/smoke e teste com PDF real escritos; gate fechado/baseURL vazia, serviço ainda não implantado. [Contrato/ledger](../sefaz-ap/README.md) |
-| SP | Perfil exclusivo e **PDF negativo8843B540B02C7**,228.730bytes,R$0, fora da janela (não prova24/7). Provider/parser/fonte/resolvers/adapter/testes preparados; guarda exige data do PDF pareada com o link, sem contexto recusa. Original preservado. Gate fechado/baseURL vazia/serviço não implantado; TTL/terceiros/CPF/CPEN/amostras pendentes. Primeiro clique e500 antigo seguem sem causa/efeito fechados; [estado/provas](../sefaz-sp/README.md) |
-| PE | Um ato próprio autorizado entregou **PDF negativo2026.000021511881-06**, válido29/01/2027, R$0. Dívida ativa, **inválida para licitação**; não confundir GCC. Provider/parser/fonte/resolvers/RpaClient e ponte preparados/testados, gate fechado/baseURL vazia/serviço não implantado. TTL/terceiros/outros desfechos pendentes. [Estado](../sefaz-pe/README.md) |
+| AP | Atendente/URL internos implantados;gate fechado. Ato próprio E2E em02/11:**9,04s,negativa original6.784bytes**,controle3982.3278.9CBD.49A9,R$0. Sem retry;volume/CPF/IE/outros desfechos pendentes. Provas anteriores preservadas;[contrato/ledger](../sefaz-ap/README.md) |
+| SP | Atendente/URL implantados,gate fechado. Renovação humana do QR recuperada;403HTML/TypeError do acompanhamento capturados,causa403 aberta. Ato próprio E2E**2,30s/PDF original B427F6B195C73,R$0**,datas pareadas. Restart do atendente preservou Chrome;TTL/terceiros/CPF/CPEN/volume pendentes;[estado/provas](../sefaz-sp/README.md) |
+| PE | Original próprio2026.000021511881-06,R$0,dívida ativa,**inválida para licitação**. Integração/ponte/URL implantados;gate fechado,conexão consentida confirmada;login humano/TTL/terceiros/desfechos pendentes. Não confundir GCC;[estado/provas](../sefaz-pe/README.md) |
 
 Nas três frentes novas, nenhuma integração comercial é criada a partir de campos/desfechos
 presumidos. Formulário pode ser implementado antes do ato; provider/fonte/resolver ficam
@@ -298,6 +298,15 @@ Preço, cota e card único não mudam. Nada aqui autoriza unificar card ou alter
 
 ## Log
 
+- 2026-11-02 — PE conexão consentida após Permitir;Central de Serviços requer login humano.
+  SP reconectado ao atendente leu formulário autenticado em705ms,sem login/emissão.
+
+- 2026-11-02 — SP E2E implantado após renovaçãoQR:original B427F6B195C73,2,30s,R$0;
+  acompanhamentoQR403HTML/TypeError medido,sem patch de autenticação. SondaPE implantada,
+  consentimento humano pendente;21testesNode passaram,gates fechados.
+- 2026-11-02 — Atendente estadual isolado implantado/URLs configuradas,gates fechados;
+  restart preservou Chromes. AP E2E9,04s/PDF original,R$0;SP sondaGET pede humano,PE conexão
+  humana pendente.14testes Node e prova de token/rede;limites e ledger por órgão atualizados.
 - 2026-11-02 — SP integrado com adapter preparado e datas pareadas ao link; fixture real,
   regressão167/675,SP8/63,8Node e2pilotos Chromium locais aprovados sem origem. Gate/baseURL
   fechados, serviço não implantado, novos atos e demais pendências preservados.

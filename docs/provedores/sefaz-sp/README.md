@@ -5,7 +5,7 @@ owner: OficialData
 tags: [provedor, origem, sefaz-sp, cnd-estadual, govbr]
 ---
 
-# SEFAZ-SP — SIDEB próprio preparado, gate fechado
+# SEFAZ-SP — SIDEB próprio implantado, gate fechado
 
 [Origens](../origens.md) · [Spec estadual](../sefaz-estaduais/caminho-proprio.md)
 
@@ -184,12 +184,12 @@ ambos coincidem exatamente. Para o original: emissão normalizada02/11/2026, ven
 Sem contexto, data impossível ou diferença de um segundo, recusa resultado/vencimento;
 não altera o PDF nem generaliza o formato para outros portais. Outra amostra segue pendente.
 
-## Implementação preparada, ainda sem implantação
+## Implementação e implantação, gate fechado
 
 - Parser `App\Services\Consultas\SefazSp\CertidaoSpDocumento`,provider
   `SefazSpCertidaoProvider`,fonte `CndEstadualDiretaSpFonte` sob **cnd_estadual**,resolvers,
   `RpaClient::sefazSpCertidao` e prévia `cnd-estadual:smoke-direta SP` integrados.
-  Gate `cnd_estadual_direta_sp` comentado, baseURL vazia; sem cair no RPA genérico/revenda
+  Gate `cnd_estadual_direta_sp` comentado, baseURL`http://rpa:3018`; sem cair no RPA genérico/revenda
   após seleção direta. Só CNPJ próprio medido; CPF/terceiros/CPEN não habilitados.
 - Adapter `docker/rpa/src/sefaz-sp/{ato,servico}.mjs`: conecta só Chrome **já iniciado**,
   configurado por `RPA_SEFAZ_SP_PERFIL` e `RPA_SEFAZ_SP_CDP_HTTP`. Endpoint só loopback e
@@ -203,9 +203,41 @@ não altera o PDF nem generaliza o formato para outros portais. Outra amostra se
 - Captura exige resultado negativo/base correta, link original conferido, no máximo1Emitir
   e1Baixar. PDF capturado por resposta antes do visualizador, limite5MB; sem repetir para
   recuperar bytes. Validação PHP confere assinatura/hash/alvo/escopo e datas pareadas.
-- **Não implantado:** módulo ausente de `/app/src/sefaz-sp` no RPA atual; imagem/serviço não
-  reiniciados, nenhum env/baseURL de venda ativado. Novo adapter passou em piloto local,
-  não foi usado para emitir outro documento real. Perfil exclusivo e anterior seguem vivos.
+- **Implantado02/11,11:46BRT:** atendente estadual separado em release privada,porta3018
+  na rede Docker,token/fila existentes. `/app`/servidor3000 não substituídos; ausência do
+  módulo nesse caminho antigo não descreve o processo novo. URL interna Laravel configurada,
+  cache regenerado,gatefalse. Perfil exclusivo e anterior seguem vivos; sem restart de Chrome/container.
+- `POST /sefaz-sp/sondar` faz somente GET do formulário em aba própria,sem preencher/clicar,
+  emitir ou conectar automaticamente; fecha sua aba. Às11:47:44BRT,após intervalo desde o
+  login01:16,retornou login gov.br em1.159ms,sem500,sem emissão. Isso exige humano agora,
+  mas não mede TTL exato nem prova uso/ociosidade contínua durante o intervalo.
+- Restart **só do atendente** testado às11:51:novo processo ativo,Chromes1943430 e2193895
+  com mesmo início de processo. Preparar conexão novamente funcionou; não confundir com
+  recuperação automática do login. VNC/login humano preparado no perfil exclusivo,sem
+  repetir QR pelo agente. Playbook/rollback no [atendente estadual](../sefaz-estaduais/README.md#atendente-estadual-isolado--implantação02112026).
+
+**Renovação humana02/11,12hBRT:** operador confirmou acesso por QR no app,mas browser
+permaneceu em`sso.acesso.gov.br/login`,modal aberto,semERL/500 visível. Observação passiva25s:
+nenhuma nova requisição;cookies habilitados,aba visível,hcaptcha/widget carregados. Runtime
+registrou **TypeError lendo status** em`/login`;estrutura do código QR redigida mostrou
+`xhr.responseJSON.status` no callback de erro sem conferir presença do objeto. A exceção
+interrompe essa rotina antes de agendar a próxima consulta. Não prova causa da resposta
+inesperada,expiração exata,problema da conta/IP/captcha ou indisponibilidade do SIDEB.
+Evidência preservada sem tokens/QR/cookies;uma entrada regular nova no mesmo perfil foi
+preparada com observador de formato/status antes da tentativa humana,sem limpar sessão,
+executar callbacks/solver,alterar JavaScript da autenticação ou repetir login em loop.
+
+**Recuperação e prova implantada02/11,12:10–12:11:** operador confirmou novo QR e voltou ao
+SIDEB. Observador registrou respostaQR **403,text/html,nãoJSON** seguida de TypeError lendo
+status;outras respostas do fluxo foram JSON e o login terminou autenticado,emissorHTTP200.
+Isso localiza incompatibilidade de resposta/handler,não determina por que o403 aconteceu.
+Nenhum patch do gov.br ou limpeza de sessão. Sonda pelo atendente confirmou formulário
+autenticado em407ms;um novo ato próprio autorizado viaLaravel trouxe original negativo
+**B427F6B195C73**,228.210bytes,**2,30s**,R$0. Um Emitir/um Baixar,sem retry. PDF imprime
+`11/02/2026 12:11:37`,link`02/11/2026 12:11:37`:guarda pareou base/instante,normalizou
+emissão02/11 e validade calculada31/01/2027,preservando ambos os originais e ressalva.
+SHA256`d76a066801f9f0bf8312187fe5d2a31be669e386722dfb8e0d9ed3eac8937a2e`.
+Não usar a recuperação pontual para garantir que o403 ou o travamento não voltarão.
 
 - [x] Home, menu, stack e janela medidos em Chromium real, sem documento.
 - [x] Infra gov.br existente conferida; navegação em aba própria chegou ao login.
@@ -218,7 +250,9 @@ não altera o PDF nem generaliza o formato para outros portais. Outra amostra se
   limites e custos no ledger, sem repetir Emitir para obter bytes.
 - [x] Tratar datas pareadas com a origem, preservar valores/formato e recusar contexto ausente.
 - [x] Provider/fonte/resolver, adapter e testes offline com a prova real, mantendo gate fechado.
-- [ ] Implantar serviço, medir TTL/retomada/tempos, terceiros/CPF/CPEN e amostras adicionais;
+- [x] Implantar serviço/URL interna e testar restart isolado preservando Chromes/perfis.
+- [x] Recuperar login humano e validar caminho implantado real viaLaravel:2,30s/PDF original.
+- [ ] Medir TTL/retomada contínua/volume, terceiros/CPF/CPEN e amostras adicionais;
   manter abertura conjunta das novas UFs. Não inferir homologação integral do piloto próprio.
 
 **Sessão:** abas separadas bastam para a descoberta, mas não são isolamento de credenciais ou
@@ -228,6 +262,15 @@ Não copiar perfil vivo, exportar cookies, reiniciar Chrome alheio ou implantar 
 
 ## Log
 
+- 2026-11-02 — QR recuperado no mesmo perfil,emissor200;403HTML no acompanhamentoQR e
+  TypeError capturados,causa do403 aberta. Ato próprio implantado B427F6B195C73/PDF228.210bytes
+  em2,30s/R$0,datas pareadas,sem retry ou gate. PE segue com intervenção específica.
+- 2026-11-02 — Renovação QR confirmou no app mas travou no browser;TypeError lendo status
+  e25s sem novos requests medidos. Causa da resposta aberta;entrada regular única preparada
+  para humano com observação sanitizada. Sem emissão,limpeza ou alteração da autenticação.
+- 2026-11-02 — Atendente interno implantado/URL configurada,gate fechado;restart próprio
+  preservou Chromes. Sondagem GET voltou ao login em1.159ms,sem emissão/500; humano necessário,
+  TTL exato aberto. VNC preparado; AP validado independentemente,sem novo ato SP nesta etapa.
 - 2026-11-02 — Integração/adapter SP preparados com fixture original e guarda de datas;
   167testesPHP/675asserções,SP isolado8/63 após marca de validade calculada,8Node e2pilotos
   Chrome153 locais aprovados. Prévia sem emissão; gatefalse/baseURL vazia, serviço não implantado.
