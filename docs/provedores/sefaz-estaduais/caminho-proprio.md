@@ -60,9 +60,15 @@ executor, nunca o produto: mesma chave, mesmo card, mesmo preço, mesma cota.
    (`config/advocacia.php:794` já tem o do RS). Abrir e fechar é config, não código.
 7. **Tempo medido e parametrizado** em `consultas.tempos_fontes.cnd_estadual.{provider}`, com amostra
    e condições — PoW e captcha mudam a ordem de grandeza, e a tela precisa dizer a verdade.
-8. 🔴 **Emissão real só com OK específico do Felipe, por chamada.** O comando de smoke sem
-   `--confirmo` é apenas prévia. Nenhuma guarda se desliga para "comparar". Ato real entra no
-   ledger do órgão com data, alvo, custo e desfecho.
+8. **Autorização vigente do Felipe,01/11/2026:** “autorizo em todos os UFs nem precisa me
+   pedir”. Substitui a exigência anterior de novo OK por emissão nesta migração. Prosseguir
+   com atos necessários ao contrato, registrando alvo, operação, custo e limite; não autoriza
+   abrir gates, alterar preço/cota, ligar fallback pago ou repetir em loop. Alvo corrente:
+   própria OficialData/F D D, CNPJ63.112.970/0001-07; SP base63112970, um clique, R$0.
+   Preservar limites financeiros já acordados. O comando de smoke sem `--confirmo` continua
+   apenas prévia; manter marcadores exclusivos e guardas técnicas contra repetição. Cada ato
+   real entra no ledger do órgão com data, alvo, custo e desfecho. Pedidos humanos de login,
+   2FA e consentimento nativo permanecem intervenções concretas quando necessários.
 
 ## Frente atual — AP, depois SP e PE
 
@@ -290,6 +296,9 @@ Preço, cota e card único não mudam. Nada aqui autoriza unificar card ou alter
 
 ## Log
 
+- 2026-11-01 — Autorização atualizada pelo operador: emissões em todas as UFs desta migração
+  sem novo pedido por ato, preservando limites financeiros/gates/fallback. Ato SP próprio
+  preparado com captura/anti-repetição; consentimento nativo pendente, nenhuma nova emissão.
 - 2026-11-01 — SP avançou antes da janela: diagnóstico consentido, nova entrada regular
   reconheceu SSO e abriu emissor200 sem novo QR; opções CNPJ Base/CPF medidas. Nenhuma
   emissão, cookie exportado ou gate alterado; causa do500 anterior permanece indeterminada.

@@ -159,3 +159,22 @@ privada, resultado, custo de origem/solver e limitações. Nunca salvar segredo 
 - Próximo teste emissor exige autorização própria: alvo/CNPJ base, um clique Emitir, custo,
   número de tentativas e ciência da janela, sem retry. Contrato do retorno, escopo/PDF,
   terceiros, TTL/concorrência e integração comercial SP ainda pendentes.
+
+## 01/11/2026 — autorização ampliada e preparação do primeiro ato SP
+
+- Operador autorizou: “autorizo em todos os UFs nem precisa me pedir”. Essa instrução
+  substitui o pedido por emissão da entrada anterior para esta migração; limites de custo,
+  gates fechados, ausência de fallback pago e proibição de loop continuam vigentes.
+- Ato preparado: própria OficialData/F D D,CNPJ63.112.970/0001-07,base63112970; um clique
+  Emitir no SIDEB autenticado, custo externo previstoR$0, sem solver/proxy pago ou retry.
+  Chrome ainda exibia o formulário autenticado, campo vazio. Nenhum ato disparado na preparação.
+- Usuário notou muitas abas: são diagnósticos preservados, não uma exigência de operação.
+  Preparado inventário por domínio/caminho, sem tokens/valores de query. Limpeza restrita a
+  erros500 SP e validação visitante vazia já documentados; emissor ativo, PE e outras sessões
+  devem permanecer. Nenhuma aba fechada antes de conferir o inventário consentido.
+- Inspetor único preparado com captura de PDF HTTP/Blob e marcador exclusivo antes do clique;
+  `node --check` aprovado. Consentimento nativo do Chrome continua humano, não automatizado.
+  VNC reaberto somente para IP autorizado/32, mesma credencial, prazo30min; Chrome e perfil
+  sem restart/limpeza. Essa preparação não é prova de emissão ou teste positivo do capturador.
+- Evidência privada:`assets-privados/sefaz-sp-20261101/preparacao-ato01/`, plano/script e
+  manifestoSHA256. Emissões0 nesta preparação; autorização de emissão não abre gates.

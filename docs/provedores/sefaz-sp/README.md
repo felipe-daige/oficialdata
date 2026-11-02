@@ -94,7 +94,11 @@ O seletor oferece **CNPJ Base** e **CPF**. Selecionar CNPJ Base revelou campo va
 **“Digite apenas os 8 primeiros dígitos do CNPJ”**; o botão **Emitir** ficou visualmente
 habilitado mesmo sem alvo, sem clique nele. Isso não prova validação, emissão por terceiro
 ou funcionamento emissor fora da janela. Transporte Blazor do ato, retorno/PDF e dedup pendentes.
-O próximo ato deve informar alvo/base, clique único, custo e limite antes da autorização.
+**Autorização atualizada01/11:** operador autorizou emissões em todas as UFs desta migração
+sem novo pedido por ato. Próximo ato SP: própria OficialData/F D D,CNPJ63.112.970/0001-07,
+base63112970, um clique Emitir,R$0, sem retry; gates permanecem fechados. Registrar operação,
+limite e retorno. Consentimento nativo do Chrome continua humano; autorização de emissão
+não permite automatizar essa permissão, alterar cookies ou abrir gates comerciais.
 
 A captura registrou `NameValuePairExceedsMaxSize` em uma resposta do IDP, mas essa mesma
 navegação concluiu a autenticação. Não é causa comprovada do500; não alterar cookies por
@@ -110,8 +114,8 @@ referência para testar emissão e acionar suporte, sem impedir descoberta indep
 - [x] Tipos CNPJ Base/CPF e campo dos8primeiros dígitos medidos, sem informar alvo/submeter.
 - [ ] Confirmar nível da conta e disponibilidade de emissão na janela **dia útil06h–21h**;
   medir possibilidade de emissão por terceiro. Formulário acessível não prova essas condições.
-- [ ] Medir transporte Blazor/evento, documento, restrições, dedup e tempo; apresentar ato
-  com alvo, custo e quantidade de tentativas antes de submeter.
+- [ ] Medir transporte Blazor/evento, documento, restrições, dedup e tempo; registrar alvo,
+  custo e quantidade de tentativas sob a autorização ampla vigente, sem pedir novo OK por ato.
 - [ ] Só então provider/fonte/resolver, testes offline e gate fechado. Não há essas peças SP.
 
 **Sessão:** abas separadas bastam para a descoberta, mas não são isolamento de credenciais ou
@@ -121,6 +125,9 @@ Não copiar perfil vivo, exportar cookies, reiniciar Chrome alheio ou implantar 
 
 ## Log
 
+- 2026-11-01 — Operador autorizou emissões em todas as UFs sem novo pedido por ato;
+  preparo SP próprio/base63112970, um clique/R$0, captura e inventário/limpeza seletiva de abas.
+  Aguardando consentimento nativo do Chrome, sem emissão ou fechamento de aba nesta preparação.
 - 2026-11-01 — Diagnóstico adicional fora da janela alcançou emissor autenticado: entrada
   regular, SSO existente, callback302 e formulário200, sem novo QR. CNPJ Base/CPF medidos;
   zero cliques Emitir, sem cookie/token exportado ou mudança de gates.500 anterior sem causa fechada.
