@@ -478,3 +478,13 @@ tags: [provedor, evidencias, sefaz-pe]
   não fato. Piloto local/socket simulado mostrou que comando inicial tem orçamento distinto
   do handshake; zero socket/browser real. Instrumentação da ponte preparada e testada para
   próxima manutenção, ainda fora da release; conector compartilhado preservado.
+
+## 02/11/2026 — observação passiva concluída14:02:23
+
+- Sete amostras entre13:32:22 e14:02:23,1800,656s, zero navegação/emissão/renovação.
+  ConexãoSP presente em todas; PE alternou conectado/aguardando consentimento/aguardando humano.
+- Não prova autenticação de servidor/TTL ou reuso emissor. Ensaio limitado encerrado, supervisor
+  ativo; não existe novo canário funcional24/7 homologado nesta rodada. CustoR$0, gates intactos.
+- Originais de amostras/resultado e manifesto final em
+  `assets-privados/sefaz-estaduais-reuso-20261102/`. Aguardando IP celular para VNC restrito;
+  nenhuma nova tentativa CDP ou QR iniciada em loop para prolongar sessão.

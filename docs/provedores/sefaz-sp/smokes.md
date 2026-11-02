@@ -410,3 +410,13 @@ privada, resultado, custo de origem/solver e limitações. Nunca salvar segredo 
   uma falha e isolamento de dois alvosSP em abas/arquivos distintos. São testes sem origem.
 - Provas privadas: pre/pos-manutencao.json, manifestos e monitor-passivo-parcial.jsonl em
   `assets-privados/sefaz-estaduais-reuso-20261102/`.
+
+## 02/11/2026 — observação passiva concluída14:02:23
+
+- Sete amostras entre13:32:22 e14:02:23,1800,656s, zero navegação/emissão/renovação.
+  ConexãoSP presente em todas; PE alternou conectado/aguardando consentimento/aguardando humano.
+- Não prova autenticação de servidor/TTL ou reuso emissor. Ensaio limitado encerrado, supervisor
+  ativo; não existe novo canário funcional24/7 homologado nesta rodada. CustoR$0, gates intactos.
+- Originais de amostras/resultado e manifesto final em
+  `assets-privados/sefaz-estaduais-reuso-20261102/`. Aguardando IP celular para VNC restrito;
+  nenhuma nova tentativa CDP ou QR iniciada em loop para prolongar sessão.

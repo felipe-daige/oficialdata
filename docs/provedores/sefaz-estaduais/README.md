@@ -88,6 +88,14 @@ prepara conexão, autentica ou emite. Começou às13:32:22BRT; arquivo privado
 Tela carregada pode sobreviver à expiração: **não prova autenticação no servidor nem TTL**.
 É monitor limitado, não canário24/7 ou mecanismo de manter sessão viva.
 
+**Ensaio concluído14:02:23BRT:** sete amostras,1800,656s, zero navegação/emissão. SP
+permaneceu conectado tecnicamente nas sete; PE passou por conectado, aguardando consentimento
+e aguardando humano. Não houve aferição de autenticação no servidor. Monitor limitado encerrado;
+supervisor do atendente segue ativo, sem novo canário funcional24/7. Evidência final/resultado
+em `assets-privados/sefaz-estaduais-reuso-20261102/monitor-passivo-final.jsonl` e
+`monitor-resultado.json`. Novo acompanhamento funcional deve partir de consentimento/login
+confirmados e terminar em sonda explícita sem emissão; não usar documentos como keep-alive.
+
 SP estava autenticado às12:26:59; um GET às13:22:29 voltou ao login em597ms, sem500.
 Os55min31s entre observações não são TTL nominal. Não houve emissão para prolongar sessão.
 Reentrada regular no mesmo perfil preparada; recuperação humana ainda não confirmada.
