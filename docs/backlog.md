@@ -5,6 +5,22 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 2026-11-02 — 🟢 **Certidão, frente dos 6 buracos (PE PA ES CE PR SC): reconhecimento fechado por R$ 0,00**, dentro do teto de R$ 5,00 autorizado. PE é o achado — `certidoesunificadas.app.tjpe.jus.br` (Angular + JHipster, sem login) expõe 12 endpoints de emissão, 8 vendáveis, captcha próprio de imagem de 6 caracteres com canal de áudio, e a InfoSimples não tem UM slug de PE. [Contrato](provedores/tjpe/certidoes.md) · [ledger](provedores/tjpe/smokes.md).
+
+- [ ] TJPE: **1 emissão autorizada** pela cível de 1º grau em alvo nosso fecha de uma vez corpo do POST, custo, granularidade, polo e ressalva. Nenhuma fonte se escreve antes disso.
+
+- [x] 2026-11-02 — TJSC: tentativa de homologar `certidao_tjsc` deu **`609` três vezes** (`site_receipts: []`, R$ 0,00, nenhum pedido protocolado) enquanto `certidoes.tjsc.jus.br` respondia 200 em 0,14 s — a falha é do provedor, não do tribunal, e a doc pública confirma que os nossos params estão certos. [Ledger](provedores/tjsc/smokes.md).
+
+- [ ] TJSC: a chave está construída, precificada e no catálogo avulso, mas **fora de `advocacia.fontes_publicas_liberadas`** (`pronta()` = `false`), porque nunca houve emissão provada. Retentar é grátis enquanto o desfecho for `609`; o ciclo completo tem teto de R$ 1,46 (R$ 0,26 + até 6 × R$ 0,20).
+
+- [x] 2026-11-02 — TJES: **403 medido nos dois egressos** (`awselb/2.0`, 118 bytes, igual direto e pelo residencial). Diferente do TJBA do mesmo dia, trocar de IP não abre: falta navegador honesto. [Ficha](provedores/tjes/README.md).
+
+- [x] 2026-11-02 — TJPA e TJPR, veredito de revenda pela doc pública (R$ 0): `tribunal/tjpa/cert-criminal` é só criminal, só PF, e pede RG + órgão + UF emissora + nome da mãe + endereço — campos que não derivam do documento; `tribunal/tjpr/processo` é pesquisa, não certidão. Nos dois o caminho é a origem, não o provedor.
+
+- [ ] CE e PR: certidão depende do trilho de [pagamento de custas](plataforma/pagamento-de-custas.md), cujo caminho `btg` não existe. Não há atalho: os dois compartilham a mesma perna.
+
+- [ ] ⚠️ `docs/provedores/infosimples/README.md` §8.4 ainda lista "TJs dos outros 25 estados" como fora de escopo, decisão de 29/07 anterior a esta frente. O texto contradiz a prioridade atual; revisar quando a primeira fonte dos seis estados nascer.
+
 - [ ] 🔴 `EprocTjrjTest` tem duas asserções vermelhas esperando a label do TJRJ **sem** `/ eproc`, que o `config/consultas.php` já traz commitada desde antes desta frente — quem renomeou não atualizou o teste. Eu havia alinhado as duas strings em 02/11 e **reverti**, porque a instrução do Felipe para esta frente era não consertar teste pré-existente de outra sessão. O conserto é de duas linhas; a decisão é dele.
 
 - [x] 2026-11-02 — TJRJ: medida a hipótese de busca por parte no acervo legado. **Não existe para o 1º grau** — a SPA pública é só por processo (varri os 9 bundles) e o portal antigo `consultaProcessoWebV2` está em 503. Apareceu outra coisa: web service com WSDL público em `/ejud/WS/ConsultaEjud.asmx`, sem reCAPTCHA, com `ConsultarProcessos(cnj, nome, oab, anoInicial, anoFinal)` e tipo de retorno rico — eixos NOME e OAB, nunca CPF. R$ 0. [Medição](provedores/tjrj/smokes.md#2026-11-02--existe-busca-por-parte-no-acervo-legado-do-rio-medição-r-0).

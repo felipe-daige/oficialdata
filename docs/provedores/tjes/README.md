@@ -1,6 +1,6 @@
 ---
-status: pendente
-atualizado: 2026-10-07
+status: em-andamento
+atualizado: 2026-11-02
 owner: OficialData
 tags: [judicial, tribunal, tjes]
 ---
@@ -13,7 +13,22 @@ Ramo: **Estadual / Distrito Federal**. Recorte territorial para organizar o trab
 
 ## Onde retomar
 
-Nenhuma fonte específica deste tribunal foi identificada no recorte do registry inspecionado. Isso não prova ausência de software, acervo ou acesso público. Próximo passo: Fase 1, identificar sistemas e certidões antes de implementar.
+**02/11/2026 — a barreira do ES foi medida, e não é egresso.** `sistemas.tjes.jus.br` e
+`www.tjes.jus.br` devolvem **403 (`server: awselb/2.0`, 118 bytes)** ao cliente HTTP, e o 403 se
+repete **igual pela saída residencial** (9,0 s pelo IPRoyal, mesmo corpo). Isso separa o ES do
+TJBA, onde o 403 era contra o datacenter e o residencial abria: aqui trocar de IP não resolve.
+
+🔴 **O que falta é navegador honesto**, no mesmo molde da receita da CND Federal (`spawn` do
+binário + `puppeteer.connect`, zero stealth, identidade da versão real). Confirma o que o
+levantamento nacional já listava — ES entre os que exigem navegador real — agora com medição
+própria dos dois egressos, no mesmo dia.
+
+Também registrado lá: o ES **só emite a negativa** (candidato a nível B), recusa por **homonímia**
+e não por existir processo, e declara que a certidão de PJ traz *"resultado da busca (positivo ou
+negativo), data de distribuição, classe da ação, cartório distribuidor"* — indício de que entrega
+o positivo com detalhe. Nada disso está provado por emissão.
+
+A InfoSimples **não tem nenhum slug de ES**: o caminho é robô próprio ou nada.
 
 ## Documentos neste diretório
 
@@ -34,4 +49,5 @@ Nenhuma fonte específica deste tribunal foi identificada no recorte do registry
 
 ## Log
 
+- 2026-11-02 — 403 medido nos dois egressos (datacenter e residencial): a barreira é de navegador, não de rede. Custo R$ 0,00, sem emissão.
 - 2026-10-07 — Memória separada por tribunal; inventário de código/runtime e referências consolidados, sem nova consulta externa.

@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-15
+atualizado: 2026-11-02
 owner: OficialData
 tags: [provedor, evidencias, tjsc]
 ---
@@ -22,6 +22,47 @@ Ledgers existentes, preservados com as entradas originais:
 
 Acrescentar, sem reescrever entradas anteriores: data, operação e escopo, referência de evidência
 privada, resultado, custo de origem/solver e limitações. Nunca salvar segredo ou sessão aqui.
+
+## 2026-11-02 — tentativa de homologar `certidao_tjsc`: a revenda não alcança a origem (R$ 0,00)
+
+Autorizado por Felipe (teto de R$ 5,00 para a frente de certidões). Alvo **nosso**: CNPJ da casa,
+PJ, 1º grau, cível — os defaults de `advocacia.tjsc.*`. Objetivo: provar a emissão e tirar
+`certidao_tjsc` do limbo (a chave está precificada e no catálogo avulso, mas **fora** de
+`advocacia.fontes_publicas_liberadas`, então `pronta()` devolve `false`).
+
+**Três chamadas, três vezes `609`** — *"Tentativas de consultar o site ou aplicativo de origem
+excedidas"*, `billable: false`, `price: "0.0"`, `errors: []`, `data_count: 0` e, decisivo,
+**`site_receipts: []`**: a InfoSimples não chegou a abrir o portal. Tempos de parede 30 s, 6 s e
+20 s; `elapsed_time_in_milliseconds` de 4.409 na segunda. API `2.2.40-20261030215625`, egresso
+179.199.144.223.
+
+🔴 **Nenhum pedido foi protocolado.** Sem `numero_pedido` não há órfão no tribunal e não há risco
+de o retry legítimo virar `620` por duplicidade.
+
+**A origem está no ar.** No mesmo minuto, `GET https://certidoes.tjsc.jus.br/` devolveu **200 em
+0,14 s** com 83.035 bytes. A falha é do **provedor**, não do TJSC — é o que o `site_receipts`
+vazio já dizia.
+
+**Não é erro de parâmetro.** A doc pública de `tribunal/tjsc/pedido-certidao` lista exatamente os
+campos que a nossa `TjscPedidoCertidaoFonte` envia (`instancia`, `tipo`, `finalidade_certidao`,
+`nome`, `cpf`/`cnpj`, `rg`, `orgao_expedidor`, `uf`, `municipio`, `email`, `nome_mae`, `nome_pai`,
+`birthdate`, `login_cpf`/`login_senha`, `pkcs12_cert`/`pkcs12_pass`) e confirma que **aceita CNPJ**.
+Param errado daria `606`/`607`, que são billable; `609` é a origem inalcançável pelo provedor.
+
+Custo de origem: **R$ 0,00** (609 não é billable nas três). Solver: R$ 0,00.
+
+Limitações: isto **não homologa** a fonte e não a libera. O ciclo completo, quando a origem voltar,
+custa R$ 0,26 da etapa 1 mais até 6 conferências de R$ 0,20 (`advocacia.tjsc.max_verificacoes` = 6,
+backoff 6 h → 12 h → 24 h → 48 h), teto de **R$ 1,46** — o prazo declarado pelo tribunal é de até
+5 dias úteis. Retentar é grátis enquanto o desfecho for `609`.
+
+## 2026-11-01 — revisão local do pedido de certidão PJ
+
+`TjscPedidoCertidaoFonte`, fluxo pedido/obtenção e teste correspondente conferidos.
+Instância/tipo/requisitos e credencial são independentes da busca processual; prazo de
+cinco dias úteis não é entrega imediata. Sem localizar nova prova externa nesta rodada;
+testes simulados não comprovam emissão em todos os tipos/graus. Sem pedido, login, e-mail,
+emissão ou gasto. Oferta/recomendação exige catálogo e prova da modalidade concreta.
 
 ## 2026-10-15 — Auditoria de sessão e intervenção
 

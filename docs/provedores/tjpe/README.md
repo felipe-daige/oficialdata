@@ -1,6 +1,6 @@
 ---
-status: pendente
-atualizado: 2026-10-07
+status: em-andamento
+atualizado: 2026-11-02
 owner: OficialData
 tags: [judicial, tribunal, tjpe]
 ---
@@ -13,11 +13,24 @@ Ramo: **Estadual / Distrito Federal**. Recorte territorial para organizar o trab
 
 ## Onde retomar
 
-Nenhuma fonte específica deste tribunal foi identificada no recorte do registry inspecionado. Isso não prova ausência de software, acervo ou acesso público. Próximo passo: Fase 1, identificar sistemas e certidões antes de implementar.
+**02/11/2026 — o canal de certidões foi localizado e o contrato de transporte, medido (R$ 0,00).**
+`certidoesunificadas.app.tjpe.jus.br` é uma SPA Angular sobre backend JHipster, **sem login e sem
+certificado**, com **12 endpoints de emissão** (8 vendáveis: 4 cíveis por grau/pessoa, 2 de
+licitação PJ, 2 criminais), captcha **próprio de imagem** (6 caracteres, com canal de áudio) e
+conferência por número. A InfoSimples **não tem nenhum slug de PE** — aqui o caminho é robô
+próprio, e o ciclo custa só o token do solver.
+
+Contrato: [certidoes.md](certidoes.md) · Ledger: [smokes.md](smokes.md).
+
+Próximo passo: **uma emissão autorizada em alvo nosso**, pela cível de 1º grau, que fecha de uma
+vez o corpo do `POST`, o custo, a granularidade e a ressalva. Nenhuma fonte se escreve antes disso.
+Nenhuma busca processual do TJPE foi medida nesta rodada.
 
 ## Documentos neste diretório
 
 - [Fontes](fontes.md): implementações, providers, capacidades e configuração verificados.
+- [Certidões](certidoes.md): contrato medido do app de Certidões Unificadas (endpoints, captcha, lacunas).
+- [Smokes](smokes.md): ledger append-only das medições.
 - Contratos e provas por sistema nos links abaixo; pendência não significa integração entregue.
 
 ## Contratos, provas e contexto
@@ -34,4 +47,5 @@ Nenhuma fonte específica deste tribunal foi identificada no recorte do registry
 
 ## Log
 
+- 2026-11-02 — Canal de certidões localizado e contrato de transporte medido por leitura pública; 12 endpoints de emissão e o fluxo de captcha documentados. Custo R$ 0,00, sem emissão e sem alvo de terceiro.
 - 2026-10-07 — Memória separada por tribunal; inventário de código/runtime e referências consolidados, sem nova consulta externa.
