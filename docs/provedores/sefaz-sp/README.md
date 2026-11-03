@@ -588,9 +588,10 @@ de sessão semExpires: o prazo interno não foi declarado nessa captura. Cadênc
 - Monitor passivo consome só sinal sanitizado/datado; com15min de atraso deixa de declarar
   autenticação observada. Prova de formulário não é nova emissão ou capacidade sustentada.
 
-Unidade/timer `oficialdata-sefaz-sp-manter`, release
-`/estado/sefaz-sp/manter-releases/2058343a28582696`, manifestoSHA256
-`2058343a28582696f68f0654a1ee25caf5722965e6b74664754bbb005e87462b`.
+Unidade/timer `oficialdata-sefaz-sp-manter`, release atual
+`/estado/sefaz-sp/manter-releases/c2d9d3a1e2db2a91`, manifestoSHA256
+`c2d9d3a1e2db2a918878717500991cd62829ad81a16b7167f05d6ea24096df2b`.
+Atualização19h41 somente da unidade isolada; release anterior2058343a28582696 preservada.
 Monitor atualizado isoladamente para release`26d1815c852ecfaa`;3018/PE/Chrome preservados.
 Estado/histórico: `/estado/sefaz-sp/manter/{estado.json,observacoes.jsonl}`; página própria
 registrada privadamente em`pagina.json`, sem cookie/token. Não apagar o histórico para retomar.
@@ -605,3 +606,24 @@ Rollback: `systemctl disable --now oficialdata-sefaz-sp-manter.timer`; não para
 Log03/11 — primeira rodada19:25:50 confirmou aplicação200; rodada19:25:51 reutilizou porGET
 sem reentrada/login/emissão. Nove testes do mantenedor e oito do monitor passaram noNode22.
 Observação de duração segue ativa; nenhuma promessa de manter sessão indefinidamente.
+
+## Conteúdo autenticado e duração observada —03/11,19h52
+
+Oito leituras autenticadas19:25:50.596→19:51:45.206, **25min54,610s observados** sob manutenção,
+sem expiração/recusa, novo login ou emissão nesse intervalo. Não éTTL nem duração garantida;
+cookiesFedAuth de sessão não mudaram nessas rodadas, portanto renovação rolante não foi
+comprovada. Recuperação regular19h19 após callbackIDPSP errado é evidência separada, não
+expiração/recuperação medida durante o mantenedor.
+
+Desde19h41 cada registro publica `conteudo_autenticado`: mesma rotaSIDEB, formulário eSair
+verdadeiros; erro/login falsos. Critérios já eram exigidos pela decisão, agora são auditáveis
+no histórico. Chrome real com respostas inteiramente locais confirmou que **login200 é
+recusado**, inclusive com DOM anterior ainda autenticado; erro200 e503 também recusados.
+Dezessete testes locaisSP/monitor mais esse piloto aprovados. Timer5min segue ativo, pausa
+persistente em login/indeterminado; nenhum humano necessário agora. PerfisSP/PE e3018 intactos.
+Log03/11,19h52 — observação/prova de conteúdo ampliadas, R$0; TTL/recuperação após expiração
+sob manutenção, capacidade e alerta externo independente do timer ainda pendentes.
+
+Fechamento19h57: **nove leituras autenticadas** até19:56:46.467, intervalo1855,871s/
+**30min55,871s** desde19:25:50.596, sem expiração/recusa/novo login/emissão. Timer permanece
+ativo; recuperar após expiração real sob manutenção continua pendente, sem forçar expiração.

@@ -1991,3 +1991,5 @@ tags: [backlog]
 - 2026-11-03 — CND própria: MSnova intenção privada9900000000001 entregouPDF/arquivo/API por checkpoint e recuperação sóGET; antigaindeterminada/custoOCR desconhecido. SondaSP implantada isolada/login humano requerido; ROsemterceiroPOST, PEDA/equivalência parcial preservados ([spec](provedores/sefaz-estaduais/caminho-proprio.md#continuidade031117h45--ms-entregue-e-sonda-sp-implantada)).
 
 - 2026-11-03 — SP: mantenedor da aplicaçãoSIDEB implantado conformeplaybook (antes só monitor/sonda), GET200/reuso sem emissão, pausa em intervenção/diagnóstico e sinal no monitor; duração/renovação/teto ainda em medição, perfisSP/PE preservados ([contrato](provedores/sefaz-sp/README.md#preservação-da-aplicação-conforme-playbook-031119h25)).
+
+- 2026-11-03 — CND própria: SP oitoGETs autenticados/25min54s sem emissão; MSreplay/API/isolamento reconferidos semnovoato; AMnegativa59141963 emHTML original/impressãoPDF derivada, matcher/guarda testados; ROExtraInfo preparado sem terceiroPOST. Gates fechados/27UFs preservados ([spec](provedores/sefaz-estaduais/caminho-proprio.md#continuidade031119h52--observação-sp-e-original-html-am)).

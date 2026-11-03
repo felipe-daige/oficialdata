@@ -85,6 +85,12 @@ Impressao; arquivo/download íntegros, outra conta404, replay local e ledger int
 individual de uma tarefaCapSolver nova não informado; zero de origem, sem recarga/cascata.
 99testesPHP/1716asserções e Pint aprovados. Gates fechados; workerAPI público não reiniciado.
 
+Log03/11,19h41 — nova auditoria do protocolo9900000000001 já concluído, com rede bloqueada:
+recuperação/replay local, APIstatus/download200 e mesmo original119843bytes/hash, outra
+conta404 nos dois endpoints, jobs0/tokens0/ledger intocado. NenhumPOST/OCR adicional;
+tentativa antiga9800000000001 permanece indeterminada. Prova noledger; não é homologação
+de ingressoHTTPS público/escala ou dos demais alvos/desfechos.
+
 Log03/11,17h45 — ligação API/checkpoint/recuperação interna consolidada, incluindo teste de
 falha semPDF/identidade divergente: sem entrega/novoPOST; envelope602 no download do dono,
 não404 (404 é isolamento de outra conta). Prova real no ledger; custosOCR continuam desconhecidos.

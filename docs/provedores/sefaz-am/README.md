@@ -5,13 +5,13 @@ owner: OficialData
 tags: [provedor, sefaz-am, cnd-estadual, descoberta]
 ---
 
-# Secretaria de Estado da Fazenda do Amazonas — CND estadual em descoberta
+# Secretaria de Estado da Fazenda do Amazonas — negativa HTML medida, API pendente
 
 [Origens](../origens.md) · [Frente estadual](../sefaz-estaduais/caminho-proprio.md)
 
 ## Documentos neste diretório
 
-- Este README: contrato parcial,sem emissão.
+- Este README: contrato do formulário e da negativa HTML própria, com limites de integração.
 - [Catálogo operacional](catalogo-operacional.md): chave/origem/executor.
 - [Ledger](smokes.md): observações,gasto e lacunas.
 
@@ -32,9 +32,10 @@ de intervenção obrigatória sem medir ocomportamento nativo.
 
 ## Estado e retomada
 
-- [x] Formulário público medido emChromium real;nenhumalvo digitado.
+- [x] Descoberta do formulário público emChromium real, sem alvo naquela etapa.
 - [x] Scripts de máscara/submit/captcha e valor CND completa medidos por GET em03/11,16h21.
-- [ ] Medir tipos/enums,ação nativa,requisição emissora e obtenção do original.
+- [x] Uma ação nativa controlada em03/11,19h44 entregou negativa HTML oficial/identidade/datas.
+- [ ] Demais tipos/enums, CND completa, desfechos e contrato de atendimento a terceiros.
 - [ ] Conferir identidade/escopo/validade/equivalência,dedup,falha,recuperação,fila/isolamento.
 - [ ] Provider/fonte/API não implementados semcontrato suficiente. Nenhumgate próprio aberto.
 
@@ -55,7 +56,39 @@ Portanto obter/resolver o desafio pode iniciar emissão; montar guarda/reserva/c
 de interagir com o botão/callback. Não usar token para preparar sessão nem repetir callback.
 O iframeCAS de loading continua sem provar login obrigatório no emissorNãoContribuinte.
 
-Contrato de retorno/PDF/escopo/equivalência continua insuficiente; não nasceu provider/API.
+Naquela medição, contrato de retorno/PDF/escopo/equivalência ainda era insuficiente; não nasceu provider/API.
 Log03/11 — lacuna máscara/callback reduzida por scripts públicos, R$0/zeroatos. Próximo:
 medição nativa limitada com guarda instalada antes do desafio, sem presumir cobertura pela
 caixa “CND completa”; só integrar após original conferível. Evidência no[ledger](smokes.md).
+
+## Original medido —03/11,19h44 BRT
+
+Um desafio nativo e um POST autorizado para a OficialData, sem marcar CND completa,
+entregaram a negativa **59141963**: CNPJ63.112.970/0001-07/F.D.D.SERVICOS LTDA,
+emissão03/11/2026,18:44:32 na origem, validade03/12/2026. Não houve login, desafio humano,
+solver pago ou segundo POST. Esse resultado isolado não homologa automação contínua.
+
+Resposta200 **HTML oficial ISO-8859-1**,3959bytes, SHA256
+`2ee565808d90d44df2d40d25e62011adfa40f284c8cd0fc169db7b73ea8896cc`.
+Escopo escrito: sistemasSEFAZ e dívida ativa estadual/PGE, débitos fiscais em atraso;
+certidão conjunta. A ação do formulário de visualização é
+`/GAE/mnt/dividaAtiva/certidaoNegativa/visualizarCertidaoNegativaNaoContPortal.do`;
+nenhum POST nessa ação foi feito. Não foi identificado PDF original/download separado.
+
+HTML e brasão originais preservados; impressão Chromium local, sem rede/emissão,
+gerou PDF derivado96945bytes/uma página, identidade/datas/escopo conferidos por texto e
+visualmente. Não chamar a impressão de PDF original. Decodificar HTML conforme charset:
+UTF-8 aplicado aos bytes latinos produz acentos incorretos sem indicar corrupção da origem.
+
+`src/sefaz-am/{medicao,documento}.mjs` agora reconhece esse retorno HTML, valida identidade/
+datas/escopo e encerra a captura; guarda reserva antes do desafio/POST, bloqueia duplicidade,
+persiste recusas fora do contrato e impede callback tardio após falha. Dez casos locais AM
+aprovados. Código de medição não é provider/API implantado nem prova de fila/capacidade.
+
+- [x] Original HTML, impressão derivada e identidade/datas/escopo próprios conferidos.
+- [ ] Provider/integraçãoAPI, checkpoint/recuperação, isolamento/fila/duplicidade entre pedidos.
+- [ ] Equivalência com fonte atual e outros alvos/desfechos/opçãoCNDcompleta.
+
+Log03/11,19h52 — ato próprio entregou HTML, custo externo realR$0; intervenção humana não
+necessária nessa tentativa. Priorizar integração privada e comparação histórica, reutilizando
+o original para evitar outra emissão sem dúvida nova. Gates fechados/abertura conjunta.

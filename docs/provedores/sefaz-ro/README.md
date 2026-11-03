@@ -128,3 +128,18 @@ reconferido sem chamada paga: mesma URL oficial, CNPJ/CPF/IE e campos de control
 Não substitui equivalência do original nem homologa outros desfechos.
 Log03/11 — seis testes Node locais aprovados; duas submissões, zero documentos, gasto externo
 realR$0, sem solver pago. Provas e retomada no [ledger](smokes.md); gates fechados.
+
+## Instrumentação para a próxima hipótese —03/11,19h52
+
+`src/sefaz-ro/rede.mjs` integrado ao guarda: registra privadamente eventosNetwork e
+ExtraInfo do POST e sua cadeia de redirects, inclusive quandoExtraInfo chega antes do evento
+principal. Terceiros não são persistidos; resumo só indica presença/ausência de captura,
+sem cabeçalhos/cookies. Falha de gravação conhecida bloqueia transmissão no guarda.
+Ausência do evento não é ausência do cabeçalho real. Não preencher a lacuna histórica por
+inferência: os dois atos antigos continuam semExtraInfo, sem causa definida, semPDF.
+
+Nove testes locaisRO e pilotoChromium contra servidor sóloopback aprovaram correlação,
+headersSec-Fetch e cadeiaPOST302/GET200; zero rede/POSTSEFAZ. Instrumentação pronta não
+fornece a hipótese de negócio/erro servidor que falta para terceiro ato autorizado.
+Log03/11 — diagnóstico avançou na qualidade da captura futura, sem repetição às cegas;
+AM prosseguiu e entregou originalHTML. Provas noledger; provider/APIRO ainda sem contrato.

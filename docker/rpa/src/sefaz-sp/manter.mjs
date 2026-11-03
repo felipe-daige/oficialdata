@@ -58,6 +58,7 @@ const EXP_GET = `(async()=>{try{const r=await fetch(${JSON.stringify(EMISSOR_SP)
  formulario:!!d.querySelector('#formEmitir #tipoDocumento'),sair:[...d.querySelectorAll('button')].some(e=>e.textContent.trim()==='Sair'),
  erro:/HTTP ERROR 500|Failed to resume the session|Cookie not found|Problema \\(20\\)/i.test(d.body?.textContent??'')});
  }catch{return JSON.stringify({erro:true});}})()`;
+export const expressaoGetManutencaoSp = EXP_GET;
 
 /** Uma rodada: GET autenticado ou uma reentrada regular, nunca interage com login. */
 export async function manterAplicacaoSp({ cdp, pagina, salvarPagina, esperar = ms => new Promise(r => setTimeout(r, ms)) }) {
@@ -100,7 +101,10 @@ export async function manterAplicacaoSp({ cdp, pagina, salvarPagina, esperar = m
       : r?.login ? 'AGUARDANDO_INTERVENCAO_HUMANA' : 'VERIFICACAO_INDETERMINADA';
     const depois = (await cdp.send('Storage.getCookies')).cookies;
     if (estado !== 'APLICACAO_ATIVA' && proprio) { await cdp.send('Target.closeTarget', { targetId: target });await salvarPagina(null); }
-    return { estado, http: r?.http ?? null, reentrada_regular: reentrou, requisicoes_bloqueadas: bloqueados,
+    return { estado, http: r?.http ?? null,
+      conteudo_autenticado: { mesma_rota: r?.mesma_rota === true, formulario: r?.formulario === true,
+        sair: r?.sair === true, erro: r?.erro === true, login: r?.login === true },
+      reentrada_regular: reentrou, requisicoes_bloqueadas: bloqueados,
       cookies_aplicacao: metadadosCookiesSp(depois, antes), emissao: false, login_automatico: false,
       limite: 'GET de manutenção experimental; TTL interno, renovação e capacidade sustentada ainda em medição.' };
   } finally {

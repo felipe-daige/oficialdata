@@ -31,6 +31,7 @@ test('manutenção exige HTTP e formulário autenticado; DOM ou erro sozinhos n�
   assert.equal(classificarManutencaoSp({ ...vivo, http: 503 }), 'VERIFICACAO_INDETERMINADA');
   assert.equal(classificarManutencaoSp({ ...vivo, erro: true }), 'VERIFICACAO_INDETERMINADA');
   assert.equal(classificarManutencaoSp({ http: 0 }), 'REENTRADA_NECESSARIA');
+  assert.equal(classificarManutencaoSp({ http: 200, mesma_rota: true, formulario: false, sair: false }), 'VERIFICACAO_INDETERMINADA');
 });
 test('GET autenticado reutiliza somente a página própria sem navegar ou emitir', async () => {
   const f = fixture();const r = await manterAplicacaoSp({ ...f, pagina: { target: 'proprio' } });
@@ -38,6 +39,7 @@ test('GET autenticado reutiliza somente a página própria sem navegar ou emitir
   const expr = f.chamadas.find(([m]) => m === 'Runtime.evaluate')[1].expression;
   assert.match(expr, /method:'GET'/);assert.match(expr, /redirect:'manual'/);assert.match(expr, /cache:'no-store'/);
   assert.equal(r.emissao, false);assert.equal(JSON.stringify(r).includes('SEGREDO'), false);
+  assert.equal(r.conteudo_autenticado.formulario, true);assert.equal(r.conteudo_autenticado.sair, true);
 });
 test('sessão que pede reentrada tem uma só navegação; login humano pausa sem loop ou clique', async () => {
   const f = fixture({ leitura: { http: 0 }, posNavegacao: { http: 200, login: true } });

@@ -47,20 +47,23 @@ demais UFs preservadas na [matriz](portais-uf.md#matriz-atual-das-27-ufs).
 Log 03/11/2026 — Retomada consolidada com evidências, freios de repetição, perfis/processos
 e commits; nenhum novo handoff, emissão, login, solver ou manutenção.
 
-## Frente atual —03/11,19h30
+## Frente atual —03/11,19h52
 
 MS: nova intenção privada9900000000001 comprovou API/fila/worker, checkpoint automático antes
 do POST, GETImprimir302→Impressao200/original, arquivo/download200/isolamento/replay local.
+Auditoria19h41 confirmou replay/API/download idêntico e outra conta404, rede bloqueada.
 Tentativa antiga9800000000001 continua indeterminada; custo individualOCR desconhecido.
 RO: segunda captura auditada, retorno302/erro genérico sem causa/referênciaPDF;
-nenhum terceiroPOST/provider. GO/BA/MT:
+nenhum terceiroPOST/provider; capturaNetworkExtraInfo integrada/testada localmente. GO/BA/MT:
 provas privadas preservadas; DF/MA: monitor passivo ativo, sem novos testes emissores.
 SP: após login humano19h15 e retornoIDP sem contexto, entrada regular recuperouSIDEB200.
 Lacuna de mantenedor periódico identificada no playbook: corrigida com GET da aplicação
 em unidade separada19h25, pausa quando exige humano/diagnóstico, monitor integrado.
-Duração/renovação/teto fixo ainda em medição; sem restart3018/PE. PE: equivalência parcial
-GPF/Portal preservada, sem ampliar para CRF. AMscripts máscara/callback/CNDcompleta
-medidos, sem submeter. Perfis preservados; ROprecisa explicação/referência antes de terceiroPOST;
+OitoGETs autenticados19h25→19h51/25min54s, sem expiração observada; login200 recusado em
+pilotoChromium local. TTL/renovação/teto ainda abertos; sem restart3018/PE. PE: equivalência
+parcialGPF/Portal preservada, sem ampliar paraCRF. AM: umPOST nativo entregou negativa59141963
+emHTML oficial/identidade/datas/SEFAZ+DA/PGE, impressãoPDF derivada offline conferida; falta
+provider/API/equivalência/capacidade. Perfis preservados; ROprecisa explicação/referência antes de terceiroPOST;
 [matriz27UFs](portais-uf.md#matriz-atual-das-27-ufs) e [ledger](smokes.md) discriminam pendências.
 Gates novos fechados, abertura conjunta e sem fallback pago. Sem trabalho comercial nesta etapa.
 

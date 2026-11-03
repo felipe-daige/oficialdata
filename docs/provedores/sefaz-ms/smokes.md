@@ -277,3 +277,18 @@ recuperação interna e rotaGETImpressao. Regressão99PHP passou; dois casos nov
 semPDF/identidade divergente também passaram (subconjunto3/52asserções incluindo sucesso).
 Falha preserva envelope615 e download do dono602 semPDF, nunca veredito negativo ou rePOST;
 outra conta404. Checkpoint antigo9800000000001 não foi inventado/reconstruído. Gates fechados.
+
+## 03/11/2026,19h41 — recuperação e acesso API reconferidos, sem novo ato
+
+Reutilizado o protocolo9900000000001 na conta integradora comum do banco privado. RedeHTTP
+bloqueada durante toda auditoria: `RecuperarDocumentoApi` devolve replay local; status200/
+Negativa210059/2026, emissão07/10/2026, validade06/12/2026 calculada por60dias; download200,
+119843bytes/SHA256`741aace12a10853374654f520031adb49b961e0a5c831d0b8ada9de4ea7411e1`,
+idêntico ao original arquivado. Outra conta recebe404 em status e documento; repetição da
+recuperação élocal. Ledger intocado/jobs0/tokens emitidos só para teste e revogados/tokens0.
+
+NenhumOCR/POST/GET à origem, gasto adicionalR$0. A emissão controlada/checkpoint prévio/
+recuperação realGET já estão provados na entrada anterior; essa auditoria acrescenta
+persistência/reuso de entrega, não nova capacidade nem ingresso públicoHTTPS. Antiga intenção
+9800000000001 continua indeterminada, semreenvio. Custo individualCapSolver desconhecido.
+Provas: `assets-privados/sefaz-estaduais-observacao1955-20261103/ms/`. Gate fechado/abertura conjunta.

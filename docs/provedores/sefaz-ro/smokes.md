@@ -126,3 +126,19 @@ exemplo de evidência útil é causa do ramo servidor`tipo=erro` ou par nativo b
 mesma versão com pedido/retorno/PDF. Nada disso foi obtido das capturas existentes.
 Nenhum terceiroPOST, solver ou nova descoberta paga. Custo adicionalR$0. RO não bloqueou
 a integraçãoAPI MS nem a sondaSP. Resumo sanitizado na selagem complementar da rodada.
+
+## 03/11/2026,19h52 — captura física preparada, sem terceiro POST
+
+As duas capturas continuam insuficientes para distinguir recusa interna do captcha, vínculo,
+requisito auxiliar ou erro servidor. Não foi descoberto outro destino/documento nem alterado
+OCR/case/cookies/cabeçalhos por suposição. Falta concreta preservada: causa do ramoerro ou
+referência nativa funcional da mesma versão antes de planejar outro ato.
+
+Implementado `rede.mjs` no guarda: Network.requestWillBeSent/ExtraInfo e responseExtraInfo
+pareados porrequestId, cadeia de redirects e registro privado; ordenação inversa suportada,
+buffer limitado, terceiros descartados e falha de persistência exposta semsegredos. Resumo
+separa evento não observado de campo inexistente; nenhum cookie/header bruto vai ao log.
+Nove casos locaisRO aprovados. PilotoChromium com HTTP apenasloopback comprovou POSTlocal302
+eGET200/ExtraInfo comSec-Fetch, sem SEFAZ/solver/emissão. Isso valida instrumentação, não a
+causa ou entrega funcionalRO. R$0 adicional, gatesfechados/provider/API não implementados.
+Provas privadas: `assets-privados/sefaz-estaduais-observacao1955-20261103/ro/`.

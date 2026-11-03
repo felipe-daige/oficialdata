@@ -64,7 +64,7 @@ achados posteriores e o [handoff](caminho-proprio.md#próxima-frente--ac-genexus
 
 ## Matriz atual das 27 UFs
 
-Atualização03/11/2026,19h30BRT; provas reais e verificações locais discriminadas por órgão.
+Atualização03/11/2026,19h57BRT; provas reais e verificações locais discriminadas por órgão.
 
 A tabela de URLs acima preserva o GET de29/10. Esta matriz reúne a prova mais recente e a
 próxima lacuna concreta. **Piloto não é oferta aberta**: todos os gates novos continuam
@@ -76,7 +76,7 @@ ou disponibilidade contínua foi deduzida de poucos originais.
 |---|---|---|
 | AC | Bloqueado após descoberta pelo menu oficial, acesso negado | Obter acesso regular autorizado que alcance o formulário; preservar a evidência de31/10, sem repetir rotas negadas |
 | AL | Descoberta pública, SPA/hCaptcha | Medir formulário e desafio nativos em Chromium, requisição emissora e entrega; ainda sem provider/original próprio |
-| AM | HTTPS/NãoContribuinte e scripts públicos medidos; csCompleto=S, máscara removida no submit | Guarda antes do captcha: callback clica submit oculto. Medir ato/original/escopo/equivalência; iframeCAS não comprova login obrigatório |
+| AM | Negativa própria59141963 em19h44: HTML oficial, identidade/datas/SEFAZ+DA/PGE e impressãoPDF derivada conferidas; semsolver/humano | Integrar provider/API/checkpoint/fila/isolamento reutilizando original; equivalência histórica, terceiros/desfechos/CNDcompleta pendentes. Um ato não prova capacidade |
 | AP | Originais própria/terceiro, API privada e fila serial isolada | Ampliar desfechos e recuperação após falha; lote local de20 não prova vazão sustentada da origem |
 | BA | API privada comum completa, original e família histórica conferidos | Terceiro e CPEN/restrição próprios, recuperação/volume; lote local20, sem nova emissão nesta revisão |
 | CE | Contrato público inicial/reCAPTCHA invisível | Medir prontidão e submit nativos em Chromium, entrega e equivalência; captcha sozinho não decide viabilidade |
@@ -94,12 +94,12 @@ ou disponibilidade contínua foi deduzida de poucos originais.
 | PR | Congelado após403; negativa visual sem originalPDF | Acesso regular autorizado antes de retomar; capturarPDF/identidade e medir recuperação, sem contornar recusa |
 | RJ | DescobertaSPA/captcha/WAF | Medir navegação e submit nativos, resultado/PDF e escopo unificado; sem contrato emissor próprio completo |
 | RN | Timeout em GET histórico | Medir acesso Chromium e domínio final daUVT, depois formulário; timeout isolado não prova inviabilidade |
-| RO | Dois POSTs→302/erro semPDF; auditoria16h20 confirmou imagem/hash/texto/pedido/sessão pareados | Sem causa verificável/referênciaPDF: não fazer terceiroPOST. Falta contrato de entrega/PDF/identidade/equivalência antes de provider/API |
+| RO | Dois POSTs→302/erro semPDF, pareamento conferido; capturaNetworkExtraInfo preparada/testada localmente | Causa verificável/referência funcional antes de terceiroPOST; instrumentação não explica erro antigo. Provider/API ainda sem original/contrato suficiente |
 | RR | URL corrigida paraportalweb, GeneXus/captcha | Medir fluxo nativo e requisitos efetivos nesse host; não repetir a antiga conclusão de que não havia desafio público |
 | RS | Caminho web existente ativo/Altcha; API privada conta comum e original | Sustentação operacional/desfechos e liberação API conjunta separada; não confundir CSF com sessãoCCC |
 | SC | WebForms/reCAPTCHA e redirect parasat.sef.sc.gov.br | Medir formulário final, campos/submit/resultado nativos e original; não fixar host antigo do catálogo |
 | SE | Descoberta pública/reCAPTCHA | Medir formulário/desafio/submit nativos, entrega e equivalência; provider próprio ainda não homologado |
-| SP | Originais/dois alvos; login humano19h15/recuperação regular200; mantenedor da aplicação ativo19h25/GET sem emissão e sinal integrado ao monitor | Medir duração/renovação/teto fixo sob manutenção e esforço/capacidade. Cadência5min experimental, nãoTTL declarado. Pausa sem repetir login; concorrência emissora ainda não homologada |
+| SP | Originais/dois alvos; recuperação regular19h19; mantenedor ativo, noveGETs autenticados19h25→19h56/30min55s, conteúdoHTML/Sair conferido | TTL/renovação/teto fixo e recuperação após expiração sob manutenção ainda abertos; concorrência emissora não homologada. Pausa em login/recusa, sem emissão para manter sessão |
 | TO | Rota GeneXus/campos/finalidade/reCAPTCHA localizados | Medir emissão nativa e original; reimpressão semcaptcha exige controle prévio e não substitui emissor |
 
 DF/MA agora têm leituras de alcance HTTP no timer passivo5min, estado técnicoDF3020 e

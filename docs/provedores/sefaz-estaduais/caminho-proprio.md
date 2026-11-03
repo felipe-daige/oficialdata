@@ -802,3 +802,27 @@ GET/reuso reais20019h25, monitor integrado19h27. Cadência5min experimental, sem
 ou manutenção indefinida; renovação/teto fixo seguem sob medição. MesmoSP/PE/3018 preservados.
 Nenhuma certidão foi emitida para manter sessão. Gates fechados/abertura conjunta, demais
 pendências e custosOCR desconhecidosMS preservados. Procedimento e provas no órgãoSP.
+
+## Continuidade03/11,19h52 — observação SP e original HTML AM
+
+SP manteve oito leituras autenticadas19:25:50→19:51:45,25min54s, sem expiração/recusa/nova
+intervenção/ato no intervalo. Conteúdo novoHTTP200 precisa mesma rotaSIDEB/formulário/Sair,
+sem erro/login; critérios agora explícitos no histórico. PilotoChromium local recusou
+login200 mesmo com DOM anterior autenticado. Timer ativo5min/pausa persistente; TTL/renovação/
+teto fixo e recuperação pós-expiração sob manutenção ainda não medidos. PerfisSP/PE/3018 intactos.
+
+MS: replay da intenção9900000000001 reconferido naAPI comum privada com toda rede bloqueada,
+original/download idênticos, isolamento404, jobs0/tokens0/ledger intocado. Nenhum novoOCR/POST;
+antiga9800000000001 indeterminada e custo individualOCR desconhecido preservados.
+
+AM: ato próprio autorizado limitado a um desafio nativo/umPOST entregou negativa59141963 em
+HTML oficialISO-8859-1, identidade/datas/SEFAZ+DA/PGE conferidos; original e brasão arquivados
+privadamente, impressãoPDF derivada offline/uma página validada. Não há PDF original observado.
+MatcherHTML e guarda contra callback tardio/falha preparados/testados; provider/API/checkpoint/
+fila/isolamento/equivalência e outros desfechos ainda necessários. Um ato não prova escala.
+
+RO: capturaNetworkExtraInfo integrada e validada emChromium sóloopback; não preenche causa
+dos dois302antigos nem autoriza repetição cega. Sem terceiroPOST/provider. PE segueDA e
+equivalência parcial/ausência históricoPDF, semCRF.36casosNode distintos aprovados, pilotos
+locais separados da prova realAM. Gasto externo adicionalR$0; sem preços, fallback pago ou
+abertura individual. Bancos temporários preservados, matriz27 atualizada/pendências mantidas.

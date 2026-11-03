@@ -549,3 +549,33 @@ renovação efetiva/TTL/teto fixo/capacidade ainda em medição, sem prometer24/
 17testesNode locais aprovados. RO/MS/PE/demaisUFs e seus limites preservados; nenhuma nova
 emissão, gasto externo, mudança comercial, fallback pago ou abertura individual. Provas no
 ledgerSP e `assets-privados/sefaz-sp-manter-20261103/`.
+
+## 03/11/2026,19h52 — SP observado, MS reuso e AM negativa HTML
+
+SP: oitoGETs autenticados/25min54s entre19:25:50.596 e19:51:45.206; mesma rota/formulário/Sair
+e ausênciaerro/login explícitos na releaseisolada atual. Timer continua ativo, sem emissão/
+login/humano no intervalo. PilotoChromium sólocal recusou login200/DOManterior. Sem expiração
+observada; não éTTL/renovação/capacidade comprovada. PerfisSP/PE e3018 preservados.
+
+MS: auditoria19h41 da intenção9900000000001 com rede bloqueada confirmou recuperação/replay,
+status/download200 e original119843bytes idêntico, outra conta404/jobs0/tokens0/ledger intocado.
+Nenhum novo ato/OCR, intenção antigaindeterminada e custo individualOCR desconhecido.
+
+AM: alvoOficialData/CNPJ63.112.970/0001-07, um desafio nativo/umPOST19h44, negativa59141963
+HTML oficial/identidade/datas/SEFAZ+DA/PGE. Impresso localmente emPDF derivado sem rede;
+não chamar de PDF original. Capturas prévias e resultado incorreto do coletorPDF preservados,
+correção documentada no órgão. Semlogin/desafio humano/solver pago; gasto externo realR$0.
+Provider/API/equivalência/fila/capacidade ainda pendentes, sem confundir ato comhomologação.
+
+RO: capturaNetworkExtraInfo integrada/testada e pilotoChromium sóloopback, nenhum terceiro
+POSTSEFAZ. Dois erros antigos seguem semcausa/referênciaPDF.36casosNode distintos aprovados;
+seteAM revalidados após bloquear callback tardio emfalha. Provas privadas:
+`assets-privados/sefaz-estaduais-observacao1955-20261103/`. Gates novos fechados e abertura
+conjunta; nenhuma chamada pagaInfoSimples, preços/planos/cotas alterados ou limpeza de bancos.
+
+Fechamento19h57: SPnove leituras autenticadas até19:56:46.467/30min55,871s desde primeira,
+sem expiração/recusa/emissão/intervenção no intervalo; timer permanece ativo. Pacote privado
+com72artefatos mais manifesto, diretórios0700/arquivos0600, SHA256do manifesto
+`6d0e737dd2f1bca524b6b72db8254377d216e7ec549d063712984e45c7249efe`, conferido.
+Horário19h50 do registro de gates é referência à rodada, sem precisão de segundos;
+os intervalosSP utilizam timestamps originais do coletor. Nenhum pacote anterior regravado.

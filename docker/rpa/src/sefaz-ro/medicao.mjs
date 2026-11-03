@@ -1,5 +1,6 @@
 /** RO em descoberta: captura controlada, sem provider/rota emissora publicada. */
 import { createHash } from 'node:crypto';
+import { capturarRedeRo } from './rede.mjs';
 export const ENTRADA_RO = 'https://portalcontribuinte.sefin.ro.gov.br/Publico/certidaoNegativa.jsp';
 export const RESULTADO_RO = new URL('certidaoNegativaResultado.jsp', ENTRADA_RO).href;
 const ORIGEM = new URL(ENTRADA_RO).origin;
@@ -30,6 +31,7 @@ export async function vigiarRo(page, plano, { texto, marcarInicio, registrarPriv
   if (typeof marcarInicio !== 'function' || typeof registrarPrivado !== 'function'
     || !/^[a-zA-Z0-9]{4}$/.test(texto ?? '')) throw Error('CAPTURA_PAREADA_RO_OBRIGATORIA');
   const cdp = await page.target().createCDPSession();let posts = 0, resolver, timer;
+  const rede = await capturarRedeRo(cdp, RESULTADO_RO, registrarPrivado);
   const promessa = new Promise(r => { resolver = r; });
   const falha = codigo => resolver({ estado: 'FALHA', codigo, posts, recuperavel: false });
   cdp.on('Fetch.requestPaused', async e => {
@@ -41,6 +43,7 @@ export async function vigiarRo(page, plano, { texto, marcarInicio, registrarPriv
           if (e.request.method !== 'POST' || posts !== 0) throw Error('POST_RO_ADICIONAL');
           conferirPedidoRo(e.request.postData ?? '', plano, texto);
           posts++; // Síncrono: reserva antes de aguardar disco ou outra requisição.
+          await rede.drenar(); // Falha de diagnóstico não autoriza transmitir outro ato.
           await marcarInicio({ ...plano, iniciado_em: new Date().toISOString() });
           await registrarPrivado('PEDIDO', { url: e.request.url, corpo: e.request.postData, headers: e.request.headers });
         } else if (!['GET', 'HEAD'].includes(e.request.method)) {
@@ -77,7 +80,7 @@ export async function vigiarRo(page, plano, { texto, marcarInicio, registrarPriv
   });
   await cdp.send('Fetch.enable', { patterns: [{ urlPattern: '*', requestStage: 'Request' },
     { urlPattern: ORIGEM + '/*', requestStage: 'Response' }] });
-  return { estado: () => ({ posts }), esperar: () => {
+  return { estado: () => ({ posts, captura_rede: rede.resumo() }), esperar: () => {
     timer ??= setTimeout(() => falha('RESULTADO_RO_INDETERMINADO_SEM_REPETICAO'), timeout);return promessa;
-  }, async fechar() { clearTimeout(timer);await cdp.send('Fetch.disable').catch(() => {});await cdp.detach().catch(() => {}); } };
+  }, async fechar() { clearTimeout(timer);await rede.fechar().catch(() => {});await cdp.send('Fetch.disable').catch(() => {});await cdp.detach().catch(() => {}); } };
 }

@@ -669,3 +669,27 @@ Primeiro ciclo após5min:19:30:51.888, GET200/sem reentrada/bloqueios/mudança d
 sem novo login ou emissão. Três rodadas desde19:25:50.596, intervalo301,292s; não éTTL
 nem prova de renovação rolante.13arquivos privados selados, manifestoSHA256
 `b4c73d3875d7780066faba832918edff9dfb537f40d902d19b668784cf2af8f2`.
+
+## 03/11/2026,19h41–19h52 — 200 autenticado conferido e observação continuada
+
+Release isolada atualizada parac2d9d3a1e2db2a91, sem reiniciarChrome/3018/PE, limpar cookies
+ou refazerlogin. GET19:41:40.870 e seguintes registram mesma rotaSIDEB/formulário/Sair,
+sem erro/login. `conteudo_autenticado` explicita o critério já utilizado na classificação.
+Não se tomouHTTP200 sozinho comoautenticação.
+
+Chromium real com respostas todas locais: nova resposta login200 recusada mesmo quando o
+DOM anterior continua comSair; HTMLerro200 e503 recusados; apenas200/formulário/Sair aceito.
+Zero redeSEFAZ/ato no piloto.17testes locais do mantenedor/monitor aprovados separadamente.
+
+Fotografia19h52: oito rodadas autenticadas desde19:25:50.596 até19:51:45.206BRT,
+1554,610s/25min54,610s. Sem expiração/recusa/nova intervenção humana/ato nesse intervalo.
+MetadadosFedAuth sem alteração; não demonstram renovação nemteto. Recuperação regular19h19
+é anterior e não comprova recuperação pós-expiração sob manutenção. Timer segue ativo5min;
+pausa persistente evita rede/relogin nas rodadas após indeterminado/login. Sem necessidade
+humana atual. R$0. Provas privadas em`assets-privados/sefaz-estaduais-observacao1955-20261103/sp/`.
+
+Fechamento19h57: nona leitura19:56:46.467 manteve mesma rota/formulário/Sair/sem erro/login,
+sem reentrada, emissão ou alteraçãoFedAuth. Intervalo desde19:25:50.596:1855,871s/
+30min55,871s autenticados observados. Sem expiração/recusa/novo humano nesse intervalo;
+não éTTL nem prova de renovação. Timer continua ativo. Pacote complementar selado no ledger
+estadual; snapshots19h52 e19h57 preservados separadamente.
