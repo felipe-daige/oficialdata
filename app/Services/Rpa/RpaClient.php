@@ -596,6 +596,18 @@ class RpaClient
             (int) config('rpa.sefaz_ap.timeout', 120));
     }
 
+    /** AM: intenção vinculada ao dono; recuperar lê somente arquivos locais do RPA. */
+    public function sefazAmCertidao(string $documento, string $pedidoId, string $responsavel, bool $recuperar = false): array
+    {
+        if (trim((string) config('rpa.sefaz_am.base_url', '')) === '') {
+            return $this->falha('RPA_NAO_CONFIGURADO', 'O serviço AM não está configurado; nenhum pedido enviado.');
+        }
+
+        return $this->chamar('post', '/sefaz-am/'.($recuperar ? 'recuperar' : 'certidao'),
+            ['documento' => $documento, 'pedido_id' => $pedidoId, 'responsavel_id' => $responsavel],
+            (int) config('rpa.sefaz_am.timeout', 150));
+    }
+
     /** DF: um POST nativo e relatório PDF; nó isolado explícito, sem retry. */
     public function sefazDfCertidao(string $documento, ?string $pedidoId = null): array
     {
@@ -852,6 +864,100 @@ class RpaClient
     public function jucerLoginDescartar(string $sessao): array
     {
         return $this->chamar('post', '/jucer/login/descartar', ['sessao' => $sessao]);
+    }
+
+    /**
+     * TJPA — etapa 1: abre a tela de entrada, preenche o documento e arma o hCaptcha.
+     *
+     * 🔴 A porta é `/solicitacao-certidao`. A tela de emissão é CONFERÊNCIA e chega com o
+     * documento `disabled`: robô que comece por ela trava em silêncio.
+     *
+     * Para CPF, a origem também exige a data de nascimento já nesta tela.
+     *
+     * @return array<string, mixed> `{sessao, expiraEmMs}`
+     */
+    public function tjpaCertidaoAbrir(string $documento, string $tipoPessoa = 'CNPJ', ?string $nascimento = null): array
+    {
+        return $this->chamar('post', '/tjpa/certidao/abrir', array_filter([
+            'documento' => preg_replace('/\D/', '', $documento),
+            'tipo_pessoa' => strtoupper($tipoPessoa),
+            'nascimento' => $nascimento,
+        ], static fn ($v) => $v !== null && $v !== ''));
+    }
+
+    /**
+     * TJPA — etapa 2a: devolve o que precisa ser classificado.
+     *
+     * Resposta: `{pronto: true}` quando o hCaptcha liberou sem desafio, ou
+     * `{pronto: false, enunciado, imagem, maxCliques, animado}` com o PNG do canvas em base64.
+     *
+     * ⚠️ Pode demorar sem cobrar nada: a rota GIRA o desafio de graça enquanto o enunciado for a
+     * variante adversária, que o trabalhador genérico não resolve.
+     *
+     * @return array<string, mixed>
+     */
+    public function tjpaCertidaoDesafio(string $sessao): array
+    {
+        return $this->chamar('post', '/tjpa/certidao/desafio', ['sessao' => $sessao]);
+    }
+
+    /**
+     * TJPA — etapa 2b: clica os pontos apontados pela classificação e envia a rodada.
+     *
+     * `$pontos` é `[['x' => int, 'y' => int], ...]` no referencial da IMAGEM devolvida acima — o
+     * formato de `TwoCaptcha::resolverCoordenadas`.
+     *
+     * Devolve `desfecho`: `TOKEN` · `OUTRA_RODADA` · `RECUSADO` · `VERIFICANDO` · `TELA_PARADA`.
+     *
+     * @param  list<array{x:int,y:int}>  $pontos
+     * @return array<string, mixed>
+     */
+    public function tjpaCertidaoResponderDesafio(string $sessao, array $pontos): array
+    {
+        return $this->chamar('post', '/tjpa/certidao/desafio/responder', [
+            'sessao' => $sessao,
+            'pontos' => array_values($pontos),
+        ]);
+    }
+
+    /** TJPA — etapa 3: atravessa o portão e chega à conferência. Não emite. @return array<string, mixed> */
+    public function tjpaCertidaoPesquisar(string $sessao): array
+    {
+        return $this->chamar('post', '/tjpa/certidao/pesquisar', ['sessao' => $sessao]);
+    }
+
+    /**
+     * TJPA — etapa 4: EMITE. 🔴 É ato, com trava própria no contêiner
+     * (`RPA_TJPA_PERMITIR_EMISSAO`, desligada por padrão).
+     *
+     * A certidão é gratuita na origem — a gratuidade está escrita no documento —, então o custo é
+     * só o do solver. O veredito é da ORIGEM: `temProcesso` vem do campo `erro` dela, e quando é
+     * falso a resposta traz `documentoBase64` com o PDF de fé pública.
+     *
+     * @param  array<string, string>  $campos  campos extras do formulário, por `formcontrolname`
+     * @return array<string, mixed>
+     */
+    public function tjpaCertidaoEmitir(
+        string $sessao,
+        string $razaoSocial = '',
+        string $natureza = '',
+        string $tipoCertidao = '',
+        array $campos = [],
+        ?int $timeout = null,
+    ): array {
+        return $this->chamar('post', '/tjpa/certidao/emitir', [
+            'sessao' => $sessao,
+            'razao_social' => $razaoSocial,
+            'natureza' => $natureza,
+            'tipo_certidao' => $tipoCertidao,
+            'campos' => $campos,
+        ], $timeout);
+    }
+
+    /** Devolve a aba ao contêiner sem esperar o varredor. Idempotente. @return array<string, mixed> */
+    public function tjpaCertidaoDescartar(string $sessao): array
+    {
+        return $this->chamar('post', '/tjpa/certidao/descartar', ['sessao' => $sessao]);
     }
 
     /**
@@ -1274,6 +1380,10 @@ class RpaClient
      */
     private function baseUrlDe(string $rota): string
     {
+        if (str_starts_with($rota, '/sefaz-am/')) {
+            return (string) config('rpa.sefaz_am.base_url', '');
+        }
+
         if (str_starts_with($rota, '/sefaz-df/')) {
             return (string) config('rpa.sefaz_df.base_url', '');
         }

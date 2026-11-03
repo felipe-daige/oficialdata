@@ -154,6 +154,14 @@ export const config = {
     permitirProtocolo: booleano('RPA_JUCER_PERMITIR_PROTOCOLO', false),
   },
 
+  tjpa: {
+    portal: process.env.RPA_TJPA_PORTAL ?? 'https://portal-certidao.tjpa.jus.br',
+    // Trava de ATO, como a do TJMG e a da JUCER. A certidão do TJPA é GRATUITA na origem — a
+    // gratuidade está escrita no próprio documento —, mas continua sendo pedido real em nome de
+    // alguém, e pedido real não se dispara por acidente de configuração.
+    permitirEmissao: booleano('RPA_TJPA_PERMITIR_EMISSAO', false),
+  },
+
   certificado: {
     pfx: process.env.RPA_A1_PFX ?? '',
     senha: process.env.RPA_A1_SENHA ?? '',

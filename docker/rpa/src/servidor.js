@@ -24,6 +24,17 @@ import {
   varrerSessoesJucer,
 } from './jucer/login.js';
 import { empresasDoSocio, responderCaptchaBusca, sessoesJucespEstado, varrerSessoesJucesp } from './jucesp/busca.js';
+import {
+  abrirSessaoTjpa,
+  descartarSessaoTjpa,
+  desafioSessaoTjpa,
+  emitirSessaoTjpa,
+  pesquisarSessaoTjpa,
+  responderDesafioSessaoTjpa,
+  sessoesTjpaEstado,
+  varrerSessoesTjpa,
+} from './tjpa/certidao.js';
+
 import { comChromeHonesto } from './navegador-honesto.js';
 import { garantirProxyLocal } from './proxy-local.js';
 import { debitosImovel as ducDebitosImovel, imovelNaCentral as ducImovelNaCentral } from './duc/imovel.js';
@@ -152,6 +163,7 @@ const rotas = {
       permitirProtocolo: config.jucer.permitirProtocolo,
       sessoes: sessoesJucerEstado(),
     },
+    tjpa: sessoesTjpaEstado(),
     credencial: {
       // `modo` é o que responde "qual conta está no ar": `senha` = a pessoal com saldo,
       // `certificado` = a PJ da OficialData. Ver docs/provedores/onr/onr-ridigital.md §2.6.
@@ -700,6 +712,119 @@ const rotas = {
     return { estado: ESTADO.SUCESSO, descartada: true };
   },
 
+  /**
+   * Certidão judicial do TJPA — cinco rotas, fila própria.
+   *
+   * 🔴 São cinco e não uma pelo mesmo motivo da JUCER: o hCaptcha é vencido NESTA aba, e quem
+   * classifica a imagem é o Laravel, onde mora a chave do solver. A aba fica viva entre as
+   * chamadas. Comprar token pronto deixou de ser alternativa — CapSolver e 2Captcha tiraram o
+   * hCaptcha do catálogo em 2026-11-03.
+   *
+   * Ordem: `abrir` → (`desafio` → `desafio/responder`)* → `pesquisar` → `emitir`.
+   *
+   * Fila `tjpa`, separada: é navegação de minutos com captcha no meio e não pode disputar mutex
+   * com pedido de cartório — nem fazer um esperar atrás do outro.
+   */
+  'POST /tjpa/certidao/abrir': async (corpo) => {
+    const documento = String(corpo.documento ?? '').replace(/\D/g, '');
+    const tipoPessoa = String(corpo.tipo_pessoa ?? corpo.tipoPessoa ?? 'CNPJ').toUpperCase();
+
+    if (documento === '') {
+      throw new FalhaRpa(CODIGO.FORMA_INESPERADA, 'documento é obrigatório');
+    }
+
+    if (tipoPessoa !== 'CNPJ' && tipoPessoa !== 'CPF') {
+      throw new FalhaRpa(CODIGO.FORMA_INESPERADA, `tipo_pessoa deve ser CNPJ ou CPF, veio "${tipoPessoa}"`);
+    }
+
+    return emFila('tjpa', 'tjpa-abrir', () => abrirSessaoTjpa({
+      documento,
+      tipoPessoa,
+      nascimento: corpo.nascimento ? String(corpo.nascimento) : null,
+    }));
+  },
+
+  /**
+   * Devolve o que precisa ser classificado: enunciado e a imagem do canvas em PNG base64.
+   *
+   * 🔴 Antes de devolver, GIRA o desafio de graça enquanto o enunciado for intratável. A origem
+   * sorteia o tipo, e um deles — "o número que pertence a este grupo" — é a variante adversária,
+   * em que o trabalhador genérico não acerta: uma corrida pagou 4 classificações nela sem vencer.
+   * Recarregar custa R$ 0,00 e é por isso que esta rota pode demorar sem cobrar nada.
+   *
+   * Chamar de novo depois de `responder` devolve a rodada SEGUINTE.
+   */
+  'POST /tjpa/certidao/desafio': async (corpo) => {
+    const sessao = String(corpo.sessao ?? '');
+
+    if (sessao === '') {
+      throw new FalhaRpa(CODIGO.FORMA_INESPERADA, 'sessao é obrigatória');
+    }
+
+    return emFila('tjpa', 'tjpa-desafio', () => desafioSessaoTjpa({ sessao }));
+  },
+
+  /**
+   * Clica os pontos apontados pela classificação e envia a rodada.
+   *
+   * `pontos` é uma lista de `{x, y}` no referencial da IMAGEM que a rota acima devolveu — é o
+   * formato que o 2Captcha entrega em `solution.coordinates`. Converter no caminho é onde um
+   * deslocamento vira rodada perdida.
+   */
+  'POST /tjpa/certidao/desafio/responder': async (corpo) => {
+    const sessao = String(corpo.sessao ?? '');
+    const pontos = Array.isArray(corpo.pontos) ? corpo.pontos : [];
+
+    if (sessao === '' || pontos.length === 0) {
+      throw new FalhaRpa(CODIGO.FORMA_INESPERADA, 'sessao e pontos são obrigatórios');
+    }
+
+    return emFila('tjpa', 'tjpa-responder', () => responderDesafioSessaoTjpa({ sessao, pontos }));
+  },
+
+  /** Atravessa o portão e chega à conferência. Não emite nada. */
+  'POST /tjpa/certidao/pesquisar': async (corpo) => {
+    const sessao = String(corpo.sessao ?? '');
+
+    if (sessao === '') {
+      throw new FalhaRpa(CODIGO.FORMA_INESPERADA, 'sessao é obrigatória');
+    }
+
+    return emFila('tjpa', 'tjpa-pesquisar', () => pesquisarSessaoTjpa({ sessao }));
+  },
+
+  /**
+   * 🔴 ATO. Emite a certidão e devolve o PDF em base64 quando a origem entrega documento.
+   *
+   * Gratuita na origem (a gratuidade está escrita no documento), mas é pedido real em nome de
+   * alguém: trava própria em `RPA_TJPA_PERMITIR_EMISSAO`, desligada por padrão.
+   *
+   * O veredito é da ORIGEM: `temProcesso` sai de `erro` na resposta dela — `0` devolve o PDF,
+   * `1` devolve mensagem nomeada com prazo. O robô não opina.
+   */
+  'POST /tjpa/certidao/emitir': async (corpo) => {
+    const sessao = String(corpo.sessao ?? '');
+
+    if (sessao === '') {
+      throw new FalhaRpa(CODIGO.FORMA_INESPERADA, 'sessao é obrigatória');
+    }
+
+    return emFila('tjpa', 'tjpa-emitir', () => emitirSessaoTjpa({
+      sessao,
+      razaoSocial: corpo.razao_social ?? corpo.razaoSocial ?? '',
+      natureza: corpo.natureza ?? '',
+      tipoCertidao: corpo.tipo_certidao ?? corpo.tipoCertidao ?? '',
+      campos: corpo.campos ?? {},
+    }));
+  },
+
+  /** Devolve a aba ao sistema sem esperar o varredor. Idempotente. */
+  'POST /tjpa/certidao/descartar': async (corpo) => {
+    await descartarSessaoTjpa(String(corpo.sessao ?? ''), 'pedido explícito');
+
+    return { estado: ESTADO.SUCESSO, descartada: true };
+  },
+
   'POST /onr/canario': async () => {
     const conta = contaOnr();
     // O isolamento de contexto (agora sempre ligado, ver navegador.js) é o que faz o canário medir
@@ -771,6 +896,7 @@ setInterval(() => {
   varrerSessoesTjmg().catch((e) => log.aviso('varredura de sessões do TJMG falhou', { erro: e.message }));
   varrerSessoesJucer().catch((e) => log.aviso('varredura de sessões da JUCER falhou', { erro: e.message }));
   varrerSessoesJucesp().catch((e) => log.aviso('varredura de sessões da JUCESP falhou', { erro: e.message }));
+  varrerSessoesTjpa().catch((e) => log.aviso('varredura de sessões do TJPA falhou', { erro: e.message }));
   // Reciclagem diferida do chromium: a cota pode ter estourado enquanto a lane CNDT tinha contexto
   // em voo (ou pelo caminho `abrirContextoSolto`, que não tem `finally`). Aqui a casa está ociosa.
   reciclarSeOcioso().catch((e) => log.aviso('reciclagem diferida do chromium falhou', { erro: e.message }));

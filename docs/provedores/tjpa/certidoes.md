@@ -541,7 +541,59 @@ há `ComarcaCje` a construir aqui.
 Os ids **8 e 11 dividem o grupo 8** — é esse par que mostra o mecanismo: pede-se o 11, recebe-se
 o 8 ou o seu oposto, conforme o que a base disser.
 
+## 11. O caminho em PRODUÇÃO — peças escritas em 03/11/2026
+
+O rascunho de sessão virou código. Nada disso está no ar ainda: ver §11.3.
+
+### 11.1 As peças
+
+| Peça | Arquivo | O que é |
+|---|---|---|
+| Driver genérico do hCaptcha de canvas | `docker/rpa/src/hcaptcha-canvas.js` | irmão de `jucer/desafio.js`, para a forma que é `canvas` + coordenadas |
+| Fluxo do TJPA | `docker/rpa/src/tjpa/certidao.js` | sessão de 5 etapas, conferência, dropdowns, captura do PDF |
+| Trava de ato | `docker/rpa/src/config.js` → `tjpa.permitirEmissao` | `RPA_TJPA_PERMITIR_EMISSAO`, **desligada por padrão** |
+| Rotas | `docker/rpa/src/servidor.js` | 6 rotas em fila `tjpa` própria |
+| Classificador | `TwoCaptcha::resolverCoordenadas` | `CoordinatesTask`, irmão de `classificarGrade` |
+| Cliente | `RpaClient::tjpaCertidao*` | 6 métodos |
+| Orquestração | `App\Services\Tjpa\TjpaCertidaoService` | o laço do captcha e o `finally` que devolve a aba |
+| Teste | `tests/Unit/Advocacia/TjpaCertidaoServiceTest.php` | 6 casos, 18 asserções |
+
+### 11.2 Por que o driver de canvas é um arquivo à parte
+
+Porque a origem escolhe a forma, e as duas convivem na casa:
+
+| | `jucer/desafio.js` | `hcaptcha-canvas.js` |
+|---|---|---|
+| DOM | 9 × `.task-image` | um `canvas` |
+| Resposta | índices 1-based | pontos `{x,y}` |
+| Tarefa | `GridTask` | `CoordinatesTask` |
+
+Apontar um para o outro devolve *"o hCaptcha não abriu desafio"* com o desafio aberto na tela — o
+sintoma é idêntico ao de widget que não carregou, e foi o que custou a primeira corrida.
+
+### 11.3 🔴 O que falta para ligar, e o custo disso
+
+1. **O código de RPA mora na IMAGEM, não em bind-mount.** `docker/rpa/src/` só passa a valer
+   depois de reconstruir a imagem e recriar o `rpa-1`. 🔴 **Recriar o `rpa-1` mata a sessão
+   logada do gov.br** (memória `project_rpa_imagem_diverge_working_tree` e
+   `project_chrome_login_govbr_confiavel`), que hoje sustenta ONR, JUCER e eproc. **É decisão do
+   Felipe, com janela escolhida** — não é passo de rotina.
+2. **A fonte vendável não existe ainda**: falta a classe `Fonte`, o registro no
+   `FonteRegistry`, o preço e a entrada no catálogo avulso. De propósito: `pronta()` não se abre
+   antes de a rota responder no contêiner de verdade.
+3. **Ressalvas no card** (§10.4), em especial a de que na criminal o "nada consta" é de condenação
+   com **trânsito em julgado**, não de processo em curso.
+
+Enquanto nada disso acontece, a trava `RPA_TJPA_PERMITIR_EMISSAO` fica desligada e as rotas
+existem sem emitir.
+
 ## Log
+
+- 2026-11-03 (7ª parte) — **Porte para produção escrito**: driver genérico de hCaptcha de
+  canvas, módulo do TJPA com as 5 etapas, trava de ato, 6 rotas, `resolverCoordenadas`,
+  cliente, orquestração e 6 testes (18 asserções, verde, e provadas quebrando de propósito).
+  🔴 **Nada no ar**: o código de RPA está na imagem, e recriar o `rpa-1` mata a sessão do
+  gov.br — a janela é decisão do Felipe. Custo R$ 0,00. §11.
 
 - 2026-11-03 (6ª parte) — 🟢 **NÍVEL A PROVADO.** `CERTIDÃO JUDICIAL CRIMINAL NEGATIVA` do
   nosso CNPJ emitida às 20:36:37, **PDF de 304 kB baixado na hora**, código de controle

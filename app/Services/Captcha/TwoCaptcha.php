@@ -256,6 +256,77 @@ class TwoCaptcha
     }
 
     /**
+     * Aponta **onde clicar** numa imagem única, em coordenadas de pixel.
+     *
+     * É a irmã de `classificarGrade` para o desafio que NÃO é grade. Medido no portal de certidões
+     * do TJPA em 2026-11-03: lá o hCaptcha serve um `canvas` 500×470 único, com zero elementos
+     * `.task-image` no DOM, e a resposta é uma lista de pontos. Reusar `classificarGrade` ali
+     * devolve "o hCaptcha não abriu desafio" **com o desafio aberto na tela**, porque ela procura
+     * nove ladrilhos que não existem.
+     *
+     * 🔴 Vale a mesma razão de ser de `classificarGrade`, e é ela que faz o caminho funcionar: o
+     * serviço externo só OLHA a imagem e aponta; quem move o mouse, quem conversa com o
+     * hcaptcha.com e quem recebe o token é a nossa própria aba. Comprar o token pronto deixou de
+     * ser alternativa — CapSolver e 2Captcha tiraram o hCaptcha do catálogo (medido 2026-11-03), e
+     * o endpoint legado que sobra responde "Workers could not solve" por não ter fila atrás.
+     * Por isso aqui não há proxy nem User-Agent: é classificação de imagem, não emissão de token.
+     *
+     * 🔴 **`$maxCliques` não é refinamento.** Enunciado no singular ("Clique no ícone que é
+     * diferente") tem UMA resposta, e sem o limite o trabalhador devolveu 2 e 3 pontos e derrubou
+     * a rodada — medido no TJPA. Quem chama sabe ler o enunciado; passe o limite quando ele for
+     * singular.
+     *
+     * ⚠️ As coordenadas voltam no referencial da IMAGEM enviada. Quem clica converte para a
+     * página pela caixa do elemento recortado; não presuma 1:1 sem conferir o `devicePixelRatio`.
+     *
+     * @param  string  $imagem  PNG em base64 da área do desafio
+     * @param  string  $instrucao  o enunciado, literal, como a origem o escreveu
+     * @param  int|null  $maxCliques  teto de pontos, quando o enunciado pede um só
+     * @return list<array{x:int,y:int}>|null pontos, ou `null` se não classificou
+     */
+    public function resolverCoordenadas(string $imagem, string $instrucao, ?int $maxCliques = null): ?array
+    {
+        $task = [
+            'type' => 'CoordinatesTask',
+            'body' => $imagem,
+            'comment' => $instrucao,
+            'minClicks' => 1,
+        ];
+
+        if ($maxCliques !== null && $maxCliques > 0) {
+            $task['maxClicks'] = $maxCliques;
+        }
+
+        // Poll RÁPIDO, como na grade e pela mesma razão: o desafio fica ABERTO na nossa aba
+        // enquanto o serviço pensa, e o hCaptcha o fecha sozinho depois de algumas dezenas de
+        // segundos. Medido no TJPA: resposta em 7-18 s. Requisição de status não é cobrada.
+        $pontos = $this->resolver($task, 'coordenadas-hcaptcha', 'solution.coordinates', intervalo: 2);
+
+        if (! is_array($pontos)) {
+            return null;
+        }
+
+        $limpos = [];
+
+        foreach ($pontos as $p) {
+            if (! is_array($p) || ! isset($p['x'], $p['y'])) {
+                continue;
+            }
+
+            $x = (int) $p['x'];
+            $y = (int) $p['y'];
+
+            // Coordenada negativa é resposta corrompida, e clicar fora da área derruba a rodada
+            // inteira sem dizer por quê — a mesma lição do índice fora da grade.
+            if ($x >= 0 && $y >= 0) {
+                $limpos[] = ['x' => $x, 'y' => $y];
+            }
+        }
+
+        return $limpos;
+    }
+
+    /**
      * Classifica uma grade de ladrilhos e devolve **quais clicar**, 1-based.
      *
      * 🔴 **Este é o caminho que funciona no gov.br, e `resolverHCaptcha` acima é o que NÃO
