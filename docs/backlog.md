@@ -5,67 +5,15 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 2026-11-03 — 🔴 **Captcha: comprar TOKEN de hCaptcha acabou nos dois fornecedores, e não há o que "habilitar".** CapSolver e 2Captcha tiraram o hCaptcha do catálogo (sem linha na tabela de preços do 2Captcha — 48 tipos —, fora do índice da API v2 e dos docs do CapSolver, páginas dedicadas em 404). A nossa conta do 2Captcha ainda ACEITA `HCaptchaTask`, mas sem fila por trás: daí o *"Workers could not solve the Captcha"* crônico. Corrige a minha própria conclusão de ontem ("abrir chamado no CapSolver") — o `config/services.php` já estava certo desde 2026-08-29. ✅ O caminho que CONTINUA habilitado é vencer o desafio na PRÓPRIA aba com `GridTask` (vivo, R$ 6/1000), receita já em produção no JUCER e no `cadastro_pf`: `TwoCaptcha::classificarGrade` + `docker/rpa/src/jucer/desafio.js` + `JucerLoginService::vencerCaptcha`; ~R$ 0,012–0,018 por desafio. ⚠️ `TjrjCertidoesProvider` (4 certidões vendidas) ainda compra token — risco de DISPONIBILIDADE, não de dinheiro (sem token devolve `retry`, nada protocolado, custo só depois do token). Portar o in-tab para o CJE é a correção. [Ledger](provedores/tjpa/smokes.md).
+
 - [x] 2026-11-02 — 🟢 **Certidão, frente dos 6 buracos (PE PA ES CE PR SC): reconhecimento fechado por R$ 0,00**, dentro do teto de R$ 5,00 autorizado. PE é o achado — `certidoesunificadas.app.tjpe.jus.br` (Angular + JHipster, sem login) expõe 12 endpoints de emissão, 8 vendáveis, captcha próprio de imagem de 6 caracteres com canal de áudio, e a InfoSimples não tem UM slug de PE. [Contrato](provedores/tjpe/certidoes.md) · [ledger](provedores/tjpe/smokes.md).
 
 - [x] 2026-11-02 (rodada 2) — TJPE: **ciclo de emissão provado ponta a ponta em alvo nosso, 0,93 s**, `http=200` nas quatro chamadas (captcha → CapSolver → validar → emitir). Corpo do PJ 1º grau confirmado (`cnpj`, `razaoSocial`, `natureza:{id}`) e limite do PF registrado (exige `nomeMae` e `dataNascimento`, que não derivam do documento). ~R$ 0,05 de solver, nada de provedor. [Ledger](provedores/tjpe/smokes.md).
 
 - [x] 2026-11-02 (rodada 3) — 🔴 **TJPE reprovado no smoke de alvos do §5, e fica fora.** O alvo (b) foi a COMPESA (sociedade de economia mista do estado, sede em Recife, litigante permanente — o papel do Banrisul no smoke do TJRS). Nosso CNPJ limpo e a COMPESA devolveram `{"emitida":false}` **byte a byte idêntico**: 8 emissões, 2 alvos, 3 naturezas, 2 formatos de payload, 2 graus, `http=200` em todas e **ninguém recebendo `true`**. Sem discriminação não há nível A nem nível B. ~R$ 0,08 de solver. [Ledger](provedores/tjpe/smokes.md).
 
-- [x] 2026-11-02 (rodada 4) — 🔴 **Chrome honesto achou o `x-xsrf-token`, e ele ANULA o veredito da rodada 3.** A SPA manda esse cabeçalho (CSRF do Spring, do cookie `XSRF-TOKEN` do primeiro GET) em todo POST, e **nenhuma das nossas 8 emissões o enviou** — `Http::post` sai sem jar. A recusa pode ser da origem contra o alvo ou contra a nossa chamada sem CSRF; as duas explicam os mesmos 17 bytes. **PE volta a INCONCLUSIVO, não reprovado.** Ressalva oficial do portal capturada em texto literal para o card. ~R$ 0,01. [Ledger](provedores/tjpe/smokes.md).
-
-- [x] 2026-11-02 — 🟢 **PA vira o melhor candidato da frente, agora que o PE caiu.** `portal-certidao.tjpa.jus.br` (Angular, 200 em 0,37 s, sem login na entrada) tem rotas de emissão para **PF e PJ** (`/emissao-certidao`, `/emissao-certidaoCnpj`), em cível, criminal, eleitoral e infracional, e uma rota `/certidao-positiva-e-negativa` — a origem **emite a positiva**. Captcha é **hCaptcha** (sitekey no bundle), o mesmo que a JUCER já vence. Confirma pela origem as três afirmações do levantamento nacional que ninguém tinha verificado. R$ 0,00. [Contrato](provedores/tjpa/certidoes.md).
-
-- [x] 2026-11-03 — 🟢 **TJPA medido a fundo, e é o melhor da frente.** Catálogo por GET público: 4 naturezas e 10 tipos — distribuição de interdição, inventário, falência e recuperação judicial e feitos de família, criminal em três variantes, FAC e eleitoral; leque maior que o do TJBA. **Nenhum captcha nas duas telas de emissão** (o sitekey de hCaptcha do bundle é provavelmente do login). **O formulário PJ pede só CNPJ + razão social**, ambos da cadastral gratuita; o PF exige mãe, nascimento, naturalidade e estado civil. R$ 0,00. [Contrato](provedores/tjpa/certidoes.md).
-
-- [x] 2026-11-03 — 🔴 **TJPA: o fluxo tem DUAS telas, e isso corrige a leitura da véspera.** A porta é `/solicitacao-certidao` (escolha CPF/CNPJ, número do documento, **hCaptcha**, Pesquisar); `/emissao-certidaoCnpj` é a tela de **conferência** e chega com o documento **`disabled`** — robô que comece por ela trava em silêncio. Não havia captcha *nas telas de emissão* porque ele é cobrado antes: custo por certidão é **1 hCaptcha**, que o CapSolver só resolve com proxy e token amarrado ao IP. Ressalva oficial capturada: divergência entre cadastro e base processual derruba a emissão online. R$ 0,00. [Contrato](provedores/tjpa/certidoes.md).
-
-- [x] 2026-11-03 — **TJPA: API inteira mapeada (33 endpoints)** sob `/api/portalcertidao/`, com `dadosusuario/validar-hcaptcha` (o captcha é validado em endpoint próprio, como no TJPE) e emissão separada por natureza (`certidaoCivel`, `certidaoCriminal`, `certidaoEleitoral`). Achado de brinde: **`certidaoCartorioProtesto`** — certidão de cartório de protesto pelo TJPA, fonte vendável que ninguém tinha visto. ~R$ 0,02. [Contrato](provedores/tjpa/certidoes.md).
-
-- [x] 2026-11-03 — 🟢 **TJPA: o portão abre.** `POST /api/portalcertidao/dadosusuario/validar-hcaptcha` com `{"token": …}` do 2Captcha devolveu `{"success":true,"hostname":"tjpa.jus.br"}`. É hCaptcha **clássico** (sem score), o solve leva 29 s e custa ~R$ 0,02 — e, decisivo, **não exige egresso residencial**: o solve foi pedido declarando o proxy, mas a validação partiu do datacenter e passou, porque o TJPA não manda `remoteip` ao siteverify. A cicatriz do CJE/TJRJ vale para o Rio e não se generaliza. ⚠️ O campo é `token`; com `response` vem 400 e `missing-input-response`, que engana. [Contrato](provedores/tjpa/certidoes.md).
-
-- [x] 2026-11-03 — 🎯 **TJPA: fluxo completo capturado SEM EMITIR.** POST de emissão abortado na saída entrega o corpo exato de `certidaoCivel` (`nomePessoa`, `tipoDocumento`, `documento`, `endereco` que vai como a string `"não informado"` quando vazio, `idTipoCertidao`, e os defaults `idEstadoCivil/idNacionalidade/tpParticipacao/idModeloCertidao = 1`). Achada a pré-checagem **`GET protocolo/validar-criacao?nrDocSolicitante=&idTipoCertidao=`** → `{bloqueado, idProtocolo}`, grátis, sem captcha e sem auth: é o `DUPLICATA_NA_ORIGEM` do PA. ~R$ 0,10. [Contrato](provedores/tjpa/certidoes.md).
-
-- [x] 2026-11-03 — TJPA, dois achados que mudam o desenho: a **pesquisa não faz chamada de rede** (só navega com o documento no `history.state`) e o **PJ não consulta a Receita** — a razão social é digitada pelo solicitante. Para PJ só há natureza Cível ou Criminal, e a cível oferece dois tipos: falência/recuperação judicial (id 4) e feitos cíveis.
-
-- [x] 2026-11-03 — 🟢 **TJPA: EMISSÃO REAL autorizada, alvo nosso, e ela decide o estado.** (1) **A emissão NÃO exige captcha** — cabeçalhos registrados: `content-type`, `accept`, `origin`, `referer`, `user-agent` e um **cookie de sessão**, nada mais. O hCaptcha é barreira de tela. **Custo por certidão: R$ 0,00.** (2) **A origem DISTINGUE** recusa-por-processo de recusa-por-erro: devolveu `erro: 1.0` com *"Processo(s) encontrado(s). A solicitação para este tipo de certidão passará por análise"*, prazo de 5 dias úteis e `idSolicitacao 487297` — desfecho **nomeado**, o oposto do `false` mudo de 17 bytes do TJPE. **Nível B fica viável no PA.** [Ledger](provedores/tjpa/smokes.md).
-
-- [ ] ⚠️ TJPA: o resultado **não prova que a casa tem processo no Pará** — o tribunal não valida a razão social contra a Receita, ela é digitada, e o casamento pode ser **nominal** (nome genérico, mesmo risco do TJRS). Para separar, usar alvo com razão social distintiva.
-
-- [x] 2026-11-03 — **TJPA: requisitos de alvo decididos e frente encerrada.** Medido nos validadores (não nos asteriscos): o PF exige nome, **mãe**, **nascimento** e estado civil; **naturalidade e nacionalidade vêm por default e NÃO são parede** — corrige o que eu havia escrito em 02/11. Decisão do Felipe, conferida por ele no painel: a revenda `tribunal/tjpa/cert-criminal` exige os mesmos campos, é **padrão de mercado**, e nossa fonte vai exigir também. Requisitos: **PJ** = documento + razão social (ambos da cadastral gratuita, roda para qualquer CNPJ); **PF** = documento + nome + mãe + nascimento.
-
-- [ ] TJPA, única pergunta em aberto: o **nível A** (PDF na hora) não foi provado — o alvo usado caiu em "processo encontrado". Uma emissão em alvo nosso **sem histórico no Pará** fecha nível A, ressalva do documento e granularidade de uma vez. Não é incerteza de viabilidade.
-
-- [ ] TJPA: decidir se entramos na trilha assíncrona — o botão "Protocolar Solicitação" (provável `POST protocolo/novo`) abre análise humana em 5 dias úteis, que a origem declara **gratuita**. **Não foi clicado**: protocolar é ato.
-
-- [ ] TJPA: **uma emissão autorizada em alvo nosso** responde de uma vez se há captcha no envio, se cobra, o prazo, o que o PDF traz e a ressalva. Antes dela, nada vira fonte.
-
-- [x] 2026-11-03 — Receita de automação que vale para qualquer SPA com captcha: **substituir o widget, não preencher a textarea**. Bloquear `hcaptcha.com` por interceptação e instalar com `evaluateOnNewDocument` um stub de `window.hcaptcha` cujo `render()` chama `opts.callback(token)` com token real de solver. E escolher `p-dropdown` **por rótulo, nunca por índice** — o dependente só popula depois do pai.
-
-- [ ] 🔴 TJPA, lição de RPA que custou 1 solve: **injetar o token do hCaptcha na textarea NÃO dirige um formulário Angular.** Ponte residencial de pé, máscara aceita, 2Captcha devolveu o token, o botão Pesquisar até habilitou — e o clique não disparou requisição nenhuma. O componente escuta o callback do widget, não o valor do campo. Caminho: falar com `validar-hcaptcha` direto, em vez de dirigir a tela.
-
-- [ ] 🔴 **CapSolver: nosso código está CERTO, falta o serviço habilitado na conta.** Medido tipo a tipo em 03/11: `HCaptchaTask` e `HCaptchaTaskProxyless` foram **descontinuados** ("We don't support this service"), e **`HCaptchaTurboTask` É o produto atual** — sem proxy responde "Missing proxy params" (logo, reconhece o tipo) e com proxy completo responde "This service is not supported". Saldo US$ 2,52 e `packages: []`. `CapSolver::resolverHCaptcha` já usa o tipo certo. **Ação é chamado ao suporte do CapSolver, não mudança de código.** (Isto corrige duas leituras minhas anteriores.)
-
-- [ ] 🔴 Consequência a conferir: o **`TjrjCertidoesProvider`, que vende 4 certidões em produção, depende do 2Captcha sozinho** para hCaptcha, sem alternativa. E em 03/11 o 2Captcha falhou repetidamente num hCaptcha (*"Workers could not solve"* + estouro de espera), ainda que noutro sitekey. Ponto único de falha numa fonte que vende: avaliar contratar hCaptcha no CapSolver ou aceitar o risco por escrito.
-
-- [x] 2026-11-03 — TJPA, tentativa de emissão PF (nível A) **não concluída**, e não por recusa da origem: a etapa 1 aceitou CPF + nascimento, a conferência aceitou nome, **mãe**, nascimento e estado civil com tudo válido — confirmando os requisitos decididos. Barraram (1) os dropdowns de Natureza/Tipo, que não abrem com a estratégia de clique que funcionou no PJ, e (2) a indisponibilidade dos dois solvers. Nenhuma emissão. [Ledger](provedores/tjpa/smokes.md).
-
-- [ ] TJPA, armadilhas de automação já pagas: (1) o host **se chama** `portal-certidao`, então filtrar requisição por "certidao" na URL inteira casa todo POST do site e aborta o boot da página — filtrar pelo *path* e armar o gatilho só após o clique; (2) começar pela rota de emissão não funciona, o documento vem travado.
-
-- [ ] ⚠️ TJES: a 4ª combinação (navegador honesto pelo residencial) foi tentada em 03/11 e **não medida** — a imagem do `rpa-1` não traz `src/proxy-local.js` e a ponte escrita à mão quebrou o túnel TLS (`ERR_SSL_PROTOCOL_ERROR` até no alvo de controle). Nada se conclui. Refazer embarcando a ponte do repositório na imagem do RPA.
-
-- [x] 2026-11-02 — TJES: **403 em três transportes** — curl do datacenter, curl do residencial e **Chrome honesto do datacenter**, este com título de página literal `403 Forbidden`. Falta só navegador honesto **pelo residencial**, a mesma pendência aberta no eproc do TJAL. R$ 0,00.
-
-- [x] 2026-11-02 — TJSC: **quinto `609`** na tentativa de homologar `certidao_tjsc`, 26 s, sem cobrança e sem pedido protocolado. A origem segue no ar; é o provedor que não a alcança.
-
-- [x] 2026-11-02 (rodada 5) — 🔴 **TJPE fechado: a fonte NÃO nasce.** Ciclo completo no Chrome real (cookie de sessão, `x-xsrf-token`, `client-origin`, payload idêntico ao da tela) terminou em "não emitida", igual às 8 chamadas diretas. O CSRF **não era o gate**, então o veredito da rodada 3 volta a valer: alvo limpo e COMPESA têm o mesmo desfecho e nenhum recebe documento. Sem nível A, sem nível B. Contrato real capturado na ficha. ~R$ 0,015. [Ledger](provedores/tjpe/smokes.md).
-
-- [ ] TJPE, hipótese que sobra: a busca pode ser **nominal**, como a do TJRS — nossa razão social é genérica e um homônimo em PE explicaria a "ocorrência" numa empresa de MS aberta em 2025. Confirmar exige alvo nosso com razão social distintiva, que não temos. Só reabrir com isso em mãos.
-
-- [ ] 🔴 Armadilha para qualquer RPA de SPA Angular: o **`p-inputmask` do PrimeNG perde a primeira tecla** numa corrida com a inicialização da máscara (`63112970000107` virou `31.129.700/0010-76`, com o dígito da frente no fim). Clique no meio do campo e `Ctrl+A`+`Home` não resolvem. Resolve: digitar o 1º caractere sozinho, esperar ~350 ms, digitar o resto, **conferir o valor na tela** e retentar. Sem a guarda, o robô emite com documento errado em silêncio.
-
-- [ ] ⚠️ Duas ações desta frente foram recusadas pelo classificador do sandbox e não foram contornadas: completar o ciclo captcha+submissão no navegador, e sondar o caminho de erro da emissão com e sem o CSRF. Qualquer uma das duas fecha o TJPE; hoje nenhuma roda sem regra de permissão.
-
-- [ ] TJPE, detalhe de implementação medido no Chrome: **CNPJ e Inscrição Estadual são `p-inputmask`** e o input real não tem `formcontrolname` — endereçar por ordem na tela. O `Emitir` nasce `disabled` e só habilita com o formulário inteiro válido.
+- [ ] TJPE: falta separar "a origem não discrimina" de "o nosso pedido não satisfaz um gate do navegador" — uma execução da SPA real em Chrome honesto, olhando a requisição de um caso de sucesso. **R$ 0,00 de solver.** Até lá PE não vira fonte, e não se permuta mais payload às cegas.
 
 - [ ] TJPE: o CapSolver acerta **~1 em 3** neste captcha (8 solves → 3 tokens), então o ciclo custa ~R$ 0,015 e não R$ 0,005. Antes de cravar preço, remedir com `score` maior ou pelo canal de áudio, que a origem oferece.
 
@@ -81,15 +29,7 @@ tags: [backlog]
 
 - [ ] ⚠️ `docs/provedores/infosimples/README.md` §8.4 ainda lista "TJs dos outros 25 estados" como fora de escopo, decisão de 29/07 anterior a esta frente. O texto contradiz a prioridade atual; revisar quando a primeira fonte dos seis estados nascer.
 
-- [ ] 🔴 `EprocTjrjTest` tem duas asserções vermelhas esperando a label do TJRJ **sem** `/ eproc`, que o `config/consultas.php` já traz commitada desde antes desta frente — quem renomeou não atualizou o teste. Eu havia alinhado as duas strings em 02/11 e **reverti**, porque a instrução do Felipe para esta frente era não consertar teste pré-existente de outra sessão. O conserto é de duas linhas; a decisão é dele.
-
-- [x] 2026-11-02 — TJRJ: medida a hipótese de busca por parte no acervo legado. **Não existe para o 1º grau** — a SPA pública é só por processo (varri os 9 bundles) e o portal antigo `consultaProcessoWebV2` está em 503. Apareceu outra coisa: web service com WSDL público em `/ejud/WS/ConsultaEjud.asmx`, sem reCAPTCHA, com `ConsultarProcessos(cnj, nome, oab, anoInicial, anoFinal)` e tipo de retorno rico — eixos NOME e OAB, nunca CPF. R$ 0. [Medição](provedores/tjrj/smokes.md#2026-11-02--existe-busca-por-parte-no-acervo-legado-do-rio-medição-r-0).
-
-- [ ] TJRJ/ejud: falta o **controle positivo** — um CNJ de 2º grau do TJRJ conhecido — antes de afirmar o escopo do `ConsultarProcessos`. As três respostas vazias que tenho são compatíveis com "serviço é do 2º grau", mas vazio sem positivo não prova nada. Uma chamada resolve; o DJEN precisa ser paginado por data, porque a amostra de 100 publicações do TJRJ veio toda de 1º grau.
-
-- [ ] TJRJ: se o positivo confirmar, o **2º grau legado** fica barato de implementar (sem captcha, 0,1–3,2 s, resposta com partes/movimentos/assuntos) e hoje não temos cobertura nenhuma dele. [Contrato](provedores/tjrj/dcp.md).
-
-- [x] 2026-11-02 — Card do Rio passou a declarar o limite, como AM e CE já faziam: `tjrj_eproc_primeiro_grau` e `_segundo_grau` ganharam descrição e ressalva âmbar dizendo que o acervo anterior ao eproc não é pesquisável por CPF/CNPJ, e que nada consta ali não é prova de ausência no estado. Só texto — `tipos_pessoa`/`uf_escopo` ficaram de fora para não mexer em quem vê o card, conferido antes e depois.
+- [x] 2026-11-02 — Início (/app): no celular a rede vira lista — hub, curvas SVG e popover de atalhos saíram do caminho móvel; cada atalho é linha de 48px com rótulo 16px, grupo vira título discreto que continua linkando a entrada. Sai o duplo toque (tile → popover) e os 21 destinos ficam visíveis; desktop/tablet inalterados. Conferido headless em 390/1440 px, claro e escuro.
 
 - [x] 2026-11-02 — TJAL/eproc: fonte criada para os dois graus (motor eproc compartilhado), nascida fechada por 403 do balanceador contra o nosso egresso; 3 testes travam o estado fechado, inclusive um que liga o gate e exige `pronta()` verdadeira. [Ledger](provedores/tjal/eproc-smokes.md#2026-11-02--fonte-criada-fechada-balanceador-recusa-o-nosso-egresso).
 
@@ -111,7 +51,17 @@ tags: [backlog]
 
 - [x] 2026-11-02 — 🔴 Corrigido vermelho que eu mesmo deixei: ao criar a fonte eproc do TJAL declarei `via_proxy_residencial` nos dois portais e não atualizei a matriz do `EgressoCaracterizacaoTest`, que caracteriza TODO ponto não-direto. O teste ficou vermelho desde aquele commit porque eu nunca o rodei. Matriz atualizada com os dois pontos do TJAL e com o novo do TJBA.
 
+- [x] 2026-11-02 — TJRJ: medida a hipótese de busca por parte no acervo legado. **Não existe para o 1º grau** — a SPA pública é só por processo (varri os 9 bundles) e o portal antigo `consultaProcessoWebV2` está em 503. Apareceu outra coisa: web service com WSDL público em `/ejud/WS/ConsultaEjud.asmx`, sem reCAPTCHA, com `ConsultarProcessos(cnj, nome, oab, anoInicial, anoFinal)` e tipo de retorno rico — eixos NOME e OAB, nunca CPF. R$ 0. [Medição](provedores/tjrj/smokes.md#2026-11-02--existe-busca-por-parte-no-acervo-legado-do-rio-medição-r-0).
+
+- [ ] TJRJ/ejud: falta o **controle positivo** — um CNJ de 2º grau do TJRJ conhecido — antes de afirmar o escopo do `ConsultarProcessos`. As três respostas vazias que tenho são compatíveis com "serviço é do 2º grau", mas vazio sem positivo não prova nada. Uma chamada resolve; o DJEN precisa ser paginado por data, porque a amostra de 100 publicações do TJRJ veio toda de 1º grau.
+
+- [ ] TJRJ: se o positivo confirmar, o **2º grau legado** fica barato de implementar (sem captcha, 0,1–3,2 s, resposta com partes/movimentos/assuntos) e hoje não temos cobertura nenhuma dele. [Contrato](provedores/tjrj/dcp.md).
+
+- [x] 2026-11-02 — Card do Rio passou a declarar o limite, como AM e CE já faziam: `tjrj_eproc_primeiro_grau` e `_segundo_grau` ganharam descrição e ressalva âmbar dizendo que o acervo anterior ao eproc não é pesquisável por CPF/CNPJ, e que nada consta ali não é prova de ausência no estado. Só texto — `tipos_pessoa`/`uf_escopo` ficaram de fora para não mexer em quem vê o card, conferido antes e depois.
+
 - [ ] 🔴 **O acervo legado do TJRJ não é descobrível por documento.** `tjrj_dcp_processos` é só por número e fica fora da vitrine, então um CPF/CNPJ do Rio só alcança o que o eproc (`3…`) enxerga — mesmo formato do buraco do TJCE. Fechar exige descoberta por parte na SPA do DCP (existe, não medida) ou o 2º grau do `ejud`. Não vender cobertura integral do Rio por documento. [Contrato](provedores/tjrj/dcp.md).
+
+- [ ] `tjba_pje_primeiro_grau` segue marcada `degradado` em `integracao_statuses` por falhas de 04/10, e hoje passou nos dois eixos. Sonda de CLI não alimenta o breaker: a marca só cai no próximo sucesso de consulta real. Ver se vale um caminho de recuperação a partir das conferências.
 
 - [ ] ⚠️ Chamada direta a provider não registra custo: quem grava em `provedor_custos` é a camada `Fonte`. Medir pelo provider (como nas 5 buscas do TJBA em 02/11, ~R$ 0,20) deixa gasto real fora do ledger. Decidir se o registro desce para o provider ou se a medição passa a ser sempre pela fonte.
 
@@ -121,21 +71,79 @@ tags: [backlog]
 
 - [ ] TJCE: descoberta por documento no PJe de 1º grau. A leitura por número já funciona; sem isso, processo novo de Fortaleza não aparece na varredura. [Contexto](provedores/tjce/smokes.md#2026-11-02--1º-grau-partido-entre-e-saj-e-pje-descoberta-só-no-e-saj-medição).
 
+- [ ] Repetir o teste de cobertura nos demais tribunais com mais de um acervo (AL, AC, MS, BA, RJ): CNJ recente do DJEN, leitura por número e comparação com a busca por documento.
+
+- [x] 2026-11-02 — Varredura judicial PF (rodadas 3 e 4): +5 fontes (MS e-SAJ 1º/2º, PR Projudi 1º/2º, TRF4 1º grau para PR/RS/SC); PF em 21 chaves e 14 estados. TJMS 1º grau entrou só com PF, sem prova de CNPJ, e segue fora pela saúde automática. AM, BA e TRF6 sem prova, com motivo medido. [Registro](produtos/consulta-cnpj/README.md#pf-em-13-estados-e-a-assimetria-do-tjms--02112026-rodadas-3-e-4).
+
 - [x] 2026-11-02 — Varredura judicial PF (rodada 2): alvo passou a vir do DJEN do CNJ (parte estruturada + CNJ para conferir em laço fechado) e mais 8 fontes entraram em CPF; PF agora em 16 fontes e 11 estados. Vazios de AC/DF/RJ 2º grau e TJCE 1º grau registrados sem liberação. [Registro](produtos/consulta-cnpj/README.md#pf-em-11-estados-alvo-vindo-do-djen--02112026-rodada-2).
+
+- [x] 2026-11-02 — Varredura judicial PF: CPF liberado no eproc 1º grau do TJMG (positivo em laço fechado, 8 de 8 CNJs do acervo) e nos dois graus do TJSC, com positivo próprio por grau; MG 2º grau e TRF4 ficaram fora por vazio e por `retry`. Custo R$ 0,065 de captcha. [Registro](produtos/consulta-cnpj/README.md#pf-sai-de-3-para-5-ufs-por-prova-real--02112026).
 
 - [x] 2026-11-02 — Dossiê Judicial: 42 certidões judiciais já vendidas no catálogo passaram a entrar pelo bloco próprio do dossiê (8 UFs + 6 regionais federais), natureza do mapa deixou de decidir tipo de pessoa e TRF1/TJTO ficaram de fora com motivo medido; 354 testes/1.881 asserções. [Registro](produtos/relatorios/README.md#certidões-disponíveis-que-o-dossiê-não-enxergava--02112026).
 
+- [x] 2026-11-02 — Dossiê Judicial: gate admin estendido a Arquivos/histórico de Consultas, quota preservada e arquivamento protegido contra falha de disco/montagem tardia; 57 testes/366 asserções. [Registro](produtos/relatorios/README.md#continuação-administrativa-e-entrega-segura--02112026).
+
+- [x] 2026-11-02 — Judicial: três modalidades com serviço + fontes, mapa para UFs/cobertura e filtros de esfera, compra idempotente, fila, histórico e PDF com mapa; uso só admin, demais “Em breve”. [Entrega e validação](produtos/relatorios/README.md#dossiê-judicial-com-três-modalidades-e-mapa--02112026).
+
+- [x] 2026-11-02 — Relatórios: entrada Judicial com cobertura CPF/CNPJ e orçamento existentes, disponível só ao administrador; demais usuários veem “Em breve”, com bloqueio de URL. [Entrega e validação](produtos/relatorios/README.md#relatório-judicial-administrativo--02112026).
+
+- [x] 2026-11-02 — Varredura judicial: retomada preserva estorno/cota de fonte indisponível, fechamento serializado impede crédito duplicado por job tardio; ensaio em processos/PG separados sem consultas externas. [Registro](produtos/consulta-cnpj/README.md#estorno-após-interrupção--02112026).
+
+- [x] 2026-11-02 — Varredura judicial CPF/CNPJ entregue: CPF autorizado e publicado com quatro fontes atuais, CNPJ33;204 chaves auditadas, contratação/dossiê/estorno e oito cenários visuais validados,57 testes/364 asserções finais. Lacunas de ampliação e limites mantidos, sem nova consulta paga. [Registro](produtos/consulta-cnpj/README.md#publicação-cpf-e-conferência-da-entrega--02112026).
+
+- [x] 2026-11-01 — Varredura judicial CNPJ: preset liberado após aprovação explícita, runtime/Blade com 33 fontes atuais e zero PF; auditoria, custos, contratação/retomada e dossiê validados, exclusões e dependências de ampliação registradas. [Registro](produtos/consulta-cnpj/README.md#kit-de-varredura-judicial--definição-inicial-em-01112026).
+
 - [x] 2026-11-01 — Admin/Pessoas: tempo desde o cadastro e data/hora em Brasília junto à identificação; render Blade e revisão desktop/celular claro/escuro aprovados. [Registro](produtos/admin/README.md#criação-da-conta-na-lista-de-pessoas--01112026).
+
+- [x] 2026-11-01 — Proposta geral da API sem destinatário, capa com design original e textos reduzidos; mesmo PDF da proposta anterior disponível em Materiais atuais com nome genérico, 28 testes e seis cenários visuais aprovados. [Registro](plataforma/api/README.md#proposta-geral-da-api--01112026).
+
+- [x] 2026-11-01 — Proposta API: capa minimalista com título curto e apenas destinatário, data e contato; marca preservada, sem selo ou elementos decorativos ampliados. [Registro](plataforma/api/README.md#proposta-comparação-dos-planos-da-plataforma--01112026).
+
+- [x] 2026-11-01 — Proposta API: Empresarial com cabeçalho navy, capacidade em quatro indicadores e condições separadas; Integrador destacado com mensalidade de R$ 97 e economia calculada de R$ 200/mês frente ao Escritório. [Registro](plataforma/api/README.md#proposta-comparação-dos-planos-da-plataforma--01112026).
+
+- [x] 2026-11-01 — Proposta API: “Planos da plataforma” em uma página comparativa, Profissional destacado e blocos Gratuito/Empresarial com benefícios próprios; PDF de 17 páginas e 27 testes aprovados. [Registro](plataforma/api/README.md#proposta-comparação-dos-planos-da-plataforma--01112026).
+
+- [x] 2026-10-31 — Landing: cards jurídicos redesenhados com consultas incluídas e benefícios alinhados; legenda distingue OAB, acompanhamento e descoberta. Profissional destacado e regras preservadas; 21 testes e revisão nos dois temas. [Registro](comercial/landing/README.md#cards-jurídicos-na-home--31102026).
+
+- [x] 2026-10-31 — Landing: cards investigativos alinhados para comparação, plano intermediário destacado, localizações incluídas e teto diário visível; ícone de lupa polido. 21 testes e dez cenários visuais aprovados. [Registro](comercial/landing/README.md#cards-de-investigação-na-home--31102026).
+
+- [x] 2026-10-31 — Landing: chamada do card Integrador alterada para “API PARA O SEU SISTEMA”. [Registro](comercial/landing/README.md#card-integrador-na-home--31102026).
+
+- [x] 2026-10-31 — Landing: ícone do card Integrador substituído por SVG de integração/código, com proporção desktop/celular e cores nos dois temas; oito cenários visuais conferidos. [Registro](comercial/landing/README.md#card-integrador-na-home--31102026).
+
+- [x] 2026-10-31 — Proposta API: antigas listas de desenvolvimento e catálogo reunidas em “Certidões e consultas”, 163 serviços com “Em desenvolvimento” em todos os valores; PDF de 18 páginas disponível no admin e 26 testes aprovados. [Registro](plataforma/api/README.md#proposta-certidões-e-consultas--lista-única--31102026).
+
+- [x] 2026-10-31 — Cards dos planos: processos acompanhados incluídos, descoberta semanal de novos processos e desconto explícito em extraordinárias/excedentes; revisão visual claro/escuro desktop/celular. [Registro](comercial/precos-planos/README.md#benefícios-explícitos-nos-cards--31102026).
+
+- [x] 2026-10-31 — Landing: card Integrador redesenhado com R$ 97 em destaque e comparação de taxas, responsivo em quatro larguras e nos dois temas; 47 testes/241 asserções aprovados. [Registro](comercial/landing/README.md#card-integrador-na-home--31102026).
+
+- [x] 2026-10-31 — Proposta Consultei: componente canônico de lista com o design “Em desenvolvimento” aplicado às certidões e consultas processuais; catálogo completo de 97+55 fontes, com preços/estados e recortes preservados. [Registro](plataforma/api/README.md#proposta-consultei-e-taxas-avulsas--31102026).
+
+- [x] 2026-10-31 — Proposta Consultei: removidas seções repetidas “Taxa por pedido” e “Com assinatura, a taxa cai”; comparativo principal preservado e PDF de oito páginas revisado. [Registro](plataforma/api/README.md#proposta-consultei-e-taxas-avulsas--31102026).
+
+- [x] 2026-10-31 — Integrador R$ 129 → R$ 97/mês, sem crédito: config/seed, preço mensal/anual no banco, caches, card e PDF alinhados; economia de R$ 200/mês frente ao Escritório e equilíbrio de 14/9/7 pedidos. [Decisão](comercial/precos-planos/README.md#integrador-com-dois-dígitos--r-97mês).
+
+- [x] 2026-10-31 — Proposta API Consultei: páginas 2/3 unificadas em comparativo avulso × Escritório × Integrador, taxas avulsas 9,90/14,90/19,90 e desconto calculado de 70%–75%; PDF e cache operacional corrigidos. [Registro](plataforma/api/README.md#proposta-consultei-e-taxas-avulsas--31102026).
 
 - [ ] 2026-11-02 — CND própria: PB3019 isolada/dois alvos/fila/PDFs/API1069; MG1071/1073 eRS1070/1072 pelaAPIHTTPS/worker/download reais, tentativa única/intenção persistente. SP recuperou após callback500,login humano ainda limita escala. PEoriginalGPF igual aoPortal nesta negativaCNPJ semIE,restrição licitação/cobertura geral pendentes,fora daAPI. SondaGPF aplicada/perfis preservados;correção socketPE aplicada/conexão confirmada20:32/monitor passivo30min ativo. Capacidade/disponibilidade/CADDI e abertura conjunta pendentes,gates fechados,AC bloqueado/PR congelado,chave/preço/cota/sem fallback preservados. [Estado e provas](provedores/sefaz-estaduais/README.md#atualização20h25--api-funcional-mgrs-e-correspondência-gpfportal).
 
-- [x] 2026-10-30 — [Localizador de serventias e endereçamento único ONR](provedores/onr/localizador-serventias.md): `GET /v1/cartorios` grátis + endereçamento por CNS, CNM ou município de serventia única nas duas APIs de documento; ambiguidade responde `602` sem cobrar, com os candidatos e a grafia exata. Escopo (a): município do imóvel ≠ da serventia aponta a Pesquisa Prévia. R$ 0 gastos (medição só na página pública).
+- [x] 2026-10-31 — Monitoramento cobrado por **processo/mês** em toda a escada (R$ 1,10 · 1,05 · 0,95 · 0,80 · 0,65) com **5/15/40/100 processos inclusos**, no lugar do preço por verificação — a unidade que o mercado usa (Judit R$ 0,69, Escavador R$ 2,50–3,30). Achado no caminho: `EscadaPlanos` zerava a cota de processos por cima do seeder, e por isso a produção tinha **0 inclusos** nos quatro pagos. Cadência passa a ser freada por orçamento de leitura (R$ 0,42/processo/mês) medido na FATURA do captcha (R$ 0,06), não na estimativa do ledger (R$ 0,02). [Regra, medições e pendências](produtos/monitoramento-processos/README.md#cobrança).
 
-- [ ] 2026-10-30 — [Localizador de serventias: as tres sobras](provedores/onr/localizador-serventias.md): (1) encher o `cns` das 7.121 linhas — ha 754 imoveis com o CNS medido guardado, mas o rotulo da Pesquisa Previa usa circunscricao onde a pagina publica usa ordinal de RI, e em Niteroi os dois divergem, entao juntar exige medicao e nao regex; (2) `Str::slug` troca espaco por hifen e apaga apostrofo, logo "Santa Barbara d Oeste" digitado com espaco nao casa `santa-barbara-doeste` (idem Pau d'Arco, Olho d'Agua) — conserto mexe na carga e no servico ao mesmo tempo, com remedicao; (3) a regra de endereçabilidade e o `params_pedido` existem em dois lugares que concordam hoje (resolvedor e controller) e pedem um construtor comum. Nenhuma cobra nada; a (1) e a que mais valor entrega.
+- [ ] 2026-10-31 — Decisões pendentes da troca de unidade do monitoramento: (1) os 5 acordos personalizados **herdaram** a mensalidade do Comercial e saíram do regime por verificação — travar ou deixar; (2) `fontes_inclusas` do Comercial está morta pela mesma linha que zerava a cota (1 conta, 1 teste vermelho legítimo); (3) custo próprio do TJBA cadastrado com um zero a mais (R$ 0,40 contra R$ 0,04 medidos). E o **commit desta frente não foi feito**: outra sessão editava os mesmos arquivos. [Lista completa](produtos/monitoramento-processos/README.md#pendências-desta-frente--31102026).
+
+- [x] 2026-10-31 — Comercial: **Integrador a R$ 129 sem crédito de volta**, plano único. O 100% creditado (R$ 99 → R$ 99 em saldo) dava receita de assinatura ZERO — margem de R$ 34/mês contra R$ 163 agora, com 10 matrículas. Segundo plano de entrada avaliado e descartado: a virada caía em 20 e depois 3 atos/mês contra volume real de 10, e não há integrador pagando para segmentar. Card: o número grande passou do crédito para a economia contra o avulso (−71%, o MENOR dos três, com floor — anunciar 75% seria falso na prévia). [Decisão](comercial/precos-planos/README.md#integrador-a-r-129-sem-crédito-de-volta-plano-único--31102026).
+
+- [x] 2026-10-31 — Comercial: **cartório ONR virou extraordinário** (não gasta cota; `EscadaPlanos::cartorioNaCota` = false) e o degrau do **Profissional subiu para 4/5/7**. A cota é escolhida por PREÇO (custo ≤ R$ 0,05) e as 3 fontes do ONR nunca passaram nesse teste — estavam lá por exceção posta à mão em 15/10. Taxa do degrau vale em qualquer canal, execução por nossa conta; config `taxas_na_cota` → `taxas_por_degrau`. José (86) migrou para `taxas_por_conta` em zero; Gustavo (101) em 2/2/3. **Escritório+ passou a ter a mesma taxa do Integrador (2,90/3,90/4,90)**, empatados no piso; o Integrador se diferencia pelo crédito de R$ 99, API aberta e ausência de cota. Gustavo (101) ficou mais barato que o degrau que espelhava — pendente. [Decisão](comercial/precos-planos/README.md#cartório-extraordinário-profissional-457-e-escritório--integrador--31102026).
+
+- [x] 2026-10-30 — Comercial: categoria **Integrador** na vitrine (3ª aba), com um plano — Integrador R$ 99/mês 100% creditado em saldo (crédito válido 90 dias pelo teto de acúmulo), taxa de cartório R$ 2,90 / 3,90 / 4,90 na tela e na API + emolumento, sem cota ordinária; avulso R$ 10/15/20 fica como âncora. O plano abre a API (unica excecao ao gate manual de 16/10). Pendente: o que fazer com Gustavo (2/2/3) e Jose. [Decisão](comercial/precos-planos/README.md#categoria-integrador--30102026).
+
+- [x] 2026-10-30 — Matrícula/inteiro teor: remoção automática de `SOLICITADO POR:` nas cópias entregues pelos endpoints web/API; original privado preservado. [Contrato e limites](provedores/onr/README.md).
 
 - [ ] 2026-10-29 — Landing: busca de CNPJ no hero da home ✅ entregue na opção A (461 px no desktop / 335 px no celular). Trava de cadência do Essencial resolvida em 30/10 (regra retirada; teto do Gratuito mantido). [Spec](comercial/landing/busca-no-hero.md).
 
 - [x] 2026-10-30 — Tracking sem documento: `page_referrer` mascarado no GA4, que vazava o CNPJ a cada clique saindo de `/consulta/{cnpj}`, e pixel do Meta barrado em página de documento ou vinda de uma — ele não aceita endereço nosso. Medido no navegador com a guarda removida de propósito. [Registro](comercial/instrumentacao-tracking.md).
+
+- [x] 2026-10-27 — Processos: cards abrem a ficha, Pasta e Cliente corrigidos no painel/busca e link “Clique para ver a cobertura”; 28 testes e revisão claro/escuro desktop/celular. [Registro](produtos/monitoramento-processos/README.md#cards-pasta-e-cliente--correções-de-27102026).
 
 - [x] 2026-10-27 — Modal: contrato único de fechamento — X, clique no fundo e Esc em toda a área logada; os 34 `:fundo="false"` saíram (9 viraram `fundo="confirma"`, para formulário com dado digitado) e o comprovante do checkout ganhou X. [Contrato](plataforma/design-system/README.md#contrato-de-fechamento--três-portas-2026-10-27-pedido-do-felipe).
 
@@ -173,6 +181,10 @@ tags: [backlog]
 
 - [x] 2026-10-20 — Pagamentos só no Asaas: recarga automática ligada (mínimo R$ 5 no cartão) e Mercado Pago removido do código; webhook do MP só para estorno antigo. [Registro](produtos/payments.md)
 
+- [x] 2026-10-20 — Tempos da trilha por execução: processamento único nas síncronas; etapas para entregas diferidas/Pesquisa Prévia, com orçamento e assistência tratados conforme o ciclo real. [Critérios](plataforma/camada-consultas/tempo-por-fonte.md#onde-a-divisão-em-três-etapas-se-aplica--20102026).
+
+- [x] 2026-10-20 — Trilha admin: fuso Brasília, três tempos assíncronos e autoria apenas para executor diferente do titular. [Registro](produtos/admin/README.md#trilha-de-consultas-por-usuário).
+
 - [x] 2026-10-20 — API: comprovantes sem envio por e-mail/WhatsApp também na entrega posterior de certidões e retestes; arquivo e acompanhamento preservados. [Registro](plataforma/api/README.md#comprovantes-sem-envio-por-e-mail-ou-whatsapp--20102026).
 
 - [ ] 2026-10-27 — Recuperação RPA pós-reboot retomada à noite: MTE VIVA/operacional com manutençãoGET e playbook; observar renovação prolongada. ProdutorCCC corrigido, consentimento/recuperação e login das juntas pendentes. [Handoff compartilhado](plataforma/rpa/handoff-pos-reboot.md).
@@ -185,15 +197,50 @@ tags: [backlog]
 
 - [x] 2026-10-19 — Admin: abas/ícones compartilhados com Comunicação, ações canônicas e retirada dos blocos introdutórios;144 cenários visuais e625 regressões aprovados. [Registro](produtos/admin/README.md#navegação-e-ações-canônicas--19102026).
 
+- [x] 2026-10-19 — Clientes/participantes: corrigidos seleção, modais e ID da assinatura após retorno SPA às fichas. [Registro](produtos/cadastros/perfil-cliente-participante/README.md#retorno-às-fichas-pelo-spa--19102026).
+
+- [x] 2026-10-19 — Comunicação: corrigidos reinício e seleção da fila no histórico SPA; removidos títulos/descrições das quatro abas. [Registro](plataforma/perfil-marketing.md#retorno-pelo-spa-e-remoção-dos-textos--19102026).
+
 - [x] 2026-10-19 — Despesas de provedores: lançamento manual auditado, totais por fornecedor e extrato por período; mensalidades em reais incluídas, recargas/acertos sem duplicação. [Registro](produtos/admin/README.md#despesas-dos-provedores--19102026).
 
+- [x] 2026-10-19 — Comunicação: cabeçalho/abas canônicos e SPA entre WhatsApp, Clientes novos, Funil e Novidades, com filtros e rascunho preservados. [Registro](plataforma/perfil-marketing.md#estrutura-compartilhada-de-comunicação--19102026).
+
+- [x] 2026-10-30 — [Localizador de serventias e endereçamento único ONR](provedores/onr/localizador-serventias.md): `GET /v1/cartorios` grátis + endereçamento por CNS, CNM ou município de serventia única nas duas APIs de documento; ambiguidade responde `602` sem cobrar, com os candidatos e a grafia exata. Escopo (a): município do imóvel ≠ da serventia aponta a Pesquisa Prévia. R$ 0 gastos (medição só na página pública).
+- [x] 2026-10-19 — ONR: recarga de R$ 75 e saldo de R$ 216,27 conferido via RPA (conta pj-a1) e registrado no marco #18. [Registro](provedores/onr/README.md#próximos-passos-e-manutenção).
+
 - [x] 2026-10-19 — Inteiro teor próprio: E2E989 comprovado, emissão liberada às contas habilitadas e docs/memória/catálogos consolidados;84 testes/887 asserções, sem nova emissão paga. [Prova e liberação](provedores/onr/README.md#inteiro-teor-próprio-e2e-real-entregue--19102026).
+
+- [x] 2026-10-19 — Cabeçalho diferencia explicitamente Perfil do participante/Perfil do cliente acima do nome em todas as abas. [Registro](produtos/cadastros/perfil-cliente-participante/README.md#perfil-canônico-do-participante--19102026).
+
+- [x] 2026-10-19 — Ficha marketing: layout responsivo nos dois temas, perfil completo para admin e envio rápido inicializado;48 testes/248 asserções e revisão Chromium. [Registro](plataforma/perfil-marketing.md#ficha-individual-e-perfil-completo--19102026).
+
+- [x] 2026-10-19 — Perfil do participante alinhado ao cliente com edição e origem em componentes compartilhados, preservando abas, consulta, relatório e monitoramento. [Registro](produtos/cadastros/perfil-cliente-participante/README.md#perfil-canônico-do-participante--19102026).
+
+- [ ] 2026-10-19 — Login humano gov.br: usuário confirmou sucesso no perfil separado após revisão com Astra; VNC temporário encerrado e Chrome preservado. Falta integrar sessão aos atendentes e comprovar recuperação, sem causa individual confirmada. [Diagnóstico](plataforma/rpa/README.md#login-humano-govbr-em-diagnóstico--19102026).
+
+- [x] 2026-10-19 — Desfeito por solicitação do usuário o ajuste de dimensões fixas de Fontes e Dados cadastrais; identificação constante nas abas preservada.
+
+- [x] 2026-10-19 — Victoria: cinco fontes privadas liberadas (auditoria125); após reconexão, três mensagens e dois PDFs enviados, conversa52/IDs770–774. [Registro](plataforma/whatsapp.md#victoria-suica--envio-em-19102026).
+
+- [x] 2026-10-19 — Perfis de cliente/participante preservam nome, CPF/CNPJ, etiquetas e ações ao abrir Consultas e trocar de aba. [Registro](produtos/cadastros/perfil-cliente-participante/README.md#identificação-constante-nas-abas--19102026).
+
+- [x] 2026-10-19 — Catálogo PDF regenerado com 211 fontes disponíveis e 38 em preparação/manutenção, versões com/sem preços, sem envio ao cliente. [Registro](comercial/catalogo-pdf.md#regeneração-do-catálogo--19102026).
 
 - [x] 2026-10-19 — Corrigido loop painel/reaceite em conta compartilhada: gate de termos usa o ator, com 55 testes/614 asserções e conferência do gate em produção. [Registro](plataforma/lgpd/README.md#reaceite-pessoal-em-conta-compartilhada--19102026).
 
 - [x] 2026-10-19 — Incidente Gabriel, parte 2: RS por robô próprio no ar (ALTCHA, no lugar da InfoSimples) e 403 MG virando `Restrita ao contribuinte`; lotes reprocessados. Faltam PE (InfoSimples pausada), PI (2 etapas) e MTE. [Ficha](provedores/sefaz-estaduais/README.md#incidente-gabriel--pe-mg-e-rs--19102026).
 
 - [x] 2026-10-19 — Incidente Gabriel: MTE fora/manual, vigia ligado ao breaker e PE configurada;102 testes aprovados. Pendentes relogin/WhatsApp humanos, homologação PE autorizada e decisão MG403/RS620/reconsultas/estornos. [Estado e propostas](provedores/sefaz-estaduais/README.md#incidente-gabriel--pe-mg-e-rs--19102026) · [retomada humana](provedores/mte/README.md#retomada-humana-do-incidente--19102026).
+
+- [x] 2026-10-19 — Header mobile: troca Plataforma ↔ API no lugar do atalho WhatsApp do admin; revisão desktop/celular nos dois temas e POST/CSRF interceptado. [Registro](plataforma/topbar.md#log).
+
+- [x] 2026-10-19 — Perfil do cliente: botão Participantes com quantidade, desabilitado em zero e rotas de listagem bloqueadas sem vínculos; testes e revisão claro/escuro aprovados. [Registro](produtos/cadastros/perfil-cliente-participante/README.md#quantidade-de-participantes-no-botão--19102026).
+
+- [x] 2026-10-19 — API: menu do perfil completo com Minha conta, saldo do responsável, status e suporte; hierarquia/ícones canônicos e revisão desktop/celular claro/escuro. [Registro](plataforma/api/README.md#conteúdo-e-design-do-menu-da-conta--19102026).
+
+- [x] 2026-10-19 — API: perfil expansível na sidebar com atalho Admin exclusivo do ator administrador; 43 testes e revisão desktop/celular claro/escuro aprovados. [Registro](plataforma/api/README.md#admin-no-perfil-expansível--19102026).
+
+- [x] 2026-10-18 — API: favicon verde próprio na documentação, portal, login e transição; cinco regressões/162 asserções aprovadas. [Registro](plataforma/api/README.md#favicon-próprio-da-api--18102026).
 
 - [x] 2026-10-18 — Admin: atividades recentes com descrições em português e autoria explícita; componente validado em desktop/celular claro/escuro. [Registro](produtos/admin/README.md#atividades-recentes--18102026).
 
@@ -203,7 +250,7 @@ tags: [backlog]
 
 - [x] 2026-10-18 — Admin: atalho direto para WhatsApp no cabeçalho e nome explícito na Central; seis cenários claro/escuro desktop/celular e dez regressões aprovados. [Registro](produtos/admin/README.md#atalho-direto-para-whatsapp--18102026).
 
-- [x] 2026-10-18 — Perfil de cliente/participante: visão geral fiel ao resumo aprovado e tela separada de todas as consultas com cards compactos, filtros e paginação; revisão claro/escuro desktop/celular e regressões isoladas. [Registro](produtos/cadastros/perfil-cliente-participante/README.md#perfil-executivo-e-todas-as-consultas--18102026).
+- [x] 2026-10-18 — Perfil de cliente/participante: visão geral fiel ao resumo aprovado e tela separada de todas as consultas com cards compactos, filtros e paginação, ambas com navegação superior; revisão claro/escuro desktop/celular e regressões isoladas. [Registro](produtos/cadastros/perfil-cliente-participante/README.md#perfil-executivo-e-todas-as-consultas--18102026).
 
 - [x] 2026-10-18 — Tutorial de consultas adaptado ao redesign de Alvos/Fontes; 12 passos validados em desktop/celular claro/escuro, sem execução paga. [Registro](plataforma/tour-guiado.md#roteiro-atualizado--18102026).
 
@@ -486,8 +533,6 @@ tags: [backlog]
 
 - [x] 2026-10-15 — [PDF canônico comercial](comercial/precos-planos/README.md#pdf-canônico-comercial--15102026): versões geral/Brasil Salomão, API, planos jurídicos/investigativos, fontes sem preços e contracapa com arte e contatos; gerador único, testes e revisão visual.
 
-- [ ] 2026-10-14 — CND Estadual e Municipal próprias (hoje InfoSimples, um endpoint por UF/cidade; CNDT e FGTS já são robôs nossos): [estaduais](provedores/sefaz-estaduais/README.md#próximos-passos-e-manutenção) · [municipais](provedores/prefeituras/README.md#próximos-passos-e-manutenção).
-
 - [x] 2026-10-14 — [Consultas/relatórios](produtos/consulta-cnpj/resultado-mesa-editorial.md#prévia-do-documento-e-perfil-automático--14102026): prévia leve sob seleção, “Gerar relatório” padronizado e visão ativa automática; EFD só no perfil fiscal com acervo, sem seções vazias; testes isolados e desktop/celular claro/escuro com capturas completas.
 
 - [x] 2026-10-14 — [API](plataforma/api/marketplace-logado.md#acesso-ao-token-e-preços--14102026): TJGO e integrações em preparação sem preço publicado na lista/doc/PDF; apenas imóveis mantêm valores, cobrança preservada a pedido do Felipe.
@@ -710,6 +755,8 @@ tags: [backlog]
 - [x] 2026-10-10 — [ONR inteiro teor](provedores/onr/README.md): conferência própria F1 ativa, #85 com recibo recusado e certidão/hash confirmados; 179 testes build e 83 Laravel, R$ 0; emissão própria fora deste corte.
 
 # OficialData — Backlog
+
+- [ ] 2026-10-27 — [Cadastro: Cloudflare Turnstile](plataforma/cadastro-turnstile.md): CAPTCHA anti-abuse no `POST /cadastro`, fail-closed com gate de config; spec pronta para implementação por outro agente. Origem: incidente user 636 ([operacao/incidente-2026-10-20](operacao/incidente-2026-10-20-conta-maliciosa-636.md)).
 
 - [x] 2026-10-17 — [Portal API: Webhook e KPIs](plataforma/api/area-isolada.md#webhook-restrito-e-kpis-compactos--17102026): selo lateral Em breve, abertura só por ator admin e KPIs compactos; 25 testes/227 asserções e revisão claro/escuro desktop/mobile.
 
@@ -1841,11 +1888,19 @@ tags: [backlog]
 - [ ] 2026-10-21 — Sugerir cliente pelas partes e criar cliente a partir da parte (lote colado).
 
 - [x] 2026-10-27 — Cálculos do processo: assistentes, retorno após autosave e custos na ficha ([contrato](produtos/calculos/README.md#cálculos-vinculados-ao-processo--27102026)); editor anterior removido e memórias importadas preservadas para leitura/exportação.
+<!-- Atalho de pasta atual, 2026-10-27 -->
+- [x] 2026-10-27 — Seletor Pasta: Abrir pasta e Desvincular junto às pastas atuais; validação Chromium nos dois temas e em desktop/celular registrada em `produtos/monitoramento-processos/README.md`.
 
 - [ ] 2026-10-27 — Carregamento da área logada, fase 2 ([medições e o que já saiu](plataforma/carregamento.md)): `defer` nas 122 tags de view, quebrar os 24 globais (~145 KB), minificar `public/js`, preload/subset da Inter, esqueleto no swap parcial e `content-visibility` nas listas; brotli espera rebuild da imagem do app.
 
 - [x] 2026-10-27 — RPA pós-reboot: JUCESE integrada ao vigia sem reconexão; Chrome92/SIGEF recuperados, venda SIGEF retida até login/prova funcional ([handoff](plataforma/rpa/handoff-pos-reboot.md)).
+
+- [x] 2026-10-28 — Cadência de 15 dias na vigilância de partes no ar: `precos[15]=1.50` e `precos_robo_proprio[15]=0.75`, duas varreduras/mês, `config:cache` nos seis containers e `queue:restart` com troca de PID conferida ([registro](produtos/monitoramento-processos/README.md)).
+- [ ] 2026-10-28 — Cadência de 60 dias: fora por decisão, e bloqueada por defeito — `VigilanciaPartes::verificacoesNoMes()` devolve `int` e dá 1 para 60 dias, precificando dois meses como um. Exige retorno float e ajuste dos três pontos que multiplicam por ele.
+- Gate derivado do monitoramento (2026-10-28): catálogo não oferece mais assinatura em fonte de repasse, processual coberta pela Vigilância ou fonte sem sinal; freio de consumo com teto padrão; diff compara contagem. Pendente de humano: migrar a #104, aprovar os textos de recusa, validar a UI em light/dark e celular, e rodar `config:cache`. Spec e planos em `docs/superpowers/` (local).
+
 - [x] 2026-10-28 — Mecanismo CEAT recorrente implementado com TDD, cota por destino e alertas; instalação do delta em produção pendente. Cadências 15/60 fora ([contrato](produtos/monitoramento-processos/README.md#vigilância-por-certidão-ceat--28102026)).
+- [ ] 2026-10-28 — Viabilidade de Procon, SUSEP e CEJUSC: nenhuma fonte no registry e consulta pública por CNPJ não verificada; estudo prometido ao cliente em 28/10, sem prazo ([contexto](plataforma/whatsapp.md)).
 
 
 - 2026-10-30 — RPA: auditoria atual, histórico de falha corrigido e patches carregados nos isolados pausados; consentimentos/logins e boot dos isolados pendentes — [handoff](plataforma/rpa/handoff-pos-reboot.md#auditoria-atual--30102026-0205-brt).

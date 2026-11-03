@@ -44,18 +44,54 @@ contra a nossa conta:
 | `HCaptchaTaskProxyless` | idem |
 | **`HCaptchaTurboTask`** | sem proxy: *"Missing proxy params"* → **o tipo é RECONHECIDO**; com proxy completo: *"This service is not supported: HCaptchaTurboTask"* |
 
-Ou seja: **`HCaptchaTurboTask` é o produto atual de hCaptcha do CapSolver, e é exatamente o que
-`App\Services\Captcha\CapSolver::resolverHCaptcha` usa — o código está correto.** O que falta é
-o serviço **habilitado na conta**: saldo US$ 2,52 e `packages: []`. A mensagem do próprio erro
-manda falar com o suporte deles.
+### 🔴 Remedido em 03/11: NÃO HÁ O QUE HABILITAR — o hCaptcha saiu do catálogo dos DOIS
 
-⚠️ Não encontrei confirmação pública de que o Turbo exija pacote; a ação é um chamado ao suporte
-do CapSolver, não uma mudança de código.
+A conclusão acima (*"falta o serviço habilitado na conta, a ação é um chamado ao suporte"*) estava
+**errada**. Medido no mesmo dia, nas páginas dos próprios fornecedores:
 
-Consequência operacional que vale conferir: **o `TjrjCertidoesProvider`, que vende 4 certidões em
-produção, depende do 2Captcha sozinho para hCaptcha, sem alternativa** — e o 2Captcha falhou
-repetidamente hoje. Não é incidente observado no TJRJ (o sitekey é outro), mas é um ponto único de
-falha numa fonte que vende.
+| Evidência | CapSolver | 2Captcha |
+|---|---|---|
+| hCaptcha na home / lista de tipos suportados | **ausente** (9 tipos, nenhum hCaptcha) | — |
+| hCaptcha no índice da documentação | **ausente** (4 de reconhecimento + 9 de token) | **ausente** (41 tipos no índice da API v2) |
+| Página dedicada do hCaptcha | `docs.capsolver.com/en/guide/captcha/HCaptcha/` → **404** | `2captcha.com/api-docs/hcaptcha` → **404** |
+| hCaptcha na tabela de preços | sem linha | **sem linha** — 48 tipos precificados, nenhum é hCaptcha |
+
+Não existe pacote a contratar nem chamado a abrir: **o produto saiu do catálogo**. O 2Captcha ainda
+ACEITA `HCaptchaTask` na nossa conta (endpoint legado), mas sem fila de trabalhadores por trás — é
+exatamente isso que produz o *"Workers could not solve the Captcha"* e o estouro de espera, que
+então não são azar nosso e sim o estado do serviço.
+
+🔴 **O `config/services.php` já dizia a verdade desde 2026-08-29** (*"o CapSolver DESCONTINUOU esse
+tipo"*). O código estava certo; o doc é que errou — corrigido aqui, e o comentário do config foi
+completado com a medida do 2Captcha.
+
+### ✅ O que CONTINUA habilitado, e é o caminho
+
+**`GridTask` do 2Captcha está vivo e precificado** (linha *Grid*, R$ 6/1000). É com ele que esta
+casa já vence hCaptcha em produção, **sem comprar token nenhum**:
+
+| Peça | Onde |
+|---|---|
+| recorte da grade 3×3, referência e clique com `page.mouse` | `docker/rpa/src/jucer/desafio.js` |
+| laço de rodadas, teto e guarda de tela parada | `JucerLoginService::vencerCaptcha` |
+| chamada ao classificador | `TwoCaptcha::classificarGrade` (`GridTask`) |
+
+A diferença é **de onde o token nasce**: o serviço externo só olha nove ladrilhos e diz quais
+clicar; quem move o mouse, fala com o `hcaptcha.com` e recebe o token é a NOSSA aba — então o
+token carrega o nosso IP, o nosso UA e a nossa sessão. Comprar o token pronto entrega o IP de
+quem resolveu, e foi por isso que o gov.br recusava (`ERL0033800`, medido em 2026-08-29).
+O `cadastro_pf` tirou token por esse caminho em ~55 s.
+
+Custo por desafio: ~R$ 0,006 a rodada, 2–3 rodadas típicas → **~R$ 0,012–0,018**, abaixo do que
+custava o token.
+
+### ⚠️ Consequência no TJRJ, que VENDE
+
+`TjrjCertidoesProvider:500` compra um **token** de hCaptcha do 2Captcha
+(`TwoCaptcha::resolverHCaptcha`, tipos `HCaptchaTask`/`Proxyless`) — ou seja, depende do produto
+que saiu do catálogo. É risco de **disponibilidade**, não de dinheiro: sem token o provider
+devolve `retry`, nada é protocolado e o custo só é somado depois que o token existe. A correção
+estrutural é portar o caminho in-tab do JUCER para o CJE.
 
 Custo: solves que falham não são cobrados; as execuções bem-sucedidas do dia somam ~R$ 0,10.
 

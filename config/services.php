@@ -83,8 +83,16 @@ return [
     |
     */
     // hCaptcha — o CapSolver DESCONTINUOU esse tipo (medido em 2026-08-29, inclusive contra o
-    // sitekey de demonstração do próprio hCaptcha). Quem resolve hoje é o 2Captcha, e só ele; o
-    // CapSolver segue como resolvedor de reCAPTCHA (TJMG, WebCidadão).
+    // sitekey de demonstração do próprio hCaptcha); o CapSolver segue como resolvedor de reCAPTCHA
+    // (TJMG, WebCidadão).
+    // 🔴 Remedido em 2026-11-03: o 2Captcha TAMBÉM tirou o hCaptcha do catálogo — sem linha na
+    // tabela de preços (48 tipos), sem entrada no índice da API v2 e `/api-docs/hcaptcha` em 404.
+    // A nossa conta ainda ACEITA `HCaptchaTask` (endpoint legado), mas sem fila por trás: o retorno
+    // típico virou "Workers could not solve the Captcha" e estouro de espera. Portanto **comprar
+    // token de hCaptcha deixou de ser caminho confiável em QUALQUER um dos dois fornecedores**.
+    // O que funciona é vencer o desafio DENTRO da nossa aba com `GridTask` (vivo e precificado,
+    // linha "Grid"): `TwoCaptcha::classificarGrade` + `docker/rpa/src/jucer/desafio.js` +
+    // `JucerLoginService::vencerCaptcha`. Quem ainda compra token é o `TjrjCertidoesProvider`.
     'twocaptcha' => [
         'key' => env('TWOCAPTCHA_KEY'),
         'base_url' => env('TWOCAPTCHA_BASE_URL', 'https://api.2captcha.com'),
