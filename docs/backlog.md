@@ -7,9 +7,13 @@ tags: [backlog]
 
 - [x] 2026-11-02 — 🟢 **Certidão, frente dos 6 buracos (PE PA ES CE PR SC): reconhecimento fechado por R$ 0,00**, dentro do teto de R$ 5,00 autorizado. PE é o achado — `certidoesunificadas.app.tjpe.jus.br` (Angular + JHipster, sem login) expõe 12 endpoints de emissão, 8 vendáveis, captcha próprio de imagem de 6 caracteres com canal de áudio, e a InfoSimples não tem UM slug de PE. [Contrato](provedores/tjpe/certidoes.md) · [ledger](provedores/tjpe/smokes.md).
 
-- [ ] TJPE: **1 emissão autorizada** pela cível de 1º grau em alvo nosso fecha de uma vez corpo do POST, custo, granularidade, polo e ressalva. Nenhuma fonte se escreve antes disso.
+- [x] 2026-11-02 (rodada 2) — TJPE: **ciclo de emissão provado ponta a ponta em alvo nosso, 0,93 s**, `http=200` nas quatro chamadas (captcha → CapSolver → validar → emitir). Corpo do PJ 1º grau confirmado (`cnpj`, `razaoSocial`, `natureza:{id}`) e limite do PF registrado (exige `nomeMae` e `dataNascimento`, que não derivam do documento). ~R$ 0,05 de solver, nada de provedor. [Ledger](provedores/tjpe/smokes.md).
 
-- [x] 2026-11-02 — TJSC: tentativa de homologar `certidao_tjsc` deu **`609` três vezes** (`site_receipts: []`, R$ 0,00, nenhum pedido protocolado) enquanto `certidoes.tjsc.jus.br` respondia 200 em 0,14 s — a falha é do provedor, não do tribunal, e a doc pública confirma que os nossos params estão certos. [Ledger](provedores/tjsc/smokes.md).
+- [ ] 🔴 TJPE **não foi promovido**: as três naturezas devolveram `{"emitida": false}` em 17 bytes, sem código de motivo, e o portal só emite quando o resultado é "NADA CONSTA". Sem separar recusa-por-processo de recusa-por-erro não há nível A nem nível B — promover acusaria alguém. Falta o **smoke de 3 alvos do §5** (limpo · com processo conhecido · documento inexistente de DV válido); o terceiro foi preparado e não executado, porque mandar documento inventado a tribunal real é decisão do Felipe.
+
+- [ ] TJPE: o CapSolver acerta **~1 em 3** neste captcha (8 solves → 3 tokens), então o ciclo custa ~R$ 0,015 e não R$ 0,005. Antes de cravar preço, remedir com `score` maior ou pelo canal de áudio, que a origem oferece.
+
+- [x] 2026-11-02 — TJSC: tentativa de homologar `certidao_tjsc` deu **`609` quatro vezes** (`site_receipts: []`, R$ 0,00, nenhum pedido protocolado) enquanto `certidoes.tjsc.jus.br` respondia 200 em 0,14 s — a falha é do provedor, não do tribunal, e a doc pública confirma que os nossos params estão certos. [Ledger](provedores/tjsc/smokes.md).
 
 - [ ] TJSC: a chave está construída, precificada e no catálogo avulso, mas **fora de `advocacia.fontes_publicas_liberadas`** (`pronta()` = `false`), porque nunca houve emissão provada. Retentar é grátis enquanto o desfecho for `609`; o ciclo completo tem teto de R$ 1,46 (R$ 0,26 + até 6 × R$ 0,20).
 

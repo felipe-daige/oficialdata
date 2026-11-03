@@ -78,10 +78,34 @@ A validação **precede** a emissão e devolve o token: o `POST` de emissão lev
 o solver resolve por ~R$ 0,01 (`saj_certidoes.custo_captcha`) — não é hCaptcha nem reCAPTCHA
 Enterprise. Não há provedor no meio: o ciclo custa o token do solver.
 
+## 4-bis. Confirmado contra a origem em 02/11/2026 (rodada 2)
+
+O ciclo inteiro foi executado em alvo nosso e **funciona**: captcha → token → emissão em
+**0,93 s**, `http=200` nas quatro chamadas. Corpo do PJ de 1º grau:
+
+```json
+{ "cnpj": "<14 dígitos>", "razaoSocial": "<trim, min 4>", "natureza": {"id": <1..4>} }
+```
+`inscricaoEstadual` opcional e omitida quando vazia; o `isento` do formulário é controle de tela e
+não vai no corpo. Resposta: `{"emitida": bool, "conteudo": …}`.
+
+O PF de 1º grau exige `nomeCompleto`, `cpf`, **`nomeMae`** e **`dataNascimento`** — obrigatórios
+que não derivam do documento. É o mesmo limite do `tjpa/cert-criminal`, e restringe o caminho PF.
+
+🔴 **O desfecho medido foi `{"emitida": false}` nas três naturezas testadas**, em 17 bytes e sem
+código de motivo, e a tela do portal diz que só emite quando o resultado é "NADA CONSTA" ou
+"NADA CONSTA - EM TRAMITAÇÃO". Logo: não há documento (nível A fora) e não há como separar
+recusa-por-processo de recusa-por-erro (nível B fora, pela trava do §5). **PE não entra enquanto
+isso não for resolvido.** Provas e hipóteses em [smokes.md](smokes.md).
+
+⚠️ **O CapSolver acerta ~1 em 3 neste captcha** (8 solves → 3 tokens): o ciclo custa ~R$ 0,015,
+não R$ 0,005. Não cravar R$ 0,01 no catálogo sem remedir.
+
 ## 5. O que ainda NÃO se sabe — não prometer antes de medir
 
-- **Corpo exato de cada `POST`.** O bundle mostra que as rotas PF carregam `dataNascimento`
-  normalizado por `dayjs`; os demais campos não foram lidos campo a campo.
+- 🔴 **O que `emitida: false` mede.** Falta o smoke de 3 alvos do §5 — alvo limpo, alvo com
+  processo conhecido, documento inexistente de DV válido. É a pergunta que decide a fonte.
+- **Corpo dos demais endpoints.** Só o cível 1º grau PF/PJ foi lido campo a campo.
 - **Se cobra.** Nada no portal menciona custas, mas isso não é medição.
 - **Granularidade.** Se é estadual ou por comarca — o PE aparece como *estadual* no levantamento
   nacional, e isso precisa ser confirmado na resposta real.
@@ -91,12 +115,19 @@ Enterprise. Não há provedor no meio: o ciclo custa o token do solver.
 
 ## 6. Próximo passo
 
-Uma emissão autorizada em alvo nosso (PJ: CNPJ da casa; PF: CPF do dono), pela cível de 1º grau,
-resolve de uma vez o corpo do `POST`, o custo, a granularidade e a ressalva. Antes disso não há
-fonte a escrever.
+~~Uma emissão autorizada em alvo nosso resolve de uma vez o corpo do `POST`, o custo, a
+granularidade e a ressalva.~~ **Feito em 02/11 (rodada 2):** o corpo e o custo saíram; a
+granularidade e a ressalva **não**, porque o alvo não recebeu documento.
+
+O próximo passo agora é **o smoke de 3 alvos do §5**, que é o que decide se a fonte existe:
+alvo limpo, alvo com processo conhecido e documento inexistente de DV válido. Sem ele não se sabe
+se `emitida: false` acusa processo ou acusa busca falhada — e promover o errado acusa alguém.
 
 ## Log
 
+- 2026-11-02 (rodada 2) — Ciclo de emissão executado em alvo nosso: funciona em 0,93 s, mas
+  devolveu `{"emitida": false}` nas três naturezas, sem motivo. Corpo do POST e limite do caminho
+  PF confirmados; fonte NÃO promovida. ~R$ 0,05 de solver, nada de provedor.
 - 2026-11-02 — Canal localizado e contrato de transporte medido por leitura (12 endpoints de
   emissão, 3 do captcha, 1 de validação, 1 de naturezas). Custo R$ 0,00, nenhuma emissão, nenhum
   dado de terceiro consultado. Ledger: [smokes](smokes.md).
