@@ -1,0 +1,9 @@
+[Unit]
+Description=Manter aplicacao SIDEB sem emissao ou login automatico
+After=docker.service oficialdata-sefaz-estaduais.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/docker exec -e RPA_SEFAZ_SP_PID=@@PID_SP@@ -e RPA_SEFAZ_SP_INICIO=@@INICIO_SP@@ oficialdata-rpa-1 /usr/local/bin/node @@RELEASE@@/src/sefaz-sp/manter.mjs
+TimeoutStartSec=60

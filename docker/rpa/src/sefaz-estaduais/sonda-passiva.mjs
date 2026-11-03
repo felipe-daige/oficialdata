@@ -39,6 +39,8 @@ export async function sondarPassivamente({ token, diretorio, coleta = amostrar, 
       ...(o.origem?.estado !== 'HTTP_ACESSIVEL' ? [`${uf.toUpperCase()}:ORIGEM_SEM_GET_2XX`] : [])];
   });
   const estado = { ...medido, batimento_anterior: avaliarBatimento(anterior, agoraMs),
+    avisos_manutencao_sp: medido.sp?.manutencao_aplicacao?.autenticacao_atual === 'GET_AUTENTICADO_OBSERVADO'
+      ? [] : ['SP:MANUTENCAO_SEM_PROVA_ATUAL'],
     avisos_origens: avisosOrigens,
     avisos_dom_pe: [...new Set((medido.pe?.dom ?? []).filter(e => e === 'ERRO_RETORNO_LOGOUT'))],
     saude_tecnica: ok ? 'PONTE_E_DOM_OBSERVADOS' : 'INTERVENCAO_OU_DIAGNOSTICO',
@@ -58,6 +60,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     .then(r => console.log(JSON.stringify({ evento: 'ESTADUAIS_MONITOR_PASSIVO', saude_tecnica: r.saude_tecnica,
       batimento_anterior: r.batimento_anterior, falhas_consecutivas: r.falhas_consecutivas,
       avisos_dom_pe: r.avisos_dom_pe,
+      manutencao_sp: r.sp?.manutencao_aplicacao,
+      avisos_manutencao_sp: r.avisos_manutencao_sp,
       origens: r.origens,
       avisos_origens: r.avisos_origens,
       observado_em: r.observado_em, emissao: false })))

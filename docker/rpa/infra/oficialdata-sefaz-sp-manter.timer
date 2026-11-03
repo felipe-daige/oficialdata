@@ -1,0 +1,11 @@
+[Unit]
+Description=Experimento de preservacao SIDEB a cada cinco minutos
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=5min
+AccuracySec=15s
+Unit=oficialdata-sefaz-sp-manter.service
+
+[Install]
+WantedBy=timers.target

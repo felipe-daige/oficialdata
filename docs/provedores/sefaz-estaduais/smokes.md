@@ -532,3 +532,20 @@ Selagem complementar:40arquivos, manifestoSHA256
 `a9221ab8540cfaa54997f8c59d995f579c396947b63a557178c986664557bb10`, todos conferidos;
 diretórios0700/arquivos0600. Não reexecutar o piloto emissor consumido. A prova MS foi
 reutilizada após inspeção do estado atual, sem um novoPOST desnecessário nesta conferência.
+
+
+## 03/11/2026,19h30 — lacuna de preservação SP corrigida
+
+Login humano informado, retornoIDPSP “Cookie not found”; uma entrada regular recuperou
+SIDEB200 sem outra autenticação/ato. Playbook conferido: manter a aplicação, medir renovação
+e teto, sem confundir o tempo do gov.br com o doSIDEB. Existia apenas monitor passivo e
+sonda sob demanda, nenhum mantenedor periódicoSP.
+
+MantenedorGET autenticado implantado19h25/timer5min experimental, sem emissão/download/
+login automático, pausando quando exigehumano ou diagnóstico. Mesmo perfil, aba própria
+em segundo plano, guardas de identidade/ociosidade/reserva e emissão; runtime3018/PE intacto.
+Monitor existente integrado19h27 com estado datado/expiração do sinal. PrimeirosGETs200;
+renovação efetiva/TTL/teto fixo/capacidade ainda em medição, sem prometer24/7.
+17testesNode locais aprovados. RO/MS/PE/demaisUFs e seus limites preservados; nenhuma nova
+emissão, gasto externo, mudança comercial, fallback pago ou abertura individual. Provas no
+ledgerSP e `assets-privados/sefaz-sp-manter-20261103/`.

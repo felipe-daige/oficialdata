@@ -11,10 +11,10 @@ tags: [provedor, origem, sefaz-sp, cnd-estadual, govbr]
 
 ## Retomada para sessão nova — 03/11/2026
 
-**Última evidência:** sonda isolada implantada/real16:47:56 confirmou login gov.br exigido,
-sem erro20/500 ou emissão; serviço3018 e PE não reiniciados. Entrada regular preparada para
-humano pelo VNC habitual, com fechamento17h20BRT. Recuperação anterior15h48–15h52 preservada;
-provas em `assets-privados/sefaz-estaduais-ms-sp-am-20261103/` e [ledger](smokes.md).
+**Última evidência:** login humano relatado19h15, retornoIDPSP “Cookie not found”;
+entrada regular19h19 recuperouSIDEB200 sem novo login. Mantenedor da aplicação implantado
+19h25, com GET200 e reuso sem redirecionamento, monitor existente integrado19h27.
+Perfis/3018/PE preservados; nenhuma emissão. Provas e limites no [ledger](smokes.md).
 
 **Comprovado:** originais próprios e de Brasil Salomão em 02/11; login exigido às 15h17
 de 03/11, humano relatou captcha/sem 2FA, erro 20 SSO seguido de entrada regular com
@@ -29,8 +29,8 @@ ou concluir prontidão só pelo DOM. Não executar smoke anterior, apagar reserv
 reiniciar o perfil para reconstituir evidência. Patch de sonda preparado continua fora da
 release 3018; não tratar teste local como implantação.
 
-**Próxima ação:** aguardar autenticação humana agora concretamente exigida, depois conferir
-por uma entrada regular na nova sonda sob demanda, sem emitir. Leitura regular sem
+**Próxima ação:** observar as rodadas do mantenedor já ativo, a renovação efetiva dos cookies
+e a duração sob manutenção, sem prometer que elimina eventual teto fixo. Leitura regular sem
 Emitir pode aferir necessidade real de humano. Sucesso: sonda distingue formulário/login/
 erro terminal sem POST emissor e manutenção preserva PE/PIDs/inícios/reservas. Interromper
 se houver ato em voo, consentimento pendente, disputa de perfil ou login realmente exigido;
@@ -45,7 +45,8 @@ Gate fechado/abertura conjunta e sem fallback pago. [Ordem e autorizações](../
 
 - [x] Recuperação e evidência de retomada registradas, sem nova operação nesta preparação.
 - [x] Sonda corrigida implantada/validada em unidade isolada, sem reiniciar3018/PE.
-- [ ] Reuso após próxima autenticação, TTL/renovação/esforço/escala e demais desfechos.
+- [x] Recuperação após login19h15 e mantenedor periódico da aplicação implantado/GET validado.
+- [ ] Duração/renovação efetiva sob manutenção, teto fixo, esforço/escala e demais desfechos.
 
 - [x] Patch revisto/testado em03/11,16h: guarda bloqueia emissão/download, permite Blazor/SSO
   medidos e distingue erro20/avisoBlazor. Continua fora da release3018, sem reiniciarPE.
@@ -562,3 +563,45 @@ inspeção funcional específica. Nenhum gate muda por resultado técnico.
 Log03/11 — perfis/conexões preservados, patchSP pronto e dependência eventual dePermitirPE
 na manutenção explícita; não reiniciar3018 enquanto a recuperação humana não estiver coberta.
 Prova, limites e retomada no [ledger](smokes.md); gate fechado.
+
+
+## Preservação da aplicação conforme playbook —03/11,19h25
+
+A cobrança do operador revelou uma lacuna: timer passivo observava ponte/DOM e a sonda
+isolada só rodava sob demanda; **não havia mantenedor periódico do SIDEB**. Consultados
+[playbook§1.1.3–1.1.4](../../plataforma/rpa/playbook-rpa-novo.md#113-sonda-quanto-a-sessão-do-govbr-dura-2026-09-23--o-número-que-decide-o-247)
+e [sessões](../../plataforma/rpa/sessoes-logadas.md): preservar a aplicação e medir prazo/
+renovação, sem tentar perpetuar gov.br. Os90min históricos não sãoTTL doSIDEB.
+
+Mantenedor `docker/rpa/src/sefaz-sp/manter.mjs` implantado em unidade separada, mesmo perfil
+SP/CDPloopback, uma aba própria em segundo plano e um GET autenticado semcache por rodada.
+Cookies permanecem no navegador; só nomes/validade/mudança booleana saem. `FedAuth*` é cookie
+de sessão semExpires: o prazo interno não foi declarado nessa captura. Cadência5min é
+**experimento de manutenção/medição**, sem alegar prazo declarado, renovação ou24/7.
+
+- Antes da rodada:PID/início/argv conferidos, atendente ocioso duas vezes/sem ato pendente;
+  lock compartilhado com a sonda isolada. Não homologa corrida com emissor3018.
+- GET usa `credentials:same-origin`, `redirect:manual`, `cache:no-store`; confirmaHTTP200/
+  formulário/Sair no HTML recebido. Emissão/baixar bloqueados antes da rede.
+- Se precisa reentrada, faz uma única navegação regular, sem senha/QR/captcha/clique de login.
+  Chegou ao login ou resultado indeterminado: persiste pausa, próximos ciclos não fazem rede.
+- Monitor passivo consome só sinal sanitizado/datado; com15min de atraso deixa de declarar
+  autenticação observada. Prova de formulário não é nova emissão ou capacidade sustentada.
+
+Unidade/timer `oficialdata-sefaz-sp-manter`, release
+`/estado/sefaz-sp/manter-releases/2058343a28582696`, manifestoSHA256
+`2058343a28582696f68f0654a1ee25caf5722965e6b74664754bbb005e87462b`.
+Monitor atualizado isoladamente para release`26d1815c852ecfaa`;3018/PE/Chrome preservados.
+Estado/histórico: `/estado/sefaz-sp/manter/{estado.json,observacoes.jsonl}`; página própria
+registrada privadamente em`pagina.json`, sem cookie/token. Não apagar o histórico para retomar.
+
+Procedimento: conferir `systemctl status oficialdata-sefaz-sp-manter.timer` e o estado,
+HTTP/último sucesso/pausa. Em falha, diagnosticar antes de retomar. Após humano realmente
+necessário ou conserto do motivo, executar explicitamente o mesmo Node/release com
+`--retomar-apos-humano`, PID/início conferidos e emissor ocioso; o timer nunca remove pausa.
+Rollback: `systemctl disable --now oficialdata-sefaz-sp-manter.timer`; não pararChrome/
+3018/PE nem apagar cookies. Monitor pode voltar à release anterior7945e68d98480887.
+
+Log03/11 — primeira rodada19:25:50 confirmou aplicação200; rodada19:25:51 reutilizou porGET
+sem reentrada/login/emissão. Nove testes do mantenedor e oito do monitor passaram noNode22.
+Observação de duração segue ativa; nenhuma promessa de manter sessão indefinidamente.

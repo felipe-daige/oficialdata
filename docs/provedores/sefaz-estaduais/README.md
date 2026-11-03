@@ -37,8 +37,8 @@ objetivo, autorizações e limite histórico da preparação5fb4c4d2, matriz das
 de interrupção. Depois ler [MS](../sefaz-ms/README.md), [RO](../sefaz-ro/README.md),
 [SP](../sefaz-sp/README.md) e [PE](../sefaz-pe/README.md). MS já concluiu uma nova intenção
 API privada com checkpoint cifrado/recuperação GET/PDF arquivado, preservando a antiga como
-indeterminada. RO segue em diagnóstico; SP tem sonda isolada implantada, login atualmente
-necessário; PE equivalência parcial/recuperação abertas. AC bloqueado, PR congelado,
+indeterminada. RO segue em diagnóstico; SP recuperou19h19 e tem mantenedor da aplicação
+ativo desde19h25, sem emissão; PE equivalência parcial/recuperação abertas. AC bloqueado, PR congelado,
 demais UFs preservadas na [matriz](portais-uf.md#matriz-atual-das-27-ufs).
 
 - [x] Preparação documental nos arquivos existentes, manifestos conferidos offline; sem emissão.
@@ -47,7 +47,7 @@ demais UFs preservadas na [matriz](portais-uf.md#matriz-atual-das-27-ufs).
 Log 03/11/2026 — Retomada consolidada com evidências, freios de repetição, perfis/processos
 e commits; nenhum novo handoff, emissão, login, solver ou manutenção.
 
-## Frente atual —03/11,17h45
+## Frente atual —03/11,19h30
 
 MS: nova intenção privada9900000000001 comprovou API/fila/worker, checkpoint automático antes
 do POST, GETImprimir302→Impressao200/original, arquivo/download200/isolamento/replay local.
@@ -55,9 +55,10 @@ Tentativa antiga9800000000001 continua indeterminada; custo individualOCR descon
 RO: segunda captura auditada, retorno302/erro genérico sem causa/referênciaPDF;
 nenhum terceiroPOST/provider. GO/BA/MT:
 provas privadas preservadas; DF/MA: monitor passivo ativo, sem novos testes emissores.
-SP: sonda corrigida implantada em unidadeisolada sob demanda, sem restart3018/PE; leituras
-16:47/17:37 confirmaram login necessário, humano chamado pelo VNC restrito. Recuperação
-anterior15:52 preservada; não é renovação autônoma. PE: equivalência parcial
+SP: após login humano19h15 e retornoIDP sem contexto, entrada regular recuperouSIDEB200.
+Lacuna de mantenedor periódico identificada no playbook: corrigida com GET da aplicação
+em unidade separada19h25, pausa quando exige humano/diagnóstico, monitor integrado.
+Duração/renovação/teto fixo ainda em medição; sem restart3018/PE. PE: equivalência parcial
 GPF/Portal preservada, sem ampliar para CRF. AMscripts máscara/callback/CNDcompleta
 medidos, sem submeter. Perfis preservados; ROprecisa explicação/referência antes de terceiroPOST;
 [matriz27UFs](portais-uf.md#matriz-atual-das-27-ufs) e [ledger](smokes.md) discriminam pendências.

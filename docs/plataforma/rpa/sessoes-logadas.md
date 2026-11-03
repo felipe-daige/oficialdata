@@ -323,3 +323,22 @@ Chrome do eproc (`:92` desde 18/10) nasceu com a porta em `127.0.0.1` e é oper�
 - 2026-10-20 — Incidente 17–20/10 registrado (linha do tempo, causas, regras para não repetir).
 - 2026-10-20 — Acesso: atalho "Sessões e logins" na Central do admin (com a contagem do que precisa de ação),
   contagem somada ao grupo Fontes e provedores na sidebar; Trilha de consultas virou grupo próprio da sidebar.
+
+
+## SIDEB/SP — mantenedor de aplicação implantado03/11/2026
+
+Revisão solicitada pelo usuário: havia apenas monitor passivo/sob demanda emSP, semGET
+periódico da aplicação. Corrigido com unidadeisolada `oficialdata-sefaz-sp-manter.timer`,
+perfilSP existente, sem reiniciarChrome/PE/3018. Usa GET de aplicação, não pinggov.br ou
+emissão; pausa persistida quando autenticação/diagnóstico exige intervenção. Monitor
+estadual consome estado/último sucesso/idade sem cookies. Cadência5min experimental, pois
+FedAuth não publicaExpires e prazo interno/teto não estão medidos. Não estender oTTL90min
+histórico do gov.br aoSIDEB nem prometer renovação indefinida.
+
+PrimeirosGETs reais200/reuso sem novo login19h25. Estado em
+`/estado/sefaz-sp/manter/estado.json`; rollback para somente o timer. PID/início/perfil e
+ociosidade/atos conferidos; corrida com emissor ainda não homologada, gates fechados.
+Não foi incluído automaticamente noCatalogoSessoes/PainelSessoes compartilhado: sinal está
+no monitor estadual existente. Contrato/runbook/limites no [órgãoSP](../../provedores/sefaz-sp/README.md#preservação-da-aplicação-conforme-playbook-031119h25),
+provas no[ledgerSP](../../provedores/sefaz-sp/smokes.md). Log03/11 — lacuna de manutenção
+identificada e corrigida, observação de duração/renovação continua ativa.

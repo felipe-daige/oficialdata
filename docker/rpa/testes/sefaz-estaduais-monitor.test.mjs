@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { amostrar, monitorar } from '../src/sefaz-estaduais/monitor.mjs';
+import { amostrar, monitorar, resumirManutencaoSp } from '../src/sefaz-estaduais/monitor.mjs';
 
 test('monitor só usa estado técnico e DOM PE, sem navegação SP, preparar ou emitir', async () => {
   const chamadas = [];
@@ -35,4 +35,14 @@ test('monitor recusa laço ilimitado, frequência excessiva e diretório não pr
     await assert.rejects(monitorar({ diretorio: '/estado/sefaz-estaduais/evidencias/teste', ...opts,
       coleta: () => assert.fail('Configuração recusada não coleta') }), /MONITOR_INVALIDO/);
   }
+});
+test('manutenção SP antiga ou pausada não é autenticação atual; valores privados não saem', () => {
+  const agora = Date.parse('2026-11-03T22:30:00Z');
+  const e = { estado: 'APLICACAO_ATIVA', observado_em: '2026-11-03T22:25:00Z', cookies_aplicacao: [{ value: 'SEGREDO' }], token: 'SEGREDO' };
+  const vivo = resumirManutencaoSp(e, agora);
+  assert.equal(vivo.autenticacao_atual, 'GET_AUTENTICADO_OBSERVADO');assert.equal(vivo.nivel_prova, 'FORMULARIO_SEM_EMISSAO');
+  assert.equal(resumirManutencaoSp({ ...e, observado_em: '2026-11-03T22:00:00Z' }, agora).autenticacao_atual, 'NAO_CONFIRMADA');
+  assert.equal(resumirManutencaoSp({ ...e, estado: 'AGUARDANDO_INTERVENCAO_HUMANA', pausado: true }, agora).autenticacao_atual, 'NAO_CONFIRMADA');
+  assert.equal(resumirManutencaoSp(null, agora).estado, 'SEM_MANTENEDOR_CONFIGURADO');
+  assert.doesNotMatch(JSON.stringify(vivo), /SEGREDO|token|cookies/);
 });

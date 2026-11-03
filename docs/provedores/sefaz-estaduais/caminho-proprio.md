@@ -791,3 +791,14 @@ ROcapturas diagnosticadas sem causa verificável e semterceiroPOST, PEescopoDA/e
 parcial semCRF preservados. Pendências não paralisaram entregaMS ou implantaçãoSP.
 101casosPHP distintos validados/17NodeSP, fonte real conferida separadamente dos testes.
 Nenhum gate novo aberto, fallback pago ou mudança comercial; bancos temporários preservados.
+
+
+## Continuidade03/11,19h30 — preservar SIDEB conforme playbook
+
+Usuário cobrou preservação de sessão: revisão confirmou ausência de mantenedor da aplicaçãoSP.
+Corrigido em unidade separada com GETautenticado periódico/sem emissão, estado datado e pausa
+persistente sem loop de login. Recuperação regular após login humano19h15 funcionou; primeiro
+GET/reuso reais20019h25, monitor integrado19h27. Cadência5min experimental, sem declararTTL
+ou manutenção indefinida; renovação/teto fixo seguem sob medição. MesmoSP/PE/3018 preservados.
+Nenhuma certidão foi emitida para manter sessão. Gates fechados/abertura conjunta, demais
+pendências e custosOCR desconhecidosMS preservados. Procedimento e provas no órgãoSP.

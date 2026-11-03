@@ -633,3 +633,39 @@ com fechamento agendado18h07; somente a aba de login já existente foi trazida �
 sem nova navegação. Uma autenticação humana especificamente solicitada, ainda não confirmada
 no fechamento desta entrada. Não contar a solicitação como login. GastoR$0/zero emissões.
 Provas na selagem `assets-privados/sefaz-estaduais-consolidacao1745-20261103/`.
+
+
+## 03/11/2026,19h15–19h30 — recuperação e mantenedor de aplicação
+
+Usuário informou novo login19h15; método/captcha/2FA desta rodada não especificados.
+CapturaX11 somente leitura mostrouIDPSP “Cookie not found. Please make sure cookies are
+enabled in your browser.” Domínio/caminho público:
+`idp.sp.gov.br/auth/realms/idpsp/broker/govbr/endpoint`. Sem refresh do retorno, exclusão de
+cookies ou nova autenticação. Não concluir que cookies estejam desabilitados. Coletor
+Puppeteer de DOM travou e foi encerrado apenas peloPID/início/argv exatos, preservandoChrome.
+
+Uma entrada regular guardada19:19:57 percorreuSSO/gov.br/authorize e devolveuSIDEB200,
+formulário/Sair, sem erro20/500/retomada,4,597s; zero emissão e sem novo login humano.
+Metadados em memória confirmaramFedAuth* de sessão semExpires, mudança de três fragmentos
+após recuperação e cookiesSSO distintos por domínio. Valores/tokens/query nunca persistidos.
+KEYCLOAK_SESSION comMaxAge2592000 não prova que a autenticaçãoSP dura30dias.
+
+Revisão do playbook constatou que não havia mantenedor periódico da aplicaçãoSP; monitor
+passivo/sonda sob demanda não o substituíam. Mantenedor implantado19:25:51 em unidade/timer
+separados, uma aba própria, GET200 semcache/sem emissão. Primeira rodada19:25:50 abreformulário;
+segunda19:25:51 reutilizaGET direto/sem reentrada, cookiesauth sem alteração nessa amostra.
+Cadência5min experimental; não inventarTTL porcookies de sessão nem prometer renovação.
+Pausa persistida em login/indeterminado impede reentrada/relogin em loop.
+
+Release do mantenedor2058343a28582696/SHA256 completo noREADME; monitor26d1815c852ecfaa
+passa a publicar o sinal sem segredo, separando formulário/último sucesso/pausa e atraso.
+Atendente3018 iniciado02/11,20:28:31 e perfisSP/PE preservados; semrestart/PermitirPE.
+Duas intervenções humanas confirmadas03/11 (15h46 e esta19h15), quatro em02/11: amostras
+separadas, não frequência prevista. Gasto externoR$0/nenhuma certidão nova nesta rodada.
+Nove testes locais do mantenedor mais oito de monitor/sonda passiva aprovados, sem usar
+esses testes como prova de duração. Evidências: `assets-privados/sefaz-sp-manter-20261103/`.
+
+Primeiro ciclo após5min:19:30:51.888, GET200/sem reentrada/bloqueios/mudança dosFedAuth,
+sem novo login ou emissão. Três rodadas desde19:25:50.596, intervalo301,292s; não éTTL
+nem prova de renovação rolante.13arquivos privados selados, manifestoSHA256
+`b4c73d3875d7780066faba832918edff9dfb537f40d902d19b668784cf2af8f2`.

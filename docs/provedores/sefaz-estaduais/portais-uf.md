@@ -64,7 +64,7 @@ achados posteriores e o [handoff](caminho-proprio.md#próxima-frente--ac-genexus
 
 ## Matriz atual das 27 UFs
 
-Atualização03/11/2026,17h45BRT; provas reais e verificações locais discriminadas por órgão.
+Atualização03/11/2026,19h30BRT; provas reais e verificações locais discriminadas por órgão.
 
 A tabela de URLs acima preserva o GET de29/10. Esta matriz reúne a prova mais recente e a
 próxima lacuna concreta. **Piloto não é oferta aberta**: todos os gates novos continuam
@@ -99,7 +99,7 @@ ou disponibilidade contínua foi deduzida de poucos originais.
 | RS | Caminho web existente ativo/Altcha; API privada conta comum e original | Sustentação operacional/desfechos e liberação API conjunta separada; não confundir CSF com sessãoCCC |
 | SC | WebForms/reCAPTCHA e redirect parasat.sef.sc.gov.br | Medir formulário final, campos/submit/resultado nativos e original; não fixar host antigo do catálogo |
 | SE | Descoberta pública/reCAPTCHA | Medir formulário/desafio/submit nativos, entrega e equivalência; provider próprio ainda não homologado |
-| SP | Originais/dois alvos/recuperação15h52; sonda isolada corrigida implantada16h47 sem restart3018/PE, login exigido16:47/17:37 | Login humano concretamente solicitado; reuso posterior, TTL/renovação/esforço/capacidade pendentes. Unidade sob demanda sem timer, concorrência com emissor não homologada; não pedir login por precaução |
+| SP | Originais/dois alvos; login humano19h15/recuperação regular200; mantenedor da aplicação ativo19h25/GET sem emissão e sinal integrado ao monitor | Medir duração/renovação/teto fixo sob manutenção e esforço/capacidade. Cadência5min experimental, nãoTTL declarado. Pausa sem repetir login; concorrência emissora ainda não homologada |
 | TO | Rota GeneXus/campos/finalidade/reCAPTCHA localizados | Medir emissão nativa e original; reimpressão semcaptcha exige controle prévio e não substitui emissor |
 
 DF/MA agora têm leituras de alcance HTTP no timer passivo5min, estado técnicoDF3020 e
