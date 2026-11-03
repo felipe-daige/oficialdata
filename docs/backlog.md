@@ -13,6 +13,14 @@ tags: [backlog]
 
 - [x] 2026-11-02 (rodada 4) — 🔴 **Chrome honesto achou o `x-xsrf-token`, e ele ANULA o veredito da rodada 3.** A SPA manda esse cabeçalho (CSRF do Spring, do cookie `XSRF-TOKEN` do primeiro GET) em todo POST, e **nenhuma das nossas 8 emissões o enviou** — `Http::post` sai sem jar. A recusa pode ser da origem contra o alvo ou contra a nossa chamada sem CSRF; as duas explicam os mesmos 17 bytes. **PE volta a INCONCLUSIVO, não reprovado.** Ressalva oficial do portal capturada em texto literal para o card. ~R$ 0,01. [Ledger](provedores/tjpe/smokes.md).
 
+- [x] 2026-11-02 — 🟢 **PA vira o melhor candidato da frente, agora que o PE caiu.** `portal-certidao.tjpa.jus.br` (Angular, 200 em 0,37 s, sem login na entrada) tem rotas de emissão para **PF e PJ** (`/emissao-certidao`, `/emissao-certidaoCnpj`), em cível, criminal, eleitoral e infracional, e uma rota `/certidao-positiva-e-negativa` — a origem **emite a positiva**. Captcha é **hCaptcha** (sitekey no bundle), o mesmo que a JUCER já vence. Confirma pela origem as três afirmações do levantamento nacional que ninguém tinha verificado. R$ 0,00. [Contrato](provedores/tjpa/certidoes.md).
+
+- [ ] TJPA: abrir `/emissao-certidaoCnpj` no Chrome honesto e capturar a requisição que a tela monta, como no TJPE. R$ 0,00 enquanto não houver emissão. Lembrar que o CapSolver só resolve hCaptcha **com proxy**, e o token nasce amarrado ao IP — sair pelo mesmo.
+
+- [x] 2026-11-02 — TJES: **403 em três transportes** — curl do datacenter, curl do residencial e **Chrome honesto do datacenter**, este com título de página literal `403 Forbidden`. Falta só navegador honesto **pelo residencial**, a mesma pendência aberta no eproc do TJAL. R$ 0,00.
+
+- [x] 2026-11-02 — TJSC: **quinto `609`** na tentativa de homologar `certidao_tjsc`, 26 s, sem cobrança e sem pedido protocolado. A origem segue no ar; é o provedor que não a alcança.
+
 - [x] 2026-11-02 (rodada 5) — 🔴 **TJPE fechado: a fonte NÃO nasce.** Ciclo completo no Chrome real (cookie de sessão, `x-xsrf-token`, `client-origin`, payload idêntico ao da tela) terminou em "não emitida", igual às 8 chamadas diretas. O CSRF **não era o gate**, então o veredito da rodada 3 volta a valer: alvo limpo e COMPESA têm o mesmo desfecho e nenhum recebe documento. Sem nível A, sem nível B. Contrato real capturado na ficha. ~R$ 0,015. [Ledger](provedores/tjpe/smokes.md).
 
 - [ ] TJPE, hipótese que sobra: a busca pode ser **nominal**, como a do TJRS — nossa razão social é genérica e um homônimo em PE explicaria a "ocorrência" numa empresa de MS aberta em 2025. Confirmar exige alvo nosso com razão social distintiva, que não temos. Só reabrir com isso em mãos.

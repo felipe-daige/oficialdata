@@ -18,10 +18,14 @@ Ramo: **Estadual / Distrito Federal**. Recorte territorial para organizar o trab
 repete **igual pela saída residencial** (9,0 s pelo IPRoyal, mesmo corpo). Isso separa o ES do
 TJBA, onde o 403 era contra o datacenter e o residencial abria: aqui trocar de IP não resolve.
 
-🔴 **O que falta é navegador honesto**, no mesmo molde da receita da CND Federal (`spawn` do
-binário + `puppeteer.connect`, zero stealth, identidade da versão real). Confirma o que o
-levantamento nacional já listava — ES entre os que exigem navegador real — agora com medição
-própria dos dois egressos, no mesmo dia.
+🔴 **Medido depois, no mesmo dia: o navegador honesto TAMBÉM leva 403.** `comChromeHonesto`
+(Chrome 153 real, `spawn` + `connect`, zero stealth) abriu os dois endereços e recebeu **403 com
+o título de página literal `403 Forbidden`**, em 2,7 s cada. Então não é só cliente HTTP: o ES
+recusa datacenter por curl, residencial por curl **e** navegador real do datacenter.
+
+Resta **uma** combinação não medida: navegador honesto **saindo pelo residencial**. É exatamente a
+mesma pendência que ficou aberta no eproc do TJAL, e lá o acumulado apontava para 403. Até medir,
+o ES é o perfil "lista de rede", não "rota".
 
 Também registrado lá: o ES **só emite a negativa** (candidato a nível B), recusa por **homonímia**
 e não por existir processo, e declara que a certidão de PJ traz *"resultado da busca (positivo ou
@@ -49,5 +53,5 @@ A InfoSimples **não tem nenhum slug de ES**: o caminho é robô próprio ou nad
 
 ## Log
 
-- 2026-11-02 — 403 medido nos dois egressos (datacenter e residencial): a barreira é de navegador, não de rede. Custo R$ 0,00, sem emissão.
+- 2026-11-02 — 403 em TRÊS transportes: curl do datacenter, curl do residencial e **Chrome honesto do datacenter** (título `403 Forbidden`). Falta só navegador honesto pelo residencial. Custo R$ 0,00.
 - 2026-10-07 — Memória separada por tribunal; inventário de código/runtime e referências consolidados, sem nova consulta externa.
