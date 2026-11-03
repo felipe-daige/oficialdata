@@ -54,13 +54,27 @@ digitada pelo solicitante.
 
 Contrato completo, catálogo, formulários e a receita de automação: [certidoes.md](certidoes.md).
 
-Próximo passo: **uma emissão autorizada em alvo nosso**. Ela responde de uma vez se há captcha no
-envio, se cobra, o prazo, o que o PDF traz e a ressalva. Antes dela, nada vira fonte.
+🟢 **03/11 — emissão real feita, autorizada, em alvo nosso. Dois resultados que decidem o estado:**
+
+1. **A emissão não exige captcha.** Cabeçalhos registrados: só `content-type`, `origin`, `referer`,
+   `user-agent` e um **cookie de sessão**. O hCaptcha da etapa 1 é barreira de tela. **Custo por
+   certidão: R$ 0,00** — sem provedor, sem solver e, pelo que a origem declara, sem custas.
+2. **A origem DISTINGUE recusa-por-processo de recusa-por-erro** — devolveu `erro: 1.0` com a
+   mensagem *"Processo(s) encontrado(s). A solicitação para este tipo de certidão passará por
+   análise"* e prazo de **5 dias úteis**. É um desfecho **nomeado**, o oposto do `false` mudo de
+   17 bytes do TJPE. Com isso o **nível B fica viável** aqui.
+
+⚠️ Isso não prova que a casa tem processo no Pará: o tribunal não valida a razão social contra a
+Receita, ela é digitada, e o casamento pode ser **nominal** — mesmo risco de homonímia do TJRS.
+
+Falta, para a fonte nascer: um alvo nosso **limpo** no PA (para ver o nível A e a ressalva do PDF),
+e decidir se entramos na trilha assíncrona de protocolo, que a origem declara gratuita.
 
 ## Documentos neste diretório
 
 - [Fontes](fontes.md): implementações, providers, capacidades e configuração verificados.
 - [Certidões](certidoes.md): canal próprio medido — rotas, hCaptcha, o que falta.
+- [Smokes](smokes.md): ledger das medições e da emissão real.
 - Contratos e provas por sistema nos links abaixo; pendência não significa integração entregue.
 
 ## Contratos, provas e contexto

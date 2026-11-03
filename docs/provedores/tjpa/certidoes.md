@@ -189,6 +189,52 @@ Aí o Angular registra, o botão vale de verdade e a tela navega.
 ⚠️ E escolher `p-dropdown` **por rótulo, nunca por índice**: o de Tipo só popula depois que a
 Natureza é escolhida, e por índice eu peguei o mesmo dropdown duas vezes.
 
+## 3.4 🟢 EMISSÃO REAL — autorizada por Felipe em 03/11/2026, alvo nosso, 1 chamada
+
+```
+POST /api/portalcertidao/certidaoCivel        (idTipoCertidao 4 — falência e recuperação judicial)
+→ 200 {"data":{"cdTpCertidao":"1","endereco":"não informado","idSolicitacao":487297,
+       "mensagem":"Processo(s) encontrado(s). A solicitação para este tipo de certidão
+                   passará por análise.","erro":1.0}}
+```
+
+### 🟢 A emissão NÃO exige captcha — custo de solver ZERO
+
+Os cabeçalhos da requisição, registrados: `content-type`, `accept`, `origin`, `referer`,
+`user-agent`, `sec-ch-ua*` e um **`cookie`** de sessão/afinidade (mais os do Google Analytics).
+**Nenhum token de captcha, em nenhum cabeçalho nem no corpo.**
+
+O hCaptcha da etapa 1 é barreira **de tela**, e só. Quem chega à conferência com o cookie de sessão
+emite sem pagar solver. **Custo por certidão no PA: R$ 0,00** — nem provedor, nem solver, nem
+(pelo que a tela declara) custas.
+
+### 🟢 E a origem DISTINGUE recusa-por-processo de recusa-por-erro
+
+É o ponto em que o PA se separa do PE. A resposta traz **`erro: 1.0`** e a mensagem textual
+**"Processo(s) encontrado(s)"**, e a tela seguinte (`/informacao-analise`) diz:
+
+> Certidão não pode ser gerada automaticamente. Mas não se preocupe! Você pode solicitar a emissão
+> da certidão de forma gratuita através da Central de Certidão do Tribunal.
+> **Prazo: 5 dias úteis para análise.**
+
+Ou seja, o desfecho é **nomeado**: não é um `false` mudo de 17 bytes como o de Pernambuco. Com um
+desfecho nomeado, a trava do §5 de
+[`certidoes-distribuicao-nacional.md`](../../verticais/advocacia/certidoes-distribuicao-nacional.md)
+é satisfeita e o **nível B fica viável** — desde que se confirme que um alvo limpo recebe o
+documento na hora (nível A), o que ainda não foi medido.
+
+⚠️ **Não se conclua daqui que a casa tem processo no Pará.** O tribunal não valida a razão social
+contra a Receita (§3.3): ela é digitada e viaja no corpo, então o casamento pode ser **nominal**,
+e `F. D. D. SERVICOS LTDA` é nome genérico. O mesmo risco de homonímia do TJRS.
+
+### O passo que NÃO foi dado
+
+A tela oferece **"Protocolar Solicitação"**, que abre o pedido na Central de Certidão para análise
+humana (provável `POST protocolo/novo`). **Não cliquei** — protocolar é ato, e a autorização era de
+uma emissão. Fica como próximo passo, se interessar a trilha assíncrona.
+
+`idSolicitacao: 487297` identifica esta tentativa na origem.
+
 ## 4. Os dois formulários
 
 ### PJ — `/emissao-certidaoCnpj` 🟢 o caminho barato
@@ -218,10 +264,10 @@ derivam do documento. **PJ primeiro; PF só com perfil durável enriquecido.**
 
 ## 5. O que ainda NÃO se sabe
 
-- ⚠️ **Se a emissão exige captcha.** O corpo não leva token; os cabeçalhos não foram registrados.
-  É a única pergunta que separa o PA de custar R$ 0,00 por certidão.
-- Se cobra custas, a granularidade, o prazo e a ressalva do documento — nada disso se sabe sem
-  **uma emissão autorizada**.
+- **Se um alvo LIMPO recebe o PDF na hora** (nível A). O nosso caiu em "processo encontrado", que
+  prova a distinção mas não prova a entrega. Falta um alvo nosso sem histórico no PA.
+- O que o PDF traz e qual a ressalva do documento — só com uma emissão que conclua.
+- A granularidade (estadual ou por comarca).
 - Se cobra, e se é estadual ou por comarca.
 - Se é síncrono: a existência de `/acompanhar-analise` e `/documentos-analise` sugere que **parte**
   das modalidades passa por análise humana.
@@ -259,6 +305,10 @@ chegou ao tribunal.
 
 ## Log
 
+- 2026-11-03 (6ª parte) — 🟢 **Emissão real autorizada, alvo nosso.** A emissão **não exige
+  captcha** (cabeçalhos registrados: só cookie de sessão) → custo R$ 0,00. E a origem **distingue**:
+  devolveu `erro: 1.0` com "Processo(s) encontrado(s)" e mandou para análise de 5 dias úteis, em vez
+  do `false` mudo do PE. `idSolicitacao 487297`. Não cliquei "Protocolar Solicitação".
 - 2026-11-03 (5ª parte) — 🎯 **Fluxo completo capturado sem emitir**: POST de emissão abortado na
   saída entrega o corpo exato de `certidaoCivel`; achada a pré-checagem grátis
   `protocolo/validar-criacao`; provado que a pesquisa **não faz chamada de rede** e que o PJ **não

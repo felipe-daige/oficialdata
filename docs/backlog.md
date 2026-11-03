@@ -27,7 +27,13 @@ tags: [backlog]
 
 - [x] 2026-11-03 — TJPA, dois achados que mudam o desenho: a **pesquisa não faz chamada de rede** (só navega com o documento no `history.state`) e o **PJ não consulta a Receita** — a razão social é digitada pelo solicitante. Para PJ só há natureza Cível ou Criminal, e a cível oferece dois tipos: falência/recuperação judicial (id 4) e feitos cíveis.
 
-- [ ] ⚠️ TJPA: **o corpo da emissão não leva token de captcha**, e os cabeçalhos não foram registrados. É a única pergunta entre o PA e um custo de **R$ 0,00 por certidão**. Conferir na próxima execução.
+- [x] 2026-11-03 — 🟢 **TJPA: EMISSÃO REAL autorizada, alvo nosso, e ela decide o estado.** (1) **A emissão NÃO exige captcha** — cabeçalhos registrados: `content-type`, `accept`, `origin`, `referer`, `user-agent` e um **cookie de sessão**, nada mais. O hCaptcha é barreira de tela. **Custo por certidão: R$ 0,00.** (2) **A origem DISTINGUE** recusa-por-processo de recusa-por-erro: devolveu `erro: 1.0` com *"Processo(s) encontrado(s). A solicitação para este tipo de certidão passará por análise"*, prazo de 5 dias úteis e `idSolicitacao 487297` — desfecho **nomeado**, o oposto do `false` mudo de 17 bytes do TJPE. **Nível B fica viável no PA.** [Ledger](provedores/tjpa/smokes.md).
+
+- [ ] ⚠️ TJPA: o resultado **não prova que a casa tem processo no Pará** — o tribunal não valida a razão social contra a Receita, ela é digitada, e o casamento pode ser **nominal** (nome genérico, mesmo risco do TJRS). Para separar, usar alvo com razão social distintiva.
+
+- [ ] TJPA: falta um alvo nosso **limpo** no PA para ver o **nível A** (PDF na hora) e a ressalva do documento. Só isso separa o estado de virar fonte.
+
+- [ ] TJPA: decidir se entramos na trilha assíncrona — o botão "Protocolar Solicitação" (provável `POST protocolo/novo`) abre análise humana em 5 dias úteis, que a origem declara **gratuita**. **Não foi clicado**: protocolar é ato.
 
 - [ ] TJPA: **uma emissão autorizada em alvo nosso** responde de uma vez se há captcha no envio, se cobra, o prazo, o que o PDF traz e a ressalva. Antes dela, nada vira fonte.
 
