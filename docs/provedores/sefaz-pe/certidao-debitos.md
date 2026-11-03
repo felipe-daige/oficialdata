@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-02
+atualizado: 2026-11-03
 owner: OficialData
 tags: [provedor, contrato, sefaz-pe, cnd-estadual, equivalencia]
 ---
@@ -100,3 +100,17 @@ reconhecido. Conserva `ERRO_RETORNO_LOGOUT` em avisos; não fecha nem apaga abas
 apenas conta reconhecida/erro sem formulário, ou outro erro/login, continua diagnóstico.
 Nenhum canário emissor, navegação/renovação automática ou alarme externo independente novo.
 Equivalência/desfechos/API continuam nos limites anteriores; licitação sozinha não é veto.
+
+## Reconferência sem ato —03/11,15h25
+
+SHA256 GPF`0e83325360a60075a10de1fcee21137792784bb6c6dd2d4f41118607ff3f232d`
+e Portal`04e5658f1f0b0ad20cdc2073373a47ee072f045f7e14b8a632d8d66b7b9066bc`
+continuam conferindo os originais próprios50678/50677bytes. Texto idêntico após substituir
+somente números de controle/horários e normalizar espaços. Não é nova emissão.
+[Página do slug](https://infosimples.com/consultas/sefaz-pe-certidao-debitos/) continua
+publicando GPF e os mesmos identificadores/campos; nenhuma API paga de descoberta.
+
+Pendências concretas preservadas: PDF histórico identificável da revenda ou confirmação
+verificável do contrato equivalente; desfechos fora da negativa CNPJ sem IE ativa; recuperação
+para nova operação. Não exigir CRF nem ampliar cobertura por texto comercial genérico.
+SondaDOM15:24–15:26 sem formulário Portal não determina autenticação atual/TTL no servidor.

@@ -185,3 +185,21 @@ segredos na captura. Transporte de produção não foi alterado por esse observa
 Antes de novo ato: conferir destino/semântica do302 com captura do transporte e estabelecer
 recuperação do download da mesma intenção, sem rePOST nem segundoOCR. API funcional MS
 continua pendente; gates fechados. Evidências: `assets-privados/sefaz-estaduais-sequencia0347-20261103/`.
+
+
+## 03/11/2026,15h21 — recuperação da mesma tentativa indeterminada
+
+Auditoria somente de artefatos/processo/campos do resultado no banco privado do protocolo
+9800000000001. Processo piloto ativo:0. Não há CookieJar, Location ou identificadores de
+download persistidos; campos do resultado não guardam esse checkpoint. A captura DOWNLOAD
+foi acrescentada depois. Não foi possível examinar a cadeia original nem distinguir PDF
+existente, autenticação ou erro. Causa da impossibilidade: perda do contexto em RAM, não
+expiração comprovada da origem. **Resultado indeterminado**, sem rePOST, outro OCR ou GET
+com sessão substituta. Preservados todos os artefatos e o banco da tentativa.
+
+Custo individual da tarefa CapSolver MS anterior: **DESCONHECIDO** até obter valor real;
+sem substituí-lo por sentinela0, estimativa, nova tarefa ou cotação. Nesta auditoria,
+zero requisições externas/gasto adicional. A condição anterior de recuperar o mesmo download
+não é executável com os artefatos remanescentes. Retomada futura exige plano distinto com
+checkpoint privado antes de transmitir; não contar nova intenção como recuperação desta.
+Prova: `assets-privados/sefaz-estaduais-retomada1517-20261103/ms-recuperacao.json`.

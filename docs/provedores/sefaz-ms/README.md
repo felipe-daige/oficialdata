@@ -127,8 +127,22 @@ Log03/11 — lacuna de evidência corrigida/testada; causa da recusa e prova API
 - [x] Captura pareada real confirmou OCR aceito e sessão preservada, uma tarefa/validação.
 - [x] Falha posterior isolada: Emissaook→Imprimir302, semPDF; estorno privado, sem retentar.
 - [x] Captura DOWNLOAD sanitizada e teste local preparados, preservando transporte padrão.
-- [ ] Destino/causa do302 e recuperação do mesmo download antes de nova intenção; API real
-  ainda sem documento. Não diagnosticar a recusa anterior usando esta tentativa aceita.
+- [ ] Destino/causa do302 continuam indeterminados. Auditoria posterior confirmou ausência
+  de checkpoint da mesma tentativa; recuperação não é mais possível sem criar outra intenção.
+  API real ainda sem documento. Não diagnosticar a recusa anterior usando esta tentativa aceita.
 
 Log03/11 — prova/limites e condição de retomada registrados no [ledger](smokes.md); nenhum
 novo teste automático ou mudança de gate. Banco privado preservado, limpeza não bloqueia.
+
+## Auditoria da recuperação — 03/11, 15h21
+
+O processo PHP do protocolo privado9800000000001 encerrou. Artefatos e campos do resultado
+foram conferidos sem rede: não guardam `Location`, CookieJar, `chave`/`chavep` nem
+`solicitacao`. A comparação HMAC anterior só comprovava continuidade em memória; não é
+checkpoint recuperável. O observador DOWNLOAD foi acrescentado depois daquele ato.
+
+Resultado: **indeterminado por perda do contexto necessário à recuperação**, sem prova de
+que o destino fosse PDF existente, autenticação ou erro. Não é evidência de expiração na
+origem. Zero reenvio de emissão, zero tarefa OCR ou GET de sessão substituta nesta auditoria.
+O custo real individual da tarefa MS anterior permanece **desconhecido** até conciliação.
+Log03/11 — causa da impossibilidade e limites registrados no [ledger](smokes.md); gate fechado.

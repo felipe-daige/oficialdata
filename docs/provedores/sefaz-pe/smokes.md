@@ -709,3 +709,21 @@ pendentes. Documentos medidos: negativa de dívida ativa, ressalvas e inválida 
 restrição por si não impede substituir serviço equivalente. Não ampliar para regularidade
 fiscal geral ou exigir escolha de novo produto. Nenhuma emissão para sustentar sessão,
 nenhum gasto externo. Evidências: `assets-privados/sefaz-estaduais-sequencia0347-20261103/`.
+
+
+## 03/11/2026,15h25 — equivalência parcial reconferida, sem documento novo
+
+Releitura offline dos originais própriosGPF50678bytes ePortal50677bytes: hashes originais
+conferem e texto é idêntico após substituir somente controle/horário e normalizar espaços.
+Resumo da comparação guardaSHA256 do texto normalizado, identidade própria e validade
+30/01/2027. Dívida ativa/semIEativa/ressalvas e inválida licitação permanecem literais.
+Página pública do slug contratado ainda apontaGPF; sem chamada paga de descoberta.
+Isso preserva equivalência parcial já medida, sem homologaçao de histórico da revenda,
+CPF/IE/narrativa/positiva ou regularidade fiscal geral. Não se investigou novo produtoCRF.
+
+LeituraDOM15:24:57 e15:26 encontrou abaslogout/GPF sem prova funcional, não mais o formulário
+Portal reconhecido anteriormente. Não mede expiração/autenticação de servidor. Ponte técnica
+responde, mesmos perfis/PIDs/inícios e nenhum restart/limpeza/login/emissão nesta rodada.
+Pendências: original histórico ou confirmação verificável de contrato equivalente e
+recuperação para nova operação. Nenhuma emissão como manutenção de sessão. Gasto realR$0.
+Provas: `assets-privados/sefaz-estaduais-retomada1517-20261103/pe-*.json`.

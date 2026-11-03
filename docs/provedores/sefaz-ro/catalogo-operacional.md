@@ -11,7 +11,7 @@ tags: [provedor, sefaz-ro, cnd-estadual, descoberta]
 
 | Chave vendida | Origem | Executor vigente | Caminho próprio |
 |---|---|---|---|
-| `cnd_estadual`, `uf=RO` | Secretaria de Estado de Finanças de Rondônia | `infosimples`, `sefaz/ro/certidao-debitos`, conformeconfiguração | Descoberta;semprovider/gate próprio aberto |
+| `cnd_estadual`, `uf=RO` | Secretaria de Estado de Finanças de Rondônia | `infosimples`, `sefaz/ro/certidao-debitos`, conformeconfiguração | Descoberta: dois POSTs controlados→302/erro genérico, sem PDF; captura/guardas preparados, sem provider/API/gate próprio aberto |
 
 Instituição,executor e chave comercial são distintos. Sondagem não prova venda,saúde ou
 homologação. Sem alteração de fonte/card/preço/plano/cota;abertura das novasUFs conjunta.

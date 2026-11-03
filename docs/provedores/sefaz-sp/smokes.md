@@ -514,3 +514,21 @@ Patch de espera/classificação continua pronto para manutenção3018; restart d
 pode exigir novo consentimentoPE, portanto preservar conexões enquanto não houver operador
 para essa retomada. Arquitetura dedicadaSP já existe; escala autônoma não comprovada.
 Evidência: `assets-privados/sefaz-estaduais-sequencia0347-20261103/`. Nenhum gasto externo, login ou documento novo.
+
+
+## 03/11/2026,15h17 — sessão aferida no servidor sem emissão
+
+POST interno apenas à sonda existente: ela abriu aba própria, fez um GET regularEmitirECND
+e encerrou essa aba. Terça-feira15:17:21BRT, dentro da janela publicada06h–21h. Resultado
+AGUARDANDO_HUMANO/login gov.br, sem formulário/Sair e sem500,3.000ms. Não se usou emissão
+para testar sessão; nenhum refresh de callback, cookie limpo ou tentativa de login automática.
+A necessidade atual de humano está medida; TTL nominal não foi obtido do intervalo ocioso.
+
+Para a ação humana, outra entrada regular única deixou o login à frente no mesmo perfil.
+VNC temporário/mesma senha, restrito ao IP autorizado170.245.25.114, fechamento agendado
+15h47BRT. Login solicitado mas ainda não confirmado nesta observação; não contar como
+quinta autenticação nem extrapolar quatro logins do dia02/11 para frequência diária.
+SP/PE preservam PIDs/inícios originais conferidos15:26. R$0, zero emissão.
+Próximo passo: após confirmação humana, nova verificação regular sem emitir para confirmar
+a recuperação; patch3018 continua pronto, sem manutenção que rompa a conexãoPE.
+Provas: `assets-privados/sefaz-estaduais-retomada1517-20261103/sp-servidor.json` e perfis.

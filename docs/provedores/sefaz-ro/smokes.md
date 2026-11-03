@@ -47,3 +47,39 @@ Falta um ato nativo controlado, pareando imagem/resposta/sessão/validação, pa
 PDF original/identidade/escopo/datas, equivalência e desfechos. Só então provider/fonte/API;
 não herdarATF deAP/PB. AM permanece na sequência. Gasto externoR$0, gates fechados.
 Provas: `assets-privados/sefaz-estaduais-sequencia0347-20261103/`.
+
+
+## 03/11/2026,15h18 e15h21 — dois resultados controlados, sem PDF
+
+Autorização vigente para próprio63.112.970/0001-07. Chromium153/motor existente no CJF,
+perfis descartáveis separados dos humanos. Antes de cada teste foram apresentados operação,
+alvo, limite de um POST e R$0 previsto; sem solver/proxy pagos ou retry automático.
+
+1. Captura18:17:18.490Z, POST18:18:18.865Z (15h18BRT): imagem/resposta visual `f2ow`,
+   intervalo60,375s. Um POSTresultado302→formulário `tipo=erro`→HTTPS200, sem PDF/mensagem
+   explicativa. JSESSIONID antes/depois conservado; imagem retornada mudou. Pedido e
+   Location bruto não estavam preservados nessa primeira versão; não alegar par completo
+   de transporte, nem certeza de leitura aceita. Cookies e identificadores remanescentes
+   guardados privadamente, sem valores nos logs/documentação.
+2. Depois de diagnosticar a lacuna e a espera, teste adicional isolado com imagem nova:
+   captura18:20:51.010Z, POST18:21:02.293Z (15h21BRT),11,283s; resposta visual `592c`.
+   Pedido nativo efetivo: tipoParametro3, pCpf63112970000107, sefin_response592c,
+   Submit2Enviar, servico02. JSESSIONID enviado e igual antes/depois. Retorno302, Location
+   `http://portalcontribuinte.sefin.ro.gov.br/Publico/certidaoNegativa.jsp?tipo=erro`,
+   seguido pelo Chrome atéHTTPS200. Nenhuma tela de autenticação, documento ou explicação.
+   Headers/pedido/cookies/imagem/resposta/retorno preservados no diretório privado.
+
+Total:2POSTs, **zero documentos/confirmacões de emissão**, zero solver/gasto externo realR$0.
+Não houve terceiro POST. Mesma resposta com espera reduzida não prova OCR incorreto, TTL,
+problema de sessão ou erro do servidor. Não transforma captcha/navegador em inviabilidade.
+Recuperar um documento dessa intenção não tem rota/identificador documentado no retorno.
+
+Código de captura preparado, **sem provider/fonte/rota API**: marcador anterior à rede,
+alvo/campos exatos, bloqueio de segundoPOST concorrente, falha de disco antes de transmitir,
+TLS obrigatório, headers/Location só privados e capturaPDF antes do viewer. Seis testes
+Node22.23.2 locais aprovados; PDF sintético testa transporte, não emissão/identidade.
+Próxima lacuna: explicação verificável do erro ou referência funcional nativa que permita
+mapear o resultado/PDF antes de outro ato. Sem dependência de login demonstrada.
+Contrato público da revenda reconferido: mesma URL e CNPJ/CPF/IE; nenhum ato pago InfoSimples.
+Provas: `assets-privados/sefaz-estaduais-retomada1517-20261103/ro-*/`; cookies/headers brutos
+somente0700/0600, fora de docs/git/logs. Gates fechados, abertura conjunta, sem fallback pago.

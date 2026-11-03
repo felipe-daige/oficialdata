@@ -64,7 +64,7 @@ achados posteriores e o [handoff](caminho-proprio.md#próxima-frente--ac-genexus
 
 ## Matriz atual das 27 UFs
 
-Atualização03/11/2026,03h57BRT.
+Atualização03/11/2026,15h27BRT.
 
 A tabela de URLs acima preserva o GET de29/10. Esta matriz reúne a prova mais recente e a
 próxima lacuna concreta. **Piloto não é oferta aberta**: todos os gates novos continuam
@@ -85,33 +85,35 @@ ou disponibilidade contínua foi deduzida de poucos originais.
 | GO | API privada comum completa, original e família histórica conferidos | Terceiro, positiva/restrição e recuperação/volume; lote local20 não homologa concorrência da SEFAZ |
 | MA | API privada nativaCapSolver completa, negativa própria vigente | Terceiro/desfechos, taxa OCR e recuperação/volume; escopo SEFAZ não deve ganhar dívida ativa/PGE por inferência |
 | MG | Caminho web existente ativo; API própria/terceiro e conta comum privada | Disponibilidade/capacidade sustentadas e liberação API conjunta separada; preservar A1/mTLS |
-| MS | Original histórico; tentativa03:47 aceitou OCR/validação e emissão, download302 semPDF | Identificar destino/causa do302 com captura sanitizada antes de novo teste; não repetir emissão concluída nem imputar falha aoOCR aceito |
+| MS | Original histórico; tentativa03:47 aceitou validação/emissão, download302 semPDF; recuperação indeterminada | Checkpoint original não existe: processo terminou sem CookieJar/Location/chaves. Não reemitir; destino/causa não recuperáveis nessa intenção. Custo OCR real desconhecido |
 | MT | API privada comum completa, original conjuntoSEFAZ/PGE | Terceiro/desfechos, validação pública e recuperação/volume; lote local20, sem repetirPOST após interceptaçãoWAF |
 | PA | GET histórico vazio/timeout | Medir acesso regular/Chromium, separar alcance e contrato; não classificar indisponibilidade permanente |
 | PB | ATF próprio, dois alvos, fila/RPA3019/API/arquivos | Desfechos e disponibilidade sustentadas; lote local20 e serialização medida não provam throughput comercial |
-| PE | Dois alvos/Portal e negativaGPF própria conferidos; reuso de formulário | Recuperação sem intervenção previsível e equivalência ao slug atual por original histórico/contrato verificável; somente negativaDA, inválida para licitação |
+| PE | Dois alvos/Portal e negativaGPF própria conferidos; equivalência parcial reconferida15:25 | Recuperação/nova operação e equivalência ao slug atual por original histórico/contrato verificável; somente negativaDA/inválida licitação. DOM atual sem formulário não prova expiração |
 | PI | LoginSIAT/credenciamento concretamente negado em19/10 | Acesso regular/credenciamento específico à emissão; preservar contrato atual de duas etapas sem chamar revenda para descoberta |
 | PR | Congelado após403; negativa visual sem originalPDF | Acesso regular autorizado antes de retomar; capturarPDF/identidade e medir recuperação, sem contornar recusa |
 | RJ | DescobertaSPA/captcha/WAF | Medir navegação e submit nativos, resultado/PDF e escopo unificado; sem contrato emissor próprio completo |
 | RN | Timeout em GET histórico | Medir acesso Chromium e domínio final daUVT, depois formulário; timeout isolado não prova inviabilidade |
-| RO | Público emChrome real, CNPJ3, captchaPNG embutido/texto, POSTresultado | **Próxima implementação**: medir uma submissão e entrega nativas; falta contrato do resultado/PDF, identidade e equivalência antes de provider/API |
+| RO | Dois POSTs nativos próprios→302/formulário tipo=erro, sem PDF; captura e guardas preparados | Diagnosticar erro genérico antes de terceiro POST; imagem/sessão/pedido/Location privados preservados. Falta contrato de entrega/PDF/identidade/equivalência antes de provider/API |
 | RR | URL corrigida paraportalweb, GeneXus/captcha | Medir fluxo nativo e requisitos efetivos nesse host; não repetir a antiga conclusão de que não havia desafio público |
 | RS | Caminho web existente ativo/Altcha; API privada conta comum e original | Sustentação operacional/desfechos e liberação API conjunta separada; não confundir CSF com sessãoCCC |
 | SC | WebForms/reCAPTCHA e redirect parasat.sef.sc.gov.br | Medir formulário final, campos/submit/resultado nativos e original; não fixar host antigo do catálogo |
 | SE | Descoberta pública/reCAPTCHA | Medir formulário/desafio/submit nativos, entrega e equivalência; provider próprio ainda não homologado |
-| SP | Originais dos dois alvos e recuperação anterior; quatro logins humanos em02/11 | Nova entrada/recuperação na janela publicada dias úteis06h–21h; patch de sonda pronto, sem manutenção3018 que rompaPE sem operador |
+| SP | Originais dos dois alvos e recuperação anterior; quatro logins humanos em02/11 | GET regular03/11,15:17 dentro da janela termina no login, sem500; autenticação humana solicitada, ainda não confirmada. Patch de sonda pronto para manutenção que preservePE |
 | TO | Rota GeneXus/campos/finalidade/reCAPTCHA localizados | Medir emissão nativa e original; reimpressão semcaptcha exige controle prévio e não substitui emissor |
 
 DF/MA agora têm leituras de alcance HTTP no timer passivo5min, estado técnicoDF3020 e
 referência datada à última entrega **privada**. Não emitem nem preservam sessão por tráfego.
-SP/PE continuam com ponte/DOM, sem prova de autenticação atual no servidor. Falta alarme
+SP confirmou necessidade de login pela entrada regular no servidor15:17, sem emissão.
+PE continua com ponte/DOM sem prova de autenticação atual no servidor. Falta alarme
 externo independente para silêncio do próprio timer. Detalhes e evidências nos ledgers.
 
 RO foi escolhido pelo acesso público funcional e contrato parcial já medido, sem depender
 de gov.br ou credenciamento. Nova medição03:54 selecionouCNPJ e confirmou imagemPNG embutida,
 `sefin_response` textual obrigatório; osPOSTs bloqueados eram telemetria/chat, não emissão.
-O scriptreCAPTCHA carregado não prova que o campo seja token. Nenhum alvo foi submetido,
-solver usado ou documento gerado. AM permanece na sequência, com pendências preservadas.
+O scriptreCAPTCHA carregado não prova que o campo seja token. Essa observação03:54 não
+submeteu alvo; duas submissões próprias posteriores15:18/15:21 retornaram erro genérico.
+Sem solver pago/documento; não diagnosticar captcha/TTL só pelo302. AM permanece na sequência.
 
 ## O que a sondagem muda no plano
 

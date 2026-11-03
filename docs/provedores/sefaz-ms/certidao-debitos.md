@@ -175,3 +175,13 @@ Captura pareada efetivamente exercitada: imagem/OCR/continuidade de sessão e va
 sem destino preservado/PDF. Não inferir expiração nem falha deOCR. O observador opcional
 agora registra DOWNLOAD sanitizado para evitar repetir essa lacuna; não muda transporte,
 padrão do solver ou gates. Consulta nova não foi repetida. Detalhes/retomada no [ledger](smokes.md).
+
+## Recuperação da tentativa03:47 — auditoria15:21
+
+Não há sessão persistida ou processo ativo daquela tentativa. O piloto reteve cookies e
+identificadores somente em RAM e não arquivou Location. Resultado/ledger preservam HTTP302,
+mas não permitem consultar a cadeia de redirects. Não substituir o jar nem reenviar Emissao
+para alegar recuperação. Destino/documento/autenticação/erro ficam indeterminados; causa
+comprovada da impossibilidade é a lacuna de checkpoint, não expiração ou recusa do portal.
+Nenhuma nova requisição externa. Custo individual CapSolver MS: desconhecido, sem estimativa
+substituindo conciliação real. Evidência privada e condição de retomada no ledger do órgão.

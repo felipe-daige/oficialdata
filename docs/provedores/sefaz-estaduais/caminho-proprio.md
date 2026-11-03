@@ -24,13 +24,14 @@ particularidades já documentadas por UF.
 próprio de **todas** as CND estaduais; depois se vira o gate de todas de uma vez. Enquanto isso cada
 UF nova nasce e permanece fechada, saindo pela InfoSimples — o que também dá tempo de medir Positiva
 e restritivo em cada portal antes de qualquer cliente passar por ali.
-**Frente atual: MS aceitou a validação pareada e parou no download302; GO/BA/MT têm API
-privada completa e fila local20; DF/MA estão no monitor passivo, SP/PE preservados e RO é
-a próxima implementação. AC está bloqueado após descoberta**, com evidências e condição de retomada no
+**Frente atual: MS ficou indeterminado por perda do checkpoint do download302, sem reenvio;
+RO mediu dois retornos302/erro genérico, sem PDF, e preparou a captura com guardas.
+SP requer login humano na entrada regular15:17, dentro da janela; PE conserva equivalência
+parcial GPF/Portal. GO/BA/MT e DF/MA mantêm provas/limites atuais. AC está bloqueado após descoberta**, com evidências e condição de retomada no
 [órgão](../sefaz-ac/README.md). As faixas de transporte das UFs pendentes vêm de
 sondagens datadas; GET e bundle não homologam POST, desfecho ou PDF. Captcha, navegador e
 timeout isolado não provam inviabilidade. Ver a [matriz das27UFs](portais-uf.md#matriz-atual-das-27-ufs)
-e a [continuidade](#continuidade03110358--prova-pareada-api-e-monitoramento).
+e a [continuidade](#continuidade031115h27--recuperação-e-resultado-controlado).
 
 ## O que muda e o que não muda
 
@@ -656,3 +657,16 @@ CNPJ/captchaPNG embutido medidos; falta retorno/PDF/escopo antes de provider/API
 sequência; AC bloqueado/PR congelado e demais pendências preservados. Gates novos fechados,
 sem fallback pago ou trabalho comercial. Bancos temporários não foram limpos por instrução.
 Log03/11 — provas no [ledger estadual](smokes.md) e nos respectivos órgãos, no mesmo commit.
+
+
+## Continuidade03/11,15h27 — recuperação e resultado controlado
+
+MS teve a recuperação auditada sem rede: não há processo/checkpoint da intenção anterior,
+portanto destino do302 e documento permanecem indeterminados, sem reemissão; custoOCR real
+individual desconhecido. RO mediu doisPOSTs controlados próprios/zeroPDF, segundo11,283s e
+mesmoJSESSIONID; ambos erro genérico302. Guardas/captura preparados e seis testes locais,
+mas resultado/original/identidade/equivalência ainda insuficientes para provider/API.
+SP mediu necessidade de login no servidor dentro da janela15:17, sem500/ato; humano chamado
+pelo VNC habitual. PE conserva equivalência parcial negativaDA/GPF/Portal reconferida e
+restrição licitação, semCRF. DemaisUFs/provas e gates preservados na matriz27.
+Log03/11 — R$0 adicional, nenhuma tarefa paga; ledgers dos órgãos detalham fatos/hipóteses.

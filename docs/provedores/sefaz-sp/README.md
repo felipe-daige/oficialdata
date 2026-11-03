@@ -9,6 +9,21 @@ tags: [provedor, origem, sefaz-sp, cnd-estadual, govbr]
 
 [Origens](../origens.md) · [Spec estadual](../sefaz-estaduais/caminho-proprio.md)
 
+## Verificação no servidor — 03/11, 15h17
+
+Sonda existente fez uma entrada regular GET no EmitirECND, dentro da janela publicada
+(terça-feira,06h–21hBRT). Terminou em login gov.br, `AGUARDANDO_HUMANO`, sem500 e sem
+formulário autenticado;3,000s. Isso valida a necessidade atual de autenticação para essa
+operação, sem emitir ou depender do DOM antigo. Não mede o TTL nominal do portal/gov.br.
+
+Uma aba regular adicional foi preparada para o humano, sem preencher credenciais, refresh
+de callback ou loop. VNC temporário restrito ao IP autorizado, com fechamento agendado;
+login solicitado, ainda não confirmado nesta observação. Não contar o pedido como login.
+Os quatro logins confirmados de02/11 continuam sendo a frequência observada daquele dia;
+não extrapolar taxa diária ou esforço ativo. Perfis/PIDs/inícios conferidos15:26, iguais.
+Log03/11 — zero emissão/custo externo; recuperação após o humano permanece pendente.
+Procedimento/evidência no [ledger](smokes.md); arquitetura SP dedicada já preservada.
+
 ## Recuperação para nova operação — 02/11, 19h18
 
 **Consolidação21h:** monitor passivo20:32:56–21:02:57BRT concluiu7amostras, conexãoSP

@@ -421,3 +421,33 @@ DOWNLOAD.30arquivos privados selados pelo manifestoSHA256
 `53d98841f9dd1c7cfecdd3716bc308f62455eccaf92eb6aeba2c7ce924457e15`.
 Auditoria MS: jobs0/tokens0, estorno fictício0,30, nenhumPDF. PIDs/inícios dos dois Chromes
 conferidos04:04:33 e idênticos; sem limpeza de cookies, restart ou alteração de gate.
+
+
+## 03/11/2026,15h17–15h27 — retomada MS/RO e sessão SP
+
+- MS: impossível recuperar o download da mesma tentativa sem o checkpoint que não foi salvo;
+  processo encerrado/Location, CookieJar e chaves ausentes. Resultado indeterminado, zero
+  nova rede/emissão. Custo individual da tarefaOCR anterior permanece desconhecido.
+- RO: dois testes próprios controlados, cada um com um POST; primeiro60,375s e segundo11,283s
+  entre imagem/envio. Ambos302/formulário tipo=erro, sem PDF ou mensagem. Segundo preserva
+  pedido/headers/Location/cookies pareados; não diagnosticarOCR/TTL sem resposta específica.
+  Captura com guardas preparada e seis testes locais aprovados, sem provider/API inventados.
+- SP: entrada regular dentro da janela15:17 termina em login, sem500; autenticação humana
+  especificamente solicitada pelo VNC temporário. Sem emissão; pedido de login não conta
+  como autenticação confirmada. Perfis/PIDs/inícios preservados.
+- PE: originais própriosGPF/Portal reconferidos, mesma negativaDA/restrição licitação;
+  equivalência parcial preservada, semCRF ou novo ato. DOM atual sem formulárioPortal não
+  confirma expiração; histórico/desfechos e recuperação continuam pendentes.
+- GO/BA/MT eDF/MA: provas/limites anteriores preservados, sem repetir testes ou emissões.
+  Timer técnico existente ativo/últimoResultsuccess, sem canário emissor ou prova24/7.
+
+Matriz27UFs atualizada; pendênciasAC/PR/demais mantidas, RO aguarda diagnóstico do resultado
+antes de terceiroPOST e AM permanece na sequência. Gates novos fechados, abertura conjunta
+e sem fallback pago. Gasto externo desta rodadaR$0; MS anterior desconhecido. Provas privadas
+em `assets-privados/sefaz-estaduais-retomada1517-20261103/`, sem binários/segredos emdocs/git.
+
+Selagem:38arquivos, manifestoSHA256
+`a5e94de9534176db0cfcfcddc8cf3897541085c94391db5addf541ff7d23ee99`, todos conferidos.
+Cookies/headers RO ficam somente no arquivo privado0700/0600; scripts já consumiram as
+reservas e não devem ser reexecutados para repetir atos. Os seis testes Node22 aprovados
+validam proteção de transporte/captura local, sem substituir as provas funcionais pendentes.

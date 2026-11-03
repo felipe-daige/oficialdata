@@ -9,6 +9,20 @@ tags: [provedor, origem, sefaz-pe, cnd-estadual, govbr]
 
 [Origens](../origens.md) · [Spec estadual](../sefaz-estaduais/caminho-proprio.md)
 
+## Continuidade delimitada — 03/11, 15h25
+
+Originais próprios GPF e Portal reconferidos offline por bytes/hash/texto. Correspondem
+nesta negativa de dívida ativa para CNPJ sem IE ativa após normalizar somente controle,
+horário e espaços; validade30/01/2027 e restrição para licitação mantidas. Contrato público
+do slug reconferido sem API paga continua apontando o mesmo GPF. Isso conserva equivalência
+parcial; não demonstra original histórico da revenda, CPF/IE/narrativa/positiva ou CRF.
+
+Leitura passiva15:24–15:26 encontrou abas de logout e GPF sem prova funcional; o formulário
+Portal antes observado já não consta. Não inferir expiração do servidor por essa ausência.
+Perfis e sessões não foram reiniciados/limpos e nenhum novo login/emissão foi solicitado
+para sustentar sessão. Recuperação para nova operação permanece pendente, sem ampliar produto.
+Log03/11 — R$0; evidência e dúvidas concretas no [contrato](certidao-debitos.md) e [ledger](smokes.md).
+
 ## Documentos neste diretório
 
 - Este README: contrato de navegação medido e dependência de autenticação.

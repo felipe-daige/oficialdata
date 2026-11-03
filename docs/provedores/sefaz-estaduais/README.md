@@ -30,11 +30,14 @@ Providers declarados no registry: `infosimples`.
 Contrato específico consolidado ainda pendente: a implementação e as referências compartilhadas
 estão no catálogo operacional. Nenhuma homologação foi inventada por esta organização.
 
-## Frente atual —03/11,03:58
+## Frente atual —03/11,15h27
 
-MS: captura pareada aceita; download302 ainda semPDF, sem repetição. GO/BA/MT: cadeiaAPI
-privada já completa e lote local20porUF. DF/MA: saúde passiva integrada, sem canário emissor.
-SP/PE: perfis preservados, reuso/recuperação ainda com limites. Próxima implementaçãoRO;
+MS: recuperação do download indeterminada por ausência de checkpoint original, sem reenvio;
+custo individual OCR desconhecido. RO: duas submissões medidas, retorno302/erro genérico,
+sem PDF; guardas de captura preparados, contrato insuficiente para provider/API. GO/BA/MT:
+provas privadas preservadas; DF/MA: monitor passivo ativo, sem novos testes emissores.
+SP: entrada regular no servidor15:17 requer login humano, sem500. PE: equivalência parcial
+GPF/Portal reconferida, sem ampliar para CRF. Perfis preservados; retomada RO após diagnóstico;
 [matriz27UFs](portais-uf.md#matriz-atual-das-27-ufs) e [ledger](smokes.md) discriminam pendências.
 Gates novos fechados, abertura conjunta e sem fallback pago. Sem trabalho comercial nesta etapa.
 
