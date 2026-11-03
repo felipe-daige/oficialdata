@@ -56,7 +56,7 @@ for (const uf of ['AP', 'PB']) test(`${uf}: lote local 100 intenções, replay c
     const [estado, id, documento] = Buffer.from(corpo.marcador, 'base64').toString().split(':');
     assert.equal(estado, uf); assert.equal(pedidos.find(p => p.pedido_id === id).documento, documento);
   }
-  // FIFO pela ordem de entrada efetiva, não pela ordem teórica do cliente HTTP.
+  // Cada intenção executa uma vez; a ordem de admissão HTTP pode variar.
   assert.equal(new Set(ordem).size, 100);
   assert.equal((await readdir(dir)).length, 100);
   const recriado = criarRegistroPedidos(dir);

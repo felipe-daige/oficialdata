@@ -236,9 +236,11 @@ portanto o custo econômico completo **ainda é estimado**, nãoR$0 só porque a
 Premissas transparentes para orçamento, **sem alterar contrato/tarifa**: infraestrutura
 R$100/mês, suporte/manutenção rotineira1h/mês aR$60/h e operação média hipotética de3s
 por tentativa encaminhada aR$60/h (R$0,05). Não são medições nem preços contratados.
-Investimento inicial, impostos, taxas de recebimento e operação assistidaSP não incluídos;
+Investimento inicial, renovaçãoA1/licenças, impostos, taxas de recebimento e operação assistidaSP não incluídos;
 os resultados abaixo são antes deles. R$0,22 aplica-se **somente aoPDF entregue**, sem
-contar pedidos de catálogo que não sejam efetivamente encaminhados a estas UFs.
+contar pedidos de catálogo que não sejam efetivamente encaminhados a estas UFs. Os volumes
+são totais somadosMG/RS/AP/PB, não porUF, nem demanda já observada daCADDI; o mix real
+porUF e o rateio econômico precisam ser informados para substituir estas premissas.
 
 | Encaminhados/mês | Entregues se100% | ReceitaR$0,22 | Custo orçado total | R$/entregue | Resultado antes das exclusões |
 |---|---|---|---|---|---|
