@@ -64,7 +64,7 @@ achados posteriores e o [handoff](caminho-proprio.md#próxima-frente--ac-genexus
 
 ## Matriz atual das 27 UFs
 
-Atualização03/11/2026,16hBRT; provas reais anteriores e verificações locais discriminadas por órgão.
+Atualização03/11/2026,17h45BRT; provas reais e verificações locais discriminadas por órgão.
 
 A tabela de URLs acima preserva o GET de29/10. Esta matriz reúne a prova mais recente e a
 próxima lacuna concreta. **Piloto não é oferta aberta**: todos os gates novos continuam
@@ -85,7 +85,7 @@ ou disponibilidade contínua foi deduzida de poucos originais.
 | GO | API privada comum completa, original e família histórica conferidos | Terceiro, positiva/restrição e recuperação/volume; lote local20 não homologa concorrência da SEFAZ |
 | MA | API privada nativaCapSolver completa, negativa própria vigente | Terceiro/desfechos, taxa OCR e recuperação/volume; escopo SEFAZ não deve ganhar dívida ativa/PGE por inferência |
 | MG | Caminho web existente ativo; API própria/terceiro e conta comum privada | Disponibilidade/capacidade sustentadas e liberação API conjunta separada; preservar A1/mTLS |
-| MS | Original histórico; tentativa03:47 indeterminada sem checkpoint. Checkpoint cifrado futuro/retomadaGET testados offline16h | Contexto antigo não existe: não reemitir para recuperá-lo. Piloto futuro/integração segura à fila/prova funcionalAPI pendentes; custoOCR real anterior desconhecido |
+| MS | Nova intenção9900000000001: API privada/worker/checkpoint cifrado→Imprimir302→Impressao200/PDF→arquivo/download; replay/isolamento conferidos | Outros alvos/desfechos, taxaOCR/capacidade sustentada; custoOCR individual desconhecido. Antiga9800000000001 continua indeterminada, sem reconstruir ou repetir emissão |
 | MT | API privada comum completa, original conjuntoSEFAZ/PGE | Terceiro/desfechos, validação pública e recuperação/volume; lote local20, sem repetirPOST após interceptaçãoWAF |
 | PA | GET histórico vazio/timeout | Medir acesso regular/Chromium, separar alcance e contrato; não classificar indisponibilidade permanente |
 | PB | ATF próprio, dois alvos, fila/RPA3019/API/arquivos | Desfechos e disponibilidade sustentadas; lote local20 e serialização medida não provam throughput comercial |
@@ -99,7 +99,7 @@ ou disponibilidade contínua foi deduzida de poucos originais.
 | RS | Caminho web existente ativo/Altcha; API privada conta comum e original | Sustentação operacional/desfechos e liberação API conjunta separada; não confundir CSF com sessãoCCC |
 | SC | WebForms/reCAPTCHA e redirect parasat.sef.sc.gov.br | Medir formulário final, campos/submit/resultado nativos e original; não fixar host antigo do catálogo |
 | SE | Descoberta pública/reCAPTCHA | Medir formulário/desafio/submit nativos, entrega e equivalência; provider próprio ainda não homologado |
-| SP | Originais/dois alvos e recuperação15h52; sonda3018indeterminada16h23, DOM separado com formulários/Sair; patch guardado testado | Implantar/validar patch incluindo módulosonda.mjs em manutenção que preservePE; servidor/TTL/renovação/esforço/escala pendentes. Não pedir login por precaução ou refreshcallback |
+| SP | Originais/dois alvos/recuperação15h52; sonda isolada corrigida implantada16h47 sem restart3018/PE, login exigido16:47/17:37 | Login humano concretamente solicitado; reuso posterior, TTL/renovação/esforço/capacidade pendentes. Unidade sob demanda sem timer, concorrência com emissor não homologada; não pedir login por precaução |
 | TO | Rota GeneXus/campos/finalidade/reCAPTCHA localizados | Medir emissão nativa e original; reimpressão semcaptcha exige controle prévio e não substitui emissor |
 
 DF/MA agora têm leituras de alcance HTTP no timer passivo5min, estado técnicoDF3020 e

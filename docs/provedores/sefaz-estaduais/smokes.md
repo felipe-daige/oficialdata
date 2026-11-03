@@ -503,3 +503,32 @@ Detalhes/limites nos ledgers[RO](../sefaz-ro/smokes.md),[MS](../sefaz-ms/smokes.
 MS/SP/PEfalse, mesmas chaves/cotas/abertura conjunta, sem fallback pago ou mudança comercial.
 Matriz27UFs preservada, limpeza de bancos adiada e nenhum novo handoff. Provas privadas em
 `assets-privados/sefaz-estaduais-retomada-tecnica-20261103/`.
+
+
+## 03/11/2026,17h45 — consolidação da prova MS e sonda SP já executadas
+
+- MS: nova intenção9900000000001/conta comum concluiuAPI→fila/worker→checkpoint antes doPOST→
+  Imprimir302→recuperação sóGETImpressao200→original/arquivo/API/download200. Original
+ 210059/2026/CNPJ próprio/datas07/10→06/12; antiga9800000000001 continua indeterminada.
+  Replay17h37 sem rede/novoOCR/POST, outra conta404/jobs0/tokens0. Custo individualOCR
+  desconhecido; origemR$0. Código e evidência real que estavam fora do commit consolidados.
+- SP: sonda corrigida implantada em unidadeisoladaoneshot, sem restart3018/PE; leituras
+ 16:47/17:37 confirmam login necessário, VNC restrito reaberto para humano até18h07.
+  Solicitação não é login concluído; nenhuma emissão para sustentar sessão/medirTTL.
+- RO: pedido/sessão/imagem/headers públicos da segunda captura conferem, retornoerro genérico
+  sem mensagem/PDF; Sec-Fetch não preservado não prova ausência na rede. Sem hipótese
+  discriminante não houve terceiroPOST. Mantida descoberta sem impedir MS/SP.
+- PE: ponte/perfis preservados, negativaDA/equivalência parcial e ausênciaPDFhistórico
+  explícitas, semCRF. Apenas leitura passiva17:43; nada de Pesquisar/emissão.
+
+Matriz27 atualizada sem remover pendênciasAC/PR/AM/demaisUFs. GO/BA/MT eDF/MA sem nova emissão.
+99testesPHP de regressão passaram; dois novos casos de falha da recuperação passaram no
+subconjunto3/52asserções;17NodeSP ePint4arquivos passaram. SeisRO locais anteriores preservados.
+Não confundir101casosPHP distintos validados com101emissões, capacidade ou SLA. Gates/API
+novos continuam fechados, abertura conjunta/sem fallback pago e limpeza adiada preservados.
+Provas cifradas/originais/logs em `assets-privados/sefaz-estaduais-consolidacao1745-20261103/`.
+
+Selagem complementar:40arquivos, manifestoSHA256
+`a9221ab8540cfaa54997f8c59d995f579c396947b63a557178c986664557bb10`, todos conferidos;
+diretórios0700/arquivos0600. Não reexecutar o piloto emissor consumido. A prova MS foi
+reutilizada após inspeção do estado atual, sem um novoPOST desnecessário nesta conferência.

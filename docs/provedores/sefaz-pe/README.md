@@ -56,6 +56,10 @@ ou nova busca paga/histórica já esgotada. Último batimento existente16h12: po
 DOMlogout/sem prova funcional; não mede expiração. MesmoPID/início, sem login/restart/emissão.
 - [ ] Recuperação/equivalência geral continuam abertas; [ledger](smokes.md) registra a leitura.
 
+Log03/11,16h47 — sondaSP implantada em unidadeoneshot separada: não importaPE nem reinicia
+3018; ponte ePID/inícioPE preservados. Sem navegação/Pesquisar/login/solver/emissãoPE.
+Equivalência parcialDA/ressalva licitação e exclusãoAPI mantidas, semCRF ou manutenção emissora.
+
 ## Continuidade delimitada — 03/11, 15h25
 
 Originais próprios GPF e Portal reconferidos offline por bytes/hash/texto. Correspondem

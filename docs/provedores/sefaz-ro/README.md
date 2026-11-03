@@ -53,6 +53,13 @@ Resposta emissora302/corpo0/Locationerro continua sem explicação nem referênc
 reduz dúvidas sobre pareamento, sem provar aceitação do captcha/vínculo interno ou causa de
 origem. **Terceiro POST não executado**; RO continua descoberta. Log/prova no[ledger](smokes.md).
 
+Log03/11,17h — diagnóstico adicional das capturas: Origin/Referer oficiais e Content-Typeform
+conferem, cookie presente. Screenshot do retorno mostra apenas formulário reinicializado,
+sem mensagem causal; o captcha novo não é o enviado. Faltam causa do ramo servidor`tipo=erro`
+(log/código oficial) ou par nativo bem-sucedido da mesma versão com pedido/retorno/PDF.
+Sec-Fetch não consta nos headersFetch guardados; semExtraInfo não inferir ausência na rede
+nem inventar correção de cabeçalhos. Sem hipótese+mudança discriminantes, nenhum terceiroPOST.
+
 ## Documentos neste diretório
 
 - Este README: contrato parcial e duas submissões controladas sem documento.

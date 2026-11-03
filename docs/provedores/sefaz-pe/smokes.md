@@ -756,3 +756,15 @@ para aplicar patchSP. Nenhuma navegaçãoPE/Pesquisar/login/consentimento/solver
 Equivalência parcial GPF↔Portal da negativaDA/CNPJsemIEativa e ressalva licitação preservadas,
 sem nova chamadaInfoSimples ou busca histórica já concluída sem dúvida nova. Não ampliado para
 CRF; exclusãoAPI/gate fechado mantidos. Recuperação/prova histórica/desfechos/volume pendentes.
+
+
+## 03/11/2026,17h43 — preservação durante implantação SP, sem emitir
+
+PontePE permaneceCONEXAO_EXISTENTE/ocioso; sonda passiva reconhece abaslogout/GPF sem prova
+funcional, não formulárioPortal nem autenticação atual de servidor. Nenhuma navegação, login,
+Pesquisar, emissão, limpeza ou restart. SondaSP foi implantada em unidade separada, sem
+carregar/desconectarPE. Perfis/PIDs/inícios preservados; equivalência parcialGPF/Portal e
+limitação por ausência do original histórico continuam conforme contrato existente.
+Somente negativaDA/inválida licitação, sem ampliação paraCRF ou nova descoberta paga.
+Não paralisou outras validações; MS completou entrega privada e SP sonda real. GastoR$0.
+Provas em `assets-privados/sefaz-estaduais-consolidacao1745-20261103/pe-passivo.json`.

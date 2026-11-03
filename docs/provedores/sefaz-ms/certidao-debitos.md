@@ -47,6 +47,8 @@ contraria a invariante de que dedup decide ANTES de repetir. Reversível por
 
 `POST /pndfis/Home/Emissao` com `{chave}` → `{status, solicitacao}`; depois
 `GET /pndfis/Home/Imprimir?chave=…&solicitacao=…`, que no navegador abre numa janela popup.
+Medido03/11,16h39: Imprimir302→`/pndfis/Home/Impressao` sem query, mesmo host/sessão;
+GETImpressao200 entregaPDF. Não tratar esse redirect nativo como necessidade de reemitir.
 
 ## O captcha
 
@@ -205,12 +207,41 @@ quando checkpoint presente; configuração padrão sem checkpoint preservada.
 
 `recuperarDownload()` não chama formulário/Validar/Emissao. Cookies de sessão com `Discard`
 também são conservados e restaurados; captura de cada resposta guarda HTTP/Location/cookies
-apenas no arquivo cifrado. Só HTTPS/host exato/rotaImprimir, sem userinfo/porta/fragmento,
+apenas no arquivo cifrado. Só HTTPS/host exato/rotasImprimir eImpressao, sem userinfo/porta/fragmento,
 até quatro GETs por chamada, com detecção de loop. Destino fora desse contrato precisa de
 diagnóstico antes de ser autorizado. PDF exige HTTP2xx/assinatura `%PDF-`, até5MiB;
 conteúdoAPI continua sujeito ao conferidor já existente. Replay concluído usa bytes locais.
 Nenhum campo secreto integra `RespostaProvider`, diagnóstico usual ou mensagem de falha.
 
-Não é comandoAPI, abertura de gate ou integração automática da fila com recuperação; é peça
-privada preparada/testada para um futuro piloto limitado. ReceberPDF em mock não homologa
-o redirect real perdido às03:47. Nenhuma solicitação/chave/sessão dessa tentativa foi inventada.
+Não é endpoint público de recuperação ou abertura de gate. A atualização16h39–16h47 integrou
+checkpoint automático ao jobAPI e recuperação interna explícita ao mesmo protocolo. O redirect
+novo foi provado comPDF; a tentativa03:47 continua sem solicitação/chave/sessão inventadas.
+
+## Integração API e recuperação comprovadas —03/11,16h47
+
+O job fornece `pedido_id` UUIDv5 estável e `responsavel_api_id` confiável; o provider monta
+[CheckpointApi](../../../app/Services/Consultas/SefazMs/CheckpointApi.php) antes de chamar
+formulário/OCR. Diretório padrão `storage/app/private/cnd-estadual-ms-checkpoints`, nunca vindo
+da requisição do cliente. A reserva externaIntencaoCndEstadual continua impedindo reexecução
+normal do job. Nenhum gate/contrato de preço/cota ou fallback foi alterado.
+
+[RecuperarDocumentoApi](../../../app/Services/Consultas/SefazMs/RecuperarDocumentoApi.php) é
+ação interna explícita com protocolo e responsável: confere origemAPI/lote concluído/uma fonte/
+um alvo, deriva o mesmoUUID, restaura somente o download e reconcilia original via arquivador
+e persistência existentes. Limpa apenas o erro dessa fonte. Não reabre o job emissor, não cria
+outro protocolo nem lança débito/estorno. Replay usa arquivo/checkpoint locais; PDFilegível ou
+identidade divergente não vira entrega. Download/status continuam autenticados e isolados.
+
+Piloto real: intenção nova9900000000001, própria63.112.970/0001-07, umCapSolverImageToTextTask,
+uma validação e umPOSTEmissaoJSONok. Guarda capturou302→Impressao antes de interromper;
+contrato ajustado a esse destino medido. Recuperação posterior fez umGETImpressao, sem novo
+OCR/POST;119843bytes,controle210059/2026,07/10/2026→06/12/2026,identidade conferida.
+SHA256`741aace12a10853374654f520031adb49b961e0a5c831d0b8ada9de4ea7411e1`.
+Original vigente reentregue, sem data nova por inferência.
+
+Mesma API privada viaKernelHTTP/fila database/worker realCLI:200/Negativa/datasISO, original
+arquivado e download200/hash idêntico; outra conta404, replay sem rede e ledger intocado.
+O estorno da falha inicial foi preservado; GETinforma preço líquido conforme regra já existente.
+Banco/saldo fictícios isolados, tokens revogados; não é admissão pública/escala ou HTTPSexterno
+de um integrador. Gate fechado, workerAPI público preservado. OCRindividual não informado;
+sentinela0 apenas no piloto, sem alegar custo real zero. Provas e pendências no[ledger](smokes.md).

@@ -1870,3 +1870,5 @@ tags: [backlog]
 - 2026-11-03 — Retomada CND estadual consolidada na [spec existente](provedores/sefaz-estaduais/caminho-proprio.md#retomada-para-sessão-nova--03112026) e fichas/ledgers MS/RO/SP/PE: autorizações, evidências, freios de repetição, próxima ação e preservação de perfis/processos; pendências das 27 UFs intactas, sem novo handoff ou emissão.
 
 - 2026-11-03 — CND estadual: ROauditado sem terceiroPOST; MScheckpoint cifrado/retomadaGET testados sem recuperar intenção antiga; SPsonda guardada testada fora3018, leitura atual indeterminada; PEDA/licitação preservados e AMscripts/callback medidos sem emitir. Gates fechados e27UFs pendentes na [spec](provedores/sefaz-estaduais/caminho-proprio.md).
+
+- 2026-11-03 — CND própria: MSnova intenção privada9900000000001 entregouPDF/arquivo/API por checkpoint e recuperação sóGET; antigaindeterminada/custoOCR desconhecido. SondaSP implantada isolada/login humano requerido; ROsemterceiroPOST, PEDA/equivalência parcial preservados ([spec](provedores/sefaz-estaduais/caminho-proprio.md#continuidade031117h45--ms-entregue-e-sonda-sp-implantada)).

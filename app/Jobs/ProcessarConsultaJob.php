@@ -2125,6 +2125,9 @@ class ProcessarConsultaJob implements ShouldQueue
                 "oficialdata:estadual:{$this->userId}:{$this->loteId}:{$this->alvoTipo}:{$this->alvoId}:".$fonte->provider(),
             );
         }
+        if ($fonte instanceof \App\Services\Consultas\Fontes\CndEstadualApiFonte && $fonte->provider() === 'sefaz_ms_pndfis') {
+            $params['responsavel_api_id'] = (string) $this->userId;
+        }
         $chaveDedup = "consulta_dedup:{$this->loteId}:".md5($fonte->provider().'|'.$slug.'|'.json_encode($params));
 
         $hit = Cache::get($chaveDedup);

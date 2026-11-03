@@ -9,6 +9,7 @@ use App\Services\Consultas\Contracts\ConsultaProvider;
 use App\Services\Consultas\DiagnosticoEstadual;
 use App\Services\Consultas\Dto\RespostaProvider;
 use App\Services\Consultas\Pdf\TextoPdf;
+use App\Services\Consultas\SefazMs\CheckpointApi;
 use App\Services\Consultas\SefazMs\CheckpointDownload;
 use App\Support\Documento;
 use GuzzleHttp\Cookie\CookieJar;
@@ -57,6 +58,16 @@ class SefazMsPndfisProvider implements ConsultaProvider
 
     public function consultar(string $slug, array $params): RespostaProvider
     {
+        if ($this->checkpoint === null && ($params['somente_um_ato'] ?? false) === true
+            && isset($params['pedido_id'])) {
+            try {
+                $checkpoint = app(CheckpointApi::class)->paraPedido($params);
+            } catch (\Throwable) {
+                return $this->falha('retry', 0, 'O contexto privado da intenção MS não confere; não iniciamos a emissão.', 0.0);
+            }
+
+            return (new self($this->ocr, $this->evidenciaCaptcha, $checkpoint))->consultar($slug, $params);
+        }
         if ($this->checkpoint === null) {
             return $this->consultarNovaIntencao($slug, $params);
         }
@@ -325,7 +336,7 @@ class SefazMsPndfisProvider implements ConsultaProvider
             $url = $p['url'];
             $partes = parse_url($url);
             if (($partes['scheme'] ?? '') !== 'https' || ($partes['host'] ?? '') !== 'servicos.efazenda.ms.gov.br'
-                || ($partes['path'] ?? '') !== '/pndfis/Home/Imprimir' || isset($partes['user'])
+                || ! in_array($partes['path'] ?? '', ['/pndfis/Home/Imprimir', '/pndfis/Home/Impressao'], true) || isset($partes['user'])
                 || isset($partes['pass']) || isset($partes['port']) || isset($partes['fragment']) || isset($visitadas[$url])) {
                 return $this->falha('retry', 0, 'O destino do download MS exige diagnóstico; não repetir emissão.', $p['gasto'], true);
             }

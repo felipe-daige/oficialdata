@@ -1,0 +1,9 @@
+[Unit]
+Description=Sonda SP isolada sob demanda - sem emissao ou restart PE
+After=docker.service oficialdata-sefaz-estaduais.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/docker exec -e RPA_SEFAZ_SP_PERFIL=/estado/chromes/sefaz-sp-isolado-20261102/perfil -e RPA_SEFAZ_SP_CDP_HTTP=http://127.0.0.1:9346 -e RPA_SEFAZ_SP_PID=@@PID_SP@@ -e RPA_SEFAZ_SP_INICIO=@@INICIO_SP@@ -e RPA_SEFAZ_SP_SONDA_DIR=/estado/sefaz-sp/sonda-isolada oficialdata-rpa-1 /usr/local/bin/node @@RELEASE@@/src/sefaz-sp/sonda-isolada.mjs
+TimeoutStartSec=60

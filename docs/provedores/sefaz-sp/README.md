@@ -11,9 +11,10 @@ tags: [provedor, origem, sefaz-sp, cnd-estadual, govbr]
 
 ## Retomada para sessão nova — 03/11/2026
 
-**Última evidência:** recuperação de 15h48–15h52, [ledger](smokes.md), diretório
-`assets-privados/sefaz-sp-recuperacao1547-20261103/`, `SHA256SUMS` conferido offline
-nesta preparação. Nenhum estado de sessão foi revalidado agora.
+**Última evidência:** sonda isolada implantada/real16:47:56 confirmou login gov.br exigido,
+sem erro20/500 ou emissão; serviço3018 e PE não reiniciados. Entrada regular preparada para
+humano pelo VNC habitual, com fechamento17h20BRT. Recuperação anterior15h48–15h52 preservada;
+provas em `assets-privados/sefaz-estaduais-ms-sp-am-20261103/` e [ledger](smokes.md).
 
 **Comprovado:** originais próprios e de Brasil Salomão em 02/11; login exigido às 15h17
 de 03/11, humano relatou captcha/sem 2FA, erro 20 SSO seguido de entrada regular com
@@ -28,8 +29,8 @@ ou concluir prontidão só pelo DOM. Não executar smoke anterior, apagar reserv
 reiniciar o perfil para reconstituir evidência. Patch de sonda preparado continua fora da
 release 3018; não tratar teste local como implantação.
 
-**Próxima ação:** patch revisto/testado16h, incluindo `src/sefaz-sp/sonda.mjs` no manifesto
-da release. Preparar manutenção isolada do atendente antes de aplicação; leitura regular sem
+**Próxima ação:** aguardar autenticação humana agora concretamente exigida, depois conferir
+por uma entrada regular na nova sonda sob demanda, sem emitir. Leitura regular sem
 Emitir pode aferir necessidade real de humano. Sucesso: sonda distingue formulário/login/
 erro terminal sem POST emissor e manutenção preserva PE/PIDs/inícios/reservas. Interromper
 se houver ato em voo, consentimento pendente, disputa de perfil ou login realmente exigido;
@@ -43,7 +44,8 @@ vivo/cookies, matar Chrome ou recriar container. VNC temporário já encerrou, s
 Gate fechado/abertura conjunta e sem fallback pago. [Ordem e autorizações](../sefaz-estaduais/caminho-proprio.md#retomada-para-sessão-nova--03112026).
 
 - [x] Recuperação e evidência de retomada registradas, sem nova operação nesta preparação.
-- [ ] Patch implantado/validado preservando PE, TTL/renovação/esforço/escala e demais desfechos.
+- [x] Sonda corrigida implantada/validada em unidade isolada, sem reiniciar3018/PE.
+- [ ] Reuso após próxima autenticação, TTL/renovação/esforço/escala e demais desfechos.
 
 - [x] Patch revisto/testado em03/11,16h: guarda bloqueia emissão/download, permite Blazor/SSO
   medidos e distingue erro20/avisoBlazor. Continua fora da release3018, sem reiniciarPE.
@@ -53,6 +55,40 @@ uma única leitura corretiva pela fila3018 retornou `SONDAGEM_INDETERMINADA` em1
 DOM já aberto lido separadamente: formulários/Sair e aba antigaerro20; não prova servidor/TTL
 nem exige login novo. PIDs/inícios SP/PE preservados.14testes locais da sonda/serviço aprovados;
 manutenção/reconexãoPE e validação funcional do patch continuam pendentes; ver[ledger](smokes.md).
+
+## Implantação isolada da sonda —03/11,16h47
+
+- [x] Dependência concreta conferida:3018 importa instânciasSP/PE no mesmo processo, e seu
+  encerramento chama `soltar()` de ambas. Recarregar esse processo perderia a pontePE e
+  poderia exigir novo consentimento. Não foi reiniciado nem alterado no disco dessa release.
+- [x] `src/sefaz-sp/sonda-isolada.mjs` implantada em release imutável
+  `/estado/sefaz-sp/sonda-releases/b206820ba961809a`, manifestSHA256
+  `b206820ba961809a57ff9e0eecb0e4a1763327294bf4b37550d93b3a5b790e44`.
+  Unidade `oficialdata-sefaz-sp-sonda-isolada.service`, **oneshot sob demanda, sem timer**.
+  Usa o mesmo módulo de sonda guardada, CDPloopback9346 e apenas uma aba própria; não importaPE.
+- [x] ConferePID/início/argv/perfil, ausência de ato pendente e ociosidade3018 antes/depois de
+  conectar. Serializa suas sondas, fecha só seu clienteCDP/aba. Não homologa corrida com emissor:
+  não usar quando houver ato em voo; não substituiu a rota emissora/sonda antiga do3018.
+- [x] Execução real16:47:56: GETentrada200, DOMfinal login gov.br,1896ms, zero bloqueios,
+  zero emissão/login automático. Evidência de autenticação exigida agora, distinta da falha
+  indeterminada anterior e do DOM antigo. Causa antiga exata não preservada; código antigo
+  avaliavaDOM imediatamente apósDOMloaded duranteSSO, enquanto novo espera estado terminal.
+- [ ] Login humano e reuso posterior nessa sonda, TTL/esforço/capacidade continuam pendentes.
+
+PIDs/inícios SP2193895/80983903 ePE1943430/73636973 preservados, mesmos perfis;3018/release
+16dee0cb-a834f7617ce8 permanece conectado.17testesNodeSP aprovados. VNC reaberto só após
+login exigido, restrito aoIP/credencial habituais, até17h20; nenhuma nova emissão autorizada
+ao monitor. Log03/11 — sonda entregue isoladamente, sem tomar login por precaução.
+
+Conferência17h37: hash da release/unidadeimplantada confirmado, nova execução isolada
+retornouAGUARDANDO_HUMANO em1756ms, sem erro20/500/bloqueios/ato. Humano solicitado só após
+essa necessidade: VNC restrito ao IP habitual com fechamento18h07, aba de login existente
+à frente sem outra navegação. Nenhuma autenticação nova confirmada nesta observação.
+Recuperação15:52→login exigido16:47 delimita mudança entre observações, nãoTTL55min; houve
+navegações e coleta intermediária indeterminada. Não extrapolar uma renovação por hora.
+Template da unidade em `docker/rpa/infra/oficialdata-sefaz-sp-sonda-isolada.service.in`:
+preencher release conferida/PID/início atuais, verificar configuração e usar somente sob
+demanda com emissor ocioso. Não é timer de renovação nem solução da dependência humana.
 
 Log 03/11/2026 — Retomada documental parte da recuperação 15h52; nenhuma emissão ou novo login.
 

@@ -235,3 +235,45 @@ separadamente. Pint nos três arquivos. DI e gatesMS/SP/PE falsos conferidos no 
 externa; checkpoint não foi ligado automaticamente no resolver ou API. Tentativa03:47 continua
 indeterminada, custoCapSolver individual desconhecido; zero gasto novo. Prova real e ligação
 do piloto/recuperação à fila continuam pendentes, sem apagar reservas/bancos anteriores.
+
+
+## 03/11/2026,16h39–16h47 — nova intenção API com checkpoint e recuperação exclusiva
+
+Protocolo privado **9900000000001**, própria63.112.970/0001-07, banco já isolado
+`oficialdata_test_sefaz_20261103_mspareado`, conta semadmin. API privadaKernelHTTP fez
+orçamento/aceite202/fila database/worker realCLI. Não confundir com abertura pública ou
+transporteHTTPS externo de um integrador. Gate só em memória do piloto, persistido fechado.
+
+1. Job forneceUUIDestável/responsável confiável. `CheckpointApi` cria contexto automático;
+   estadoEMISSAO_INICIADA/cookies/chave cifrados e sincronizados antes de transmitirPOST.
+   Uma tarefaCapSolver, uma validação200/aceita e umPOSTEmissao200/statusok.
+2. GETImprimir302 com Location privado para `/pndfis/Home/Impressao`. O limite inicial do
+   piloto não permitiu seguir essa rota nova; parou sem reenviar, com contexto preservado.
+   Diagnóstico identificou host/TLS/rota e só essa rota de download foi incluída.
+3. Em outra execução/instância, `recuperarDownload()` fez **somenteGETImpressao200**,
+  119843bytes. Zero OCR/Validar/Emissao adicionais. Original negativo210059/2026, CNPJ
+   conferido, emissão07/10/2026, validadecalculada06/12/2026 pelo prazo literal60dias.
+   SHA256`741aace12a10853374654f520031adb49b961e0a5c831d0b8ada9de4ea7411e1`.
+   Metadado PDFCreationDate03/11 é renderização/reentrega; não substitui emissão07/10.
+4. Ação internaRecuperarDocumentoApi arquivou o mesmo original e reconciliou o mesmo
+   protocolo. GETstatus200/Negativa/datasISO e GETdocumento200/hash idêntico. Outra conta
+   recebe404 nos dois. Replay usa checkpoint/arquivo local, sem rede e sem novo lançamento
+   financeiro. Tokens temporários revogados e fila vazia; tentativa antiga03:47 intocada.
+
+O custo individual desta tarefaCapSolver e das anteriores continua **DESCONHECIDO**; retorno
+createTask não informou `cost`. OrigemR$0; sentinela0 no piloto não é conciliação deOCR.
+Sem recarga, troca de solver, cascata ou chamada pagaInfoSimples. Não estimar disponibilidade
+ou capacidade a partir desta entrega própria/vigente; outros alvos/positiva/restrição/CPF/IE
+ainda pendentes. Confirmar casos negativos antes de ampliar o contrato.
+
+Prova originalmente capturada em `assets-privados/sefaz-estaduais-ms-sp-am-20261103/ms/`.
+Conferência17h37 com toda rede bloqueada confirmou replay local/API/download/isolamento,
+conta nãoadmin/jobs0/tokens0/ledger intocado e visual doPDF. Não houve novo ato emissor para
+repetir essa prova existente. Arquivos cifrados, imagem/OCR pareados e original preservados
+na selagem complementar `assets-privados/sefaz-estaduais-consolidacao1745-20261103/`.
+
+Código antes fora do commit agora consolidado com este ledger: integraçãoAPI/checkpoint,
+recuperação interna e rotaGETImpressao. Regressão99PHP passou; dois casos novos de recuperação
+semPDF/identidade divergente também passaram (subconjunto3/52asserções incluindo sucesso).
+Falha preserva envelope615 e download do dono602 semPDF, nunca veredito negativo ou rePOST;
+outra conta404. Checkpoint antigo9800000000001 não foi inventado/reconstruído. Gates fechados.

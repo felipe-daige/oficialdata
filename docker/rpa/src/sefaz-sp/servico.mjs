@@ -3,7 +3,7 @@ import { open, realpath, mkdir, writeFile, unlink, readFile, readdir } from 'nod
 import { join, isAbsolute } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { planoSp, capturarSp } from './ato.mjs';
-import { protegerSondaSp } from './sonda.mjs';
+import { sondarBrowserSp } from './sonda.mjs';
 
 export function processoSpConfere(argv, perfil, porta) {
   const endereco = argv.find(x => x.startsWith('--remote-debugging-address='));
@@ -48,41 +48,9 @@ export class ServicoSp {
     if (this.ocupado) return { estado: 'SESSAO_OCUPADA', emissao: false };
     if (!this.browser?.connected) return { estado: 'AGUARDANDO_HUMANO', emissao: false };
     this.ocupado = true;
-    let page;
-    const inicio = Date.now();
     try {
-      page = await this.browser.newPage();
-      const bloqueados = await protegerSondaSp(page);
-      const resposta = await page.goto('https://www4.fazenda.sp.gov.br/SIDEB/CertidaoNegativaDebitos/EmitirECND',
-        { waitUntil: 'domcontentloaded', timeout: 30000 });
-      // O SSO ainda pode estar redirecionando após DOMContentLoaded. Aguardar só DOM;
-      // nenhuma segunda navegação, login, refresh de callback ou emissão.
-      await page.waitForFunction(() => !!document.querySelector('#formEmitir #tipoDocumento')
-        || (location.hostname === 'sso.acesso.gov.br' && location.pathname.startsWith('/login'))
-        || /HTTP ERROR 500|Forbidden|Failed to resume the session|Problema \(20\) no acesso/i.test(document.body?.innerText ?? ''), { timeout: 10000 }).catch(() => {});
-      const resultado = await page.evaluate(() => ({
-        emissor: location.origin === 'https://www4.fazenda.sp.gov.br'
-          && location.pathname === '/SIDEB/CertidaoNegativaDebitos/EmitirECND',
-        autenticado: [...document.querySelectorAll('button')].some(e => e.innerText.trim() === 'Sair'),
-        formulario: !!document.querySelector('#formEmitir #tipoDocumento'),
-        login: location.hostname === 'sso.acesso.gov.br' && location.pathname.startsWith('/login'),
-        redirecionamento_sso: ['sso.acesso.gov.br', 'idp.sp.gov.br', 'www.identityprd.fazenda.sp.gov.br'].includes(location.hostname),
-        erro500: /HTTP ERROR 500/.test(document.body?.innerText ?? ''),
-        erroSessao: /Failed to resume the session/i.test(document.body?.innerText ?? ''),
-        erroSso: /Problema \(20\) no acesso/i.test(document.body?.innerText ?? ''),
-        erroBlazor: (() => { const aviso = document.querySelector('#blazor-error-ui');
-          return !!aviso && getComputedStyle(aviso).display !== 'none'; })(),
-      }));
-      return { estado: resultado.erroSso ? 'ERRO_RETORNO_SSO' : resultado.erroSessao || resultado.erroBlazor ? 'SESSAO_INTERROMPIDA'
-        : resultado.emissor && resultado.autenticado && resultado.formulario && !resultado.erro500
-        ? 'FORMULARIO_AUTENTICADO' : resultado.login ? 'AGUARDANDO_HUMANO'
-          : resultado.redirecionamento_sso ? 'REDIRECIONAMENTO_SSO' : 'SESSAO_NAO_CONFERIDA',
-      ...resultado, http_entrada: resposta?.status() ?? null, emissao: false,
-      requisicoes_bloqueadas: bloqueados(), inicializacao_interativa: 'NAO_MEDIDA',
-      milissegundos: Date.now() - inicio, observado_em: new Date().toISOString() };
-    } catch {
-      return { estado: 'SONDAGEM_INDETERMINADA', emissao: false, milissegundos: Date.now() - inicio };
-    } finally { await page?.close().catch(() => {});this.ocupado = false; }
+      return await sondarBrowserSp(this.browser);
+    } finally { this.ocupado = false; }
   }
   async preparar() {
     if (this.preparando || this.ocupado || this.browser?.connected || this.bloqueado) return this.estado();

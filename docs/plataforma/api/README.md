@@ -17,6 +17,9 @@ tags: [api, integracao, catalogo, produto, indice]
   originais arquivados/download conferidos;tentativa única e reserva privada persistente.
 - [x] Conta comum semadmin em Kernel/banco/fila privados: quatro originais reaisMG/RS/AP/PB,
   orçamento/débito fictícioR$0,30/UF, isolamento e falha/restrição testados. CargaAP/PB só local.
+- [x] MS03/11: nova intenção privada com checkpoint cifrado antes doPOST e recuperação sóGET
+  entregou original vigente/arquivo/download no mesmo protocolo; outra conta404/replay local.
+  Tentativa antiga indeterminada e custosOCR desconhecidos preservados; ver contrato/ledgerMS.
 - [ ] Abertura conjunta/CADDI, provas funcionais porUF, capacidade e disponibilidade;
   perfis preservados;PEGPF/Portal correspondem nesta negativaCNPJ semIE ativa,com restrição
   licitação e contratos restantes pendentes. PE continua excluída daAPI.

@@ -38,3 +38,8 @@ que é o estado de hoje — a `cnd_estadual` de MS sai pela **InfoSimples**, a ~
 - [Spec do caminho próprio por UF](../sefaz-estaduais/caminho-proprio.md) e [portais por UF](../sefaz-estaduais/portais-uf.md).
 
 02/11,22h: caminhoAPI em manutenção reforçado e testado; prova real semPDF,pendente diagnóstico. Gate fechado,sem mudança comercial;prova e gasto no[ledger](smokes.md).
+
+Atualização03/11,17h45: intenção nova com API privada de conta comum, checkpoint cifrado
+e recuperação sóGET entregou o original vigente/arquivo/download200. Tentativa03:47 continua
+indeterminada; outros alvos/desfechos/capacidade pendentes. Gasto individualCapSolver real
+desconhecido; estimativaOCR histórica acima não é conciliação dessas tarefas. Gate fechado.

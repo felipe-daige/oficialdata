@@ -131,7 +131,7 @@ function pdfEstadualCincoUfs(string $uf, bool $trocarAlvo = false): string
     return $pdf."trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n{$xref}\n%%EOF";
 }
 
-function origemCincoUfsLocal(string $uf, bool $trocarAlvo = false, bool $falhar = false, bool $ocrNativo = false): string
+function origemCincoUfsLocal(string $uf, bool $trocarAlvo = false, bool $falhar = false, bool $ocrNativo = false, ?Closure $downloadMs = null): string
 {
     $pdf = pdfEstadualCincoUfs($uf, $trocarAlvo);
     config()->set('advocacia.fontes_publicas_liberadas', ['cnd_estadual_direta_'.strtolower($uf)]);
@@ -158,7 +158,7 @@ function origemCincoUfsLocal(string $uf, bool $trocarAlvo = false, bool $falhar 
         config()->set('services.capsolver.base_url', 'https://capsolver.test');
     }
     config()->set('consultas.providers.sefaz_ma.guardar_tela_desconhecida', false);
-    Http::fake(['*' => function ($r) use ($uf, $pdf, $falhar) {
+    Http::fake(['*' => function ($r) use ($uf, $pdf, $falhar, $downloadMs) {
         if ($falhar) {
             return Http::response('manutenção local', 503);
         }
@@ -179,6 +179,17 @@ function origemCincoUfsLocal(string $uf, bool $trocarAlvo = false, bool $falhar 
                 : Http::response(file_get_contents(base_path('tests/Fixtures/SefazBa/'.($r->method() === 'GET' ? 'formulario.html' : 'postback-abre-relatorio.html'))));
         }
         if ($uf === 'MS') {
+            if ($downloadMs !== null && preg_match('~/Home/(?:Imprimir|Impressao)~', $url)) {
+                return $downloadMs($r, $pdf);
+            }
+            if ($r->method() === 'POST' && str_contains($url, '/Home/Emissao')) {
+                $arquivos = glob(Storage::disk('local')->path('checkpoints-ms').'/*.enc');
+                expect($arquivos)->toHaveCount(1);
+                $estado = json_decode(Illuminate\Support\Facades\Crypt::decryptString(file_get_contents($arquivos[0])), true)['estado'];
+                expect($estado['etapa'])->toBe('EMISSAO_INICIADA')
+                    ->and($estado['documento'])->toBe('63112970000107');
+            }
+
             return match (true) {
                 str_contains($url, 'Captcha/Show') => Http::response('imagem-local', 200, ['Content-Type' => 'image/png']),
                 str_contains($url, 'Home/Validar') => Http::response(['status' => 'ok', 'possuiCertidao' => true, 'chavep' => 'LOCAL-VIGENTE', 'chave' => 'LOCAL-NOVA']),
@@ -212,6 +223,8 @@ beforeEach(function () {
     Storage::fake('local');
     app()->instance(App\Services\Api\IntencaoCndEstadual::class,
         new App\Services\Api\IntencaoCndEstadual(Storage::disk('local')->path('intencoes-cnd-api')));
+    app()->instance(App\Services\Consultas\SefazMs\CheckpointApi::class,
+        new App\Services\Consultas\SefazMs\CheckpointApi(Storage::disk('local')->path('checkpoints-ms')));
     Http::preventStrayRequests();
     config()->set('advocacia.fontes_publicas_liberadas', ['cnd_estadual_direta_pb']);
     config()->set('rpa.sefaz_pb.base_url', 'http://rpa-pb.test');
@@ -528,6 +541,65 @@ it('integrador recebe pressão de sessenta requisições por token sem emitir ou
     expect(ConsultaLote::count())->toBe(0);
     Http::assertNothingSent();
 });
+
+it('MS recupera download no mesmo protocolo arquiva original e preserva ledger sem reemitir', function () {
+    admitirIntegradorEstadualNoTeste('MS');
+    $downloads = 0;
+    $pdf = origemCincoUfsLocal('MS', downloadMs: function ($req, $pdf) use (&$downloads) {
+        $downloads++;
+
+        return match ($downloads) {
+            1 => Http::response('indeterminado', 503),
+            2 => Http::response('', 302, ['Location' => '/pndfis/Home/Impressao']),
+            default => Http::response($pdf, 200, ['Content-Type' => 'application/pdf']),
+        };
+    });
+    [$owner, $token] = contaApiEstadual(false);
+    $r = $this->withToken($token)->postJson('/v1/consultas/cnd-estadual', ['cpf_cnpj' => '63112970000107', 'uf' => 'MS'])->assertStatus(202);
+    $id = (int) $r->json('data.0.protocolo');
+    executarJobEstadualApi($id);
+    Auth::forgetGuards();
+    $this->withToken($token)->getJson('/v1/consultas/'.$id)->assertJsonPath('code', 615);
+    $ledgerAntes = App\Models\SaldoTransacao::count();
+    $recuperacao = app(App\Services\Consultas\SefazMs\RecuperarDocumentoApi::class);
+    expect(fn () => $recuperacao->execute($id, $owner->id + 999))->toThrow(Illuminate\Database\Eloquent\ModelNotFoundException::class);
+    $recuperado = $recuperacao->execute($id, $owner->id);
+    expect($recuperado['status'])->toBe('SUCESSO')->and(Storage::disk('local')->get($recuperado['arquivo']))->toBe($pdf);
+    Auth::forgetGuards();
+    $status = $this->withToken($token)->getJson('/v1/consultas/'.$id)->assertOk()->assertJsonPath('code', 200)
+        ->assertJsonPath('data.0.uf', 'MS')->assertJsonPath('header.price', 0.0)->assertJsonPath('header.billable', false);
+    expect($this->withToken($token)->get($status->json('data.0.documento_url'))->assertOk()->streamedContent())->toBe($pdf);
+    $sent = count(Http::recorded());
+    expect($recuperacao->execute($id, $owner->id)['replay_local'])->toBeTrue()
+        ->and(count(Http::recorded()))->toBe($sent)->and(App\Models\SaldoTransacao::count())->toBe($ledgerAntes);
+    expect(Http::recorded(fn ($req) => $req->method() === 'POST' && str_contains($req->url(), '/Home/Emissao')))->toHaveCount(1)
+        ->and(Http::recorded(fn ($req) => str_contains($req->url(), '/Home/Validar')))->toHaveCount(1);
+    [, $outro] = contaApiEstadual(false);
+    Auth::forgetGuards();
+    $this->withToken($outro)->get('/v1/consultas/'.$id.'/documento')->assertNotFound();
+});
+
+it('MS recuperação sem PDF ou com identidade divergente não entrega nem reabre emissão', function (bool $trocarAlvo) {
+    admitirIntegradorEstadualNoTeste('MS');
+    origemCincoUfsLocal('MS', trocarAlvo: $trocarAlvo,
+        downloadMs: $trocarAlvo ? null : fn () => Http::response('origem sem documento', 503));
+    [$owner, $token] = contaApiEstadual(false);
+    $r = $this->withToken($token)->postJson('/v1/consultas/cnd-estadual', ['cpf_cnpj' => '63112970000107', 'uf' => 'MS'])->assertStatus(202);
+    $id = (int) $r->json('data.0.protocolo');
+    executarJobEstadualApi($id);
+    $ledger = App\Models\SaldoTransacao::count();
+    $saldo = app(SaldoService::class)->getBalance($owner->fresh());
+    $posts = Http::recorded(fn ($req) => $req->method() === 'POST')->count();
+    expect(app(App\Services\Consultas\SefazMs\RecuperarDocumentoApi::class)->execute($id, $owner->id)['status'])->toBe('SEM_DOCUMENTO')
+        ->and(App\Models\SaldoTransacao::count())->toBe($ledger)
+        ->and(app(SaldoService::class)->getBalance($owner->fresh()))->toBe($saldo)
+        ->and(Http::recorded(fn ($req) => $req->method() === 'POST')->count())->toBe($posts);
+    Auth::forgetGuards();
+    $this->withToken($token)->getJson('/v1/consultas/'.$id)->assertJsonPath('code', 615);
+    $this->withToken($token)->getJson('/v1/consultas/'.$id.'/documento')->assertOk()
+        ->assertJsonPath('code', 602)->assertJsonPath('data_count', 0)->assertJsonPath('header.billable', false);
+    expect(App\Models\ConsultaResultado::where('consulta_lote_id', $id)->first()->resultado_dados['cnd_estadual']['comprovante_arquivo'] ?? null)->toBeNull();
+})->with([false, true]);
 
 it('GO BA MS MT MA atravessam API fila parser arquivo download isolamento e replay sem revenda', function (string $uf, bool $ocrNativo = false) {
     admitirIntegradorEstadualNoTeste($uf);

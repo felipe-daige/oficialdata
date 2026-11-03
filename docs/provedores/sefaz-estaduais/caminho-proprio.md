@@ -24,10 +24,10 @@ particularidades já documentadas por UF.
 próprio de **todas** as CND estaduais; depois se vira o gate de todas de uma vez. Enquanto isso cada
 UF nova nasce e permanece fechada, saindo pela InfoSimples — o que também dá tempo de medir Positiva
 e restritivo em cada portal antes de qualquer cliente passar por ali.
-**Frente atual: MS ficou indeterminado por perda do checkpoint do download302, sem reenvio;
-checkpoint privado futuro cifrado e recuperação GET já testados offline em03/11,16h.
+**Frente atual: nova intenção MS9900000000001 concluiu API privada/PDF/arquivo/download
+com checkpoint cifrado e recuperação sóGET; antiga9800000000001 permanece indeterminada.
 RO teve a segunda captura auditada, sem causa verificável/terceiroPOST/PDF.
-SP recuperou após login humano/captcha e erro20SSO: entrada regular/formulário200 sem emissão;
+SP tem sonda isolada implantada sem reiniciarPE/3018; login requerido16:47/17:37, humano chamado;
 PE conserva equivalência
 parcial GPF/Portal. GO/BA/MT e DF/MA mantêm provas/limites atuais. AC está bloqueado após descoberta**, com evidências e condição de retomada no
 [órgão](../sefaz-ac/README.md). As faixas de transporte das UFs pendentes vêm de
@@ -775,3 +775,19 @@ SP mediu necessidade de login no servidor dentro da janela15:17, sem500/ato; hum
 pelo VNC habitual. PE conserva equivalência parcial negativaDA/GPF/Portal reconferida e
 restrição licitação, semCRF. DemaisUFs/provas e gates preservados na matriz27.
 Log03/11 — R$0 adicional, nenhuma tarefa paga; ledgers dos órgãos detalham fatos/hipóteses.
+
+
+## Continuidade03/11,17h45 — MS entregue e sonda SP implantada
+
+Código/artefatos além de dfa35598 foram verificados antes de executar: já havia nova intenção
+MS16h39–16h47, não repetir para demonstrar novidade. Integrados checkpoint automático
+API/UUID/responsável e recuperação interna exclusiva do download no mesmo protocolo; prova
+real privada9900000000001 entregou original/identidade/datas/arquivo/API200/isolamento/replay.
+Antiga9800000000001 mantém diagnóstico indeterminado, custo individualCapSolver desconhecido.
+
+SPsonda corrigida implantada em unidadeisolada sob demanda, preservando3018/PE/Chromes;
+login exigido16:47/17:37, humano especificamente chamado, sem emissão/renovação automática.
+ROcapturas diagnosticadas sem causa verificável e semterceiroPOST, PEescopoDA/equivalência
+parcial semCRF preservados. Pendências não paralisaram entregaMS ou implantaçãoSP.
+101casosPHP distintos validados/17NodeSP, fonte real conferida separadamente dos testes.
+Nenhum gate novo aberto, fallback pago ou mudança comercial; bancos temporários preservados.

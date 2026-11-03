@@ -11,16 +11,17 @@ tags: [provedor, origem, sefaz-ms, cnd-estadual, caminho-proprio]
 
 ## Retomada para sessão nova — 03/11/2026
 
-**Última evidência:** auditoria offline de 15h21, [ledger](smokes.md), arquivo
-`assets-privados/sefaz-estaduais-retomada1517-20261103/ms-recuperacao.json`.
-A tentativa pareada de 03:47 está em `assets-privados/sefaz-estaduais-sequencia0347-20261103/`.
-Manifestos conferidos na preparação; não houve nova consulta/emissão.
+**Última evidência:** cadeia real privada16h39–16h47, protocolo9900000000001:
+API→fila/worker→checkpoint→Emissaook→Imprimir302→Impressao200/PDF→arquivo→API/download200.
+Provas em `assets-privados/sefaz-estaduais-ms-sp-am-20261103/ms/` e [ledger](smokes.md).
+A tentativa03:47/9800000000001 permanece indeterminada e foi preservada.
 
 **Comprovado:** negativa histórica 210059/2026; na intenção privada 9800000000001 houve
 um OCR, validação aceita/sessão preservada, Emissão ok e Imprimir 302 sem PDF. O processo
 encerrou sem checkpoint de Location/CookieJar/chaves; não há recuperação executável dessa
-intenção nos artefatos atuais. API funcional MS continua sem documento. **Hipóteses:** destino
-do 302, expiração/falha de origem e causas das recusas anteriores; não misturar as amostras.
+intenção nos artefatos atuais. **Nova intenção:** 210059/2026 reentregue com identidade,
+emissão07/10/2026/validade06/12/2026,119843bytes. O redirect desta intenção vai paraImpressao;
+isso não reconstrói o destino perdido às03:47 nem explica recusas anteriores.
 
 **Tentativas e freios:** 02/11 sem etapa completa, 03/11 00:31 com captcha recusado/zero
 emissão, 03:47 com emissão aceita/sem download e 15:21 só auditoria. Não repetir OCR,
@@ -28,11 +29,16 @@ validação ou Emissão, não trocar solver/grafia, não limpar reserva/banco pa
 O evento DOWNLOAD foi acrescentado após o último ato; não recompõe a captura perdida.
 Custo individual CapSolver anterior desconhecido, sem transformar sentinela zero em custo.
 
-**Próxima ação:** checkpoint privado/retomadaGET entregues e testados offline16h. Preparar
-ligação a piloto/fila privada com intenção/vínculo estáveis e reserva, antes de futuro ato
-limitado. TarefasOCR pontuais anteriores foram consumidas, sem nova autorização ilimitada.
-Interromper se exigir reconstruir sessão perdida ou repetir emissão; intenção nova não
-recupera a antiga. Continuam pendentes terceiros/CPF/IE/positiva/restrição/volume/API real.
+**Próxima ação:** sustentar/desfechos/capacidade e recuperação futura no contrato medido,
+sem repetir o ato concluído para demonstrar novidade. Checkpoint agora automático no fluxoAPI
+do job, com UUID/responsável; ação internaRecuperarDocumentoApi entrega no mesmo protocolo
+somente por download/local, sem novos lançamentos. Prova real privada própria concluída;
+terceiros/CPF/IE/positiva/restrição/volume e abertura conjunta permanecem pendentes.
+
+**Conferência17h37:** nova prova acima verificada no banco/KernelAPI privado e por replay
+local, com rede de origem bloqueada. Original119843bytes/hash idêntico; outra conta404,
+jobs0/tokens0, ledger intocado e conta semadmin. Inspeção visual do PDF confirmou CNPJ,
+controle, data original e prazo de60dias. Não houve novoOCR/POST para repetir a prova pronta.
 
 **Preservar:** banco/fila privados e artefatos do protocolo, original histórico e reservas;
 o piloto PHP antigo já encerrou. MS usa CookieJar HTTP por intenção, sem perfil humano a
@@ -41,7 +47,8 @@ Gate fechado/abertura conjunta, sem fallback pago. [Ordem e autorizações](../s
 
 - [x] Memória de retomada e limites conferidos offline; nenhuma emissão nesta preparação.
 - [x] Checkpoint privado cifrado e recuperação exclusiva de download testados offline em03/11,16h; ver contrato abaixo.
-- [ ] Prova funcional real API MS e ativação do checkpoint em piloto futuro; tentativa03:47 permanece indeterminada.
+- [x] Checkpoint integrado ao jobAPI e prova real privada16h47: original/identidade/datas/arquivo/download/isolamento/replay.
+- [ ] Homologação de outros alvos/desfechos/capacidade; tentativa03:47 permanece indeterminada.
 
 Log 03/11/2026 — Retomada consolidada; intenção antiga indeterminada e custo OCR desconhecido,
 sem novas operações.
@@ -54,22 +61,33 @@ sem novas operações.
 
 ## Checkpoint seguro — 03/11,16h
 
-`SefazMsPndfisProvider` aceita `CheckpointDownload` somente por injeção explícita, sem novo
-parâmetro público ou ligação automática no resolver. Contexto cifrado com `Crypt`/APP_KEY,
+Desde16h39, o jobAPI fornece UUIDestável/responsável e `CheckpointApi` monta automaticamente
+o checkpoint no provider. Continua disponível injeção privada; não há parâmetro público de
+disco/recuperação nem abertura de gate. Contexto cifrado com `Crypt`/APP_KEY,
 vinculado à intenção e responsável, diretório0700/arquivos0600, trava exclusiva e gravação
 atômica com fsync de arquivo/diretório antes do POST emissor e de cada GET de download.
 Uma intenção reservada não volta a consultar. Emissão com resposta perdida/307/sem solicitação
 continua indeterminada; não se repete. Redirect automático desativado inclusive no POST.
 
 `recuperarDownload()` restaura o CookieJar da mesma intenção confirmada e só faz GET HTTPS
-em `servicos.efazenda.ms.gov.br/pndfis/Home/Imprimir`, até quatro saltos por chamada. Guarda
+em `servicos.efazenda.ms.gov.br/pndfis/Home/Imprimir` e `/pndfis/Home/Impressao`, até quatro saltos por chamada. Guarda
 Location/cookies privadamente antes de prosseguir; outro host, HTTP, login/erro, loop ou rota
 desconhecida interrompem sem rede ao destino. Original obtido fica cifrado para replay local;
 API mantém a conferência de identidade/escopo/datas. **Não há recuperação da tentativa03:47**,
-nem nova emissão/OCR real nesta entrega. Contrato e limites completos em[certidao-debitos](certidao-debitos.md).
+que continua perdida. A nova intenção teve umOCR/umPOST, e a recuperação sóGET/local.
+Contrato e limites completos em[certidao-debitos](certidao-debitos.md).
 
 Log03/11,16h — checkpoint e retomada entre instâncias testados com HTTP/OCR simulados;
 gate resolvido falso no app real, DI padrão sem checkpoint. Provas/testes no[ledger](smokes.md).
+
+Log03/11,16h47 — prova real privada concluída no mesmo protocolo após recuperação do GET
+Impressao; arquivo/download íntegros, outra conta404, replay local e ledger intocado. Custo
+individual de uma tarefaCapSolver nova não informado; zero de origem, sem recarga/cascata.
+99testesPHP/1716asserções e Pint aprovados. Gates fechados; workerAPI público não reiniciado.
+
+Log03/11,17h45 — ligação API/checkpoint/recuperação interna consolidada, incluindo teste de
+falha semPDF/identidade divergente: sem entrega/novoPOST; envelope602 no download do dono,
+não404 (404 é isolamento de outra conta). Prova real no ledger; custosOCR continuam desconhecidos.
 
 ## Contrato e autoridade
 

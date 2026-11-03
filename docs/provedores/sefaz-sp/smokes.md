@@ -605,3 +605,31 @@ PIDs/inícios conferidos:SP2193895/80983903 ePE1943430/73636973, mesmos perfis. 
 download, alvo digitado, captcha, solver, login ou limpeza. R$0; arquivo sanitizado
 `assets-privados/sefaz-estaduais-retomada-tecnica-20261103/sp-sonda-existente.json`. Manutenção
 isolada3018/consentimentoPE se necessário/validação funcional do patch continuam pendentes.
+
+
+## 03/11/2026,16h47 e17h37 — sonda segura implantada sem interromper PE
+
+Código `sondarBrowserSp` extraído do serviço e unidadeoneshot separada implantada em
+`/estado/sefaz-sp/sonda-releases/b206820ba961809a`, manifestoSHA256
+`b206820ba961809a57ff9e0eecb0e4a1763327294bf4b37550d93b3a5b790e44`, conferido no runtime.
+Template versionado em `docker/rpa/infra/oficialdata-sefaz-sp-sonda-isolada.service.in`.
+Não há timer; não navega/emite para renovar sessão. VerificaPID/início/argv/perfil, ausência
+de ato pendente e atendenteSP ocioso antes/depois de conectar; lock exclusivo de sondas.
+Não homologa corrida com o emissor: só executar sob demanda/sem ato em voo.
+
+Unidade `oficialdata-sefaz-sp-sonda-isolada.service` realizou entrada regular16:47:56,
+login gov.br exigido/1896ms. Conferência17:37:07 retornoumesmoestado/1756ms, sem500/erro20,
+zero bloqueios/Emitir/download/login automático. Isso confirma necessidade de humano nessas
+duas observações, nãoTTL ou exigência de relogin por hora. Recuperação15h52 preservada.
+
+Atendente3018 continua release16dee0cb-a834f7617ce8 e iniciado02/11,20:28:31, sem restart;
+sonda antiga nessa release não foi substituída. PontePE respondeuCONEXAO_EXISTENTE/ocioso
+às17:43, mesmos perfis/PIDs/iníciosSP2193895/80983903 ePE1943430/73636973 preservados.
+NenhumPermitirPE necessário.17testesNode22 aprovados; testes locais não substituem o login
+e a validação funcional de recuperação após o humano.
+
+VNC anterior expirou17h20. Reabertura17h37 limitada ao IP170.245.25.114/credencial habitual,
+com fechamento agendado18h07; somente a aba de login já existente foi trazida à frente,
+sem nova navegação. Uma autenticação humana especificamente solicitada, ainda não confirmada
+no fechamento desta entrada. Não contar a solicitação como login. GastoR$0/zero emissões.
+Provas na selagem `assets-privados/sefaz-estaduais-consolidacao1745-20261103/`.

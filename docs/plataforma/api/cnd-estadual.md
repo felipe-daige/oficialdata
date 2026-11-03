@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-02
+atualizado: 2026-11-03
 owner: OficialData
 tags: [api, cnd-estadual, caddi, manutencao]
 ---
@@ -358,3 +358,31 @@ HistóricoDF érecibo sem emissão, equivalência documental integral ainda aber
 MSseguependente, com captura privada corrigida para investigar futuroteste semmisturaratos.
 PEforaAPI/equivalênciapendente, somenteDOMobservado.197PHP/1597asserções e78Node; loteDF
 local12/pico1 não mede capacidade real. Gates conjuntos fechados e limpeza adiada preservados.
+
+
+## MS — checkpoint ligado à API e recuperação no mesmo protocolo03/11
+
+JobAPI forneceUUIDv5 estável e responsável confiável ao provider, que cria checkpoint cifrado
+antes de transmitir oPOSTemissor. `CheckpointApi` mantém diretório privado fora dos parâmetros
+públicos; o cliente não escolhe caminho/cookies/solicitação. Nenhum endpoint público novo de
+recuperação ou relaxamento de gate. Reserva de intenção continua impedindo reexecução do job.
+
+`RecuperarDocumentoApi` é ação interna explícita: confere dono/origemAPI/lote concluído e
+um alvo/fonte, deriva o mesmoUUID e restaura apenasGET/local após confirmação de emissão.
+Arquiva bytes conferidos e reconcilia o resultado no mesmo protocolo, semnovoPOST/OCR ou
+lançamento financeiro. Falha semPDF/identidade divergente mantém erro; download do dono
+responde envelope602/data vazia, outra conta404. Replay concluído utiliza arquivo local.
+
+Prova real privada, conta semadmin, protocolo9900000000001: uma tarefa/validação/POST,
+Imprimir302→Impressao200, original119843bytes/210059/2026, arquivo/status/download200 e
+isolamento404. Checkpoint cifrado persistiu antes doPOST; o redirect novo foi diagnosticado
+antes de liberar somente a rotaGETImpressao. Recuperação/replay posteriores não reemitiram.
+CNPJ próprio, emissão07/10/2026 e validadecalculada06/12/2026 conferidos; manter data original.
+Não é oferta pública, throughput ou prova de todos os desfechos; tentativa antiga9800000000001
+indeterminada, custosOCR individuais desconhecidos. WorkerAPI público não reiniciado.
+Provas/limites em [MS](../../provedores/sefaz-ms/README.md) e [ledger](../../provedores/sefaz-ms/smokes.md).
+
+Aplicação futura em workerAPI residente exige recarga ociosa no procedimento existente,
+antes da decisão conjunta de abertura. Esta rodada validou processo privado com código
+atual; não anuncia que todos os workers públicos já carregaram essas classes. Gates/API
+permanecem fechados e nenhum download tenta revenda quando o próprio falha.

@@ -110,3 +110,19 @@ Não foi feita nova requisição/solver, nenhum terceiro POST ou provider/APIRO.
 Resumo sanitizado:`assets-privados/sefaz-estaduais-retomada-tecnica-20261103/ro-diagnostico-offline.json`.
 Seis testes locais existentes do guarda passaram. Falta explicação verificável ou referência
 nativa suficiente antes de planejar novo ato; original/identidade/escopo/equivalência abertos.
+
+
+## 03/11/2026,17h — diagnóstico adicional das capturas, sem terceiro POST
+
+Segunda captura reconferida sem rede: Origin eReferer oficiais, Content-TypeURLencoded,
+cookie presente nos headersFetch; PNG/hash/leitura592c/pedido/cookie de sessão continuam
+pareados conforme diagnóstico16h20. Screenshot do retorno só mostra formulário reinicializado,
+sem causa ou referência dePDF. Origin/Referer corretos não provam regra interna satisfeita.
+Sec-Fetch não consta nos headersFetch preservados; semeventoNetworkExtraInfo, não inferir
+que faltou na requisição real nem modificar cabeçalhos por suposição.
+
+Outra submissão precisa de hipótese verificável e mudança/instrumentação discriminantes;
+exemplo de evidência útil é causa do ramo servidor`tipo=erro` ou par nativo bem-sucedido da
+mesma versão com pedido/retorno/PDF. Nada disso foi obtido das capturas existentes.
+Nenhum terceiroPOST, solver ou nova descoberta paga. Custo adicionalR$0. RO não bloqueou
+a integraçãoAPI MS nem a sondaSP. Resumo sanitizado na selagem complementar da rodada.
