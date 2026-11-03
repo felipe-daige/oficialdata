@@ -1836,3 +1836,6 @@ tags: [backlog]
 
 
 - 2026-11-03 — CND própria: OCR API MS/MA nativo/testado, MScaptcha recusado em1tarefa/1validação/zeroemissão e estorno, PEformulário retomado semnovo login/monitor5min corrigido, DFbundle/menu medidos;181PHP/1440asserções+73Node. Gates fechados/abertura conjunta, pendências porUF e gastos reais nosledgers; sem preço/plano/cota/proposta. [Frente](provedores/sefaz-estaduais/caminho-proprio.md).
+
+
+- 2026-11-03 — CND própria: MA nativaAPI e DFnovo provider/fonte/resolver/RPA3020/API privada entregaram originais próprios; MS captura por intenção corrigida sem repetir; PE observado sem emissão.197PHP/1597asserções+78Node, fila localDF12/pico1 sem extrapolação. Gates fechados/abertura conjunta, pendências UF e limpeza adiada preservadas; [frente](provedores/sefaz-estaduais/caminho-proprio.md).

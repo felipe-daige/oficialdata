@@ -774,3 +774,9 @@ Detalhe e justificativa em [`padrao-de-implementacao.md`](padrao-de-implementaca
   alterado; diagnóstico MS localizou recusa de captcha antes de emissão em um ato autorizado,
   semPDF/estornado.181PHP/1440asserções/73Node; gates novos fechados e pendências preservadas
   no [contrato](cnd-estadual.md).
+
+
+- 2026-11-03 — MA nativa e DF concluíram cadeia API em conta comum/banco/fila privados,
+  originais e identidade/datas/escopo conferidos, isolamento/replay sem ato extra. DF3020
+  isolado noCJF, gate fechado/URL produção vazia; demais desfechos/capacidade/equivalência
+  pendentes.197PHP/1597asserções/78Node. [Contrato](cnd-estadual.md).

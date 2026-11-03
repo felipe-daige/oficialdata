@@ -206,3 +206,13 @@ Testes locais usaram o PDF original da amostra autorizada02/11, preservando cont
 originais; verificação local não é novo ato real. Nenhuma tarefa/ato MA em03/11 nesta rodada.
 Antes de outra prova real, registrar custo observado e não supor que o custo legado fixo
 TwoCaptcha mede o gasto CapSolver. Padrão de produção não foi trocado.
+
+
+## Prova real do cliente nativo na API —03/11,03h
+
+Protocolo privado9600000000001 concluiu conta comum → fila/worker → CapSolver nativo →
+rádioA4J → açãoEmissãoA4J → downloadPOST → original arquivado/HTTP200 no canalAPI.
+Uma tarefa OCR, uma ação emissora, sem repetição/cascata. Datas, identidade e escopo foram
+conferidos no original; controle/emissão da vigente preservados, rodapé atualizado.
+Outro dono404/replay202/conflicto422 não iniciaram novo ato. Não é carga real ou prova
+para terceiros, CPF/IE/positiva/restrição. Padrão produção/web e gate não foram alterados.

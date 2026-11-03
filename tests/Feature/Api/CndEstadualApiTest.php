@@ -131,10 +131,11 @@ function pdfEstadualCincoUfs(string $uf, bool $trocarAlvo = false): string
     return $pdf."trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n{$xref}\n%%EOF";
 }
 
-function origemCincoUfsLocal(string $uf, bool $trocarAlvo = false, bool $falhar = false): string
+function origemCincoUfsLocal(string $uf, bool $trocarAlvo = false, bool $falhar = false, bool $ocrNativo = false): string
 {
     $pdf = pdfEstadualCincoUfs($uf, $trocarAlvo);
     config()->set('advocacia.fontes_publicas_liberadas', ['cnd_estadual_direta_'.strtolower($uf)]);
+    config()->set('rpa.sefaz_df.base_url', 'http://rpa-df.test');
     $ocr = new class extends App\Services\Captcha\TwoCaptcha
     {
         public function __construct() {}
@@ -151,12 +152,24 @@ function origemCincoUfsLocal(string $uf, bool $trocarAlvo = false, bool $falhar 
     };
     app()->bind(App\Services\Consultas\Providers\SefazMsPndfisProvider::class, fn () => new App\Services\Consultas\Providers\SefazMsPndfisProvider($ocr));
     app()->bind(App\Services\Consultas\Providers\SefazMaCndProvider::class, fn () => new App\Services\Consultas\Providers\SefazMaCndProvider($ocr));
+    if ($ocrNativo) {
+        config()->set('consultas.providers.sefaz_'.strtolower($uf).'.ocr_api', 'capsolver');
+        config()->set('services.capsolver.key', 'chave-capsolver-local');
+        config()->set('services.capsolver.base_url', 'https://capsolver.test');
+    }
     config()->set('consultas.providers.sefaz_ma.guardar_tela_desconhecida', false);
     Http::fake(['*' => function ($r) use ($uf, $pdf, $falhar) {
         if ($falhar) {
             return Http::response('manutenção local', 503);
         }
         $url = $r->url();
+        if (str_contains($url, 'capsolver.test/createTask')) {
+            return Http::response(['errorId' => 0, 'status' => 'ready', 'solution' => ['text' => 'A4B7']]);
+        }
+        if ($uf === 'DF') {
+            return Http::response(['estado' => 'SUCESSO', 'posts' => 1, 'relatorios' => 1,
+                'pdf_base64' => base64_encode($pdf), 'sha256' => hash('sha256', $pdf)]);
+        }
         if ($uf === 'GO') {
             return $r->method() === 'GET' ? Http::response('<html>formulário</html>')
                 : Http::response($pdf, 200, ['Content-Type' => 'application/pdf']);
@@ -508,9 +521,9 @@ it('integrador recebe pressão de sessenta requisições por token sem emitir ou
     Http::assertNothingSent();
 });
 
-it('GO BA MS MT MA atravessam API fila parser arquivo download isolamento e replay sem revenda', function (string $uf) {
+it('GO BA MS MT MA atravessam API fila parser arquivo download isolamento e replay sem revenda', function (string $uf, bool $ocrNativo = false) {
     admitirIntegradorEstadualNoTeste($uf);
-    $pdf = origemCincoUfsLocal($uf);
+    $pdf = origemCincoUfsLocal($uf, ocrNativo: $ocrNativo);
     [, $token] = contaApiEstadual(false);
     $body = ['cpf_cnpj' => '63112970000107', 'uf' => $uf];
     $this->withToken($token)->postJson('/v1/orcamento/cnd-estadual', $body)->assertOk()->assertJsonPath('data.0.disponivel', true);
@@ -536,7 +549,10 @@ it('GO BA MS MT MA atravessam API fila parser arquivo download isolamento e repl
     $this->withToken($outro)->getJson('/v1/consultas/'.$id)->assertNotFound();
     $this->withToken($outro)->getJson('/v1/consultas/'.$id.'/documento')->assertNotFound();
     Http::assertNotSent(fn ($r) => str_contains($r->url(), 'infosimples') || str_contains($r->url(), '2captcha'));
-})->with(['GO', 'BA', 'MS', 'MT', 'MA']);
+    if ($ocrNativo) {
+        expect(Http::recorded(fn ($r) => str_contains($r->url(), 'capsolver.test/createTask')))->toHaveCount(1);
+    }
+})->with([['GO'], ['BA'], ['MS'], ['MT'], ['MA'], ['DF'], 'MA CapSolver nativo' => ['MA', true]]);
 
 it('GO BA MS MT MA recusam PDF de outro alvo ou falha e não repetem job', function (string $uf, bool $falhar) {
     admitirIntegradorEstadualNoTeste($uf);

@@ -106,3 +106,17 @@ Isso não autoriza novas tarefas pagas ou submissões além do limite desta roda
 Custo real anterior continua conforme ledger, individual CapSolver não informado; o valor
 configurado legado não se transforma em custo medido do novo motor. Log03/11: integração
 nativa pronta/testada e padrão preservado; pendências de desfechos/volume continuam.
+
+
+## Cliente nativo no fluxo API real —03/11,03h
+
+- [x] Conta comum/banco/fila privados: cliente CapSolver nativo → JSF → PDF arquivado →
+  download200. Uma tarefa e uma ação emissora A4J; POST final somente de download.
+- [x] Controle269601/26, emissão original31/10, validade29/01/2027, rodapé03/11 03:00:12,
+  identidade/texto/visual/hash conferidos; outra conta404, replay/conflito sem novo ato.
+- [ ] Cliente nativo com terceiros/desfechos adicionais, volume e disponibilidade sustentados.
+
+OrigemR$0; uma tarefaOCR ocorreu, custo individual não informado. Nenhuma recarga/cascata.
+Padrão2captcha/web e gates de produção preservados; seleção nativa só nesta prova privada.
+Log03/11 — integração completa comprovada na negativa própria; escopo continua somente
+tributos administrados pelaSEFAZ, sem presumir dívida ativaPGE. Provas noledger.

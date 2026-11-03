@@ -412,3 +412,24 @@ antiga; patch pronto também rejeita esse estado como formulário utilizável. S
 Monitor atualrelease `d85a837bec82352d`, manifesto/runbook noledgerPE; não é canário funcional.
 Log03/11 — continuidade técnica registrada, gastos reais noledger; gates novos fechados,
 abertura conjunta, sem preço/plano/cota/proposta. ACbloqueado/PRcongelado preservados.
+
+
+## Rodada03/11,03h — MA nativa, DF implementado e limites de MS
+
+- [x] MA nativa: conta comum/API/fila/provider/arquivo/download reais, uma tarefa OCR,
+  uma ação emissora e download; identidade/datas/escopo conferidos, outra conta404 e replay
+  sem novo ato. Padrão produção/web preservado; custo individual solver não informado.
+- [x] DF: primeiro original medido e segundo ato planejado pela API privada, provider/fonte/
+  resolver e atendente3020 isolado noCJF. Negativa própria inclui DA, finalidadeJuntoGDF,
+  datas explícitas; gate fechado/URL produção vazia. Lote12 local, pico1, não capacidade real.
+- [x] MS: evidências separadas por intenção; imagem/OCR mais antigos não explicam recusa
+  recente sem captura correspondente. SondaGET preservou jar atual; causa antiga aberta.
+  Observador privado pronto/testado para futuro teste limitado, sem nova tarefa/validação.
+- [x] PE: DOM formulário reconhecido até03:12 sem emissão/renovação; nãoTTL no servidor.
+- [ ] DFterceiros/CPF/cadastrado/positiva/restrição/equivalência histórica integral, MS API
+  funcional, MAoutros alvos/desfechos/volume e SP/PE/AC/PR anteriores permanecem pendentes.
+
+197PHP/1597asserções,78Node ePint aprovados. Provas/gastos nos órgãos e noledger conjunto.
+MonitorDF é processo/GETestado, ainda sem canário funcional recorrente; SP/PE timer5min
+permanece técnico. Log03/11 — dois originais DF e MA nativa entregues, sem ampliar cobertura
+ou abrir gates; limpeza dos bancos temporários fica pendente a pedido do usuário.

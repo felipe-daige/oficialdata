@@ -355,3 +355,22 @@ it('API MS não busca imagem ou gasta OCR quando o formulário retorna erro HTTP
     expect($r->status)->toBe('retry')->and($r->httpCode)->toBe(503)->and($r->price)->toBe(0.0);
     Http::assertSentCount(1);
 });
+
+it('captura privada MS correlaciona imagem OCR e recusa sem exportar cookies ou chave', function () {
+    fakeSefazMs(['status' => 'erro', 'mensagem' => 'Captcha inválido'], ocr: 'AB3X9');
+    $capturas = [];
+    $p = new SefazMsPndfisProvider(evidenciaCaptcha: function ($etapa, $dados) use (&$capturas) {
+        $capturas[$etapa] = $dados;
+    });
+    expect($p->consultar('', ['documento' => '63112970000107', 'somente_um_ato' => true])->status)->toBe('retry');
+    expect(array_keys($capturas))->toBe(['IMAGEM', 'OCR', 'ANTES_VALIDACAO', 'VALIDACAO'])
+        ->and($capturas['IMAGEM']['bytes'])->toBe('PNG-FAKE')
+        ->and($capturas['OCR'])->toBe(['texto' => 'AB3X9', 'texto_submetido' => 'ab3x9'])
+        ->and($capturas['ANTES_VALIDACAO']['segundos_desde_inicio_imagem'])->toBeGreaterThanOrEqual(0)
+        ->and($capturas['ANTES_VALIDACAO']['sessao_preservada_apos_ocr'])->toBeTrue()
+        ->and($capturas['VALIDACAO']['captcha_recusado'])->toBeTrue()
+        ->and($capturas['VALIDACAO']['status_ok'])->toBeFalse()
+        ->and($capturas['VALIDACAO']['sessao_preservada_na_resposta'])->toBeTrue();
+    expect(json_encode($capturas))->not->toContain('chavep', 'Set-Cookie', '63112970000107', 'clientKey');
+    Http::assertNotSent(fn ($r) => $r->method() === 'POST' && str_contains($r->url(), '/Home/Emissao'));
+});

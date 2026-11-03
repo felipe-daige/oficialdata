@@ -5,10 +5,10 @@ import { pathToFileURL } from 'node:url';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { criarRegistroPedidos } from './pedidos.mjs';
 
-export function criarServidorEstadual({ token, ap, sp, pe, pb, fila = async (_a, _b, f) => f(), revisao = 'desconhecida',
+export function criarServidorEstadual({ token, ap, sp, pe, pb, df, fila = async (_a, _b, f) => f(), revisao = 'desconhecida',
   registrar = async (_uf, _corpo, executar) => executar(), ufs = ['AP', 'SP', 'PE', 'PB'] }) {
   if (typeof token !== 'string' || token.length < 16) throw Error('TOKEN_INTERNO_AUSENTE');
-  if (!Array.isArray(ufs) || !ufs.length || ufs.some(uf => !['AP', 'SP', 'PE', 'PB'].includes(uf)))
+  if (!Array.isArray(ufs) || !ufs.length || ufs.some(uf => !['AP', 'SP', 'PE', 'PB', 'DF'].includes(uf)))
     throw Error('ESCOPO_ESTADUAL_INVALIDO');
   const rotas = {
     'GET /estado': async () => ({ versao: 1, revisao, gate_aberto: false,
@@ -28,6 +28,8 @@ export function criarServidorEstadual({ token, ap, sp, pe, pb, fila = async (_a,
   };
   if (pb) rotas['POST /sefaz-pb/certidao'] = async corpo => registrar('PB', corpo,
     () => fila('sefaz-pb', 'sefaz-pb-certidao', () => pb(corpo)));
+  if (df) rotas['POST /sefaz-df/certidao'] = async corpo => registrar('DF', corpo,
+    () => fila('sefaz-df', 'sefaz-df-certidao', () => df(corpo)));
   for (const key of Object.keys(rotas)) {
     const uf = key.match(/\/sefaz-([a-z]{2})\//)?.[1].toUpperCase();
     if (uf && !ufs.includes(uf)) delete rotas[key];
@@ -36,7 +38,8 @@ export function criarServidorEstadual({ token, ap, sp, pe, pb, fila = async (_a,
     ...(ufs.includes('SP') ? { sp: sp.estado() } : {}),
     ...(ufs.includes('PE') ? { pe: pe.estado() } : {}),
     ...(ufs.includes('AP') ? { ap: { estado: 'SEM_SESSAO', funcional: 'NAO_HOMOLOGADO_PARA_VOLUME' } } : {}),
-    ...(ufs.includes('PB') && pb ? { pb: { estado: 'SEM_SESSAO', funcional: 'NAO_HOMOLOGADO_PARA_VOLUME' } } : {}) });
+    ...(ufs.includes('PB') && pb ? { pb: { estado: 'SEM_SESSAO', funcional: 'NAO_HOMOLOGADO_PARA_VOLUME' } } : {}),
+    ...(ufs.includes('DF') && df ? { df: { estado: 'SEM_SESSAO', funcional: 'NAO_HOMOLOGADO_PARA_VOLUME' } } : {}) });
   return createServer(async (req, res) => {
     const enviar = (status, obj) => { res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8',
       'Cache-Control': 'no-store' });res.end(JSON.stringify(obj)); };
@@ -73,17 +76,18 @@ export function criarServidorEstadual({ token, ap, sp, pe, pb, fila = async (_a,
 
 export async function iniciar() {
   const ufs = (process.env.RPA_ESTADUAIS_UFS ?? 'AP,SP,PE,PB').split(',');
-  if (!ufs.length || ufs.some(uf => !['AP', 'SP', 'PE', 'PB'].includes(uf))) throw Error('ESCOPO_ESTADUAL_INVALIDO');
-  const [{ config }, { emFila }, { pedirCertidao }, { servicoSp }, { servicoPe }, { pedirCertidaoPb }] = await Promise.all([
+  if (!ufs.length || ufs.some(uf => !['AP', 'SP', 'PE', 'PB', 'DF'].includes(uf))) throw Error('ESCOPO_ESTADUAL_INVALIDO');
+  const [{ config }, { emFila }, { pedirCertidao }, { servicoSp }, { servicoPe }, { pedirCertidaoPb }, { pedirCertidaoDf }] = await Promise.all([
     import('../config.js'), import('../fila.js'), ufs.includes('AP') ? import('../sefaz-ap/certidao.mjs') : {},
     ufs.includes('SP') ? import('../sefaz-sp/servico.mjs') : {}, ufs.includes('PE') ? import('../sefaz-pe/servico.mjs') : {},
     ufs.includes('PB') ? import('../sefaz-pb/certidao.mjs') : {},
+    ufs.includes('DF') ? import('../sefaz-df/certidao.mjs') : {},
   ]);
   const porta = Number(process.env.RPA_ESTADUAIS_PORTA ?? 3018);
   if (!Number.isInteger(porta) || porta < 1024 || porta > 65535 || porta === 3000) throw Error('PORTA_INVALIDA');
   const diretorio = process.env.RPA_ESTADUAIS_ESTADO_DIR ?? '/estado/sefaz-estaduais';
   const servidor = criarServidorEstadual({ token: config.token, ap: pedirCertidao,
-    sp: servicoSp, pe: servicoPe, pb: pedirCertidaoPb, fila: emFila, revisao: process.env.RPA_ESTADUAIS_REVISAO ?? 'desconhecida',
+    sp: servicoSp, pe: servicoPe, pb: pedirCertidaoPb, df: pedirCertidaoDf, fila: emFila, revisao: process.env.RPA_ESTADUAIS_REVISAO ?? 'desconhecida',
     registrar: criarRegistroPedidos(`${diretorio}/pedidos`), ufs });
   servidor.requestTimeout = 180000;
   await new Promise((resolve, reject) => { servidor.once('error', reject);servidor.listen(porta, '0.0.0.0', resolve); });

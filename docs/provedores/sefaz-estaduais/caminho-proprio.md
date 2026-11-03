@@ -87,7 +87,8 @@ planos, cotas ou proposta. Novos gates fechados e abertura conjunta; autorizaç�
 | AP | Atendente implantado;própria e Brasil Salomão com PDFs corretos/R$0 e fila serial real. Gates fechados;volume/CPF/IE/demais desfechos pendentes. UUIDv5 aplicado3018;[contrato/ledger](../sefaz-ap/README.md) |
 | SP | Dois alvos/PDFs e recuperação19h comprovados; quatro logins humanos no dia. Às22:27 SSO intermediário; aba antiga com erro de retomada. Patch da sonda pronto, ainda não aplicado3018; recuperação/TTL/volume/CPF/CPEN pendentes. [Estado/provas](../sefaz-sp/README.md) |
 | PE | Própria+terceiro/PDFs e negativa GPF↔Portal conferidos; dívida ativa, **inválida para licitação**. Equivalência histórica aberta, excluída da API. Login humano23:55 recuperou conta; formulário retomado00:10 e DOMreconhecido02:42, semnova emissão. Nova operação após recuperação/TTL pendentes. [Estado/provas](../sefaz-pe/README.md) |
-| DF/RO/AM | Formulários medidos em Chromium real, sem alvo/ato. Contrato emissor/PDF ainda insuficiente; não inferir inviabilidade por captcha, navegador ou POST auxiliar bloqueado. [DF](../sefaz-df/README.md)/[RO](../sefaz-ro/README.md)/[AM](../sefaz-am/README.md) |
+| DF | Provider/fonte/resolver/RPA3020/API privada implementados, negativa própria com PDF/identidade/datas/escopo. Gate fechado; terceiros/desfechos/equivalência histórica/volume pendentes. [Contrato/provas](../sefaz-df/README.md) |
+| RO/AM | Formulários medidos em Chromium real, sem alvo/ato. Contrato emissor/PDF insuficiente; não inferir inviabilidade por captcha ou navegador. [RO](../sefaz-ro/README.md)/[AM](../sefaz-am/README.md) |
 
 Nas frentes novas, nenhuma integração comercial é criada a partir de campos/desfechos
 presumidos. Formulário pode ser implementado antes do ato; provider/fonte/resolver ficam
@@ -606,3 +607,23 @@ chamadaCloudflare/Jasper só estáticos. Nenhum documento, não implementar reto
 181PHP/1440asserções e73Node passaram. SPpatch continua pronto para manutenção/janela útil;
 PEequivalência/API/desfechos, demaisUFs/volume e AC/PR continuam pendentes. Gates fechados,
 abertura conjunta, ausência de fallback e chave comercial preservadas; sem trabalho econômico.
+
+
+## Rodada03/11,03h — implementação DF e homologação MA nativa
+
+DF recebeu móduloRPA/guardas, conferidor do PDF, provider, fonte, resolver e integraçãoAPI.
+Dois atos planejados próprios, sem solver/R$0 externo: descobertaoriginal321200823012026 e
+cadeia privadaAPI321200823022026. Conta comum/fila/worker/RPA3020/arquivo/download200,
+isolamento/replay/conflito conferidos. FinalidadeJuntoGDF, tributos distritais inclusive DA,
+CNPJ não cadastrado. PDFmanda sobre JSON com número vazio/data0001. Serviço isoladoCJF,
+gatefalse/URL produção vazia, nenhuma alteração nos perfis humanos ou3018/3019.
+MA completou clienteCapSolver nativo pelaAPI real, controle269601/26/dataoriginal31/10
+preservados; uma tarefaOCR/açãoemissora e download, outrodono404/replaysemato. Padrão de
+produção preservado; custo individualOCR não informado. Não extrapolar para clientes/volume.
+MS investigado sem novas submissões: última recusa não tem imagem/OCR correspondentes,
+conjunto anterior não fecha causa. Nova sondaGET conservou cookies atuais; observador
+privado corrige captura porintenção antes de futuro teste limitado. Sem inventar correção
+OCR/caso/expiração nem trocar solver. PEobservado porDOMaté03:12 sem emitir para sustentar.
+197PHP/1597asserções e78Node. Gates novos fechados/abertura conjunta, sem fallback ou
+mudança comercial. Limpeza adiada expressamente, sem bloquear a migração. AC/PR/SP/PE e
+as demais UFs/desfechos/capacidade continuam com pendências preservadas.

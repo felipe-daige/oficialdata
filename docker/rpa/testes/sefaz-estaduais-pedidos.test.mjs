@@ -95,3 +95,27 @@ test('rota PB preparada usa reserva antes da fila e recusa replay sem segunda em
   assert.equal((await (await fetch(url, opts)).json()).codigo, 'PEDIDO_JA_RECEBIDO_CONFERIR_RESULTADO');
   assert.equal(atos, 1);
 });
+
+test('DF isolado serializa lote local, mantém alvo por pedido e bloqueia duplicatas/conflitos', async t => {
+  const f = await fixture(t);let ativos = 0, pico = 0, atos = 0, corrente = Promise.resolve();
+  const s = criarServidorEstadual({ token: 'token-interno-teste', registrar: f.registrar, ufs: ['DF'],
+    fila: async (uf, _r, fn) => { assert.equal(uf, 'sefaz-df');const p = corrente.then(fn);corrente = p.catch(() => {});return p; },
+    df: async corpo => { ativos++;pico = Math.max(pico, ativos);atos++;await new Promise(r => setTimeout(r, 2));ativos--;
+      return { estado: 'SUCESSO', documento: corpo.documento }; } });
+  await new Promise(r => s.listen(0, '127.0.0.1', r));
+  t.after(async () => { s.closeAllConnections();await new Promise(r => s.close(r)); });
+  const url = `http://127.0.0.1:${s.address().port}`, headers = { Authorization: 'Bearer token-interno-teste' };
+  const req = async corpo => (await fetch(url + '/sefaz-df/certidao', { method: 'POST', headers,
+    body: JSON.stringify(corpo) })).json();
+  const pedidos = Array.from({ length: 12 }, (_, i) => ({ ...pedido(), documento: i % 2 ? '44230464000160' : '63112970000107' }));
+  const resultados = await Promise.all(pedidos.map(req));
+  resultados.forEach((r, i) => assert.equal(r.documento, pedidos[i].documento));
+  assert.equal(pico, 1);assert.equal(atos, 12);
+  const repetidos = await Promise.all(pedidos.map(req));
+  repetidos.forEach(r => assert.equal(r.codigo, 'PEDIDO_JA_RECEBIDO_CONFERIR_RESULTADO'));
+  assert.equal((await req({ ...pedidos[0], documento: '44230464000160' })).codigo, 'PEDIDO_ID_CONFLITANTE');
+  assert.equal(atos, 12);
+  for (const uf of ['sp', 'pe', 'pb', 'ap']) assert.equal((await fetch(url + `/sefaz-${uf}/certidao`, { headers, method: 'POST' })).status, 404);
+  const estado = await (await fetch(url + '/estado', { headers })).json();
+  assert.equal(estado.df.estado, 'SEM_SESSAO');assert.equal(estado.sp, undefined);assert.equal(estado.gate_aberto, false);
+});

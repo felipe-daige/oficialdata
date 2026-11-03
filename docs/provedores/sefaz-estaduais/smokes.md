@@ -349,3 +349,44 @@ zerados. Os bancos temporários `oficialdata_test_sefaz_20261103_msreal` e
 `oficialdata_test_sefaz_20261103_continuacao` foram preservados: revisão automática rejeitou
 sua remoção irreversível sem autorização específica. Pedido separado pendente, sem afetar
 implementação/homologação ou o banco de produção. Não repetir atos para concluir a limpeza.
+
+
+## 03/11/2026,03h — provas reais MA/DF e investigação MS sem repetir
+
+Autorização do operador renovada a todasUFs para os atos limitados desta rodada; cada alvo,
+operação, custo e limite foram apresentados. Somente CNPJ próprio63.112.970/0001-07.
+MA: uma tarefa CapSolver, um rádioA4J/preparação, uma açãoEmissãoA4J e POSTdownload.
+Protocolo privado9600000000001 completo em conta comum/fila/worker, PDF4023bytes,
+controle269601/26,emissão31/10/validade29/01/2027/rodapé03/11 03:00:12,
+SHA256`227a8597b0948105d9e7def6bddcf4b191c5c053b765deecdb346b5c449d546d`.
+Outra conta404/replay202 mesmo protocolo/conflito422 sem ato extra. OrigemR$0; custo
+individual solver não retornado. Nenhum fallback, recarga ou mudança de padrão produção.
+
+DF: atoRPA321200823012026/21,026s e nova intenção específicaAPI321200823022026/17,933s,
+ambos um POST emissor/um relatório, sem solver pago e R$0 externo. SegundoPDF5283bytes,
+SHA256`4da9935d32572fda765139fc0fdfdc6f09de326a3125cedd2fc559b26a37b6ad`,
+emissão03/11/2026 03:09:36/validade01/02/2027. NegativaPJ/JuntoGDF inclui dívida ativa,
+CNPJ não cadastrado/cobrança futura ressalvada; identidade/texto/visual conferidos.
+Protocolo privado9700000000001/fila/worker/RPA3020/arquivo/download200, outro dono404,
+replay/conflito semato. Fonte/provider/resolver/API implementados em manutenção, sem gate.
+Serviço isoladoCJFreleaseb61ed1786bb4de45, sem restart deChromes/perfis/3018/3019.
+
+MS: nenhuma nova tarefa/validação/emissão. Imagem/OCR preservados são de22:37 anterior,
+validação não íntegra; recusa00:31 temtempos mas faltaimagem/OCR. Não misturar intenções.
+Leitura visual antiga nãohomologada, não provar erroOCR ou expiração por esse confronto.
+SondaGETform/imagem200 conservou2cookies em354ms sem exportar valores. Observador privado
+opcional corrigiu captura para futuro teste, sem mudar solver/letras/caso. Causa pendente.
+PE: somenteDOM, formulário reconhecido até03:12:42, sem emitir/renovar; não provaTTLservidor.
+
+Regressão197PHP/1597asserções e78Node aprovados. LoteDF local12, dois alvos alternados,
+fila serial/pico1/isolamento/replay/conflito; não é capacidade real de órgão/navegador nem
+concorrência agregadaCJF. Primeira regressãoDF detectou colunas intercaladas no extrator;
+correção conferida contra mesmooriginal, sem emitir para diagnosticar. DFsódois atos reais.
+HistóricosDF3eventos200 eram recibos sintetizados com emissãofalse, sem original oficial;
+mesmo portal/campos públicos confirmados, confronto documental histórico segue aberto.
+
+Bancos privados MA/DF auditados com tokens0/jobs0; financeiro produção inalterado. Limpeza
+permanece pendente por instrução do usuário. Gastos individuais reais e limites nos ledgers.
+Evidências privadas `assets-privados/sefaz-estaduais-rodada0300-20261103/`; nenhum token/cookie
+em logs de diagnóstico. Gates fechados, abertura conjunta, pendências anteriores preservadas.
+Sem trabalho em preços, planos, cotas ou proposta nesta rodada.

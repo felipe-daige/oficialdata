@@ -777,6 +777,12 @@ return [
         'timeout' => (int) env('RPA_SEFAZ_PE_TIMEOUT', 150),
     ],
 
+    // DF: serviço isolado no nó CJF; vazio não envia ao nó genérico.
+    'sefaz_df' => [
+        'base_url' => env('RPA_SEFAZ_DF_BASE_URL', ''),
+        'timeout' => (int) env('RPA_SEFAZ_DF_TIMEOUT', 120),
+    ],
+
     // PB: atendente exclusivo 3019; URL explícita, sem cair no nó genérico ou nos perfis humanos.
     'sefaz_pb' => [
         'base_url' => env('RPA_SEFAZ_PB_BASE_URL', ''),

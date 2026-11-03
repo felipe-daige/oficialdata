@@ -107,3 +107,29 @@ curta/nula não submete emissão, uma tarefa simulada por intenção, sem cascat
 Sem chave/seleção inválida: fecha antes da rede. Nenhuma tarefa externa, submissão ou gasto
 MA nesta rodada; o ato02/11 e seu custo individual não informado permanecem no ledger.
 Integração técnica local não amplia CPF/IE/desfechos/volume nem prova nova emissão nativa.
+
+
+## 03/11/2026,03:00 — API completa pelo cliente CapSolver nativo
+
+Ato limitado autorizado pelo operador para todasUFs nesta rodada; própria63.112.970/0001-07,
+uma tarefa ImageToTextTask, uma preparação rádioA4J, uma ação emissoraA4J e umPOST final
+para o PDF. Contador bruto do piloto“emissoes=2” soma açãoA4J e download, não duas ações
+emissoras. Sem solver alternativo, recarga ou repetição. Gate/padrão produção preservados.
+
+Protocolo9600000000001 em banco/conta comum privados: orçamento200/aceite202/fila database/
+worker/provider real/original arquivado/download200.6,613s da cadeia, provider2,465s.
+PDF4023bytes,controle269601/26,emissão31/10/2026 03:22:08,validade29/01/2027,
+rodapé03/11/2026 03:00:12,SHA256
+`227a8597b0948105d9e7def6bddcf4b191c5c053b765deecdb346b5c449d546d`.
+Texto e visual: CNPJ correto/não inscritoICMS, somente tributos administrados pelaSEFAZ,
+ressalva cobrança futura. Não presumir DA/PGE. Número e data original mantidos como medidos.
+
+Replay202 mesmo protocolo, conflito422/nenhuma origem extra; outro dono404 no estado e
+arquivo. Fila e tokens finais0. ValorR$0,30 do saldo é fictício no banco exclusivo, não
+mudança de tarifa ou financeiro real. OrigemR$0; uma tarefaOCR, custo individual não
+retornado, sem conversão estimada paraR$. Não inferir gratuidade pelo custo sentinela0.
+
+Imagem e textoOCR desta rodada guardados somente no diretório privado, para diagnóstico
+correlato. Caminhos de rede JSF foram saneados para retirar jsessionid e dados efêmeros
+Paint2D antes de reutilização em relatórios; não exportar essas URLs ou respostas inteiras.
+Demais alvos/desfechos/volume e abertura conjunta pendentes. Provas privadas da rodada0300.

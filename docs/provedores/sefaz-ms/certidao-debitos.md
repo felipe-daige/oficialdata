@@ -148,3 +148,21 @@ GET posterior do formulário confirmou AJAX `tipoIdentificacao`, `numeroIdentifi
 `CaptchaNumero`, rotaValidar e dedup vigente/chavep; não foi enviado novo POST. Causa da
 recusa aberta, sem atribuí-la a OCR, horário ou sessão sem nova evidência. O fluxo de API
 continua não homologado funcionalmente em MS, apesar da regressão local aprovada.
+
+
+## Limites do diagnóstico e captura privada —03/11,03h
+
+O ato00:31 não guardou imagem/OCR, apenas a recusa e tempos. O conjunto imagem/resposta
+existente é do ato22:37 anterior, cujo resultado de validação não foi preservado. Não
+concluir OCR errado/correto, expiração ou cookie perdido cruzando as duas intenções.
+Uma nova sondaGET comprovou dois cookies conservados em354ms, sem trocar desafio depois
+nem validar; não reconstrói a sessão antiga. TTL e regra interna do servidor não medidos.
+
+`SefazMsPndfisProvider` aceita Closure opcional `evidenciaCaptcha` apenas para piloto
+privado. Eventos IMAGEM/OCR/ANTES_VALIDACAO/VALIDACAO capturam o par correto e tempos;
+CookieJar é comparado com HMAC efêmero apenas em memória, exportando booleanos, nunca
+cookie/header/hash de sessão. Eventos não entram no resultado do alvo nem logs usuais.
+Salvar imagem e OCR somente em diretório privado0700/arquivos0600; não registrar chaves,
+JSON completo da validação ou URL com sessão. O padrão de produção não instala observador.
+Essa é a correção sustentada pela lacuna medida, não uma mudança especulativa do solver.
+Nenhuma tarefa, validação ou emissão MS nesta rodada.

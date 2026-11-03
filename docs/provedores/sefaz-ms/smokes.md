@@ -131,3 +131,27 @@ web/produção; trilha sem dados sensíveis por operação e bloqueio OCR se for
 Provas em `assets-privados/sefaz-estaduais-continuacao-20261103/`, incluindo contadores,
 rede sanitizada, etapas, auditoria de estorno e o procedimento guardado sem execução extra.
 Gates fechados; prova funcional MS pela API continua pendente.
+
+
+## 03/11/2026,02:50–03:11 — investigação sem nova submissão
+
+Conferidos arquivos preservados: imagem140×40 e respostaOCR do ato02/11,22:37; timestamps
+indicam cerca de11s entre imagem gravada e resposta do solver. Validação íntegra não
+preservada nessa intenção. Leitura visual não foi homologada inequivocamente devido aos
+traços/ambiguidade; não usar hipótese de caractere para reenviar em outra grafia.
+Já o ato03/11,00:31 tem recusa/621ms, porém faltam imagem e respostaOCR correspondentes.
+Correção da memória: não afirmar que esse último conjunto estava integralmente capturado.
+Espera longa não foi observada na amostra recente; expiração interna e vínculo da sessão
+antiga continuam indeterminados. Sem novas tarefas/validação/emissão MS ou troca de solver.
+
+Sonda independente03:11:02, somente GETform200 + GETimagem200/3371bytes,354ms:
+CookieJar2 apósform e2 apósimagem, sem alteração. Nenhum valor/header/hash de cookie foi
+exportado, nenhuma imagem foi enviada a solver. Essa amostra mede o fluxoGET atual, sem
+reconstruir a validade do desafio da operação antiga. Gasto externoR$0.
+
+Observador privado opcional implementado/testado: imagem, OCR e texto submetido correlatos,
+intervalo de tempo e resposta de validação em códigos fechados. HMAC efêmero em memória
+compara sessão entre imagem/OCR/validação e retorna só booleanos; não muda caso/letras,
+solver ou limites. Produção sem observador segue como antes; captura pronta antes de um
+futuro teste limitado, que ainda precisará confrontar a imagem real daquela intenção.
+Provas e conclusões com limites em `assets-privados/sefaz-estaduais-rodada0300-20261103/`.

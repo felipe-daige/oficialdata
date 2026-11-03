@@ -1,0 +1,88 @@
+---
+status: em-andamento
+atualizado: 2026-11-03
+owner: OficialData
+tags: [provedor, sefaz-df, contrato, cnd-estadual]
+---
+
+# DF — certidão de débitos pelo portal público
+
+[Estado](README.md) · [Ledger](smokes.md) · [Catálogo](catalogo-operacional.md)
+
+## Contrato medido em 03/11
+
+Entrada `https://ww1.receita.fazenda.df.gov.br/cidadao/certidoes/Certidao`.
+Abrir painel Emissão de Certidão, selecionar o rótulo Pessoa Jurídica e conferir rádio2
+marcado antes de digitar CNPJ em `#documento`. Defaults conferidos: finalidade21/Junto ao
+GDF e tipoC/Certidão de Débitos. CPF, imóvel, veículo, tipoD e outras finalidades não
+foram homologados. Não confundir uma tentativa de clique com seleção efetiva do rádio.
+
+`POST /WPI/api/Login/GetMenuPSV` é bootstrap público, não emissão. Turnstile é nativo;
+o motor `comChromeHonesto` existente recebeu prontidão sem solver pago. As tentativas de
+preparação com `puppeteer.launch` falharam na verificação, inclusive com janela real;
+esse comportamento não provou inviabilidade. Nenhum token é exportado ou preenchido.
+
+Um clique nativo Gerar PDF produz `POST /WPI/psv/api/emissao/certidaoCloudflare/debito`.
+Campos conferidos antes de transmitir: `Identificador=2`, `ArgumentoPesquisa=CNPJ`,
+`TipoCertidao=C`, `FinalidadeCertidao=21`, `EmiteCertidao=N`, `AreaDeSolicitacao=P`,
+`TurnstileToken` não vazio. O flagN não significa consulta sem efeito emissor.
+
+O handler nativo segue para `GET /WPI/api/Report/token/CertidaoDoUsuario_PF_PJ/pdf` com
+os parâmetros `P_Identificador=2`, `P_Argumento_Pesquisa`, `P_Tipo_Certidao=1`,
+`P_Finalidade_Certidao=21`, `P_Area_Solicitacao` e dados efêmeros do desafio. Esses dados
+ficam no navegador, sem persistência em logs. Guarda de um POST e um relatório por ato;
+captura CDP do corpo antes do visualizador PDF, sem refazer download pela rede.
+
+## Original e normalização
+
+Negativa própria confirmada em dois atos distintos e planejados: descobertaRPA e cadeia
+API privada. O PDF abrange tributos distritais **inclusive dívida ativa**, finalidade
+Junto ao GDF, CNPJ não cadastrado no DF e ressalva de cobrança futura. Nome/endereço
+genéricos não substituem a identificação: CNPJ completo precisa conferir no original.
+
+Número, emissão e validade vêm do PDF. A resposta JSON intermediária trouxe número vazio
+e emissão `0001-01-01`; isso não pode substituir a data do documento. Validade explícita
+por extenso convertida para ISO, sem somar prazo presumido. O extrator nativo intercala
+alguns valores antes dos rótulos; o conferidor aceita somente a sequência medida dessas
+colunas, além do texto com layout. Outro órgão/alvo/finalidade/escopo/data é recusado.
+
+Positiva, CPEN/restrição, contribuinte cadastrado e demais identificadores continuam
+pendentes. Mensagem ou PDF desconhecido não vira veredito nem débito do alvo.
+
+## Integração, fila e recuperação
+
+`SefazDfCertidaoProvider` → `RpaClient::sefazDfCertidao` → atendente DF3020 no nó CJF.
+URL explícita `rpa.sefaz_df.base_url`, vazia por padrão; vazio não cai no nó genérico.
+`CndEstadualDiretaDfFonte` conserva `cnd_estadual`, fica fora do FonteRegistry e implementa
+`FonteNaoIdempotente`. Token de gate `cnd_estadual_direta_df` fechado; API pública permanece
+em manutenção/admin. Resolver/API/provider estão cabeados, sem fallback pago.
+
+Pedido UUIDv4/v5 reservado em arquivo antes de entrar na fila serial DF. Replay e conflito
+não executam; reserva não expira automaticamente, inclusive em falha/queda. Browser e
+contexto descartáveis por operação, sem tocar perfis humanos SP/PE. Lote local de12 pedidos
+alternando os dois alvos autorizados validou pico1 e isolamento; não mede capacidade da
+origem ou concorrência agregada com os outros serviços do nó CJF.
+
+## Equivalência e limites
+
+O [slug vendido](https://infosimples.com/consultas/sefaz-df-certidao-debitos/) declara a
+mesma entrada e campos de controle/emissão/validade. Acervo local: três eventos200 e
+três recibos sintetizados, todos com `conseguiu_emitir_certidao_negativa=false`; não foi
+encontrado original oficial revendido nesses registros. Correspondência do portal/campos
+é medida, comparação documental de uma entrega histórica ainda pendente. Não inferir
+regularidade geral, finalidade de licitação ou cobertura de outros tipos pelo slug.
+
+## Implantação em manutenção
+
+Serviço `oficialdata-sefaz-df.service`, porta3020 no `oficialdata-rpa-cjf-1`, release
+`/estado/sefaz-df/releases/b61ed1786bb4de45`, manifesto
+`b61ed1786bb4de450248c74d3a01c2aaa00a33eaa8600f6c88f5f0c6c1906700`.
+Aplicação: gerar release imutável com as dependências indicadas pelo manifesto, conferir
+hashes, substituir RELEASE/REVISAO no template `docker/rpa/infra/oficialdata-sefaz-df.service.in`,
+validar unit, daemon-reload e iniciar somente esse serviço. Não reiniciar o container.
+Verificar GETestado200 autenticado/401 sem token, revisão e gatefalse. Em falha de deploy,
+parar apenas a unitDF; preservar marcadores, PDFs e protocolos para conciliar o ato anterior.
+
+Status técnico não prova emissão funcional ou disponibilidade contínua. Ainda não há
+canário funcional recorrente DF; monitorar processo/estado não renova captcha ou sessão.
+Abrir comercialmente continua uma decisão conjunta separada. Gastos reais no ledger.

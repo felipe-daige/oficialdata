@@ -40,7 +40,8 @@ use Illuminate\Support\Facades\Http;
  */
 class SefazMsPndfisProvider implements ConsultaProvider
 {
-    public function __construct(private TwoCaptcha $ocr = new TwoCaptcha) {}
+    /** Observador opcional apenas para piloto privado; não vai para logs ou resultado do alvo. */
+    public function __construct(private TwoCaptcha $ocr = new TwoCaptcha, private ?\Closure $evidenciaCaptcha = null) {}
 
     public function nome(): string
     {
@@ -58,6 +59,8 @@ class SefazMsPndfisProvider implements ConsultaProvider
         }
 
         $jar = new CookieJar;
+        $segredoComparacao = random_bytes(32);
+        $assinaturaSessao = fn () => hash_hmac('sha256', json_encode($jar->toArray()), $segredoComparacao);
         $cliente = $this->cliente($jar);
         $api = ($params['somente_um_ato'] ?? false) === true;
         $ocr = ImagemEstadual::selecionar('MS', $api, $this->ocr);
@@ -89,7 +92,13 @@ class SefazMsPndfisProvider implements ConsultaProvider
         }
 
         for ($i = 1; $i <= $tentativas; $i++) {
-            $texto = $this->resolverCaptcha($cliente, $ocr, $diagnostico);
+            $sessaoAntesImagem = $assinaturaSessao();
+            $imagemIniciada = microtime(true);
+            $sessaoDaImagem = null;
+            $texto = $this->resolverCaptcha($cliente, $ocr, $diagnostico,
+                function () use (&$sessaoDaImagem, $assinaturaSessao) {
+                    $sessaoDaImagem = $assinaturaSessao();
+                });
 
             if ($texto === null) {
                 $gasto += $custo;
@@ -98,6 +107,12 @@ class SefazMsPndfisProvider implements ConsultaProvider
             }
 
             $gasto += $custo;
+            ($this->evidenciaCaptcha)?->__invoke('ANTES_VALIDACAO', [
+                'segundos_desde_inicio_imagem' => microtime(true) - $imagemIniciada,
+                'cookie_jar_tem_cookies' => count($jar) > 0,
+                'sessao_alterada_na_imagem' => ! hash_equals($sessaoAntesImagem, $sessaoDaImagem),
+                'sessao_preservada_apos_ocr' => hash_equals($sessaoDaImagem, $assinaturaSessao()),
+            ]);
             $validacao = $this->postarJson($cliente, $this->url('validar_url'), [
                 'tipoIdentificacao' => $tipo,
                 'numeroIdentificacao' => $mascarado,
@@ -106,8 +121,16 @@ class SefazMsPndfisProvider implements ConsultaProvider
             ], $diagnostico, 'VALIDACAO');
 
             if ($validacao === null) {
+                ($this->evidenciaCaptcha)?->__invoke('VALIDACAO', ['json_recebido' => false]);
+
                 return $this->falha('retry', 0, 'A SEFAZ-MS não respondeu à validação.', $gasto);
             }
+
+            ($this->evidenciaCaptcha)?->__invoke('VALIDACAO', [
+                'json_recebido' => true, 'status_ok' => ($validacao['status'] ?? '') === 'ok',
+                'captcha_recusado' => $this->ehCaptchaErrado((string) ($validacao['mensagem'] ?? '')),
+                'sessao_preservada_na_resposta' => hash_equals($sessaoDaImagem, $assinaturaSessao()),
+            ]);
 
             if (($validacao['status'] ?? '') !== 'ok') {
                 $mensagem = trim((string) ($validacao['mensagem'] ?? ''));
@@ -307,7 +330,7 @@ class SefazMsPndfisProvider implements ConsultaProvider
         return '';
     }
 
-    private function resolverCaptcha(PendingRequest $cliente, TwoCaptcha|CapSolver $ocr, ?DiagnosticoEstadual $diagnostico = null): ?string
+    private function resolverCaptcha(PendingRequest $cliente, TwoCaptcha|CapSolver $ocr, ?DiagnosticoEstadual $diagnostico = null, ?\Closure $imagemRecebida = null): ?string
     {
         try {
             $imagem = $cliente->get($this->url('captcha_url'), ['t' => (string) now()->getTimestampMs()]);
@@ -328,8 +351,11 @@ class SefazMsPndfisProvider implements ConsultaProvider
         }
 
         // Minúsculas: o campo da tela tem `text-transform: lowercase`, então maiúscula não ajuda.
+        $imagemRecebida?->__invoke();
+        ($this->evidenciaCaptcha)?->__invoke('IMAGEM', ['bytes' => $imagem->body()]);
         $diagnostico?->registrar('OCR', 'INICIO');
         $texto = $ocr->resolverImagem(base64_encode($imagem->body()), ['case' => false]);
+        ($this->evidenciaCaptcha)?->__invoke('OCR', ['texto' => $texto, 'texto_submetido' => $texto === null ? null : mb_strtolower($texto)]);
         $diagnostico?->registrar('OCR', $texto === null ? 'SEM_SOLUCAO' : 'RESOLVIDO');
 
         return $texto;

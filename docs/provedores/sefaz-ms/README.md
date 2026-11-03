@@ -104,3 +104,19 @@ Não atribuir o custo histórico fixo do TwoCaptcha ao CapSolver: uma tarefa oco
 individual não foi informado. Sentinela0 no banco privado do piloto não é gasto real zero.
 Log03/11 — diagnóstico agora mediu recusa de captcha antes da emissão; limites e provas no
 [ledger](smokes.md). A amostra não prova inviabilidade ou taxa de acerto.
+
+
+## Diagnóstico03/11,03h — evidências por rodada e captura corrigida
+
+Imagem/OCR preservados pertencem ao ato02/11,22:37, sem validação íntegra correspondente;
+ato03/11,00:31 preservou recusa/tempos, mas não imagem/textoOCR. Não é possível provar a
+causa misturando essas amostras.621ms tornam espera longa não observada no ato recente;
+TTL do servidor e vínculo da sessão antiga seguem sem prova.
+
+Uma sonda nova sóGET, semOCR/validação/emissão, conservou2cookies entre formulário e
+imagem, sem alteração dojar,354ms. Confirma esse trecho do cliente atual, não a sessão antiga.
+- [x] Observador privado opcional captura imagem/textoOCR/texto submetido, tempos e resultado
+  fechado de validação, por operação; compara CookieJar em memória e exporta só booleanos.
+- [ ] Nenhuma correção de letras/caso/solver ou nova tentativa foi inferida sem evidência.
+  Captura pronta para um futuro teste limitado e auditável, não repetição cega.
+Log03/11 — lacuna de evidência corrigida/testada; causa da recusa e prova API MS pendentes.

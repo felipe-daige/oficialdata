@@ -5,13 +5,14 @@ owner: OficialData
 tags: [provedor, sefaz-df, cnd-estadual, descoberta]
 ---
 
-# Secretaria de Economia do Distrito Federal — CND estadual em descoberta
+# Secretaria de Economia do Distrito Federal — negativa própria em homologação
 
 [Origens](../origens.md) · [Frente estadual](../sefaz-estaduais/caminho-proprio.md)
 
 ## Documentos neste diretório
 
-- Este README: contrato parcial,sem emissão.
+- Este README: estado e pendências por desfecho.
+- [Contrato medido](certidao-debitos.md): formulário, emissão, original, API e implantação.
 - [Catálogo operacional](catalogo-operacional.md): chave/origem/executor.
 - [Ledger](smokes.md): observações,gasto e lacunas.
 
@@ -57,3 +58,22 @@ SP/PE preservadas,abertura conjunta. Provas noledger.
 Bundle aponta POST `psv/api/emissao/certidaoCloudflare/debito` na base públicaWPI e relatório
 Jasper; **`EmiteCertidao=N` não autoriza tratá-lo como consulta sem emissão**. Nenhum ato.
 Log03/11 — descoberta pública ampliadaR$0; gate fechado e demais UFs independentes.
+
+
+## Estado03/11,03h — original e cadeia API comprovados
+
+- [x] Negativa CNPJ próprio, finalidade Junto ao GDF, tributos distritais inclusive dívida
+  ativa e ressalva de cobrança futura; PDF original, identidade, texto, visual e datas conferidos.
+- [x] DescobertaRPA321200823012026 e novo ato planejado API321200823022026, R$0 externo,
+  sem solver. API privada em conta comum → fila/worker → DF3020 → arquivo → download200;
+  outra conta404, replay202 mesmo protocolo/conflito422 e fila final vazia.
+- [x] Provider/fonte/resolver/API e guardas de uma emissão/relatório implementados; gate
+  fechado, URL produção vazia e porta pública em manutenção/admin. Serviço DF isolado noCJF,
+  sem reiniciar ou compartilhar os perfis SP/PE.12pedidos locais em fila, pico1, sem extrapolar.
+- [ ] Terceiro real, CPF, cadastrado noDF, positiva/CPEN/restritivo, outras finalidades/tipoD,
+  confronto de original histórico, volume e disponibilidade sustentados continuam pendentes.
+
+Três históricos200 da revenda eram recibos sintetizados com emissãofalse, não originais;
+mesmo portal/campos declarados confirmados. Contrato e limites no documento acima.
+Log03/11 — execução própria DF funciona na negativa própria, com prova API privada;
+integração técnica não abre gate ou homologa os demais desfechos.

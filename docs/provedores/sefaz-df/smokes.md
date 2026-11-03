@@ -58,3 +58,46 @@ inexistente; corrigida paraPessoaJurídica, clique enviado, mas captura imediata
 Não afirmar seleção efetiva ou inferir tipo apenas do click. Nenhum alvo/captcha/submit.
 Browser próprio fechado ao final, sem tocar perfis humanos. R$0 externo, zero documentos.
 Contrato emissor/PDF/identidade/equivalência continuam abertos. Provas privadas da rodada.
+
+
+## 03/11/2026,02:51–03:10 — dois atos planejados, PDF e API privada
+
+Preparações sem alvo: seleção PJ confirmada pelo rádio2. Turnstile falhou no
+puppeteer.launch, inclusive com janela, mas o motor existente comChromeHonesto concluiu
+verificação nativa sem solver. Navegação auxiliar permitiu somente bootstrap/desafio;
+analytics bloqueado. Browser de cada sondagem foi fechado, sem tocar perfis humanos.
+
+Ato01 de descoberta, CNPJ63.112.970/0001-07, um GerarPDF e um relatório, custo externoR$0:
+controle321200823012026, emissão03/11/2026 03:00:53, validade01/02/2027, SHA256
+`95cd629211cb82c204b9be15cb03e6def17750aaa92cd18d4914126549398436`, cerca de21,026s.
+PDF conferido visual/texto/identidade: tributos distritais inclusive dívida ativa, finalidade
+Junto ao GDF, CNPJ não cadastrado, cobrança futura ressalvada. JSON de prévia trouxe número
+vazio/emissão0001-01-01; original é a autoridade. Duas observações de resposta do relatório
+no coletor não são dois atos; guarda CDP registrou um request de relatório e um POST emissor.
+
+Provider, parser, fonte, resolver/API e atendente isolado foram preparados/testados antes
+ do segundo ato de integração. A primeira regressão encontrou ordem das colunas intercalada
+no extrator nativo; corrigida contra esse PDF, sem nova emissão para diagnosticar.
+
+Ato02, mesma própria, expressamente apresentado como nova intenção para cadeia API:
+protocolo privado9700000000001, conta comum semadmin/banco exclusivo, orçamento200/aceite202,
+fila database/worker → RPA3020 → um POST emissor e um relatório → original arquivado →
+download200. Controle321200823022026, emissão03/11/2026 03:09:36, validade01/02/2027,
+5283bytes,SHA256`4da9935d32572fda765139fc0fdfdc6f09de326a3125cedd2fc559b26a37b6ad`.
+Identidade conferida.17,933s na cadeia privada; provider17,003s. Outra conta recebeu404
+no protocolo/download; replay202 mesmo protocolo/conflito422 não acionaram origem/fila.
+Tokens0/jobs0 após conclusão. DébitoR$0,30 é fictício no banco privado, sem financeiro real.
+OrigemR$0, zero solver/proxy pagos. Não foi keep-alive, retry ou lote real de capacidade.
+
+ServiçoDF3020/releaseb61ed1786bb4de45 implantado noCJF, GETestado200/sem token401,
+URL produção vazia/gatefalse; mesmoPID/início dos Chromes PE1943430/SP2193895. Sem restart
+3018/3019/container. A checagem inicial que incluía POSTs vazios em rotas de outras UFs foi
+recusada pelo auto-review e não executada; substituída por GETstatus. Isolamento404 medido
+somente em testes locais. Lote local12, dois alvos alternados, pico1, replay/conflito bloqueados.
+
+Equivalência: página pública do slug confirma mesma entrada, parâmetros e campos de datas.
+Acervo local tinha3eventos200/lotes845,938,1004, mas os PDFs são recibos normalizados,
+`conseguiu_emitir_certidao_negativa=false`, sem controle/data/documento oficial. Não provam
+negativa nem diferença de cobertura; confronto com original histórico continua pendente.
+Demais alvos/desfechos/tipos/finalidades/volume/SLA não homologados. Gate fechado/conjunto.
+Provas: `assets-privados/sefaz-estaduais-rodada0300-20261103/`.

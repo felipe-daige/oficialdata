@@ -682,3 +682,15 @@ ativa, inválida para licitação, sem ampliar para regularidade geral ou CRF. G
 Provas privadas: `assets-privados/sefaz-estaduais-continuacao-20261103/`.
 VNC temporário23:54–00:24 era restrito ao notebook; conexão humana não é necessária para cada
 sondagem. Sem nova ação humana solicitada nesta etapa.
+
+
+## 03/11/2026,02:50 e03:12 — observação sem navegação
+
+Sondas de leituraDOM mantiveram FORMULARIO_PORTAL_NEGATIVA; última03:12:42BRT,
+3h02m04s desde a leitura do formulário00:10:38. Sem login, refresh, alvo, Pesquisar,
+emissão ou gasto externo nesta rodada. Chrome1943430/início73636973 preservado;
+SP2193895/início80983903 também. Aviso de logout antigo continua separado pelo monitor.
+Isso mede permanência doDOM carregado, não autenticação atual no servidor/TTL; recuperação
+automática e nova operação após login humano continuam não comprovadas. Equivalência/API
+pendentes conforme contrato. Nada de emissão como keep-alive; nova frente não apaga PE.
+Provas em `assets-privados/sefaz-estaduais-rodada0300-20261103/`.

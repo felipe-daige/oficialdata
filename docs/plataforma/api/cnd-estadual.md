@@ -341,3 +341,20 @@ API MS; agora etapa conhecida, causa aberta. Nenhuma nova tarefaMA ou liberaçã
 181PHP/1440asserções,73Node ePint8arquivos aprovados. PE continua fora daAPI, equivalência
 histórica/desfechos pendentes; retomada do formulário sem emissão não elimina esse bloqueio.
 Sem mudança de preço/plano/cota/proposta; apenas gasto real nosledgers.
+
+
+## Rodada03/11,03h — cliente nativo MA e DF
+
+MA completou pelaAPI privada em conta comum: orçamento/aceite/fila/provider nativoCapSolver/
+PDFarquivo/download. Uma tarefaOCR/umaaçãoA4J/download, sem repetição. OrigemR$0 e gasto
+individualOCR não informado; padrão produção/web preservado. Controle/data original mantidos.
+DF foi integrado ao mesmo contratoAPI em manutenção, FonteNaoIdempotente/resolver/provider/
+RPAisolado3020. Uma nova intenção real comprovou conta comum/fila/worker/original/arquivo/
+download, identidade/escopo/datas e isolamento404/replay202/conflito422. Datas vêm doPDF,
+não doJSON de prévia com sentinela0001. GateDFfalse/URL produção vazia; nenhum fallback.
+DF cobre nesta prova negativaPJ não cadastrada, finalidadeJuntoGDF, inclusive DA, ressalva
+cobrança futura; não homologa outras finalidades/CPF/imóvel/veículo/positiva/restrição/clientes.
+HistóricoDF érecibo sem emissão, equivalência documental integral ainda aberta.
+MSseguependente, com captura privada corrigida para investigar futuroteste semmisturaratos.
+PEforaAPI/equivalênciapendente, somenteDOMobservado.197PHP/1597asserções e78Node; loteDF
+local12/pico1 não mede capacidade real. Gates conjuntos fechados e limpeza adiada preservados.

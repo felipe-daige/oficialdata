@@ -1,0 +1,118 @@
+/** DF público: um POST emissor e um relatório nativos, sem solver ou retry. */
+import { createHash } from 'node:crypto';
+
+export const ENTRADA_DF = 'https://ww1.receita.fazenda.df.gov.br/cidadao/certidoes/Certidao';
+export const EMISSAO_DF = 'https://ww1.receita.fazenda.df.gov.br/WPI/psv/api/emissao/certidaoCloudflare/debito';
+export const RELATORIO_DF = '/api/Report/token/CertidaoDoUsuario_PF_PJ/pdf';
+
+export function planoDf(documento) {
+  const doc = String(documento ?? '').replace(/[.\/-]/g, '');
+  if (!['63112970000107', '44230464000160'].includes(doc)) throw Error('ALVO_DF_NAO_HOMOLOGADO');
+  return { uf: 'DF', documento: doc, maximo_posts: 1, maximo_relatorios: 1, custo_solver: 0, gate_aberto: false };
+}
+
+export function conferirPedidoDf(corpo, plano) {
+  let d;
+  try { d = JSON.parse(corpo); } catch { throw Error('PEDIDO_DF_NAO_JSON'); }
+  if (d.Identificador !== '2' || d.ArgumentoPesquisa !== plano.documento || d.TipoCertidao !== 'C'
+    || d.FinalidadeCertidao !== '21' || d.EmiteCertidao !== 'N' || d.AreaDeSolicitacao !== 'P'
+    || typeof d.TurnstileToken !== 'string' || !d.TurnstileToken) throw Error('PEDIDO_DF_DIVERGENTE');
+  return true;
+}
+
+export async function prepararDf(page, documento) {
+  const plano = planoDf(documento);
+  await page.goto(ENTRADA_DF, { waitUntil: 'networkidle2', timeout: 40000 });
+  await page.evaluate(() => {
+    const h = [...document.querySelectorAll('mat-expansion-panel-header')].find(e => e.innerText.includes('Emissão de Certidão'));
+    if (!h) throw Error('PAINEL_DF_AUSENTE');h.click();
+  });
+  await page.waitForSelector('#documento', { visible: true, timeout: 10000 });
+  await page.evaluate(() => {
+    const radio = [...document.querySelectorAll('mat-radio-button')].find(e => e.textContent.includes('Pessoa Jurídica'));
+    if (!radio) throw Error('TIPO_DF_AUSENTE');radio.querySelector('label').click();
+  });
+  await page.waitForFunction(() => [...document.querySelectorAll('mat-radio-button input')]
+    .some(e => e.checked && e.getAttribute('value') === '2'), { timeout: 5000 });
+  if (!(await page.$eval('#documento', e => !e.value))) throw Error('ALVO_DF_JA_PREENCHIDO');
+  await page.type('#documento', plano.documento);
+  const c = await page.evaluate(() => ({ documento: document.querySelector('#documento')?.value.replace(/\D/g, ''),
+    seletores: [...document.querySelectorAll('mat-select')].map(e => e.innerText.trim()),
+    gerar: [...document.querySelectorAll('button')].filter(e => e.innerText.trim() === 'Gerar PDF').length }));
+  if (c.documento !== plano.documento || c.gerar !== 1 || !c.seletores.includes('Junto ao GDF')
+    || !c.seletores.includes('Certidão de Débitos')) throw Error('FORMULARIO_DF_DIVERGENTE');
+  // Só prontidão: token permanece na página e segue pelo handler nativo.
+  try { await page.waitForFunction(() => !!document.querySelector('[name="cf-turnstile-response"]')?.value,
+    { timeout: 20000 }); } catch { return { pronto: false, codigo: 'VERIFICACAO_NATIVA_NAO_CONCLUIDA' }; }
+  return { pronto: true };
+}
+
+export async function vigiarDf(page, plano, { marcarInicio, timeout = 45000 } = {}) {
+  if (typeof marcarInicio !== 'function') throw Error('MARCADOR_DF_OBRIGATORIO');
+  const cdp = await page.target().createCDPSession();
+  let posts = 0, relatorios = 0, resolver, timer;
+  const promessa = new Promise(r => { resolver = r; });
+  const falha = codigo => resolver({ estado: 'FALHA', codigo, posts, relatorios, recuperavel: false });
+  cdp.on('Fetch.requestPaused', async e => {
+    let bloqueada = false;
+    try {
+      const u = new URL(e.request.url), emissao = u.origin + u.pathname === EMISSAO_DF;
+      const relatorio = u.hostname === 'ww1.receita.fazenda.df.gov.br' && u.pathname.endsWith(RELATORIO_DF);
+      if (e.responseStatusCode === undefined) {
+        if (emissao) {
+          if (e.request.method !== 'POST' || posts >= 1) throw Error('POST_DF_ADICIONAL');
+          conferirPedidoDf(e.request.postData ?? '', plano);
+          posts++;await marcarInicio({ ...plano, iniciado_em: new Date().toISOString() });
+        } else if (relatorio) {
+          if (e.request.method !== 'GET' || posts !== 1 || relatorios >= 1
+            || u.searchParams.get('P_Argumento_Pesquisa') !== plano.documento
+            || u.searchParams.get('P_Identificador') !== '2' || u.searchParams.get('P_Tipo_Certidao') !== '1'
+            || u.searchParams.get('P_Finalidade_Certidao') !== '21') throw Error('RELATORIO_DF_DIVERGENTE');
+          relatorios++;
+        } else if (!['GET', 'HEAD'].includes(e.request.method)) {
+          const auxiliar = e.request.method === 'POST' && (u.hostname === 'ww1.receita.fazenda.df.gov.br'
+            && u.pathname === '/WPI/api/Login/GetMenuPSV' || ['ww1.receita.fazenda.df.gov.br', 'challenges.cloudflare.com']
+            .includes(u.hostname) && u.pathname.startsWith('/cdn-cgi/'));
+          if (!auxiliar) {
+            bloqueada = true;await cdp.send('Fetch.failRequest', { requestId: e.requestId, errorReason: 'Aborted' });
+            if (u.hostname === 'ww1.receita.fazenda.df.gov.br') falha('REQUISICAO_DF_FORA_CONTRATO');return;
+          }
+        }
+      } else if (relatorio) {
+        const corpo = await cdp.send('Fetch.getResponseBody', { requestId: e.requestId });
+        const bytes = Buffer.from(corpo.body, corpo.base64Encoded ? 'base64' : 'utf8');
+        if (e.responseStatusCode !== 200 || bytes.length > 5 * 1024 * 1024 || bytes.subarray(0, 5).toString() !== '%PDF-')
+          throw Error('PDF_DF_NAO_CONFERIDO');
+        resolver({ estado: 'SUCESSO', bytes, sha256: createHash('sha256').update(bytes).digest('hex'),
+          origem_http: e.responseStatusCode, posts, relatorios });
+      } else if (emissao && e.responseStatusCode >= 400) falha('ORIGEM_DF_RECUSOU_PEDIDO');
+    } catch {
+      if (e.responseStatusCode === undefined && !bloqueada) {
+        bloqueada = true;await cdp.send('Fetch.failRequest', { requestId: e.requestId, errorReason: 'Aborted' }).catch(() => {});
+      }
+      falha('ATO_DF_NAO_CONFERIDO_SEM_REPETICAO');
+    } finally { if (!bloqueada) await cdp.send('Fetch.continueRequest', { requestId: e.requestId }).catch(() => {}); }
+  });
+  await cdp.send('Fetch.enable', { patterns: [{ urlPattern: '*', requestStage: 'Request' },
+    { urlPattern: 'https://ww1.receita.fazenda.df.gov.br/*/api/Report/token/CertidaoDoUsuario_PF_PJ/pdf*', requestStage: 'Response' },
+    { urlPattern: EMISSAO_DF + '*', requestStage: 'Response' }] });
+  return { esperar: () => {
+    if (!timer) { timer = setTimeout(() => falha('RESULTADO_DF_INDETERMINADO_SEM_REPETICAO'), timeout);timer.unref?.(); }
+    return promessa;
+  }, estado: () => ({ posts, relatorios }),
+    async fechar() { clearTimeout(timer);await cdp.send('Fetch.disable').catch(() => {});await cdp.detach().catch(() => {}); } };
+}
+
+export async function capturarDf(page, documento, { confirmo = false, marcarInicio, preparar = prepararDf, vigiar = vigiarDf } = {}) {
+  if (confirmo !== true) throw Error('CONFIRMACAO_DF_AUSENTE');
+  const plano = planoDf(documento), guarda = await vigiar(page, plano, { marcarInicio });
+  try {
+    const preflight = await preparar(page, documento);
+    if (!preflight.pronto) return { estado: 'FALHA', codigo: preflight.codigo, ...guarda.estado(), recuperavel: false };
+    await page.evaluate(() => {
+      const botoes = [...document.querySelectorAll('button')].filter(e => e.innerText.trim() === 'Gerar PDF');
+      if (botoes.length !== 1 || botoes[0].disabled) throw Error('BOTAO_DF_NAO_CONFERIDO');botoes[0].click();
+    });
+    return await guarda.esperar();
+  } finally { await guarda.fechar(); }
+}

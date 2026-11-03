@@ -631,3 +631,8 @@ GO/BA/MT/MAcomoriginais reais eMSsemPDF/diagnósticopendente;monitorpassivoSP/PE
 implantado semrenovarlogin/emitir. Novasfichas de descoberta[DF](sefaz-df/README.md),
 [RO](sefaz-ro/README.md),[AM](sefaz-am/README.md),semproviders ougatesabertos;
 [spec](sefaz-estaduais/caminho-proprio.md) preservapendências anteriores.
+
+
+- 03/11/2026 — [DF](sefaz-df/README.md): caminho próprio implementado, negativa própria e
+  cadeia API privada comprovadas noCJF3020; gate fechado, mesmo produto. MA cliente nativo
+  API validado; MS/PE e demais pendências permanecem nos órgãos.

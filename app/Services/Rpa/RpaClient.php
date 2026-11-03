@@ -596,6 +596,18 @@ class RpaClient
             (int) config('rpa.sefaz_ap.timeout', 120));
     }
 
+    /** DF: um POST nativo e relatório PDF; nó isolado explícito, sem retry. */
+    public function sefazDfCertidao(string $documento, ?string $pedidoId = null): array
+    {
+        if (trim((string) config('rpa.sefaz_df.base_url', '')) === '') {
+            return $this->falha('RPA_NAO_CONFIGURADO', 'O serviço DF não está configurado; nenhum pedido enviado.');
+        }
+
+        return $this->chamar('post', '/sefaz-df/certidao', ['documento' => $documento,
+            'pedido_id' => $pedidoId ?? (string) \Illuminate\Support\Str::uuid()],
+            (int) config('rpa.sefaz_df.timeout', 120));
+    }
+
     /** PB: um POST ATF com captcha nativo; sem solver pago, retry ou fallback. */
     public function sefazPbCertidao(string $documento, ?string $pedidoId = null): array
     {
@@ -1262,6 +1274,10 @@ class RpaClient
      */
     private function baseUrlDe(string $rota): string
     {
+        if (str_starts_with($rota, '/sefaz-df/')) {
+            return (string) config('rpa.sefaz_df.base_url', '');
+        }
+
         if (str_starts_with($rota, '/sefaz-pb/')) {
             return (string) config('rpa.sefaz_pb.base_url', '');
         }

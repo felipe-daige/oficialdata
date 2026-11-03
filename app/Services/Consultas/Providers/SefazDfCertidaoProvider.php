@@ -1,0 +1,52 @@
+<?php
+
+namespace App\Services\Consultas\Providers;
+
+use App\Services\Consultas\Contracts\ConsultaProvider;
+use App\Services\Consultas\Dto\RespostaProvider;
+use App\Services\Consultas\Pdf\TextoPdf;
+use App\Services\Consultas\SefazDf\CertidaoDfDocumento;
+use App\Services\Rpa\RpaClient;
+use App\Support\Documento;
+
+/** DF em manutenção, sem retry, fallback ou solver pago. */
+class SefazDfCertidaoProvider implements ConsultaProvider
+{
+    public function __construct(private ?RpaClient $rpa = null) {}
+
+    public function nome(): string
+    {
+        return 'sefaz_df_certidao';
+    }
+
+    public function consultar(string $slug, array $params): RespostaProvider
+    {
+        $doc = Documento::normalizar((string) ($params['documento'] ?? '')) ?? '';
+        if (($params['tipo'] ?? 'cnpj') !== 'cnpj' || ! in_array($doc, ['63112970000107', '44230464000160'], true)) {
+            return $this->falha('fatal', 'DF aceita somente os CNPJs do piloto autorizado; demais tipos e alvos não estão homologados.');
+        }
+        $r = ($this->rpa ??= app(RpaClient::class))->sefazDfCertidao($doc, $params['pedido_id'] ?? null);
+        if (($r['estado'] ?? '') !== 'SUCESSO') {
+            return $this->falha('retry', 'DF não concluiu documento conferível; confira a operação e a verificação nativa. Não repetimos nem usamos revenda.');
+        }
+        $pdf = base64_decode((string) ($r['pdf_base64'] ?? ''), true);
+        if (($r['posts'] ?? null) !== 1 || ($r['relatorios'] ?? null) !== 1
+            || ! is_string($pdf) || ! str_starts_with($pdf, '%PDF-') || strlen($pdf) > 5 * 1024 * 1024
+            || ! is_string($r['sha256'] ?? null) || ! hash_equals($r['sha256'], hash('sha256', $pdf))) {
+            return $this->falha('retry', 'DF não entregou original com hash e contagens conferíveis; não repetimos.');
+        }
+        $dados = CertidaoDfDocumento::deTexto(TextoPdf::melhorEsforco($pdf, true), $doc);
+        if ($dados === null) {
+            return $this->falha('retry', 'PDF DF não confere alvo, escopo, finalidade ou datas; nenhum veredito foi atribuído.');
+        }
+
+        return new RespostaProvider('sucesso', 200, $dados + ['tipo_consulta' => 'cnpj',
+            'certidao_pdf_base64' => base64_encode($pdf), 'certidao_pdf_sha256' => hash('sha256', $pdf)],
+            billable: false, price: 0.0, origemRespondeu: true);
+    }
+
+    private function falha(string $status, string $mensagem): RespostaProvider
+    {
+        return new RespostaProvider($status, 0, [], $mensagem, billable: false, price: 0.0);
+    }
+}

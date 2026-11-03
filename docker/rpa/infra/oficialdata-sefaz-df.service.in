@@ -1,0 +1,14 @@
+[Unit]
+Description=CND DF isolada no no CJF - gate fechado
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/docker exec -u www-data -e RPA_ESTADUAIS_UFS=DF -e RPA_ESTADUAIS_PORTA=3020 -e RPA_ESTADUAIS_ESTADO_DIR=/estado/sefaz-df/atendente -e RPA_SEFAZ_DF_ATOS_DIR=/estado/sefaz-df/atos -e RPA_ESTADUAIS_REVISAO=@REVISAO@ oficialdata-rpa-cjf-1 /usr/local/bin/node @RELEASE@/src/sefaz-estaduais/servidor.mjs
+Restart=on-failure
+RestartSec=10
+TimeoutStopSec=150
+
+[Install]
+WantedBy=multi-user.target

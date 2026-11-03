@@ -632,3 +632,9 @@ Log02/11,23:55 — conta reconhecida após login humano; perfil e gates preserva
 
 Log03/11 — retomada do formulário e monitor corrigido comprovados; nenhuma nova certidão PE,
 gastoR$0, perfis preservados e gate fechado. Procedimento/provas no [ledger](smokes.md).
+
+
+Observação03/11,03:12:42: formulárioPortal ainda reconhecido por leituraDOM, sem navegação,
+login ou emissão nesta rodada. Intervalo desde00:10:38 é3h02m04s, nãoTTL/autorização atual
+no servidor. Perfis/PIDs/inícios preservados; nova operação e equivalência/API pendentes.
+Log03/11 — monitor passivo segue sem emitir para sustentar sessão.
