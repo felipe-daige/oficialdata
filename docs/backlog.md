@@ -15,6 +15,62 @@ tags: [backlog]
 
 - [ ] TJPE: falta separar "a origem não discrimina" de "o nosso pedido não satisfaz um gate do navegador" — uma execução da SPA real em Chrome honesto, olhando a requisição de um caso de sucesso. **R$ 0,00 de solver.** Até lá PE não vira fonte, e não se permuta mais payload às cegas.
 
+- [x] 2026-11-02 (rodada 4) — 🔴 **Chrome honesto achou o `x-xsrf-token`, e ele ANULA o veredito da rodada 3.** A SPA manda esse cabeçalho (CSRF do Spring, do cookie `XSRF-TOKEN` do primeiro GET) em todo POST, e **nenhuma das nossas 8 emissões o enviou** — `Http::post` sai sem jar. A recusa pode ser da origem contra o alvo ou contra a nossa chamada sem CSRF; as duas explicam os mesmos 17 bytes. **PE volta a INCONCLUSIVO, não reprovado.** Ressalva oficial do portal capturada em texto literal para o card. ~R$ 0,01. [Ledger](provedores/tjpe/smokes.md).
+
+- [x] 2026-11-02 — 🟢 **PA vira o melhor candidato da frente, agora que o PE caiu.** `portal-certidao.tjpa.jus.br` (Angular, 200 em 0,37 s, sem login na entrada) tem rotas de emissão para **PF e PJ** (`/emissao-certidao`, `/emissao-certidaoCnpj`), em cível, criminal, eleitoral e infracional, e uma rota `/certidao-positiva-e-negativa` — a origem **emite a positiva**. Captcha é **hCaptcha** (sitekey no bundle), o mesmo que a JUCER já vence. Confirma pela origem as três afirmações do levantamento nacional que ninguém tinha verificado. R$ 0,00. [Contrato](provedores/tjpa/certidoes.md).
+
+- [x] 2026-11-03 — 🟢 **TJPA medido a fundo, e é o melhor da frente.** Catálogo por GET público: 4 naturezas e 10 tipos — distribuição de interdição, inventário, falência e recuperação judicial e feitos de família, criminal em três variantes, FAC e eleitoral; leque maior que o do TJBA. **Nenhum captcha nas duas telas de emissão** (o sitekey de hCaptcha do bundle é provavelmente do login). **O formulário PJ pede só CNPJ + razão social**, ambos da cadastral gratuita; o PF exige mãe, nascimento, naturalidade e estado civil. R$ 0,00. [Contrato](provedores/tjpa/certidoes.md).
+
+- [x] 2026-11-03 — 🔴 **TJPA: o fluxo tem DUAS telas, e isso corrige a leitura da véspera.** A porta é `/solicitacao-certidao` (escolha CPF/CNPJ, número do documento, **hCaptcha**, Pesquisar); `/emissao-certidaoCnpj` é a tela de **conferência** e chega com o documento **`disabled`** — robô que comece por ela trava em silêncio. Não havia captcha *nas telas de emissão* porque ele é cobrado antes: custo por certidão é **1 hCaptcha**, que o CapSolver só resolve com proxy e token amarrado ao IP. Ressalva oficial capturada: divergência entre cadastro e base processual derruba a emissão online. R$ 0,00. [Contrato](provedores/tjpa/certidoes.md).
+
+- [x] 2026-11-03 — **TJPA: API inteira mapeada (33 endpoints)** sob `/api/portalcertidao/`, com `dadosusuario/validar-hcaptcha` (o captcha é validado em endpoint próprio, como no TJPE) e emissão separada por natureza (`certidaoCivel`, `certidaoCriminal`, `certidaoEleitoral`). Achado de brinde: **`certidaoCartorioProtesto`** — certidão de cartório de protesto pelo TJPA, fonte vendável que ninguém tinha visto. ~R$ 0,02. [Contrato](provedores/tjpa/certidoes.md).
+
+- [x] 2026-11-03 — 🟢 **TJPA: o portão abre.** `POST /api/portalcertidao/dadosusuario/validar-hcaptcha` com `{"token": …}` do 2Captcha devolveu `{"success":true,"hostname":"tjpa.jus.br"}`. É hCaptcha **clássico** (sem score), o solve leva 29 s e custa ~R$ 0,02 — e, decisivo, **não exige egresso residencial**: o solve foi pedido declarando o proxy, mas a validação partiu do datacenter e passou, porque o TJPA não manda `remoteip` ao siteverify. A cicatriz do CJE/TJRJ vale para o Rio e não se generaliza. ⚠️ O campo é `token`; com `response` vem 400 e `missing-input-response`, que engana. [Contrato](provedores/tjpa/certidoes.md).
+
+- [x] 2026-11-03 — 🎯 **TJPA: fluxo completo capturado SEM EMITIR.** POST de emissão abortado na saída entrega o corpo exato de `certidaoCivel` (`nomePessoa`, `tipoDocumento`, `documento`, `endereco` que vai como a string `"não informado"` quando vazio, `idTipoCertidao`, e os defaults `idEstadoCivil/idNacionalidade/tpParticipacao/idModeloCertidao = 1`). Achada a pré-checagem **`GET protocolo/validar-criacao?nrDocSolicitante=&idTipoCertidao=`** → `{bloqueado, idProtocolo}`, grátis, sem captcha e sem auth: é o `DUPLICATA_NA_ORIGEM` do PA. ~R$ 0,10. [Contrato](provedores/tjpa/certidoes.md).
+
+- [x] 2026-11-03 — TJPA, dois achados que mudam o desenho: a **pesquisa não faz chamada de rede** (só navega com o documento no `history.state`) e o **PJ não consulta a Receita** — a razão social é digitada pelo solicitante. Para PJ só há natureza Cível ou Criminal, e a cível oferece dois tipos: falência/recuperação judicial (id 4) e feitos cíveis.
+
+- [x] 2026-11-03 — 🟢 **TJPA: EMISSÃO REAL autorizada, alvo nosso, e ela decide o estado.** (1) **A emissão NÃO exige captcha** — cabeçalhos registrados: `content-type`, `accept`, `origin`, `referer`, `user-agent` e um **cookie de sessão**, nada mais. O hCaptcha é barreira de tela. **Custo por certidão: R$ 0,00.** (2) **A origem DISTINGUE** recusa-por-processo de recusa-por-erro: devolveu `erro: 1.0` com *"Processo(s) encontrado(s). A solicitação para este tipo de certidão passará por análise"*, prazo de 5 dias úteis e `idSolicitacao 487297` — desfecho **nomeado**, o oposto do `false` mudo de 17 bytes do TJPE. **Nível B fica viável no PA.** [Ledger](provedores/tjpa/smokes.md).
+
+- [ ] ⚠️ TJPA: o resultado **não prova que a casa tem processo no Pará** — o tribunal não valida a razão social contra a Receita, ela é digitada, e o casamento pode ser **nominal** (nome genérico, mesmo risco do TJRS). Para separar, usar alvo com razão social distintiva.
+
+- [x] 2026-11-03 — **TJPA: requisitos de alvo decididos e frente encerrada.** Medido nos validadores (não nos asteriscos): o PF exige nome, **mãe**, **nascimento** e estado civil; **naturalidade e nacionalidade vêm por default e NÃO são parede** — corrige o que eu havia escrito em 02/11. Decisão do Felipe, conferida por ele no painel: a revenda `tribunal/tjpa/cert-criminal` exige os mesmos campos, é **padrão de mercado**, e nossa fonte vai exigir também. Requisitos: **PJ** = documento + razão social (ambos da cadastral gratuita, roda para qualquer CNPJ); **PF** = documento + nome + mãe + nascimento.
+
+- [ ] TJPA, única pergunta em aberto: o **nível A** (PDF na hora) não foi provado — o alvo usado caiu em "processo encontrado". Uma emissão em alvo nosso **sem histórico no Pará** fecha nível A, ressalva do documento e granularidade de uma vez. Não é incerteza de viabilidade.
+
+- [ ] TJPA: decidir se entramos na trilha assíncrona — o botão "Protocolar Solicitação" (provável `POST protocolo/novo`) abre análise humana em 5 dias úteis, que a origem declara **gratuita**. **Não foi clicado**: protocolar é ato.
+
+- [ ] TJPA: **uma emissão autorizada em alvo nosso** responde de uma vez se há captcha no envio, se cobra, o prazo, o que o PDF traz e a ressalva. Antes dela, nada vira fonte.
+
+- [x] 2026-11-03 — Receita de automação que vale para qualquer SPA com captcha: **substituir o widget, não preencher a textarea**. Bloquear `hcaptcha.com` por interceptação e instalar com `evaluateOnNewDocument` um stub de `window.hcaptcha` cujo `render()` chama `opts.callback(token)` com token real de solver. E escolher `p-dropdown` **por rótulo, nunca por índice** — o dependente só popula depois do pai.
+
+- [ ] 🔴 TJPA, lição de RPA que custou 1 solve: **injetar o token do hCaptcha na textarea NÃO dirige um formulário Angular.** Ponte residencial de pé, máscara aceita, 2Captcha devolveu o token, o botão Pesquisar até habilitou — e o clique não disparou requisição nenhuma. O componente escuta o callback do widget, não o valor do campo. Caminho: falar com `validar-hcaptcha` direto, em vez de dirigir a tela.
+
+- [ ] 🔴 **CapSolver: nosso código está CERTO, falta o serviço habilitado na conta.** Medido tipo a tipo em 03/11: `HCaptchaTask` e `HCaptchaTaskProxyless` foram **descontinuados** ("We don't support this service"), e **`HCaptchaTurboTask` É o produto atual** — sem proxy responde "Missing proxy params" (logo, reconhece o tipo) e com proxy completo responde "This service is not supported". Saldo US$ 2,52 e `packages: []`. `CapSolver::resolverHCaptcha` já usa o tipo certo. **Ação é chamado ao suporte do CapSolver, não mudança de código.** (Isto corrige duas leituras minhas anteriores.)
+
+- [ ] 🔴 Consequência a conferir: o **`TjrjCertidoesProvider`, que vende 4 certidões em produção, depende do 2Captcha sozinho** para hCaptcha, sem alternativa. E em 03/11 o 2Captcha falhou repetidamente num hCaptcha (*"Workers could not solve"* + estouro de espera), ainda que noutro sitekey. Ponto único de falha numa fonte que vende: avaliar contratar hCaptcha no CapSolver ou aceitar o risco por escrito.
+
+- [x] 2026-11-03 — TJPA, tentativa de emissão PF (nível A) **não concluída**, e não por recusa da origem: a etapa 1 aceitou CPF + nascimento, a conferência aceitou nome, **mãe**, nascimento e estado civil com tudo válido — confirmando os requisitos decididos. Barraram (1) os dropdowns de Natureza/Tipo, que não abrem com a estratégia de clique que funcionou no PJ, e (2) a indisponibilidade dos dois solvers. Nenhuma emissão. [Ledger](provedores/tjpa/smokes.md).
+
+- [ ] TJPA, armadilhas de automação já pagas: (1) o host **se chama** `portal-certidao`, então filtrar requisição por "certidao" na URL inteira casa todo POST do site e aborta o boot da página — filtrar pelo *path* e armar o gatilho só após o clique; (2) começar pela rota de emissão não funciona, o documento vem travado.
+
+- [ ] ⚠️ TJES: a 4ª combinação (navegador honesto pelo residencial) foi tentada em 03/11 e **não medida** — a imagem do `rpa-1` não traz `src/proxy-local.js` e a ponte escrita à mão quebrou o túnel TLS (`ERR_SSL_PROTOCOL_ERROR` até no alvo de controle). Nada se conclui. Refazer embarcando a ponte do repositório na imagem do RPA.
+
+- [x] 2026-11-02 — TJES: **403 em três transportes** — curl do datacenter, curl do residencial e **Chrome honesto do datacenter**, este com título de página literal `403 Forbidden`. Falta só navegador honesto **pelo residencial**, a mesma pendência aberta no eproc do TJAL. R$ 0,00.
+
+- [x] 2026-11-02 — TJSC: **quinto `609`** na tentativa de homologar `certidao_tjsc`, 26 s, sem cobrança e sem pedido protocolado. A origem segue no ar; é o provedor que não a alcança.
+
+- [x] 2026-11-02 (rodada 5) — 🔴 **TJPE fechado: a fonte NÃO nasce.** Ciclo completo no Chrome real (cookie de sessão, `x-xsrf-token`, `client-origin`, payload idêntico ao da tela) terminou em "não emitida", igual às 8 chamadas diretas. O CSRF **não era o gate**, então o veredito da rodada 3 volta a valer: alvo limpo e COMPESA têm o mesmo desfecho e nenhum recebe documento. Sem nível A, sem nível B. Contrato real capturado na ficha. ~R$ 0,015. [Ledger](provedores/tjpe/smokes.md).
+
+- [ ] TJPE, hipótese que sobra: a busca pode ser **nominal**, como a do TJRS — nossa razão social é genérica e um homônimo em PE explicaria a "ocorrência" numa empresa de MS aberta em 2025. Confirmar exige alvo nosso com razão social distintiva, que não temos. Só reabrir com isso em mãos.
+
+- [ ] 🔴 Armadilha para qualquer RPA de SPA Angular: o **`p-inputmask` do PrimeNG perde a primeira tecla** numa corrida com a inicialização da máscara (`63112970000107` virou `31.129.700/0010-76`, com o dígito da frente no fim). Clique no meio do campo e `Ctrl+A`+`Home` não resolvem. Resolve: digitar o 1º caractere sozinho, esperar ~350 ms, digitar o resto, **conferir o valor na tela** e retentar. Sem a guarda, o robô emite com documento errado em silêncio.
+
+- [ ] ⚠️ Duas ações desta frente foram recusadas pelo classificador do sandbox e não foram contornadas: completar o ciclo captcha+submissão no navegador, e sondar o caminho de erro da emissão com e sem o CSRF. Qualquer uma das duas fecha o TJPE; hoje nenhuma roda sem regra de permissão.
+
+- [ ] TJPE, detalhe de implementação medido no Chrome: **CNPJ e Inscrição Estadual são `p-inputmask`** e o input real não tem `formcontrolname` — endereçar por ordem na tela. O `Emitir` nasce `disabled` e só habilita com o formulário inteiro válido.
+
 - [ ] TJPE: o CapSolver acerta **~1 em 3** neste captcha (8 solves → 3 tokens), então o ciclo custa ~R$ 0,015 e não R$ 0,005. Antes de cravar preço, remedir com `score` maior ou pelo canal de áudio, que a origem oferece.
 
 - [x] 2026-11-02 — TJSC: tentativa de homologar `certidao_tjsc` deu **`609` quatro vezes** (`site_receipts: []`, R$ 0,00, nenhum pedido protocolado) enquanto `certidoes.tjsc.jus.br` respondia 200 em 0,14 s — a falha é do provedor, não do tribunal, e a doc pública confirma que os nossos params estão certos. [Ledger](provedores/tjsc/smokes.md).
@@ -50,6 +106,8 @@ tags: [backlog]
 - [ ] TJBA PJe 2º grau: a fonte lê de novo, mas o breaker a mantém `fora` desde 22/10 18:11 — ela só volta à prateleira no primeiro sucesso de consulta real. Decidir se vale um caminho de recuperação a partir das conferências de CLI, que hoje não alimentam o breaker (mesma pendência do 1º grau, marcado `degradado` desde 04/10).
 
 - [x] 2026-11-02 — 🔴 Corrigido vermelho que eu mesmo deixei: ao criar a fonte eproc do TJAL declarei `via_proxy_residencial` nos dois portais e não atualizei a matriz do `EgressoCaracterizacaoTest`, que caracteriza TODO ponto não-direto. O teste ficou vermelho desde aquele commit porque eu nunca o rodei. Matriz atualizada com os dois pontos do TJAL e com o novo do TJBA.
+
+- [ ] 🔴 `EprocTjrjTest` tem duas asserções vermelhas esperando a label do TJRJ **sem** `/ eproc`, que o `config/consultas.php` já traz commitada desde antes desta frente — quem renomeou não atualizou o teste. Eu havia alinhado as duas strings em 02/11 e **reverti**, porque a instrução do Felipe para esta frente era não consertar teste pré-existente de outra sessão. O conserto é de duas linhas; a decisão é dele.
 
 - [x] 2026-11-02 — TJRJ: medida a hipótese de busca por parte no acervo legado. **Não existe para o 1º grau** — a SPA pública é só por processo (varri os 9 bundles) e o portal antigo `consultaProcessoWebV2` está em 503. Apareceu outra coisa: web service com WSDL público em `/ejud/WS/ConsultaEjud.asmx`, sem reCAPTCHA, com `ConsultarProcessos(cnj, nome, oab, anoInicial, anoFinal)` e tipo de retorno rico — eixos NOME e OAB, nunca CPF. R$ 0. [Medição](provedores/tjrj/smokes.md#2026-11-02--existe-busca-por-parte-no-acervo-legado-do-rio-medição-r-0).
 
@@ -138,6 +196,8 @@ tags: [backlog]
 - [x] 2026-10-30 — Comercial: categoria **Integrador** na vitrine (3ª aba), com um plano — Integrador R$ 99/mês 100% creditado em saldo (crédito válido 90 dias pelo teto de acúmulo), taxa de cartório R$ 2,90 / 3,90 / 4,90 na tela e na API + emolumento, sem cota ordinária; avulso R$ 10/15/20 fica como âncora. O plano abre a API (unica excecao ao gate manual de 16/10). Pendente: o que fazer com Gustavo (2/2/3) e Jose. [Decisão](comercial/precos-planos/README.md#categoria-integrador--30102026).
 
 - [x] 2026-10-30 — Matrícula/inteiro teor: remoção automática de `SOLICITADO POR:` nas cópias entregues pelos endpoints web/API; original privado preservado. [Contrato e limites](provedores/onr/README.md).
+
+- [ ] 2026-10-30 — [Localizador de serventias: as tres sobras](provedores/onr/localizador-serventias.md): (1) encher o `cns` das 7.121 linhas — ha 754 imoveis com o CNS medido guardado, mas o rotulo da Pesquisa Previa usa circunscricao onde a pagina publica usa ordinal de RI, e em Niteroi os dois divergem, entao juntar exige medicao e nao regex; (2) `Str::slug` troca espaco por hifen e apaga apostrofo, logo "Santa Barbara d Oeste" digitado com espaco nao casa `santa-barbara-doeste` (idem Pau d'Arco, Olho d'Agua) — conserto mexe na carga e no servico ao mesmo tempo, com remedicao; (3) a regra de endereçabilidade e o `params_pedido` existem em dois lugares que concordam hoje (resolvedor e controller) e pedem um construtor comum. Nenhuma cobra nada; a (1) e a que mais valor entrega.
 
 - [ ] 2026-10-29 — Landing: busca de CNPJ no hero da home ✅ entregue na opção A (461 px no desktop / 335 px no celular). Trava de cadência do Essencial resolvida em 30/10 (regra retirada; teto do Gratuito mantido). [Spec](comercial/landing/busca-no-hero.md).
 
@@ -532,6 +592,8 @@ tags: [backlog]
 - [x] 2026-10-15 — [Consultas](produtos/consulta-cnpj/README.md#busca-como-foco-da-página--15102026): busca central antes das opções e da ajuda, visível na primeira tela mobile; revisão Chromium desktop/celular claro/escuro aprovada.
 
 - [x] 2026-10-15 — [PDF canônico comercial](comercial/precos-planos/README.md#pdf-canônico-comercial--15102026): versões geral/Brasil Salomão, API, planos jurídicos/investigativos, fontes sem preços e contracapa com arte e contatos; gerador único, testes e revisão visual.
+
+- [ ] 2026-10-14 — CND Estadual e Municipal próprias (hoje InfoSimples, um endpoint por UF/cidade; CNDT e FGTS já são robôs nossos): [estaduais](provedores/sefaz-estaduais/README.md#próximos-passos-e-manutenção) · [municipais](provedores/prefeituras/README.md#próximos-passos-e-manutenção).
 
 - [x] 2026-10-14 — [Consultas/relatórios](produtos/consulta-cnpj/resultado-mesa-editorial.md#prévia-do-documento-e-perfil-automático--14102026): prévia leve sob seleção, “Gerar relatório” padronizado e visão ativa automática; EFD só no perfil fiscal com acervo, sem seções vazias; testes isolados e desktop/celular claro/escuro com capturas completas.
 
