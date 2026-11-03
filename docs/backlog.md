@@ -19,7 +19,11 @@ tags: [backlog]
 
 - [x] 2026-11-03 — 🔴 **TJPA: o fluxo tem DUAS telas, e isso corrige a leitura da véspera.** A porta é `/solicitacao-certidao` (escolha CPF/CNPJ, número do documento, **hCaptcha**, Pesquisar); `/emissao-certidaoCnpj` é a tela de **conferência** e chega com o documento **`disabled`** — robô que comece por ela trava em silêncio. Não havia captcha *nas telas de emissão* porque ele é cobrado antes: custo por certidão é **1 hCaptcha**, que o CapSolver só resolve com proxy e token amarrado ao IP. Ressalva oficial capturada: divergência entre cadastro e base processual derruba a emissão online. R$ 0,00. [Contrato](provedores/tjpa/certidoes.md).
 
-- [ ] TJPA: resolver **um** hCaptcha na etapa 1 com alvo nosso e parar na conferência — revela o endpoint e o corpo da pesquisa, o que a origem sabe do CNPJ e se há divergência cadastral, **sem emitir**. Custo: 1 solve com proxy. Só depois, a emissão.
+- [x] 2026-11-03 — **TJPA: API inteira mapeada (33 endpoints)** sob `/api/portalcertidao/`, com `dadosusuario/validar-hcaptcha` (o captcha é validado em endpoint próprio, como no TJPE) e emissão separada por natureza (`certidaoCivel`, `certidaoCriminal`, `certidaoEleitoral`). Achado de brinde: **`certidaoCartorioProtesto`** — certidão de cartório de protesto pelo TJPA, fonte vendável que ninguém tinha visto. ~R$ 0,02. [Contrato](provedores/tjpa/certidoes.md).
+
+- [ ] 🔴 TJPA, lição de RPA que custou 1 solve: **injetar o token do hCaptcha na textarea NÃO dirige um formulário Angular.** Ponte residencial de pé, máscara aceita, 2Captcha devolveu o token, o botão Pesquisar até habilitou — e o clique não disparou requisição nenhuma. O componente escuta o callback do widget, não o valor do campo. Caminho: falar com `validar-hcaptcha` direto, em vez de dirigir a tela.
+
+- [ ] ⚠️ `App\Services\Captcha\CapSolver::resolverHCaptcha` usa `HCaptchaTurboTask`, e o CapSolver responde **"This service is not supported"**. Hoje **nada em produção chama esse método** (o TJRJ, único consumidor de hCaptcha, vai pelo `TwoCaptcha`, que usa `HCaptchaTask`/`HCaptchaTaskProxyless`) — então é defeito latente, não incidente. Corrigir o tipo da tarefa antes que alguém o use achando que funciona.
 
 - [ ] TJPA, armadilhas de automação já pagas: (1) o host **se chama** `portal-certidao`, então filtrar requisição por "certidao" na URL inteira casa todo POST do site e aborta o boot da página — filtrar pelo *path* e armar o gatilho só após o clique; (2) começar pela rota de emissão não funciona, o documento vem travado.
 

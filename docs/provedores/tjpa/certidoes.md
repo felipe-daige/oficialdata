@@ -81,6 +81,24 @@ desfecho a distinguir de "tem processo".
 Os recortes cíveis — interdição, inventário, falência e família — são exatamente os que o dossiê
 usa. O leque é mais largo que o do TJBA.
 
+## 3.1 A API inteira, extraída do bundle (03/11/2026) — 33 endpoints
+
+Base `/api/portalcertidao/`. Os que interessam ao dossiê:
+
+| Endpoint | Papel |
+|---|---|
+| **`dadosusuario/validar-hcaptcha`** | 🔴 valida o hCaptcha **num endpoint próprio**, como o `/captcha/validar` do TJPE — a tela troca o token do widget por um aval do servidor antes de pesquisar |
+| `certidaoCivel` · `certidaoCriminal` · `certidaoEleitoral` | emissão por natureza |
+| `certidaoCartorioProtesto` · `cartorio-protesto` | ⚠️ **certidão de cartório de protesto pelo TJPA** — fora do inventário de certidão judicial, mas é fonte vendável e ninguém tinha visto |
+| `certidaoProcesso` | certidão por processo |
+| `certidaoAdvocacial` | do advogado (fora do dossiê) |
+| `dadosbasicos/{naturezacertidao,tipocertidao,modelocertidao,tipodocumento}` | catálogos, abertos a GET |
+| `protocolo/{novo,movimento,pendencia,finalizacao,manifestacao,com-documentos}` | trilha de análise assíncrona |
+| `*Interna`, `analistas/*`, `dashboard/supervisor`, `filtros/*`, `dadosusuario/autenticar` | área interna do tribunal, não nossa |
+
+A existência de `certidaoCivel`, `certidaoCriminal` e `certidaoEleitoral` separados bate com as
+naturezas do catálogo, e `protocolo/novo` confirma que parte do fluxo é assíncrona.
+
 ## 4. Os dois formulários
 
 ### PJ — `/emissao-certidaoCnpj` 🟢 o caminho barato
@@ -110,9 +128,8 @@ derivam do documento. **PJ primeiro; PF só com perfil durável enriquecido.**
 
 ## 5. O que ainda NÃO se sabe
 
-- Endpoint e corpo do POST de emissão. Tentei capturá-lo por **interceptação com `abort`** —
-  montar a requisição na tela e matá-la antes de sair — e não cheguei lá, porque a etapa 1 exige
-  o hCaptcha. O método é válido e fica pronto para quando houver autorização.
+- **Corpo** de cada POST. Os endpoints estão todos nomeados (§3.1), mas o formato do payload
+  ainda não — a tela não chegou a submeter, pelo motivo do §6.1.
 - Se cobra, e se é estadual ou por comarca.
 - Se é síncrono: a existência de `/acompanhar-analise` e `/documentos-analise` sugere que **parte**
   das modalidades passa por análise humana.
@@ -120,9 +137,25 @@ derivam do documento. **PJ primeiro; PF só com perfil durável enriquecido.**
 
 ## 6. Próximo passo
 
-Resolver **um** hCaptcha na etapa 1 com alvo nosso e parar na tela de conferência: isso revela o
-endpoint e o corpo da pesquisa, mostra que dados a origem tem sobre o CNPJ e diz se há divergência
-cadastral — tudo **sem emitir**. Custo: 1 solve de hCaptcha com proxy. Só depois, a emissão.
+Chamar `dadosusuario/validar-hcaptcha` direto com o token do solver e seguir dali, em vez de
+dirigir a tela — o mesmo desenho que o TJPE acabou exigindo. Só depois, a emissão.
+
+## 6.1 🔴 Por que a tela não submeteu, e a lição que fica
+
+Em 03/11 o ciclo da etapa 1 foi até o fim **menos o submit**: ponte residencial de pé (egresso
+confirmado), toggle CNPJ clicado, máscara aceita na primeira tentativa, 2Captcha devolveu o token
+de hCaptcha (2.476 caracteres), token injetado nas duas textareas (`h-captcha-response` e
+`g-recaptcha-response`) e o botão **Pesquisar habilitou**. O clique, porém, **não disparou
+requisição nenhuma** ao portal.
+
+**Escrever o token na textarea não dirige um formulário Angular.** O componente escuta o
+*callback* do widget do hCaptcha, não o valor do campo; o `input`/`change` que disparei atualiza o
+DOM e nada mais, e o form continua inválido por dentro mesmo com o botão pintado de habilitado.
+Vale para qualquer SPA com captcha: ou se aciona o callback do widget, ou se fala com a API por
+baixo. Aqui o caminho por baixo existe e tem nome: `validar-hcaptcha`.
+
+⚠️ **Custo desta lição: 1 solve de hCaptcha (~R$ 0,02).** Nenhuma emissão, nenhuma pesquisa
+chegou ao tribunal.
 
 ⚠️ Dois aprendizados de automação que já custaram execuções aqui:
 1. **O host se chama `portal-certidao`**, então filtrar requisição por "certidao" na URL inteira
@@ -132,6 +165,10 @@ cadastral — tudo **sem emitir**. Custo: 1 solve de hCaptcha com proxy. Só dep
 
 ## Log
 
+- 2026-11-03 (3ª parte) — API inteira extraída (33 endpoints), com `dadosusuario/validar-hcaptcha`
+  e os de emissão por natureza; achado de brinde: `certidaoCartorioProtesto`. Ciclo da etapa 1
+  executado até o submit, que **não disparou**: injetar token em textarea não dirige form Angular.
+  ~R$ 0,02 de solver, nenhuma emissão.
 - 2026-11-03 (2ª parte) — Fluxo real mapeado: são **duas telas**, e a porta é
   `/solicitacao-certidao`, com documento + **hCaptcha**; a de emissão é conferência e traz o
   documento `disabled`. **Corrige a leitura de que não haveria captcha** — ele é cobrado antes.
