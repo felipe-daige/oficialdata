@@ -270,3 +270,56 @@ sem cota orçou/debitouR$0,30 em saldo fictício. AcordoCADDI, regra de restriç
 rateio real de infraestrutura, valor-hora, tributos/taxas e volume efetivamente roteado porUF
 precisam ser fechados antes de assumir viabilidade comercial. PlanilhaJSON reproduzível em
 `assets-privados/sefaz-estaduais-caddi-20261102/simulacao-economica.json`.
+
+## Continuidade técnica02/11,22h — GO/BA/MS/MT/MA
+
+Esta rodada trata implementação/homologação e gasto real; nenhuma alteração de preço,plano,
+cota ou proposta. SeleçãoAPI das cincoUFs já existia; completada com conferência doPDF
+(assinatura/teto5MiB,órgão,CNPJ/CPF associado,controle/emissão/validade/situação legíveis),
+escopo e indicação de validade calculada. Divergência não arquiva documento de outro alvo
+e encerra sem repetição/revenda. Fonte continua nãoidempotente e reserva durável porintenção.
+MTAPI não reenviaPOST interceptado;MS/MAAPI só leem umcaptcha porintenção. Políticaweb
+anterior preservada; novos gates fechados,canal público somenteadmin e abertura conjunta.
+
+| UF | Prova funcional nesta rodada | Original / limite |
+|---|---|---|
+|GO|KernelHTTP/fila database/worker real/provider/arquivo/download200|77420642,7565bytes;CNPJ correto,120dias calculados,R$0 externo|
+|BA|Mesmo fluxo real e outro dono404/replay202/conflito422|20265468274,99057bytes;razão social mascarada,CNPJ correto,60dias calculados,R$0 externo|
+|MT|Mesmo fluxo real,espera porGET do requerimento semreenviar emissão|0065626607,10290bytes;CNPJ correto,validade explícita31/12/2026,R$0 externo|
+|MA|Mesmo fluxo real após1OCRCapSolver autorizado|269601/26,4023bytes;emissão original31/10/2026,validade29/01/2027,novo rodapé02/11;sem presumir emissão nova|
+|MS|Fluxo local completo;rodada real encerrou semPDF/retry0/estorno integral|Preparação manual expirou;intenção nova com1OCR autorizado reconhecido,semPDF e semrepetição. Etapa exata não preservada,causa aberta|
+
+Conta comum/banco/fila exclusivos,não admissão pública;gates deprodução inalterados. PDFs
+originais/textos/visual/hash conferidos nos quatro sucessos,arquivos separados,outra conta
+404,replay202 mesmo protocolo/conflito422,filas finaisvazias. Uma operação porUF desta
+rodada;não demonstra vazão/volume/disponibilidade sustentada. MSmanual expirou após600s e
+também venceu oBearer privado10min: erro do piloto separado do órgão. A segunda intenção
+MS não entregou e foi estornada no banco privado,semjob pendente e semnovatarefaOCR.
+Delta agregado da conta privada concorrente não serve de cobrança poroperação; conferência
+feita porprotocolo. Não alterar o financeirodeprodução para corrigir metadado do piloto.
+
+CapSolver existente foi confirmado por código/configuração e documentaçãoImageToTextTask.
+Após rejeição inicial doauto-review,usuário autorizou explicitamente apenasimagem/destino/
+umatarefaMS+umaMA,semrecarga/fallback/retry. Ambas reconhecidas. Variação de saldoUSD0 na
+precisão daAPI,semcusto individual retornado: registrar essaobservação e custo individual
+não informado,sem inventar tarifa/conversãoR$. OrigemR$0;negativasGO/BA/MT não usaram solver.
+Não se exige mais leitura manual/VNC paraessasduasrodadas,ambas encerradas.
+
+**Equivalência com a fonte vigente:** páginas públicas dos cincoslugs confirmam osportais
+medidos;nenhumachamada paga àrevenda. Acervo deeventos200 ePDFs foi lido:GO990/1006,
+BA994/1002,MS853/930/941/949/954/1009/1026,MT995/1008/1029,MA1007. Os blocos têm`uf=null`;
+exigirUF estruturada escondia arquivos existentes. Órgão/título/ressalvas conferidos no
+conteúdoPDF. NegativasGO/BA/MS/MA correspondem às famílias próprias;MA histórico temoutro
+alvo. EmMT,acervo inclui positiva e recibo/negativa,mesma famíliaSEFAZ/PGE;isso não comprova
+positiva própria. CPF/IE/terceiros novos/positiva/restritivo próprios continuam pendentes.
+MA não foi ampliado paraPGE/dívidaativa;MT exclui obrigações não informatizadas/integradas.
+
+**Validação:** 154 testes PHP/1329 asserções no banco exclusivo e 72 testes Node
+estaduais aprovados, incluindo 12 da sonda SP e 3 da sonda passiva. Uma execuçãoNode ampla incluiu indevidamente piloto manual semfixture
+no diretório temporário: falha deambiente,preservada;suíte `*.test.mjs` concluiu72/72.
+Testes verificam rejeição de outroalvo/órgão/HTML,redelivery semato,arquivo/download,replay/
+conflito,captchas limitados e falhas,sem chamar origens/solvers externos.
+Provas/gastos:`assets-privados/sefaz-estaduais-cinco-api-20261102/`,ledgers noscincoórgãos.
+
+Log02/11,22h: cincoUFs reforçadas naAPI,quatro originais reais,MS falha preservada,
+monitorpassivoSP/PE implantado;descobertaChromiumDF/RO/AM sememissão. Sem mudançascomerciais.

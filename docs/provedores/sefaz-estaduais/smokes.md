@@ -267,3 +267,52 @@ porPDF,antes de impostos/taxas/implantação. Não é tarifa alterada ou custo t
 Matriz e premissas em `../../plataforma/api/cnd-estadual.md`;provas privadas em
 `assets-privados/sefaz-estaduais-caddi-20261102/`. Novos gates fechados,MG/RSweb preservados,
 abertura comercial separada/conjunta pendente;AC/PR intactos.
+
+
+## 02/11/2026,22h — cinco UFs na API e observação técnica recorrente
+
+GO/BA/MT/MA concluíram orçamento → aceite → fila database/worker → origem real → arquivo →
+download200 em conta comum, Kernel HTTP e banco exclusivos. Controles: GO77420642,
+BA20265468274, MT0065626607, MA269601/26. Identidade, órgão, texto, visual e hashes dos
+originais conferidos; outra conta404, replay202/mesmo protocolo, conflito422 e filas
+finais vazias. MA devolveu emissão vigente de31/10 com novo rodapé; datas originais mantidas.
+Não é admissão comercial, prova de terceiros novos, volume ou disponibilidade contínua.
+
+MS: primeira preparação manual expirou após600s sem resposta OCR; o token privado também
+venceu, portanto poll401 pertence ao piloto. Após autorização específica, uma nova intenção
+com uma tarefa CapSolver reconhecida terminou retry/code0, sem PDF, com estorno integral
+no banco privado e sem repetição. A etapa exata da falha não foi preservada: causa aberta.
+Nenhuma tarefa ou submissão adicional para diagnosticar; obter trilha da etapa antes de
+uma nova intenção. Provas detalhadas nos ledgers dos cinco órgãos.
+
+Gasto externo observado: origens R$0. CapSolver enviou somente as imagens, uma tarefa MS
+mais uma MA, após autorização explícita de destino/payload/custo. Ambas reconhecidas;
+delta de saldo USD0 na precisão da consulta, custo individual não retornado. Não presumir
+gratuidade nem converter para R$. O adaptador de arquivo do piloto reaproveitou o cliente
+CapSolver existente; não alterou o solver padrão dos providers web ou sua configuração.
+
+Acervo histórico pago comparado localmente: blocos tinham UFnull e a pesquisa inicial os
+ocultava. PDFs GO990/1006, BA994/1002, MS853/930/941/949/954/1009/1026,
+MT995/1008/1029 e MA1007 conferidos pelo conteúdo. Famílias negativas equivalentes com
+as ressalvas de cada UF; positiva histórica não homologa positiva pelo executor próprio.
+Nenhuma chamada paga de descoberta à revenda.
+
+154 testes PHP/1329 asserções, 72 testes Node estaduais e Pint8arquivos aprovados. Testes
+locais cobrem identidade/órgão/HTML, isolamento, replay, conflito, redelivery, estorno,
+um único captcha API e MT sem reenviar POST interceptado. Os 12 testes da sonda SP e
+3 da sonda passiva fazem parte dos72; não somar como amostras reais.
+
+Timer técnico instalado a cada5min, release independente aab8278d74e19959, sem reiniciar
+3018/3019 ou os Chromes. Heartbeat privado e trilha mensal, sem emissão/keep-alive/login.
+Detecta silêncio superior a15min na coleta seguinte; não há alarme externo independente
+se o próprio timer parar. Leitura de DOM/ponte não mede autenticação no servidor ou TTL.
+SP: entrada regular22:27 chegou ao SSO sem500, sem confirmar o formulário final; correção
+da espera DOM pronta para manutenção. PE: às22:50 erro de retorno/logout apesar da ponte
+conectada, preservado para diagnóstico. Detalhes e condições de recuperação nos órgãos.
+
+DF/RO/AM medidos em Chromium153 real no nó CJF, com TLS estrito, sem alvo ou emissão.
+Contrato parcial e efeitos dos POSTs auxiliares bloqueados registrados nos diretórios
+próprios; não inferir indisponibilidade ou necessidade de login por essas observações.
+Provas privadas: `assets-privados/sefaz-estaduais-cinco-api-20261102/`.
+Novos gates fechados, abertura conjunta e pendências anteriores preservadas. Nenhuma
+alteração de preço, plano, cota ou proposta; apenas gastos reais desta rodada.

@@ -104,3 +104,30 @@ de MT a melhor UF com captcha: o navegador pagaria Turnstile ou reCAPTCHA v3; n�
 | Prova de trabalho, 3 amostras | **41.194 · 64.252 · 65.233 iterações**, 40 a 107 ms (1 thread) |
 | Cookies | `f5avraaaaaaaaaaaaaaaa_session_`, `TS01ad043d` → F5 BIG-IP ASM |
 | Formulário (depois do gate) | `200`, 10.753 bytes; campos no [contrato](certidao-debitos.md) |
+
+## 02/11/2026,22h — cadeiaAPI,documento,identidade e equivalência
+
+Autorização ampla vigente e plano concreto anunciado: CNPJ próprio63112970000107,
+uma submissão porUF/rodada,sem repetição automática;novos gates fechados.
+Um ato próprio63.112.970/0001-07 concluiu KernelHTTP privado → fila database/worker real →
+provider/origem → PDF arquivado → download200. Controle**0065626607**,
+10290bytes,SHA256`c00e2f49e5f049ba5f2c50e3b367b6820cbd4d0a975bc51ed56d91fabed43503`. Identidade/texto/visual
+conferidos. Outro dono404,replay202/mesmo protocolo,conflito422,sem job extra/reemissão.
+
+Créditos tributários/não tributáriosSEFAZ/PGE, excluindo obrigações ainda não informatizadas/integradas; identidadeCNPJ e validade explícita31/12/2026. Não tratar qualquer certidão como regularidade irrestrita.
+
+Gasto externo real da operação:R$0,sem solver/proxy pago ou chamada à revenda.
+
+Acervo pago foi lido localmente,sem nova chamada: Três eventos200; documentos/recibo995/1008/1029 localizados, com desfecho positivo noacervo.
+Família conjuntaSEFAZ/PGE e exclusão de controles não informatizados correspondem ao próprio.
+Desfecho positivo próprio,terceiros e validação pública continuam pendentes.
+
+O primeiro recorte exigiaUF noJSON e não encontrava arquivos; corrigido por leitura do
+conteúdo arquivado pois esse campo énull nos lotes históricos. Busca não é prova de inexistência
+fora desse acervo. Referência pública do slug conferida,mesmo portal declarado.
+
+ConferênciaAPI:PDF sem órgão/alvo/controle/datas/situação legíveis é recusado,sem negativo
+por descarte.154PHP/1329asserções cobrem5UFs,redelivery,arquivo/GET,replay/conflito e falha;
+72Node estaduais locais aprovados. Fonte/serviço ativos não comprovam volume/SLA;volume,
+CPF/IE/positiva/restritivo próprios continuam abertos. Nada de preço/plano/cota nesta rodada.
+Provas privadas:`assets-privados/sefaz-estaduais-cinco-api-20261102/`.

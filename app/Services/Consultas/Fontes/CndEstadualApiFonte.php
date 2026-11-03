@@ -43,7 +43,15 @@ final class CndEstadualApiFonte implements Fonte, FonteDocumentoVigente, FonteNa
 
     public function normalizar(array $raw, string $status = 'sucesso'): array
     {
-        return $this->origem->normalizar($raw, $status);
+        $blocos = $this->origem->normalizar($raw, $status);
+        if ($status === 'sucesso' && ($raw['identidade_pdf_conferida'] ?? false) === true && isset($blocos[$this->chave()])) {
+            foreach (['validade_calculada', 'escopo', 'reemissao_vigente', 'numero_solicitacao'] as $campo) {
+                $blocos[$this->chave()][$campo] = $raw[$campo] ?? null;
+            }
+            $blocos[$this->chave()]['situacao_origem'] = $raw['situacao'] ?? null;
+        }
+
+        return $blocos;
     }
 
     public function custoCreditos(): float

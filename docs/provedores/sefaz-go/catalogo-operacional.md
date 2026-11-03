@@ -36,3 +36,5 @@ que é o estado de hoje — a `cnd_estadual` de GO sai pela **InfoSimples**, a ~
 - [Resolver de providers](../../../app/Services/Consultas/ProviderResolver.php): execução concreta e envelope observado.
 - [Catálogo comercial](../../../app/Services/Advocacia/CatalogoFontesAvulsas.php): seleção/preço/acordo; não copiar valores para outra autoridade.
 - [Spec do caminho próprio por UF](../sefaz-estaduais/caminho-proprio.md) e [portais por UF](../sefaz-estaduais/portais-uf.md).
+
+02/11,22h: caminhoAPI em manutenção reforçado e testado; original real entregue. Gate fechado,sem mudança comercial;prova e gasto no[ledger](smokes.md).

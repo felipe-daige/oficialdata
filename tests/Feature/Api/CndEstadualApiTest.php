@@ -104,6 +104,96 @@ function origemEstadualLocal(string $uf, string $resultado = 'sucesso'): string
     return $pdf;
 }
 
+/** PDF sintético de transporte com texto do original: não substitui emissão real. */
+function pdfEstadualCincoUfs(string $uf, bool $trocarAlvo = false): string
+{
+    $texto = file_get_contents(base_path('tests/Fixtures/Sefaz'.ucfirst(strtolower($uf)).'/negativa-real.txt'));
+    if ($trocarAlvo) {
+        $texto = str_replace(['63.112.970/0001-07', '63112970000107'], ['44.230.464/0001-60', '44230464000160'], $texto);
+    }
+    $texto = str_replace(['\\', '(', ')', "\n"], ['\\\\', '\\(', '\\)', ' '], Str::ascii($texto));
+    $stream = "BT /F1 10 Tf 20 750 Td ({$texto}) Tj ET";
+    $objetos = ['<< /Type /Catalog /Pages 2 0 R >>', '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+        '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 600 800] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>',
+        '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>', '<< /Length '.strlen($stream)." >>\nstream\n{$stream}\nendstream"];
+    $pdf = "%PDF-1.4\n";
+    $offsets = [0];
+    foreach ($objetos as $i => $obj) {
+        $offsets[] = strlen($pdf);
+        $pdf .= ($i + 1)." 0 obj\n{$obj}\nendobj\n";
+    }
+    $xref = strlen($pdf);
+    $pdf .= "xref\n0 6\n0000000000 65535 f \n";
+    foreach (array_slice($offsets, 1) as $offset) {
+        $pdf .= sprintf("%010d 00000 n \n", $offset);
+    }
+
+    return $pdf."trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n{$xref}\n%%EOF";
+}
+
+function origemCincoUfsLocal(string $uf, bool $trocarAlvo = false, bool $falhar = false): string
+{
+    $pdf = pdfEstadualCincoUfs($uf, $trocarAlvo);
+    config()->set('advocacia.fontes_publicas_liberadas', ['cnd_estadual_direta_'.strtolower($uf)]);
+    $ocr = new class extends App\Services\Captcha\TwoCaptcha
+    {
+        public function __construct() {}
+
+        public function configurado(): bool
+        {
+            return true;
+        }
+
+        public function resolverImagem(string $base64, array $opcoes = []): ?string
+        {
+            return 'A4B7';
+        }
+    };
+    app()->bind(App\Services\Consultas\Providers\SefazMsPndfisProvider::class, fn () => new App\Services\Consultas\Providers\SefazMsPndfisProvider($ocr));
+    app()->bind(App\Services\Consultas\Providers\SefazMaCndProvider::class, fn () => new App\Services\Consultas\Providers\SefazMaCndProvider($ocr));
+    config()->set('consultas.providers.sefaz_ma.guardar_tela_desconhecida', false);
+    Http::fake(['*' => function ($r) use ($uf, $pdf, $falhar) {
+        if ($falhar) {
+            return Http::response('manutenção local', 503);
+        }
+        $url = $r->url();
+        if ($uf === 'GO') {
+            return $r->method() === 'GET' ? Http::response('<html>formulário</html>')
+                : Http::response($pdf, 200, ['Content-Type' => 'application/pdf']);
+        }
+        if ($uf === 'BA') {
+            return str_contains($url, 'Relatorio.aspx') ? Http::response($pdf, 200, ['Content-Type' => 'application/pdf'])
+                : Http::response(file_get_contents(base_path('tests/Fixtures/SefazBa/'.($r->method() === 'GET' ? 'formulario.html' : 'postback-abre-relatorio.html'))));
+        }
+        if ($uf === 'MS') {
+            return match (true) {
+                str_contains($url, 'Captcha/Show') => Http::response('imagem-local', 200, ['Content-Type' => 'image/png']),
+                str_contains($url, 'Home/Validar') => Http::response(['status' => 'ok', 'possuiCertidao' => true, 'chavep' => 'LOCAL-VIGENTE', 'chave' => 'LOCAL-NOVA']),
+                str_contains($url, 'Home/Imprimir') => Http::response($pdf, 200, ['Content-Type' => 'application/pdf']),
+                $r->method() === 'POST' => Http::response(['status' => 'ok', 'solicitacao' => '987']),
+                default => Http::response('<html>formulário</html>'),
+            };
+        }
+        if ($uf === 'MT') {
+            return $r->method() === 'GET' ? Http::response(file_get_contents(base_path('tests/Fixtures/SefazMt/formulario.html')))
+                : Http::response($pdf, 200, ['Content-Type' => 'application/pdf']);
+        }
+        if (str_contains($url, '/a4j/s/')) {
+            return Http::response('imagem-local', 200, ['Content-Type' => 'image/png']);
+        }
+        if ($r->method() === 'GET') {
+            return Http::response(file_get_contents(base_path('tests/Fixtures/SefazMa/formulario.html')));
+        }
+        if (isset($r['AJAXREQUEST'])) {
+            return Http::response(file_get_contents(base_path('tests/Fixtures/SefazMa/'.(isset($r['form1:j_id28']) || isset($r['form1:emitir']) ? 'parcial-emissao-liberada.html' : 'parcial-cpf-cnpj.html'))));
+        }
+
+        return Http::response($pdf, 200, ['Content-Type' => 'application/pdf']);
+    }]);
+
+    return $pdf;
+}
+
 beforeEach(function () {
     Bus::fake();
     Storage::fake('local');
@@ -417,3 +507,79 @@ it('integrador recebe pressão de sessenta requisições por token sem emitir ou
     expect(ConsultaLote::count())->toBe(0);
     Http::assertNothingSent();
 });
+
+it('GO BA MS MT MA atravessam API fila parser arquivo download isolamento e replay sem revenda', function (string $uf) {
+    admitirIntegradorEstadualNoTeste($uf);
+    $pdf = origemCincoUfsLocal($uf);
+    [, $token] = contaApiEstadual(false);
+    $body = ['cpf_cnpj' => '63112970000107', 'uf' => $uf];
+    $this->withToken($token)->postJson('/v1/orcamento/cnd-estadual', $body)->assertOk()->assertJsonPath('data.0.disponivel', true);
+    Http::assertNothingSent();
+    $key = (string) Str::uuid();
+    $aceite = $this->withToken($token)->withHeader('Idempotency-Key', $key)->postJson('/v1/consultas/cnd-estadual', $body)->assertStatus(202);
+    $id = (int) $aceite->json('data.0.protocolo');
+    executarJobEstadualApi($id);
+    Auth::forgetGuards();
+    $r = $this->withToken($token)->getJson('/v1/consultas/'.$id)->assertOk()->assertJsonPath('code', 200)
+        ->assertJsonPath('data.0.uf', $uf)->assertJsonPath('data.0.status', 'Negativa');
+    expect($r->json('data.0.escopo'))->toBeString()->not->toBeEmpty()
+        ->and($r->json('data.0.validade_calculada'))->toBeBool();
+    $dl = $this->withToken($token)->get($r->json('data.0.documento_url'))->assertOk()->assertDownload();
+    expect($dl->streamedContent())->toBe($pdf);
+    $sent = count(Http::recorded());
+    $this->withToken($token)->postJson('/v1/consultas/cnd-estadual', $body)->assertStatus(202)->assertJsonPath('data.0.protocolo', (string) $id);
+    $this->withToken($token)->postJson('/v1/consultas/cnd-estadual', ['cpf_cnpj' => '44230464000160', 'uf' => $uf])->assertStatus(422);
+    executarJobEstadualApi($id);
+    expect(count(Http::recorded()))->toBe($sent);
+    [, $outro] = contaApiEstadual(false);
+    Auth::forgetGuards();
+    $this->withToken($outro)->getJson('/v1/consultas/'.$id)->assertNotFound();
+    $this->withToken($outro)->getJson('/v1/consultas/'.$id.'/documento')->assertNotFound();
+    Http::assertNotSent(fn ($r) => str_contains($r->url(), 'infosimples') || str_contains($r->url(), '2captcha'));
+})->with(['GO', 'BA', 'MS', 'MT', 'MA']);
+
+it('GO BA MS MT MA recusam PDF de outro alvo ou falha e não repetem job', function (string $uf, bool $falhar) {
+    admitirIntegradorEstadualNoTeste($uf);
+    origemCincoUfsLocal($uf, trocarAlvo: true, falhar: $falhar);
+    [$owner, $token] = contaApiEstadual(false);
+    $saldo = app(SaldoService::class)->getBalance($owner);
+    $r = $this->withToken($token)->postJson('/v1/consultas/cnd-estadual', ['cpf_cnpj' => '63112970000107', 'uf' => $uf])->assertStatus(202);
+    $id = (int) $r->json('data.0.protocolo');
+    executarJobEstadualApi($id);
+    $n = count(Http::recorded());
+    executarJobEstadualApi($id);
+    expect(count(Http::recorded()))->toBe($n)
+        ->and(app(SaldoService::class)->getBalance($owner->fresh()))->toBe($saldo)
+        ->and(App\Models\ConsultaPendencia::where('fonte', 'cnd_estadual')->count())->toBe(0);
+    Auth::forgetGuards();
+    $this->withToken($token)->getJson('/v1/consultas/'.$id.'/documento')->assertOk()->assertJsonPath('code', 602);
+})->with(['GO', 'BA', 'MS', 'MT', 'MA'])->with([false, true]);
+
+it('conferência das cinco UFs exige órgão e documento vinculados ao original', function (string $uf) {
+    $texto = file_get_contents(base_path('tests/Fixtures/Sefaz'.ucfirst(strtolower($uf)).'/negativa-real.txt'));
+    $classe = App\Services\Consultas\Pdf\DocumentoEstadualApi::class;
+    expect($classe::conferirTexto($uf, $texto, '63112970000107')['identidade_pdf_conferida'])->toBeTrue()
+        ->and($classe::conferirTexto($uf, $texto, '44230464000160'))->toBeNull()
+        ->and($classe::conferirTexto($uf === 'BA' ? 'MT' : 'BA', $texto, '63112970000107'))->toBeNull();
+    $r = $classe::conferir($uf, '<html>63112970000107</html>', '63112970000107', ['situacao' => 'NEGATIVA'], 200);
+    expect($r->status)->toBe('retry')->and($r->raw)->toBe([]);
+})->with(['GO', 'BA', 'MS', 'MT', 'MA']);
+
+it('MT API não repete POST interceptado pelo gate', function () {
+    Http::fake(['www.sefaz.mt.gov.br/cnd/certidao/servlet/ServletRotdAberto*' => fn ($r) => Http::response(
+        file_get_contents(base_path('tests/Fixtures/SefazMt/'.($r->method() === 'GET' ? 'formulario.html' : 'gate-interstitial.html'))))]);
+    $r = app(App\Services\Consultas\Providers\SefazMtCndProvider::class)->consultar('', ['documento' => '63112970000107', 'somente_um_ato' => true]);
+    expect($r->status)->toBe('retry');
+    expect(collect(Http::recorded())->filter(fn ($p) => $p[0]->method() === 'POST'))->toHaveCount(1);
+    Http::assertSentCount(2);
+});
+
+it('MS MA API limita a uma leitura manual ou OCR por intenção mesmo quando não resolvido', function (string $uf) {
+    origemCincoUfsLocal($uf);
+    $ocr = Mockery::mock(App\Services\Captcha\TwoCaptcha::class);
+    $ocr->shouldReceive('configurado')->andReturn(true);
+    $ocr->shouldReceive('resolverImagem')->once()->andReturnNull();
+    $provider = $uf === 'MS' ? new App\Services\Consultas\Providers\SefazMsPndfisProvider($ocr) : new App\Services\Consultas\Providers\SefazMaCndProvider($ocr);
+    $r = $provider->consultar('', ['documento' => '63112970000107', 'somente_um_ato' => true]);
+    expect($r->status)->toBe('retry');
+})->with(['MS', 'MA']);

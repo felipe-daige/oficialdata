@@ -25,8 +25,8 @@ use Illuminate\Support\Facades\Http;
  * ordem de validação, envelope de erro e até o nome do contribuinte — pôde ser medido sem emitir
  * nada. Quem mexer aqui preserva a separação: o passo 1 é de graça, o passo 2 é ato.
  *
- * ⚠️ **Nenhum desfecho de EMISSÃO foi medido ainda** (nunca houve POST de confirmação). O que está
- * mapeado é o envelope de erro `<nws>` e a tela de confirmação. Por isso toda resposta que não for
+ * Negativa com original medida em30/10 e pelaAPI em02/11/2026; positiva/restrição próprias
+ * continuam pendentes. Também foi mapeado o envelope `<nws>` e a confirmação. Toda resposta que não for
  * PDF nem erro conhecido é `retry`: afirmar "nada consta" numa tela não reconhecida é o falso
  * negativo que o `certidao_tcu` cometeu em 2026-07-29.
  *
@@ -84,7 +84,7 @@ class SefazGoCertidaoProvider implements ConsultaProvider
         }
 
         if (preg_match(self::CONFIRMA_NOME, $corpo, $nome) !== 1) {
-            return $this->pdfOuRetry($confirmacao, $tipo, $documento, null);
+            return $this->pdfOuRetry($confirmacao, $tipo, $documento, null, ($params['somente_um_ato'] ?? false) === true);
         }
 
         // Passo 2 — a EMISSÃO. Os ocultos vão como a própria tela os devolveu.
@@ -104,7 +104,7 @@ class SefazGoCertidaoProvider implements ConsultaProvider
             return $this->desfechoDoErro($erro, $tipo, $documento, $emissao->status(), $contribuinte);
         }
 
-        return $this->pdfOuRetry($emissao, $tipo, $documento, $contribuinte);
+        return $this->pdfOuRetry($emissao, $tipo, $documento, $contribuinte, ($params['somente_um_ato'] ?? false) === true);
     }
 
     /**
@@ -126,11 +126,16 @@ class SefazGoCertidaoProvider implements ConsultaProvider
     }
 
     /** PDF é a certidão; qualquer outra tela é instabilidade, nunca veredito. */
-    private function pdfOuRetry(Response $resposta, string $tipo, string $documento, ?string $contribuinte): RespostaProvider
+    private function pdfOuRetry(Response $resposta, string $tipo, string $documento, ?string $contribuinte, bool $api = false): RespostaProvider
     {
         $pdf = $resposta->body();
 
         if (str_starts_with($pdf, '%PDF') || str_contains((string) $resposta->header('Content-Type'), 'application/pdf')) {
+            if ($api) {
+                return \App\Services\Consultas\Pdf\DocumentoEstadualApi::conferir('GO', $pdf, $documento,
+                    $this->rawPdf($pdf, $tipo, $documento, $contribuinte), $resposta->status());
+            }
+
             return new RespostaProvider('sucesso', $resposta->status(),
                 $this->rawPdf($pdf, $tipo, $documento, $contribuinte),
                 billable: false, price: 0.0, origemRespondeu: true);

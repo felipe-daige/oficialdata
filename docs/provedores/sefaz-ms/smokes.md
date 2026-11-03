@@ -66,3 +66,40 @@ palavra fora da lista devolve validade VAZIA, nunca chutada.
 | Formulário | `POST /pndfis/Home/EmissaoImprimir` no HTML, mas o fluxo real é por AJAX (ver contrato) |
 | Tipos aceitos | `IE` · `CPF` · `CNPJ`, cada um com máscara própria no `jquery.maskedinput` |
 | Fluxo | lido do JS da página: `Validar` → `Emissao` → `Imprimir` |
+
+## 02/11/2026,22h — cadeiaAPI,documento,identidade e equivalência
+
+Autorização ampla vigente e plano concreto anunciado: CNPJ próprio63112970000107,
+uma submissão porUF/rodada,sem repetição automática;novos gates fechados.
+MS passou no fluxoAPI local com texto de original,mas a rodada real terminou semPDF.
+Primeira preparação manual expirou sem resposta; segunda intenção,após autorização explícita
+doCapSolver, reconheceu OCR mas provider retornouretry/code0. Não repetir. Causa específica
+da etapa não foi preservada no piloto,não atribuir aocaptcha ou à origem sem nova evidência.
+
+Contrato anterior permanece créditos tributários/não tributários, dívida ativa e obrigações acessórias/cadastrais. Nova provaAPI não entregou documento e não amplia esse contrato.
+
+OrigemR$0. CapSolver:1ImageToTextTask explicitamente autorizada22h37, resolução reconhecida,
+variação de saldoUSD0 na precisão retornada; API não informou custo individual. Não converter
+paraR$ ou inferir gratuidade futura; não houve recarga/solver alternativo/tarefa extra.
+
+Acervo pago foi lido localmente,sem nova chamada: Sete eventos200; arquivos853/930/941/949/954 e recibos1009/1026 localizados.853 inclui o
+CNPJ próprio e mesmo contrato de créditos tributários/não tributários/dívida ativa/obrigações
+acessórias. A equivalência documental histórica não substitui a falha funcionalAPI atual.
+
+O primeiro recorte exigiaUF noJSON e não encontrava arquivos; corrigido por leitura do
+conteúdo arquivado pois esse campo énull nos lotes históricos. Busca não é prova de inexistência
+fora desse acervo. Referência pública do slug conferida,mesmo portal declarado.
+
+ConferênciaAPI:PDF sem órgão/alvo/controle/datas/situação legíveis é recusado,sem negativo
+por descarte.154PHP/1329asserções cobrem5UFs,redelivery,arquivo/GET,replay/conflito e falha;
+72Node estaduais locais aprovados. Fonte/serviço ativos não comprovam volume/SLA;volume,
+CPF/IE/positiva/restritivo próprios continuam abertos. Nada de preço/plano/cota nesta rodada.
+Provas privadas:`assets-privados/sefaz-estaduais-cinco-api-20261102/`.
+
+Protocolos privados9100000000001 e9100000000006 encerrados,semPDF/semjobs pendentes;
+estorno fictícioR$0,30 em cada protocolo. O primeiro também encontrou token privado10min
+expirado após600s de espera,uma falha de preparação do piloto,sem inferir erro do órgão.
+Saldo global da conta privada sofreu operações concorrentes: o delta agregado do primeiro
+JSON não é cobrançaMS. A reconciliação por protocolo é a evidência aplicável.
+Uma nova investigação deve capturar etapa/mensagem saneada antes de novo ato explícito;
+nenhuma nova tarefaOCR ou submissão disparada para explicar esta falha.

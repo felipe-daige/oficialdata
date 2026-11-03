@@ -65,3 +65,35 @@ Tudo por GET público, com identificação honesta (`OficialData/1.0`).
 
 ⚠️ **O OCR acertou de primeira no único ato que chegou lá** (1 tentativa, R$ 0,0150). Um acerto
 **não é uma taxa**: a confiabilidade do OCR no captcha do MA segue por medir com volume.
+
+## 02/11/2026,22h — cadeiaAPI,documento,identidade e equivalência
+
+Autorização ampla vigente e plano concreto anunciado: CNPJ próprio63112970000107,
+uma submissão porUF/rodada,sem repetição automática;novos gates fechados.
+Um ato próprio63.112.970/0001-07 concluiu KernelHTTP privado → fila database/worker real →
+provider/origem → PDF arquivado → download200. Controle**269601/26**,
+4023bytes,SHA256`98107c3903028766693cfffc11fc068aa68e366817cc168218805985a224664c`. Identidade/texto/visual
+conferidos. Outro dono404,replay202/mesmo protocolo,conflito422,sem job extra/reemissão.
+
+Somente tributos estaduais administrados pelaSEFAZ; não presumir dívida ativaPGE. SemIEICMS, CNPJ completo,90dias e validade explícita29/01/2027; origem devolveu controle/data originais31/10.
+
+OrigemR$0. CapSolver:1ImageToTextTask explicitamente autorizada22h37, resolução reconhecida,
+variação de saldoUSD0 na precisão retornada; API não informou custo individual. Não converter
+paraR$ ou inferir gratuidade futura; não houve recarga/solver alternativo/tarefa extra.
+AmostraMA levou499,464s desde aceite incluindo espera de resposta manual; não é latência
+do portal. Controle269601/26/emissão31/10/2026 preservados; novo rodapé02/11/2026,PDF4023bytes
+com hash diferente do primeiro original, sem inventar nova data de emissão.
+
+Acervo pago foi lido localmente,sem nova chamada: Um evento200,PDF1007 de18/10/2026 localizado: negativa de tributos estaduais administrados
+pelaSEFAZ,mesmo texto-base e ressalvas do próprio. Alvo histórico diferente,não é comparação
+do mesmo alvo; não amplia paraPGE/dívida ativa/CPF/IE/outros desfechos.
+
+O primeiro recorte exigiaUF noJSON e não encontrava arquivos; corrigido por leitura do
+conteúdo arquivado pois esse campo énull nos lotes históricos. Busca não é prova de inexistência
+fora desse acervo. Referência pública do slug conferida,mesmo portal declarado.
+
+ConferênciaAPI:PDF sem órgão/alvo/controle/datas/situação legíveis é recusado,sem negativo
+por descarte.154PHP/1329asserções cobrem5UFs,redelivery,arquivo/GET,replay/conflito e falha;
+72Node estaduais locais aprovados. Fonte/serviço ativos não comprovam volume/SLA;volume,
+CPF/IE/positiva/restritivo próprios continuam abertos. Nada de preço/plano/cota nesta rodada.
+Provas privadas:`assets-privados/sefaz-estaduais-cinco-api-20261102/`.

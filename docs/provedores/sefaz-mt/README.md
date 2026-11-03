@@ -1,6 +1,6 @@
 ---
-status: concluido
-atualizado: 2026-10-31
+status: em-andamento
+atualizado: 2026-11-02
 owner: OficialData
 tags: [provedor, origem, sefaz-mt, cnd-estadual, caminho-proprio]
 ---
@@ -58,3 +58,30 @@ Enquanto isso, `cnd_estadual` com `uf=MT` continua saindo pela InfoSimples, a ~R
   gate de captcha (R$ 0, sem emissão e sem documento no corpo), que provou o caminho gratuito. Código
   do caminho próprio escrito com o gate FECHADO. Nenhuma certidão emitida, nenhum preço, cota ou
   disponibilidade alterados.
+
+## API estadual própria — homologação02/11,22h
+
+Um ato próprio63.112.970/0001-07 concluiu KernelHTTP privado → fila database/worker real →
+provider/origem → PDF arquivado → download200. Controle**0065626607**,
+10290bytes,SHA256`c00e2f49e5f049ba5f2c50e3b367b6820cbd4d0a975bc51ed56d91fabed43503`. Identidade/texto/visual
+conferidos. Outro dono404,replay202/mesmo protocolo,conflito422,sem job extra/reemissão.
+
+Créditos tributários/não tributáriosSEFAZ/PGE, excluindo obrigações ainda não informatizadas/integradas; identidadeCNPJ e validade explícita31/12/2026. Não tratar qualquer certidão como regularidade irrestrita.
+
+- [x] API/fila/arquivo/download/isolamento/replay/falha cobertos localmente,sem rede externa.
+- [x] Prova funcional realAPI nesta rodada; banco/contas/fila privados,não abertura pública.
+- [ ] Demais alvos,CPF/IE/positiva/restrição próprios,volume e disponibilidade sustentados.
+
+CanalAPI agora exige assinaturaPDF,órgão eCNPJ/CPF associados no original,controle/emissão/
+validade/situação legíveis antes doveredito; divergência estorna sem repetir. MT não reenvia
+POST interceptado pelo gate naAPI;MS/MA limitam uma leitura de captcha por intenção. Política
+web anterior preservada. Nenhum gate/preço/plano/cota alterado;abertura continua conjunta.
+
+Equivalência: [slug atual](https://infosimples.com/consultas/sefaz-mt-certidao-debitos/)
+aponta a mesma família/portal. PDFs históricos locais foram encontrados por eventos do
+slug mesmo com`uf=null` no bloco; órgão conferido no conteúdo,sem inferir ausência por esse
+campo. Comparação do contrato negativo registrada noledger; outros desfechos não se
+homologam por essa correspondência.
+
+Log02/11,22h — API e conferência do original reforçadas;154testesPHP/1329asserções e
+72 testes Node locais aprovados. Provas/gastos em`assets-privados/sefaz-estaduais-cinco-api-20261102/`.

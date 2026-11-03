@@ -403,3 +403,31 @@ Não copiar perfil vivo, exportar cookies, reiniciar Chrome alheio ou implantar 
   gov.br existente chegou ao login; aguardando humano e janela útil. Sem emissão/gasto/gate.
 - 2026-10-18 — CND-SP da Hidratop testada diretamente no provedor: `615`, API pausada, R$ 0,00; migração ao SIDEB e horário oficial conferidos, sem alteração de gates.
 - 2026-10-07 — Organização institucional baseada no registry e catálogo reais; sem consulta externa ou mudança de gates.
+
+## Continuidade22h27 — SSO intermediário,sem emissão
+
+Uma entradaregular emaba própriapelo atendente dedicado passou302/SSO e chegou a
+`sso.acesso.gov.br/authorize`,HTTP200,sem500. O coletor encerrou na transiçãoSSO;isso não
+confirma tela final deCPF nem expiração. Rodadafora da janela publicadadiasúteis06h–21h,
+sem atribuir causa ao horário;nenhumlogin/emissão/refreshdocallback oulimpezadecookies.
+Aba de diagnóstico fechada,perfil original preservado. Quatro logins observados continuam
+olimite conhecido,nãohouve quinto nesta sondagem.
+
+Sonda foi corrigida para aguardarDOM terminalaté10s sem segunda navegação e separar
+`REDIRECIONAMENTO_SSO` de`AGUARDANDO_HUMANO`;12testesNode aprovados. **Pronta para próxima
+manutenção,não aplicada ao3018 conectado**,evitando pedir novoPermitir emPE agora. Até
+aplicar,sonda regular pode continuar indeterminada durante redirects. Timer passivo separado
+implantado a cada5min medeponte/DOM,não navega emSP nem comprova login.
+Log02/11,22h: estabilização técnica/diagnóstico preparado,autonomia contínua ainda não
+homologada. Prova`assets-privados/sefaz-estaduais-cinco-api-20261102/sp-entrada-regular.json`.
+
+
+Às22:52, a aba antiga mostrou erro de retomada (“Failed to resume the session”), sem refresh
+ou nova autenticação. O patch preparado também distingue `SESSAO_INTERROMPIDA` de formulário
+utilizável;12testes da sonda aprovados dentro dos72Node. Aplicação em manutenção: confirmar
+3018 ocioso e ausência de ato pendente, gerar/verificar release imutável com o patch e os
+módulos do atendente, preservar os mesmos perfis e reiniciar somente o serviço3018. Conferir
+PIDs/inícios antes/depois, reconexão SP, eventual Permitir PE e uma sonda regular sem emissão.
+Se a reconexão falhar, retornar à release anterior sem reiniciar Chrome; registrar a falha.
+Até essa aplicação, o monitor recorrente lê apenas a conexão SP; erro de retomada exige
+inspeção funcional específica. Nenhum gate muda por resultado técnico.

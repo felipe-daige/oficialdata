@@ -51,19 +51,29 @@ export class ServicoSp {
     const inicio = Date.now();
     try {
       page = await this.browser.newPage();
-      await page.goto('https://www4.fazenda.sp.gov.br/SIDEB/CertidaoNegativaDebitos/EmitirECND',
+      const resposta = await page.goto('https://www4.fazenda.sp.gov.br/SIDEB/CertidaoNegativaDebitos/EmitirECND',
         { waitUntil: 'domcontentloaded', timeout: 30000 });
+      // O SSO ainda pode estar redirecionando após DOMContentLoaded. Aguardar só DOM;
+      // nenhuma segunda navegação, login, refresh de callback ou emissão.
+      await page.waitForFunction(() => !!document.querySelector('#formEmitir #tipoDocumento')
+        || (location.hostname === 'sso.acesso.gov.br' && location.pathname.startsWith('/login'))
+        || /HTTP ERROR 500|Forbidden|Failed to resume the session/i.test(document.body?.innerText ?? ''), { timeout: 10000 }).catch(() => {});
       const resultado = await page.evaluate(() => ({
         emissor: location.origin === 'https://www4.fazenda.sp.gov.br'
           && location.pathname === '/SIDEB/CertidaoNegativaDebitos/EmitirECND',
         autenticado: [...document.querySelectorAll('button')].some(e => e.innerText.trim() === 'Sair'),
         formulario: !!document.querySelector('#formEmitir #tipoDocumento'),
-        login: location.hostname === 'sso.acesso.gov.br',
+        login: location.hostname === 'sso.acesso.gov.br' && location.pathname.startsWith('/login'),
+        redirecionamento_sso: ['sso.acesso.gov.br', 'idp.sp.gov.br', 'www.identityprd.fazenda.sp.gov.br'].includes(location.hostname),
         erro500: /HTTP ERROR 500/.test(document.body?.innerText ?? ''),
+        erroSessao: /Failed to resume the session/i.test(document.body?.innerText ?? ''),
       }));
-      return { estado: resultado.emissor && resultado.autenticado && resultado.formulario
-        ? 'FORMULARIO_AUTENTICADO' : resultado.login ? 'AGUARDANDO_HUMANO' : 'SESSAO_NAO_CONFERIDA',
-      ...resultado, emissao: false, milissegundos: Date.now() - inicio, observado_em: new Date().toISOString() };
+      return { estado: resultado.erroSessao ? 'SESSAO_INTERROMPIDA'
+        : resultado.emissor && resultado.autenticado && resultado.formulario && !resultado.erro500
+        ? 'FORMULARIO_AUTENTICADO' : resultado.login ? 'AGUARDANDO_HUMANO'
+          : resultado.redirecionamento_sso ? 'REDIRECIONAMENTO_SSO' : 'SESSAO_NAO_CONFERIDA',
+      ...resultado, http_entrada: resposta?.status() ?? null, emissao: false,
+      milissegundos: Date.now() - inicio, observado_em: new Date().toISOString() };
     } catch {
       return { estado: 'SONDAGEM_INDETERMINADA', emissao: false, milissegundos: Date.now() - inicio };
     } finally { await page?.close().catch(() => {});this.ocupado = false; }

@@ -88,7 +88,7 @@ perfis, originais e reservas. Não apagar reserva para retentar. Pilotos Laravel
 - [x] Origem, chaves e referências localizadas no inventário de 07/10/2026.
 - [ ] Revalidar contrato e smoke da operação antes de ampliar ou alterar o conector.
 - [ ] Consolidar eventuais parâmetros ainda dispersos na implementação, somente após medição.
-- [ ] **CND estadual própria por UF**: MG/RS ativos;novos gates fechados/abertura conjunta. AP/SP/PE com própria+Brasil Salomão/PDFs conferidos;SP recuperou sessão19h e novo ato2,974s/R$0,mas login humano limita escala. PB3019 isolada com dois alvos/fila real/arquivos/API1069/downloadHTTPS;3018 recebeuUUIDv5/sondaPE sem reiniciar perfis. PE equivalência comercial aberta/inválida licitação;CADDI/capacidade/disponibilidade sustentadas pendentes. AC bloqueado/PR congelado com evidências preservadas. [Spec e invariantes](caminho-proprio.md#frente-atual--ap-depois-sp-e-pe).
+- [ ] **CND estadual própria por UF**: MG/RS ativos;novos gates fechados/abertura conjunta. AP/SP/PE com própria+Brasil Salomão/PDFs conferidos;SP recuperou sessão19h e novo ato2,974s/R$0,mas login humano limita escala. PB3019 isolada com dois alvos/fila real/arquivos/API1069/downloadHTTPS;3018 recebeuUUIDv5/sondaPE sem reiniciar perfis. PE equivalência comercial aberta/inválida licitação;CADDI/capacidade/disponibilidade sustentadas pendentes. AC bloqueado/PR congelado com evidências preservadas. [Spec e invariantes](caminho-proprio.md#frente-atual--api-e-recuperação-das-sessões).
 
 ## Atendente estadual isolado — implantação02/11/2026
 
@@ -331,3 +331,65 @@ sem necessidade dePermitir por pedido e sem promessa de disponibilidade permanen
 Log02/11,21h: [matriz curta e simulaçãoR$0,22](../../plataforma/api/cnd-estadual.md)
 registradas com hipóteses explícitas para500/1.000/5.000 efetivamente encaminhados;
 sem afirmar custo total zero, disponibilidade contínua ou abertura comercial.
+
+## Continuidade02/11,22h — API e observação recorrente
+
+- [x] GO/BA/MS/MT/MA naAPI com assinatura/órgão/identidade/campos doPDF conferidos;
+  154PHP/1329asserções e 72 Node aprovados,sem origens externas nos testes.
+- [x] GO77420642/BA20265468274/MT0065626607/MA269601-26 viaKernelHTTP privado,fila/worker
+  reais,arquivo/download200,outra conta404,replay/conflito sematoextra. Originais/hashes
+  nosórgãos. MA devolveu emissão31/10 comnovo rodapé;guardar datasoriginais.
+- [ ] MS: OCRCapSolver reconhecido após autorização específica,mas rodadaAPI semPDF,
+  retrycode0/estorno/zerojobs/semrepetição. Diagnóstico daetapa ficouindeterminado.
+- [x] Acervo darevenda comparado semchamada paga: blocos comUFnull escondiam PDFs;
+  corrigida busca porconteúdo. Equivalência dasfamílias negativas medida,demais desfechos
+  próprios/CPF/IE/terceiros novos permanecemabertos,não inferir do endpointpublicado.
+- [x] Timer técnicoSP/PE a cada5min,sem navegação/login/emissão,heartbeat privado e trilha
+  mensal,estado de silêncio>15min. Não comprovaTTL/autenticação servidor/disponibilidade.
+- [ ] SP: entradaregular22h27 chegou aoSSO sem500,fora janela publicada;não concluir
+  causa porhorário/expiração durante redirecionamento. Correção daesperaDOM testada/pronta
+  parapróxima manutenção,semrestart doatendente/Chromes para aplicá-la agora.
+- [ ] PE: ponte conectada, mas às22:50 a leitura identificou erro no retorno de logout.
+  Recuperação funcional pendente; não deduzir expiração pelo erro isolado. Negativa de dívida
+  ativa/ressalvas GPF↔Portal preservadas, equivalência histórica e demais desfechos pendentes.
+
+[DF](../sefaz-df/README.md),[RO](../sefaz-ro/README.md),[AM](../sefaz-am/README.md):
+formulários medidos emChromium153 real no nóCJF comfolga,semPOST/alvo/emissão. DF13campos/
+Turnstile,ROselect/captcha próprio,AMHTTPS/framesreCAPTCHA eCAS;efeitos dePOSTs bloqueados
+e diferenças decontrato explícitos. Não implementar emissor porhipótese.
+
+Log02/11,22h: prioridade técnica cumprida até asdependências medidas;gastos reais apenas
+noledger,novos gates fechados/abertura conjunta,sem mexer em preço/plano/cota/proposta.
+AC bloqueado/PR congelado,PB/AP/MG/RS e suaspendências preservados.
+
+### Monitor passivo aplicado e procedimento
+
+`oficialdata-sefaz-monitor-passivo.timer` ativoa cada5min,serviceoneshot90s,release
+`/estado/sefaz-estaduais/monitor-releases/aab8278d74e19959`, manifesto SHA256
+`aab8278d74e19959cda3011f3bfe2bb276cafe1f907ea3c55c70c59b141af566`.
+Primeira aplicação: `eb4bcb0fd4e74bc2`; atualização às22:50 acrescentou a detecção
+de erros/login visíveis, sem confundir conexão CDP com sessão autenticada.
+Não reinicia3018/3019,Chrome,perfil oulogin;coletaGET `/estado` ePOST técnico
+`/sefaz-pe/sondar`,que sólêDOM,nãoemite. NenhumPOSTde emissão como keep-alive.
+Estadoatômico0600 em`/estado/sefaz-estaduais/monitor-passivo/estado.json`,trilha mensal
+privada;logjournal sóevento/estado/counter/hora. Não envia alertas externos.
+
+Aplicação: gerar releaseimutável com`src/sefaz-estaduais/{sonda-passiva,monitor}.mjs`,
+`src/config.js` e`seletores.json`,conferir `sha256sum -c SHA256SUMS` no nó. Substituir
+`@RELEASE@` no template `docker/rpa/infra/oficialdata-sefaz-monitor-passivo.service.in`
+pelo diretório conferido;instalar com o`.timer` irmão em`/etc/systemd/system`,verificar
+`systemd-analyze verify`,`systemctl daemon-reload` e`enable --now` apenasdotimer.
+Verificar serviceExitStatus0,timeractive,próximo disparo e heartbeat recente;comparar
+PIDs/inícios dos perfis antes/depois. Rollback:`systemctl disable --now
+oficialdata-sefaz-monitor-passivo.timer`;preservar perfis,reservas e evidências.
+
+Falha remanescente: a sondanão verifica autenticação no servidor. Batimentoatrasa>15min é
+detectado na coleta seguinte ou aoconferir`estado.json`;não há alarme externo independente
+se o própriotimerparar. Contadores/estado técnico nãoabrem gates ou provam capacidade/SLA.
+
+
+Atualização às23:02: PE mostrou erro de retorno/logout sem `id_token_hint`; entrada regular
+chegou à home com Login, recuperação funcional ainda não comprovada. Ação humana específica
+via VNC temporário solicitada, demais frentes continuam. SP mostrou erro de retomada na aba
+antiga; patch pronto também rejeita esse estado como formulário utilizável. Suíte final:
+154 testes PHP/1329 asserções e72Node, incluindo12da sonda SP. Detalhes nos ledgers dos órgãos.

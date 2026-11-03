@@ -93,7 +93,7 @@ class SefazBaDscreProvider implements ConsultaProvider
         $corpo = $resposta->body();
 
         if ($this->ehPdf($resposta->header('Content-Type'), $corpo)) {
-            return $this->documento($corpo, $resposta->status(), $tipo, $documento);
+            return $this->documento($corpo, $resposta->status(), $tipo, $documento, ($params['somente_um_ato'] ?? false) === true);
         }
 
         // Passo 3: o postback manda ABRIR o relatório noutra janela, e é lá que o PDF está.
@@ -107,7 +107,7 @@ class SefazBaDscreProvider implements ConsultaProvider
             }
 
             if ($this->ehPdf($pdf->header('Content-Type'), $pdf->body())) {
-                return $this->documento($pdf->body(), $pdf->status(), $tipo, $documento);
+                return $this->documento($pdf->body(), $pdf->status(), $tipo, $documento, ($params['somente_um_ato'] ?? false) === true);
             }
 
             // A origem abriu a janela e não entregou o arquivo: instabilidade, nunca veredito.
@@ -143,8 +143,13 @@ class SefazBaDscreProvider implements ConsultaProvider
         return str_starts_with($corpo, '%PDF') || str_contains((string) $contentType, 'application/pdf');
     }
 
-    private function documento(string $pdf, int $http, string $tipo, string $documento): RespostaProvider
+    private function documento(string $pdf, int $http, string $tipo, string $documento, bool $api = false): RespostaProvider
     {
+        if ($api) {
+            return \App\Services\Consultas\Pdf\DocumentoEstadualApi::conferir('BA', $pdf, $documento,
+                $this->rawPdf($pdf, $tipo, $documento), $http);
+        }
+
         return new RespostaProvider('sucesso', $http, $this->rawPdf($pdf, $tipo, $documento),
             billable: false, price: 0.0, origemRespondeu: true);
     }
@@ -212,7 +217,7 @@ class SefazBaDscreProvider implements ConsultaProvider
 
         return [
             'situacao' => $this->casar('/Certid.o\s+(Negativa|Positiva(?:\s+com\s+Efeito\s+de\s+Negativa)?)\s+de\s+D.bitos/iu', $texto),
-            'certidao_codigo' => $this->casar('/Certid.o\s+N[º°.:]*\s*(\d+)/iu', $texto),
+            'certidao_codigo' => $this->casar('/Certid.o\s+N[º°o.:]*\s*(\d+)/iu', $texto),
             'razao_social' => $this->razaoSocial($texto),
             'data_emissao' => $emissao,
             'data_validade' => $this->validade($emissao, $texto),

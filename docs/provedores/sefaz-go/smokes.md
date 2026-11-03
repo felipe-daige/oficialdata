@@ -65,3 +65,30 @@ propriedade da origem, válida também para a revenda. Evidência:
 | `certidao.asp` com `Certidao.TipoDocumento` e sem `Certidao.Tipo` | `400` + `OCORREU O ERRO:7 EMISSAO SUSPENSA PARA ESTE TIPO` |
 | `certidao.asp` com `Certidao.Tipo=01` + tipo de documento | `200` HTML: **tela de confirmação do nome do contribuinte** — não emite |
 | `GET /Certidao/Validacao/` | `200`, conferência pública por `Certidao.Numero` (8 dígitos) → `validar.asp` |
+
+## 02/11/2026,22h — cadeiaAPI,documento,identidade e equivalência
+
+Autorização ampla vigente e plano concreto anunciado: CNPJ próprio63112970000107,
+uma submissão porUF/rodada,sem repetição automática;novos gates fechados.
+Um ato próprio63.112.970/0001-07 concluiu KernelHTTP privado → fila database/worker real →
+provider/origem → PDF arquivado → download200. Controle**77420642**,
+7565bytes,SHA256`18b569eabe8bba22a49b1fc3524c05c81d7385629ac5820d4554d5974ddde520`. Identidade/texto/visual
+conferidos. Outro dono404,replay202/mesmo protocolo,conflito422,sem job extra/reemissão.
+
+Tipo01, débito inscrito em dívida ativa; original também declara regularidade do art68III/Lei14133 e matriz/filiais; validade calculada120dias. Nome genérico, identidade peloCNPJ noPDF.
+
+Gasto externo real da operação:R$0,sem solver/proxy pago ou chamada à revenda.
+
+Acervo pago foi lido localmente,sem nova chamada: Dois eventos200 da revenda; PDFs dos lotes990/1006 localizados.990 é negativa do tipo01
+com regularidadeart68/Lei14133 e matriz/filiais, mesma família do próprio.1006 é desfecho
+positivo,que não comprova emissão positiva pelo nosso executor.
+
+O primeiro recorte exigiaUF noJSON e não encontrava arquivos; corrigido por leitura do
+conteúdo arquivado pois esse campo énull nos lotes históricos. Busca não é prova de inexistência
+fora desse acervo. Referência pública do slug conferida,mesmo portal declarado.
+
+ConferênciaAPI:PDF sem órgão/alvo/controle/datas/situação legíveis é recusado,sem negativo
+por descarte.154PHP/1329asserções cobrem5UFs,redelivery,arquivo/GET,replay/conflito e falha;
+72Node estaduais locais aprovados. Fonte/serviço ativos não comprovam volume/SLA;volume,
+CPF/IE/positiva/restritivo próprios continuam abertos. Nada de preço/plano/cota nesta rodada.
+Provas privadas:`assets-privados/sefaz-estaduais-cinco-api-20261102/`.

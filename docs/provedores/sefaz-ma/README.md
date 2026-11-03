@@ -1,6 +1,6 @@
 ---
-status: concluido
-atualizado: 2026-10-31
+status: em-andamento
+atualizado: 2026-11-02
 owner: OficialData
 tags: [provedor, origem, sefaz-ma, cnd-estadual, caminho-proprio]
 ---
@@ -58,3 +58,36 @@ virada é conjunta com as demais CND estaduais (decisão de 30/10/2026).
   bundle), formulário JSF mapeado por GET público, e o caminho próprio escrito com o gate FECHADO:
   provider, fonte, ramo do resolver e 18 testes sem rede. **Nenhuma certidão emitida**, nenhum
   preço, cota ou disponibilidade alterados.
+
+## API estadual própria — homologação02/11,22h
+
+Um ato próprio63.112.970/0001-07 concluiu KernelHTTP privado → fila database/worker real →
+provider/origem → PDF arquivado → download200. Controle**269601/26**,
+4023bytes,SHA256`98107c3903028766693cfffc11fc068aa68e366817cc168218805985a224664c`. Identidade/texto/visual
+conferidos. Outro dono404,replay202/mesmo protocolo,conflito422,sem job extra/reemissão.
+
+Somente tributos estaduais administrados pelaSEFAZ; não presumir dívida ativaPGE. SemIEICMS, CNPJ completo,90dias e validade explícita29/01/2027; origem devolveu controle/data originais31/10.
+
+- [x] API/fila/arquivo/download/isolamento/replay/falha cobertos localmente,sem rede externa.
+- [x] Prova funcional realAPI nesta rodada; banco/contas/fila privados,não abertura pública.
+- [ ] Demais alvos,CPF/IE/positiva/restrição próprios,volume e disponibilidade sustentados.
+
+CanalAPI agora exige assinaturaPDF,órgão eCNPJ/CPF associados no original,controle/emissão/
+validade/situação legíveis antes doveredito; divergência estorna sem repetir. MT não reenvia
+POST interceptado pelo gate naAPI;MS/MA limitam uma leitura de captcha por intenção. Política
+web anterior preservada. Nenhum gate/preço/plano/cota alterado;abertura continua conjunta.
+
+Equivalência: [slug atual](https://infosimples.com/consultas/sefaz-ma-certidao-debitos/)
+aponta a mesma família/portal. PDFs históricos locais foram encontrados por eventos do
+slug mesmo com`uf=null` no bloco; órgão conferido no conteúdo,sem inferir ausência por esse
+campo. Comparação do contrato negativo registrada noledger; outros desfechos não se
+homologam por essa correspondência.
+
+Log02/11,22h — API e conferência do original reforçadas;154testesPHP/1329asserções e
+72 testes Node locais aprovados. Provas/gastos em`assets-privados/sefaz-estaduais-cinco-api-20261102/`.
+
+
+O piloto desta rodada usou o cliente CapSolver existente por adaptador de arquivo, com
+uma tarefa autorizada nesta UF. A seleção permanente do solver no provider não foi alterada;
+integração desse motor no fluxo definitivo e seu gasto individual continuam pendentes.
+Isso não autoriza novas tarefas pagas ou submissões além do limite desta rodada.

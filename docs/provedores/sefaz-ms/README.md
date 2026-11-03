@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-30
+atualizado: 2026-11-02
 owner: OficialData
 tags: [provedor, origem, sefaz-ms, cnd-estadual, caminho-proprio]
 ---
@@ -51,3 +51,36 @@ virada é conjunta com as demais CND estaduais (decisão de 30/10/2026).
   certidão e R$ 0,0150 de OCR. O ato reescreveu a leitura do PDF (número no título sob `NÚM:`,
   emissão por hora e data, prazo **por extenso**) e mostrou que `chavep` devolve a certidão vigente
   com a data original. Gate segue FECHADO; preço, cota e disponibilidade intactos.
+
+## API estadual própria — homologação02/11,22h
+
+MS passou no fluxoAPI local com texto de original,mas a rodada real terminou semPDF.
+Primeira preparação manual expirou sem resposta; segunda intenção,após autorização explícita
+doCapSolver, reconheceu OCR mas provider retornouretry/code0. Não repetir. Causa específica
+da etapa não foi preservada no piloto,não atribuir aocaptcha ou à origem sem nova evidência.
+
+Contrato anterior permanece créditos tributários/não tributários, dívida ativa e obrigações acessórias/cadastrais. Nova provaAPI não entregou documento e não amplia esse contrato.
+
+- [x] API/fila/arquivo/download/isolamento/replay/falha cobertos localmente,sem rede externa.
+- [ ] Prova funcional realAPI nesta rodada; banco/contas/fila privados,não abertura pública.
+- [ ] Demais alvos,CPF/IE/positiva/restrição próprios,volume e disponibilidade sustentados.
+
+CanalAPI agora exige assinaturaPDF,órgão eCNPJ/CPF associados no original,controle/emissão/
+validade/situação legíveis antes doveredito; divergência estorna sem repetir. MT não reenvia
+POST interceptado pelo gate naAPI;MS/MA limitam uma leitura de captcha por intenção. Política
+web anterior preservada. Nenhum gate/preço/plano/cota alterado;abertura continua conjunta.
+
+Equivalência: [slug atual](https://infosimples.com/consultas/sefaz-ms-certidao-debitos/)
+aponta a mesma família/portal. PDFs históricos locais foram encontrados por eventos do
+slug mesmo com`uf=null` no bloco; órgão conferido no conteúdo,sem inferir ausência por esse
+campo. Comparação do contrato negativo registrada noledger; outros desfechos não se
+homologam por essa correspondência.
+
+Log02/11,22h — API e conferência do original reforçadas;154testesPHP/1329asserções e
+72 testes Node locais aprovados. Provas/gastos em`assets-privados/sefaz-estaduais-cinco-api-20261102/`.
+
+
+O piloto desta rodada usou o cliente CapSolver existente por adaptador de arquivo, com
+uma tarefa autorizada nesta UF. A seleção permanente do solver no provider não foi alterada;
+integração desse motor no fluxo definitivo e seu gasto individual continuam pendentes.
+Isso não autoriza novas tarefas pagas ou submissões além do limite desta rodada.

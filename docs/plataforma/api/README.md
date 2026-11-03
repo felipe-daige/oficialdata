@@ -761,3 +761,10 @@ Detalhe e justificativa em [`padrao-de-implementacao.md`](padrao-de-implementaca
 - 2026-10-10 — [x] Frontend alinhado às taxas fixas API 5/10/15 e tela 15/20/25: admin sem desconto/isenção automática, regras compartilhadas de planos com valores de config, consumo sem promessa de faixa por volume, guia com trial de 7 dias aprovado sem saldo. 25 testes da tabela/admin e planos vigentes aprovados; suítes de admin geral e consumo aprovadas. Cinco expectativas antigas em PlanosViewTest divergem da oferta vigente (cotas, cards, armazenamento e API).
 
 - 2026-10-13 — Contrato TJGO corrigido para campos diretamente em `data[0]`, incluindo paginação; três testes/29 asserções. Revisão visual da view renderizada em desktop/celular claro/escuro com Inter e sem overflow; navegação SPA completa não exercitada.
+
+
+- 2026-11-02 — CND estadual em manutenção: conferência do original/identidade para
+  GO/BA/MS/MT/MA; conta comum privada validou quatro PDFs reais, MS falhou sem documento
+  e estornou. 154 testes PHP/1329 asserções e72Node; fila/isolamento/replay/falhas cobertos.
+  [Contrato e pendências](cnd-estadual.md).
+  Gates novos fechados e abertura conjunta; sem mudança de condições comerciais.

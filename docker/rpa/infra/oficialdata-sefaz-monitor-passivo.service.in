@@ -1,0 +1,9 @@
+[Unit]
+Description=Sonda estadual passiva - ponte e DOM, sem emissao
+After=docker.service oficialdata-sefaz-estaduais.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/docker exec -e RPA_ESTADUAIS_MONITOR_DIR=/estado/sefaz-estaduais/monitor-passivo oficialdata-rpa-1 /usr/local/bin/node @RELEASE@/src/sefaz-estaduais/sonda-passiva.mjs
+TimeoutStartSec=90

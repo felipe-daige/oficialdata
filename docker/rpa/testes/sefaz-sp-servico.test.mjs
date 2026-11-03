@@ -102,15 +102,41 @@ test('consulta concorrente não cria segundo ato', async t => {
 test('sondagem apenas lê formulário em aba própria, sem marcador ou captura', async t => {
   const f = await fixture(t, () => assert.fail('Sondagem não emite'));
   assert.equal((await f.s.sondar()).estado, 'AGUARDANDO_HUMANO');
-  let navegacoes = 0, fechadas = 0;
+  let navegacoes = 0, fechadas = 0, esperasDom = 0;
   f.opts.conectar = async () => ({ connected: true, disconnect: async () => {},
     newPage: async () => ({ goto: async () => { navegacoes++; },
+      waitForFunction: async () => { esperasDom++; },
       evaluate: async () => ({ emissor: true, autenticado: true, formulario: true, login: false }),
       close: async () => { fechadas++; } }) });
   f.s.conectar = f.opts.conectar;await f.s.preparar();await f.s.preparando;
   const r = await f.s.sondar();assert.equal(r.estado, 'FORMULARIO_AUTENTICADO');
   assert.equal(r.emissao, false);assert.equal(navegacoes, 1);assert.equal(fechadas, 1);
+  assert.equal(esperasDom, 1);
   await assert.rejects(readFile(join(f.dir, 'atos/ato-a-conferir.json')), { code: 'ENOENT' });
+});
+
+test('SSO intermediário não é classificado como login concluído ou sessão expirada', async t => {
+  const f = await fixture(t, () => assert.fail('Sonda não emite'));
+  f.s.conectar = async () => ({ connected: true, disconnect: async () => {},
+    newPage: async () => ({ goto: async () => ({ status: () => 200 }),
+      waitForFunction: async () => { throw Error('DOM ainda em transição'); },
+      evaluate: async () => ({ emissor: false, autenticado: false, formulario: false, login: false, redirecionamento_sso: true }),
+      close: async () => {} }) });
+  await f.s.preparar();await f.s.preparando;
+  const r = await f.s.sondar();assert.equal(r.estado, 'REDIRECIONAMENTO_SSO');
+  assert.equal(r.login, false);assert.equal(r.http_entrada, 200);assert.equal(r.emissao, false);
+});
+
+test('formulário sob erro de retomada não comprova sessão utilizável', async t => {
+  const f = await fixture(t, () => assert.fail('Sonda não emite'));
+  f.s.conectar = async () => ({ connected: true, disconnect: async () => {},
+    newPage: async () => ({ goto: async () => ({ status: () => 200 }),
+      waitForFunction: async () => {},
+      evaluate: async () => ({ emissor: true, autenticado: true, formulario: true, erroSessao: true }),
+      close: async () => {} }) });
+  await f.s.preparar();await f.s.preparando;
+  const r = await f.s.sondar();assert.equal(r.estado, 'SESSAO_INTERROMPIDA');
+  assert.equal(r.emissao, false);
 });
 
 test('pedidos de dois alvos reutilizam uma conexão mas isolam abas e arquivos', async t => {

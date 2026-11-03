@@ -592,3 +592,41 @@ no servidor nem monitor funcional permanente. Provas sanitizadas em
 `assets-privados/sefaz-estaduais-caddi-20261102/{pe-historico-local.json,monitor-encerrado/}`.
 Gate fechado/API ainda excluiPE por confronto histórico/desfechos pendentes, não pela
 restrição de licitação isolada. Nenhuma chamada paga/fallback/solver ou mudança deperfil.
+
+## 02/11/2026,22h26 — monitor passivo recorrente,sem emissão
+
+Timer `oficialdata-sefaz-monitor-passivo.timer` ativado5min,release isolada
+`eb4bcb0fd4e74bc2`;heartbeatatômico/trilhamensalprivados,log técnico semcredenciais.
+SóGETestado ePOSTsondarDOM;zero emissão/login/navegação/solver,semreiniciar3018/perfis.
+ConexõesSP/PE presentes,formulárioPortalPE reconhecido. Gasto externoR$0. Não confirma
+login no servidor/TTL ou disponibilidadefuncional,não há alarmeexterno independente.
+Manifesto/deploy e heartbeat em`assets-privados/sefaz-estaduais-cinco-api-20261102/`.
+Equivalência/negativa dívidaativa/ressalvas/gates permanecem conformecontrato,semCRFnovo.
+
+
+## 02/11/2026,22:50–23:02 — erro de logout e recuperação pendente
+
+O timer manteve conexão CDP, mas registrou `ERRO_RETORNO_LOGOUT`. Domínio:
+`sso.transdigital.ati.pe.gov.br`; caminho `/auth/realms/sefaz-prd/protocol/openid-connect/logout`;
+mensagem pública: “Parâmetros ausentes: id_token_hint”. Etapa: retorno de logout do SSO,
+não submissão de certidão. Nenhum token, cookie ou parâmetro de autenticação exportado.
+A GPF antiga também ficou `SEM_PROVA_FUNCIONAL`, sem formulário reconhecido na leitura.
+Não atribuir expiração/causa ao erro isolado ou à conexão CDP ainda presente.
+
+Uma entrada regular `https://atendimento.sefaz.pe.gov.br/` foi aberta em aba nova do mesmo
+perfil, preservando o callback antigo. Tela inicial apresentou “Login com gov.br”, sem conta
+reconhecida; recuperação silenciosa não comprovada. Nenhuma autenticação nova ou emissão
+confirmada. Não renovar callback em loop, limpar cookies ou reiniciar o Chrome.
+
+VNC temporário preparado às23:01, por30min, somente para o IP do notebook já autorizado.
+Pedido humano específico: na home PE, clicar uma vez em Login, concluir autenticação se
+solicitada e parar ao retornar ao portal, sem refresh ou emissão. Resultado humano pendente.
+A sessão SP exclusiva e os perfis foram preservados. Nenhum ato fiscal ou gasto externo.
+
+Monitor atual usa release `aab8278d74e19959`; erro em aba antiga gera alerta conservador
+para diagnóstico, não prova que todas as abas estão deslogadas. A sonda não verifica sessão
+no servidor, não navega para manter login e não é canário funcional. Não inferir TTL a partir
+deste evento. Evidências sanitizadas `pe-erro-logout-2250.json`, `pe-entrada-regular-2253.json`
+e `pe-leitura-apos-entrada-login-2259.json` no diretório privado da rodada cinco-API.
+Equivalência histórica, demais desfechos, API e escopo de dívida ativa permanecem pendentes
+nos termos anteriores; a restrição para licitação, sozinha, não impede equivalência.

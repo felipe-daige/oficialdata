@@ -35,10 +35,9 @@ use Illuminate\Support\Facades\Storage;
  * Reconhecer o interstitial é o que separa "não emitiu" de "emitiu e não li": a primeira coisa que
  * `desfecho()` faz é checar se a resposta é o gate.
  *
- * ⚠️ **Nenhum desfecho de emissão foi medido ainda** (nunca houve POST no formulário). Em aberto até
- * o primeiro ato: se o servlet exige o `cf-turnstile-response` (hoje **vestigial** — a página carrega
- * o `api.js` da Cloudflare mas não tem sitekey, elemento nem `render`, então o campo sai vazio
- * também num navegador) e se o POST devolve o PDF direto ou uma tela intermédia. Toda resposta que
+ * Negativa original medida em31/10 e pelaAPI em02/11/2026. O campo `cf-turnstile-response`
+ * veio vazio nas amostras e a resposta passou por requerimento/espera, descritos abaixo.
+ * Positiva/restrição próprias continuam pendentes. Toda resposta que
  * não for PDF nem erro conhecido é `retry`: afirmar "nada consta" numa tela não reconhecida é o
  * falso negativo que o `certidao_tcu` cometeu em 2026-07-29.
  */
@@ -81,6 +80,9 @@ class SefazMtCndProvider implements ConsultaProvider
 
     public function consultar(string $slug, array $params): RespostaProvider
     {
+        $this->motivo = null;
+        $this->solicitacao = null;
+        $api = ($params['somente_um_ato'] ?? false) === true;
         $tipo = strtolower(trim((string) ($params['tipo'] ?? 'cnpj')));
         $documento = Documento::normalizar((string) ($params['documento'] ?? ''));
 
@@ -104,6 +106,10 @@ class SefazMtCndProvider implements ConsultaProvider
 
         // O gate pode interceptar o POST e perder o body: nesse caso o servlet não viu o pedido.
         if (preg_match(self::GATE, $resposta->body()) === 1) {
+            if ($api) {
+                return $this->falha('retry', $resposta->status(),
+                    'A verificação da SEFAZ-MT interceptou o pedido; não reenviamos o ato pela API.', origemRespondeu: true);
+            }
             if (($motivo = $this->passarGate($cliente)) !== null) {
                 return $this->falha('retry', $resposta->status(),
                     'A SEFAZ-MT interceptou o pedido na verificação de segurança. '.$motivo, origemRespondeu: true);
@@ -134,7 +140,7 @@ class SefazMtCndProvider implements ConsultaProvider
                 origemRespondeu: true);
         }
 
-        return $this->desfecho($resposta, $tipo, $documento, $vigente);
+        return $this->desfecho($resposta, $tipo, $documento, $vigente, $api);
     }
 
     /**
@@ -446,11 +452,16 @@ class SefazMtCndProvider implements ConsultaProvider
      * o reconhece em MT é HIPÓTESE até o primeiro ato e vive em
      * `consultas.providers.sefaz_mt.restrita_regex`, para mudar sem deploy.
      */
-    private function desfecho(Response $resposta, string $tipo, string $documento, bool $vigente = false): RespostaProvider
+    private function desfecho(Response $resposta, string $tipo, string $documento, bool $vigente = false, bool $api = false): RespostaProvider
     {
         $corpo = $resposta->body();
 
         if (str_starts_with($corpo, '%PDF') || str_contains((string) $resposta->header('Content-Type'), 'application/pdf')) {
+            if ($api) {
+                return \App\Services\Consultas\Pdf\DocumentoEstadualApi::conferir('MT', $corpo, $documento,
+                    $this->rawPdf($corpo, $tipo, $documento, $vigente), $resposta->status());
+            }
+
             return new RespostaProvider('sucesso', $resposta->status(),
                 $this->rawPdf($corpo, $tipo, $documento, $vigente),
                 billable: false, price: 0.0, origemRespondeu: true);

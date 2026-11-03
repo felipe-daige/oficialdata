@@ -625,3 +625,9 @@ na pasta privada referenciada acima. Demais fluxos continuam com as limitações
 
 
 **Aceitação real do canal16/10/2026:** registros existentes após a reciclagem dos workers mostram4 aceites `telegram: sendMessage aceito`, HTTP200 e `ok=true`, classe `JuntaSessaoCaiuAdmin` (últimos14:43:54/14:44:53/14:45:40 UTC). São notificações da operação normal do vigia, não envios de teste ou replay provocado. Comprova aceitação pela Bot API, sem prova de leitura no telefone ou recibo de e-mail. Extrato sanitizado em `assets-privados/saude-alertas-telegram-20261016/saude-telegram-aceitacao-real-20261016.json`.
+
+Atualização02/11,22h — CNDprópria: cincoUFsGO/BA/MS/MT/MA reforçadas naAPIfechada,
+GO/BA/MT/MAcomoriginais reais eMSsemPDF/diagnósticopendente;monitorpassivoSP/PE5min
+implantado semrenovarlogin/emitir. Novasfichas de descoberta[DF](sefaz-df/README.md),
+[RO](sefaz-ro/README.md),[AM](sefaz-am/README.md),semproviders ougatesabertos;
+[spec](sefaz-estaduais/caminho-proprio.md) preservapendências anteriores.

@@ -56,7 +56,8 @@ class SefazMsPndfisProvider implements ConsultaProvider
 
         $jar = new CookieJar;
         $cliente = $this->cliente($jar);
-        $tentativas = max(1, (int) config('consultas.providers.sefaz_ms.tentativas_captcha', 3));
+        $api = ($params['somente_um_ato'] ?? false) === true;
+        $tentativas = $api ? 1 : max(1, (int) config('consultas.providers.sefaz_ms.tentativas_captcha', 3));
         $custo = (float) config('consultas.providers.sefaz_ms.custo_captcha', 0.015);
         $gasto = 0.0;
 
@@ -99,7 +100,7 @@ class SefazMsPndfisProvider implements ConsultaProvider
                 return $this->desfechoSemDocumento($mensagem, $tipo, $documento, $gasto);
             }
 
-            return $this->emitir($cliente, $validacao, $tipo, $documento, $gasto);
+            return $this->emitir($cliente, $validacao, $tipo, $documento, $gasto, $api);
         }
 
         return $this->falha('retry', 0, "O captcha da SEFAZ-MS não foi resolvido em {$tentativas} tentativas.", $gasto);
@@ -109,7 +110,7 @@ class SefazMsPndfisProvider implements ConsultaProvider
      * Passo 3 e 4. A chave escolhida decide se REEMITE a certidão vigente ou gera uma nova — o
      * padrão é reemitir, porque a origem já disse que existe uma válida.
      */
-    private function emitir(PendingRequest $cliente, array $validacao, string $tipo, string $documento, float $gasto): RespostaProvider
+    private function emitir(PendingRequest $cliente, array $validacao, string $tipo, string $documento, float $gasto, bool $api = false): RespostaProvider
     {
         $vigente = (bool) ($validacao['possuiCertidao'] ?? false);
         $reemitir = (bool) config('consultas.providers.sefaz_ms.reemitir_vigente', true);
@@ -144,6 +145,11 @@ class SefazMsPndfisProvider implements ConsultaProvider
 
         if (! str_starts_with($corpo, '%PDF') && ! str_contains((string) $pdf->header('Content-Type'), 'application/pdf')) {
             return $this->falha('retry', $pdf->status(), 'A SEFAZ-MS emitiu a certidão, mas o arquivo não veio.', $gasto, true);
+        }
+
+        if ($api) {
+            return \App\Services\Consultas\Pdf\DocumentoEstadualApi::conferir('MS', $corpo, $documento,
+                $this->rawPdf($corpo, $tipo, $documento, $vigente), $pdf->status(), round($gasto, 4));
         }
 
         return new RespostaProvider('sucesso', $pdf->status(),

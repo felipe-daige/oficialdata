@@ -472,3 +472,27 @@ renovações); intervalos10h54/2h23/4h40 contêm lacunas, não sãoTTL ou taxa d
 PermitirCDP contado separadamente. Recuperação anterior17min37 inclui espera pelo operador;
 esforço ativo não cronometrado. Impede prometer operação autônoma contínua àCADDI.
 Prova privada:`assets-privados/sefaz-estaduais-caddi-20261102/monitor-encerrado/`. Gate fechado.
+
+## 02/11/2026,22h27 — entrada regular e sonda preparada
+
+GET único emaba de diagnóstico noChrome dedicado,semnovo login,emissão ou refreshcallback:
+302SIDEB→SSOestadual→gov.br/authorize200,sem500. Coleta encerrou durante transição,
+não provando tela final delogin/expiração. Rodadafora da janela06h–21h de diasúteis,
+semusar horário como diagnóstico causal. Aba própria fechada,perfil eabas humanas intactos.
+GastoR$0. SondaDOMterminal/redirecionamento separada foi testada12Node e fica pronta para
+manutenção3018,sem aplicar restart agora. Timer passivoSP/PE5min aplicado separadamente
+semnavegação/login/emissão;não mede servidor/SLA. Provas no diretórioprivado da rodada.
+
+
+### Leitura da aba antiga às22:52 e proteção da sonda
+
+Inspeção visual mostrou o SIDEB com “Failed to resume the session. Please reload the page.”
+sobre o formulário anterior. Mensagem de retomada da aplicação, sem prova isolada de
+expiração do login gov.br. Nenhum refresh, novo login ou emissão nesta observação.
+Quatro autenticações humanas no dia continuam a frequência observada, sem quinto login
+confirmado ou duração de trabalho ativo cronometrada. Fora da janela publicada não é causa
+fechada do erro; a medição dentro da janela continua necessária.
+
+Patch pronto para manutenção passa a devolver `SESSAO_INTERROMPIDA` mesmo se o formulário
+e “Sair” ainda existirem sob esse erro;12testes da sonda passam dentro da suíte estadual
+72/72. Ainda não aplicado ao3018, que continua na release16dee0cb-a834f7617ce8.

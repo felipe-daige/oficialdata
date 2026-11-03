@@ -69,3 +69,30 @@ mapear o texto: "Certidão Negativa de Débitos Tributários", `Certidão Nº:`,
 "Emitida em dd/mm/aaaa, conforme Portaria nº 918/99, sendo válida por 60 dias" e o gerador
 `RelCertidaoNegativa.rpt` (Crystal Reports). **Não houve consulta, emissão nem custo**, e a fixture
 do repositório reproduz esse texto com dados NOSSOS.
+
+## 02/11/2026,22h — cadeiaAPI,documento,identidade e equivalência
+
+Autorização ampla vigente e plano concreto anunciado: CNPJ próprio63112970000107,
+uma submissão porUF/rodada,sem repetição automática;novos gates fechados.
+Um ato próprio63.112.970/0001-07 concluiu KernelHTTP privado → fila database/worker real →
+provider/origem → PDF arquivado → download200. Controle**20265468274**,
+99057bytes,SHA256`aa7def248ecabbe3953b1da9372b113e8dd7be328a0cdba0bd23bf0385833b89`. Identidade/texto/visual
+conferidos. Outro dono404,replay202/mesmo protocolo,conflito422,sem job extra/reemissão.
+
+Tributos estaduais e dívida ativa/PGE, todos os estabelecimentos; razão social mascarada, identidade peloCNPJ completo; prazo60dias e cartãoCPF/CNPJ conjunto.
+
+Gasto externo real da operação:R$0,sem solver/proxy pago ou chamada à revenda.
+
+Acervo pago foi lido localmente,sem nova chamada: Dois eventos200; PDFs994/1002 localizados, inclusive título positivo com efeitos de negativa
+no acervo. Texto de abrangência/ressalvas da negativa1002 coincide com a família própria;
+CPEN do executor ainda não teve ato real nesta rodada.
+
+O primeiro recorte exigiaUF noJSON e não encontrava arquivos; corrigido por leitura do
+conteúdo arquivado pois esse campo énull nos lotes históricos. Busca não é prova de inexistência
+fora desse acervo. Referência pública do slug conferida,mesmo portal declarado.
+
+ConferênciaAPI:PDF sem órgão/alvo/controle/datas/situação legíveis é recusado,sem negativo
+por descarte.154PHP/1329asserções cobrem5UFs,redelivery,arquivo/GET,replay/conflito e falha;
+72Node estaduais locais aprovados. Fonte/serviço ativos não comprovam volume/SLA;volume,
+CPF/IE/positiva/restritivo próprios continuam abertos. Nada de preço/plano/cota nesta rodada.
+Provas privadas:`assets-privados/sefaz-estaduais-cinco-api-20261102/`.

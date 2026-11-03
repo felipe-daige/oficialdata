@@ -429,7 +429,7 @@ automatizadas**. A conta de custo fecha; a porta não fica aberta. Planejar a su
 em cima dessa faixa é construir onde a origem pode fechar — e neste caso já fechou.
 
 **Frente atual: AP→SP→PE**, com AC bloqueado após descoberta e PR congelado sem PDF.
-A [spec](caminho-proprio.md#frente-atual--ap-depois-sp-e-pe) conserva pendências e condições
+A [spec](caminho-proprio.md#frente-atual--api-e-recuperação-das-sessões) conserva pendências e condições
 de retomada por UF. A migração continua nas frentes independentes quando uma delas bloqueia.
 
 ### Leitura
@@ -535,3 +535,17 @@ de retomada por UF. A migração continua nas frentes independentes quando uma d
 - 2026-10-29 — 27 URLs de portal coletadas pelo operador nas páginas públicas da InfoSimples e
   registradas aqui; sondagem por GET público (R$ 0, sem login, sem emissão). Nenhum contrato, gate,
   preço ou disponibilidade alterado. Achado que corrige a priorização de 14/10: SP exige gov.br.
+
+## Atualização02/11,22h — mediçãoChromium e sequência
+
+GO/BA/MS/MT/MA naAPI emmanutenção;GO/BA/MT/MA comoriginais desta rodada,MSsemPDFe
+diagnósticopendente,semretentar. MonitorSP/PEpassivo5min,patchsondaSPprontoparamanutenção.
+Novosgatesfechados e pendências preservadas na[spec](caminho-proprio.md).
+
+[DF](../sefaz-df/README.md):shellseminputs carregou13controles noChrome/Turnstile;
+mensagem deindisponibilidade comPOSTsauxiliares bloqueadosnão provaqueda.
+[RO](../sefaz-ro/README.md):POSTresultado,`tipoParametro`1IE/3CNPJ/2CPF,`pCpf`,
+`sefin_response`obrigatório eimagem;scriptreCAPTCHAcarregadonãodefine ocontrato docampo.
+[AM](../sefaz-am/README.md):HTTPSfuncionou,formNãoContribuinte comCNDcompleta,
+iframecaptcha eCAS;CASauxiliarnãoprovaloginobrigatório. ZeroPOST/alvo/emissão na
+descoberta,totalgastoR$0. Não herdarcontratoAP/PBou inferirinviabilidade.

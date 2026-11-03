@@ -599,3 +599,12 @@ Provas:`assets-privados/sefaz-estaduais-pb-api-20261102/verificacao-apos-permiti
 coleta privada`/estado/sefaz-estaduais/evidencias/monitor-pos-gpf-2033-20261102/`.
 Log02/11,20:32 — conexãoPE reconfirmada após manutenção; monitor passivo limitado ativo,
 sem necessidade dePermitir por pedido e sem promessa de disponibilidade permanente.
+
+## Observação recorrente02/11,22h
+
+Timer técnico a cada5min implantado em release separada, sem emissão ou renovação de login.
+Às22:50, a ponte permanecia conectada, mas o DOM mostrou erro de retorno/logout. Recuperação
+funcional ainda pendente; esse erro isolado não prova expiração. Diagnóstico e próxima ação
+no [ledger](smokes.md); procedimento no [atendente estadual](../sefaz-estaduais/README.md).
+Mantidas as pendências de equivalência histórica/desfechos/API, dívida ativa e restrição
+para licitação, sem exigir CRF novo. Log02/11: monitor recorrente aplicado; perfis preservados.

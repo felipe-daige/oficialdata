@@ -24,10 +24,11 @@ particularidades já documentadas por UF.
 próprio de **todas** as CND estaduais; depois se vira o gate de todas de uma vez. Enquanto isso cada
 UF nova nasce e permanece fechada, saindo pela InfoSimples — o que também dá tempo de medir Positiva
 e restritivo em cada portal antes de qualquer cliente passar por ali.
-**Frente atual: AP → SP → PE. AC está bloqueado após descoberta**, com evidências e condição
-de retomada no [órgão](../sefaz-ac/README.md). As faixas de transporte das UFs pendentes vêm de
+**Frente atual: homologação API GO/BA/MS/MT/MA, recuperação SP/PE e descoberta das UFs
+restantes. AC está bloqueado após descoberta**, com evidências e condição de retomada no
+[órgão](../sefaz-ac/README.md). As faixas de transporte das UFs pendentes vêm de
 sondagens datadas; GET e bundle não homologam POST, desfecho ou PDF. Captcha, navegador e
-timeout isolado não provam inviabilidade. Ver a [continuidade](#frente-atual--ap-depois-sp-e-pe).
+timeout isolado não provam inviabilidade. Ver a [continuidade](#frente-atual--api-e-recuperação-das-sessões).
 
 ## O que muda e o que não muda
 
@@ -71,18 +72,24 @@ executor, nunca o produto: mesma chave, mesmo card, mesmo preço, mesma cota.
    real entra no ledger do órgão com data, alvo, custo e desfecho. Pedidos humanos de login,
    2FA e consentimento nativo permanecem intervenções concretas quando necessários.
 
-## Frente atual — AP, depois SP e PE
+## Frente atual — API e recuperação das sessões
 
-Pedido de continuidade em31/10/2026, atualizado02/11 às19h; gates fechados e autorização vigente abaixo:
+Atualizado em02/11/2026,23h: implementação e homologação técnica, sem trabalho em preços,
+planos, cotas ou proposta. Novos gates fechados e abertura conjunta; autorização e limites abaixo:
 
 | UF | Comportamento medido e próximo passo |
 |---|---|
 | AC | Bloqueado após descoberta: menu oficial termina em acesso negado. Retomar com acesso regular ao assistente ou orientação do órgão; causa desconhecida. [Contrato/provas](../sefaz-ac/README.md) preservados |
+| GO/BA | Um original por UF nesta rodada em API privada/conta comum/fila/arquivo/download, identidade e famílias históricas conferidas. Outros alvos/desfechos/volume pendentes; [GO](../sefaz-go/README.md), [BA](../sefaz-ba/README.md) |
+| MT/MA | Mesmo fluxo API privado e PDFs conferidos; MT SEFAZ/PGE com exclusões, MA somente tributos SEFAZ/sem presumir PGE. MA reentregou vigente após uma tarefa CapSolver autorizada. Datas e pendências nos [MT](../sefaz-mt/README.md)/[MA](../sefaz-ma/README.md) |
+| MS | API local coberta; ato real após OCR autorizado terminou sem PDF e estornou, sem repetição. Causa da etapa não preservada; trilha necessária antes de novo ato. [Estado/provas](../sefaz-ms/README.md) |
+| PB | Rota3019 isolada, dois alvos/PDFs/fila e API conferidos; carga local separada da capacidade de origem. Demais desfechos, volume e disponibilidade sustentada pendentes. [Estado/provas](../sefaz-pb/README.md) |
 | AP | Atendente implantado;própria e Brasil Salomão com PDFs corretos/R$0 e fila serial real. Gates fechados;volume/CPF/IE/demais desfechos pendentes. UUIDv5 aplicado3018;[contrato/ledger](../sefaz-ap/README.md) |
-| SP | Dois alvos/PDFs corretos e recuperação19h após login semQR/callback500→SSO200 sem novo login;novo originalC283221B19508/2,974s/R$0. Login humano recorrente limita escala;TTL nominal/volume/CPF/CPEN pendentes. Gate fechado;[estado/provas](../sefaz-sp/README.md) |
-| PE | Própria+terceiro/SSO reutilizado/PDFs corretos/R$0;dívida ativa,**inválida para licitação**. Equivalência com slug vendido aberta;excluída daAPI. Sonda/UUIDv5 aplicados,perfil preservado;gate fechado. [Estado/provas](../sefaz-pe/README.md) |
+| SP | Dois alvos/PDFs e recuperação19h comprovados; quatro logins humanos no dia. Às22:27 SSO intermediário; aba antiga com erro de retomada. Patch da sonda pronto, ainda não aplicado3018; recuperação/TTL/volume/CPF/CPEN pendentes. [Estado/provas](../sefaz-sp/README.md) |
+| PE | Própria+terceiro/PDFs e negativa GPF↔Portal conferidos; dívida ativa, **inválida para licitação**. Equivalência histórica aberta, excluída da API. Às22:50 erro de logout; home regular sem conta reconhecida, recuperação humana solicitada. [Estado/provas](../sefaz-pe/README.md) |
+| DF/RO/AM | Formulários medidos em Chromium real, sem alvo/ato. Contrato emissor/PDF ainda insuficiente; não inferir inviabilidade por captcha, navegador ou POST auxiliar bloqueado. [DF](../sefaz-df/README.md)/[RO](../sefaz-ro/README.md)/[AM](../sefaz-am/README.md) |
 
-Nas três frentes novas, nenhuma integração comercial é criada a partir de campos/desfechos
+Nas frentes novas, nenhuma integração comercial é criada a partir de campos/desfechos
 presumidos. Formulário pode ser implementado antes do ato; provider/fonte/resolver ficam
 condicionados ao contrato suficiente do retorno e obtenção do documento. Fonte emissora deve
 impedir retry automático (`FonteNaoIdempotente`). Chave/preço/cota/card, ausência de fallback
@@ -546,3 +553,34 @@ infra/suporte por premissas, falhas sem entrega no numerador e nenhuma inflaçã
 por catálogo. RestriçãoMG/RS é resultado cobrado semPDF na regra atual: alinhar comCADDI
 antes de pactuar pagamento por documento. MG/RSweb preservados; novos gates fechados,
 liberação comercial e abertura conjunta são decisões separadas. AC/PR sem mudança.
+
+## Continuidade02/11,22h — cincoUFsAPI e descoberta independente
+
+GO/BA/MS/MT/MA reforçados noAPI:PDF/órgão/identidade/camposlegíveis antes doveredito,
+escopo/validadecalculada;MTsemreenvio,MS/MAumcaptcha porintenção.154PHP/1329asserções
+e 72 Node passaram. GO/BA/MT/MA entregaram originais viaKernelprivado/fila/worker/origem/
+arquivo/download,isolamento/replay/conflito conferidos. MS reconheceu OCRautorizado mas
+terminou semPDF/retry0/estorno/semrepetição;causaespecífica não preservada,não inferir
+inviabilidade. DoisCaptchaCapSolver (umMS/umMA) expressamente autorizados após rejeição
+inicial doauto-review;saldoUSDsemvariaçãoobservada,custoindividual nãoinformado,semrecarga.
+Gastos reaisapenas noledger,semtrabalho em preço/plano/cota/proposta.
+
+PDFshistóricos darevenda achados apesarUFnull noJSON;comparação dasfamílias/ressalvas
+registrada emcadaórgão,semextrapolarpositiva/CPF/IE/terceiros. MonitorpassivoSP/PE5min
+implantado semnavegação/renovação/emissão,revisão de silêncio/técnica,não servidor/SLA.
+SPentrada22h27chegouaoSSOsem500;forajanela e transição nãoprova expiração. Patchda
+sondaDOMterminaltestado/prontoparamanutenção,semreiniciarconexõesagora. PEpendências
+históricas/desfechos/APIpreservadas,dívidaativa/inválidalicitação,semnovoprodutoCRF.
+
+[DF](../sefaz-df/README.md),[RO](../sefaz-ro/README.md),[AM](../sefaz-am/README.md)
+avançaram emChromiumreal noCJF,semPOST/alvo/documento:formulários,captchas/frames e
+diferenças medidos. Sondas comPOSTauxiliarbloqueado nãoprovam falha deórgão.
+ACbloqueado/PRcongelado;PB/AP/MG/RS e pendências anteriores preservados.
+Novosgatesfechados,semfallbackrevendido;abertura continua conjunta.
+
+
+Atualização23:02: PE com erro no retorno de logout e home regular sem conta reconhecida;
+uma autenticação humana solicitada pelo VNC temporário, sem nova emissão. SP com erro de
+retomada na aba antiga, patch preparado para não confundir esse formulário com sessão
+utilizável.72Node aprovados; procedimento de aplicação no README SP. Não diagnosticar TTL
+ou causa de indisponibilidade por essas telas isoladas. Demais frentes seguem independentes.

@@ -63,7 +63,8 @@ class SefazMaCndProvider implements ConsultaProvider
             return $this->falha('retry', 0, 'O leitor de captcha não está configurado para a SEFAZ-MA.');
         }
 
-        $tentativas = max(1, (int) config('consultas.providers.sefaz_ma.tentativas_captcha', 3));
+        $api = ($params['somente_um_ato'] ?? false) === true;
+        $tentativas = $api ? 1 : max(1, (int) config('consultas.providers.sefaz_ma.tentativas_captcha', 3));
         $custoPorTentativa = (float) config('consultas.providers.sefaz_ma.custo_captcha', 0.015);
         $gasto = 0.0;
 
@@ -123,7 +124,7 @@ class SefazMaCndProvider implements ConsultaProvider
             // botão vem renderizado pelo servidor com `if(false)` quando NÃO há, e com a condição
             // verdadeira quando há — e aí ele clica no submit escondido, que é o que baixa o PDF.
             if (($submit = $this->submitLiberado($parcial)) === null) {
-                return $this->desfecho($pedido, $tipo, $documento, $gasto);
+                return $this->desfecho($pedido, $tipo, $documento, $gasto, $api);
             }
 
             $documentoFinal = $this->postar($cliente, $formulario['action'],
@@ -137,7 +138,7 @@ class SefazMaCndProvider implements ConsultaProvider
                     price: $gasto, origemRespondeu: true);
             }
 
-            return $this->desfecho($documentoFinal, $tipo, $documento, $gasto);
+            return $this->desfecho($documentoFinal, $tipo, $documento, $gasto, $api);
         }
 
         return $this->falha('retry', 0,
@@ -442,12 +443,17 @@ class SefazMaCndProvider implements ConsultaProvider
         return $regex !== '' && preg_match($regex, $this->limpar($corpo)) === 1;
     }
 
-    private function desfecho(Response $resposta, string $tipo, string $documento, float $gasto): RespostaProvider
+    private function desfecho(Response $resposta, string $tipo, string $documento, float $gasto, bool $api = false): RespostaProvider
     {
         $corpo = $resposta->body();
 
         if (str_starts_with($corpo, '%PDF')
             || str_contains((string) $resposta->header('Content-Type'), 'application/pdf')) {
+            if ($api) {
+                return \App\Services\Consultas\Pdf\DocumentoEstadualApi::conferir('MA', $corpo, $documento,
+                    $this->rawPdf($corpo, $tipo, $documento), $resposta->status(), $gasto);
+            }
+
             return new RespostaProvider('sucesso', $resposta->status(),
                 $this->rawPdf($corpo, $tipo, $documento),
                 billable: false, price: $gasto, origemRespondeu: true);

@@ -1,0 +1,11 @@
+[Unit]
+Description=Observar ponte estadual a cada cinco minutos, sem renovar login
+
+[Timer]
+OnBootSec=60
+OnUnitActiveSec=5min
+AccuracySec=15s
+Unit=oficialdata-sefaz-monitor-passivo.service
+
+[Install]
+WantedBy=timers.target
