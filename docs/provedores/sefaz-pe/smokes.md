@@ -630,3 +630,26 @@ deste evento. Evidências sanitizadas `pe-erro-logout-2250.json`, `pe-entrada-re
 e `pe-leitura-apos-entrada-login-2259.json` no diretório privado da rodada cinco-API.
 Equivalência histórica, demais desfechos, API e escopo de dívida ativa permanecem pendentes
 nos termos anteriores; a restrição para licitação, sozinha, não impede equivalência.
+
+
+## 02/11/2026,23:55 — recuperação interativa confirmada na home
+
+Após reabertura solicitada do VNC às23:54, o operador informou login por CPF/senha sem
+captcha e sem2FA. Inspeção de tela e sonda às23:55:55 confirmaram `CONTA_RECONHECIDA` em
+`https://atendimento.sefaz.pe.gov.br/lowcode/form/frm_psfz_home/default` e ponte conectada.
+Sem navegação, refresh, novo login ou emissão pelo agente nessa conferência; gasto externoR$0.
+Aba antiga `/protocol/openid-connect/logout` ainda mostra erro de retorno: não invalida a
+conta reconhecida na home. O monitor conservador pode continuar pedindo diagnóstico por
+essa aba; não converter o alerta em indisponibilidade de todas as sessões.
+
+O operador levantou a hipótese de ter marcado confiança no navegador em outra sessão.
+Não foi comprovado vínculo causal com ausência de captcha/2FA; nenhuma configuração de
+segurança foi alterada nem cookie/token lido para testar a hipótese. Essa amostra mede
+uma recuperação COM intervenção humana, não renovação automática ou eliminação futura
+de2FA. Frequência operacional deste intervalo: uma nova autenticação humana confirmada
+entre a home sem conta reconhecida às22:53 e a leitura autenticada às23:55; tempo ativo
+não cronometrado. Não somar logins SP a PE nem extrapolar frequência diária/TTL nominal.
+
+Nova operação, reuso posterior e desfechos continuam pendentes; nenhuma certidão nesta
+verificação. Gates fechados, escopo de dívida ativa e equivalência histórica/API preservados.
+Provas sanitizadas em `assets-privados/sefaz-pe-recuperacao-2355-20261102/`.

@@ -608,3 +608,11 @@ funcional ainda pendente; esse erro isolado não prova expiração. Diagnóstico
 no [ledger](smokes.md); procedimento no [atendente estadual](../sefaz-estaduais/README.md).
 Mantidas as pendências de equivalência histórica/desfechos/API, dívida ativa e restrição
 para licitação, sem exigir CRF novo. Log02/11: monitor recorrente aplicado; perfis preservados.
+
+
+Atualização02/11,23:55: login humano por CPF/senha concluído, sem captcha nem2FA segundo
+relato do operador. Tela e sonda confirmaram `CONTA_RECONHECIDA` na home PE; recuperação
+interativa confirmada, sem emissão. Confiança prévia no navegador é hipótese do operador,
+não causa comprovada das dispensas; renovação automática, TTL e nova operação permanecem
+não medidos. A aba antiga de logout continua visível para a sonda, sem invalidar a home.
+Log02/11,23:55 — conta reconhecida após login humano; perfil e gates preservados.

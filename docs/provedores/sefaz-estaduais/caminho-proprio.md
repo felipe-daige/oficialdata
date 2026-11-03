@@ -584,3 +584,9 @@ uma autenticação humana solicitada pelo VNC temporário, sem nova emissão. SP
 retomada na aba antiga, patch preparado para não confundir esse formulário com sessão
 utilizável.72Node aprovados; procedimento de aplicação no README SP. Não diagnosticar TTL
 ou causa de indisponibilidade por essas telas isoladas. Demais frentes seguem independentes.
+
+
+Atualização02/11,23:55: PE voltou à home com `CONTA_RECONHECIDA` após login humano por
+CPF/senha, sem captcha/2FA segundo relato. Recuperação interativa comprovada, sem emissão;
+confiança no navegador como causa é hipótese. Reuso em nova operação, recuperação automática
+e TTL continuam pendentes. Erro de logout em aba antiga não anula a home autenticada.
