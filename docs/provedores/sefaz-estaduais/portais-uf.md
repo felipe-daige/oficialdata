@@ -64,7 +64,7 @@ achados posteriores e o [handoff](caminho-proprio.md#próxima-frente--ac-genexus
 
 ## Matriz atual das 27 UFs
 
-Atualização03/11/2026,15h27BRT.
+Atualização03/11/2026,15h52BRT.
 
 A tabela de URLs acima preserva o GET de29/10. Esta matriz reúne a prova mais recente e a
 próxima lacuna concreta. **Piloto não é oferta aberta**: todos os gates novos continuam
@@ -99,12 +99,13 @@ ou disponibilidade contínua foi deduzida de poucos originais.
 | RS | Caminho web existente ativo/Altcha; API privada conta comum e original | Sustentação operacional/desfechos e liberação API conjunta separada; não confundir CSF com sessãoCCC |
 | SC | WebForms/reCAPTCHA e redirect parasat.sef.sc.gov.br | Medir formulário final, campos/submit/resultado nativos e original; não fixar host antigo do catálogo |
 | SE | Descoberta pública/reCAPTCHA | Medir formulário/desafio/submit nativos, entrega e equivalência; provider próprio ainda não homologado |
-| SP | Originais dos dois alvos e recuperação anterior; quatro logins humanos em02/11 | GET regular03/11,15:17 dentro da janela termina no login, sem500; autenticação humana solicitada, ainda não confirmada. Patch de sonda pronto para manutenção que preservePE |
+| SP | Originais dos dois alvos; quatro logins em02/11 e uma intervenção humana03/11; recuperação/formulário200 sem emissão15:48–15:52 | Medir duração/renovação previsível e esforço ativo/escala. Captcha sem2FA relatado não prova confiança permanente; erro20SSO contornado por reentrada regular, causa aberta. Patch de sonda continua pronto para manutenção que preservePE |
 | TO | Rota GeneXus/campos/finalidade/reCAPTCHA localizados | Medir emissão nativa e original; reimpressão semcaptcha exige controle prévio e não substitui emissor |
 
 DF/MA agora têm leituras de alcance HTTP no timer passivo5min, estado técnicoDF3020 e
 referência datada à última entrega **privada**. Não emitem nem preservam sessão por tráfego.
-SP confirmou necessidade de login pela entrada regular no servidor15:17, sem emissão.
+SP exigiu login15:17 e, após humano/captcha, recuperou formulário/inicialização no servidor
+15:48–15:52 por entrada regular, sem emissão. Isso não determinaTTL ou renovação autônoma.
 PE continua com ponte/DOM sem prova de autenticação atual no servidor. Falta alarme
 externo independente para silêncio do próprio timer. Detalhes e evidências nos ledgers.
 

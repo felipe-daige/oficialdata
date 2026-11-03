@@ -1858,3 +1858,5 @@ tags: [backlog]
 - 2026-11-03 — CND estadual: MS pareado aceitouOCR/sessão, emissãook→download302 semPDF, sem repetir; GO/BA/MT provasAPI reutilizadas/lote local20; DF/MA monitor passivo integrado, SP/PE preservados e matriz27UFs atualizada/próximaRO. Gates fechados/abertura conjunta; [frente e pendências](provedores/sefaz-estaduais/caminho-proprio.md#continuidade03110358--prova-pareada-api-e-monitoramento).
 
 - 2026-11-03 — CND própria: MS indeterminado sem checkpoint/sem reenvio e custoOCR desconhecido; RO doisPOSTs→erro genérico semPDF, captura/guardas testados; SP login requerido no servidor/VNC solicitado; PE equivalência parcial reconferida. Matriz27 e gates fechados preservados ([spec](provedores/sefaz-estaduais/caminho-proprio.md#continuidade031115h27--recuperação-e-resultado-controlado)).
+
+- 2026-11-03 — SP: humano relatou captcha/sem2FA; erro20SSO recuperado por entrada regular, reuso e inicialização200 conferidos sem emissão. Perfis preservados;TTL/escala/causas continuam abertos, gates fechados ([ledger](provedores/sefaz-sp/smokes.md)).

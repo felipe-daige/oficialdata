@@ -9,7 +9,28 @@ tags: [provedor, origem, sefaz-sp, cnd-estadual, govbr]
 
 [Origens](../origens.md) · [Spec estadual](../sefaz-estaduais/caminho-proprio.md)
 
-## Verificação no servidor — 03/11, 15h17
+## Recuperação verificada sem emissão — 03/11, 15h48–15h52
+
+- [x] Humano relatou login com captcha e sem solicitação de2FA. Causa da dispensa não medida;
+  não atribuir a confiança no navegador nem presumir comportamento futuro igual.
+- [x] Aba atual inspecionada: SSO estadual `LoginSSO.aspx`, títuloErro, mensagem
+  “Problema (20) no acesso”, instante da tela15:46:43.279. Nenhum refresh desse retorno.
+- [x] Uma entrada regular recuperou SIDEB/EmitirECND200/formulário/Sair em4,362s às15:48:41,
+  sem outro login. TrocasSSO nativas preservadas, queries/cookies/tokens omitidos da prova.
+- [x] Reuso imediato por nova entrada200 em2,009s; guarda do diagnóstico bloqueou inicialização
+  Blazor, portanto não tomar essa leitura isolada como prontidão interativa. Corrigida somente
+  a sonda descartável: negotiate e canalBlazor GET/POST200, formulário vazio/CSRF presente,
+  sem erro/aviso visível,2,599s às15:51:50. Não foi observado handshakeWebSocket101.
+
+Zero emissão/download/novo captcha nesta verificação;R$0 externo. São três entradas regulares
+limitadas para recuperação/reuso/correção da captura, sem canário ou manutenção de sessão.
+Uma nova intervenção humana em03/11; quatro autenticações confirmadas em02/11 permanecem
+separadas. Tempo ativo do operador eTTL não medidos; acesso ao formulário não é prova de
+nova emissão, escala ou renovação autônoma. Perfis/PIDs/inícios preservados. VNC temporário
+fechou automaticamente; nenhuma ação humana adicional necessária nesta amostra.
+Log03/11 — recuperação no servidor e inicialização conferidas sem ato emissor; prova no [ledger](smokes.md).
+
+## Verificação anterior no servidor — 03/11, 15h17
 
 Sonda existente fez uma entrada regular GET no EmitirECND, dentro da janela publicada
 (terça-feira,06h–21hBRT). Terminou em login gov.br, `AGUARDANDO_HUMANO`, sem500 e sem

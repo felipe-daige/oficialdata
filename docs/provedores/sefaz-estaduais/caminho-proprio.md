@@ -26,7 +26,8 @@ UF nova nasce e permanece fechada, saindo pela InfoSimples — o que também dá
 e restritivo em cada portal antes de qualquer cliente passar por ali.
 **Frente atual: MS ficou indeterminado por perda do checkpoint do download302, sem reenvio;
 RO mediu dois retornos302/erro genérico, sem PDF, e preparou a captura com guardas.
-SP requer login humano na entrada regular15:17, dentro da janela; PE conserva equivalência
+SP recuperou após login humano/captcha e erro20SSO: entrada regular/formulário200 sem emissão;
+PE conserva equivalência
 parcial GPF/Portal. GO/BA/MT e DF/MA mantêm provas/limites atuais. AC está bloqueado após descoberta**, com evidências e condição de retomada no
 [órgão](../sefaz-ac/README.md). As faixas de transporte das UFs pendentes vêm de
 sondagens datadas; GET e bundle não homologam POST, desfecho ou PDF. Captcha, navegador e

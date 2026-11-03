@@ -451,3 +451,17 @@ Selagem:38arquivos, manifestoSHA256
 Cookies/headers RO ficam somente no arquivo privado0700/0600; scripts já consumiram as
 reservas e não devem ser reexecutados para repetir atos. Os seis testes Node22 aprovados
 validam proteção de transporte/captura local, sem substituir as provas funcionais pendentes.
+
+
+## 03/11/2026,15h47–15h52 — SP recuperado sem emitir
+
+Humano relatou login/captcha, sem2FA. Aba atualSSOestadual mostrouProblema(20) no acesso;
+entrada regular única recuperouSIDEB/EmitirECND200/formulário/Sair em4,362s sem novo login.
+Reuso200 em2,009s; guarda descartável bloqueou inicialização e foi corrigido antes de
+qualificar prontidão. Leitura final2,599s confirmounegotiate/canalBlazor200, formulário
+vazio/CSRF/sem aviso, sem handshakeWebSocket101 observado. Três entradas regulares limitadas,
+zero emissão/download, R$0. Causa do erro20 e dispensa de2FA abertas; não atribuir à confiança
+no navegador. Uma intervenção humana03/11, separada das quatro confirmadas02/11; semTTL ou
+esforço ativo cronometrado. Perfis/PIDs/inícios preservados, VNC expirou automaticamente.
+DemaisUFs/pendências e gates fechados preservados na matriz27; ausência de fallback pago e
+abertura conjunta mantidas. Prova/limites completos no ledgerSP e diretório privado próprio.

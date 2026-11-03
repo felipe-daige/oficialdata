@@ -532,3 +532,41 @@ SP/PE preservam PIDs/inícios originais conferidos15:26. R$0, zero emissão.
 Próximo passo: após confirmação humana, nova verificação regular sem emitir para confirmar
 a recuperação; patch3018 continua pronto, sem manutenção que rompa a conexãoPE.
 Provas: `assets-privados/sefaz-estaduais-retomada1517-20261103/sp-servidor.json` e perfis.
+
+
+## 03/11/2026,15h47–15h52 — captcha humano, erroSSO20 e recuperação sem emissão
+
+Operador informou login realizado, captcha exigido e nenhuma solicitação de2FA. Registrar
+como relato humano, sem inferir causa por navegador confiável ou ausência futura de2FA.
+Inspeção atual15:47:31 encontrou, em foco,
+`www.identityprd.fazenda.sp.gov.br/v003/Sefaz.Identity.STS.IDP_SP.SSO/LoginSSO.aspx`,
+títuloErro/mensagem “Ocorreu um problema com a solicitação. Tente novamente mais tarde.
+Problema (20) no acesso. Tente novamente.” Instante público da tela15:46:43.279.
+Domínio/mensagem/etapa registrados; sem queries, tokens, cookies ou valores de campos.
+
+Sem atualizar o retorno nem refazer login, uma entrada regular própria percorreuSSOestadual
+e retornouSIDEB/EmitirECND200, formulário/Sair, sem500/erro20/sessão interrompida, às15:48:41.
+Tempo4,362s; trocasPOST de autenticação nativas, nenhumPOST emissor. Perfil humano preservado.
+Segunda entrada regular às15:49:35:HTTP200 em2,009s, sem outro login. O guarda dessa leitura
+bloqueou umPOST não autenticador; Performance indicounegotiate sem sucesso. A captura não
+correlacionourequestId, portanto não alegar certeza só desse registro. Não classificar o
+formulário SSR sozinho como prontidão interativa nem a falha da sonda como falha da origem.
+
+Corrigida apenas a leitura descartável da aba criada pela sonda, permitindo rotas exatas
+Blazor e bloqueandoPOST emissor. Terceira entrada15:51:50 respondeu200 em2,599s: formulário
+vazio/CSRF presente/Sair, negotiatePOST200 e canalBlazor GET/POST200, zero bloqueios, sem
+avisoBlazor/erro de sessão visível. Nenhum handshakeWebSocket101 observado; não declarar
+transporteWebSocket homologado. Aba regular à frente; aba de erro anterior preservada.
+
+Total nesta rodada:3entradas regulares limitadas para verificar recuperação/reuso/corrigir
+a captura, **zero emissão, download ou novo login** após a intervenção humana relatada.
+R$0 externo; esforço ativo do humano não cronometrado. Uma intervenção em03/11, separada das
+quatro autenticações de02/11. Isso não forneceTTL nominal ou promessa de autonomia contínua.
+PerfisSP/PE mantêm PIDs/inícios originais; VNC fechou pelo timer previsto, sem necessidade
+de reabertura ou novo consentimento. Nenhuma manutenção3018 aplicada; patch anterior continua
+pronto e gates fechados. Provas: `assets-privados/sefaz-sp-recuperacao1547-20261103/`.
+
+Selagem:12arquivos conferidos, manifestoSHA256
+`1f293cef792f6c506818ffc35dc0510faaf825d2745f5239c326b1a8c91914bc`.
+Verificação foi real e sem emissão; nenhuma mudança de código produtivo ou teste local foi
+usada como substituto de prova funcional. Nenhum cookie/token exportado para essa trilha.
