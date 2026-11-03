@@ -119,20 +119,29 @@ não R$ 0,005. Não cravar R$ 0,01 no catálogo sem remedir.
 granularidade e a ressalva.~~ **Feito em 02/11 (rodada 2):** o corpo e o custo saíram; a
 granularidade e a ressalva **não**, porque o alvo não recebeu documento.
 
-~~O próximo passo é o smoke de 3 alvos do §5.~~ **Feito na rodada 3, e o resultado é negativo:**
-o alvo limpo e um litigante permanente de PE (COMPESA) devolveram `{"emitida":false}` **byte a
-byte idêntico**, em 8 emissões cobrindo 2 alvos, 3 naturezas, 2 formatos de payload e 2 graus.
-Não há discriminação, e ninguém recebe `true`. **A fonte não nasce.**
+🔴 **Falta um cabeçalho, e é por isso que PE está INCONCLUSIVO — não reprovado.**
 
-O que falta agora não custa solver: **uma execução da SPA real em Chrome honesto**, para ver a
-requisição que a tela produz num caso de sucesso. Isso separa "a origem não discrimina" de "o
-nosso pedido não satisfaz um gate do navegador". Enquanto isso não acontecer, PE fica fora.
+O smoke de alvos da rodada 3 deu `{"emitida":false}` idêntico para o alvo limpo e para um
+litigante permanente, o que *pareceu* reprovar a fonte. A rodada 4, no Chrome honesto, mostrou que
+a SPA manda **`x-xsrf-token`** (CSRF do Spring, vindo do cookie `XSRF-TOKEN` do primeiro GET) em
+todo POST — e **nenhuma das nossas 8 emissões o enviou**. A recusa pode ser da origem contra o
+alvo, ou da origem contra a nossa chamada sem CSRF. As duas explicam o mesmo corpo de 17 bytes.
+
+Próximo passo, nesta ordem:
+
+1. Repetir **uma** emissão carregando cookie jar + `x-xsrf-token` colhidos de um GET da página.
+   Se virar `true` no alvo limpo, a fonte existe e o smoke de alvos recomeça do zero.
+2. Só então refazer o smoke de 3 alvos do §5.
+
+O corpo e o captcha já estão resolvidos; o que falta é sessão, não parâmetro.
 
 ## Log
 
+- 2026-11-02 (rodada 4) — Chrome honesto achou o `x-xsrf-token` que a SPA manda em todo POST e que
+  nenhuma chamada nossa enviou. **Anula o veredito da rodada 3**: PE volta a INCONCLUSIVO. Ressalva
+  oficial do portal capturada em texto literal. ~R$ 0,01.
 - 2026-11-02 (rodada 3) — Smoke de alvos do §5 com a COMPESA como litigante: alvo limpo e
-  litigante são indistinguíveis, `{"emitida":false}` em 8 emissões. PE **não entra**, nem como
-  nível B. ~R$ 0,08 de solver.
+  litigante indistinguíveis em 8 emissões — leitura depois **anulada** pela rodada 4. ~R$ 0,08.
 - 2026-11-02 (rodada 2) — Ciclo de emissão executado em alvo nosso: funciona em 0,93 s, mas
   devolveu `{"emitida": false}` nas três naturezas, sem motivo. Corpo do POST e limite do caminho
   PF confirmados; fonte NÃO promovida. ~R$ 0,05 de solver, nada de provedor.

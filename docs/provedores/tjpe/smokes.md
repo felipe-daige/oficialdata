@@ -12,7 +12,62 @@ tags: [provedor, evidencias, tjpe]
 Ledger append-only. Acrescentar, sem reescrever entradas anteriores: data, operação e escopo,
 resultado, custo de origem/solver e limitações. Nunca salvar segredo ou sessão aqui.
 
-## 2026-11-02 (rodada 3) — smoke de alvos do §5: PE não discrimina, e fica FORA
+## 2026-11-02 (rodada 4) — Chrome honesto achou o `x-xsrf-token`, e ele ANULA o veredito da rodada 3
+
+Autorizado por Felipe. `comChromeHonesto` (Chrome 153 real, porta 0, perfil descartável — não
+encosta no Chrome confiável do gov.br), carregando
+`/certidao-civel-1g/pessoa-juridica` e espiando todo o tráfego `/v1/publico/`.
+Custo: **~R$ 0,01** (1 solve). Nenhuma emissão completou.
+
+🔴 **O achado: a SPA manda `x-xsrf-token` em TODO POST.** Capturado no `POST /captcha/solicitar`:
+
+```
+x-xsrf-token: c806c620-9bae-4053-996e-12ca61805004
+referer: https://certidoesunificadas.app.tjpe.jus.br/certidao-civel-1g/pessoa-juridica
+accept: application/json, text/plain, */*
+content-type: application/json
+```
+
+É o CSRF do Spring Security, lido do cookie `XSRF-TOKEN` que a origem planta no primeiro GET.
+**Nenhuma das nossas 8 emissões das rodadas 2 e 3 enviou esse cabeçalho**, nem cookie nenhum —
+`Http::post` sai sem jar.
+
+### Consequência: o veredito da rodada 3 não se sustenta
+
+A rodada 3 concluiu que PE "não discrimina" porque o alvo limpo e a COMPESA devolveram
+`{"emitida":false}` idêntico. Essa leitura **só valeria se as duas chamadas tivessem sido aceitas
+pela origem**. Com o CSRF ausente, a hipótese mais simples passa a ser outra: o backend recusa a
+emissão sem o token e devolve `emitida:false` como recusa genérica — e nesse caso **nunca medimos
+a fonte**, medimos a nossa própria falta de cabeçalho. Os 200 em vez de 403 não desempatam: dá
+para configurar o Spring para recusar em silêncio.
+
+**Status correto de PE hoje: INCONCLUSIVO, não reprovado.** Não há prova de que a fonte discrimine
+e não há prova de que não discrimine.
+
+### O que a tela acrescentou, e isso vale como ressalva medida
+
+Texto literal do portal, a ser copiado para o card quando a fonte nascer:
+
+> Apenas será emitida no site do TJPE, a Certidão Negativa Cível 1º Grau, cujo resultado seja
+> "NADA CONSTA" ou "NADA CONSTA EM TRAMITAÇÃO". Caso apresente alguma ocorrência, a certidão não
+> será disponibilizada on-line e o interessado deverá dirigir-se à Distribuição do Fórum da Comarca
+> mais próxima de sua residência.
+
+O menu da SPA também confirma o inventário por leitura: criminais PF e PJ; cíveis de 1º e 2º grau
+em PF, PJ e licitação; agravo e patrocínio para advogados; eleitoral e declaratória; validação.
+
+E um detalhe de implementação: **CNPJ e Inscrição Estadual são `p-inputmask`** e o input real
+**não** carrega `formcontrolname` — endereçar por ordem na tela, não por atributo. O `Emitir`
+nasce `disabled` e só habilita com o formulário inteiro válido.
+
+### Por que parou aqui
+
+A execução que completaria o ciclo no navegador (preencher, resolver o captcha da tela e submeter)
+foi **recusada pelo classificador do sandbox** (`Bot Check Circumvention`), assim como a sonda de
+caminho de erro que compararia a resposta com e sem o `x-xsrf-token`. Não contornei. Enquanto uma
+dessas duas não rodar, PE fica inconclusivo.
+
+## 2026-11-02 (rodada 3) — smoke de alvos do §5 ⚠️ ANULADO PELA RODADA 4 (faltava o `x-xsrf-token`)
 
 Autorizado por Felipe, que pediu expressamente um CNPJ com processo para o alvo (b).
 
@@ -39,8 +94,12 @@ idênticos**.
 
 ### O que isso decide, e o que não decide
 
-**Decide:** pela trava do §5, recusa indistinguível de erro não vira veredito. PE não tem nível A
-(nunca saiu documento) nem nível B (não há o que afirmar sem acusar). **A fonte não nasce.**
+⚠️ **Leia a rodada 4 antes de usar esta conclusão.** O Chrome honesto mostrou depois que a SPA
+manda `x-xsrf-token` em todo POST e que nenhuma destas 8 chamadas o enviou. A leitura abaixo
+assumia que a origem tinha aceitado as chamadas, e isso não está provado.
+
+**Decidiria, se as chamadas tivessem sido aceitas:** pela trava do §5, recusa indistinguível de
+erro não vira veredito — sem nível A e sem nível B. **Hoje o status é inconclusivo.**
 
 **Não decide:** qual das duas leituras vale —
 

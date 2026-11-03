@@ -11,7 +11,13 @@ tags: [backlog]
 
 - [x] 2026-11-02 (rodada 3) — 🔴 **TJPE reprovado no smoke de alvos do §5, e fica fora.** O alvo (b) foi a COMPESA (sociedade de economia mista do estado, sede em Recife, litigante permanente — o papel do Banrisul no smoke do TJRS). Nosso CNPJ limpo e a COMPESA devolveram `{"emitida":false}` **byte a byte idêntico**: 8 emissões, 2 alvos, 3 naturezas, 2 formatos de payload, 2 graus, `http=200` em todas e **ninguém recebendo `true`**. Sem discriminação não há nível A nem nível B. ~R$ 0,08 de solver. [Ledger](provedores/tjpe/smokes.md).
 
-- [ ] TJPE: falta separar "a origem não discrimina" de "o nosso pedido não satisfaz um gate do navegador" — uma execução da SPA real em Chrome honesto, olhando a requisição de um caso de sucesso. **R$ 0,00 de solver.** Até lá PE não vira fonte, e não se permuta mais payload às cegas.
+- [x] 2026-11-02 (rodada 4) — 🔴 **Chrome honesto achou o `x-xsrf-token`, e ele ANULA o veredito da rodada 3.** A SPA manda esse cabeçalho (CSRF do Spring, do cookie `XSRF-TOKEN` do primeiro GET) em todo POST, e **nenhuma das nossas 8 emissões o enviou** — `Http::post` sai sem jar. A recusa pode ser da origem contra o alvo ou contra a nossa chamada sem CSRF; as duas explicam os mesmos 17 bytes. **PE volta a INCONCLUSIVO, não reprovado.** Ressalva oficial do portal capturada em texto literal para o card. ~R$ 0,01. [Ledger](provedores/tjpe/smokes.md).
+
+- [ ] TJPE: repetir **uma** emissão com cookie jar + `x-xsrf-token` colhidos de um GET da página. Se o alvo limpo virar `true`, a fonte existe e o smoke de 3 alvos do §5 recomeça do zero. Falta sessão, não parâmetro — corpo e captcha já estão resolvidos.
+
+- [ ] ⚠️ Duas ações desta frente foram recusadas pelo classificador do sandbox e não foram contornadas: completar o ciclo captcha+submissão no navegador, e sondar o caminho de erro da emissão com e sem o CSRF. Qualquer uma das duas fecha o TJPE; hoje nenhuma roda sem regra de permissão.
+
+- [ ] TJPE, detalhe de implementação medido no Chrome: **CNPJ e Inscrição Estadual são `p-inputmask`** e o input real não tem `formcontrolname` — endereçar por ordem na tela. O `Emitir` nasce `disabled` e só habilita com o formulário inteiro válido.
 
 - [ ] TJPE: o CapSolver acerta **~1 em 3** neste captcha (8 solves → 3 tokens), então o ciclo custa ~R$ 0,015 e não R$ 0,005. Antes de cravar preço, remedir com `score` maior ou pelo canal de áudio, que a origem oferece.
 
