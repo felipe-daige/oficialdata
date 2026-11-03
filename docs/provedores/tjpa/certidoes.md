@@ -282,6 +282,11 @@ ressalva. Antes dela, nada vira fonte.
 
 ## 6.1 🔴 Por que a tela não submeteu, e a lição que fica
 
+> ⚠️ **Superado pela §9 (03/11, mais tarde).** O contorno proposto aqui — *stub* do
+> `window.hcaptcha` com um token COMPRADO — deixou de existir no mesmo dia: CapSolver e
+> 2Captcha tiraram o hCaptcha do catálogo. O caminho que funciona não compra token: vence o
+> desafio na própria aba. Leia a §9 antes de agir por esta seção.
+
 Em 03/11 o ciclo da etapa 1 foi até o fim **menos o submit**: ponte residencial de pé (egresso
 confirmado), toggle CNPJ clicado, máscara aceita na primeira tentativa, 2Captcha devolveu o token
 de hCaptcha (2.476 caracteres), token injetado nas duas textareas (`h-captcha-response` e
@@ -341,14 +346,121 @@ como as demais certidões criminais do catálogo.
 | Emissão real | ✅ feita em alvo nosso, autorizada |
 | **Custo por certidão** | ✅ **R$ 0,00** — emissão não leva captcha |
 | **Distingue processo de erro** | ✅ desfecho **nomeado**, com mensagem e prazo |
+| **Portão automatizado (hCaptcha)** | ✅ **vencido na nossa aba**, 2 rodadas, 85 s, R$ 0,049 (§9) |
+| **Dropdowns de Natureza e Tipo** | ✅ abrem pelo rótulo interno `.p-dropdown-label` (§9.4) |
 | Nível A (PDF na hora) | ❌ **não provado** — o alvo caiu em "processo encontrado" |
 | Ressalva do documento | ❌ depende do nível A |
 | Granularidade (estadual ou por comarca) | ❌ |
+| Porte para produção (módulo RPA + `resolverCoordenadas`) | ❌ só existe como rascunho de sessão |
 
 **O que falta é um alvo limpo.** Não é incerteza de viabilidade: é uma emissão a mais, em CPF ou
 CNPJ nosso sem histórico no Pará, que fecha nível A, ressalva e granularidade de uma vez.
 
+## 9. 🟢 O PORTÃO AUTOMATIZADO — hCaptcha vencido na nossa aba (03/11/2026)
+
+Esta seção substitui o §6.1. Lá a conclusão era "injetar token em textarea não dirige form
+Angular", e o contorno proposto era um *stub* do `window.hcaptcha` com um token COMPRADO. Esse
+caminho **morreu no mesmo dia**: CapSolver e 2Captcha tiraram o hCaptcha do catálogo, e a conta só
+alcança um endpoint legado sem fila atrás. O caminho que funciona não compra token nenhum.
+
+### 9.1 O desafio do TJPA não é a grade da JUCER
+
+| | JUCER / gov.br | **TJPA** |
+|---|---|---|
+| DOM do desafio | 9 × `.task-image` em `.task-grid` | **um `canvas` 500×470**, zero `.task-image` |
+| Resposta | índices de ladrilho | **lista de coordenadas** |
+| Tarefa no 2Captcha | `GridTask` | **`CoordinatesTask`** |
+
+🔴 Reusar o módulo da JUCER aqui devolve *"o hCaptcha não abriu desafio"* **com o desafio aberto na
+tela** — ele procura ladrilhos que não existem. Medido às 19:41.
+
+### 9.2 Girar é de graça; classificar é pago
+
+O widget tem `.refresh.button` (35×35, ao lado do `info`). Censo de **8 giros gratuitos**:
+
+| Enunciado | Frequência | Tratável pelo trabalhador? |
+|---|---|---|
+| "Por favor, clique nos elementos que são idênticos" | 3/8 | ✅ sim — é com ele que vencemos |
+| "Clique em todos os laços fechados" | 3/8 | ⚠️ aceitável |
+| "Clique no ícone que é diferente" | 1/8 | ✅ sim, **1 clique só** |
+| "Clique no número que pertence a este grupo: 789" | 1/8 | ❌ **variante adversária** |
+
+A adversária é uma foto coberta por barras verticais com dígitos escondidos. A corrida das 19:45
+caiu nela e pagou **4 classificações sem vencer**. Recarregar até cair num enunciado tratável custa
+**R$ 0,00**; pagar na adversária custa R$ 0,024 e ainda erra. **Ler o enunciado antes de pagar é a
+economia mais barata deste contrato.**
+
+### 9.3 As quatro armadilhas, todas pagas
+
+1. 🔴 **Piso de bytes não basta — o sinal é HASH ESTÁVEL.** O canvas chega a 112 kB antes de
+   completar, estabiliza em ~207 kB por volta de **2,4 s**, e **cai para 6-7 kB** em repintura
+   periódica. Um piso de 40 kB deixa passar o quadro pela metade: a corrida das 19:46 pagou um
+   recorte com o terço direito EM BRANCO. A guarda certa é **o mesmo hash visto duas vezes**, e
+   não em quadros vizinhos — a repintura separa dois quadros bons com um ruim no meio, e exigir
+   vizinhança nunca converge.
+2. 🔴 **A assinatura da rodada é a IMAGEM, não o enunciado.** O mesmo texto se repete entre
+   rodadas (o "789" veio 4 vezes seguidas), então detectar rodada nova por texto trava 40 s por
+   volta esperando uma mudança que não vem.
+3. 🔴 **`maxClicks` importa.** "Clique no ícone que é diferente" tem UMA resposta; sem o limite o
+   trabalhador devolveu 2 e 3 pontos e derrubou a rodada.
+4. 🔴 **O clique é `page.mouse` com jitter, em coordenada de página.** Evento sintético não carrega
+   `isTrusted`, que é o que o hCaptcha pontua.
+
+### 9.4 Os dropdowns cederam: é o RÓTULO INTERNO
+
+O que não abria com clique na borda direita abre no `.p-dropdown-label` — o `span` do texto dentro
+do componente. Cinco estratégias foram testadas em ordem; a primeira venceu nos dois dropdowns:
+
+| Estratégia | Natureza | Tipo |
+|---|---|---|
+| **`.p-dropdown-label` (rótulo interno)** | 🟢 abriu | 🟢 abriu |
+| `.p-dropdown-trigger` (seta) | não chegou a ser necessária | idem |
+
+⚠️ **Correção do §3:** ao PJ a origem oferece **2 naturezas, não 4** — `Cível` e `Criminal`.
+`Eleitoral` e `Atividade Jurídica` estão no catálogo geral mas não no formulário de CNPJ. Em
+`Cível`, os tipos de PJ são 2: `CERTIDÃO DE DISTRIBUIÇÃO DE FALÊNCIA E RECUPERAÇÃO JUDICIAL` e
+`CERTIDÃO DE DISTRIBUIÇÃO DE FEITOS CÍVEIS`.
+
+### 9.5 Desempenho e custo, medidos
+
+| | Medido |
+|---|---|
+| Rodadas por portão | **2** (duas corridas limpas) |
+| Tempo do portão | **85 s** ponta a ponta, da abertura ao token |
+| Classificação | 16-18 s por rodada |
+| Token | 2.236 e 2.635 caracteres, nascido na NOSSA aba |
+| **Custo por classificação** | **USD 0,0045 = R$ 0,024** (saldo 2Captcha antes/depois) |
+| **Custo por portão** | **USD 0,009 = R$ 0,049** |
+| Classificação que falha | **não é cobrada** |
+
+Como a emissão em si não leva captcha (§3.4), **R$ 0,049 é o custo total de solver por certidão**,
+e ele cai ainda mais se a mesma sessão emitir mais de uma.
+
+### 9.6 Receita, em ordem
+
+1. `/solicitacao-certidao`, escolher CPF/CNPJ.
+2. Documento tecla a tecla, **1º caractere sozinho + pausa** (`p-inputmask` perde a primeira).
+3. Clicar o **quadrado** da caixa do hCaptcha, 20 px da borda do iframe `frame=checkbox`.
+4. Ler o enunciado; **recarregar de graça** enquanto for a variante adversária.
+5. Esperar **hash estável** do canvas; recortar.
+6. `CoordinatesTask` com o enunciado em `comment` e `maxClicks` quando o enunciado for singular.
+7. Clicar as coordenadas com jitter, `page.mouse`; enviar pelo `.button-submit`.
+8. Desfecho por **token** (`textarea[name=h-captcha-response]`), **hash novo** = outra rodada, ou
+   **opacidade de `.display-error`** = recusa.
+9. `Pesquisar` → conferência; razão social; dropdowns pelo **rótulo interno**.
+
+Implementação de referência: `tjpa-portao.mjs` + `tjpa-conferencia.mjs` (rascunho de sessão);
+a porta para produção é um módulo irmão de `docker/rpa/src/jucer/desafio.js` e um
+`TwoCaptcha::resolverCoordenadas`, que ainda não existe.
+
 ## Log
+
+- 2026-11-03 (5ª parte) — 🟢 **Portão automatizado ponta a ponta, sem comprar token.** O
+  desafio do TJPA é `canvas` + coordenadas (`CoordinatesTask`), não a grade da JUCER.
+  Girar o desafio é grátis e a origem serve 4 enunciados, um deles adversário — ler antes
+  de pagar é a economia do contrato. Custo medido: **USD 0,0045/classificação, USD 0,009
+  por portão**. Dropdowns cederam pelo rótulo interno. **Nenhuma emissão**: o POST de
+  emissão foi abortado por trava nas duas corridas. Total do dia em solver: R$ 0,28. §9.
 
 - 2026-11-03 (7ª parte) — Validadores do PF medidos: obrigatórios são nome, **mãe**, **nascimento**
   e estado civil; naturalidade e nacionalidade vêm por default — **corrige** o que ficou escrito em

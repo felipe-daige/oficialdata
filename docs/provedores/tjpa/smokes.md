@@ -12,6 +12,47 @@ tags: [provedor, evidencias, tjpa]
 Ledger append-only. Acrescentar, sem reescrever entradas anteriores: data, operação e escopo,
 resultado, custo de origem/solver e limitações.
 
+## 2026-11-03 (noite) — 🟢 PORTÃO AUTOMATIZADO, duas corridas limpas, NENHUMA emissão
+
+Objetivo: substituir a compra de token (que acabou no mercado) pela resolução do hCaptcha **dentro
+da nossa própria aba**, e ver se o fluxo inteiro anda. Trava ativa nas duas corridas: todo POST de
+emissão abortado na saída.
+
+### Corridas
+
+| Hora | Rodadas pagas | Desfecho | Custo |
+|---|---|---|---|
+| 19:41 | 2 | 🟢 token 2.236 chars → conferência | USD 0,009 |
+| 19:45 | 4 | 🔴 sem token — caiu na variante adversária ("número que pertence a este grupo: 789") | USD 0,018 |
+| 19:52 | 2 | 🟢 token 2.635 chars, **85 s** ponta a ponta → conferência | USD 0,009 |
+| 19:58 | 2 | 🟢 token + **os dois dropdowns abriram** + "Emitir Certidão" habilitado | USD 0,009 |
+
+Mais um diagnóstico a **R$ 0,00** (19:49), que não classificou nada e foi o que destravou tudo:
+censo de 8 giros do desafio, mapa dos controles e curva de estabilidade do canvas.
+
+### O que ficou provado
+
+- O desafio do TJPA é **`canvas` 500×470 + coordenadas** (`CoordinatesTask`), **não** a grade 3×3
+  da JUCER — reusar o módulo de lá devolve "não abriu desafio" com o desafio aberto na tela.
+- **Girar o desafio é grátis** (`.refresh.button`) e a origem serve 4 enunciados, um deles
+  adversário (1/8). Ler o enunciado antes de pagar evita a corrida das 19:45 inteira.
+- **Custo medido pelo saldo do 2Captcha, antes e depois: USD 0,0045 por classificação
+  (R$ 0,024).** Portão completo: **USD 0,009 = R$ 0,049**. Classificação que falha não é cobrada.
+- Os dropdowns de Natureza e Tipo abrem pelo **rótulo interno** `.p-dropdown-label`, não pela
+  borda direita — era isto que travava a sessão da tarde.
+- ⚠️ **Correção de contrato:** ao PJ a origem oferece **2 naturezas** (Cível, Criminal), não as 4
+  do catálogo geral; em Cível, 2 tipos.
+
+### Limitações
+
+- **Nível A continua em aberto**: nenhuma emissão foi feita nestas corridas, por desenho.
+- O caminho existe como **rascunho de sessão**, não como código de produção: falta um módulo irmão
+  de `docker/rpa/src/jucer/desafio.js` e um `TwoCaptcha::resolverCoordenadas`.
+- Variância medida de 1 corrida ruim em 4; o enunciado adversário é a causa conhecida e o giro
+  gratuito é a mitigação, agora implementada mas só exercitada depois do conserto.
+
+**Total do dia em solver: USD 0,045 ≈ R$ 0,28.** Zero de origem, zero emitido.
+
 ## 2026-11-03 — tentativa de emissão PF (nível A): NÃO concluída, por falta de solver
 
 Autorizada por Felipe, alvo **CPF do dono**, natureza Cível. **Nenhuma emissão aconteceu.**
