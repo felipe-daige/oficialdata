@@ -9,7 +9,9 @@ tags: [backlog]
 
 - [x] 2026-11-02 (rodada 2) — TJPE: **ciclo de emissão provado ponta a ponta em alvo nosso, 0,93 s**, `http=200` nas quatro chamadas (captcha → CapSolver → validar → emitir). Corpo do PJ 1º grau confirmado (`cnpj`, `razaoSocial`, `natureza:{id}`) e limite do PF registrado (exige `nomeMae` e `dataNascimento`, que não derivam do documento). ~R$ 0,05 de solver, nada de provedor. [Ledger](provedores/tjpe/smokes.md).
 
-- [ ] 🔴 TJPE **não foi promovido**: as três naturezas devolveram `{"emitida": false}` em 17 bytes, sem código de motivo, e o portal só emite quando o resultado é "NADA CONSTA". Sem separar recusa-por-processo de recusa-por-erro não há nível A nem nível B — promover acusaria alguém. Falta o **smoke de 3 alvos do §5** (limpo · com processo conhecido · documento inexistente de DV válido); o terceiro foi preparado e não executado, porque mandar documento inventado a tribunal real é decisão do Felipe.
+- [x] 2026-11-02 (rodada 3) — 🔴 **TJPE reprovado no smoke de alvos do §5, e fica fora.** O alvo (b) foi a COMPESA (sociedade de economia mista do estado, sede em Recife, litigante permanente — o papel do Banrisul no smoke do TJRS). Nosso CNPJ limpo e a COMPESA devolveram `{"emitida":false}` **byte a byte idêntico**: 8 emissões, 2 alvos, 3 naturezas, 2 formatos de payload, 2 graus, `http=200` em todas e **ninguém recebendo `true`**. Sem discriminação não há nível A nem nível B. ~R$ 0,08 de solver. [Ledger](provedores/tjpe/smokes.md).
+
+- [ ] TJPE: falta separar "a origem não discrimina" de "o nosso pedido não satisfaz um gate do navegador" — uma execução da SPA real em Chrome honesto, olhando a requisição de um caso de sucesso. **R$ 0,00 de solver.** Até lá PE não vira fonte, e não se permuta mais payload às cegas.
 
 - [ ] TJPE: o CapSolver acerta **~1 em 3** neste captcha (8 solves → 3 tokens), então o ciclo custa ~R$ 0,015 e não R$ 0,005. Antes de cravar preço, remedir com `score` maior ou pelo canal de áudio, que a origem oferece.
 

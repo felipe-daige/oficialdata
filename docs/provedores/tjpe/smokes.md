@@ -12,6 +12,55 @@ tags: [provedor, evidencias, tjpe]
 Ledger append-only. Acrescentar, sem reescrever entradas anteriores: data, operação e escopo,
 resultado, custo de origem/solver e limitações. Nunca salvar segredo ou sessão aqui.
 
+## 2026-11-02 (rodada 3) — smoke de alvos do §5: PE não discrimina, e fica FORA
+
+Autorizado por Felipe, que pediu expressamente um CNPJ com processo para o alvo (b).
+
+**Alvo (b) escolhido: COMPESA** — `COMPANHIA PERNAMBUCANA DE SANEAMENTO`, sociedade de economia
+mista do próprio estado, sede em Recife, ativa desde 1971. Litigante permanente de PE, o mesmo
+papel que o Banrisul cumpriu no smoke do TJRS em 14/09. Identidade conferida na cadastral gratuita
+antes de qualquer chamada; o endpoint não tem campo de requerente, então a consulta não protocola
+nada em nome de terceiro.
+
+| Alvo | Endpoint | Natureza | Resultado |
+|---|---|---|---|
+| (a) nosso CNPJ, limpo | `civel-1g-pj` | 1 TODAS `{id}` | `emitida:false`, 17 B |
+| (a) nosso CNPJ | `civel-1g-pj` | 2 CIVEIS `{id}` | `emitida:false`, 17 B |
+| (a) nosso CNPJ | `civel-1g-pj` | 3 EXEC FISCAL `{id}` | `emitida:false`, 17 B |
+| (a) nosso CNPJ | `civel-1g-pj` | 1 `{id,descricao}` | `emitida:false`, 17 B |
+| **(b) COMPESA** | `civel-1g-pj` | 1 TODAS `{id}` | **`emitida:false`, 17 B** |
+| **(b) COMPESA** | `civel-1g-pj` | 2 CIVEIS `{id}` | **`emitida:false`, 17 B** |
+| **(b) COMPESA** | `civel-1g-pj` | 1 `{id,descricao}` | **`emitida:false`, 17 B** |
+| (b) COMPESA | `civel-2g-pj` | 1 `{id,descricao}` | `emitida:false`, 17 B |
+
+🔴 **Oito emissões, dois alvos, três naturezas, dois formatos de payload, dois graus: `http=200`
+em todas e `{"emitida":false}` em todas.** O alvo limpo e o litigante permanente são **byte a byte
+idênticos**.
+
+### O que isso decide, e o que não decide
+
+**Decide:** pela trava do §5, recusa indistinguível de erro não vira veredito. PE não tem nível A
+(nunca saiu documento) nem nível B (não há o que afirmar sem acusar). **A fonte não nasce.**
+
+**Não decide:** qual das duas leituras vale —
+
+1. a origem realmente não discrimina e o canal não emite por API; ou
+2. o nosso pedido não satisfaz algum gate que o navegador satisfaz, e nunca medimos a fonte de fato.
+
+Contra (2) pesa que o `Captcha-Token` é aceito (senão viria 4xx), o corpo valida (nenhum 400) e o
+`natureza` foi testado nos dois formatos, inclusive o objeto completo que o `p-dropdown` do PrimeNG
+monta (`optionLabel="descricao"`, sem `optionValue`). A favor de (2) pesa que **ninguém** recebe
+`true`, nem um CNPJ de 2025 sem nada em Pernambuco.
+
+### Próximo passo, e por que parei aqui
+
+Separar as duas leituras custa **R$ 0,00 de solver**: uma execução da SPA real em Chrome honesto,
+olhando a requisição e a resposta que a própria tela produz. Continuar permutando payload às cegas
+é descobrir parâmetro na marra — o que esta casa proíbe justamente porque cada tentativa custa.
+
+Custo da rodada: ~R$ 0,08 (≈16 solves). Acumulado do dia no TJPE: **~R$ 0,13**. Zero de provedor,
+zero de emolumento, zero de custas, nenhum documento emitido em nome de ninguém.
+
 ## 2026-11-02 (rodada 2) — ciclo de emissão PROVADO ponta a ponta, e o motivo de não promover
 
 Autorizado por Felipe. Alvo **nosso**: CNPJ da casa, PJ, cível de 1º grau.

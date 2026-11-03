@@ -119,12 +119,20 @@ não R$ 0,005. Não cravar R$ 0,01 no catálogo sem remedir.
 granularidade e a ressalva.~~ **Feito em 02/11 (rodada 2):** o corpo e o custo saíram; a
 granularidade e a ressalva **não**, porque o alvo não recebeu documento.
 
-O próximo passo agora é **o smoke de 3 alvos do §5**, que é o que decide se a fonte existe:
-alvo limpo, alvo com processo conhecido e documento inexistente de DV válido. Sem ele não se sabe
-se `emitida: false` acusa processo ou acusa busca falhada — e promover o errado acusa alguém.
+~~O próximo passo é o smoke de 3 alvos do §5.~~ **Feito na rodada 3, e o resultado é negativo:**
+o alvo limpo e um litigante permanente de PE (COMPESA) devolveram `{"emitida":false}` **byte a
+byte idêntico**, em 8 emissões cobrindo 2 alvos, 3 naturezas, 2 formatos de payload e 2 graus.
+Não há discriminação, e ninguém recebe `true`. **A fonte não nasce.**
+
+O que falta agora não custa solver: **uma execução da SPA real em Chrome honesto**, para ver a
+requisição que a tela produz num caso de sucesso. Isso separa "a origem não discrimina" de "o
+nosso pedido não satisfaz um gate do navegador". Enquanto isso não acontecer, PE fica fora.
 
 ## Log
 
+- 2026-11-02 (rodada 3) — Smoke de alvos do §5 com a COMPESA como litigante: alvo limpo e
+  litigante são indistinguíveis, `{"emitida":false}` em 8 emissões. PE **não entra**, nem como
+  nível B. ~R$ 0,08 de solver.
 - 2026-11-02 (rodada 2) — Ciclo de emissão executado em alvo nosso: funciona em 0,93 s, mas
   devolveu `{"emitida": false}` nas três naturezas, sem motivo. Corpo do POST e limite do caminho
   PF confirmados; fonte NÃO promovida. ~R$ 0,05 de solver, nada de provedor.
