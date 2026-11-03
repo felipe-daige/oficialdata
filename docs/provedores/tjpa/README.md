@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-02
+atualizado: 2026-11-03
 owner: OficialData
 tags: [judicial, tribunal, tjpa]
 ---
@@ -19,15 +19,25 @@ emissão para **PF e PJ** (`/emissao-certidao` e `/emissao-certidaoCnpj`), nas c
 **cível, criminal, eleitoral e infracional**, e — o que mais vale — uma rota
 **`/certidao-positiva-e-negativa`**: a origem **emite a positiva**, não só a negativa.
 
-O captcha é **hCaptcha** (sitekey no bundle), o mesmo tipo que a JUCER já vence em produção.
+🟢 **Medido em 03/11: o catálogo é largo e o formulário PJ é leve.** Quatro naturezas (cível,
+criminal, eleitoral, atividade jurídica) e dez tipos por GET público — entre eles distribuição de
+**interdição, inventário, falência e recuperação judicial e feitos de família**, mais criminal em
+três variantes, FAC e eleitoral. Leque maior que o do TJBA.
+
+**O PJ pede só CNPJ + razão social** (os dois saem da cadastral gratuita), contra o PF, que exige
+nome da mãe, nascimento, naturalidade e estado civil — a mesma parede do TJPE.
+
+⚠️ **Nenhum captcha apareceu nas duas telas de emissão.** O sitekey de hCaptcha do bundle é
+provavelmente do login/área interna; confirmar no submit antes de prometer custo zero de solver.
 
 Isso confirma, pela própria origem, que a revenda enxerga um pedaço pequeno: o
 `tribunal/tjpa/cert-criminal` da InfoSimples é só criminal, só PF, e pede RG, órgão e UF emissora,
 nome da mãe e endereço — campos que não derivam do documento. **O caminho é robô próprio.**
 
-Contrato e inventário: [certidoes.md](certidoes.md). Próximo passo: abrir `/emissao-certidaoCnpj`
-no Chrome honesto e capturar a requisição que a tela monta, como foi feito no TJPE. R$ 0,00
-enquanto não houver emissão.
+Contrato, catálogo e os dois formulários campo a campo: [certidoes.md](certidoes.md).
+
+Próximo passo: preencher o formulário PJ no Chrome honesto com alvo nosso e **parar antes do
+submit**, só para capturar endpoint e corpo. Depois, uma emissão autorizada.
 
 ## Documentos neste diretório
 
@@ -49,5 +59,6 @@ enquanto não houver emissão.
 
 ## Log
 
+- 2026-11-03 — Catálogo completo por GET público (4 naturezas, 10 tipos) e os dois formulários lidos campo a campo; PJ pede só CNPJ + razão social e nenhuma tela de emissão mostra captcha. Custo R$ 0,00.
 - 2026-11-02 — Canal de certidões localizado; origem faz PF e PJ, quatro competências e emite a positiva. hCaptcha identificado. Custo R$ 0,00, sem emissão.
 - 2026-10-07 — Memória separada por tribunal; inventário de código/runtime e referências consolidados, sem nova consulta externa.

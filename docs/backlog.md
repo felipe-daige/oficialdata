@@ -15,7 +15,11 @@ tags: [backlog]
 
 - [x] 2026-11-02 — 🟢 **PA vira o melhor candidato da frente, agora que o PE caiu.** `portal-certidao.tjpa.jus.br` (Angular, 200 em 0,37 s, sem login na entrada) tem rotas de emissão para **PF e PJ** (`/emissao-certidao`, `/emissao-certidaoCnpj`), em cível, criminal, eleitoral e infracional, e uma rota `/certidao-positiva-e-negativa` — a origem **emite a positiva**. Captcha é **hCaptcha** (sitekey no bundle), o mesmo que a JUCER já vence. Confirma pela origem as três afirmações do levantamento nacional que ninguém tinha verificado. R$ 0,00. [Contrato](provedores/tjpa/certidoes.md).
 
-- [ ] TJPA: abrir `/emissao-certidaoCnpj` no Chrome honesto e capturar a requisição que a tela monta, como no TJPE. R$ 0,00 enquanto não houver emissão. Lembrar que o CapSolver só resolve hCaptcha **com proxy**, e o token nasce amarrado ao IP — sair pelo mesmo.
+- [x] 2026-11-03 — 🟢 **TJPA medido a fundo, e é o melhor da frente.** Catálogo por GET público: 4 naturezas e 10 tipos — distribuição de interdição, inventário, falência e recuperação judicial e feitos de família, criminal em três variantes, FAC e eleitoral; leque maior que o do TJBA. **Nenhum captcha nas duas telas de emissão** (o sitekey de hCaptcha do bundle é provavelmente do login). **O formulário PJ pede só CNPJ + razão social**, ambos da cadastral gratuita; o PF exige mãe, nascimento, naturalidade e estado civil. R$ 0,00. [Contrato](provedores/tjpa/certidoes.md).
+
+- [ ] TJPA: preencher o formulário PJ no Chrome honesto com alvo nosso e **parar antes do submit**, só para capturar endpoint e corpo. Depois, uma emissão autorizada. Confirmar no submit se o hCaptcha entra.
+
+- [ ] ⚠️ TJES: a 4ª combinação (navegador honesto pelo residencial) foi tentada em 03/11 e **não medida** — a imagem do `rpa-1` não traz `src/proxy-local.js` e a ponte escrita à mão quebrou o túnel TLS (`ERR_SSL_PROTOCOL_ERROR` até no alvo de controle). Nada se conclui. Refazer embarcando a ponte do repositório na imagem do RPA.
 
 - [x] 2026-11-02 — TJES: **403 em três transportes** — curl do datacenter, curl do residencial e **Chrome honesto do datacenter**, este com título de página literal `403 Forbidden`. Falta só navegador honesto **pelo residencial**, a mesma pendência aberta no eproc do TJAL. R$ 0,00.
 

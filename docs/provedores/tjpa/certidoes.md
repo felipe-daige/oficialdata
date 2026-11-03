@@ -1,74 +1,110 @@
 ---
 status: em-andamento
-atualizado: 2026-11-02
+atualizado: 2026-11-03
 owner: OficialData
 tags: [judicial, tribunal, tjpa, certidao, contrato]
 ---
 
-# TJPA — portal de certidões: o que a origem faz, medido
+# TJPA — portal de certidões: contrato medido
 
 [Visão geral](README.md) · [Fontes](fontes.md) · [Estados](../tribunais/estados.md)
 
-> **Medido em 02/11/2026 por leitura (Chrome honesto + bundle da SPA). Custo R$ 0,00, nenhuma
-> emissão.** Contrato de transporte e inventário, não prova de emissão.
+> **Medido em 02–03/11/2026 por leitura (Chrome honesto + bundle + GET público). Custo R$ 0,00,
+> nenhuma emissão.** Contrato de transporte e inventário, não prova de emissão.
 
 ## 1. A revenda vê um pedaço pequeno da origem
 
-A InfoSimples revende `tribunal/tjpa/cert-criminal` e a doc pública dela descreve **só criminal,
-só PF**, exigindo `rg` + `orgao_emissor_rg` + `uf_emissor_rg` + `nome_mae` + `endereco` — campos que
-não derivam do documento e quase nunca estão no cadastro, o que faria a fonte sumir para quase todo
-CPF. É o caso clássico do §2.1 de
-[`certidoes-distribuicao-nacional.md`](../../verticais/advocacia/certidoes-distribuicao-nacional.md):
-**ausência de slug é ausência de revenda, não de origem.**
+A InfoSimples revende `tribunal/tjpa/cert-criminal`, e a doc pública dela descreve **só criminal,
+só PF**, exigindo `rg` + `orgao_emissor_rg` + `uf_emissor_rg` + `nome_mae` + `endereco` — campos
+que não derivam do documento e quase nunca estão no cadastro.
 
-## 2. O canal real
+A origem faz **muito** mais. É o §2.1 de
+[`certidoes-distribuicao-nacional.md`](../../verticais/advocacia/certidoes-distribuicao-nacional.md)
+outra vez: ausência de slug é ausência de revenda, não de origem.
+
+## 2. O canal
 
 `https://portal-certidao.tjpa.jus.br/` — SPA Angular, **200 em 0,37 s**, sem login na entrada.
-Localizado a partir do portal institucional (`www.tjpa.jus.br/PortalExterno/`, que é JS e não
-expõe o link no HTML estático — foi preciso renderizar).
+Versão declarada no rodapé: 25/09/2026. Não é linkado no HTML estático do portal institucional:
+foi preciso renderizar `www.tjpa.jus.br/PortalExterno/` para achar.
 
-### Rotas extraídas do bundle
+🟢 **Nenhum captcha nas duas telas de emissão.** O bundle traz um sitekey de hCaptcha
+(`249c0bf6-bf70-4726-9b98-c4b83a30561e`), mas ele não aparece em `/emissao-certidao` nem em
+`/emissao-certidaoCnpj` — provavelmente pertence ao login/área interna. **Confirmar no submit
+antes de prometer custo zero de solver.**
 
-| Rota | O que indica |
+## 3. Catálogo, por GET público (medido 03/11/2026)
+
+`GET /api/portalcertidao/dadosbasicos/naturezacertidao` → 200 em 0,13 s:
+
+| id | natureza |
 |---|---|
-| `/emissao-certidao` | emissão PF |
-| **`/emissao-certidaoCnpj`** | **emissão PJ — a origem atende pessoa jurídica** |
-| `/certidao-civel-interno` | cível |
-| `/certidao-criminal-interno` | criminal |
-| `/certidao-eleitoral-interno` | eleitoral |
-| `/certidao-infracional-interno` | infracional |
-| `/certidao-advogado-interno` | do advogado (fora do dossiê) |
-| **`/certidao-positiva-e-negativa`** | 🟢 **a origem emite a POSITIVA**, não só a negativa |
-| `/verificar-autenticidade`, `/confirmar-autenticidade` | conferência |
-| `/solicitacao-certidao`, `/acompanhar-analise`, `/documentos-analise` | trilha assíncrona de análise |
+| 1 | Cível |
+| 2 | Criminal |
+| 3 | Eleitoral |
+| 4 | Atividade Jurídica |
 
-Isso confirma, pela própria origem, as três afirmações que o levantamento nacional fazia sobre o
-PA e ninguém tinha verificado: **cível e criminal, PF e PJ, e emite a positiva.**
+`GET /api/portalcertidao/dadosbasicos/tipocertidao?idPapelUsuario=0` → cada tipo traz
+`naturezaCertidaoDto` e `grupo`:
 
-## 3. O captcha é hCaptcha — e já o vencemos neste projeto
+| id | tipo | natureza |
+|---|---|---|
+| 2 | Distribuição de **INTERDIÇÃO** | Cível |
+| 3 | Distribuição de **INVENTÁRIO** | Cível |
+| 4 | Distribuição de **FALÊNCIA E RECUPERAÇÃO JUDICIAL** | Cível |
+| 5 | Distribuição de **FEITOS DE FAMÍLIA** | Cível |
+| 7 | Criminal de distribuição de feitos (jurisdicionado) | Criminal |
+| 8 | Criminal **negativa** | Criminal |
+| 11 | Judicial criminal | Criminal |
+| 6 | **FAC** — folha de antecedentes criminais | Criminal |
+| 25 | Para fins **eleitorais** | Eleitoral |
+| 22 | Exercício de atividade jurídica | Atividade Jurídica (do advogado, fora do dossiê) |
 
-Sitekey no bundle: `249c0bf6-bf70-4726-9b98-c4b83a30561e`.
+Os recortes cíveis — interdição, inventário, falência e família — são exatamente os que o dossiê
+usa. O leque é mais largo que o do TJBA.
 
-🟢 É o mesmo tipo que a **JUCER** já resolve em produção (`jucer:smoke-login`, hCaptcha vencido na
-própria aba). 🔴 Lembrar a cicatriz do CJE/TJRJ: o CapSolver só resolve hCaptcha **com proxy**, e o
-token nasce amarrado ao IP — o robô tem de sair pelo MESMO proxy
-([[project-captcha-corrida-nao-cascata]]).
+## 4. Os dois formulários
 
-## 4. O que ainda NÃO se sabe
+### PJ — `/emissao-certidaoCnpj` 🟢 o caminho barato
 
-- Corpo de cada POST e os endpoints de API por trás das rotas (o bundle não expôs `/api/*`;
-  localizar com o Chrome aberto na tela de emissão).
-- Se cobra, e qual a granularidade (estadual ou por comarca).
-- Prazo: a presença de `/acompanhar-analise` sugere que **parte** das modalidades é assíncrona.
-- O que a certidão NÃO cobre — ressalva obrigatória antes de qualquer card.
+| Campo | `formcontrolname` | Obrigatório |
+|---|---|---|
+| CNPJ | (input sem `fc`) | ✅ |
+| Razão Social | `razaoSocial` | ✅ |
+| Nome Fantasia | `nomeFantasia` | — |
+| Endereço | `endereco` | — |
+| Natureza da Certidão | select | ✅ |
+| Tipo de Certidão | select | ✅ |
 
-## 5. Próximo passo
+**Só CNPJ e razão social.** Os dois derivam da cadastral gratuita, então a fonte roda para
+qualquer CNPJ — sem a parede de RG/filiação que mata o PF.
 
-Abrir `/emissao-certidaoCnpj` no Chrome honesto e capturar a requisição que a tela monta, como foi
-feito no TJPE. R$ 0,00 de solver enquanto não houver emissão.
+### PF — `/emissao-certidao` ⚠️ pesado
+
+`cpf`, `nomePessoa` ✅, `nomeMae` ✅, data de nascimento ✅, naturalidade ✅, estado civil ✅,
+nacionalidade ✅; `nomePai`, `possuiFantasia`/`nomeFantasia`, `numCEP` e `endereco` opcionais.
+
+Mesma parede do TJPE e da revenda: nome da mãe, nascimento, naturalidade e estado civil não
+derivam do documento. **PJ primeiro; PF só com perfil durável enriquecido.**
+
+## 5. O que ainda NÃO se sabe
+
+- Endpoint e corpo do POST de emissão (as telas foram só carregadas, nunca submetidas).
+- Se o hCaptcha entra no submit.
+- Se cobra, e se é estadual ou por comarca.
+- Se é síncrono: a existência de `/acompanhar-analise` e `/documentos-analise` sugere que **parte**
+  das modalidades passa por análise humana.
+- A ressalva — o que a certidão não cobre. Obrigatória antes de qualquer card.
+
+## 6. Próximo passo
+
+Preencher o formulário PJ no Chrome honesto com alvo nosso e **parar antes do submit**, só para
+capturar o endpoint e o corpo que a tela monta. Depois, uma emissão autorizada.
 
 ## Log
 
-- 2026-11-02 — Canal localizado e inventário de rotas extraído do bundle. Confirmado pela origem:
-  PF e PJ, cível/criminal/eleitoral/infracional, e emissão da positiva. hCaptcha identificado com
-  sitekey. Custo R$ 0,00, sem emissão.
+- 2026-11-03 — Catálogo completo por GET público (4 naturezas, 10 tipos) e os dois formulários
+  lidos campo a campo. PJ pede só CNPJ + razão social. Nenhum captcha nas telas de emissão.
+  Custo R$ 0,00.
+- 2026-11-02 — Canal localizado e inventário de rotas extraído do bundle; hCaptcha identificado
+  no bundle. Custo R$ 0,00.

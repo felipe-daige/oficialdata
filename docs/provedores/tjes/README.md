@@ -27,6 +27,12 @@ Resta **uma** combinação não medida: navegador honesto **saindo pelo residenc
 mesma pendência que ficou aberta no eproc do TJAL, e lá o acumulado apontava para 403. Até medir,
 o ES é o perfil "lista de rede", não "rota".
 
+⚠️ **Tentado em 03/11 e NÃO medido, por defeito da ferramenta, não do tribunal.** A imagem do
+`rpa-1` não traz `src/proxy-local.js`, e a ponte local escrita à mão para o teste quebrou o túnel
+TLS: deu `ERR_SSL_PROTOCOL_ERROR` em tudo, inclusive num alvo de controle neutro (`api.ipify.org`).
+Como o controle também falhou, **nada se conclui sobre o ES nesta tentativa**. Refazer com a ponte
+do repositório embarcada na imagem, ou com a ponte corrigida.
+
 Também registrado lá: o ES **só emite a negativa** (candidato a nível B), recusa por **homonímia**
 e não por existir processo, e declara que a certidão de PJ traz *"resultado da busca (positivo ou
 negativo), data de distribuição, classe da ação, cartório distribuidor"* — indício de que entrega
@@ -53,5 +59,6 @@ A InfoSimples **não tem nenhum slug de ES**: o caminho é robô próprio ou nad
 
 ## Log
 
+- 2026-11-03 — Tentativa pelo residencial com Chrome honesto FALHOU por defeito da ponte local escrita à mão (`ERR_SSL_PROTOCOL_ERROR` inclusive no alvo de controle). Nada se conclui; a 4ª combinação segue não medida.
 - 2026-11-02 — 403 em TRÊS transportes: curl do datacenter, curl do residencial e **Chrome honesto do datacenter** (título `403 Forbidden`). Falta só navegador honesto pelo residencial. Custo R$ 0,00.
 - 2026-10-07 — Memória separada por tribunal; inventário de código/runtime e referências consolidados, sem nova consulta externa.
