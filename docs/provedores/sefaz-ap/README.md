@@ -48,6 +48,25 @@ generalizar latência/volume/CPF/IE/outros desfechos pela única amostra implant
 
 ## Entrega e pendências
 
+**Conta integradora comum02/11,21h04:** um ato próprio63112970000107, custo externoR$0,
+KernelHTTP privado → fila database/worker real →3018/Chromium → arquivo/download200.
+Controle**7103.2BA3.9EB8.811F**,6786bytes,SHA256
+`ef5250cb1a55032d45ac696371fa207c158480bb984c2965deb2f9d64c1bc8ac`.
+CNPJ/texto/visual/60dias/ressalvas conferidos. Conta semadmin, orçamento/débitoR$0,30 apenas
+em saldo fictício de banco exclusivo; outra conta404, escopo legado errado403, replay202
+mesmo protocolo/conflito422. Não abriu acesso público ou alterou financeiro de produção.
+Conferidor corrigido paraCNPJ/CPF; GET do mesmo protocolo recuperou bytes, sem segundo ato.
+Parser/normalizer agora expõem validade calculada, situaçãoNEGATIVA e escopoSEFAZ/PGE/SATE;
+PDF/cálculo60dias preservados. Mudança validada localmente, sem emissão para retestar campo.
+
+Lote **local**, semChrome/origem:100 intenções/200requests,90retornos locais/10falhas
+injetadas, pico1;100duplicatas concorrentes+100replays após recriar+100conflitos bloqueados.
+API local:20intenções em4ondas de5, sexta429/sem débito, arquivo/download/cobrança conferidos;
+tempo virtual respeitou balde60/min/token. Não demonstra100emissões reais, vazão/folga de
+memória ou concorrência agregada3018/3019. Gate fechado. Log02/11,21h: prova comum privada,
+carga local e falhas estornadas; próximo bloqueio é homologação comercial/contaCADDI e
+capacidade agregada, além de outros desfechos. [Contrato/evidência](../../plataforma/api/cnd-estadual.md#validação-para-caddi--conta-comum-021121h).
+
 **Terceiros02/11,13:25:58–13:26:12BRT:** usuário autorizou os dois CNPJs. Duas chamadas
 simultâneas ao Laravel, um POST por alvo/R$0, foram serializadas no atendente. Brasil Salomão
 (`44.230.464/0001-60`): **EF2E.FA5E.9D15.0F61**,6.786bytes,6,86s; própria

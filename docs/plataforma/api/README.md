@@ -15,12 +15,15 @@ tags: [api, integracao, catalogo, produto, indice]
   idêntico; replay/conflicto sem novo ato. Gates persistidos fechados.
 - [x] MG1071/1073 eRS1070/1072: própria/terceiro porHTTPS,filaapi eworker comercial,
   originais arquivados/download conferidos;tentativa única e reserva privada persistente.
+- [x] Conta comum semadmin em Kernel/banco/fila privados: quatro originais reaisMG/RS/AP/PB,
+  orçamento/débito fictícioR$0,30/UF, isolamento e falha/restrição testados. CargaAP/PB só local.
 - [ ] Abertura conjunta/CADDI, provas funcionais porUF, capacidade e disponibilidade;
   perfis preservados;PEGPF/Portal correspondem nesta negativaCNPJ semIE ativa,com restrição
   licitação e contratos restantes pendentes. PE continua excluída daAPI.
 
 Contrato, limites e procedimento: [CND estadual](cnd-estadual.md). Log02/11 — API preparada
-e provas reaisPB/MG/RS concluídas; nenhuma liberação comercial ou homologação de escala.
+e provas reaisPB/MG/RS e conta comum privada concluídas; matrizCADDI/custoR$0,22 por premissas
+no contrato. RestriçãoMG/RS cobrada semPDF exige acordo; nenhuma liberação comercial ou escala.
 
 ## Localizar o cartório e endereçar o imóvel por CNS, CNM ou cidade — 30/10/2026
 

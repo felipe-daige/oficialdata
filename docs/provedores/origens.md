@@ -171,7 +171,11 @@ implementações condicionais usam a chave vendida `cnd_estadual`, **todas com g
 [caminho próprio por UF](sefaz-estaduais/caminho-proprio.md).
 AP foi integrado depois nesta data; o primeiro ato perdeu os bytes e o **segundo ato
 especificamente autorizado** entregou PDF original negativo, arquivado e testado no parser.
-Ainda falta implantar o serviço; gate fechado. A captura visual do primeiro ato não é prova de PDF.
+Atualização02/11: AP/SP/PE implantados no atendente3018 ePB isolada3019, perfis humanos
+preservados. AP/PB com dois alvos; MG/RS/AP/PB também atravessaram conta comum em Kernel/banco
+privados e entregaram originais. Novos gates fechados, API pública somenteadmin/abertura conjunta
+pendente; [matrizCADDI, sessões e custo](../plataforma/api/cnd-estadual.md). A captura visual
+do primeiro atoAP continua sem provar bytes originais; não apagar essa limitação histórica.
 
 Os diretórios `prefeituras/`, `sefaz-estaduais/` e `justica-trabalho/` representam seletores
 multi-origem. Não são um órgão único inventado: quando existir contrato de município/UF/regional,

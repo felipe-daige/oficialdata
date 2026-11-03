@@ -35,13 +35,73 @@ function executarJobEstadualApi(int $loteId): void
 {
     $job = null;
     Bus::assertBatched(function ($batch) use ($loteId, &$job) {
-        $job = collect($batch->jobs)->first(fn ($j) => $j instanceof ProcessarConsultaJob && $j->loteId === $loteId);
+        $candidato = collect($batch->jobs)->first(fn ($j) => $j instanceof ProcessarConsultaJob && $j->loteId === $loteId);
+        if ($candidato !== null) {
+            $job = $candidato;
+        }
 
-        return $job !== null;
+        return $candidato !== null;
     });
     app(Illuminate\Pipeline\Pipeline::class)->send($job)->through($job->middleware())
         ->then(fn ($j) => app()->call([$j, 'handle']));
     app(FecharLoteService::class)->fechar($loteId);
+}
+
+/** Só o container de teste admite a spec: não altera gate/configuração de produção. */
+function admitirIntegradorEstadualNoTeste(string $uf): void
+{
+    app()->bind(App\Services\Api\EspecificacaoCndEstadual::class, fn () => new class(app(App\Services\Advocacia\CatalogoFontesAvulsas::class)) extends App\Services\Api\EspecificacaoCndEstadual
+    {
+        public function integravel(): bool
+        {
+            return true;
+        }
+    });
+    app()->instance(CatalogoApisProprias::class, new CatalogoApisProprias);
+    config()->set('advocacia.fontes_publicas_liberadas', ['cnd_estadual_direta_'.strtolower($uf)]);
+    config()->set('rpa.sefaz_ap.base_url', 'http://rpa-ap.test');
+    $sessao = Mockery::mock(App\Services\Consultas\SefazMg\SefazMgSessao::class);
+    $sessao->shouldReceive('temCertificado')->andReturn(true);
+    $sessao->shouldReceive('token')->withNoArgs()->andReturn('token-local');
+    app()->instance(App\Services\Consultas\SefazMg\SefazMgSessao::class, $sessao);
+}
+
+/** Transporte local: MG usa um PDF de fixture; não é prova de emissão MG. */
+function origemEstadualLocal(string $uf, string $resultado = 'sucesso'): string
+{
+    $pdf = file_get_contents(base_path(match ($uf) {
+        'AP' => 'tests/Fixtures/SefazAp/negativa-original.pdf',
+        'PB' => 'tests/Fixtures/SefazPb/regular-original.pdf',
+        default => 'tests/Fixtures/SefazRs/negativa.pdf',
+    }));
+    if ($uf === 'MG') {
+        Http::fake(['cdt.fazenda.mg.gov.br/api/consultar/cnpj/*' => match ($resultado) {
+            'restrita' => Http::response(['message' => 'Erro de permissão'], 403),
+            'falha' => Http::response('manutenção', 503),
+            default => Http::response(['situacao' => 'Negativa', 'identificacao' => '63112970000107',
+                'codigoAutenticidade' => 'controle-local-mg', 'dataEmissao' => '02/11/2026',
+                'dataValidade' => '31/01/2027', 'certidao' => ['conteudo' => base64_encode($pdf)]]),
+        }]);
+    } elseif ($uf === 'RS') {
+        Http::fake([
+            'api2.sefaz.rs.gov.br/captcha/api/altcha/challenge' => Http::response([
+                'algorithm' => 'SHA-256', 'salt' => 'local', 'challenge' => hash('sha256', 'local0'),
+                'signature' => 'local', 'maxnumber' => 1,
+            ]),
+            'www.sefaz.rs.gov.br/sat/CertidaoSitFiscalSolic_result.aspx' => match ($resultado) {
+                'restrita' => Http::response(file_get_contents(base_path('tests/Fixtures/SefazRs/restrita-ao-sujeito.html'))),
+                'falha' => Http::response('manutenção', 503),
+                default => Http::response($pdf, 200, ['Content-Type' => 'application/pdf']),
+            },
+        ]);
+    } else {
+        Http::fake(['rpa-'.strtolower($uf).'.test/sefaz-'.strtolower($uf).'/certidao' => Http::response(
+            $resultado === 'falha' ? ['estado' => 'FALHA', 'codigo' => 'RESULTADO_INDETERMINADO_SEM_REPETICAO']
+                : ['estado' => 'SUCESSO', 'origem_http' => 200, 'posts_atf' => 1,
+                    'pdf_base64' => base64_encode($pdf), 'sha256' => hash('sha256', $pdf)])]);
+    }
+
+    return $pdf;
 }
 
 beforeEach(function () {
@@ -211,4 +271,149 @@ it('MG pela API não renova e repete a consulta emissora após 401', function ()
     Http::assertSentCount(1);
     expect(app(SaldoService::class)->getBalance($owner->fresh()))->toBe($saldo)
         ->and(App\Models\ConsultaPendencia::where('fonte', 'cnd_estadual')->count())->toBe(0);
+});
+
+it('integrador comum atravessa orçamento débito fila arquivo download e isolamento em admissão local', function (string $uf) {
+    admitirIntegradorEstadualNoTeste($uf);
+    $pdf = origemEstadualLocal($uf);
+    [$owner, $token] = contaApiEstadual(false);
+    expect((bool) $owner->is_admin)->toBeFalse();
+    $saldo = app(SaldoService::class)->getBalance($owner);
+    $payload = ['cpf_cnpj' => '63112970000107', 'uf' => $uf];
+    $orc = $this->withToken($token)->postJson('/v1/orcamento/cnd-estadual', $payload)->assertOk()
+        ->assertJsonPath('data.0.disponivel', true);
+    $preco = (float) $orc->json('data.0.preco.total');
+    expect($preco)->toBeGreaterThan(0)->and(app(SaldoService::class)->getBalance($owner))->toBe($saldo);
+    Http::assertNothingSent();
+    $key = (string) Str::uuid();
+    $r = $this->withToken($token)->withHeader('Idempotency-Key', $key)
+        ->postJson('/v1/consultas/cnd-estadual', $payload)->assertStatus(202);
+    $id = (int) $r->json('data.0.protocolo');
+    expect((float) $r->json('header.price'))->toBe($preco)
+        ->and(round($saldo - app(SaldoService::class)->getBalance($owner), 2))->toBe($preco);
+    $this->withToken($token)->getJson('/v1/consultas/'.$id)->assertStatus(202);
+    executarJobEstadualApi($id);
+    Auth::forgetGuards();
+    $status = $this->withToken($token)->getJson('/v1/consultas/'.$id)->assertOk()
+        ->assertJsonPath('code', 200)->assertJsonPath('data.0.uf', $uf);
+    if ($uf === 'AP') {
+        $status->assertJsonPath('data.0.validade_calculada', true)
+            ->assertJsonPath('data.0.situacao_origem', 'NEGATIVA')
+            ->assertJsonPath('data.0.escopo', 'tributos_estaduais_e_divida_ativa_sefaz_pge_sate');
+    }
+    $download = $this->withToken($token)->get($status->json('data.0.documento_url'))->assertOk()->assertDownload();
+    expect(hash('sha256', $download->streamedContent()))->toBe(hash('sha256', $pdf));
+    $enviadas = count(Http::recorded());
+    $this->withToken($token)->postJson('/v1/consultas/cnd-estadual', $payload)
+        ->assertStatus(202)->assertJsonPath('data.0.protocolo', (string) $id);
+    $this->withToken($token)->postJson('/v1/consultas/cnd-estadual', ['cpf_cnpj' => '44230464000160', 'uf' => $uf])->assertStatus(422);
+    expect(count(Http::recorded()))->toBe($enviadas)
+        ->and(round($saldo - app(SaldoService::class)->getBalance($owner->fresh()), 2))->toBe($preco);
+    [, $outro] = contaApiEstadual(false);
+    Auth::forgetGuards();
+    $this->withToken($outro)->getJson('/v1/consultas/'.$id)->assertNotFound();
+    $this->withToken($outro)->getJson('/v1/consultas/'.$id.'/documento')->assertNotFound();
+    // Tokens novos recebem consultas:todas; simular token legado com escopo restrito.
+    $legado = app(TokenApiService::class)->emitir($owner->ownedAccount()->first(), $owner, 'Escopo legado');
+    $legado['token']->forceFill(['abilities' => ['consultas:processos-tjgo']])->save();
+    Auth::forgetGuards();
+    $this->withToken($legado['texto'])->getJson('/v1/consultas/'.$id.'/documento')->assertForbidden();
+    Http::assertNotSent(fn ($r) => str_contains($r->url(), 'infosimples'));
+})->with(['MG', 'RS', 'AP', 'PB']);
+
+it('integrador comum recebe falha sem PDF com estorno e sem repetição automática', function (string $uf) {
+    admitirIntegradorEstadualNoTeste($uf);
+    origemEstadualLocal($uf, 'falha');
+    [$owner, $token] = contaApiEstadual(false);
+    $saldo = app(SaldoService::class)->getBalance($owner);
+    $r = $this->withToken($token)->postJson('/v1/consultas/cnd-estadual', ['cpf_cnpj' => '63112970000107', 'uf' => $uf])->assertStatus(202);
+    expect(app(SaldoService::class)->getBalance($owner))->toBeLessThan($saldo);
+    $id = (int) $r->json('data.0.protocolo');
+    executarJobEstadualApi($id);
+    expect(app(SaldoService::class)->getBalance($owner->fresh()))->toBe($saldo)
+        ->and(App\Models\ConsultaPendencia::where('fonte', 'cnd_estadual')->count())->toBe(0);
+    $quantidade = count(Http::recorded());
+    executarJobEstadualApi($id);
+    expect(count(Http::recorded()))->toBe($quantidade);
+    Auth::forgetGuards();
+    $this->withToken($token)->getJson('/v1/consultas/'.$id)->assertOk()->assertJsonPath('header.billable', false);
+    $this->withToken($token)->getJson('/v1/consultas/'.$id.'/documento')->assertOk()->assertJsonPath('code', 602);
+})->with(['MG', 'RS', 'AP', 'PB']);
+
+it('restrição MG RS permanece resposta cobrada sem PDF e não vira negativa', function (string $uf) {
+    admitirIntegradorEstadualNoTeste($uf);
+    origemEstadualLocal($uf, 'restrita');
+    [$owner, $token] = contaApiEstadual(false);
+    $saldo = app(SaldoService::class)->getBalance($owner);
+    $r = $this->withToken($token)->postJson('/v1/consultas/cnd-estadual', ['cpf_cnpj' => '63112970000107', 'uf' => $uf])->assertStatus(202);
+    $id = (int) $r->json('data.0.protocolo');
+    $preco = (float) $r->json('header.price');
+    executarJobEstadualApi($id);
+    Auth::forgetGuards();
+    $this->withToken($token)->getJson('/v1/consultas/'.$id)->assertOk()->assertJsonPath('code', 200)
+        ->assertJsonPath('data.0.status', App\Support\CertidaoBadge::STATUS_RESTRITA_CONTRIBUINTE)
+        ->assertJsonPath('data.0.documento_url', null)->assertJsonPath('header.billable', true);
+    expect(round($saldo - app(SaldoService::class)->getBalance($owner->fresh()), 2))->toBe($preco);
+    $this->withToken($token)->getJson('/v1/consultas/'.$id.'/documento')->assertOk()->assertJsonPath('code', 602);
+    Http::assertSentCount($uf === 'MG' ? 1 : 2);
+})->with(['MG', 'RS']);
+
+it('lote local de vinte intenções AP PB respeita cinco em voo e devolve pressão sem débito extra', function (string $uf) {
+    admitirIntegradorEstadualNoTeste($uf);
+    origemEstadualLocal($uf);
+    config()->set('api.em_voo.por_conta', 5);
+    config()->set('api.em_voo.global', 15);
+    [$owner, $token] = contaApiEstadual(false);
+    $saldo = app(SaldoService::class)->getBalance($owner);
+    $payload = ['cpf_cnpj' => '63112970000107', 'uf' => $uf];
+    $orc = $this->withToken($token)->postJson('/v1/orcamento/cnd-estadual', $payload)->assertOk();
+    $preco = (float) $orc->json('data.0.preco.total');
+    $protocolos = [];
+    for ($onda = 0; $onda < 4; $onda++) {
+        $ondaIds = [];
+        for ($i = 0; $i < 5; $i++) {
+            Auth::forgetGuards();
+            $r = $this->withToken($token)->withHeader('Idempotency-Key', (string) Str::uuid())
+                ->postJson('/v1/consultas/cnd-estadual', $payload)->assertStatus(202);
+            $ondaIds[] = (int) $r->json('data.0.protocolo');
+        }
+        $antesRecusa = app(SaldoService::class)->getBalance($owner->fresh());
+        $adiada = (string) Str::uuid();
+        $this->withToken($token)->withHeader('Idempotency-Key', $adiada)
+            ->postJson('/v1/consultas/cnd-estadual', $payload)->assertStatus(429)
+            ->assertHeader('Retry-After', '30')->assertJsonPath('header.billable', false);
+        expect(app(SaldoService::class)->getBalance($owner->fresh()))->toBe($antesRecusa);
+        foreach ($ondaIds as $id) {
+            executarJobEstadualApi($id);
+            Auth::forgetGuards();
+            $status = $this->withToken($token)->getJson('/v1/consultas/'.$id)->assertOk()->assertJsonPath('code', 200);
+            $this->withToken($token)->get($status->json('data.0.documento_url'))->assertOk()->assertDownload();
+        }
+        $protocolos = [...$protocolos, ...$ondaIds];
+        // Avança relógio virtual: polling/download também gastam o balde de requisições.
+        $this->travel(61)->seconds();
+    }
+    expect(array_unique($protocolos))->toHaveCount(20)
+        ->and(ConsultaLote::where('user_id', $owner->id)->count())->toBe(20)
+        ->and(round($saldo - app(SaldoService::class)->getBalance($owner->fresh()), 2))->toBe(round(20 * $preco, 2));
+    Http::assertSentCount(20);
+    Http::assertNotSent(fn ($r) => str_contains($r->url(), 'infosimples'));
+    $this->travelBack();
+})->with(['AP', 'PB']);
+
+it('integrador recebe pressão de sessenta requisições por token sem emitir ou cobrar', function () {
+    admitirIntegradorEstadualNoTeste('PB');
+    config()->set('api.rate_limit.por_minuto', 60);
+    [, $token] = contaApiEstadual(false);
+    $body = ['cpf_cnpj' => '63112970000107', 'uf' => 'PB'];
+    for ($i = 0; $i < 60; $i++) {
+        $this->withToken($token)->postJson('/v1/orcamento/cnd-estadual', $body)->assertOk();
+    }
+    $this->withToken($token)->postJson('/v1/orcamento/cnd-estadual', $body)
+        ->assertStatus(429)->assertHeader('Retry-After')->assertJsonPath('header.billable', false);
+    $this->travel(61)->seconds();
+    $this->withToken($token)->postJson('/v1/orcamento/cnd-estadual', $body)->assertOk();
+    $this->travelBack();
+    expect(ConsultaLote::count())->toBe(0);
+    Http::assertNothingSent();
 });

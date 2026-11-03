@@ -41,6 +41,20 @@ class CndEstadualDiretaApFonte extends CndEstadualDiretaPortalFonteBase implemen
         return 'A SEFAZ-AP não entregou o documento conferível. O pedido pode ter sido processado; não repetimos a emissão automaticamente. Confira a certidão na origem antes de autorizar novo ato. O valor desta consulta será devolvido.';
     }
 
+    public function normalizar(array $raw, string $status = 'sucesso'): array
+    {
+        $blocos = parent::normalizar($raw, $status);
+        if ($status === 'sucesso' && ($raw['validade_calculada'] ?? false) === true && isset($blocos['cnd_estadual'])) {
+            $blocos['cnd_estadual'] += [
+                'validade_calculada' => true,
+                'situacao_origem' => $raw['situacao_origem'] ?? null,
+                'escopo' => $raw['escopo'] ?? null,
+            ];
+        }
+
+        return $blocos;
+    }
+
     protected function orgao(): string
     {
         return 'SEFAZ-AP';

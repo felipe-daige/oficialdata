@@ -86,3 +86,32 @@ tags: [provedor, evidencias, sefaz-pb]
 - Atualização19:31 —3018 recebeuUUIDv4/v5 e diagnósticoPE na release`ff588c6b-ec61fc992217`;
   mesmos Chromes/PIDs/inícios,SP reconectado,PE conectado apósPermitir humano e formulário
   reconhecido sem emissão. WorkerAPI ocioso recarregado,sem afetar outros workers ou RPAs.
+
+## 02/11/2026,21h — CADDI em conta comum isolada,uma emissão real
+
+Autorização ampla vigente e plano concreto anunciado: própriaOficialData/F D D,
+CNPJ63.112.970/0001-07,uma operaçãoPB,R$0 externo,sem solver/proxy/fallback pago/retry.
+Conta semadmin em banco temporário/KernelHTTP/fila database privados, provider/origem
+reais; não é entradaHTTPS públicaCADDI. Protocolo local**9000000000004**,
+controle**CDEE.3526.9EB9.0002**,**5795bytes**,SHA256
+`a7db7a66f4cfb38989a0cd3fa1a5f05ca0bf4b8ce03819ecfac515298e2ed2c8`. Original/texto/visual/identidade conferidos.
+
+Orçamento200/R$0,30,débitoR$0,30 no aceite202,acompanhamento202 antes do worker e200
+ao concluir,download200. Saldo/cota/financeiro fictícios em banco exclusivo; produção
+não alterada. Outro dono404 para protocolo/documento;escopo legado errado403 em teste
+local de todas asUFs e também na rodada realMG/AP/PB. Tokens temporários revogados.
+CNPJ completo,REGULAR/semIEativa, débitos administrativos definitivos+dívida ativa, prazo60dias/validade calculada01/01/2027 e ressalvas de licitação/cartãoCNPJ conferidos. Conferidor adaptado aCNPJ/CPF; recuperação porGET do mesmo protocolo, sem outro ato.
+
+Replay202 manteve protocolo e conflito422 não criou outro ato; reserva durável preservada.
+Provas:`assets-privados/sefaz-estaduais-caddi-20261102/rodada-conferida/pb/`.
+
+Carga local separada,zeroChrome/redeexterna:100intenções/200requests porUF,90sucessos
+locais/10falhas injetadas,pico1;100replays simultâneos+100após recriar+100conflitos
+recusados. Leitura de reserva durante gravação falha fechada, sem executar de novo. API
+local20intenções em4ondas de5,sexta429/sem débito,arquivos/downloads;relógio virtual
+respeitou60requisições/min/token. Não prova100emissões reais ou capacidade sustentada.
+
+RestriçãoMG/RS é resultado cobrado semPDF no teste do canal; falha técnica das quatroUFs
+estorna e não cria repetição/pendência emissora. ContratoCADDI precisa distinguir esses
+desfechos antes de cobrar por documento. Gate/oferta vigente preservados,nenhuma liberação
+pública por esta homologação;abertura conjunta continua pendente.

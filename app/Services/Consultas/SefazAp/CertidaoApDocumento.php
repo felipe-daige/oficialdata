@@ -46,6 +46,9 @@ class CertidaoApDocumento
             'autenticacao' => strtoupper($controle[1]),
             'data_emissao' => $data->toDateString(),
             'data_validade' => $data->copy()->addDays((int) $validade[1])->toDateString(),
+            'validade_calculada' => true,
+            'situacao_origem' => 'NEGATIVA',
+            'escopo' => 'tributos_estaduais_e_divida_ativa_sefaz_pge_sate',
             'validade_dias' => (int) $validade[1],
             'observacao_origem' => implode(' ', $observacoes) ?: null,
         ];

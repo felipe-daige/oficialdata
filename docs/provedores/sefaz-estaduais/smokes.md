@@ -236,3 +236,34 @@ SondaGPF aplicada19:52/release1fb8b2ce-e61d7201c3f9;Chromes/PIDs/inícios preser
 Falha de socket anterior301s e conexão diagnóstica154s registradas,separadas deTTL/login.
 Sem canário emissor/abertura de gate;sem volume sustentado/CADDI. Evidências privadas
 em`assets-privados/sefaz-estaduais-pb-api-20261102/`;109PHP+1regressãoMG401/74Node aprovados.
+
+## 02/11/2026,21h — CADDI em conta comum privada e custo
+
+Quatro atos reais planejados/autorizados, própria63112970000107, um porMG/RS/AP/PB,R$0
+externo,sem retentativa/solver/proxy/fallback pago. Conta semadmin em banco/KernelHTTP/fila
+database exclusivos,providers reais;orçamento/débito fictícioR$0,30/UF,quatro originais
+conferidos/download200,outra conta404. Controles/hashes nos quatro órgãos. Correções de
+conferidor recuperaram sóGET nos mesmos protocolos,sem emissão adicional. Nenhuma conta,
+financeiro ou gate persistido de produção alterado;porta pública continua somenteadmin.
+
+45PHP/826asserções,2Node de carga ePint3arquivos aprovados. Carga localAP/PB porUF:
+100intenções/200requestsRPA,90sucessos locais/10falhas injetadas,pico1,100duplicatas
+simultâneas+100replays após recriar+100conflitos recusados;API20intenções em4ondas de5,
+sexta429/sem débito,relógio virtual respeita60/min/token. Reserva em gravação falha fechada.
+Não mede capacidade de origem/navegador/agregada. AP passa a expor validade calculada/escopo
+por teste local,sem novo ato. RestriçãoMG/RS conclui cobrada semPDF;falha técnica das quatro
+UFs estorna e não repete. AcordoCADDI deve definir cobrança de resposta restrita.
+
+MonitorSP/PE20:32:56–21:02:57 encerrou7amostras com conexões presentes,zero intervenção
+ou emissão;semTTL/autenticação no servidor/vigia funcional permanente. SP4logins no dia
+observado,sem esforço ativo cronometrado ou promessa de autonomia. PE substituiCND vigente,
+semCRF novo:GPF/Portal correspondem na negativa própria,18eventos históricos sem200 e
+86PDFs estaduais locais semPE;não localizado original revendido para confronto. Licitação
+sozinha não veta substituição equivalente.
+
+SimulaçãoR$0,22 porPDF para500/1.000/5.000 efetivamente encaminhados:hipótesesinfraR$100
+mensais,suporte1h aR$60/h e3s/tentativa aR$60/h;5%sem entrega produzR$0,3895/0,2211/0,0863
+porPDF,antes de impostos/taxas/implantação. Não é tarifa alterada ou custo total medido.
+Matriz e premissas em `../../plataforma/api/cnd-estadual.md`;provas privadas em
+`assets-privados/sefaz-estaduais-caddi-20261102/`. Novos gates fechados,MG/RSweb preservados,
+abertura comercial separada/conjunta pendente;AC/PR intactos.

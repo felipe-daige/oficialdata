@@ -461,3 +461,14 @@ privada, resultado, custo de origem/solver e limitações. Nunca salvar segredo 
 - Atualização19:31 —3018 recebeuUUIDv4/v5 e diagnósticoPE na release`ff588c6b-ec61fc992217`;
   mesmos Chromes/PIDs/inícios,SP reconectado,PE conectado apósPermitir humano e formulário
   reconhecido sem emissão. WorkerAPI ocioso recarregado,sem afetar outros workers ou RPAs.
+
+## 02/11/2026 — observação consolidada para CADDI,sem emissão
+
+Monitor20:32:56.308–21:02:57.075BRT,7amostras a cada5min, conexãoSP existente em todas,
+zero navegação/login/emissão/intervenção. Resultado não medeTTL/autenticação atual no
+servidor. Monitor finito encerrado, supervisor técnico separado de canário funcional.
+Quatro autenticações humanas confirmadas no período01:16–19:13 do dia02/11 (primeira+3
+renovações); intervalos10h54/2h23/4h40 contêm lacunas, não sãoTTL ou taxa diária futura.
+PermitirCDP contado separadamente. Recuperação anterior17min37 inclui espera pelo operador;
+esforço ativo não cronometrado. Impede prometer operação autônoma contínua àCADDI.
+Prova privada:`assets-privados/sefaz-estaduais-caddi-20261102/monitor-encerrado/`. Gate fechado.

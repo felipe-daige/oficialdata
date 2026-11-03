@@ -26,10 +26,12 @@ Bearer da conta e liberaçãoAPI usuais; nenhum token de humano é reaproveitado
 e cadastro de alvo seguem o contrato comum. UF é obrigatória para disponibilidade: ausente,
 sem caminho próprio liberado ou alvo fora do escopo retorna indisponível, sem cobrança.
 MG/RS/GO/BA/MS/MT/MA/AP/SP/PB possuem seleção própria porUF, sujeita a gates/requisitos.
-AC/PR e demais sem caminho homologado são recusadas. **PE permanece excluído**: GPF publicado pela revenda ePortal entregaram texto igual
+AC/PR e demais sem caminho homologado são recusadas. **PE permanece excluído nesta manutenção**: GPF publicado pela revenda ePortal entregaram texto igual
 para negativa do próprioCNPJ semIE ativa (controle/instante diferentes). A correspondência
 dessa amostra não cobreCPF/IE/narrativa/positiva nem a execução do intermediário. Ambos
-cobrem dívida ativa e são inválidos para licitação pública. Não transformar implementação de provider em cobertura comercial.
+cobrem dívida ativa e são inválidos para licitação pública. A ressalva não impede substituir um serviço equivalente:
+o escopo pedido é reproduzir a CND atual, sem criar produto CRF. Comparação histórica e limites abaixo.
+Não transformar implementação de provider em cobertura comercial.
 
 `CaminhoDiretoResolver` no canalAPI conserva a fonte própria mesmo se o gate fechar após
 aceite. Matriz recusa cedo e job não volta à InfoSimples. Preço/chave/cota continuam no motor
@@ -131,7 +133,138 @@ sem mudança de layout. OriginaisSP/PB também conferidos visualmente.
 
 ## Log
 
+- 2026-11-02,21h — Conta integradora comum em Kernel/banco/fila privados emitiu uma vez
+  MG/RS/AP/PB e recebeu os quatro originais, com débito fictício deR$0,30/UF; isolamento
+  conferido. Lotes locais, restrição cobrada semPDF, falhas estornadas, observaçãoSP/PE e
+  orçamentoR$0,22 registrados abaixo. Nenhuma abertura pública ou tarifa alterada.
+
 - 2026-11-02 — ContratoAPI estadual em manutenção implantado;1068 recusado sem emissão e
   1069 concluiuPB/worker/arquivo/downloadHTTPS. Gates, preço/cota e ausência de fallback preservados.
 - 2026-11-02 — MG/RS próprios e terceiro atravessaramHTTPS/fila comercial/download; reserva
   persistente e tentativa única no canalAPI, datasISO;nenhuma abertura comercial ou prova de escala.
+
+## Validação para CADDI — conta comum, 02/11,21h
+
+**O que foi provado:** duas contas semadmin em banco temporário exclusivo; conta executora
+com acessoAPI usual e outra para isolamento. Spec admitida somente no KernelHTTP privado
+deste processo, com gateUF em memória e fila database exclusiva. Provider/origem reais,
+sem mock, quatro atos totais para63.112.970/0001-07, um porUF, custo externoR$0, sem retry.
+OrçamentoR$0,30, débitoR$0,30 no aceite e download200 por operação. **Saldo, contas, cota e
+ledger de produção não foram alterados:** o financeiro desta prova era fictício no banco
+isolado. Não é validação da entradaHTTPS por clienteCADDI; a entradaHTTPS/fila comercial
+já tem as provas administrativas1070–1073. A porta pública continua somenteadmin/404
+para integradora comum; não se abriu exceção persistida por conta ou se alterou preço.
+
+| UF | Protocolo no banco exclusivo | Controle | Bytes / SHA256 |
+|---|---|---|---|
+| MG |9000000000001|A832A25DA87D9FBB39DA47F1C43A40A8|268384 / `56ac6a57605bc0dae231ef046fda4dfc817c684e1edb109d0c6bf604b74282c9`|
+| RS |9000000000002|42671374|92564 / `c58c789f4547bedc8a7610125791ee8fe61f9c693cc634882d806fd113237374`|
+| AP |9000000000003|7103.2BA3.9EB8.811F|6786 / `ef5250cb1a55032d45ac696371fa207c158480bb984c2965deb2f9d64c1bc8ac`|
+| PB |9000000000004|CDEE.3526.9EB9.0002|5795 / `a7db7a66f4cfb38989a0cd3fa1a5f05ca0bf4b8ce03819ecfac515298e2ed2c8`|
+
+PDFs/textos/visual/identidades conferidos: MG CNPJ completo e F.D.D.SERVICOSLTDA; RS base
+63112970/matriz-filiais; AP/PB CNPJ completo, sem razão social. Ressalvas anteriores mantidas.
+RS conservou o controle já observado1070, com bytes/hash diferentes: não exigir controle novo
+como prova de isolamento de intenções. RS levou1,836s no ciclo privado; os outros ciclos não
+têm latência E2E utilizável desta rodada. Piloto inicialmente esperavaBinaryFileResponse,
+mas download éStreamedResponse; conferidor também não admitiaCNPJ/CPF e espaços internos
+do extratorMG. Corrigidas apenas as conferências; GET nos mesmos protocolos entregou os
+originais, **zero nova emissão**. Metadados iniciais e finais preservados separadamente.
+
+Acompanhamento antes do worker202, conclusão200, download200; outra conta404 no protocolo
+e no documento. Token legado com escopo insuficiente403 em MG/AP/PB reais e nos quatro
+casos locais; tokens novos são`consultas:todas`, conforme contrato vigente. ReplayAP/PB/RS
+retornou202/mesmo protocolo e conflito422. A chaveMG inicial não foi persistida pelo piloto:
+nesta rodada não se repetiuPOST; replayMG permanece coberto pela prova administrativa e teste.
+Todos os tokens temporários revogados. [Evidências privadas](../../../assets-privados/sefaz-estaduais-caddi-20261102/).
+
+**Restrição versus falha, em conta comum com origens locais controladas:** MG403 e HTMLRS
+“restrita ao sujeito” concluem com status restrito, sem afirmar negativa/débito, semURL/PDF;
+download602. O motor **mantém a cobrança pelo resultado**, pois não é falha técnica. MG503,
+RS503 e falhaAP/PB estornam integralmente, semPDF, pendência emissora ou repetição após
+redelivery. Se o acordoCADDI pagar somente porPDF entregue, a cobrança de restrição é uma
+divergência comercial concreta a resolver antes da abertura, sem mudar a regra nesta tarefa.
+
+### Lote local e limites medidos
+
+- TransporteHTTP/fila/reserva reais emloopback, executor local semChrome: **100 intenções
+  porUF AP/PB**, cada uma enviada duas vezes ao mesmo tempo, dois alvos alternados.
+  90 sucessos locais/10 falhas injetadas porUF; pico1, 100 duplicatas concorrentes,100replays
+  após recriar registro e100 conflitos recusados, sem troca de retorno. Reserva ainda em
+  gravação fecha com`REGISTRO_PEDIDO_A_CONFERIR`, sem liberar execução adicional.
+- API Laravel local: **20 intenções porUF**, quatro ondas de5, aceites/debitos/arquivos/downloads
+  conferidos. Sexta em andamento recebe429/Retry-After30/sem débito. Relógio virtual avança
+  entre ondas; não é benchmark de segundos reais, navegador ou SEFAZ. Polling e download
+  também consomem balde:60requisições/min/token e120/min/conta na configuração conferida.
+  Ensaio separado atingiu o teto60 e recuperou após avanço virtual, sem emitir/cobrar.
+- Dois processos3018/3019 têm filas próprias. **Não há prova de teto agregado entre processos**,
+  folga de memória, vazão de origem ouSLA. Volume mensal simulado não homologa essa capacidade.
+- AP passou a publicar`validade_calculada=true`, situação literal e escopo no bloco/API;
+  PDF e cálculo60dias preservados. Correção testada localmente, sem quinto ato real.
+
+### Matriz curta de oferta deste canal
+
+| UF | Estado CADDI agora | Evidência | Bloqueio concreto |
+|---|---|---|---|
+| MG | Piloto; web já ofertável no escopo vigente |HTTPS administrativo + conta comum privada/PDF, falha/restrição locais|NovaAPI somenteadmin; aceiteCADDI, política semPDF e abertura conjunta pendentes|
+| RS | Piloto; web já ofertável no escopo vigente |Mesmo fluxo, ALTCHA local, baseCNPJ e ressalvasPDF|Mesmos bloqueios; taxa real de restrição e disponibilidade sustentada não medidas|
+| AP | Piloto de negativaCNPJ |Dois alvos/provider e conta comum/API, lote local100RPA+20API|Gate fechado, contaCADDI/capacidade agregada e outros desfechos pendentes|
+| PB | Piloto deREGULAR CNPJ semIEativa |3019 isolada, dois alvos reais, conta comum/API, lote local100+20|Gate fechado, só doisCNPJs autorizados, demais desfechos/capacidade pendentes|
+| SP | Pendente para oferta autônoma |PDFs próprios/terceiro, recuperação regular após500, monitor passivo7amostras|Quatro autenticações humanas no dia observado; sem renovação autônoma ouSLA|
+| PE | Piloto técnico da negativa de dívida ativa |Dois alvosPortal, própriaGPF; textos iguais salvocontrole/instante|API ainda excluiPE; comparação com entrega histórica da revenda não disponível neste acervo e demais desfechos não medidos|
+
+**Ofertável agora pela novaAPI à CADDI: nenhumaUF enquanto a porta estiver em manutenção.**
+Não confundir isso com desligar a ofertawebMG/RS já existente. Gate novo fechado não torna
+o caminho inviável; liberação é decisão comercial separada e conjunta, com preço/escopo,
+cota, conta integradora, suporte e responsabilidade por indisponibilidade definidos.
+
+## Custo por documento entregue e simulaçãoR$0,22
+
+**Medido:** gasto externoR$0 nos quatro atos reais desta rodada; sem solver/proxy pago ou
+fallback. Quatro atos entregaram quatro originais; erros do conferidor foram resolvidos porGET,
+sem ato extra. Amostra pequena não estima taxa de falhas. Em31/10, primeiro atoAP gerou
+certidão visível mas não capturou o original; isso foi perda de captura, não custo externo
+faturado. Não extrapolar esse histórico nem as10falhas locais injetadas para taxa mensal.
+
+**Modelo:** `custo/documento = (gasto_externo_total + infraestrutura_rateada +
+horas_operação×valor_hora + suporte/manutenção_rateados) / PDFs_entregues`.
+Tentativa sem entrega entra no numerador e não no denominador; não é retry automático.
+Tempo de execução do browser é consumo de recurso, não tempo humano cobrável. Não há fatura
+de infraestrutura rateada nem cronometragem recorrente de suporte nesta homologação;
+portanto o custo econômico completo **ainda é estimado**, nãoR$0 só porque a origem é gratuita.
+
+Premissas transparentes para orçamento, **sem alterar contrato/tarifa**: infraestrutura
+R$100/mês, suporte/manutenção rotineira1h/mês aR$60/h e operação média hipotética de3s
+por tentativa encaminhada aR$60/h (R$0,05). Não são medições nem preços contratados.
+Investimento inicial, impostos, taxas de recebimento e operação assistidaSP não incluídos;
+os resultados abaixo são antes deles. R$0,22 aplica-se **somente aoPDF entregue**, sem
+contar pedidos de catálogo que não sejam efetivamente encaminhados a estas UFs.
+
+| Encaminhados/mês | Entregues se100% | ReceitaR$0,22 | Custo orçado total | R$/entregue | Resultado antes das exclusões |
+|---|---|---|---|---|---|
+|500|500|110,00|185,00|0,3700|−75,00|
+|1.000|1.000|220,00|210,00|0,2100|10,00|
+|5.000|5.000|1.100,00|410,00|0,0820|690,00|
+
+Sensibilidade a **5% sem entrega, hipótese**, mesma quantidade efetivamente encaminhada,
+sem repetir emissões para compensar falhas:
+
+| Encaminhados/mês | PDFs entregues | Sem entrega | ReceitaR$0,22 | CustoR$/entregue | Resultado antes das exclusões |
+|---|---|---|---|---|---|
+|500|475|25|104,50|0,3895|−80,50|
+|1.000|950|50|209,00|0,2211|−1,00|
+|5.000|4.750|250|1.045,00|0,0863|635,00|
+
+Tempo humano orçado total85/110/310min por mês (fixo+variável); parte variável das tentativas
+sem entregaR$1,25/2,50/12,50. Infra consome recurso também nas falhas, mas seu rateio fixo
+não some. Equilíbrio do orçamento sem taxas/impostos: aproximadamente942encaminhados com
+100% de entrega ou1.007 com95%; **não é recomendação de preço nem garantia de demanda**.
+A1.000/mês a margem é praticamente nula antes dos custos excluídos. Cada1min humano extra
+porPDF aR$60/h somaR$1,00, incompatível comR$0,22. SP precisa de modelo assistido separado;
+quatro logins observados num dia não autorizam supor sua repetição diária nem custo autônomo.
+
+Tarifa existente não foi trocada porR$0,22: nos quatro aceites desta prova a conta comum
+sem cota orçou/debitouR$0,30 em saldo fictício. AcordoCADDI, regra de restrição semPDF,
+rateio real de infraestrutura, valor-hora, tributos/taxas e volume efetivamente roteado porUF
+precisam ser fechados antes de assumir viabilidade comercial. PlanilhaJSON reproduzível em
+`assets-privados/sefaz-estaduais-caddi-20261102/simulacao-economica.json`.

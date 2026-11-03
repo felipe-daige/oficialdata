@@ -1789,3 +1789,5 @@ tags: [backlog]
 
 
 - 2026-10-30 — RPA: auditoria atual, histórico de falha corrigido e patches carregados nos isolados pausados; consentimentos/logins e boot dos isolados pendentes — [handoff](plataforma/rpa/handoff-pos-reboot.md#auditoria-atual--30102026-0205-brt).
+
+- 2026-11-02 — CADDI/CND própria: MG/RS/AP/PB com conta comum em Kernel/banco/fila privados,4originais/R$0 externo; carga local100RPA+20API porUF AP/PB, falhas estornadas/restriçãoMG-RS cobrada semPDF;SP4logins no dia observado e monitor finito encerrado;PE histórico ampliado semPDF revendido e escopo de substituição mantido;simulaçãoR$0,22 com premissas e matriz em `plataforma/api/cnd-estadual.md`;portaAPI somenteadmin/novos gates fechados/abertura conjunta pendente.

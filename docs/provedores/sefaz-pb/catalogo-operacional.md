@@ -16,3 +16,7 @@ tags: [provedor, catalogo, sefaz-pb]
 Instituição, executor e chave são conceitos distintos. Não inferir disponibilidade comercial
 da sonda nem contrato do catálogo. Preço/cota/card preservados; nenhum fallback pago após
 futura seleção própria; abertura conjunta das novas UFs.
+
+02/11,21h: conta comum privada concluiu orçamento/débito fictício/fila/original/download;
+carga100intençõesRPA+20API somente local,sem medir vazão da origem. Gate fechado e apenas
+os doisCNPJs autorizados/REGULAR semIEativa. [Prova e limitesCADDI](smokes.md).

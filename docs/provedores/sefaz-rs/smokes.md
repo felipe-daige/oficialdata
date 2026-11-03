@@ -172,3 +172,26 @@ sessãoCCC/gov.br deste órgão; supervisor/fila não substituem monitor de emis
 Provas privadas:`assets-privados/sefaz-estaduais-pb-api-20261102/api-rs-*/` e
 `api-mg-rs-conferencia-banco.json`. Prévia do terceiro recusada localmente antes dePOST;
 metadados do piloto preservados, prova própria reconferida no banco/arquivos.
+
+## 02/11/2026,21h — CADDI em conta comum isolada,uma emissão real
+
+Autorização ampla vigente e plano concreto anunciado: própriaOficialData/F D D,
+CNPJ63.112.970/0001-07,uma operaçãoRS,R$0 externo,sem solver/proxy/fallback pago/retry.
+Conta semadmin em banco temporário/KernelHTTP/fila database privados, provider/origem
+reais; não é entradaHTTPS públicaCADDI. Protocolo local**9000000000002**,
+controle**42671374**,**92564bytes**,SHA256
+`c58c789f4547bedc8a7610125791ee8fe61f9c693cc634882d806fd113237374`. Original/texto/visual/identidade conferidos.
+
+Orçamento200/R$0,30,débitoR$0,30 no aceite202,acompanhamento202 antes do worker e200
+ao concluir,download200. Saldo/cota/financeiro fictícios em banco exclusivo; produção
+não alterada. Outro dono404 para protocolo/documento;escopo legado errado403 em teste
+local de todas asUFs e também na rodada realMG/AP/PB. Tokens temporários revogados.
+CNPJ base63112970/matriz-filiais, restriçõesDASN/PGDAS-D eITCD/ITBI, validade31/12/2026 conferidos. Mesmo controle de1070, hash/bytes diferentes; identidade e arquivo da intenção não dependem de controle novo.1,836s no ciclo privado, sem generalizar capacidade.
+
+Replay202 manteve protocolo e conflito422 não criou outro ato; reserva durável preservada.
+Provas:`assets-privados/sefaz-estaduais-caddi-20261102/rodada-conferida/rs/`.
+
+RestriçãoMG/RS é resultado cobrado semPDF no teste do canal; falha técnica das quatroUFs
+estorna e não cria repetição/pendência emissora. ContratoCADDI precisa distinguir esses
+desfechos antes de cobrar por documento. Gate/oferta vigente preservados,nenhuma liberação
+pública por esta homologação;abertura conjunta continua pendente.

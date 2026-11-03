@@ -570,3 +570,25 @@ FORMULARIO_PORTAL_NEGATIVA. GPF em tela de sucesso anterior,sem novo formulário
 SEM_PROVA_FUNCIONAL não representa expiração do login. Nenhum novo login/navegação/emissão.
 Monitor passivo de7amostras/30min iniciou20:32:56 com ambas as conexões presentes,sem
 prova deTTL no servidor;previsão21:02:56,resultado final pendente. Evidências noREADME.
+
+## 02/11/2026 — contratoCADDI e busca histórica ampliada,sem emissão
+
+Usuário determinou substituir o serviço atual `sefaz/pe/certidao-debitos`, preservando
+ressalvas, sem novo produtoCRF. Página pública do slug reconferida semAPI paga: mesmoGPF
+medido, paramsCNPJ/CPF/IE e retorno comcontrole/emissão/validade/mensagem. Ressalva
+“Inválida para Licitação Pública” não é veto à substituição de um serviço equivalente.
+
+Todos os alvos do banco local pesquisados:18eventos do slug exato, nenhum200;606/615/0
+no lote1014, um resultado sem bloco/arquivoPE, zero certidõesPE.86PDFs estaduais arquivados
+no disco privado lidos porpdftotext, nenhumPernambuco/SEFAZ-PE. Não foi localizadoPDF
+histórico da revenda nesse acervo; não equivale a demonstrar diferença de cobertura ou
+que nunca houvePDF fora dele. OriginalGPF próprio2026.000021519833-48 já confere comPortal
+próprio salvocontrole/instante; Portal também provou terceiro. Homologado somente negativa
+CNPJ semIEativa/dívida ativa/validade explícita e ressalvas; nãoCPF/IE/narrativa/positiva/CRF.
+
+Monitor passivoPE/SP encerrou21:02:57BRT,7amostras desde20:32:56, conexões presentes em
+todas e formulárioPortalPE reconhecido, zero emissão/login/navegação/intervenção; nãoTTL
+no servidor nem monitor funcional permanente. Provas sanitizadas em
+`assets-privados/sefaz-estaduais-caddi-20261102/{pe-historico-local.json,monitor-encerrado/}`.
+Gate fechado/API ainda excluiPE por confronto histórico/desfechos pendentes, não pela
+restrição de licitação isolada. Nenhuma chamada paga/fallback/solver ou mudança deperfil.

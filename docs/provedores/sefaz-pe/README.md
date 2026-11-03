@@ -13,27 +13,14 @@ tags: [provedor, origem, sefaz-pe, cnd-estadual, govbr]
 
 - Este README: contrato de navegação medido e dependência de autenticação.
 - [Catálogo operacional](catalogo-operacional.md): executor da chave vendida.
+- [Contrato medido](certidao-debitos.md): GPF/Portal, originais, equivalência e limites da substituição.
 - [Smokes](smokes.md): ledger de navegação, atos autorizados e PDFs originais.
 
 ## Estado verificado — 02/11, sonda aplicada e terceiro concluído
 
-### Atualização20h25 — original do GPF comparado com o Portal
+### Contrato e equivalência — atualização02/11,21h
 
-- [x] Login humano no GPF preservado. O formulário oficial oferece IE/CNPJ/CPF;
-  CNPJ exige órgão emissor Receita Federal e atualização assíncrona antes do preenchimento.
-  Nenhum captcha visível nesta amostra. Não presumir contrato igual ao Portal.
-- [x] Um cliqueEmitir autorizado para63.112.970/0001-07, R$0, sem repetição; retorno
-  “Operação concluída com sucesso” e botão oficialSalvar documento entregaram o original
-  **2026.000021519833-48**,50.678bytes,02/11/2026 20:18:57,validade30/01/2027,
-  SHA256`0e83325360a60075a10de1fcee21137792784bb6c6dd2d4f41118607ff3f232d`.
-  Identidade/texto/visual conferidos. Texto integral igual ao originalPortal do mesmo alvo
-  após substituir apenas número de controle e instante do rodapé. Ambos dívida ativa,
-  sem inscrição ativa, ressalva de exigibilidade suspensa/cobrança futura e
-  **Inválida para Licitação Pública**. Prova privada:`assets-privados/sefaz-estaduais-pb-api-20261102/pe-gpf-propria/`.
-- [ ] Equivalência geral permanece parcial: correspondência funcional medida no endereço
-  publicado pela revenda para **negativa CNPJ sem IE ativa**. Não há prova da execução do
-  intermediário nem de CPF/IE/narrativa/positiva/CRF. API continua excluindoPE; gate fechado.
-  AtoGPF foi interaçãoX11, não integraçãoLaravel automatizada; provider atual usaPortal.
+[Contrato medido e busca histórica](certidao-debitos.md): substituição daCND vigente, sem produtoCRF novo; negativa de dívida ativa/ressalvas preservadas, gate fechado/API ainda em manutenção.
 
 **Inspeção separada de autenticação:** tentativa anterior falhou no socket aos301.025ms,
 antes deBrowser.getVersion; não demonstra expiração do login nem primeiro comando lento.

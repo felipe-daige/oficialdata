@@ -21,3 +21,7 @@ Amostra inicial E2E9,04s/R$0 e dois alvos autorizados com originais/execução s
 pendentes. Controles/horários novos nas emissões medidas, sem dedup
 observada. Fonte própria limitada a PJ/CNPJ numérico; CPF/IE continuam no caminho
 comercial existente, sem prometer sua homologação própria.
+
+02/11,21h: conta comum em Kernel/banco/fila privados entregou original7103.2BA3.9EB8.811F;
+carga100intençõesRPA+20API exclusivamente local. Novos gates/porta pública continuam fechados;
+validade calculada/escopo/situação literal preservados no bloco. [Prova/limites](smokes.md).

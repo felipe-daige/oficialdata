@@ -310,3 +310,24 @@ Provas:`assets-privados/sefaz-estaduais-pb-api-20261102/verificacao-apos-permiti
 coleta privada`/estado/sefaz-estaduais/evidencias/monitor-pos-gpf-2033-20261102/`.
 Log02/11,20:32 — conexãoPE reconfirmada após manutenção; monitor passivo limitado ativo,
 sem necessidade dePermitir por pedido e sem promessa de disponibilidade permanente.
+
+## Validação comercial CADDI —02/11,21h
+
+- [x] Conta comum semadmin em Kernel/banco/fila privados: MG/RS/AP/PB, quatro atos reais
+  totais próprios/R$0 externo, orçamento/débito fictícioR$0,30/UF e quatro originais
+  conferidos; outra conta404. Origem real, sem liberação pública ou financeiro de produção.
+- [x] Carga localAP/PB:100intençõesRPA e20API porUF, fila serial, replay/conflito, falha
+  estornada; limites5emvoo/conta e60req/min/token. Não é capacidade real/navegador/origem.
+- [x] MonitorSP/PE encerrado20:32:56–21:02:57,7amostras, conexões presentes, nenhuma emissão
+  ou intervenção. Só ponte/DOM, não autenticação atual nem monitor funcional permanente.
+- [x] PE: alvo comercial é substituir aCND atual equivalente, semCRF novo; ressalva de
+  licitação não veta substituição.18eventos históricos do slug sem200/PDF,86PDFs estaduais
+  locais semPE; equivalênciaGPF↔Portal negativa própria comprovada, sem histórico revendido
+  disponível nesta busca para confronto. Demais desfechos não homologados;API ainda excluiPE.
+- [ ] Oferta públicaCADDI/conta real, política de resultado restrito cobrado semPDF, custo
+  rateado/tempo recorrente e capacidade agregada. SP:4autenticações no período observado
+  do dia, sem renovação autônoma. Novos gates fechados e abertura conjunta preservados.
+
+Log02/11,21h: [matriz curta e simulaçãoR$0,22](../../plataforma/api/cnd-estadual.md)
+registradas com hipóteses explícitas para500/1.000/5.000 efetivamente encaminhados;
+sem afirmar custo total zero, disponibilidade contínua ou abertura comercial.

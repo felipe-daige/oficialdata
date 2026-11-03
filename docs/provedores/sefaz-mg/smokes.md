@@ -61,3 +61,26 @@ sustentada/SLA. Não há sessão humana nestaCDT; canárioSIARE não mede emiss�
 Provas privadas:`assets-privados/sefaz-estaduais-pb-api-20261102/api-mg-*/` e
 `api-mg-rs-conferencia-banco.json`. Prévia do terceiro recusou diretório compartilhado antes
 dePOSTAPI/origem;metadados do piloto preservados, prova própria reconferida no banco/arquivos.
+
+## 02/11/2026,21h — CADDI em conta comum isolada,uma emissão real
+
+Autorização ampla vigente e plano concreto anunciado: própriaOficialData/F D D,
+CNPJ63.112.970/0001-07,uma operaçãoMG,R$0 externo,sem solver/proxy/fallback pago/retry.
+Conta semadmin em banco temporário/KernelHTTP/fila database privados, provider/origem
+reais; não é entradaHTTPS públicaCADDI. Protocolo local**9000000000001**,
+controle**A832A25DA87D9FBB39DA47F1C43A40A8**,**268384bytes**,SHA256
+`56ac6a57605bc0dae231ef046fda4dfc817c684e1edb109d0c6bf604b74282c9`. Original/texto/visual/identidade conferidos.
+
+Orçamento200/R$0,30,débitoR$0,30 no aceite202,acompanhamento202 antes do worker e200
+ao concluir,download200. Saldo/cota/financeiro fictícios em banco exclusivo; produção
+não alterada. Outro dono404 para protocolo/documento;escopo legado errado403 em teste
+local de todas asUFs e também na rodada realMG/AP/PB. Tokens temporários revogados.
+Controle/razao social/CNPJ completo/escopo administrativo+dívida ativa/ressalvaITCD/validade31/01/2027 conferidos. Conferidor corrigido deBinaryFileResponse paraStreamedResponse e para espaços internos do extrator. Recuperação só porGET; chave inicial do replay não persistida, sem novoPOST nesta rodada. Replay permanece provado em testes/prova administrativa.
+
+Nenhuma reemissão foi usada para corrigir o piloto.
+Provas:`assets-privados/sefaz-estaduais-caddi-20261102/rodada-conferida/mg/`.
+
+RestriçãoMG/RS é resultado cobrado semPDF no teste do canal; falha técnica das quatroUFs
+estorna e não cria repetição/pendência emissora. ContratoCADDI precisa distinguir esses
+desfechos antes de cobrar por documento. Gate/oferta vigente preservados,nenhuma liberação
+pública por esta homologação;abertura conjunta continua pendente.

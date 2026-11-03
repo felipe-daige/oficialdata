@@ -36,6 +36,24 @@ o `DIA_060` oferece **IE/CNPJ/CPF**.
 
 ## Originais e contrato de documento medidos — 02/11
 
+**Conta integradora comum21h04:** um ato próprio63112970000107,R$0 externo,
+KernelHTTP privado → fila database/worker real →3019 → arquivo/download200.
+Controle**CDEE.3526.9EB9.0002**,5795bytes,SHA256
+`a7db7a66f4cfb38989a0cd3fa1a5f05ca0bf4b8ce03819ecfac515298e2ed2c8`.
+SituaçãoREGULAR/CNPJ/semIEativa/escopo/prazo60dias/ressalvas conferidos no texto e visual.
+Conta semadmin em banco exclusivo: orçamento/débitoR$0,30 em saldo fictício; outra conta404,
+escopo legado errado403, replay202/mesmo protocolo, conflito422. Tokens revogados. Conferidor
+ajustado aCNPJ/CPF e download pelo mesmo protocolo, sem novo ato. Sem abertura públicaCADDI
+ou mudança de financeiro/planos/gates. Provas:`assets-privados/sefaz-estaduais-caddi-20261102/`.
+
+Carga **local**:100intenções/200requests,90retornos locais/10falhas injetadas,pico1;
+100duplicatas simultâneas/100replays após recriar/100conflitos bloqueados. API local:
+20intenções em4ondas de5;sexta429/sem débito e cobrança/arquivo/download conferidos.
+Não mede100atos reais ou capacidade de origem/navegador/semáforo agregado. Somente os dois
+CNPJs autorizados e o desfechoREGULAR semIEativa permanecem no contrato. Log02/11,21h:
+prova funcional de conta comum privada e carga local concluídas, canal público/contaCADDI,
+outros desfechos e capacidade agregada pendentes,gate fechado.
+
 ### Implantação e prova funcional — 18h57–19h18
 
 `oficialdata-sefaz-pb.service` exclusivo, `RPA_ESTADUAIS_UFS=PB`, porta3019 só na rede Docker,

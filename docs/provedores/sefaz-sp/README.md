@@ -11,6 +11,21 @@ tags: [provedor, origem, sefaz-sp, cnd-estadual, govbr]
 
 ## Recuperação para nova operação — 02/11, 19h18
 
+**Consolidação21h:** monitor passivo20:32:56–21:02:57BRT concluiu7amostras, conexãoSP
+existente em todas, zero emissão/login/navegação/intervenção. Isso mede a ponte técnica;
+autenticação no servidor eTTL não foram sondados por esse monitor. Ele encerrou, não é
+vigilância funcional24/7. Supervisor do processo permanece separado da prova de emissão.
+
+No período observado01:16–19:13 do dia02/11 houve **quatro autenticações humanas confirmadas**:
+primeira e três renovações. Intervalos entre registros10h54/2h23/4h40 incluem inatividade e
+lacunas de observação; não sãoTTL ou frequência diária prevista. Permissões de inspeçãoCDP
+são outra categoria de intervenção, não contar cadaPermitir como login. Não houve login
+adicional nas7amostras finais. Esforço ativo não cronometrado;17min37 da recuperação anterior
+incluem espera/disponibilidade do operador. **Com essa evidência, não ofertar operação
+autônoma contínua paraCADDI**, mesmo com emissão e recuperação funcionais. Log02/11,21h:
+observação encerrada e dependência humana quantificada sem extrapolar quatro logins/dia.
+Provas:`assets-privados/sefaz-estaduais-caddi-20261102/monitor-encerrado/`.
+
 Entrada regular18:59 voltou ao gov.br, sem500/ato. Login humano desta rodada foi por CPF/senha,
 **sem QR**, conforme operador. Inspeção19:13:48 encontrou página de erro do Chrome:
 `www4.fazenda.sp.gov.br/SIDEB/CertidaoNegativaDebitos/signin-wsfed`, HTTP500, após gov.br e

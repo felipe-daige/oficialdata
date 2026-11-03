@@ -132,3 +132,19 @@ ccc_ie operacional/auto desde21:03:35, sem forçar gate. VNC encerrado; duas aba
 - [x] Chrome/perfil e atendente1684 preservados; mantenedor59686 recebeu patches mantendo pausa; sinal central INDEFINIDO e fonte fora/auto.
 
 Log30/10 — Corrigida reconstrução do horário da falha, sem pedido de consulta nem alteração comercial. [Ledger](smokes.md).
+
+## CSF — CADDI em conta comum isolada,02/11,21h
+
+Um ato para63112970000107 em conta semadmin/banco/Kernel/fila privados entregou original
+42671374,92564bytes,SHA256
+`c58c789f4547bedc8a7610125791ee8fe61f9c693cc634882d806fd113237374`. Orçamento/débito
+fictícioR$0,30; R$0 externo; worker real, download200 e identidadeCNPJ base/ressalvas
+conferidos.1,836s nesta amostra. Outro dono404, replay202/mesmo protocolo e conflito422
+sem ato adicional. Controle igual ao visto1070, bytes/hash diferentes: não exigir controle
+novo para provar isolamento. Tokens revogados, produção financeira e ofertaweb preservadas.
+
+API segue somenteadmin: contaCADDI pela entrada pública, abertura conjunta e política de
+restrição semPDF pendentes. Em teste de conta comum, restrita ao contribuinte conclui cobrada
+semPDF;503 estorna e não repete. MonitorCCC não provaCSF; sem volume/ disponibilidade
+sustentada medidos. Log02/11,21h: prova privada comum e ledger atualizados, sem gates novos,
+preçoR$0,22 apenas simulado no [contratoCADDI](../../plataforma/api/cnd-estadual.md).

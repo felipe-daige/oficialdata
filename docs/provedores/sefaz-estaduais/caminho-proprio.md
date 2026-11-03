@@ -524,3 +524,25 @@ continuam explícitas ePE segue fora daAPI. PonteGPF em diagnóstico não é vig
 SP20:05SONDAGEM_INDETERMINADA sem emissão não prova login expirado. Capacidade/disponibilidade
 sustentadas, esforço operacional e validaçãoCADDI continuam pendentes. Novos gates fechados,
 abertura conjunta,sem fallback pago;AC bloqueado/PR congelado com condições preservadas.
+
+## Atualização02/11,21h — validaçãoCADDI e custo
+
+Conta integradora comum validada em processo privado/banco/fila exclusivos, com providers
+reaisMG/RS/AP/PB e quatro originais próprios, um ato/R$0 externo porUF. Débito fictício
+R$0,30/UF, outra conta404; isso não abre aAPI pública somenteadmin. AP agora informa
+validade calculada/escopo/situação literal. Carga exclusivamente local100intençõesRPA+20API
+porUF AP/PB mede fila/isolamento/replay/falha, não vazão real ou folga agregada3018/3019.
+
+Monitor passivo terminou21:02:57 com7amostras/conexõesSP/PE, zero emissão/intervenção;
+sem provaTTL/servidor ou vigia funcional permanente. SP teve4logins humanos no período
+observado do dia; não cabe prometer operação autônoma contínua ou frequência diária futura.
+PE: manter substituição do serviço vigente, sem exigirCRF novo pela ressalva de licitação.
+GPF/Portal coincidem na negativaCNPJ semIEativa; busca em todos os alvos/eventos e86PDFs
+locais não trouxe PDFPE histórico da revenda. Pendência é comparação concreta dessa entrega
+e demais desfechos, não inviabilidade porcaptcha/navegador/ressalva. APIPE ainda excluída.
+
+[Matriz/custosCADDI](../../plataforma/api/cnd-estadual.md):R$0,22 somente como simulação,
+infra/suporte por premissas, falhas sem entrega no numerador e nenhuma inflação de demanda
+por catálogo. RestriçãoMG/RS é resultado cobrado semPDF na regra atual: alinhar comCADDI
+antes de pactuar pagamento por documento. MG/RSweb preservados; novos gates fechados,
+liberação comercial e abertura conjunta são decisões separadas. AC/PR sem mudança.

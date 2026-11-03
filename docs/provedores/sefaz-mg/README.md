@@ -66,3 +66,19 @@ Log16/10/2026: entrada incluída na vigilância compartilhada; evidência e limi
 - [x] 19/10: causa fechada, CDT Positiva restrita ao contribuinte (regra oficial); 403 vira `Restrita ao contribuinte`. Antes: lotes1010/1027 mantinham403/fatal, sem veredito. O próprio provider registra sucesso da CEMIG sem IE, então ausência de inscrição não explica sozinha o403. Comparar artefatos/token/solicitante/alvo e portal manual antes de mudar contrato; sem fallback pago automático.
 
 Log: 19/10/2026 — Diagnóstico conferido na persistência e no classificador; investigação proposta, nenhuma nova consulta, cobrança ou estorno.
+
+## CADDI — conta comum isolada,02/11,21h
+
+Uma conta semadmin, em banco/Kernel/fila exclusivos, atravessou orçamentoR$0,30, débito
+fictício no aceite, worker database, origem real e download200. Um ato para63112970000107,
+controleA832A25DA87D9FBB39DA47F1C43A40A8,268384bytes; original/texto/visual/identidade
+conferidos. Outra conta404 e token legado sem escopo403. GET recuperou o download existente
+após corrigir a expectativaStreamedResponse do piloto e espaços do extrator, sem reemissão.
+Hash e limites no ledger. Não é aberturaHTTPS paraCADDI: ofertaAPI continua somenteadmin,
+web vigente preservada, nenhuma conta/financeiro de produção foi alterada.
+
+Testes de conta comum com origem local:503 estorna e não repete;403 restrito conclui cobrado
+semPDF, sem afirmar negativa/débito. SeCADDI pagar apenas por documento, definir essa regra
+antes de abrir. Custo externo medidoR$0; custo econômico estimado inclui infra e operação,
+não confundir origem gratuita com custo total zero. Log02/11,21h: prova comum privada e
+limites comerciais em [contratoCADDI](../../plataforma/api/cnd-estadual.md), abertura conjunta pendente.
