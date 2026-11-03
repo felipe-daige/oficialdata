@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-02
+atualizado: 2026-11-03
 owner: OficialData
 tags: [provedor, origem, sefaz-ma, cnd-estadual, caminho-proprio]
 ---
@@ -91,3 +91,18 @@ O piloto desta rodada usou o cliente CapSolver existente por adaptador de arquiv
 uma tarefa autorizada nesta UF. A seleção permanente do solver no provider não foi alterada;
 integração desse motor no fluxo definitivo e seu gasto individual continuam pendentes.
 Isso não autoriza novas tarefas pagas ou submissões além do limite desta rodada.
+
+
+## Continuidade03/11 — seleção nativa de OCR na API
+
+- [x] `SEFAZ_MA_OCR_API=capsolver` suportado explicitamente pelo provider, sem adaptador
+  manual e sem cascata; padrão `2captcha` e caminho web preservados, gate fechado.
+- [x] Envia só imagem/case. Resultado CapSolver deve conter quatro caracteres alfanuméricos
+  antes da submissão, pois o serviço não recebe min/max nessa tarefa. Sem solução/tamanho
+  errado: retry, sem ato e sem segunda tarefa no canal API.
+- [x] Testes locais com original arquivado, rejeição OCR/isolamento de seleção e sem chave.
+- [ ] Prova real pelo cliente nativo: não executada nesta rodada, sem nova tarefa/ato MA.
+
+Custo real anterior continua conforme ledger, individual CapSolver não informado; o valor
+configurado legado não se transforma em custo medido do novo motor. Log03/11: integração
+nativa pronta/testada e padrão preservado; pendências de desfechos/volume continuam.

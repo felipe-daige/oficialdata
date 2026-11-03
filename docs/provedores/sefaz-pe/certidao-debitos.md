@@ -84,3 +84,19 @@ pesquisado; ausência de históricoPDF continua pendência específica, licitaç
   publicado pela revenda para **negativa CNPJ sem IE ativa**. Não há prova da execução do
   intermediário nem de CPF/IE/narrativa/positiva/CRF. API continua excluindoPE; gate fechado.
   AtoGPF foi interaçãoX11, não integraçãoLaravel automatizada; provider atual usaPortal.
+
+
+## Reuso de navegação e monitoramento —03/11/2026
+
+Após autenticação humana por CPF/senha às23:55 de02/11 (sem captcha/2FA segundo relato),
+navegação regular no mesmo perfil alcançou o formulário Certidão Negativa às00:10 de03/11.
+Não houve segundo login, alvo preenchido, Pesquisar ou documento. DOM reconhecido às00:10:38
+e02:42:35, intervalo2h31m57s; desde o login observado, cerca de2h46m40s. Trata-se de DOM
+carregado com ponte conectada, sem teste de autorização atual no servidor ou TTL nominal.
+Recuperação interativa e acesso ao formulário foram medidos; nova emissão após ela ainda não.
+
+Monitor5min foi atualizado para separar erro da aba antiga `/logout` do formulário Portal
+reconhecido. Conserva `ERRO_RETORNO_LOGOUT` em avisos; não fecha nem apaga abas. Se houver
+apenas conta reconhecida/erro sem formulário, ou outro erro/login, continua diagnóstico.
+Nenhum canário emissor, navegação/renovação automática ou alarme externo independente novo.
+Equivalência/desfechos/API continuam nos limites anteriores; licitação sozinha não é veto.

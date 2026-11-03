@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-02
+atualizado: 2026-11-03
 owner: OficialData
 tags: [provedor, sefaz-df, cnd-estadual, descoberta]
 ---
@@ -40,3 +40,20 @@ Próximo passo é observar a navegaçãoauxiliar necessária e o formulário nat
 inviabilidade porcaptcha/navegador/falha isolada. Antes de submeter,apresentar alvo/operação/
 custo/limite dentro da autorização vigente. Log02/11: descobertaR$0;pendências deAC/PR/MS/
 SP/PE preservadas,abertura conjunta. Provas noledger.
+
+
+## Contrato estático e bootstrap —03/11/2026
+
+- [x] GET do bundle exato visto no Chromium trouxe JavaScript200/9.635.275bytes, corrigindo
+  o caminho relativo errado da primeira sonda. Hash e trechos públicos no ledger.
+- [x] Só o POST público de bootstrap `WPI/api/Login/GetMenuPSV` foi permitido no navegador;
+  retornou200 e menu carregou. Demais nãoGET, inclusive verificações Cloudflare, bloqueados.
+- [x] Painel Emissão exposto; rádios visíveis Pessoa Física1/Pessoa Jurídica2/Imóvel3/Veículo4.
+  Clique PJ foi enviado em sonda própria, mas estado imediatamente capturado ainda marcouPF;
+  mudança efetiva não comprovada, nenhum documento digitado ou submissão.
+- [ ] Chamadas emissoras, aceitação nativa do desafio, download real, identidade/escopo/
+  equivalência e provider continuam pendentes. Não inferir desfechos pelo código JavaScript.
+
+Bundle aponta POST `psv/api/emissao/certidaoCloudflare/debito` na base públicaWPI e relatório
+Jasper; **`EmiteCertidao=N` não autoriza tratá-lo como consulta sem emissão**. Nenhum ato.
+Log03/11 — descoberta pública ampliadaR$0; gate fechado e demais UFs independentes.

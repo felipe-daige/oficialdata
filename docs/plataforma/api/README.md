@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-02
+atualizado: 2026-11-03
 owner: OficialData
 tags: [api, integracao, catalogo, produto, indice]
 ---
@@ -768,3 +768,9 @@ Detalhe e justificativa em [`padrao-de-implementacao.md`](padrao-de-implementaca
   e estornou. 154 testes PHP/1329 asserções e72Node; fila/isolamento/replay/falhas cobertos.
   [Contrato e pendências](cnd-estadual.md).
   Gates novos fechados e abertura conjunta; sem mudança de condições comerciais.
+
+
+- 2026-11-03 — CND estadual: OCR CapSolver selecionável sóAPI MS/MA sem cascata/padrão
+  alterado; diagnóstico MS localizou recusa de captcha antes de emissão em um ato autorizado,
+  semPDF/estornado.181PHP/1440asserções/73Node; gates novos fechados e pendências preservadas
+  no [contrato](cnd-estadual.md).

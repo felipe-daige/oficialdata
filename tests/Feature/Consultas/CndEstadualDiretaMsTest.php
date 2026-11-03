@@ -37,11 +37,14 @@ function fixtureSefazMs(string $arquivo): string
 /**
  * @param  array<string, mixed>|list<array<string, mixed>>  $validar  resposta(s) do passo 2
  */
-function fakeSefazMs(array $validar, array $emissao = ['status' => 'ok', 'solicitacao' => '987'], ?string $ocr = 'ab3x9', mixed $pdf = null): void
+function fakeSefazMs(array $validar, array|string $emissao = ['status' => 'ok', 'solicitacao' => '987'], ?string $ocr = 'ab3x9', mixed $pdf = null): void
 {
     $validar = array_is_list($validar) ? $validar : [$validar];
 
     Http::fake([
+        'capsolver.test/createTask' => Http::response($ocr === null
+            ? ['errorId' => 1, 'errorCode' => 'CAPTCHA_UNSOLVABLE']
+            : ['errorId' => 0, 'status' => 'ready', 'solution' => ['text' => $ocr]]),
         // O solver é assíncrono: `createTask` devolve o id e `getTaskResult` a solução.
         '2captcha.test/createTask' => Http::response($ocr === null
             ? ['errorId' => 1, 'errorDescription' => 'sem solução']
@@ -274,4 +277,81 @@ it('não inventa número de certidão a partir do título', function () {
 
     expect($campos['certidao_codigo'])->toBe('')
         ->and($campos['situacao'])->toBe('NEGATIVA');
+});
+
+it('API MS usa somente o CapSolver selecionado e cria uma tarefa de imagem', function (?string $texto) {
+    config()->set('consultas.providers.sefaz_ms.ocr_api', 'capsolver');
+    config()->set('services.capsolver.key', 'chave-capsolver-local');
+    config()->set('services.capsolver.base_url', 'https://capsolver.test');
+    fakeSefazMs(['status' => 'ok', 'possuiCertidao' => true, 'chavep' => 'VIGENTE', 'chave' => 'NOVA'], ocr: $texto);
+
+    $r = (new SefazMsPndfisProvider)->consultar('', ['documento' => '63112970000107', 'somente_um_ato' => true]);
+    expect($r->status)->toBe($texto === null ? 'retry' : 'sucesso');
+    $tarefas = Http::recorded(fn ($req) => str_contains($req->url(), 'capsolver.test/createTask'));
+    expect($tarefas)->toHaveCount(1);
+    $task = $tarefas->first()[0]->data()['task'];
+    expect(array_keys($task))->toBe(['type', 'body', 'case'])
+        ->and($task)->toBe(['type' => 'ImageToTextTask', 'body' => base64_encode('PNG-FAKE'), 'case' => false]);
+    Http::assertNotSent(fn ($req) => str_contains($req->url(), '2captcha') || str_contains($req->url(), 'getTaskResult'));
+    if ($texto === null) {
+        Http::assertNotSent(fn ($req) => $req->method() === 'POST' && str_contains($req->url(), '/pndfis/'));
+    }
+})->with(['ab3x9', null]);
+
+it('API MS não repete OCR ou emissão quando a origem recusa captcha', function () {
+    config()->set('consultas.providers.sefaz_ms.ocr_api', 'capsolver');
+    config()->set('services.capsolver.key', 'chave-capsolver-local');
+    config()->set('services.capsolver.base_url', 'https://capsolver.test');
+    fakeSefazMs(['status' => 'erro', 'mensagem' => 'Captcha inválido']);
+    $r = (new SefazMsPndfisProvider)->consultar('', ['documento' => '63112970000107', 'somente_um_ato' => true]);
+    expect($r->status)->toBe('retry')
+        ->and(Http::recorded(fn ($req) => str_contains($req->url(), 'createTask')))->toHaveCount(1)
+        ->and(Http::recorded(fn ($req) => str_contains($req->url(), '/Home/Validar')))->toHaveCount(1);
+    Http::assertNotSent(fn ($req) => $req->method() === 'POST' && str_contains($req->url(), '/Home/Emissao'));
+});
+
+it('API MS preserva etapa HTTP e diagnóstico sem dados sensíveis nas falhas', function (string $etapa) {
+    $eventos = [];
+    Illuminate\Support\Facades\Log::shouldReceive('info')->andReturnUsing(function ($nome, $dados) use (&$eventos) {
+        if ($nome === 'cnd_estadual_etapa') {
+            $eventos[] = $dados;
+        }
+    });
+    $validar = $etapa === 'VALIDACAO' ? ['HTML-NAO-JSON']
+        : ['status' => 'ok', 'possuiCertidao' => true, 'chavep' => 'SEGREDO-NAO-LOGAR'];
+    $emissao = $etapa === 'EMISSAO' ? 'HTML-NAO-JSON' : ['status' => 'ok', 'solicitacao' => 'SEGREDO-NAO-LOGAR'];
+    fakeSefazMs($validar, $emissao, pdf: $etapa === 'PDF' ? Http::response('HTML-NAO-PDF', 503) : null);
+    $r = (new SefazMsPndfisProvider)->consultar('', ['documento' => '63112970000107', 'somente_um_ato' => true]);
+    expect($r->status)->toBe('retry');
+    $esperado = $etapa === 'PDF' ? 'SEM_DOCUMENTO' : 'RESPOSTA_NAO_JSON';
+    expect(collect($eventos)->contains(fn ($e) => $e['etapa'] === $etapa && $e['resultado'] === $esperado
+        && $e['http'] === ($etapa === 'PDF' ? 503 : 200)))->toBeTrue()
+        ->and(collect($eventos)->pluck('diagnostico_id')->unique())->toHaveCount(1);
+    foreach ($eventos as $evento) {
+        expect(array_keys($evento))->toBe(['uf', 'diagnostico_id', 'etapa', 'resultado', 'http', 'decorrido_ms']);
+    }
+    expect(json_encode($eventos))->not->toContain('SEGREDO-NAO-LOGAR', '63112970000107', 'HTML-NAO', 'CaptchaNumero', 'http://');
+})->with(['VALIDACAO', 'EMISSAO', 'PDF']);
+
+it('API MS cria diagnóstico novo ao reutilizar provider entre operações locais', function () {
+    $eventos = [];
+    Illuminate\Support\Facades\Log::shouldReceive('info')->andReturnUsing(function ($nome, $dados) use (&$eventos) {
+        if ($nome === 'cnd_estadual_etapa') {
+            $eventos[] = $dados;
+        }
+    });
+    $validar = ['status' => 'ok', 'possuiCertidao' => true, 'chavep' => 'VIGENTE'];
+    fakeSefazMs([$validar, $validar]);
+    $p = new SefazMsPndfisProvider;
+    for ($i = 0; $i < 2; $i++) {
+        expect($p->consultar('', ['documento' => '63112970000107', 'somente_um_ato' => true])->status)->toBe('sucesso');
+    }
+    expect(collect($eventos)->pluck('diagnostico_id')->unique())->toHaveCount(2);
+});
+
+it('API MS não busca imagem ou gasta OCR quando o formulário retorna erro HTTP', function () {
+    Http::fake(['*' => Http::response('manutenção local', 503)]);
+    $r = (new SefazMsPndfisProvider)->consultar('', ['documento' => '63112970000107', 'somente_um_ato' => true]);
+    expect($r->status)->toBe('retry')->and($r->httpCode)->toBe(503)->and($r->price)->toBe(0.0);
+    Http::assertSentCount(1);
 });

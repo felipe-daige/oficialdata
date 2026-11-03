@@ -1829,3 +1829,6 @@ tags: [backlog]
 - 2026-11-02 — CADDI/CND própria: MG/RS/AP/PB com conta comum em Kernel/banco/fila privados,4originais/R$0 externo; carga local100RPA+20API porUF AP/PB, falhas estornadas/restriçãoMG-RS cobrada semPDF;SP4logins no dia observado e monitor finito encerrado;PE histórico ampliado semPDF revendido e escopo de substituição mantido;simulaçãoR$0,22 com premissas e matriz em `plataforma/api/cnd-estadual.md`;portaAPI somenteadmin/novos gates fechados/abertura conjunta pendente.
 
 - 2026-11-02 — CND própria: GO/BA/MS/MT/MA reforçadas na API; quatro PDFs reais, MS sem PDF após OCR autorizado/sem repetir; 154PHP/1329 asserções e72Node; monitor técnico SP/PE5min, recuperação humana PE pendente, patch SP pronto para manutenção; DF/RO/AM em descoberta Chromium. Gates fechados/abertura conjunta, gastos reais nos ledgers; sem preço/plano/cota/proposta. Ver `provedores/sefaz-estaduais/caminho-proprio.md`.
+
+
+- 2026-11-03 — CND própria: OCR API MS/MA nativo/testado, MScaptcha recusado em1tarefa/1validação/zeroemissão e estorno, PEformulário retomado semnovo login/monitor5min corrigido, DFbundle/menu medidos;181PHP/1440asserções+73Node. Gates fechados/abertura conjunta, pendências porUF e gastos reais nosledgers; sem preço/plano/cota/proposta. [Frente](provedores/sefaz-estaduais/caminho-proprio.md).

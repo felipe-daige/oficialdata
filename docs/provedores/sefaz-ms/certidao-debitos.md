@@ -124,3 +124,27 @@ recebe data antiga. A data real vai no `bloco` (`emissao_data`, `data_validade`)
   `NÚM:`, emissão em "às HH:MM:SS horas do dia DD/MM/AAAA", prazo POR EXTENSO) e comprovou que
   `chavep` devolve a certidão vigente com a data original. Tempo em `consultas.tempos_fontes`; gate
   segue FECHADO, por decisão de virar todas as CND estaduais de uma vez.
+
+
+## API e diagnóstico —03/11/2026
+
+`SEFAZ_MS_OCR_API` seleciona `2captcha` (padrão) ou `capsolver` somente no canal API.
+A implementação reutiliza o cliente `CapSolver::resolverImagem`, enviando só imagem/case
+como `ImageToTextTask`, sem cascata. Uma tarefa por intenção API, uma validação e nenhum
+reenvio de emissão. Configuração inválida/chave ausente: retry antes da rede; formulário
+HTTP de falha: não buscar imagem nem gastar OCR. Gate comercial continua independente.
+
+Trilha por operação `cnd_estadual_etapa`: `FORMULARIO`, `IMAGEM_CAPTCHA`, `OCR`, `VALIDACAO`,
+`EMISSAO`, `PDF`, `CONFERENCIA_PDF`; códigos fechados de resultado, HTTP e decorrido_ms.
+Não registra documento do alvo, captcha/resposta OCR, cookies, URL, chave ou solicitação.
+UUID muda ao reutilizar o provider, permitindo correlacionar a etapa sem misturar pedidos.
+
+Ato privado03/11,00:31, explicitamente autorizado: OCR retornou texto; `Home/Validar`
+HTTP200/JSON recusou captcha em621ms desde início do provider. Zero `Home/Emissao` POST,
+zeroPDF; conta comum privada estornada e nenhuma repetição. Custo individual CapSolver
+não informado, origemR$0. Não tratar a leitura do solver como captcha aceito pela origem.
+
+GET posterior do formulário confirmou AJAX `tipoIdentificacao`, `numeroIdentificacao`,
+`CaptchaNumero`, rotaValidar e dedup vigente/chavep; não foi enviado novo POST. Causa da
+recusa aberta, sem atribuí-la a OCR, horário ou sessão sem nova evidência. O fluxo de API
+continua não homologado funcionalmente em MS, apesar da regressão local aprovada.

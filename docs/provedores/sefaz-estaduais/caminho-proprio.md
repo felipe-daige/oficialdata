@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-02
+atualizado: 2026-11-03
 owner: OficialData
 tags: [provedor, sefaz-estaduais, cnd-estadual, caminho-proprio, spec]
 ---
@@ -82,11 +82,11 @@ planos, cotas ou proposta. Novos gates fechados e abertura conjunta; autorizaç�
 | AC | Bloqueado após descoberta: menu oficial termina em acesso negado. Retomar com acesso regular ao assistente ou orientação do órgão; causa desconhecida. [Contrato/provas](../sefaz-ac/README.md) preservados |
 | GO/BA | Um original por UF nesta rodada em API privada/conta comum/fila/arquivo/download, identidade e famílias históricas conferidas. Outros alvos/desfechos/volume pendentes; [GO](../sefaz-go/README.md), [BA](../sefaz-ba/README.md) |
 | MT/MA | Mesmo fluxo API privado e PDFs conferidos; MT SEFAZ/PGE com exclusões, MA somente tributos SEFAZ/sem presumir PGE. MA reentregou vigente após uma tarefa CapSolver autorizada. Datas e pendências nos [MT](../sefaz-mt/README.md)/[MA](../sefaz-ma/README.md) |
-| MS | API local coberta; ato real após OCR autorizado terminou sem PDF e estornou, sem repetição. Causa da etapa não preservada; trilha necessária antes de novo ato. [Estado/provas](../sefaz-ms/README.md) |
+| MS | API local coberta; Ato02/11 sem etapa preservada; novo ato03/11 diagnosticou captcha recusado na validação, zeroPOSTemissão/semPDF/estorno. Causa da recusa aberta, semrepetição. [Estado/provas](../sefaz-ms/README.md) |
 | PB | Rota3019 isolada, dois alvos/PDFs/fila e API conferidos; carga local separada da capacidade de origem. Demais desfechos, volume e disponibilidade sustentada pendentes. [Estado/provas](../sefaz-pb/README.md) |
 | AP | Atendente implantado;própria e Brasil Salomão com PDFs corretos/R$0 e fila serial real. Gates fechados;volume/CPF/IE/demais desfechos pendentes. UUIDv5 aplicado3018;[contrato/ledger](../sefaz-ap/README.md) |
 | SP | Dois alvos/PDFs e recuperação19h comprovados; quatro logins humanos no dia. Às22:27 SSO intermediário; aba antiga com erro de retomada. Patch da sonda pronto, ainda não aplicado3018; recuperação/TTL/volume/CPF/CPEN pendentes. [Estado/provas](../sefaz-sp/README.md) |
-| PE | Própria+terceiro/PDFs e negativa GPF↔Portal conferidos; dívida ativa, **inválida para licitação**. Equivalência histórica aberta, excluída da API. Às22:50 erro de logout; home regular sem conta reconhecida, recuperação humana solicitada. [Estado/provas](../sefaz-pe/README.md) |
+| PE | Própria+terceiro/PDFs e negativa GPF↔Portal conferidos; dívida ativa, **inválida para licitação**. Equivalência histórica aberta, excluída da API. Login humano23:55 recuperou conta; formulário retomado00:10 e DOMreconhecido02:42, semnova emissão. Nova operação após recuperação/TTL pendentes. [Estado/provas](../sefaz-pe/README.md) |
 | DF/RO/AM | Formulários medidos em Chromium real, sem alvo/ato. Contrato emissor/PDF ainda insuficiente; não inferir inviabilidade por captcha, navegador ou POST auxiliar bloqueado. [DF](../sefaz-df/README.md)/[RO](../sefaz-ro/README.md)/[AM](../sefaz-am/README.md) |
 
 Nas frentes novas, nenhuma integração comercial é criada a partir de campos/desfechos
@@ -590,3 +590,19 @@ Atualização02/11,23:55: PE voltou à home com `CONTA_RECONHECIDA` após login 
 CPF/senha, sem captcha/2FA segundo relato. Recuperação interativa comprovada, sem emissão;
 confiança no navegador como causa é hipótese. Reuso em nova operação, recuperação automática
 e TTL continuam pendentes. Erro de logout em aba antiga não anula a home autenticada.
+
+
+## Atualização03/11 — pendências preservadas e avanço independente
+
+MS/MA: seleçãoOCR CapSolver nativa API, sem cascata e sem mudança do padrão de produção.
+Um novo atoMS expressamente autorizado consumiu uma tarefa e uma validação; origem recusou
+captcha, zeroPOSTemissão/zeroPDF e estorno no banco privado. Etapa agora conhecida, causa
+aberta. Não repetir sem nova intenção/limite; custo individualOCR não informado. MA só testes.
+PE: login humano recuperou home23:55; navegação nativa abriu formulário00:10 sem novo login,
+sem alvo/Pesquisar. DOM reconhecido até02:42; não prova autorização atual/TTL. Monitor5min
+separa erro de logout antigo como aviso quando há formulário, sem reiniciar3018/Chromes.
+DF: bundleGET correto e bootstrapmenuPOST200, formulário/radios/campos nativos medidos;
+chamadaCloudflare/Jasper só estáticos. Nenhum documento, não implementar retorno por hipótese.
+181PHP/1440asserções e73Node passaram. SPpatch continua pronto para manutenção/janela útil;
+PEequivalência/API/desfechos, demaisUFs/volume e AC/PR continuam pendentes. Gates fechados,
+abertura conjunta, ausência de fallback e chave comercial preservadas; sem trabalho econômico.

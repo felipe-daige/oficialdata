@@ -316,3 +316,36 @@ próprios; não inferir indisponibilidade ou necessidade de login por essas obse
 Provas privadas: `assets-privados/sefaz-estaduais-cinco-api-20261102/`.
 Novos gates fechados, abertura conjunta e pendências anteriores preservadas. Nenhuma
 alteração de preço, plano, cota ou proposta; apenas gastos reais desta rodada.
+
+
+## 03/11/2026 — OCR nativo e retomada sem emissão
+
+MS: novo ato autorizado pelo operador, própria63.112.970/0001-07, protocolo privado
+9500000000001/conta comum/Kernel/fila/worker. Uma tarefaCapSolver reconhecida, uma validação
+HTTP200/JSON e captcha recusado em621ms; zeroPOSTemissão/zeroPDF, estorno fictícioR$0,30,
+tokens/jobs0 e sem repetição. Causa da recusa aberta; GETpúblico posterior confirmou campos.
+OrigemR$0, custo individualOCR não retornado, sem consulta de saldo/recarga/cascata. Não
+presumir gasto zero pela sentinela de custo do banco privado. Detalhe noledgerMS.
+MA: seleção nativa suportada/testada somente local, nenhuma nova tarefa ou ato. Produção/web
+mantêm padrão anterior; gate comercial continua independente da seleção do motor.
+PE: formulário retomado00:10 sem outro login após humano23:55, sem alvo/Pesquisar/emissão;
+DOM reconhecido02:42. Intervalo2h31m57s do formulário, sem inferir servidor/TTL. Monitor
+passivo atualizado em release própriad85a837bec82352d, aviso de logout antigo preservado,
+sem reiniciarponte/Chromes ou mudar gates. Não é canário emissor/disponibilidade funcional.
+DF: GETbundleJavaScript200, menu públicoPOST200 permitido e demaisnãoGET bloqueados,
+painel/radios expostos emChromium real; payload/relatórios estáticos não homologam retorno.
+CPF/PJclique não comprovou mudança imediata; sem alvo/ato/solver. Detalhes noórgão.
+
+Regressão final181PHP/1440asserções,73Node/Pint8arquivos. Primeira rodada falhou em cinco
+asserções novas por coleçãoHTTPfiltrada com índices preservados; corrigido parafirst(),
+sem retocar implementação para esconder falha. Nova proteçãoformHTTPMS também testada.
+Provas/hashes privados em `assets-privados/sefaz-estaduais-continuacao-20261103/`.
+Gates novos fechados/abertura conjunta, sem preços/planos/cotas/proposta. Pendências anteriores
+mantidas porUF; testes locais e supervisor não substituem homologação funcional.
+
+
+Encerramento técnico desta rodada: evidências exportadas/manifesto conferido, tokens/jobs MS
+zerados. Os bancos temporários `oficialdata_test_sefaz_20261103_msreal` e
+`oficialdata_test_sefaz_20261103_continuacao` foram preservados: revisão automática rejeitou
+sua remoção irreversível sem autorização específica. Pedido separado pendente, sem afetar
+implementação/homologação ou o banco de produção. Não repetir atos para concluir a limpeza.

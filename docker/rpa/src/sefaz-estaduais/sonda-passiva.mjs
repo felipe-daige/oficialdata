@@ -13,8 +13,12 @@ export function avaliarBatimento(anterior, agoraMs, tetoMs = 900000) {
 
 export function ponteEDomObservados(medido) {
   const dom = medido.pe?.dom ?? [];
+  // O erro de logout pertence a outra rota/aba. Formulário reconhecido não o apaga,
+  // mas impede tratar esse erro antigo como prova de que todo o portal está deslogado.
+  const formulario = dom.some(e => ['FORMULARIO_PORTAL_NEGATIVA', 'FORMULARIO_GPF'].includes(e));
   const intervencao = dom.some(e => ['AGUARDANDO_LOGIN_HUMANO', 'AGUARDANDO_CADASTRO_HUMANO',
-    'ERRO_APLICACAO', 'ERRO_RETORNO_LOGOUT', 'ERRO_AUTENTICACAO'].includes(e));
+    'ERRO_APLICACAO', 'ERRO_RETORNO_LOGOUT', 'ERRO_AUTENTICACAO'].includes(e)
+      && !(e === 'ERRO_RETORNO_LOGOUT' && formulario));
   return medido.sp?.conexao === 'CONEXAO_EXISTENTE' && medido.pe?.conexao === 'CONEXAO_EXISTENTE'
     && dom.length > 0 && !intervencao;
 }
@@ -29,6 +33,7 @@ export async function sondarPassivamente({ token, diretorio, coleta = amostrar, 
   const medido = await coleta({ token });
   const ok = ponteEDomObservados(medido);
   const estado = { ...medido, batimento_anterior: avaliarBatimento(anterior, agoraMs),
+    avisos_dom_pe: [...new Set((medido.pe?.dom ?? []).filter(e => e === 'ERRO_RETORNO_LOGOUT'))],
     saude_tecnica: ok ? 'PONTE_E_DOM_OBSERVADOS' : 'INTERVENCAO_OU_DIAGNOSTICO',
     falhas_consecutivas: ok ? 0 : Math.min(1000000, (Number(anterior?.falhas_consecutivas) || 0) + 1),
     autenticacao_servidor: 'NAO_MEDIDA', disponibilidade_funcional: 'NAO_MEDIDA',
@@ -45,6 +50,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   sondarPassivamente({ token: config.token, diretorio: process.env.RPA_ESTADUAIS_MONITOR_DIR })
     .then(r => console.log(JSON.stringify({ evento: 'ESTADUAIS_MONITOR_PASSIVO', saude_tecnica: r.saude_tecnica,
       batimento_anterior: r.batimento_anterior, falhas_consecutivas: r.falhas_consecutivas,
+      avisos_dom_pe: r.avisos_dom_pe,
       observado_em: r.observado_em, emissao: false })))
     .catch(() => { console.error('ESTADUAIS_MONITOR_PASSIVO_FALHOU');process.exitCode = 2; });
 }

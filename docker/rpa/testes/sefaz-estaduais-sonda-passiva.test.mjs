@@ -14,10 +14,21 @@ test('batimento ausente antigo e futuro não são disponibilidade funcional', ()
 test('login ou erro visível exige diagnóstico mesmo com ponte conectada', () => {
   const estado = { sp: { conexao: 'CONEXAO_EXISTENTE' }, pe: { conexao: 'CONEXAO_EXISTENTE', dom: ['FORMULARIO_PORTAL_NEGATIVA'] } };
   assert.equal(ponteEDomObservados(estado), true);
-  for (const sinal of ['AGUARDANDO_LOGIN_HUMANO', 'AGUARDANDO_CADASTRO_HUMANO', 'ERRO_AUTENTICACAO', 'ERRO_APLICACAO']) {
+  for (const sinal of ['AGUARDANDO_LOGIN_HUMANO', 'AGUARDANDO_CADASTRO_HUMANO', 'ERRO_AUTENTICACAO', 'ERRO_APLICACAO', 'ERRO_RETORNO_LOGOUT']) {
     assert.equal(ponteEDomObservados({ ...estado, pe: { ...estado.pe, dom: [sinal] } }), false);
   }
   assert.equal(ponteEDomObservados({ ...estado, pe: { ...estado.pe, dom: [] } }), false);
+});
+
+test('erro de logout antigo não anula formulário reconhecido nem mascara outros erros', () => {
+  const base = { sp: { conexao: 'CONEXAO_EXISTENTE' }, pe: { conexao: 'CONEXAO_EXISTENTE',
+    dom: ['FORMULARIO_PORTAL_NEGATIVA', 'ERRO_RETORNO_LOGOUT'] } };
+  assert.equal(ponteEDomObservados(base), true);
+  assert.equal(ponteEDomObservados({ ...base, pe: { ...base.pe,
+    dom: [...base.pe.dom, 'ERRO_AUTENTICACAO'] } }), false);
+  assert.equal(ponteEDomObservados({ ...base, pe: { ...base.pe,
+    dom: ['CONTA_RECONHECIDA', 'ERRO_RETORNO_LOGOUT'] } }), false);
+  assert.equal(ponteEDomObservados({ ...base, sp: { conexao: 'AGUARDANDO_HUMANO' } }), false);
 });
 
 test('coleta real continua limitada a ponte e DOM mesmo após falha', async () => {

@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-02
+atualizado: 2026-11-03
 owner: OficialData
 tags: [provedor, origem, sefaz-ms, cnd-estadual, caminho-proprio]
 ---
@@ -84,3 +84,23 @@ O piloto desta rodada usou o cliente CapSolver existente por adaptador de arquiv
 uma tarefa autorizada nesta UF. A seleção permanente do solver no provider não foi alterada;
 integração desse motor no fluxo definitivo e seu gasto individual continuam pendentes.
 Isso não autoriza novas tarefas pagas ou submissões além do limite desta rodada.
+
+
+## Continuidade03/11 — OCR nativo e falha localizada
+
+- [x] API aceita seleção explícita `consultas.providers.sefaz_ms.ocr_api`: `2captcha`
+  (padrão preservado) ou `capsolver`, sem cascata; opção inválida/sem chave fecha antes da rede.
+- [x] Trilha `cnd_estadual_etapa` registra UUID por operação, etapa, resultado, HTTP e tempo;
+  sem alvo, URL, cookie, chave ou corpo. Não iniciar OCR quando o formulário falha HTTP.
+- [x] Novo ato expressamente autorizado às00:31: uma tarefa CapSolver reconhecida, uma
+  validação HTTP200/JSON, **captcha recusado**, zero POSTs de emissão e nenhum PDF. Protocolo
+  privado9500000000001 estornado integralmente, tokens revogados e fila vazia; sem repetição.
+- [ ] Causa da recusa: leitura OCR versus vínculo de sessão/desafio ainda não distinguida.
+  GET público posterior confirmou campos e rotas, sem nova submissão ou tarefa paga.
+- [ ] Prova funcional real da API MS, outros alvos/desfechos e capacidade continuam pendentes.
+
+Cliente nativo testado localmente; seleção CapSolver não persistida em produção e gate fechado.
+Não atribuir o custo histórico fixo do TwoCaptcha ao CapSolver: uma tarefa ocorreu, mas custo
+individual não foi informado. Sentinela0 no banco privado do piloto não é gasto real zero.
+Log03/11 — diagnóstico agora mediu recusa de captcha antes da emissão; limites e provas no
+[ledger](smokes.md). A amostra não prova inviabilidade ou taxa de acerto.

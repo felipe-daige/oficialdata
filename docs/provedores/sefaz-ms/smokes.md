@@ -103,3 +103,31 @@ Saldo global da conta privada sofreu operações concorrentes: o delta agregado 
 JSON não é cobrançaMS. A reconciliação por protocolo é a evidência aplicável.
 Uma nova investigação deve capturar etapa/mensagem saneada antes de novo ato explícito;
 nenhuma nova tarefaOCR ou submissão disparada para explicar esta falha.
+
+
+## 03/11/2026,00:31 — um OCR autorizado, captcha recusado antes da emissão
+
+Novo ato autorizado pelo operador nesta conversa, além do limite anterior já consumido.
+Alvo próprio63.112.970/0001-07; plano anunciado: API privada/conta comum, uma tarefa
+CapSolver, uma validação e no máximo umPOST de emissão, preferindo vigente; sem repetição,
+recarga, solver alternativo ou gate. Banco e fila exclusivos, sem financeiro de produção.
+
+Protocolo privado9500000000001: orçamento200/aceite202, worker real, origemGETform200,
+imagemGET200/2693bytes, `https://api.capsolver.com/createTask` POST200, uma ImageToTextTask,
+OCR retornou texto. `POST /pndfis/Home/Validar` HTTP200/JSON classificou captcha recusado.
+Trilha: 621ms até recusa, duração registrada do provider625ms. **ZeroPOST de emissão**,
+zeroPDF, retry/code0/615; débito fictícioR$0,30 integralmente estornado, tokens0/jobs0.
+Nenhuma tentativa adicional, nem para testar outra grafia, caso ou solver.
+
+OrigemR$0. CapSolver: uma tarefa, custo individual USD não retornado; saldo global não
+consultado nesta rodada. Config de custo0 foi sentinela apenas no banco privado, não prova
+gratuidade; ledger de custos vazio não elimina o gasto externo ainda não conciliado.
+
+Agora a etapa está comprovada; causa da recusa permanece aberta (OCR versus sessão/desafio
+ou contrato não reproduzido). O GET público posterior00:34 confirmou nomes/rotas/AJAX e
+preferênciachavep sem enviar dados. Não concluir inviabilidade ou taxa de acerto dessa amostra.
+Código permanente permite selecionar CapSolver só API, sem cascata e sem mudar o padrão
+web/produção; trilha sem dados sensíveis por operação e bloqueio OCR se formulário falha.
+Provas em `assets-privados/sefaz-estaduais-continuacao-20261103/`, incluindo contadores,
+rede sanitizada, etapas, auditoria de estorno e o procedimento guardado sem execução extra.
+Gates fechados; prova funcional MS pela API continua pendente.

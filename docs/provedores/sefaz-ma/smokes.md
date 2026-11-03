@@ -97,3 +97,13 @@ por descarte.154PHP/1329asserções cobrem5UFs,redelivery,arquivo/GET,replay/con
 72Node estaduais locais aprovados. Fonte/serviço ativos não comprovam volume/SLA;volume,
 CPF/IE/positiva/restritivo próprios continuam abertos. Nada de preço/plano/cota nesta rodada.
 Provas privadas:`assets-privados/sefaz-estaduais-cinco-api-20261102/`.
+
+
+## 03/11/2026 — cliente OCR nativo validado sem ato real
+
+Seleção CapSolver somenteAPI implementada, padrão TwoCaptcha/web preservado e gate fechado.
+Testes locais: resposta válida passa pelo provider/parser com original arquivado; resposta
+curta/nula não submete emissão, uma tarefa simulada por intenção, sem cascata/poll desnecessário.
+Sem chave/seleção inválida: fecha antes da rede. Nenhuma tarefa externa, submissão ou gasto
+MA nesta rodada; o ato02/11 e seu custo individual não informado permanecem no ledger.
+Integração técnica local não amplia CPF/IE/desfechos/volume nem prova nova emissão nativa.

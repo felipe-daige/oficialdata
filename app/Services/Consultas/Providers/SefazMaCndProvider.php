@@ -2,6 +2,8 @@
 
 namespace App\Services\Consultas\Providers;
 
+use App\Services\Captcha\CapSolver;
+use App\Services\Captcha\ImagemEstadual;
 use App\Services\Captcha\TwoCaptcha;
 use App\Services\Consultas\Contracts\ConsultaProvider;
 use App\Services\Consultas\Dto\RespostaProvider;
@@ -59,11 +61,12 @@ class SefazMaCndProvider implements ConsultaProvider
             return $this->falha('fatal', 400, 'A certidão da SEFAZ-MA precisa de CNPJ ou CPF.');
         }
 
-        if (! $this->ocr->configurado()) {
+        $api = ($params['somente_um_ato'] ?? false) === true;
+        $ocr = ImagemEstadual::selecionar('MA', $api, $this->ocr);
+        if (! $ocr?->configurado()) {
             return $this->falha('retry', 0, 'O leitor de captcha não está configurado para a SEFAZ-MA.');
         }
 
-        $api = ($params['somente_um_ato'] ?? false) === true;
         $tentativas = $api ? 1 : max(1, (int) config('consultas.providers.sefaz_ma.tentativas_captcha', 3));
         $custoPorTentativa = (float) config('consultas.providers.sefaz_ma.custo_captcha', 0.015);
         $gasto = 0.0;
@@ -91,7 +94,7 @@ class SefazMaCndProvider implements ConsultaProvider
                 $formulario = $trocado;
             }
 
-            if (($texto = $this->resolverCaptcha($cliente, $formulario['captcha'])) === null) {
+            if (($texto = $this->resolverCaptcha($cliente, $formulario['captcha'], $ocr)) === null) {
                 $gasto += $custoPorTentativa;
 
                 continue;
@@ -413,7 +416,7 @@ class SefazMaCndProvider implements ConsultaProvider
             $corpo, $achado) === 1 ? $achado[1] : null;
     }
 
-    private function resolverCaptcha(PendingRequest $cliente, string $url): ?string
+    private function resolverCaptcha(PendingRequest $cliente, string $url, TwoCaptcha|CapSolver $ocr): ?string
     {
         try {
             $imagem = $cliente->get($url);
@@ -431,9 +434,15 @@ class SefazMaCndProvider implements ConsultaProvider
 
         // Tamanho fixo vai declarado: o operador devolvia 3 caracteres para desafio de 4 (lição dos
         // Bombeiros SP, 2026-10-01).
-        return $this->ocr->resolverImagem(base64_encode($imagem->body()), [
+        $texto = $ocr->resolverImagem(base64_encode($imagem->body()), [
             'case' => true, 'min' => $tamanho, 'max' => $tamanho,
         ]);
+        // O CapSolver não recebe min/max no ImageToTextTask: conferir antes do ato.
+        if ($ocr instanceof CapSolver && (! ctype_alnum($texto ?? '') || strlen($texto ?? '') !== $tamanho)) {
+            return null;
+        }
+
+        return $texto;
     }
 
     private function captchaRecusado(string $corpo): bool

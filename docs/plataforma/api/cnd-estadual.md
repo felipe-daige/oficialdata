@@ -323,3 +323,21 @@ Provas/gastos:`assets-privados/sefaz-estaduais-cinco-api-20261102/`,ledgers nosc
 
 Log02/11,22h: cincoUFs reforçadas naAPI,quatro originais reais,MS falha preservada,
 monitorpassivoSP/PE implantado;descobertaChromiumDF/RO/AM sememissão. Sem mudançascomerciais.
+
+
+## Continuidade técnica03/11 — OCR e diagnóstico
+
+MS/MA suportam seleção `consultas.providers.sefaz_{ms,ma}.ocr_api`/env correspondente
+`SEFAZ_MS_OCR_API` e`SEFAZ_MA_OCR_API`: padrão2captcha, alternativa explícitacapsolver,
+sem cascata. Nenhum env/gate persistido mudou. API: uma tarefa porintenção; MA confere quatro
+caracteres antes doato. MS ignoraOCR seform falha e registra etapa/HTTP/UUID/tempo, semalvo,
+URL,cookie,chave oucorpo. Falha estorna e não retenta; semfallback pago. Custo individual
+CapSolver precisa de conciliação, não assumir o fixo legado como medição desse fornecedor.
+
+Novo pilotoMS autorizado: conta comum/banco/fila privados, orçamento200/aceite202,
+uma ImageToTextTask, uma validação200/JSON que recusoucaptcha, zeroPOSTemissão e nenhumPDF.
+Protocolo9500000000001 encerrado/estorno integral/tokens0/jobs0. Não completa prova funcional
+API MS; agora etapa conhecida, causa aberta. Nenhuma nova tarefaMA ou liberação pública.
+181PHP/1440asserções,73Node ePint8arquivos aprovados. PE continua fora daAPI, equivalência
+histórica/desfechos pendentes; retomada do formulário sem emissão não elimina esse bloqueio.
+Sem mudança de preço/plano/cota/proposta; apenas gasto real nosledgers.

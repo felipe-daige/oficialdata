@@ -191,3 +191,18 @@ CONTRIBUINTES"), como MT.
   `jsessionid` obrigatório na action, `ViewState` intacto, e captcha de imagem de 4 caracteres por
   OCR comprado. Código escrito com gate FECHADO e 18 testes offline; o campo do captcha é achado
   pela estrutura porque o `j_id` do JSF muda no deploy da origem.
+
+
+## Seleção OCR API —03/11/2026
+
+`consultas.providers.sefaz_ma.ocr_api`/`SEFAZ_MA_OCR_API`: `2captcha` por padrão ou
+`capsolver` explícito, sem fallback/cascata. Opção inválida ou chave ausente fecha antes
+mesmo de consultar a origem. Web mantém seu leitor anterior. Não habilita gate nem autoriza
+novas tarefas pagas. `ImageToTextTask` recebe imagem/case, não dados do alvo ou credenciais
+da SEFAZ. Como min/max não fazem parte do payload desse cliente, o provider confere quatro
+caracteres alfanuméricos antes de iniciar o passo emissor. API limita uma tarefa por intenção.
+
+Testes locais usaram o PDF original da amostra autorizada02/11, preservando controle/data
+originais; verificação local não é novo ato real. Nenhuma tarefa/ato MA em03/11 nesta rodada.
+Antes de outra prova real, registrar custo observado e não supor que o custo legado fixo
+TwoCaptcha mede o gasto CapSolver. Padrão de produção não foi trocado.

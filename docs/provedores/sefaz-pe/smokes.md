@@ -653,3 +653,32 @@ não cronometrado. Não somar logins SP a PE nem extrapolar frequência diária/
 Nova operação, reuso posterior e desfechos continuam pendentes; nenhuma certidão nesta
 verificação. Gates fechados, escopo de dívida ativa e equivalência histórica/API preservados.
 Provas sanitizadas em `assets-privados/sefaz-pe-recuperacao-2355-20261102/`.
+
+
+## 03/11/2026,00:10–02:42 — navegação retomada sem emissão
+
+Mesmos ChromePID1943430/início73636973 e perfil humano. Depois do login humano23:55,
+navegação nativa por Serviços para Empresa → categoria Certidões → Certidão Negativa;
+sem refazer autenticação, preencher alvo ou clicar Pesquisar. Formulário apareceu com
+CNPJ/CPF/IE e campo vazio, reconhecido pela sonda às00:10:38.987. Às02:42:35 a leitura
+continuava `FORMULARIO_PORTAL_NEGATIVA`. Intervalo entre leituras2h31m57s; não comprova
+sessão servidor, nova operação nem TTL. Origem/gasto externoR$0, zero certidões nesta rodada.
+
+Auxiliar de ponteiro X11 inicialmente não conferiu posição e parou ANTES de clicar; corrigida
+estrutura WarpPointer, posição validada por QueryPointer. Erro do auxiliar não foi atribuído
+ao portal e não provocou login/refresh/reemissão. Nenhum perfil reiniciado/limpo/substituído.
+
+Monitor passivo testado73Node/aplicado às00:18, release `/estado/sefaz-estaduais/monitor-releases/d85a837bec82352d`,
+manifesto `d85a837bec82352de68980935c4c106196af76d6f7e2bb6eb93ae43a664572bf`.
+Só unit do monitor recebeu nova release, sem restart3018/3019/Chromes. DOM Portal reconhecido
+com aba antiga erro/logout passou a `PONTE_E_DOM_OBSERVADOS`, aviso de logout preservado e
+contador falhas0. Outros erros/login não são mascarados. Não mede autenticação atual,
+capacidade, disponibilidade funcional ou renovação automática. Timer segue ativo5min.
+Rollback para release anterior aab8278d74e19959 somente na unit técnica, preservando perfis.
+
+Ainda pendentes: confronto histórico da revenda, outros desfechos/CPF/IE/IEativa, integração
+API, nova operação após recuperação e capacidade. Cobertura permanece negativa de dívida
+ativa, inválida para licitação, sem ampliar para regularidade geral ou CRF. Gates fechados.
+Provas privadas: `assets-privados/sefaz-estaduais-continuacao-20261103/`.
+VNC temporário23:54–00:24 era restrito ao notebook; conexão humana não é necessária para cada
+sondagem. Sem nova ação humana solicitada nesta etapa.

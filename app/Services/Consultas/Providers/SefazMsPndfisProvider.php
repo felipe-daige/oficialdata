@@ -2,8 +2,11 @@
 
 namespace App\Services\Consultas\Providers;
 
+use App\Services\Captcha\CapSolver;
+use App\Services\Captcha\ImagemEstadual;
 use App\Services\Captcha\TwoCaptcha;
 use App\Services\Consultas\Contracts\ConsultaProvider;
+use App\Services\Consultas\DiagnosticoEstadual;
 use App\Services\Consultas\Dto\RespostaProvider;
 use App\Services\Consultas\Pdf\TextoPdf;
 use App\Support\Documento;
@@ -57,20 +60,36 @@ class SefazMsPndfisProvider implements ConsultaProvider
         $jar = new CookieJar;
         $cliente = $this->cliente($jar);
         $api = ($params['somente_um_ato'] ?? false) === true;
+        $ocr = ImagemEstadual::selecionar('MS', $api, $this->ocr);
+        if ($api && ! $ocr?->configurado()) {
+            return $this->falha('retry', 0, 'O leitor de captcha da API SEFAZ-MS não está configurado.', 0.0);
+        }
+        $diagnostico = $api ? new DiagnosticoEstadual('MS') : null;
         $tentativas = $api ? 1 : max(1, (int) config('consultas.providers.sefaz_ms.tentativas_captcha', 3));
         $custo = (float) config('consultas.providers.sefaz_ms.custo_captcha', 0.015);
         $gasto = 0.0;
 
         try {
-            $cliente->get($this->url('formulario_url'));
+            $diagnostico?->registrar('FORMULARIO', 'INICIO');
+            $formulario = $cliente->get($this->url('formulario_url'));
+            $diagnostico?->registrar('FORMULARIO', 'RECEBIDO', $formulario->status());
+            if ($api && ! $formulario->successful()) {
+                $diagnostico?->registrar('FORMULARIO', 'SEM_DOCUMENTO', $formulario->status());
+
+                return $this->falha('retry', $formulario->status(),
+                    'O formulário da SEFAZ-MS não respondeu com sucesso; não iniciamos o captcha.', 0.0);
+            }
         } catch (\Throwable $e) {
-            report($e);
+            if ($diagnostico === null) {
+                report($e);
+            }
+            $diagnostico?->registrar('FORMULARIO', 'ERRO_TRANSPORTE');
 
             return $this->falha('retry', 0, 'O portal da SEFAZ-MS não respondeu.', $gasto);
         }
 
         for ($i = 1; $i <= $tentativas; $i++) {
-            $texto = $this->resolverCaptcha($cliente);
+            $texto = $this->resolverCaptcha($cliente, $ocr, $diagnostico);
 
             if ($texto === null) {
                 $gasto += $custo;
@@ -84,7 +103,7 @@ class SefazMsPndfisProvider implements ConsultaProvider
                 'numeroIdentificacao' => $mascarado,
                 // O campo se chama `CaptchaNumero`, mas o que vai nele é o TEXTO lido da imagem.
                 'CaptchaNumero' => mb_strtolower($texto),
-            ]);
+            ], $diagnostico, 'VALIDACAO');
 
             if ($validacao === null) {
                 return $this->falha('retry', 0, 'A SEFAZ-MS não respondeu à validação.', $gasto);
@@ -94,13 +113,17 @@ class SefazMsPndfisProvider implements ConsultaProvider
                 $mensagem = trim((string) ($validacao['mensagem'] ?? ''));
 
                 if ($this->ehCaptchaErrado($mensagem)) {
+                    $diagnostico?->registrar('VALIDACAO', 'CAPTCHA_RECUSADO');
+
                     continue;
                 }
+
+                $diagnostico?->registrar('VALIDACAO', 'SEM_DOCUMENTO');
 
                 return $this->desfechoSemDocumento($mensagem, $tipo, $documento, $gasto);
             }
 
-            return $this->emitir($cliente, $validacao, $tipo, $documento, $gasto, $api);
+            return $this->emitir($cliente, $validacao, $tipo, $documento, $gasto, $api, $diagnostico);
         }
 
         return $this->falha('retry', 0, "O captcha da SEFAZ-MS não foi resolvido em {$tentativas} tentativas.", $gasto);
@@ -110,33 +133,42 @@ class SefazMsPndfisProvider implements ConsultaProvider
      * Passo 3 e 4. A chave escolhida decide se REEMITE a certidão vigente ou gera uma nova — o
      * padrão é reemitir, porque a origem já disse que existe uma válida.
      */
-    private function emitir(PendingRequest $cliente, array $validacao, string $tipo, string $documento, float $gasto, bool $api = false): RespostaProvider
+    private function emitir(PendingRequest $cliente, array $validacao, string $tipo, string $documento, float $gasto, bool $api = false, ?DiagnosticoEstadual $diagnostico = null): RespostaProvider
     {
         $vigente = (bool) ($validacao['possuiCertidao'] ?? false);
         $reemitir = (bool) config('consultas.providers.sefaz_ms.reemitir_vigente', true);
         $chave = (string) ((($vigente && $reemitir) ? ($validacao['chavep'] ?? '') : '') ?: ($validacao['chave'] ?? ''));
 
         if ($chave === '') {
+            $diagnostico?->registrar('VALIDACAO', 'CHAVE_AUSENTE');
+
             return $this->falha('retry', 200, 'A SEFAZ-MS validou o pedido mas não devolveu a chave da certidão.', $gasto, true);
         }
 
-        $emissao = $this->postarJson($cliente, $this->url('emissao_url'), ['chave' => $chave]);
+        $emissao = $this->postarJson($cliente, $this->url('emissao_url'), ['chave' => $chave], $diagnostico, 'EMISSAO');
 
         if ($emissao === null) {
             return $this->falha('retry', 0, 'A SEFAZ-MS não respondeu ao pedido de emissão.', $gasto, true);
         }
 
         if (($emissao['status'] ?? '') !== 'ok') {
+            $diagnostico?->registrar('EMISSAO', 'SEM_DOCUMENTO');
+
             return $this->desfechoSemDocumento(trim((string) ($emissao['mensagem'] ?? '')), $tipo, $documento, $gasto);
         }
 
         try {
+            $diagnostico?->registrar('PDF', 'INICIO');
             $pdf = $cliente->get($this->url('imprimir_url'), [
                 'chave' => $chave,
                 'solicitacao' => (string) ($emissao['solicitacao'] ?? ''),
             ]);
+            $diagnostico?->registrar('PDF', 'RECEBIDO', $pdf->status());
         } catch (\Throwable $e) {
-            report($e);
+            if ($diagnostico === null) {
+                report($e);
+            }
+            $diagnostico?->registrar('PDF', 'ERRO_TRANSPORTE');
 
             return $this->falha('retry', 0, 'A SEFAZ-MS emitiu a certidão, mas o download não respondeu.', $gasto, true);
         }
@@ -144,12 +176,17 @@ class SefazMsPndfisProvider implements ConsultaProvider
         $corpo = $pdf->body();
 
         if (! str_starts_with($corpo, '%PDF') && ! str_contains((string) $pdf->header('Content-Type'), 'application/pdf')) {
+            $diagnostico?->registrar('PDF', 'SEM_DOCUMENTO', $pdf->status());
+
             return $this->falha('retry', $pdf->status(), 'A SEFAZ-MS emitiu a certidão, mas o arquivo não veio.', $gasto, true);
         }
 
         if ($api) {
-            return \App\Services\Consultas\Pdf\DocumentoEstadualApi::conferir('MS', $corpo, $documento,
+            $resposta = \App\Services\Consultas\Pdf\DocumentoEstadualApi::conferir('MS', $corpo, $documento,
                 $this->rawPdf($corpo, $tipo, $documento, $vigente), $pdf->status(), round($gasto, 4));
+            $diagnostico?->registrar('CONFERENCIA_PDF', $resposta->status === 'sucesso' ? 'CONFERIDO' : 'RECUSADO');
+
+            return $resposta;
         }
 
         return new RespostaProvider('sucesso', $pdf->status(),
@@ -270,22 +307,32 @@ class SefazMsPndfisProvider implements ConsultaProvider
         return '';
     }
 
-    private function resolverCaptcha(PendingRequest $cliente): ?string
+    private function resolverCaptcha(PendingRequest $cliente, TwoCaptcha|CapSolver $ocr, ?DiagnosticoEstadual $diagnostico = null): ?string
     {
         try {
             $imagem = $cliente->get($this->url('captcha_url'), ['t' => (string) now()->getTimestampMs()]);
+            $diagnostico?->registrar('IMAGEM_CAPTCHA', 'RECEBIDO', $imagem->status());
         } catch (\Throwable $e) {
-            report($e);
+            if ($diagnostico === null) {
+                report($e);
+            }
+            $diagnostico?->registrar('IMAGEM_CAPTCHA', 'ERRO_TRANSPORTE');
 
             return null;
         }
 
         if (! str_contains((string) $imagem->header('Content-Type'), 'image')) {
+            $diagnostico?->registrar('IMAGEM_CAPTCHA', 'FORMATO_NAO_IMAGEM', $imagem->status());
+
             return null;
         }
 
         // Minúsculas: o campo da tela tem `text-transform: lowercase`, então maiúscula não ajuda.
-        return $this->ocr->resolverImagem(base64_encode($imagem->body()), ['case' => false]);
+        $diagnostico?->registrar('OCR', 'INICIO');
+        $texto = $ocr->resolverImagem(base64_encode($imagem->body()), ['case' => false]);
+        $diagnostico?->registrar('OCR', $texto === null ? 'SEM_SOLUCAO' : 'RESOLVIDO');
+
+        return $texto;
     }
 
     private function ehCaptchaErrado(string $mensagem): bool
@@ -294,17 +341,22 @@ class SefazMsPndfisProvider implements ConsultaProvider
     }
 
     /** @return array<string, mixed>|null */
-    private function postarJson(PendingRequest $cliente, string $url, array $campos): ?array
+    private function postarJson(PendingRequest $cliente, string $url, array $campos, ?DiagnosticoEstadual $diagnostico = null, string $etapa = 'VALIDACAO'): ?array
     {
         try {
+            $diagnostico?->registrar($etapa, 'INICIO');
             $resposta = $cliente->asForm()->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])->post($url, $campos);
         } catch (\Throwable $e) {
-            report($e);
+            if ($diagnostico === null) {
+                report($e);
+            }
+            $diagnostico?->registrar($etapa, 'ERRO_TRANSPORTE');
 
             return null;
         }
 
         $json = $resposta->json();
+        $diagnostico?->registrar($etapa, is_array($json) ? 'JSON_RECEBIDO' : 'RESPOSTA_NAO_JSON', $resposta->status());
 
         return is_array($json) ? $json : null;
     }

@@ -77,10 +77,14 @@ function fakeSefazMa(
     ?string $formulario = null,
     ?string $parcial = null,
     ?string $emissao = null,
+    ?string $solverCaptcha = 'A4B7',
 ): void {
     $fila = array_is_list($servlet) ? $servlet : [$servlet];
 
     Http::fake([
+        'capsolver.test/createTask' => Http::response($solverCaptcha === null
+            ? ['errorId' => 1, 'errorCode' => 'CAPTCHA_UNSOLVABLE']
+            : ['errorId' => 0, 'status' => 'ready', 'solution' => ['text' => $solverCaptcha]]),
         'sistemas1.sefaz.ma.gov.br/certidoes/a4j/s/*' => Http::response(
             'PNG-de-teste', 200, ['Content-Type' => 'image/png']),
         'sistemas1.sefaz.ma.gov.br/*' => function ($request) use (&$fila, $formulario, $parcial, $emissao) {
@@ -492,3 +496,24 @@ it('não inventa número quando o documento não traz o rótulo', function () {
         ->and($campos['certidao_codigo'])->toBe('')
         ->and($campos['data_validade'])->toBe('');
 });
+
+it('API MA usa CapSolver sem cascata e exige quatro caracteres antes de submeter', function (?string $texto) {
+    config()->set('consultas.providers.sefaz_ma.ocr_api', 'capsolver');
+    config()->set('services.capsolver.key', 'chave-capsolver-local');
+    config()->set('services.capsolver.base_url', 'https://capsolver.test');
+    $padrao = ocrSefazMa('NAO-UTILIZADO');
+    fakeSefazMa([['corpo' => fixtureSefazMa('negativa-original.pdf'),
+        'headers' => ['Content-Type' => 'application/pdf']]], solverCaptcha: $texto);
+    $r = (new SefazMaCndProvider($padrao))->consultar('', ['documento' => '63112970000107', 'somente_um_ato' => true]);
+    expect($r->status)->toBe($texto === 'A4B7' ? 'sucesso' : 'retry')
+        ->and($padrao->chamadas)->toBe(0);
+    $tarefas = Http::recorded(fn ($req) => str_contains($req->url(), 'capsolver.test/createTask'));
+    expect($tarefas)->toHaveCount(1);
+    expect($tarefas->first()[0]->data()['task'])->toBe([
+        'type' => 'ImageToTextTask', 'body' => base64_encode('PNG-de-teste'), 'case' => true,
+    ]);
+    Http::assertNotSent(fn ($req) => str_contains($req->url(), '2captcha') || str_contains($req->url(), 'getTaskResult'));
+    if ($texto !== 'A4B7') {
+        Http::assertNotSent(fn ($req) => isset($req['form1:j_id28']) || isset($req['form1:emitir']));
+    }
+})->with(['A4B7', 'AB7', null]);

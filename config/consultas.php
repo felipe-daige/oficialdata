@@ -2038,6 +2038,8 @@ return [
         // Contrato: `docs/provedores/sefaz-ms/certidao-debitos.md`.
         'sefaz_ms' => [
             'base_url' => env('SEFAZ_MS_BASE_URL', 'https://servicos.efazenda.ms.gov.br/pndfis'),
+            // Só API: seleção explícita, sem cascata. Não habilita gate ou novas tarefas pagas.
+            'ocr_api' => env('SEFAZ_MS_OCR_API', '2captcha'),
             'tentativas_captcha' => (int) env('SEFAZ_MS_TENTATIVAS_CAPTCHA', 3),
             'custo_captcha' => (float) env('SEFAZ_MS_CUSTO_CAPTCHA', 0.015),
             // 🔴 Dedup DA ORIGEM: quando o portal avisa que já existe certidão válida, reemitimos
@@ -2090,6 +2092,7 @@ return [
 
         'sefaz_ma' => [
             'formulario_url' => env('SEFAZ_MA_FORMULARIO_URL', 'https://sistemas1.sefaz.ma.gov.br/certidoes/jsp/emissaoCertidaoNegativa/emissaoCertidaoNegativa.jsf'),
+            'ocr_api' => env('SEFAZ_MA_OCR_API', '2captcha'),
             'tentativas_captcha' => (int) env('SEFAZ_MA_TENTATIVAS_CAPTCHA', 3),
             'custo_captcha' => (float) env('SEFAZ_MA_CUSTO_CAPTCHA', 0.015),
             'tamanho_captcha' => (int) env('SEFAZ_MA_TAMANHO_CAPTCHA', 4),

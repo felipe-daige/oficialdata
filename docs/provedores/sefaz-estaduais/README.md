@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-02
+atualizado: 2026-11-03
 owner: OficialData
 tags: [provedor, origem, sefaz-estaduais]
 ---
@@ -393,3 +393,22 @@ chegou à home com Login, recuperação funcional ainda não comprovada. Ação 
 via VNC temporário solicitada, demais frentes continuam. SP mostrou erro de retomada na aba
 antiga; patch pronto também rejeita esse estado como formulário utilizável. Suíte final:
 154 testes PHP/1329 asserções e72Node, incluindo12da sonda SP. Detalhes nos ledgers dos órgãos.
+
+
+## Continuidade03/11 — retomada PE, OCR API e descoberta DF
+
+- [x] MS/MA: seleção CapSolver nativa somenteAPI e sem cascata, padrão produção/web preservado.
+  Diagnóstico MS por etapa/HTTP/UUID sem dados do alvo; formulário HTTPfalho não gastaOCR.
+- [x] Um novo ato MS autorizado: uma tarefaOCR e uma validação, captcha recusado/zeroPOST
+  de emissão/zeroPDF, estorno privado e sem repetição. Causa da recusa ainda aberta.
+- [x] PE: formulário retomado sem outro login após o humano23:55; DOM reconhecido00:10–02:42,
+  sem emissão. Monitor5min corrigido para aba antiga de logout, perfis/ponte preservados.
+- [x] DF: JavaScript público correto, bootstrap200 e painel/radios medidos em Chromium;
+  payload/relatório só estáticos, sem ato ou contratoPDF suficiente para provider.
+- [ ] MSprova funcionalAPI, MAprova nativa real, SPpatch/recuperação na janela útil,
+  PEequivalência/API/nova operação e demais UFs/desfechos/volume permanecem abertos.
+
+181PHP/1440asserções,73Node ePint8arquivos aprovados; nenhuma nova tarefaMA ou emissãoPE.
+Monitor atualrelease `d85a837bec82352d`, manifesto/runbook noledgerPE; não é canário funcional.
+Log03/11 — continuidade técnica registrada, gastos reais noledger; gates novos fechados,
+abertura conjunta, sem preço/plano/cota/proposta. ACbloqueado/PRcongelado preservados.

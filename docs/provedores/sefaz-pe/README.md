@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-02
+atualizado: 2026-11-03
 owner: OficialData
 tags: [provedor, origem, sefaz-pe, cnd-estadual, govbr]
 ---
@@ -616,3 +616,19 @@ interativa confirmada, sem emissão. Confiança prévia no navegador é hipótes
 não causa comprovada das dispensas; renovação automática, TTL e nova operação permanecem
 não medidos. A aba antiga de logout continua visível para a sonda, sem invalidar a home.
 Log02/11,23:55 — conta reconhecida após login humano; perfil e gates preservados.
+
+
+## Retomada03/11 — formulário sem outro login
+
+- [x] Login humano02/11,23:55 reconhecido; navegação regular por Serviços → Certidões →
+  Certidão Negativa chegou ao formulário03/11,00:10, sem nova autenticação, alvo ou emissão.
+- [x] Sonda confirmou `FORMULARIO_PORTAL_NEGATIVA` às00:10:38 e02:42:35. Permanência do
+  DOM observado por2h31m57s desde a primeira leitura do formulário; não é TTL no servidor.
+- [x] Monitor passivo atualizado sem reiniciar3018/Chromes: erro em aba antiga de logout
+  fica como aviso separado quando há formulário reconhecido; outros erros/login continuam
+  exigindo diagnóstico. Release `d85a837bec82352d`, coleta5min, sem renovação/login/emissão.
+- [ ] Nova operação após recuperação, autenticação no servidor e equivalência histórica/API
+  permanecem pendentes. Não emitir para manter sessão viva nem ampliar cobertura para CRF.
+
+Log03/11 — retomada do formulário e monitor corrigido comprovados; nenhuma nova certidão PE,
+gastoR$0, perfis preservados e gate fechado. Procedimento/provas no [ledger](smokes.md).
