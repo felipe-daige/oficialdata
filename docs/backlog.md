@@ -21,6 +21,10 @@ tags: [backlog]
 
 - [x] 2026-11-03 — **TJPA: API inteira mapeada (33 endpoints)** sob `/api/portalcertidao/`, com `dadosusuario/validar-hcaptcha` (o captcha é validado em endpoint próprio, como no TJPE) e emissão separada por natureza (`certidaoCivel`, `certidaoCriminal`, `certidaoEleitoral`). Achado de brinde: **`certidaoCartorioProtesto`** — certidão de cartório de protesto pelo TJPA, fonte vendável que ninguém tinha visto. ~R$ 0,02. [Contrato](provedores/tjpa/certidoes.md).
 
+- [x] 2026-11-03 — 🟢 **TJPA: o portão abre.** `POST /api/portalcertidao/dadosusuario/validar-hcaptcha` com `{"token": …}` do 2Captcha devolveu `{"success":true,"hostname":"tjpa.jus.br"}`. É hCaptcha **clássico** (sem score), o solve leva 29 s e custa ~R$ 0,02 — e, decisivo, **não exige egresso residencial**: o solve foi pedido declarando o proxy, mas a validação partiu do datacenter e passou, porque o TJPA não manda `remoteip` ao siteverify. A cicatriz do CJE/TJRJ vale para o Rio e não se generaliza. ⚠️ O campo é `token`; com `response` vem 400 e `missing-input-response`, que engana. [Contrato](provedores/tjpa/certidoes.md).
+
+- [ ] TJPA: falta a rota de pesquisa e o corpo de `certidaoCivel`. `consultarCertidaoExistente` aponta para `GET mni/receitafederal/{a}/{b}`, que sob `/api` dá 404 — outra grafia, ou é da área interna.
+
 - [ ] 🔴 TJPA, lição de RPA que custou 1 solve: **injetar o token do hCaptcha na textarea NÃO dirige um formulário Angular.** Ponte residencial de pé, máscara aceita, 2Captcha devolveu o token, o botão Pesquisar até habilitou — e o clique não disparou requisição nenhuma. O componente escuta o callback do widget, não o valor do campo. Caminho: falar com `validar-hcaptcha` direto, em vez de dirigir a tela.
 
 - [ ] ⚠️ `App\Services\Captcha\CapSolver::resolverHCaptcha` usa `HCaptchaTurboTask`, e o CapSolver responde **"This service is not supported"**. Hoje **nada em produção chama esse método** (o TJRJ, único consumidor de hCaptcha, vai pelo `TwoCaptcha`, que usa `HCaptchaTask`/`HCaptchaTaskProxyless`) — então é defeito latente, não incidente. Corrigir o tipo da tarefa antes que alguém o use achando que funciona.

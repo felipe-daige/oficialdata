@@ -30,8 +30,13 @@ nome da mãe, nascimento, naturalidade e estado civil — a mesma parede do TJPE
 🔴 **O fluxo tem DUAS telas, e o hCaptcha está na primeira.** A porta é `/solicitacao-certidao`
 (documento + hCaptcha + Pesquisar); `/emissao-certidaoCnpj` é a tela de **conferência** e chega com
 o documento **`disabled`**. Isso corrige a leitura da véspera: não havia captcha *nas telas de
-emissão* porque ele é cobrado antes. Custo por certidão: **1 hCaptcha**, que o CapSolver só resolve
-com proxy e token amarrado ao IP.
+emissão* porque ele é cobrado antes. Custo por certidão: **1 hCaptcha** (~R$ 0,02, 29 s pelo 2Captcha).
+
+🟢 **O portão está provado (03/11):** a origem aceita o token do nosso solver —
+`POST /api/portalcertidao/dadosusuario/validar-hcaptcha` com `{"token": …}` devolveu
+`{"success":true,"hostname":"tjpa.jus.br"}`. É hCaptcha **clássico** (sem score) e **não exige
+egresso residencial**: a validação partiu do datacenter e passou. ⚠️ O campo é `token`; mandar
+`response` devolve 400 com `missing-input-response`, que engana.
 
 ⚠️ Ressalva da origem, para o card: divergência entre o cadastro do CPF/CNPJ e a base processual
 derruba a emissão online e manda ao fórum — desfecho a distinguir de "tem processo".

@@ -99,6 +99,36 @@ Base `/api/portalcertidao/`. Os que interessam ao dossiê:
 A existência de `certidaoCivel`, `certidaoCriminal` e `certidaoEleitoral` separados bate com as
 naturezas do catálogo, e `protocolo/novo` confirma que parte do fluxo é assíncrona.
 
+## 3.2 🟢 O PORTÃO ABRE — provado em 03/11/2026, 1 solve
+
+A pergunta que decidia a viabilidade do PA era se a origem aceita um token de **solver**. Aceita:
+
+```
+POST /api/portalcertidao/dadosusuario/validar-hcaptcha
+{"token": "<token do 2Captcha>"}
+
+→ 200 {"success":true,"hostname":"tjpa.jus.br","credit":false,
+       "score":null,"challenge_ts":"2026-11-03T05:50:57.000000Z","error-codes":null}
+```
+
+Detalhes que valem contrato:
+
+- **O campo é `token`, não `response`.** Com `{"response": …}` a origem devolve **400** e
+  `error-codes: ["missing-input-response"]` — o mesmo erro do corpo vazio, o que engana: parece
+  token ausente, e é só nome de campo errado.
+- **O endpoint é repasse do siteverify do hCaptcha** (devolve o envelope cru: `hostname`, `credit`,
+  `score`, `challenge_ts`, `error-codes`).
+- `score: null` → hCaptcha **clássico**, não Enterprise. Sem score para nos reprovar.
+- 🟢 **O token NÃO é amarrado ao nosso IP.** O solve foi pedido ao 2Captcha declarando o proxy
+  residencial, mas a validação partiu do **datacenter** (`179.199.144.223`) e passou mesmo assim —
+  o TJPA não envia `remoteip` ao siteverify. **O robô do PA não precisa de egresso residencial**,
+  ao contrário da cicatriz do CJE/TJRJ ([[project-captcha-corrida-nao-cascata]]), que vale para o
+  Rio e não se generaliza.
+- Tempo do solve: **29 s**, token de ~2,2–2,5 mil caracteres.
+
+Ambiente da SPA, do próprio bundle: `endpointBff:"/api"`, `exigirCaptcha:true`,
+`hcaptchaSiteKey:"249c0bf6-bf70-4726-9b98-c4b83a30561e"`.
+
 ## 4. Os dois formulários
 
 ### PJ — `/emissao-certidaoCnpj` 🟢 o caminho barato
@@ -128,8 +158,10 @@ derivam do documento. **PJ primeiro; PF só com perfil durável enriquecido.**
 
 ## 5. O que ainda NÃO se sabe
 
-- **Corpo** de cada POST. Os endpoints estão todos nomeados (§3.1), mas o formato do payload
-  ainda não — a tela não chegou a submeter, pelo motivo do §6.1.
+- **Corpo** do POST de emissão e a rota da pesquisa. Os endpoints estão nomeados (§3.1) e o
+  portão está provado (§3.2), mas o payload de `certidaoCivel` ainda não. `consultarCertidaoExistente`
+  aponta para `GET mni/receitafederal/{a}/{b}`, que sob `/api` devolve 404 — ou a rota tem outra
+  grafia, ou é da área interna.
 - Se cobra, e se é estadual ou por comarca.
 - Se é síncrono: a existência de `/acompanhar-analise` e `/documentos-analise` sugere que **parte**
   das modalidades passa por análise humana.
@@ -137,8 +169,9 @@ derivam do documento. **PJ primeiro; PF só com perfil durável enriquecido.**
 
 ## 6. Próximo passo
 
-Chamar `dadosusuario/validar-hcaptcha` direto com o token do solver e seguir dali, em vez de
-dirigir a tela — o mesmo desenho que o TJPE acabou exigindo. Só depois, a emissão.
+~~Chamar `validar-hcaptcha` direto.~~ **Feito e aprovado (§3.2).** Falta só descobrir a rota de
+pesquisa e o corpo de `certidaoCivel`. Com o portão aberto, o caminho mais barato é dirigir a tela
+**depois** de validar o captcha por API, ou achar a grafia certa da rota `mni/`.
 
 ## 6.1 🔴 Por que a tela não submeteu, e a lição que fica
 
@@ -165,6 +198,9 @@ chegou ao tribunal.
 
 ## Log
 
+- 2026-11-03 (4ª parte) — 🟢 **Portão provado**: a origem aceita token de solver em
+  `validar-hcaptcha` (campo `token`, não `response`), hCaptcha clássico sem score, e **sem exigir
+  egresso residencial** — validou do datacenter. 1 solve, 29 s, ~R$ 0,02.
 - 2026-11-03 (3ª parte) — API inteira extraída (33 endpoints), com `dadosusuario/validar-hcaptcha`
   e os de emissão por natureza; achado de brinde: `certidaoCartorioProtesto`. Ciclo da etapa 1
   executado até o submit, que **não disparou**: injetar token em textarea não dirige form Angular.
