@@ -185,3 +185,32 @@ para alegar recuperação. Destino/documento/autenticação/erro ficam indetermi
 comprovada da impossibilidade é a lacuna de checkpoint, não expiração ou recusa do portal.
 Nenhuma nova requisição externa. Custo individual CapSolver MS: desconhecido, sem estimativa
 substituindo conciliação real. Evidência privada e condição de retomada no ledger do órgão.
+
+## Checkpoint opt-in e retomada exclusiva —03/11,16h
+
+Implementação:[CheckpointDownload](../../../app/Services/Consultas/SefazMs/CheckpointDownload.php).
+Preparar diretório privado persistente0700, intenção estável e responsável no piloto confiável;
+injetar o objeto no provider. Não receber caminho/vínculo do cliente nem reutilizar intenção
+para outro pedido. A chave de cifra é a APP_KEY do ambiente: preservá-la para recuperar os
+arquivos; o formato usa cifra autenticada/versão/vínculo conferidos, não cookie em claro.
+Diretório com symlink/permissão aberta, arquivo adulterado e trava concorrente falham fechados.
+Não copiar perfil Chrome nem usar esta classe como importador da sessão antiga.
+
+Estados persistidos: `RESERVADA` antes da rede; `EMISSAO_INICIADA` com CookieJar/chave escolhida
+antes do POST; `DOWNLOAD_PRONTO` somente após JSONok com solicitação; `DOWNLOAD_INICIADO` antes
+do GET; `CONCLUIDO` com original cifrado. Crash antes de confirmação impede recuperação e
+nova consulta. Crash durante GET permite somente download da mesma intenção. HTTP307/308 não
+reenvia POST; não há OCR em cascata, auto-retry ou renovação de sessão. Um OCR por intenção
+quando checkpoint presente; configuração padrão sem checkpoint preservada.
+
+`recuperarDownload()` não chama formulário/Validar/Emissao. Cookies de sessão com `Discard`
+também são conservados e restaurados; captura de cada resposta guarda HTTP/Location/cookies
+apenas no arquivo cifrado. Só HTTPS/host exato/rotaImprimir, sem userinfo/porta/fragmento,
+até quatro GETs por chamada, com detecção de loop. Destino fora desse contrato precisa de
+diagnóstico antes de ser autorizado. PDF exige HTTP2xx/assinatura `%PDF-`, até5MiB;
+conteúdoAPI continua sujeito ao conferidor já existente. Replay concluído usa bytes locais.
+Nenhum campo secreto integra `RespostaProvider`, diagnóstico usual ou mensagem de falha.
+
+Não é comandoAPI, abertura de gate ou integração automática da fila com recuperação; é peça
+privada preparada/testada para um futuro piloto limitado. ReceberPDF em mock não homologa
+o redirect real perdido às03:47. Nenhuma solicitação/chave/sessão dessa tentativa foi inventada.

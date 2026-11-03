@@ -29,3 +29,19 @@ de intervenção obrigatória sem medir ocomportamento nativo.
 
 Emissão/identidade/escopo/equivalência/fila/isolamento/dedup/recuperação/monitoramento
 funcional não medidos. Nenhumgate ou fallbackpago novo.
+
+
+## 03/11/2026,16h21 — contrato dos scripts públicos, zero POST
+
+Chrome153 descartável noCJF/TLS estrito, formulário200, sem alvo/clique/solver/login. Todos
+os nãoGET/HEAD bloqueados; nenhum sequer observado. Leitura direcionada à lacuna de máscara,
+CNDcompleta e callback, sem repetir descoberta geral. `csCompleto=S` quando marcado; botão
+oculto `method=emitir` remove máscara de `nrDocumento`. Plugin muda máscara por quantidade
+de dígitos; maxlength15 inicial não é limite seguro deCNPJ. Callbackdo reCAPTCHApostMessage
+preenche token e **clica submit no pai**; interação futura requer guarda antes do desafio.
+
+Imagem/captcha não resolvidos, checkbox não acionado, zero atos/PDF/R$0. Nenhum contrato de
+retorno/PDF/escopo/equivalência presumido, nenhum provider/API. IframeCAS continua insuficiente
+para afirmar login obrigatório. Provas:`assets-privados/sefaz-estaduais-retomada-tecnica-20261103/am/`
+(contratoJSON, formulário e iframe públicos). Próximo: guarda/reserva/captura e ato nativo
+limitado necessário ao original, interrompendo quando houver desafio humano concreto.

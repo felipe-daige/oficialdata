@@ -743,3 +743,16 @@ exclusãoAPI. Recuperação posterior deve parar para humano se login/consentime
 sem Pesquisar/loop/keep-alive. Preservar perfilPE/Chrome1943430/início73636973, SP, pontes,
 reservas e monitor; sem copiar credenciais. Não descobrir via chamada paga nem ampliar para
 novoCRF. Zero nova navegação/login/solver/emissão/gasto adicional nesta preparação.
+
+
+## 03/11/2026,16h12–16h23 — continuidade sem nova emissão
+
+Lido apenas último estado já produzido pelo monitor:16:12:27BRT/release16dee0cb-a834f7617ce8,
+pontePE/SP conectadas/ociosas; PEcom DOMERRO_RETORNO_LOGOUT eSEM_PROVA_FUNCIONAL, batimento
+recente e75falhas técnicas consecutivas. Não converter esse contador em75logins ou falhas de
+emissão; não mede TTL/servidor. PIDs/inícios e perfisPE/SP preservados16h23, sem reiniciar3018
+para aplicar patchSP. Nenhuma navegaçãoPE/Pesquisar/login/consentimento/solver/gasto novo.
+
+Equivalência parcial GPF↔Portal da negativaDA/CNPJsemIEativa e ressalva licitação preservadas,
+sem nova chamadaInfoSimples ou busca histórica já concluída sem dúvida nova. Não ampliado para
+CRF; exclusãoAPI/gate fechado mantidos. Recuperação/prova histórica/desfechos/volume pendentes.

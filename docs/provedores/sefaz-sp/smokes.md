@@ -585,3 +585,23 @@ intervenção humana somente quando realmente exigida. Patch preparado não foi 
 nesta etapa. Preservar perfilSP, Chrome2193895/início80983903, PE1943430/início73636973,
 3018/3019/3020/3000, reservas e VNC já encerrado. Não renovar login/callback ou emitir como
 keep-alive. TTL/causas/2FA/esforço/escala continuam abertos. Zero nova operação/custo externo.
+
+
+## 03/11/2026,16h23 — sonda e preservação, sem emissão
+
+Patch preparado agora protege a sonda contra POST emissor/download, permite inicialização
+Blazor/SSO já medida e classifica erro20/avisoBlazor.14testes locais passaram, incluindo
+isolamento/reuso/concorrência/reserva indeterminada; não é implantação.3018 continua na
+release16dee0cb-a834f7617ce8, sem restart/reconexãoPE nesta rodada.
+
+Uma entrada regular pela fila existente respondeu, mas o coletor chamou `Response.status()`
+em vez da propriedade e perdeu o resultado. Não atribuir essa falha à SEFAZ. Uma única nova
+leitura corretiva, dentro da janela útil, retornou HTTP200/SONDAGEM_INDETERMINADA em1093ms
+às16:23:28. DOM já aberto lido separadamente16:23:58: quatro formulários/Sair e uma aba
+antigaerro20, sem erro de retomada/500 nessas leituras. Isso não recompõe a resposta anterior
+nem prova autenticação atual/TTL; nenhum login exigido foi demonstrado, nenhum humano pedido.
+
+PIDs/inícios conferidos:SP2193895/80983903 ePE1943430/73636973, mesmos perfis. Nenhuma emissão,
+download, alvo digitado, captcha, solver, login ou limpeza. R$0; arquivo sanitizado
+`assets-privados/sefaz-estaduais-retomada-tecnica-20261103/sp-sonda-existente.json`. Manutenção
+isolada3018/consentimentoPE se necessário/validação funcional do patch continuam pendentes.

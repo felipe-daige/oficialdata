@@ -218,3 +218,20 @@ Se depender de reconstruir contexto perdido/reemitir, parar; não reexecutar pil
 reserva/banco nem trocar solver/grafia automaticamente. Preservar banco privado/artefatos,
 sem tocar em perfis SP/PE. Gate fechado, prova real API MS pendente. Zero operação externa,
 gasto adicional ou emissão nesta preparação; não é um smoke funcional novo.
+
+
+## 03/11/2026,16h — checkpoint privado e recuperação offline
+
+Nenhuma chamada real MS/OCR/validação/emissão/download. Implementado checkpoint opt-in
+cifrado por intenção/responsável, trava não bloqueante, arquivo/diretório sincronizados antes
+do POST/GET; cookies de sessão/Location/solicitação protegidos. Teste simulou perda do primeiro
+download, encerrou provider e recuperou 302→PDF em outra instância, restaurando cookies sem
+formulário/OCR/POST. Replay usa bytes locais. Testes negam outro responsável, adulteração,
+concorrência, redirect externo/HTTP/login/erro/loop e emissão sem resposta/307. Nenhum segredo
+no resultado usual. Contrato em[certidao-debitos](certidao-debitos.md#checkpoint-opt-in-e-retomada-exclusiva-031116h).
+
+Regressão MS/API:97testes/1675asserções antes do teste adicional307; checkpoint final verificado
+separadamente. Pint nos três arquivos. DI e gatesMS/SP/PE falsos conferidos no app sem rede
+externa; checkpoint não foi ligado automaticamente no resolver ou API. Tentativa03:47 continua
+indeterminada, custoCapSolver individual desconhecido; zero gasto novo. Prova real e ligação
+do piloto/recuperação à fila continuam pendentes, sem apagar reservas/bancos anteriores.

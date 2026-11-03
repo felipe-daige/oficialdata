@@ -485,3 +485,21 @@ homologação externa. Custo individual OCR MS anterior continua desconhecido.
 registram próxima ação/sucesso/interrupção. AC bloqueado/PR congelado e demais UFs intactos;
 gates novos fechados/abertura conjunta, MG/RS web preservados, sem fallback pago ou mudança
 comercial. Commits-base: 59ba0426, 3383b5c8, 497ec15e, c787f46c e 07a64de3.
+
+
+## 03/11/2026,16h — retomada técnica RO/MS/SP/PE/AM
+
+ROauditado offline: imagem/hash/texto/pedido/sessão pareados; erro302/corpo0 sem explicação ou
+referênciaPDF, **sem terceiroPOST**. MScheckpoint cifrado/atômico com trava e recuperação
+exclusivaGET testados entre instâncias; tentativa antiga permanece indeterminada. SPguarda
+de sonda/erro20 testados, fora3018; leitura pela release atual indeterminada eDOMseparado
+sem prova de servidor, sem restartPE ou novo login. PEequivalência parcialDA/licitação e
+exclusãoAPI preservadas; AMscripts de máscara/CNDcompleta/callback medidos sem submeter.
+Detalhes/limites nos ledgers[RO](../sefaz-ro/smokes.md),[MS](../sefaz-ms/smokes.md),
+[SP](../sefaz-sp/smokes.md),[PE](../sefaz-pe/smokes.md),[AM](../sefaz-am/smokes.md).
+
+97PHP/1675asserções na regressãoMS/API e checkpoint final adicional;34Node locais (14SP,6RO,
+3monitor,4passivo,7servidor). Gasto externoR$0, zero emissão/OCR/login real. Gates resolvidos
+MS/SP/PEfalse, mesmas chaves/cotas/abertura conjunta, sem fallback pago ou mudança comercial.
+Matriz27UFs preservada, limpeza de bancos adiada e nenhum novo handoff. Provas privadas em
+`assets-privados/sefaz-estaduais-retomada-tecnica-20261103/`.

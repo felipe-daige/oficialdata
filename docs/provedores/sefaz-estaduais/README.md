@@ -33,10 +33,10 @@ estão no catálogo operacional. Nenhuma homologação foi inventada por esta or
 ## Retomada para sessão nova — 03/11/2026
 
 Começar pela [seção de retomada na spec](caminho-proprio.md#retomada-para-sessão-nova--03112026):
-objetivo, autorizações com a restrição atual de não emitir, matriz das 27 UFs, ordem e critérios
+objetivo, autorizações e limite histórico da preparação5fb4c4d2, matriz das 27 UFs, ordem e critérios
 de interrupção. Depois ler [MS](../sefaz-ms/README.md), [RO](../sefaz-ro/README.md),
 [SP](../sefaz-sp/README.md) e [PE](../sefaz-pe/README.md). RO segue primeiro por diagnóstico,
-MS requer plano de checkpoint antes de novo ato; AM é a próxima frente independente.
+MS já tem checkpoint privado/recuperação GET testados offline; AM avançou nos scripts públicos.
 SP recuperado às 15h52; PE equivalência parcial/recuperação abertas. AC bloqueado, PR congelado,
 demais UFs preservadas na [matriz](portais-uf.md#matriz-atual-das-27-ufs).
 
@@ -46,17 +46,24 @@ demais UFs preservadas na [matriz](portais-uf.md#matriz-atual-das-27-ufs).
 Log 03/11/2026 — Retomada consolidada com evidências, freios de repetição, perfis/processos
 e commits; nenhum novo handoff, emissão, login, solver ou manutenção.
 
-## Frente atual —03/11,15h52
+## Frente atual —03/11,16h
 
 MS: recuperação do download indeterminada por ausência de checkpoint original, sem reenvio;
-custo individual OCR desconhecido. RO: duas submissões medidas, retorno302/erro genérico,
-sem PDF; guardas de captura preparados, contrato insuficiente para provider/API. GO/BA/MT:
+custo individual OCR desconhecido. Checkpoint cifrado futuro e retomada exclusivaGET testados,
+sem ativação automática no resolver/API. RO: segunda captura auditada, retorno302/erro genérico
+sem causa/referênciaPDF; nenhum terceiroPOST/provider. GO/BA/MT:
 provas privadas preservadas; DF/MA: monitor passivo ativo, sem novos testes emissores.
 SP: login humano com captcha/sem2FA relatado, SSOerro20 recuperado por entrada regular;
 formulário e inicialização200 confirmados sem emissão15:48–15:52. PE: equivalência parcial
-GPF/Portal reconferida, sem ampliar para CRF. Perfis preservados; retomada RO após diagnóstico;
+GPF/Portal preservada, sem ampliar para CRF. SPsonda atual indeterminada16h23, patch guardado/
+testado fora3018 e DOM separado não prova servidor. AMscripts máscara/callback/CNDcompleta
+medidos, sem submeter. Perfis preservados; ROprecisa explicação/referência antes de terceiroPOST;
 [matriz27UFs](portais-uf.md#matriz-atual-das-27-ufs) e [ledger](smokes.md) discriminam pendências.
 Gates novos fechados, abertura conjunta e sem fallback pago. Sem trabalho comercial nesta etapa.
+
+- [x] Retomada técnica16h executada: diagnósticoRO, checkpointMS e sondaSP testados, contratoAM ampliado sem emitir.
+Log03/11,16h — detalhes e limites nos órgãos/[ledger](smokes.md);97testesPHP/1675asserções,
+checkpoint final adicional e34Node locais, zero gasto novo. Pendências27UFs preservadas.
 
 ## Fotografia anterior — dois alvos, sessões e PB
 

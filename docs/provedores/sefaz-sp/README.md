@@ -28,8 +28,8 @@ ou concluir prontidão só pelo DOM. Não executar smoke anterior, apagar reserv
 reiniciar o perfil para reconstituir evidência. Patch de sonda preparado continua fora da
 release 3018; não tratar teste local como implantação.
 
-**Próxima ação:** revisar offline o patch e o procedimento de manutenção isolada do
-atendente antes de qualquer aplicação; depois desta etapa, eventual leitura regular sem
+**Próxima ação:** patch revisto/testado16h, incluindo `src/sefaz-sp/sonda.mjs` no manifesto
+da release. Preparar manutenção isolada do atendente antes de aplicação; leitura regular sem
 Emitir pode aferir necessidade real de humano. Sucesso: sonda distingue formulário/login/
 erro terminal sem POST emissor e manutenção preserva PE/PIDs/inícios/reservas. Interromper
 se houver ato em voo, consentimento pendente, disputa de perfil ou login realmente exigido;
@@ -44,6 +44,15 @@ Gate fechado/abertura conjunta e sem fallback pago. [Ordem e autorizações](../
 
 - [x] Recuperação e evidência de retomada registradas, sem nova operação nesta preparação.
 - [ ] Patch implantado/validado preservando PE, TTL/renovação/esforço/escala e demais desfechos.
+
+- [x] Patch revisto/testado em03/11,16h: guarda bloqueia emissão/download, permite Blazor/SSO
+  medidos e distingue erro20/avisoBlazor. Continua fora da release3018, sem reiniciarPE.
+
+Log03/11,16h23 — uma sonda perdeu resultado por erro do coletor (`status()` versus `status`);
+uma única leitura corretiva pela fila3018 retornou `SONDAGEM_INDETERMINADA` em1093ms.
+DOM já aberto lido separadamente: formulários/Sair e aba antigaerro20; não prova servidor/TTL
+nem exige login novo. PIDs/inícios SP/PE preservados.14testes locais da sonda/serviço aprovados;
+manutenção/reconexãoPE e validação funcional do patch continuam pendentes; ver[ledger](smokes.md).
 
 Log 03/11/2026 — Retomada documental parte da recuperação 15h52; nenhuma emissão ou novo login.
 

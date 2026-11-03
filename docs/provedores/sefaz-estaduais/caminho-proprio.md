@@ -25,7 +25,8 @@ próprio de **todas** as CND estaduais; depois se vira o gate de todas de uma ve
 UF nova nasce e permanece fechada, saindo pela InfoSimples — o que também dá tempo de medir Positiva
 e restritivo em cada portal antes de qualquer cliente passar por ali.
 **Frente atual: MS ficou indeterminado por perda do checkpoint do download302, sem reenvio;
-RO mediu dois retornos302/erro genérico, sem PDF, e preparou a captura com guardas.
+checkpoint privado futuro cifrado e recuperação GET já testados offline em03/11,16h.
+RO teve a segunda captura auditada, sem causa verificável/terceiroPOST/PDF.
 SP recuperou após login humano/captcha e erro20SSO: entrada regular/formulário200 sem emissão;
 PE conserva equivalência
 parcial GPF/Portal. GO/BA/MT e DF/MA mantêm provas/limites atuais. AC está bloqueado após descoberta**, com evidências e condição de retomada no
@@ -83,13 +84,14 @@ executor, nunca o produto: mesma chave, mesmo card, mesmo preço, mesma cota.
 **Objetivo:** substituir a execução revendida de `cnd_estadual` nas 27 UFs por caminhos
 próprios com original, identidade, escopo, datas e desfechos conferidos, integrados à fila,
 arquivo e download da API. A migração continua aberta; formulário, gate pronto ou teste local
-não encerram homologação. A fotografia abaixo termina na evidência de **03/11, 15h52 BRT**;
-esta preparação foi exclusivamente documental/offline, sem nova emissão ou aferição de saúde.
+não encerram homologação. A preparação5fb4c4d2 terminou em **03/11,15h52BRT**, somente
+documental/offline. A matriz abaixo incorpora a retomada técnica16h, sem novas emissões.
 
 **Autorizações vigentes e precedência:** a autorização ampla de 01/11 para trabalhar em todas
 as UFs e os dois CNPJs autorizados em 02/11 (item 8) permanecem registrados. **A instrução
-atual é preparar a retomada sem novas emissões nesta etapa**: não executar smoke, POST emissor,
-solver, login ou manutenção operacional nesta preparação. As tentativas já consumidas não
+da preparação encerrada no commit5fb4c4d2 foi consolidar documentos sem novas emissões**.
+A retomada técnica foi autorizada em03/11, preservando os pré-requisitos por órgão; essa
+restrição da preparação não exige pedir novamente a autorização ampla. As tentativas já consumidas não
 ganham nova autorização de retry ao trocar de sessão. Depois desta etapa, retomar pelos
 pré-requisitos de cada órgão, declarando intenção, alvo, custo e limite antes de eventual ato;
 não pedir de novo autorização ampla já concedida nem extrapolar seus limites financeiros.
@@ -111,11 +113,11 @@ Este quadro agrupa o estado para decidir a retomada; nenhuma UF foi encerrada po
 | MG, RS | Web própria ativa; originais/API privada própria e terceiro | Sustentação, capacidade/desfechos e decisão de abertura API; preservar A1/mTLS MG e CSF RS |
 | GO, BA, MT, MA | Originais e cadeia API privada com conta comum; provas reutilizadas sem emissão nova | Terceiro/desfechos/recuperação/volume; MA sem presumir PGE, MT sem repetir POST após WAF; OCR real de MA a conciliar |
 | AP, PB, DF | Originais e API privada; AP/PB dois alvos e fila serial, DF dois originais próprios | Desfechos/capacidade sustentada; DF terceiro/contribuinte cadastrado/equivalência histórica; lote local não mede vazão da origem |
-| MS | Negativa histórica; 03:47 OCR aceito/Emissão ok, Imprimir 302 sem PDF; auditoria 15:21 sem checkpoint | Intenção antiga irrecuperável com os artefatos atuais; preparar recuperação segura antes de qualquer novo ato; API funcional e custo OCR individual abertos |
-| RO | Dois POSTs próprios às 15h18/15h21, ambos 302/erro genérico, zero PDF | Diagnosticar com a segunda captura antes de terceiro POST; original/identidade/escopo/equivalência antes de provider/API |
+| MS | Negativa histórica; 03:47 Emissão ok/Imprimir302 sem contexto; checkpoint futuro cifrado e recuperação GET testados offline16h | Intenção antiga irrecuperável; piloto futuro com checkpoint não foi executado nem integrado automaticamente à fila. API funcional e custoOCR real anteriores abertos |
+| RO | Dois POSTs próprios15h18/15h21, ambos302/erro; auditoria16h20 confirmou imagem/pedido/sessão pareados | Causa/referênciaPDF continuam insuficientes para terceiroPOST. Original/identidade/escopo/equivalência antes de provider/API |
 | SP | Originais de dois alvos; humano/captcha e recuperação do formulário/inicialização 200 às 15h48–15h52, sem emitir | TTL/renovação/esforço/escala e demais desfechos; causas de erro 20/500 e dispensa de 2FA abertas; patch da sonda ainda não implantado |
 | PE | Originais Portal/GPF próprios equivalentes nesta negativa CNPJ sem IE ativa; conferência 15h25 | Histórico da revenda ou contrato verificável; recuperação/nova operação/desfechos; API excluída. Somente dívida ativa, inválida para licitação; sem exigir novo produto CRF |
-| AM | Formulário NãoContribuinte/HTTPS medidos | CND completa, máscara/captcha, retorno/PDF e equivalência; iframe CAS não prova login obrigatório |
+| AM | NãoContribuinte/HTTPS e scripts máscara/callback medidos16h21; CND completa enviaS | Callbackdo captcha aciona submit oculto: guarda antes do desafio. Ato limitado/original/escopo/equivalência pendentes; CASnão prova login obrigatório |
 | AC | Menu oficial termina em acesso negado | Acesso regular ao assistente/orientação do órgão antes de retomar; bloqueio preservado |
 | PR | Negativa visual sem PDF; recusa 403 posterior | Frente congelada até acesso regular autorizado; sem contornar recusa ou gastar outro token automaticamente |
 | AL, CE, RJ, SC, SE, RR, TO | Descobertas públicas datadas, sem original próprio homologado | Medir fluxo nativo/desafio/submit/entrega por UF; RR no host corrigido, SC no host final SAT, TO reimpressão não substitui emissor |
@@ -128,14 +130,16 @@ Este quadro agrupa o estado para decidir a retomada; nenhuma UF foi encerrada po
    guardas e commits abaixo antes de executar. Não reexecutar scripts privados já consumidos.
    Sucesso: saber a última intenção de cada UF e suas reservas; falta de prova é lacuna, não
    motivo para emitir novamente. Preservar bancos, arquivos, reservas e perfis.
-2. **RO primeiro:** diagnosticar offline `ro-segundo/` e confrontar formulário/JS já guardados.
+2. **RO primeiro:** diagnóstico offline `ro-segundo/`/formulário/JS concluído16h20; pareamento
+   confirmado, causa/referênciaPDF ausentes. Não repetir auditoria sem dúvida nova.
    Sucesso: explicação verificável do erro ou referência funcional nativa para retorno/PDF.
    Sem isso, interromper antes do terceiro POST, manter RO em descoberta e avançar AM.
    Provider/fonte/API só depois de original e contrato suficientes.
-3. **MS independente:** registrar a impossibilidade da recuperação antiga e preparar/testar
-   offline checkpoint privado e retomada exclusiva de download na mesma intenção. Sucesso:
+3. **MS independente:** impossibilidade antiga preservada; checkpoint privado cifrado e
+   retomada exclusiva de download implementados/testados offline16h. Sucesso local medido:
    recuperar em teste 302→download sem novo OCR/POST, com sessão protegida e captura antes do
-   envio. Sem checkpoint/semântica segura, parar; uma futura nova intenção não recupera a antiga.
+   envio. Preparar piloto futuro com intenção/reserva/captura explícitos e limiteOCR próprio;
+   autorizaçõesOCR pontuais consumidas não se renovam. Uma intenção nova não recupera a antiga.
 4. **SP e PE sem canário emissor:** SP parte da recuperação comprovada 15h52, sem pedir login
    por precaução; PE parte da leitura 15h25 sem formulário, sem inferir expiração. Revisar patch
    SP e monitor antes de eventual manutenção isolada de 3018, preservando PE. Para PE, buscar
@@ -181,6 +185,25 @@ Commits confirmados: `59ba0426` (recuperação SP sem emitir), `3383b5c8` (RO/MS
 
 Log 03/11/2026 — Preparação documental: objetivo, autorizações, matriz, ordem, limites de
 repetição e preservação operacional atualizados; nenhuma emissão, solver ou manutenção nova.
+
+### Execução da retomada —03/11,16h
+
+- [x] ROauditado: PNG/hash/592c/campos/sessão pareados; nenhuma causa ou referênciaPDF nova,
+  portanto nenhum terceiroPOST/provider/API. Não repetir auditoria sem dúvida concreta.
+- [x] MScheckpoint cifrado vinculado à intenção/responsável, trava/fsync antes do POST/GET,
+  retomadaGET entre instâncias/302→PDF/replay testados offline, inclusive bloqueio307 noPOST.
+  API/fila não ligam checkpoint automaticamente; tentativa03:47 continua indeterminada.
+- [x] SPpatch de sonda protegido/testado, fora3018. Leitura da release atual indeterminada16h23;
+  DOMseparado não comprova servidor. Nenhum login exigido demonstrado ou pedido por precaução.
+- [x] PEescopoDA/ressalva licitação/exclusãoAPI preservados, semCRF ou busca paga repetida.
+- [x] AMscripts públicos medidos: máscara removida no submit, `csCompleto=S`, callbackcaptcha
+  aciona submit oculto. Preparar guarda antes de interagir com desafio; original ainda falta.
+- [ ] MSprova real futura/ligação segura à fila, SPmanutenção preservandoPE/validação do patch,
+  PErecuperação/equivalência geral e pendências das27UFs continuam na matriz e nos órgãos.
+
+Log03/11,16h —97PHP/1675asserções na regressãoMS/API, nove testes finais decheckpoint/70asserções
+e34Node locais; Pint aprovado. R$0 externo/zeroemissões/OCR/login/restart. GatesMS/SP/PEfalse
+resolvidos noapp; mesmosPIDs/inícios/perfis humanos. Ledgers atualizados, sem novo handoff.
 
 ## Próxima frente — AC GeneXus
 

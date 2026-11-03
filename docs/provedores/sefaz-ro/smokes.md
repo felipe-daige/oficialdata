@@ -98,3 +98,15 @@ com explicação verificável/referência funcional antes de terceiro POST; sem 
 e seguir AM. Guardas/testes de captura existem, sem provider/API homologados. Preservar
 reservas consumidas e provas privadas; não reexecutar scripts nem usar perfis humanos SP/PE.
 Zero requisição à origem, solver, gasto adicional ou emissão nesta preparação documental.
+
+
+## 03/11/2026,16h20 — diagnóstico da segunda captura, sem terceiro POST
+
+Auditoria offline de `ro-segundo/`: PNG idêntico à imagem embutida e hash registrado; leitura
+visual592c coincide com texto transmitido. Cinco campos esperados e mesmoJSESSIONID conferidos;
+scripts inline preservados validam/habilitam documento, sem transformar captcha.302/corpo0 e
+Locationerro não explicam aceitação/vínculo interno/causa. Não há referência funcional dePDF.
+Não foi feita nova requisição/solver, nenhum terceiro POST ou provider/APIRO. R$0 adicional.
+Resumo sanitizado:`assets-privados/sefaz-estaduais-retomada-tecnica-20261103/ro-diagnostico-offline.json`.
+Seis testes locais existentes do guarda passaram. Falta explicação verificável ou referência
+nativa suficiente antes de planejar novo ato; original/identidade/escopo/equivalência abertos.

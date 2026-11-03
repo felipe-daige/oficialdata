@@ -5,6 +5,9 @@ import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { ServicoSp, processoSpConfere } from '../src/sefaz-sp/servico.mjs';
 import { conferirDownload, planoSp, CNPJ, ORIGEM, RAIZ } from '../src/sefaz-sp/ato.mjs';
+import { pedidoPermitidoNaSonda, protegerSondaSp } from '../src/sefaz-sp/sonda.mjs';
+
+const paginaSonda = dados => ({ setRequestInterception: async () => {}, on: () => {}, ...dados });
 
 async function fixture(t, capturar) {
   const dir = await mkdtemp('/tmp/sp-servico-');let conexoes = 0, fechadas = 0;
@@ -104,7 +107,7 @@ test('sondagem apenas lê formulário em aba própria, sem marcador ou captura',
   assert.equal((await f.s.sondar()).estado, 'AGUARDANDO_HUMANO');
   let navegacoes = 0, fechadas = 0, esperasDom = 0;
   f.opts.conectar = async () => ({ connected: true, disconnect: async () => {},
-    newPage: async () => ({ goto: async () => { navegacoes++; },
+    newPage: async () => paginaSonda({ goto: async () => { navegacoes++; },
       waitForFunction: async () => { esperasDom++; },
       evaluate: async () => ({ emissor: true, autenticado: true, formulario: true, login: false }),
       close: async () => { fechadas++; } }) });
@@ -118,7 +121,7 @@ test('sondagem apenas lê formulário em aba própria, sem marcador ou captura',
 test('SSO intermediário não é classificado como login concluído ou sessão expirada', async t => {
   const f = await fixture(t, () => assert.fail('Sonda não emite'));
   f.s.conectar = async () => ({ connected: true, disconnect: async () => {},
-    newPage: async () => ({ goto: async () => ({ status: () => 200 }),
+    newPage: async () => paginaSonda({ goto: async () => ({ status: () => 200 }),
       waitForFunction: async () => { throw Error('DOM ainda em transição'); },
       evaluate: async () => ({ emissor: false, autenticado: false, formulario: false, login: false, redirecionamento_sso: true }),
       close: async () => {} }) });
@@ -130,13 +133,45 @@ test('SSO intermediário não é classificado como login concluído ou sessão e
 test('formulário sob erro de retomada não comprova sessão utilizável', async t => {
   const f = await fixture(t, () => assert.fail('Sonda não emite'));
   f.s.conectar = async () => ({ connected: true, disconnect: async () => {},
-    newPage: async () => ({ goto: async () => ({ status: () => 200 }),
+    newPage: async () => paginaSonda({ goto: async () => ({ status: () => 200 }),
       waitForFunction: async () => {},
       evaluate: async () => ({ emissor: true, autenticado: true, formulario: true, erroSessao: true }),
       close: async () => {} }) });
   await f.s.preparar();await f.s.preparando;
   const r = await f.s.sondar();assert.equal(r.estado, 'SESSAO_INTERROMPIDA');
   assert.equal(r.emissao, false);
+});
+
+test('sonda SP preserva inicialização Blazor e SSO mas bloqueia emissão e download', async () => {
+  const base = ORIGEM + RAIZ;
+  for (const rota of ['/_blazor/negotiate', '/_blazor', '/signin-wsfed']) {
+    assert.equal(pedidoPermitidoNaSonda(base + rota + '?id=SEGREDO', 'POST'), true);
+  }
+  assert.equal(pedidoPermitidoNaSonda(base + '/EmitirECND', 'GET'), true);
+  for (const [url, metodo] of [[base + '/EmitirECND', 'POST'],
+    [base + '/EmitirECND/BaixarCertidao?token=SEGREDO', 'GET'],
+    ['http://www4.fazenda.sp.gov.br' + RAIZ, 'GET'], ['https://externo.test/emitir', 'POST']]) {
+    assert.equal(pedidoPermitidoNaSonda(url, metodo), false);
+  }
+  let handler, permitidas = 0, recusadas = 0;
+  const bloqueados = await protegerSondaSp({ setRequestInterception: async valor => assert.equal(valor, true),
+    on: (_evento, h) => { handler = h; } });
+  for (const [rota, metodo] of [['/_blazor/negotiate', 'POST'], ['/EmitirECND', 'POST'], ['/EmitirECND/BaixarCertidao', 'GET']]) {
+    handler({ url: () => base + rota, method: () => metodo,
+      continue: async () => { permitidas++; }, abort: async () => { recusadas++; } });
+  }
+  assert.equal(permitidas, 1);assert.equal(recusadas, 2);assert.equal(bloqueados(), 2);
+});
+
+test('sonda SP identifica erro 20 SSO sem refresh login ou emissão', async t => {
+  const f = await fixture(t, () => assert.fail('Sonda não emite'));let navegacoes = 0;
+  f.s.conectar = async () => ({ connected: true, disconnect: async () => {},
+    newPage: async () => paginaSonda({ goto: async () => { navegacoes++;return { status: () => 200 }; },
+      waitForFunction: async () => {}, evaluate: async () => ({ erroSso: true, redirecionamento_sso: true }),
+      close: async () => {} }) });
+  await f.s.preparar();await f.s.preparando;
+  const r = await f.s.sondar();assert.equal(r.estado, 'ERRO_RETORNO_SSO');
+  assert.equal(navegacoes, 1);assert.equal(r.emissao, false);assert.equal(r.inicializacao_interativa, 'NAO_MEDIDA');
 });
 
 test('pedidos de dois alvos reutilizam uma conexão mas isolam abas e arquivos', async t => {

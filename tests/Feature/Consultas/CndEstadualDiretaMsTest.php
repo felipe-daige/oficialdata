@@ -393,3 +393,135 @@ it('captura privada separa redirect depois da emissão e omite chaves cookies e 
     expect(Http::recorded(fn ($r) => $r->method() === 'POST' && str_contains($r->url(), '/Home/Emissao')))->toHaveCount(1);
     expect(Http::recorded(fn ($r) => str_contains($r->url(), '/Home/Validar')))->toHaveCount(1);
 });
+
+function checkpointMsLocal(string $intencao = 'intencao-local', string $responsavel = 'conta-local'): \App\Services\Consultas\SefazMs\CheckpointDownload
+{
+    $diretorio = sys_get_temp_dir().'/checkpoint-ms-'.bin2hex(random_bytes(12));
+    mkdir($diretorio, 0700);
+    test()->beforeApplicationDestroyed(function () use ($diretorio) {
+        foreach (glob($diretorio.'/*') as $path) {
+            unlink($path);
+        }
+        rmdir($diretorio);
+    });
+
+    return new \App\Services\Consultas\SefazMs\CheckpointDownload($diretorio, $intencao, $responsavel);
+}
+
+it('checkpoint MS recupera 302 e PDF em outra instância sem OCR POST ou nova sessão', function () {
+    $checkpoint = checkpointMsLocal('recuperacao-'.bin2hex(random_bytes(8)));
+    fakeSefazMs(['status' => 'ok', 'possuiCertidao' => true, 'chavep' => 'CHAVE-PRIVADA'],
+        pdf: Http::failedConnection());
+    $p = new SefazMsPndfisProvider(checkpoint: $checkpoint);
+    expect($p->consultar('', ['documento' => '63112970000107'])->status)->toBe('retry');
+    $checkpoint->exclusivo(function ($estado) use ($checkpoint) {
+        expect($estado['etapa'])->toBe('DOWNLOAD_INICIADO')
+            ->and($estado['url'])->toContain('CHAVE-PRIVADA', 'solicitacao=987');
+        $estado['cookies'] = [(new \GuzzleHttp\Cookie\SetCookie([
+            'Name' => 'sessao', 'Value' => 'COOKIE-PRIVADO', 'Domain' => 'servicos.efazenda.ms.gov.br',
+            'Path' => '/pndfis', 'Secure' => true, 'HttpOnly' => true, 'Discard' => true,
+        ]))->toArray()];
+        $checkpoint->salvar($estado);
+    });
+    $chamadas = [];
+    Http::swap(new \Illuminate\Http\Client\Factory);
+    Http::fake(['*' => function ($req, $options) use (&$chamadas) {
+        $chamadas[] = [$req->method(), $req->url()];
+        expect($req->method())->toBe('GET')->and($req->url())->toContain('/Home/Imprimir?');
+        expect($options['allow_redirects'])->toBeFalse()->and($options['verify'])->toBeTrue()
+            ->and($options['cookies']->getCookieByName('sessao')->getValue())->toBe('COOKIE-PRIVADO');
+
+        return count($chamadas) === 1
+            ? Http::response('', 302, ['Location' => '/pndfis/Home/Imprimir?chave=PRIVADA-2&solicitacao=987'])
+            : Http::response(fixtureSefazMs('negativa.pdf'), 200, ['Content-Type' => 'application/pdf']);
+    }]);
+    $novo = new SefazMsPndfisProvider(checkpoint: $checkpoint);
+    $r = $novo->recuperarDownload();
+    expect($r->status)->toBe('sucesso')->and($chamadas)->toHaveCount(2)
+        ->and($novo->recuperarDownload()->raw['certidao_pdf_sha256'])->toBe($r->raw['certidao_pdf_sha256'])
+        ->and($chamadas)->toHaveCount(2)
+        ->and($novo->consultar('', ['documento' => '44230464000160'])->status)->toBe('retry')
+        ->and($chamadas)->toHaveCount(2);
+});
+
+it('checkpoint MS bloqueia emissão perdida sem inventar solicitação ou repetir ato', function () {
+    $checkpoint = checkpointMsLocal('indeterminada-'.bin2hex(random_bytes(8)));
+    fakeSefazMs(['status' => 'ok', 'chave' => 'CHAVE'], emissao: 'RESPOSTA-PERDIDA');
+    $p = new SefazMsPndfisProvider(checkpoint: $checkpoint);
+    expect($p->consultar('', ['documento' => '63112970000107'])->status)->toBe('retry');
+    Http::fake(['*' => fn () => throw new RuntimeException('Não pode transmitir')]);
+    expect($p->recuperarDownload()->status)->toBe('retry')
+        ->and($p->consultar('', ['documento' => '63112970000107'])->status)->toBe('retry');
+    Http::assertNothingSent();
+    $checkpoint->exclusivo(fn ($estado) => expect($estado['etapa'])->toBe('EMISSAO_INICIADA'));
+});
+
+it('checkpoint MS desativa redirects também antes do POST para não repetir emissão 307', function () {
+    $checkpoint = checkpointMsLocal('post307');
+    $ocr = Mockery::mock(\App\Services\Captcha\TwoCaptcha::class);
+    $ocr->shouldReceive('resolverImagem')->once()->andReturn('abcd');
+    $pedidos = [];
+    Http::fake(['*' => function ($req, $options) use (&$pedidos) {
+        $pedidos[] = [$req->method(), parse_url($req->url(), PHP_URL_PATH)];
+        expect($options['allow_redirects'])->toBeFalse()->and($options['verify'])->toBeTrue();
+        if (str_contains($req->url(), '/Captcha/Show')) {
+            return Http::response('PNG', 200, ['Content-Type' => 'image/png']);
+        }
+        if (str_contains($req->url(), '/Home/Validar')) {
+            return Http::response(['status' => 'ok', 'chave' => 'CHAVE']);
+        }
+
+        return $req->method() === 'GET' ? Http::response('formulario')
+            : Http::response('', 307, ['Location' => '/pndfis/Home/Emissao']);
+    }]);
+    $p = new SefazMsPndfisProvider(ocr: $ocr, checkpoint: $checkpoint);
+    expect($p->consultar('', ['documento' => '63112970000107'])->status)->toBe('retry')
+        ->and($p->recuperarDownload()->status)->toBe('retry')
+        ->and($pedidos)->toHaveCount(4);
+    $checkpoint->exclusivo(fn ($estado) => expect($estado['etapa'])->toBe('EMISSAO_INICIADA'));
+});
+
+it('checkpoint MS não segue redirects externos login TLS fraco ou loops', function (string $location) {
+    $checkpoint = checkpointMsLocal('redirect-'.bin2hex(random_bytes(8)));
+    fakeSefazMs(['status' => 'ok', 'chave' => 'SEGREDO'], pdf: Http::response('', 302, ['Location' => $location]));
+    $p = new SefazMsPndfisProvider(checkpoint: $checkpoint);
+    $r = $p->consultar('', ['documento' => '63112970000107']);
+    expect($r->status)->toBe('retry')->and($r->raw)->toBe([])
+        ->and($r->mensagem)->not->toContain('SEGREDO');
+    expect(Http::recorded(fn ($req) => str_contains($req->url(), '/Home/Imprimir')))->toHaveCount(1);
+    Http::assertNotSent(fn ($req) => str_contains($req->url(), 'externo.test'));
+})->with([
+    'https://externo.test/arquivo?token=SEGREDO',
+    'http://servicos.efazenda.ms.gov.br/pndfis/Home/Imprimir?token=SEGREDO',
+    '/pndfis/Home/Emissao?token=SEGREDO',
+    '/pndfis/Home/Erro?token=SEGREDO',
+    '/pndfis/Home/Imprimir?chave=SEGREDO&solicitacao=987',
+]);
+
+it('checkpoint MS cifra cookies e chaves isola responsável e falha fechado com adulteração', function () {
+    $diretorio = sys_get_temp_dir().'/checkpoint-ms-seguranca-'.bin2hex(random_bytes(8));
+    mkdir($diretorio, 0700);
+    $arquivo = $diretorio.'/'.hash('sha256', 'intencao').'.enc';
+    $checkpoint = new \App\Services\Consultas\SefazMs\CheckpointDownload($diretorio, 'intencao', 'dono-1');
+    try {
+        $checkpoint->exclusivo(function () use ($checkpoint) {
+            $checkpoint->salvar(['etapa' => 'EMISSAO_INICIADA', 'cookies' => ['SEGREDO-COOKIE'], 'chave' => 'SEGREDO-CHAVE']);
+        });
+        expect(file_get_contents($arquivo))->not->toContain('SEGREDO', 'cookies', 'EMISSAO_INICIADA')
+            ->and(fileperms($arquivo) & 0777)->toBe(0600);
+        $outro = new \App\Services\Consultas\SefazMs\CheckpointDownload($diretorio, 'intencao', 'dono-2');
+        expect(fn () => $outro->exclusivo(fn () => null))->toThrow(RuntimeException::class);
+        $checkpoint->exclusivo(function () use ($outro) {
+            expect(fn () => $outro->exclusivo(fn () => null))->toThrow(RuntimeException::class, 'CHECKPOINT_MS_EM_USO');
+        });
+        file_put_contents($arquivo, 'adulterado');
+        Http::fake();
+        expect((new SefazMsPndfisProvider(checkpoint: $checkpoint))->consultar('', ['documento' => '63112970000107'])->status)->toBe('retry');
+        Http::assertNothingSent();
+    } finally {
+        foreach (glob($diretorio.'/*') as $path) {
+            unlink($path);
+        }
+        rmdir($diretorio);
+    }
+});

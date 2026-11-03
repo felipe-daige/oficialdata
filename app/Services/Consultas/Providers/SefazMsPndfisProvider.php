@@ -9,6 +9,7 @@ use App\Services\Consultas\Contracts\ConsultaProvider;
 use App\Services\Consultas\DiagnosticoEstadual;
 use App\Services\Consultas\Dto\RespostaProvider;
 use App\Services\Consultas\Pdf\TextoPdf;
+use App\Services\Consultas\SefazMs\CheckpointDownload;
 use App\Support\Documento;
 use GuzzleHttp\Cookie\CookieJar;
 use Illuminate\Http\Client\PendingRequest;
@@ -41,7 +42,13 @@ use Illuminate\Support\Facades\Http;
 class SefazMsPndfisProvider implements ConsultaProvider
 {
     /** Observador opcional apenas para piloto privado; não vai para logs ou resultado do alvo. */
-    public function __construct(private TwoCaptcha $ocr = new TwoCaptcha, private ?\Closure $evidenciaCaptcha = null) {}
+    public function __construct(
+        private TwoCaptcha $ocr = new TwoCaptcha,
+        private ?\Closure $evidenciaCaptcha = null,
+        private ?CheckpointDownload $checkpoint = null,
+    ) {}
+
+    private ?array $pedidoDownload = null;
 
     public function nome(): string
     {
@@ -49,6 +56,53 @@ class SefazMsPndfisProvider implements ConsultaProvider
     }
 
     public function consultar(string $slug, array $params): RespostaProvider
+    {
+        if ($this->checkpoint === null) {
+            return $this->consultarNovaIntencao($slug, $params);
+        }
+
+        try {
+            return $this->checkpoint->exclusivo(function (?array $anterior) use ($slug, $params) {
+                if ($anterior !== null) {
+                    return $this->falha('retry', 0, 'A intenção MS já foi reservada; use somente a recuperação do download.', 0.0);
+                }
+                $this->pedidoDownload = null;
+                $this->checkpoint->salvar(['etapa' => 'RESERVADA']);
+
+                return $this->consultarNovaIntencao($slug, $params);
+            });
+        } catch (\Throwable) {
+            return $this->falha('retry', 0, 'O checkpoint privado MS não está disponível; não repetir emissão.', $this->pedidoDownload['gasto'] ?? 0.0);
+        }
+    }
+
+    /** Só recupera contexto confirmado; não chama formulário, captcha, validação ou emissão. */
+    public function recuperarDownload(): RespostaProvider
+    {
+        $this->pedidoDownload = null;
+        if ($this->checkpoint === null) {
+            return $this->falha('retry', 0, 'Não há checkpoint privado MS configurado.', 0.0);
+        }
+        try {
+            return $this->checkpoint->exclusivo(function (?array $estado) {
+                if (! in_array($estado['etapa'] ?? '', ['DOWNLOAD_PRONTO', 'DOWNLOAD_INICIADO', 'CONCLUIDO'], true)) {
+                    return $this->falha('retry', 0, 'Não há emissão confirmada recuperável nesta intenção MS.', 0.0);
+                }
+                $this->pedidoDownload = $estado;
+                if ($estado['etapa'] === 'CONCLUIDO') {
+                    return $this->respostaPdf(base64_decode($estado['pdf'], true), 200,
+                        $estado['tipo'], $estado['documento'], $estado['vigente'], $estado['gasto'], $estado['api']);
+                }
+                $jar = new CookieJar(false, $estado['cookies']);
+
+                return $this->baixarComCheckpoint($this->cliente($jar), $jar, $estado['api'] ? new DiagnosticoEstadual('MS') : null);
+            });
+        } catch (\Throwable) {
+            return $this->falha('retry', 0, 'A recuperação privada MS foi interrompida; não repetir emissão.', $this->pedidoDownload['gasto'] ?? 0.0);
+        }
+    }
+
+    private function consultarNovaIntencao(string $slug, array $params): RespostaProvider
     {
         $tipo = strtoupper(trim((string) ($params['tipo'] ?? 'cnpj')));
         $documento = Documento::normalizar((string) ($params['documento'] ?? '')) ?? '';
@@ -62,13 +116,17 @@ class SefazMsPndfisProvider implements ConsultaProvider
         $segredoComparacao = random_bytes(32);
         $assinaturaSessao = fn () => hash_hmac('sha256', json_encode($jar->toArray()), $segredoComparacao);
         $cliente = $this->cliente($jar);
+        if ($this->checkpoint !== null) {
+            // Um 307/308 no POST também não pode provocar reenvio automático da emissão.
+            $cliente = $cliente->withoutRedirecting()->withOptions(['verify' => true]);
+        }
         $api = ($params['somente_um_ato'] ?? false) === true;
         $ocr = ImagemEstadual::selecionar('MS', $api, $this->ocr);
         if ($api && ! $ocr?->configurado()) {
             return $this->falha('retry', 0, 'O leitor de captcha da API SEFAZ-MS não está configurado.', 0.0);
         }
         $diagnostico = $api ? new DiagnosticoEstadual('MS') : null;
-        $tentativas = $api ? 1 : max(1, (int) config('consultas.providers.sefaz_ms.tentativas_captcha', 3));
+        $tentativas = ($api || $this->checkpoint !== null) ? 1 : max(1, (int) config('consultas.providers.sefaz_ms.tentativas_captcha', 3));
         $custo = (float) config('consultas.providers.sefaz_ms.custo_captcha', 0.015);
         $gasto = 0.0;
 
@@ -146,7 +204,7 @@ class SefazMsPndfisProvider implements ConsultaProvider
                 return $this->desfechoSemDocumento($mensagem, $tipo, $documento, $gasto);
             }
 
-            return $this->emitir($cliente, $validacao, $tipo, $documento, $gasto, $api, $diagnostico);
+            return $this->emitir($cliente, $validacao, $tipo, $documento, $gasto, $api, $diagnostico, $jar);
         }
 
         return $this->falha('retry', 0, "O captcha da SEFAZ-MS não foi resolvido em {$tentativas} tentativas.", $gasto);
@@ -156,7 +214,7 @@ class SefazMsPndfisProvider implements ConsultaProvider
      * Passo 3 e 4. A chave escolhida decide se REEMITE a certidão vigente ou gera uma nova — o
      * padrão é reemitir, porque a origem já disse que existe uma válida.
      */
-    private function emitir(PendingRequest $cliente, array $validacao, string $tipo, string $documento, float $gasto, bool $api = false, ?DiagnosticoEstadual $diagnostico = null): RespostaProvider
+    private function emitir(PendingRequest $cliente, array $validacao, string $tipo, string $documento, float $gasto, bool $api = false, ?DiagnosticoEstadual $diagnostico = null, ?CookieJar $jar = null): RespostaProvider
     {
         $vigente = (bool) ($validacao['possuiCertidao'] ?? false);
         $reemitir = (bool) config('consultas.providers.sefaz_ms.reemitir_vigente', true);
@@ -168,6 +226,14 @@ class SefazMsPndfisProvider implements ConsultaProvider
             return $this->falha('retry', 200, 'A SEFAZ-MS validou o pedido mas não devolveu a chave da certidão.', $gasto, true);
         }
 
+        if ($this->checkpoint !== null) {
+            $this->pedidoDownload = [
+                'etapa' => 'EMISSAO_INICIADA', 'tipo' => $tipo, 'documento' => $documento,
+                'gasto' => $gasto, 'api' => $api, 'vigente' => $vigente, 'chave' => $chave,
+                'cookies' => $jar->toArray(),
+            ];
+            $this->checkpoint->salvar($this->pedidoDownload);
+        }
         $emissao = $this->postarJson($cliente, $this->url('emissao_url'), ['chave' => $chave], $diagnostico, 'EMISSAO');
 
         if ($emissao === null) {
@@ -178,6 +244,19 @@ class SefazMsPndfisProvider implements ConsultaProvider
             $diagnostico?->registrar('EMISSAO', 'SEM_DOCUMENTO');
 
             return $this->desfechoSemDocumento(trim((string) ($emissao['mensagem'] ?? '')), $tipo, $documento, $gasto);
+        }
+
+        if ($this->checkpoint !== null) {
+            $solicitacao = (string) ($emissao['solicitacao'] ?? '');
+            if ($solicitacao === '') {
+                return $this->falha('retry', 200, 'A emissão MS não devolveu a solicitação; não repetir emissão.', $gasto, true);
+            }
+            $this->pedidoDownload = [...$this->pedidoDownload, 'etapa' => 'DOWNLOAD_PRONTO',
+                'url' => $this->url('imprimir_url').'?'.http_build_query(['chave' => $chave, 'solicitacao' => $solicitacao]),
+                'cookies' => $jar->toArray(), 'retornos' => []];
+            $this->checkpoint->salvar($this->pedidoDownload);
+
+            return $this->baixarComCheckpoint($cliente, $jar, $diagnostico);
         }
 
         try {
@@ -218,17 +297,73 @@ class SefazMsPndfisProvider implements ConsultaProvider
             return $this->falha('retry', $pdf->status(), 'A SEFAZ-MS emitiu a certidão, mas o arquivo não veio.', $gasto, true);
         }
 
+        return $this->respostaPdf($corpo, $pdf->status(), $tipo, $documento, $vigente, $gasto, $api, $diagnostico);
+    }
+
+    private function respostaPdf(string $corpo, int $http, string $tipo, string $documento, bool $vigente, float $gasto, bool $api, ?DiagnosticoEstadual $diagnostico = null): RespostaProvider
+    {
         if ($api) {
             $resposta = \App\Services\Consultas\Pdf\DocumentoEstadualApi::conferir('MS', $corpo, $documento,
-                $this->rawPdf($corpo, $tipo, $documento, $vigente), $pdf->status(), round($gasto, 4));
+                $this->rawPdf($corpo, $tipo, $documento, $vigente), $http, round($gasto, 4));
             $diagnostico?->registrar('CONFERENCIA_PDF', $resposta->status === 'sucesso' ? 'CONFERIDO' : 'RECUSADO');
 
             return $resposta;
         }
 
-        return new RespostaProvider('sucesso', $pdf->status(),
+        return new RespostaProvider('sucesso', $http,
             $this->rawPdf($corpo, $tipo, $documento, $vigente),
             billable: false, price: round($gasto, 4), origemRespondeu: true);
+    }
+
+    private function baixarComCheckpoint(PendingRequest $cliente, CookieJar $jar, ?DiagnosticoEstadual $diagnostico = null): RespostaProvider
+    {
+        // Redirects automáticos não podem sair do contrato e perder a captura intermediária.
+        $cliente = $cliente->withoutRedirecting()->withOptions(['verify' => true]);
+        $p = &$this->pedidoDownload;
+        $visitadas = [];
+        for ($salto = 0; $salto < 4; $salto++) {
+            $url = $p['url'];
+            $partes = parse_url($url);
+            if (($partes['scheme'] ?? '') !== 'https' || ($partes['host'] ?? '') !== 'servicos.efazenda.ms.gov.br'
+                || ($partes['path'] ?? '') !== '/pndfis/Home/Imprimir' || isset($partes['user'])
+                || isset($partes['pass']) || isset($partes['port']) || isset($partes['fragment']) || isset($visitadas[$url])) {
+                return $this->falha('retry', 0, 'O destino do download MS exige diagnóstico; não repetir emissão.', $p['gasto'], true);
+            }
+            $visitadas[$url] = true;
+            $p['etapa'] = 'DOWNLOAD_INICIADO';
+            $p['cookies'] = $jar->toArray();
+            $this->checkpoint->salvar($p);
+            try {
+                $diagnostico?->registrar('PDF', 'INICIO');
+                $resposta = $cliente->get($url);
+                $diagnostico?->registrar('PDF', 'RECEBIDO', $resposta->status());
+            } catch (\Throwable) {
+                $diagnostico?->registrar('PDF', 'ERRO_TRANSPORTE');
+
+                return $this->falha('retry', 0, 'Download MS interrompido; contexto preservado para recuperação exclusiva.', $p['gasto'], true);
+            }
+            $location = (string) $resposta->header('Location');
+            $p['cookies'] = $jar->toArray();
+            $p['retornos'][] = ['http' => $resposta->status(), 'location' => $location];
+            $p['etapa'] = 'DOWNLOAD_PRONTO';
+            if ($resposta->redirect() && $location !== '') {
+                // Resolver URI não autoriza segui-la: a próxima iteração valida origem/rota/TLS.
+                $p['url'] = (string) \GuzzleHttp\Psr7\UriResolver::resolve(new \GuzzleHttp\Psr7\Uri($url), new \GuzzleHttp\Psr7\Uri($location));
+            }
+            if ($resposta->successful() && str_starts_with($resposta->body(), '%PDF-') && strlen($resposta->body()) <= 5 * 1024 * 1024) {
+                $p['etapa'] = 'CONCLUIDO';
+                $p['pdf'] = base64_encode($resposta->body());
+            }
+            $this->checkpoint->salvar($p);
+            if ($p['etapa'] === 'CONCLUIDO') {
+                return $this->respostaPdf($resposta->body(), $resposta->status(), $p['tipo'], $p['documento'], $p['vigente'], $p['gasto'], $p['api'], $diagnostico);
+            }
+            if (! $resposta->redirect()) {
+                return $this->falha('retry', $resposta->status(), 'A intenção MS ainda não entregou PDF; não repetir emissão.', $p['gasto'], true);
+            }
+        }
+
+        return $this->falha('retry', 0, 'Limite de redirects MS atingido; contexto preservado sem nova emissão.', $p['gasto'], true);
     }
 
     /**

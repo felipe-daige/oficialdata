@@ -51,6 +51,11 @@ Gate fechado/abertura conjunta, sem fallback pago. [Ordem e autorizações](../s
 
 Log 03/11/2026 — Retomada consolidada sem emissão, preservando escopo DA e pendências PE.
 
+Log03/11,16h — retomada técnica preservou negativaDA/ressalva licitação e exclusãoAPI, semCRF
+ou nova busca paga/histórica já esgotada. Último batimento existente16h12: ponte conectada,
+DOMlogout/sem prova funcional; não mede expiração. MesmoPID/início, sem login/restart/emissão.
+- [ ] Recuperação/equivalência geral continuam abertas; [ledger](smokes.md) registra a leitura.
+
 ## Continuidade delimitada — 03/11, 15h25
 
 Originais próprios GPF e Portal reconferidos offline por bytes/hash/texto. Correspondem

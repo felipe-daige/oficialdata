@@ -28,12 +28,11 @@ trocar captcha/solver para adivinhar, limpar marcadores ou repetir submissão au
 `docker/rpa/src/sefaz-ro/medicao.mjs` tem guardas/captura e seis testes locais; PDF sintético
 não é prova funcional. Nenhum provider/fonte/API RO deve nascer de retorno presumido.
 
-**Próxima ação:** examinar offline a segunda captura e formulário/JS guardados para obter
-explicação verificável do erro ou referência funcional nativa do retorno/PDF. Sucesso:
-identificar lacuna concreta de contrato e plano de medição com captura antes do envio.
-Sem explicação/referência, interromper antes de terceiro POST, manter RO em descoberta e
-seguir AM. Original/identidade/escopo/datas/equivalência são pré-requisitos de provider/API;
-eventual novo ato fica fora desta preparação documental.
+**Próxima ação:** auditoria da segunda captura/formulário/JS concluída16h20 sem causa ou
+referênciaPDF. Buscar explicação verificável/referência nativa suficiente antes de terceiro
+POST; não repetir a auditoria ou captcha sem dúvida nova. RO segue em descoberta e AM
+avançou independentemente. Original/identidade/escopo/datas/equivalência são pré-requisitos
+de provider/API; nenhum terceiroPOST foi realizado.
 
 **Preservar:** diretórios privados, marcadores/reservas consumidos e trilha por intenção.
 Os testes usaram Chrome descartável/headless no CJF, separado dos perfis humanos; não há
@@ -42,9 +41,17 @@ sessão gov.br a reconstruir para RO. Preservar nó CJF/DF 3020, principal 3000,
 ausência de fallback pago mantidos. [Ordem e autorizações](../sefaz-estaduais/caminho-proprio.md#retomada-para-sessão-nova--03112026).
 
 - [x] Duas tentativas e critérios de parada registrados, sem novo POST nesta preparação.
+- [x] Diagnóstico offline da segunda captura concluído em03/11,16h20, sem novo POST.
 - [ ] Causa do erro e contrato suficiente/original antes de implementar provider/API.
 
 Log 03/11/2026 — Retomada preparada por diagnóstico, com freio explícito antes de terceiro POST.
+
+Diagnóstico16h20: PNG guardado é idêntico à imagem embutida e ao hash da leitura; inspeção
+visual lê `592c`, exatamente o enviado. Cinco campos esperados e mesmoJSESSIONID conferidos;
+scripts inline capturados só validam/habilitam tipo/documento, sem transformar captcha.
+Resposta emissora302/corpo0/Locationerro continua sem explicação nem referênciaPDF. Isso
+reduz dúvidas sobre pareamento, sem provar aceitação do captcha/vínculo interno ou causa de
+origem. **Terceiro POST não executado**; RO continua descoberta. Log/prova no[ledger](smokes.md).
 
 ## Documentos neste diretório
 
