@@ -13,7 +13,11 @@ tags: [backlog]
 
 - [x] 2026-11-02 (rodada 4) — 🔴 **Chrome honesto achou o `x-xsrf-token`, e ele ANULA o veredito da rodada 3.** A SPA manda esse cabeçalho (CSRF do Spring, do cookie `XSRF-TOKEN` do primeiro GET) em todo POST, e **nenhuma das nossas 8 emissões o enviou** — `Http::post` sai sem jar. A recusa pode ser da origem contra o alvo ou contra a nossa chamada sem CSRF; as duas explicam os mesmos 17 bytes. **PE volta a INCONCLUSIVO, não reprovado.** Ressalva oficial do portal capturada em texto literal para o card. ~R$ 0,01. [Ledger](provedores/tjpe/smokes.md).
 
-- [ ] TJPE: repetir **uma** emissão com cookie jar + `x-xsrf-token` colhidos de um GET da página. Se o alvo limpo virar `true`, a fonte existe e o smoke de 3 alvos do §5 recomeça do zero. Falta sessão, não parâmetro — corpo e captcha já estão resolvidos.
+- [x] 2026-11-02 (rodada 5) — 🔴 **TJPE fechado: a fonte NÃO nasce.** Ciclo completo no Chrome real (cookie de sessão, `x-xsrf-token`, `client-origin`, payload idêntico ao da tela) terminou em "não emitida", igual às 8 chamadas diretas. O CSRF **não era o gate**, então o veredito da rodada 3 volta a valer: alvo limpo e COMPESA têm o mesmo desfecho e nenhum recebe documento. Sem nível A, sem nível B. Contrato real capturado na ficha. ~R$ 0,015. [Ledger](provedores/tjpe/smokes.md).
+
+- [ ] TJPE, hipótese que sobra: a busca pode ser **nominal**, como a do TJRS — nossa razão social é genérica e um homônimo em PE explicaria a "ocorrência" numa empresa de MS aberta em 2025. Confirmar exige alvo nosso com razão social distintiva, que não temos. Só reabrir com isso em mãos.
+
+- [ ] 🔴 Armadilha para qualquer RPA de SPA Angular: o **`p-inputmask` do PrimeNG perde a primeira tecla** numa corrida com a inicialização da máscara (`63112970000107` virou `31.129.700/0010-76`, com o dígito da frente no fim). Clique no meio do campo e `Ctrl+A`+`Home` não resolvem. Resolve: digitar o 1º caractere sozinho, esperar ~350 ms, digitar o resto, **conferir o valor na tela** e retentar. Sem a guarda, o robô emite com documento errado em silêncio.
 
 - [ ] ⚠️ Duas ações desta frente foram recusadas pelo classificador do sandbox e não foram contornadas: completar o ciclo captcha+submissão no navegador, e sondar o caminho de erro da emissão com e sem o CSRF. Qualquer uma das duas fecha o TJPE; hoje nenhuma roda sem regra de permissão.
 

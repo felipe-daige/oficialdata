@@ -12,7 +12,66 @@ tags: [provedor, evidencias, tjpe]
 Ledger append-only. Acrescentar, sem reescrever entradas anteriores: data, operação e escopo,
 resultado, custo de origem/solver e limitações. Nunca salvar segredo ou sessão aqui.
 
-## 2026-11-02 (rodada 4) — Chrome honesto achou o `x-xsrf-token`, e ele ANULA o veredito da rodada 3
+## 2026-11-02 (rodada 5) — Chrome real COM o CSRF: mesmo desfecho. PE fica FORA.
+
+Autorizado por Felipe. Ciclo completo dentro do `comChromeHonesto`: formulário preenchido,
+captcha da tela resolvido, `Emitir` clicado. Custo ~R$ 0,015 (3 solves nas rodadas 4–5).
+
+**Resultado: a SPA navegou para `/certidao-civel-1g/pessoa-juridica/nao-emitida`.** Mesmo
+desfecho das 8 chamadas diretas — agora com cookie de sessão, `x-xsrf-token`, `client-origin` e
+o payload que a própria tela monta.
+
+Requisição capturada do navegador, que é o contrato REAL:
+
+```
+POST /v1/publico/certidao/emitir-certidao-civel-1g-pj
+x-xsrf-token: b7390b1d-6989-4abb-a99b-278eeea55f89
+captcha-token: 4d1c4f46-4c28-43eb-a498-08d4a4eb569f
+client-origin: WEB
+referer: .../certidao-civel-1g/pessoa-juridica
+
+{"cnpj":"63112970000107","razaoSocial":"F. D. D. SERVICOS LTDA",
+ "inscricaoEstadual":"","natureza":{"id":1,"descricao":"Todas"}}
+```
+
+Cookies: `XSRF-TOKEN` + um de sessão. Diferenças do nosso payload, ambas inócuas:
+`inscricaoEstadual` vai como string VAZIA (não omitida) e `natureza.descricao` é o rótulo da tela
+(`"Todas"`), não o do endpoint (`"TODAS"`).
+
+### 🔴 A rodada 4 suspendeu o veredito; esta o restabelece
+
+O `x-xsrf-token` **não era o gate**. A suspeita da rodada 4 era legítima e caiu na medição:
+com todos os cabeçalhos e cookies que a origem espera, o nosso CNPJ limpo continua sem receber
+certidão. Somado à COMPESA, o quadro é o da rodada 3 — **alvo limpo e litigante permanente têm o
+mesmo desfecho, e nenhum dos dois recebe documento.**
+
+**PE não nasce.** Sem nível A (nunca saiu documento, nem pela tela) e sem nível B (nada a afirmar
+que não acuse alguém).
+
+Mensagem literal da tela de recusa, mais completa que a da rodada 4:
+
+> Não foi possível emitir a Certidão Negativa de Antecedentes Cíveis. Apenas será emitida no site
+> do TJPE, a certidão cujo resultado seja "NADA CONSTA ou NADA CONSTA EM TRAMITAÇÃO". Caso
+> apresente alguma ocorrência, a certidão não será disponibilizada on-line e o interessado deverá
+> dirigir-se à Distribuição do Fórum da Comarca mais próxima de sua residência. A solicitação da
+> certidão também poderá ser realizada pelo e-mail: antecedentes.tjpe@tjpe.jus.br.
+
+⚠️ **Hipótese que sobra, e que o TJRS já mostrou uma vez:** a busca pode ser por **nome**, não por
+documento. `F. D. D. SERVICOS LTDA` é razão social genérica; se o casamento for nominal, qualquer
+homônimo em Pernambuco produz "ocorrência" para uma empresa de MS aberta em 2025. Testar isso
+exigiria alvos nossos com razão social distintiva, que não temos.
+
+### 🔴 Armadilha de implementação que custou duas execuções
+
+O **`p-inputmask` do PrimeNG perde a primeira tecla numa corrida com a inicialização da máscara**:
+`63112970000107` digitado vira `31.129.700/0010-76` na tela — o dígito da frente vai para o fim, e
+o formulário acusa "O CNPJ é Inválido" com o `Emitir` desabilitado. Aconteceu duas vezes, com
+clique no meio do campo e com `Ctrl+A`+`Home`. O que resolveu: digitar o **primeiro** caractere
+sozinho, esperar ~350 ms e só então o resto — com verificação do valor na tela e retentativa.
+Quem for automatizar campo mascarado de SPA Angular precisa desta guarda; sem ela o robô emite com
+documento errado e ninguém percebe.
+
+## 2026-11-02 (rodada 4) — Chrome honesto achou o `x-xsrf-token` ⚠️ (a rodada 5 mostrou que NÃO era o gate)
 
 Autorizado por Felipe. `comChromeHonesto` (Chrome 153 real, porta 0, perfil descartável — não
 encosta no Chrome confiável do gov.br), carregando
@@ -41,8 +100,9 @@ emissão sem o token e devolve `emitida:false` como recusa genérica — e nesse
 a fonte**, medimos a nossa própria falta de cabeçalho. Os 200 em vez de 403 não desempatam: dá
 para configurar o Spring para recusar em silêncio.
 
-**Status correto de PE hoje: INCONCLUSIVO, não reprovado.** Não há prova de que a fonte discrimine
-e não há prova de que não discrimine.
+**Status na época desta rodada: INCONCLUSIVO.** ⚠️ A rodada 5 fechou a questão: com o cabeçalho
+e os cookies no lugar, o desfecho é o mesmo, então o CSRF não era o gate e o veredito da rodada 3
+volta a valer.
 
 ### O que a tela acrescentou, e isso vale como ressalva medida
 

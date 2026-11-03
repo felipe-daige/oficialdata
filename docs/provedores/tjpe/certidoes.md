@@ -119,24 +119,34 @@ não R$ 0,005. Não cravar R$ 0,01 no catálogo sem remedir.
 granularidade e a ressalva.~~ **Feito em 02/11 (rodada 2):** o corpo e o custo saíram; a
 granularidade e a ressalva **não**, porque o alvo não recebeu documento.
 
-🔴 **Falta um cabeçalho, e é por isso que PE está INCONCLUSIVO — não reprovado.**
+🔴 **PE NÃO NASCE — medido até o fim em 02/11/2026.**
 
-O smoke de alvos da rodada 3 deu `{"emitida":false}` idêntico para o alvo limpo e para um
-litigante permanente, o que *pareceu* reprovar a fonte. A rodada 4, no Chrome honesto, mostrou que
-a SPA manda **`x-xsrf-token`** (CSRF do Spring, vindo do cookie `XSRF-TOKEN` do primeiro GET) em
-todo POST — e **nenhuma das nossas 8 emissões o enviou**. A recusa pode ser da origem contra o
-alvo, ou da origem contra a nossa chamada sem CSRF. As duas explicam o mesmo corpo de 17 bytes.
+O ciclo funciona e é rápido, mas **nenhum alvo recebeu certidão**. Oito chamadas diretas e uma
+execução completa no Chrome real, com cookie de sessão, `x-xsrf-token`, `client-origin` e o payload
+que a própria tela monta, terminaram todas em "não emitida" — tanto o nosso CNPJ limpo quanto a
+COMPESA, litigante permanente do estado. Sem nível A (não sai documento) e sem nível B (nada a
+afirmar sem acusar alguém).
 
-Próximo passo, nesta ordem:
+O contrato REAL, capturado do navegador:
 
-1. Repetir **uma** emissão carregando cookie jar + `x-xsrf-token` colhidos de um GET da página.
-   Se virar `true` no alvo limpo, a fonte existe e o smoke de alvos recomeça do zero.
-2. Só então refazer o smoke de 3 alvos do §5.
+```
+POST /v1/publico/certidao/emitir-certidao-civel-1g-pj
+x-xsrf-token: <do cookie XSRF-TOKEN> · captcha-token: <do /captcha/validar> · client-origin: WEB
 
-O corpo e o captcha já estão resolvidos; o que falta é sessão, não parâmetro.
+{"cnpj":"…","razaoSocial":"…","inscricaoEstadual":"","natureza":{"id":1,"descricao":"Todas"}}
+```
+`inscricaoEstadual` vai como string vazia, não omitida, e `natureza.descricao` é o rótulo da tela
+(`"Todas"`), não o do endpoint (`"TODAS"`). Nenhuma das duas muda o desfecho.
+
+Hipótese que sobra: a busca pode ser **nominal**, como a do TJRS — nossa razão social é genérica, e
+um homônimo em Pernambuco produziria "ocorrência" para uma empresa de MS aberta em 2025. Confirmar
+exigiria alvo nosso com razão social distintiva, que não temos. Enquanto isso, PE fica fora.
 
 ## Log
 
+- 2026-11-02 (rodada 5) — Chrome real COM cookies e CSRF: mesmo "não emitida". O cabeçalho não era
+  o gate, o veredito volta a valer e **PE fica fora**. Contrato real capturado; armadilha do
+  `p-inputmask` registrada. ~R$ 0,015.
 - 2026-11-02 (rodada 4) — Chrome honesto achou o `x-xsrf-token` que a SPA manda em todo POST e que
   nenhuma chamada nossa enviou. **Anula o veredito da rodada 3**: PE volta a INCONCLUSIVO. Ressalva
   oficial do portal capturada em texto literal. ~R$ 0,01.
