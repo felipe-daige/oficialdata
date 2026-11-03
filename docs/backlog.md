@@ -1839,3 +1839,6 @@ tags: [backlog]
 
 
 - 2026-11-03 — CND própria: MA nativaAPI e DFnovo provider/fonte/resolver/RPA3020/API privada entregaram originais próprios; MS captura por intenção corrigida sem repetir; PE observado sem emissão.197PHP/1597asserções+78Node, fila localDF12/pico1 sem extrapolação. Gates fechados/abertura conjunta, pendências UF e limpeza adiada preservadas; [frente](provedores/sefaz-estaduais/caminho-proprio.md).
+
+
+- 2026-11-03 — CND estadual: MS pareado aceitouOCR/sessão, emissãook→download302 semPDF, sem repetir; GO/BA/MT provasAPI reutilizadas/lote local20; DF/MA monitor passivo integrado, SP/PE preservados e matriz27UFs atualizada/próximaRO. Gates fechados/abertura conjunta; [frente e pendências](provedores/sefaz-estaduais/caminho-proprio.md#continuidade03110358--prova-pareada-api-e-monitoramento).

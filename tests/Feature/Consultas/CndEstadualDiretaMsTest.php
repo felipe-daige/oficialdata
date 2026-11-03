@@ -374,3 +374,22 @@ it('captura privada MS correlaciona imagem OCR e recusa sem exportar cookies ou 
     expect(json_encode($capturas))->not->toContain('chavep', 'Set-Cookie', '63112970000107', 'clientKey');
     Http::assertNotSent(fn ($r) => $r->method() === 'POST' && str_contains($r->url(), '/Home/Emissao'));
 });
+
+it('captura privada separa redirect depois da emissão e omite chaves cookies e query', function () {
+    Http::globalOptions(['allow_redirects' => false]);
+    fakeSefazMs(['status' => 'ok', 'possuiCertidao' => true, 'chavep' => 'SEGREDO-VALIDACAO'],
+        pdf: Http::response('', 302, ['Location' => '/pndfis/Home/Erro?token=SEGREDO-URL', 'Set-Cookie' => 'sessao=SEGREDO-COOKIE']));
+    $capturas = [];
+    $p = new SefazMsPndfisProvider(evidenciaCaptcha: function ($etapa, $dados) use (&$capturas) {
+        $capturas[$etapa] = $dados;
+    });
+    $r = $p->consultar('', ['documento' => '63112970000107', 'somente_um_ato' => true]);
+    expect($r->status)->toBe('retry')->and($capturas['VALIDACAO']['status_ok'])->toBeTrue()
+        ->and($capturas['DOWNLOAD']['http'])->toBe(302)
+        ->and($capturas['DOWNLOAD']['redirecionamento'])->toBeTrue()
+        ->and($capturas['DOWNLOAD']['rota_publica'])->toBe('/pndfis/Home/Erro')
+        ->and($capturas['DOWNLOAD']['query_omitida'])->toBeTrue();
+    expect(json_encode($capturas))->not->toContain('SEGREDO', 'Location', 'Set-Cookie');
+    expect(Http::recorded(fn ($r) => $r->method() === 'POST' && str_contains($r->url(), '/Home/Emissao')))->toHaveCount(1);
+    expect(Http::recorded(fn ($r) => str_contains($r->url(), '/Home/Validar')))->toHaveCount(1);
+});

@@ -120,3 +120,15 @@ imagem, sem alteração dojar,354ms. Confirma esse trecho do cliente atual, não
 - [ ] Nenhuma correção de letras/caso/solver ou nova tentativa foi inferida sem evidência.
   Captura pronta para um futuro teste limitado e auditável, não repetição cega.
 Log03/11 — lacuna de evidência corrigida/testada; causa da recusa e prova API MS pendentes.
+
+
+## Continuidade03/11,03:47
+
+- [x] Captura pareada real confirmou OCR aceito e sessão preservada, uma tarefa/validação.
+- [x] Falha posterior isolada: Emissaook→Imprimir302, semPDF; estorno privado, sem retentar.
+- [x] Captura DOWNLOAD sanitizada e teste local preparados, preservando transporte padrão.
+- [ ] Destino/causa do302 e recuperação do mesmo download antes de nova intenção; API real
+  ainda sem documento. Não diagnosticar a recusa anterior usando esta tentativa aceita.
+
+Log03/11 — prova/limites e condição de retomada registrados no [ledger](smokes.md); nenhum
+novo teste automático ou mudança de gate. Banco privado preservado, limpeza não bloqueia.

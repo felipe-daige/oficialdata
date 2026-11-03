@@ -33,7 +33,7 @@ test('erro de logout antigo não anula formulário reconhecido nem mascara outro
 
 test('coleta real continua limitada a ponte e DOM mesmo após falha', async () => {
   const paths = [];
-  const r = await amostrar({ token: 'token-local-sem-segredo', fetchImpl: async (url, opts) => {
+  const r = await amostrar({ token: 'token-local-sem-segredo', coletaOrigens: async () => ({ emissao: false }), fetchImpl: async (url, opts) => {
     paths.push([new URL(url).pathname, opts.method]);
     return { ok: false };
   } });

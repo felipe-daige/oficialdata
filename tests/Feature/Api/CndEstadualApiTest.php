@@ -461,9 +461,13 @@ it('restrição MG RS permanece resposta cobrada sem PDF e não vira negativa', 
     Http::assertSentCount($uf === 'MG' ? 1 : 2);
 })->with(['MG', 'RS']);
 
-it('lote local de vinte intenções AP PB respeita cinco em voo e devolve pressão sem débito extra', function (string $uf) {
+it('lote local de vinte intenções estaduais respeita cinco em voo e devolve pressão sem débito extra', function (string $uf) {
     admitirIntegradorEstadualNoTeste($uf);
-    origemEstadualLocal($uf);
+    if (in_array($uf, ['GO', 'BA', 'MT'], true)) {
+        origemCincoUfsLocal($uf);
+    } else {
+        origemEstadualLocal($uf);
+    }
     config()->set('api.em_voo.por_conta', 5);
     config()->set('api.em_voo.global', 15);
     [$owner, $token] = contaApiEstadual(false);
@@ -499,10 +503,14 @@ it('lote local de vinte intenções AP PB respeita cinco em voo e devolve press�
     expect(array_unique($protocolos))->toHaveCount(20)
         ->and(ConsultaLote::where('user_id', $owner->id)->count())->toBe(20)
         ->and(round($saldo - app(SaldoService::class)->getBalance($owner->fresh()), 2))->toBe(round(20 * $preco, 2));
-    Http::assertSentCount(20);
+    Http::assertSentCount(20 * match ($uf) {
+        'GO', 'MT' => 2,
+        'BA' => 3,
+        default => 1,
+    });
     Http::assertNotSent(fn ($r) => str_contains($r->url(), 'infosimples'));
     $this->travelBack();
-})->with(['AP', 'PB']);
+})->with(['AP', 'PB', 'GO', 'BA', 'MT']);
 
 it('integrador recebe pressão de sessenta requisições por token sem emitir ou cobrar', function () {
     admitirIntegradorEstadualNoTeste('PB');

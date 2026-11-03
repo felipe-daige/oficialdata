@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-02
+atualizado: 2026-11-03
 owner: OficialData
 tags: [provedor, origem, sefaz-sp, cnd-estadual, govbr]
 ---
@@ -431,3 +431,15 @@ PIDs/inícios antes/depois, reconexão SP, eventual Permitir PE e uma sonda regu
 Se a reconexão falhar, retornar à release anterior sem reiniciar Chrome; registrar a falha.
 Até essa aplicação, o monitor recorrente lê apenas a conexão SP; erro de retomada exige
 inspeção funcional específica. Nenhum gate muda por resultado técnico.
+
+
+## Observação03/11,03:57
+
+- [x] DOM lido no perfil exclusivo: três formulários/Sair e uma abaCertidaoEmitida, sem500
+  ou aviso de sessão interrompida visível nesta amostra. Nenhuma navegação/login/emissão.
+- [ ] Autenticação atual/recuperação funcional exigem nova entrada regular na janela
+  publicada;4logins humanos em02/11 continuam o limite observado, sem quinta confirmação.
+
+Log03/11 — perfis/conexões preservados, patchSP pronto e dependência eventual dePermitirPE
+na manutenção explícita; não reiniciar3018 enquanto a recuperação humana não estiver coberta.
+Prova, limites e retomada no [ledger](smokes.md); gate fechado.

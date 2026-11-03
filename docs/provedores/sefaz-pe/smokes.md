@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-02
+atualizado: 2026-11-03
 owner: OficialData
 tags: [provedor, evidencias, sefaz-pe]
 ---
@@ -694,3 +694,18 @@ Isso mede permanência doDOM carregado, não autenticação atual no servidor/TT
 automática e nova operação após login humano continuam não comprovadas. Equivalência/API
 pendentes conforme contrato. Nada de emissão como keep-alive; nova frente não apaga PE.
 Provas em `assets-privados/sefaz-estaduais-rodada0300-20261103/`.
+
+
+## 03/11,03:58 — observação de reuso sem tráfego emissor
+
+FormulárioPortal reconhecido noDOM03:48:26 e03:58:20, sem navegar/login/emitir nesta rodada.
+Desde00:10:38, são3h47m42 entre a primeira e a última observação do formulário, **nãoTTL
+nem prova de sessão no servidor**. Aba antiga de logout permanece aviso separado e não
+anula a observação do formulário. Monitor atualizado só no snapshot passivo, sem reiniciar
+Chrome/3018 ou novoPermitir. Perfis/PIDs/inícios preservados.
+
+Nova operação após recuperação e equivalência com `sefaz/pe/certidao-debitos` continuam
+pendentes. Documentos medidos: negativa de dívida ativa, ressalvas e inválida para licitação;
+restrição por si não impede substituir serviço equivalente. Não ampliar para regularidade
+fiscal geral ou exigir escolha de novo produto. Nenhuma emissão para sustentar sessão,
+nenhum gasto externo. Evidências: `assets-privados/sefaz-estaduais-sequencia0347-20261103/`.

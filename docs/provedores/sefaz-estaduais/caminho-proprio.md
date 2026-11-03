@@ -24,11 +24,13 @@ particularidades já documentadas por UF.
 próprio de **todas** as CND estaduais; depois se vira o gate de todas de uma vez. Enquanto isso cada
 UF nova nasce e permanece fechada, saindo pela InfoSimples — o que também dá tempo de medir Positiva
 e restritivo em cada portal antes de qualquer cliente passar por ali.
-**Frente atual: homologação API GO/BA/MS/MT/MA, recuperação SP/PE e descoberta das UFs
-restantes. AC está bloqueado após descoberta**, com evidências e condição de retomada no
+**Frente atual: MS aceitou a validação pareada e parou no download302; GO/BA/MT têm API
+privada completa e fila local20; DF/MA estão no monitor passivo, SP/PE preservados e RO é
+a próxima implementação. AC está bloqueado após descoberta**, com evidências e condição de retomada no
 [órgão](../sefaz-ac/README.md). As faixas de transporte das UFs pendentes vêm de
 sondagens datadas; GET e bundle não homologam POST, desfecho ou PDF. Captcha, navegador e
-timeout isolado não provam inviabilidade. Ver a [continuidade](#frente-atual--api-e-recuperação-das-sessões).
+timeout isolado não provam inviabilidade. Ver a [matriz das27UFs](portais-uf.md#matriz-atual-das-27-ufs)
+e a [continuidade](#continuidade03110358--prova-pareada-api-e-monitoramento).
 
 ## O que muda e o que não muda
 
@@ -627,3 +629,30 @@ OCR/caso/expiração nem trocar solver. PEobservado porDOMaté03:12 sem emitir p
 197PHP/1597asserções e78Node. Gates novos fechados/abertura conjunta, sem fallback ou
 mudança comercial. Limpeza adiada expressamente, sem bloquear a migração. AC/PR/SP/PE e
 as demais UFs/desfechos/capacidade continuam com pendências preservadas.
+
+
+## Continuidade03/11,03:58 — prova pareada, API e monitoramento
+
+MS fez a única tentativa controlada autorizada: OCR aceito e sessão preservada, Emissaook,
+Imprimir302 semPDF. Não repetir; destino do redirect não foi capturado pelo piloto com
+redirects bloqueados. EventoDOWNLOAD sanitizado e teste local prontos. A API ainda não tem
+prova funcionalMS; recusas antigas continuam sem causa determinada.
+
+GO/BA/MT já completaram a cadeia privada com conta comum: hashes reconferidos e nenhuma
+nova emissão. Lote local ampliado para20porUF, teto5emvoo e pressão429sem débito extra,
+sem inferir capacidade/disponibilidade dasSEFAZ. DF/MA têm timer5min com GETsem sessão,
+estado técnicoDF3020 e referência histórica datada/hash, sem canário emissor; alarme externo
+independente do próprio timer ainda falta.
+
+SP/PE continuam preservados. LeituraSP03:57: três formulários/Sair, sem500 na amostra,
+fora da janela publicada. Quatro logins humanos em02/11 não viramTTL/frequência diária.
+PE03:58: formulárioDOM presente3h47m42 após primeira leitura, sem autenticação do servidor
+comprovada; nova operação/equivalência histórica continuam pendentes e não será emitida
+certidão para manter sessão viva. EscopoPE segue somente negativaDA, inválida licitação.
+
+A [matriz atual das27UFs](portais-uf.md#matriz-atual-das-27-ufs) contém
+uma pendência concreta porUF. **Próxima implementaçãoRO**, pela entrada pública e seleção
+CNPJ/captchaPNG embutido medidos; falta retorno/PDF/escopo antes de provider/API. AM na
+sequência; AC bloqueado/PR congelado e demais pendências preservados. Gates novos fechados,
+sem fallback pago ou trabalho comercial. Bancos temporários não foram limpos por instrução.
+Log03/11 — provas no [ledger estadual](smokes.md) e nos respectivos órgãos, no mesmo commit.

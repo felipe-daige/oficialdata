@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-02
+atualizado: 2026-11-03
 owner: OficialData
 tags: [provedor, sefaz-df, cnd-estadual, descoberta]
 ---
@@ -101,3 +101,26 @@ Acervo local tinha3eventos200/lotes845,938,1004, mas os PDFs são recibos normal
 negativa nem diferença de cobertura; confronto com original histórico continua pendente.
 Demais alvos/desfechos/tipos/finalidades/volume/SLA não homologados. Gate fechado/conjunto.
 Provas: `assets-privados/sefaz-estaduais-rodada0300-20261103/`.
+
+
+## 03/11,03:53 — saúde operacional integrada, sem emissão
+
+Timer existente `oficialdata-sefaz-monitor-passivo.timer` continua a cada5min; atualização
+somente do seu snapshot, sem restart3018/3019/DF3020, Chrome ou perfil humano. Release
+`/estado/sefaz-estaduais/monitor-releases/7945e68d98480887`, manifestoSHA256
+`7945e68d98480887b3bdc02112b11de1d9197eb846a088b12525c918a0e8f316`.
+Primeiras duas amostras03:53:12 e03:58:20BRT: GETDF eGETMA200, atendenteDF respondeu;
+nenhuma tarefaOCR, login, navegação de navegador ou emissão. TLS estrito, com o mesmo
+intermediário públicoMA usado pelo provider, sem `verify=false`.
+
+Dimensões independentes no `estado.json` eJSONL privado:
+- processo: DF3020 respondeu aoGETestado autenticado; MA é providerHTTP sem daemon próprio;
+- origem: status/latência deGETpúblico fixo, sem cookies, body persistido ou redirects;
+- funcional: referência datada/hash à última entrega **de homologação privada**, idade
+  observada e disponibilidade atual explicitamenteNAO_MEDIDA, sem canário emissor.
+
+`avisos_origens` sinaliza atendenteDF semresposta ouGETsem2xx; falha técnica não apaga prova
+histórica e sucesso doGET não homologa formulário/emissão. Não há alarme externo independente
+para silêncio do próprio timer: conferir batimento/exitstatus, e atraso>15min será percebido
+pela próxima leitura. Não abrir gates por esses sinais. OrigemGETR$0, nenhum novo gastoOCR.
+Provas, manifesto e batimentos: `assets-privados/sefaz-estaduais-sequencia0347-20261103/`.

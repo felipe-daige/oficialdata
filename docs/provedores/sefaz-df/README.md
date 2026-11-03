@@ -77,3 +77,15 @@ Três históricos200 da revenda eram recibos sintetizados com emissãofalse, nã
 mesmo portal/campos declarados confirmados. Contrato e limites no documento acima.
 Log03/11 — execução própria DF funciona na negativa própria, com prova API privada;
 integração técnica não abre gate ou homologa os demais desfechos.
+
+
+## Monitoramento03/11
+
+- [x] Saúde integrada ao timer passivo existente: alcanceHTTP comTLS estrito e última
+  entrega privada datada/hash. DF tem estado técnico do atendente separado; MA é providerHTTP.
+- [x] Duas amostrasGET200, nenhuma emissão/OCR/login para manter sessão viva.
+- [ ] Disponibilidade funcional contínua, capacidade sustentada e alarme externo de silêncio
+  continuam não comprovados. Monitor não substitui validação funcional nem equivalência.
+
+Log03/11 — monitor ativo com dimensões separadas; limites dos documentos/desfechos e
+contratos anteriores permanecem no [ledger](smokes.md). Gate fechado.

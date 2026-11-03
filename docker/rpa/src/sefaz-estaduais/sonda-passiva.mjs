@@ -32,7 +32,14 @@ export async function sondarPassivamente({ token, diretorio, coleta = amostrar, 
   const agoraMs = agora();
   const medido = await coleta({ token });
   const ok = ponteEDomObservados(medido);
+  const avisosOrigens = ['df', 'ma'].flatMap(uf => {
+    const o = medido.origens?.[uf];
+    if (!o) return [`${uf.toUpperCase()}:SEM_COLETA`];
+    return [...(uf === 'df' && o.processo?.estado !== 'ATENDENTE_RESPONDE' ? ['DF:ATENDENTE_SEM_RESPOSTA'] : []),
+      ...(o.origem?.estado !== 'HTTP_ACESSIVEL' ? [`${uf.toUpperCase()}:ORIGEM_SEM_GET_2XX`] : [])];
+  });
   const estado = { ...medido, batimento_anterior: avaliarBatimento(anterior, agoraMs),
+    avisos_origens: avisosOrigens,
     avisos_dom_pe: [...new Set((medido.pe?.dom ?? []).filter(e => e === 'ERRO_RETORNO_LOGOUT'))],
     saude_tecnica: ok ? 'PONTE_E_DOM_OBSERVADOS' : 'INTERVENCAO_OU_DIAGNOSTICO',
     falhas_consecutivas: ok ? 0 : Math.min(1000000, (Number(anterior?.falhas_consecutivas) || 0) + 1),
@@ -51,6 +58,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     .then(r => console.log(JSON.stringify({ evento: 'ESTADUAIS_MONITOR_PASSIVO', saude_tecnica: r.saude_tecnica,
       batimento_anterior: r.batimento_anterior, falhas_consecutivas: r.falhas_consecutivas,
       avisos_dom_pe: r.avisos_dom_pe,
+      origens: r.origens,
+      avisos_origens: r.avisos_origens,
       observado_em: r.observado_em, emissao: false })))
     .catch(() => { console.error('ESTADUAIS_MONITOR_PASSIVO_FALHOU');process.exitCode = 2; });
 }

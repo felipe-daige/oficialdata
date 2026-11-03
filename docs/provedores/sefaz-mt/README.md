@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-02
+atualizado: 2026-11-03
 owner: OficialData
 tags: [provedor, origem, sefaz-mt, cnd-estadual, caminho-proprio]
 ---
@@ -85,3 +85,14 @@ homologam por essa correspondência.
 
 Log02/11,22h — API e conferência do original reforçadas;154testesPHP/1329asserções e
 72 testes Node locais aprovados. Provas/gastos em`assets-privados/sefaz-estaduais-cinco-api-20261102/`.
+
+
+## Revisão03/11 — API e fila
+
+- [x] Prova privadaAPI com conta comum de02/11 reutilizada, hash do original reconferido;
+  orçamento/aceite/fila/arquivo/download/isolamento/replay já completos, sem nova emissão.
+- [x] Lote **local**20intenções, teto5emvoo e429sem débito extra, arquivos entregues.
+- [ ] Terceiro/desfechos e recuperação/volume/disponibilidade sustentados na origem;
+  abertura conjunta permanece separada. Nenhuma capacidade comercial deduzida do lote.
+
+Log03/11 — lacuna local de fila coberta, originais preservados e gate fechado; [ledger](smokes.md).

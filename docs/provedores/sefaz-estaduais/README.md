@@ -16,7 +16,7 @@ tags: [provedor, origem, sefaz-estaduais]
 - [Catálogo operacional](catalogo-operacional.md): chaves comerciais, execução, disponibilidade local e caminhos diretos.
 - [Smokes](smokes.md): referência às provas existentes e regra para novas medições.
 - [CND estadual própria, UF a UF](caminho-proprio.md): spec do caminho próprio — invariantes, peças por UF, conhecimentos adquiridos e ordem proposta.
-- [Portais de emissão por UF](portais-uf.md): as 27 URLs oficiais de CND estadual, com a sondagem pública de 29/10 (alcance do egresso, captcha e SSO).
+- [Portais de emissão por UF](portais-uf.md): matriz atual das27UFs/pendência concreta e URLs oficiais, preservando a sondagem pública datada de29/10.
 
 ## Contrato e autoridade
 
@@ -30,7 +30,15 @@ Providers declarados no registry: `infosimples`.
 Contrato específico consolidado ainda pendente: a implementação e as referências compartilhadas
 estão no catálogo operacional. Nenhuma homologação foi inventada por esta organização.
 
-## Estado desta rodada — dois alvos, sessões e PB
+## Frente atual —03/11,03:58
+
+MS: captura pareada aceita; download302 ainda semPDF, sem repetição. GO/BA/MT: cadeiaAPI
+privada já completa e lote local20porUF. DF/MA: saúde passiva integrada, sem canário emissor.
+SP/PE: perfis preservados, reuso/recuperação ainda com limites. Próxima implementaçãoRO;
+[matriz27UFs](portais-uf.md#matriz-atual-das-27-ufs) e [ledger](smokes.md) discriminam pendências.
+Gates novos fechados, abertura conjunta e sem fallback pago. Sem trabalho comercial nesta etapa.
+
+## Fotografia anterior — dois alvos, sessões e PB
 
 Gates novos continuam fechados; própria63.112.970/0001-07 e Brasil Salomão44.230.464/0001-60
 expressamente autorizados. Preço/cota/card/chave/fallback e abertura conjunta preservados.
@@ -433,3 +441,44 @@ abertura conjunta, sem preço/plano/cota/proposta. ACbloqueado/PRcongelado prese
 MonitorDF é processo/GETestado, ainda sem canário funcional recorrente; SP/PE timer5min
 permanece técnico. Log03/11 — dois originais DF e MA nativa entregues, sem ampliar cobertura
 ou abrir gates; limpeza dos bancos temporários fica pendente a pedido do usuário.
+
+
+## Atualização03/11,03:58
+
+- [x] MS: captura pareada real aceita pelo captcha, falha posterior302 isolada, sem repetir;
+  captura de download sanitizada/testada. API funcionalMS ainda pendente.
+- [x] GO/BA/MT: provaAPI conta comum já completa, hashes reconferidos e lote local20porUF.
+- [x] DF/MA: monitor existente5min integrado, origem/processo/prova histórica separados,
+  duas amostras sem emissão/OCR/login e sem restart dos perfis.
+- [x] SP/PE: DOM atual observado sem emissão para manter sessão; limites humanos/TTL,
+  janelaSP e escopo/equivalênciaPE preservados.
+- [x] [Matriz27UFs atualizada](portais-uf.md#matriz-atual-das-27-ufs), RO
+  escolhida pelo contrato/acesso medidos; próxima lacuna é ato/resultado/PDF antes do provider.
+- [ ] MSdownload, manutenção/recuperaçãoSP, recuperação/equivalênciaPE, demais desfechos,
+  terceiros, sustentação operacional e alarme independente continuam pendentes.
+
+Log03/11 — prova real, capacidade local, acesso e saúde documentados separadamente;
+[ledger](smokes.md). Gates novos fechados, abertura conjunta e ausência de fallback pago.
+
+
+### Aplicar e verificar o monitor DF/MA
+
+1. Montar snapshot imutável de `monitor.mjs`, `sonda-passiva.mjs`, `saude-origens.mjs`,
+   `src/config.js` e `seletores.json`; incluir em `cadeias/` o intermediário MA canônico de
+   `app/Support/Egresso/cadeias/globalsign-gcc-r3-dv-tls-ca-2020.pem`. Conferir SHA256SUMS.
+2. Referenciar os PDFs já conferidos em `provas-funcionais.json` privado, somente UF,
+   ambiente HOMOLOGACAO_PRIVADA, instante e hash; não registrar credenciais ou declarar
+   disponibilidade atual. Nunca gerar novo documento para atualizar essa referência.
+3. Conferir que a unidade atual ainda aponta à release esperada, trocar somente o caminho
+   ExecStart da sonda, daemon-reload e disparar o oneshot. Manter timer e atendentes/perfis.
+4. Conferir Result=success/ExecMainStatus=0, timer ativo, novo batimento e avisos de origem;
+   DF/MA devem separar processo, GET e prova histórica. Comparar PID/início dos Chromes.
+   Rollback: voltar somente o caminho da sonda à release anterior d85a837bec82352d; não
+   retirar perfis ou reservas. O rollback perde as novas leituras DF/MA, sem alterar gates.
+
+Validação desta sequência: 63 testes API/1471 asserções, 26 MS/147 asserções e 10 Node no
+runtime22.23.2 aprovados; Pint nos3arquivos PHP alterados. O subconjunto API afetado porMS
+foi revalidado após o diagnóstico. Evidências privadas com30arquivos, manifestoSHA256
+`53d98841f9dd1c7cfecdd3716bc308f62455eccaf92eb6aeba2c7ce924457e15`, em
+`assets-privados/sefaz-estaduais-sequencia0347-20261103/`. Nenhum teste local substitui
+validação funcional. Monitoração sem emissão não prova capacidade ou disponibilidade.

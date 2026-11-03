@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-02
+atualizado: 2026-11-03
 owner: OficialData
 tags: [provedor, evidencias, sefaz-sp]
 ---
@@ -496,3 +496,21 @@ fechada do erro; a medição dentro da janela continua necessária.
 Patch pronto para manutenção passa a devolver `SESSAO_INTERROMPIDA` mesmo se o formulário
 e “Sair” ainda existirem sob esse erro;12testes da sonda passam dentro da suíte estadual
 72/72. Ainda não aplicado ao3018, que continua na release16dee0cb-a834f7617ce8.
+
+
+## 03/11,03:57 — DOM atual, sem navegação ou emissão
+
+LeituraCDP no Chrome dedicado preservado: quatro abasSIDEB, uma emCertidaoEmitida e três
+noEmitirECND. As três têm formulário/Sair; nenhuma exibe500 ou avisoFailedtoresume nesta
+leitura. Não fechar abas humanas ou apagar perfil. EsseDOM não confirma autenticação
+atual no servidor e não apaga o erro visto anteriormente.
+
+Nenhuma quinta autenticação confirmada. Quatro logins humanos registrados no dia02/11,
+sem extrapolar frequência diária/TTL; tempo ativo do operador não foi cronometrado.
+Às03:57 estamos fora da janela publicada dias úteis06h–21hBRT: não testar emissão/atribuir
+indisponibilidade à janela com base nessa leitura. Próxima verificação funcional de recuperação
+é entrada regular na janela, aguardando oSSO terminar, sem refresh de callback ou loop.
+Patch de espera/classificação continua pronto para manutenção3018; restart desse atendente
+pode exigir novo consentimentoPE, portanto preservar conexões enquanto não houver operador
+para essa retomada. Arquitetura dedicadaSP já existe; escala autônoma não comprovada.
+Evidência: `assets-privados/sefaz-estaduais-sequencia0347-20261103/`. Nenhum gasto externo, login ou documento novo.

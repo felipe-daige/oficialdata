@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-10-31
+atualizado: 2026-11-03
 owner: OficialData
 tags: [provedor, contrato, sefaz-ma, cnd-estadual, jsf, captcha]
 ---
@@ -216,3 +216,12 @@ Uma tarefa OCR, uma ação emissora, sem repetição/cascata. Datas, identidade 
 conferidos no original; controle/emissão da vigente preservados, rodapé atualizado.
 Outro dono404/replay202/conflicto422 não iniciaram novo ato. Não é carga real ou prova
 para terceiros, CPF/IE/positiva/restrição. Padrão produção/web e gate não foram alterados.
+
+
+## Saúde operacional sem ato emissor —03/11
+
+Monitor passivo5min mede GETpúblico sem sessão; DF também consulta estado técnico3020.
+Último PDF privado é referência histórica com hash/data/idade, sem afirmar emissão atual.
+MA continua tributosSEFAZ; DF continua finalidade21/JuntoaoGDF e alvo próprio não cadastrado.
+Outros desfechos, equivalência integral, volume e disponibilidade não foram ampliados pelo
+monitor. Procedimento, limites e amostras no [ledger](smokes.md).

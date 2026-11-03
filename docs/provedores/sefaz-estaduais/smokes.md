@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-02
+atualizado: 2026-11-03
 owner: OficialData
 tags: [provedor, evidencias, sefaz-estaduais]
 ---
@@ -390,3 +390,34 @@ permanece pendente por instrução do usuário. Gastos individuais reais e limit
 Evidências privadas `assets-privados/sefaz-estaduais-rodada0300-20261103/`; nenhum token/cookie
 em logs de diagnóstico. Gates fechados, abertura conjunta, pendências anteriores preservadas.
 Sem trabalho em preços, planos, cotas ou proposta nesta rodada.
+
+
+## 03/11,03:47–03:58 — sequência MS→API→saúde→sessões→RO
+
+- MS: um ato autorizado pareado. OCR/validação aceitos, sessão preservada, umaEmissaook;
+  Imprimir302 semPDF com redirects bloqueados no piloto. Sem repetir; destino/recuperação
+  pendentes, não falhaOCR. CapturaDOWNLOAD sanitizada/teste local acrescentados.
+- GO/BA/MT: hashes/provasAPI com conta comum reconferidos sem nova emissão; lote local20
+  porUF/teto5/pressão429 sem débito extra. Não extrapolar vazão da origem.
+- DF/MA: timer5min atualizado, GET200 nas duas amostras e estadoDF3020 respondendo; última
+  entrega privada datada separada de disponibilidade atual. ZeroOCR/emissão/login.
+- SP: quatro abas atuais sem500, três formulários; fora da janela publicada. Nenhuma
+  quinta autenticação confirmada, manutenção/recuperação continuam pendentes.
+- PE: formulário observado por3h47m42 entre leituras, sem provarTTL/servidor; equivalência
+  e negativaDA/inválida licitação explícitas. Nenhum ato para sustentar sessão.
+- RO: próxima implementação escolhida; contrato público refinado, captchaPNG embutido,
+  zeroPOST àorigem. Falta entrega/PDF e equivalência, sem provider/API inventados.
+
+Matriz27UFs atualizada em [portais-uf](portais-uf.md#matriz-atual-das-27-ufs).
+Gates novos fechados, abertura conjunta e semfallbackpago; nenhuma alteração comercial.
+Gasto desta sequência: origemR$0, uma tarefaCapSolverMS de custo individual não informado,
+sem recarga/cascata/novo solver. Bancos privados preservados, limpeza permanece pendente.
+Provas/manifestos: `assets-privados/sefaz-estaduais-sequencia0347-20261103/`. Ledgers locaisMS/GO/BA/MT/DF/MA/SP/PE/RO no mesmo commit.
+
+
+Validação final da sequência03:47: 89 testes PHP/1618 asserções (API63 + MS26),10 Node no
+runtime22.23.2 e Pint3arquivos aprovados. Subconjunto API/MS também revalidado após a captura
+DOWNLOAD.30arquivos privados selados pelo manifestoSHA256
+`53d98841f9dd1c7cfecdd3716bc308f62455eccaf92eb6aeba2c7ce924457e15`.
+Auditoria MS: jobs0/tokens0, estorno fictício0,30, nenhumPDF. PIDs/inícios dos dois Chromes
+conferidos04:04:33 e idênticos; sem limpeza de cookies, restart ou alteração de gate.

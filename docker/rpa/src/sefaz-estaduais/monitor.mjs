@@ -2,6 +2,7 @@
 import { pathToFileURL } from 'node:url';
 import { appendFile, mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
+import { amostrarOrigens } from './saude-origens.mjs';
 
 const estados = new Set(['CONEXAO_EXISTENTE', 'AGUARDANDO_HUMANO', 'PREPARANDO',
   'AGUARDANDO_CONSENTIMENTO', 'CONFERIR_ATO_ANTERIOR', 'SEM_SESSAO']);
@@ -10,7 +11,7 @@ const estadosPe = new Set(['SEM_PROVA_FUNCIONAL', 'CARREGANDO', 'CONTA_RECONHECI
   'AGUARDANDO_LOGIN_HUMANO', 'AGUARDANDO_CADASTRO_HUMANO', 'ERRO_APLICACAO',
   'ERRO_RETORNO_LOGOUT', 'ERRO_AUTENTICACAO']);
 
-export async function amostrar({ token, fetchImpl = fetch } = {}) {
+export async function amostrar({ token, fetchImpl = fetch, coletaOrigens = amostrarOrigens } = {}) {
   if (typeof token !== 'string' || token.length < 16) throw Error('TOKEN_INTERNO_AUSENTE');
   const headers = { Authorization: `Bearer ${token}` };
   const ler = async (path, method) => {
@@ -22,6 +23,7 @@ export async function amostrar({ token, fetchImpl = fetch } = {}) {
   };
   const tecnico = await ler('/estado', 'GET');
   const pe = await ler('/sefaz-pe/sondar', 'POST');
+  const origens = await coletaOrigens({ token, fetchImpl });
   return { observado_em: new Date().toISOString(), emissao: false,
     navegacao_solicitada: false, prova_autenticacao_servidor: false,
     gate_aberto: false, revisao: /^[a-f0-9]{8}-[a-f0-9]{12}$/.test(tecnico.revisao ?? '')
@@ -31,7 +33,7 @@ export async function amostrar({ token, fetchImpl = fetch } = {}) {
     pe: { conexao: estados.has(tecnico.pe?.estado) ? tecnico.pe.estado : 'INDETERMINADA',
       ocupado: tecnico.pe?.ocupado === true,
       dom: (pe.estados ?? []).map(e => e.estado).filter(e => estadosPe.has(e)) },
-    ap: { sessao: 'DESCARTAVEL_POR_PEDIDO', autenticacao: 'NAO_SE_APLICA' } };
+    ap: { sessao: 'DESCARTAVEL_POR_PEDIDO', autenticacao: 'NAO_SE_APLICA' }, origens };
 }
 
 export async function monitorar({ token, diretorio, amostras = 7, intervaloMs = 300000,

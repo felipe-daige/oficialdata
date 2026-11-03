@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-30
+atualizado: 2026-11-03
 owner: OficialData
 tags: [provedor, sefaz-ms, cnd-estadual, caminho-proprio, contrato]
 ---
@@ -166,3 +166,12 @@ Salvar imagem e OCR somente em diretório privado0700/arquivos0600; não registr
 JSON completo da validação ou URL com sessão. O padrão de produção não instala observador.
 Essa é a correção sustentada pela lacuna medida, não uma mudança especulativa do solver.
 Nenhuma tarefa, validação ou emissão MS nesta rodada.
+
+
+## Atualização03/11,03:47 — validação aceita e lacuna no download
+
+Captura pareada efetivamente exercitada: imagem/OCR/continuidade de sessão e validação
+`status=ok`, sem recusa. EmissaoJSONok, Imprimir302 com redirects bloqueados pelo piloto,
+sem destino preservado/PDF. Não inferir expiração nem falha deOCR. O observador opcional
+agora registra DOWNLOAD sanitizado para evitar repetir essa lacuna; não muda transporte,
+padrão do solver ou gates. Consulta nova não foi repetida. Detalhes/retomada no [ledger](smokes.md).

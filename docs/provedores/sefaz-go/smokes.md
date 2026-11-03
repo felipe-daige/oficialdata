@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-30
+atualizado: 2026-11-03
 owner: OficialData
 tags: [provedor, evidencias, sefaz-go]
 ---
@@ -92,3 +92,15 @@ por descarte.154PHP/1329asserções cobrem5UFs,redelivery,arquivo/GET,replay/con
 72Node estaduais locais aprovados. Fonte/serviço ativos não comprovam volume/SLA;volume,
 CPF/IE/positiva/restritivo próprios continuam abertos. Nada de preço/plano/cota nesta rodada.
 Provas privadas:`assets-privados/sefaz-estaduais-cinco-api-20261102/`.
+
+
+## 03/11 — revisão API sem nova emissão
+
+Original da rodada02/11 relido localmente eSHA256 reconferido. Conta comum, fila real,
+arquivo/download200, outra conta404, replay202/mesmo protocolo, conflito422 e fila final0
+já estavam comprovados. Nenhum ato de origem, OCR ou chamada à revenda nesta revisão.
+
+Lote local ampliado para20intenções nestaUF, quatro ondas de5emvoo: excesso429/Retry-After30
+sem débito extra,20protocolos distintos e arquivos entregues. RespostasHTTP simuladas;
+isso mede a aplicação, não vazão/concorrência/disponibilidade sustentadas daSEFAZ.
+Terceiros/desfechos/recuperação e abertura conjunta continuam pendentes. Evidências: `assets-privados/sefaz-estaduais-sequencia0347-20261103/`.

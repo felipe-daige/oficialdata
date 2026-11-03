@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-02
+atualizado: 2026-11-03
 owner: OficialData
 tags: [provedor, sefaz-ro, cnd-estadual, descoberta]
 ---
@@ -38,3 +38,14 @@ Próximo passo é observar a navegaçãoauxiliar necessária e o formulário nat
 inviabilidade porcaptcha/navegador/falha isolada. Antes de submeter,apresentar alvo/operação/
 custo/limite dentro da autorização vigente. Log02/11: descobertaR$0;pendências deAC/PR/MS/
 SP/PE preservadas,abertura conjunta. Provas noledger.
+
+
+## Próxima implementação —03/11
+
+- [x] SeleçãoCNPJ3/habilitação de documento, actionrelativa e validaçãoJS medidas emChrome
+  real. Captcha éPNG embutido/texto required; scriptreCAPTCHA não define o campo.
+- [ ] Medir ato/resultado/PDF, hiddenservico e escopo/equivalência antes de provider/API.
+
+EscolhidaRO pelo acesso público funcional, sem depender das sessõesgov.br. A descoberta
+não usousolver nem submeteu alvo. Log03/11 —2,592s/zeroatos/R$0; [ledger](smokes.md).
+PendênciasAM e das demaisUFs preservadas na matriz estadual.

@@ -86,3 +86,12 @@ parar apenas a unitDF; preservar marcadores, PDFs e protocolos para conciliar o 
 Status técnico não prova emissão funcional ou disponibilidade contínua. Ainda não há
 canário funcional recorrente DF; monitorar processo/estado não renova captcha ou sessão.
 Abrir comercialmente continua uma decisão conjunta separada. Gastos reais no ledger.
+
+
+## Saúde operacional sem ato emissor —03/11
+
+Monitor passivo5min mede GETpúblico sem sessão; DF também consulta estado técnico3020.
+Último PDF privado é referência histórica com hash/data/idade, sem afirmar emissão atual.
+MA continua tributosSEFAZ; DF continua finalidade21/JuntoaoGDF e alvo próprio não cadastrado.
+Outros desfechos, equivalência integral, volume e disponibilidade não foram ampliados pelo
+monitor. Procedimento, limites e amostras no [ledger](smokes.md).

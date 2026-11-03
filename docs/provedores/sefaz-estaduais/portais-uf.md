@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-31
+atualizado: 2026-11-03
 owner: OficialData
 tags: [provedor, origem, sefaz-estaduais, cnd-estadual, caminho-proprio]
 ---
@@ -18,7 +18,7 @@ Sondagem de 29/10/2026: **GET público, sem login, sem emissão, R$ 0**. Mede ap
 egresso e pistas de captcha/SSO no HTML — **não** homologa formulário, emissão para terceiro nem
 documento. `pronta()` de nenhuma fonte muda por este arquivo.
 
-**Estado atual em 31/10:** MG e RS estão ativos; GO, BA, MS, MT e MA emitiram negativas com PDF,
+**Fotografia histórica de 31/10 (a matriz atual está abaixo):** MG e RS estão ativos; GO, BA, MS, MT e MA emitiram negativas com PDF,
 mas seus gates seguem fechados; PR gerou negativa sem PDF e foi congelado após recusa 403.
 AC teve nova rodada pelo menu público e terminou em acesso negado; [contrato parcial](../sefaz-ac/README.md).
 **Continuidade AP→SP→PE:** AP abriu frame visitante em Chromium real, corrigindo a antiga
@@ -61,6 +61,57 @@ achados posteriores e o [handoff](caminho-proprio.md#próxima-frente--ac-genexus
 | SE | `https://www.sefaz.se.gov.br/SitePages/emissao_certidao_negativa.aspx` | 200 | **reCAPTCHA** |
 | SP | `https://www4.fazenda.sp.gov.br/SIDEB/CertidaoNegativaDebitos/EmitirECND` | redireciona | **SSO `idp.sp.gov.br` → broker gov.br** |
 | TO | `https://www.sefaz.to.gov.br/cnd/com.cnd.hecwbcnd01` | 200 | ✅ **URL real achada em 31/10/2026** (a desta tabela era a página institucional). GeneXus, campos `vNUM_CPF`/`vNUM_CNPJ`/`vNUM_INSC` + `vFINALIDADE1`, e **reCAPTCHA** (`GPXRECAPTCHA1_Sitekey` no `GXState`) |
+
+## Matriz atual das 27 UFs
+
+Atualização03/11/2026,03h57BRT.
+
+A tabela de URLs acima preserva o GET de29/10. Esta matriz reúne a prova mais recente e a
+próxima lacuna concreta. **Piloto não é oferta aberta**: todos os gates novos continuam
+fechados, a abertura será conjunta e não há fallback pago. MG/RS web existentes preservados.
+API privada com conta comum não significa admissão pública. Nenhuma capacidade sustentada
+ou disponibilidade contínua foi deduzida de poucos originais.
+
+| UF | Estado comprovado | Pendência concreta para avançar |
+|---|---|---|
+| AC | Bloqueado após descoberta pelo menu oficial, acesso negado | Obter acesso regular autorizado que alcance o formulário; preservar a evidência de31/10, sem repetir rotas negadas |
+| AL | Descoberta pública, SPA/hCaptcha | Medir formulário e desafio nativos em Chromium, requisição emissora e entrega; ainda sem provider/original próprio |
+| AM | HTTPS estrito e formulário NãoContribuinte medidos no Chrome | Medir CND completa, máscara/captcha e entrega; iframeCAS não comprova login obrigatório |
+| AP | Originais própria/terceiro, API privada e fila serial isolada | Ampliar desfechos e recuperação após falha; lote local de20 não prova vazão sustentada da origem |
+| BA | API privada comum completa, original e família histórica conferidos | Terceiro e CPEN/restrição próprios, recuperação/volume; lote local20, sem nova emissão nesta revisão |
+| CE | Contrato público inicial/reCAPTCHA invisível | Medir prontidão e submit nativos em Chromium, entrega e equivalência; captcha sozinho não decide viabilidade |
+| DF | Dois originais próprios; API privada→RPA3020→arquivo/download | Terceiro, contribuinte cadastrado/desfechos e equivalência históricaPDF (acervo encontrado são recibos); serial1, sem capacidade sustentada |
+| ES | Timeout em GET histórico | Revalidar acesso regular em Chromium e discriminar rede/origem antes de definir contrato; sem prova de veto |
+| GO | API privada comum completa, original e família histórica conferidos | Terceiro, positiva/restrição e recuperação/volume; lote local20 não homologa concorrência da SEFAZ |
+| MA | API privada nativaCapSolver completa, negativa própria vigente | Terceiro/desfechos, taxa OCR e recuperação/volume; escopo SEFAZ não deve ganhar dívida ativa/PGE por inferência |
+| MG | Caminho web existente ativo; API própria/terceiro e conta comum privada | Disponibilidade/capacidade sustentadas e liberação API conjunta separada; preservar A1/mTLS |
+| MS | Original histórico; tentativa03:47 aceitou OCR/validação e emissão, download302 semPDF | Identificar destino/causa do302 com captura sanitizada antes de novo teste; não repetir emissão concluída nem imputar falha aoOCR aceito |
+| MT | API privada comum completa, original conjuntoSEFAZ/PGE | Terceiro/desfechos, validação pública e recuperação/volume; lote local20, sem repetirPOST após interceptaçãoWAF |
+| PA | GET histórico vazio/timeout | Medir acesso regular/Chromium, separar alcance e contrato; não classificar indisponibilidade permanente |
+| PB | ATF próprio, dois alvos, fila/RPA3019/API/arquivos | Desfechos e disponibilidade sustentadas; lote local20 e serialização medida não provam throughput comercial |
+| PE | Dois alvos/Portal e negativaGPF própria conferidos; reuso de formulário | Recuperação sem intervenção previsível e equivalência ao slug atual por original histórico/contrato verificável; somente negativaDA, inválida para licitação |
+| PI | LoginSIAT/credenciamento concretamente negado em19/10 | Acesso regular/credenciamento específico à emissão; preservar contrato atual de duas etapas sem chamar revenda para descoberta |
+| PR | Congelado após403; negativa visual sem originalPDF | Acesso regular autorizado antes de retomar; capturarPDF/identidade e medir recuperação, sem contornar recusa |
+| RJ | DescobertaSPA/captcha/WAF | Medir navegação e submit nativos, resultado/PDF e escopo unificado; sem contrato emissor próprio completo |
+| RN | Timeout em GET histórico | Medir acesso Chromium e domínio final daUVT, depois formulário; timeout isolado não prova inviabilidade |
+| RO | Público emChrome real, CNPJ3, captchaPNG embutido/texto, POSTresultado | **Próxima implementação**: medir uma submissão e entrega nativas; falta contrato do resultado/PDF, identidade e equivalência antes de provider/API |
+| RR | URL corrigida paraportalweb, GeneXus/captcha | Medir fluxo nativo e requisitos efetivos nesse host; não repetir a antiga conclusão de que não havia desafio público |
+| RS | Caminho web existente ativo/Altcha; API privada conta comum e original | Sustentação operacional/desfechos e liberação API conjunta separada; não confundir CSF com sessãoCCC |
+| SC | WebForms/reCAPTCHA e redirect parasat.sef.sc.gov.br | Medir formulário final, campos/submit/resultado nativos e original; não fixar host antigo do catálogo |
+| SE | Descoberta pública/reCAPTCHA | Medir formulário/desafio/submit nativos, entrega e equivalência; provider próprio ainda não homologado |
+| SP | Originais dos dois alvos e recuperação anterior; quatro logins humanos em02/11 | Nova entrada/recuperação na janela publicada dias úteis06h–21h; patch de sonda pronto, sem manutenção3018 que rompaPE sem operador |
+| TO | Rota GeneXus/campos/finalidade/reCAPTCHA localizados | Medir emissão nativa e original; reimpressão semcaptcha exige controle prévio e não substitui emissor |
+
+DF/MA agora têm leituras de alcance HTTP no timer passivo5min, estado técnicoDF3020 e
+referência datada à última entrega **privada**. Não emitem nem preservam sessão por tráfego.
+SP/PE continuam com ponte/DOM, sem prova de autenticação atual no servidor. Falta alarme
+externo independente para silêncio do próprio timer. Detalhes e evidências nos ledgers.
+
+RO foi escolhido pelo acesso público funcional e contrato parcial já medido, sem depender
+de gov.br ou credenciamento. Nova medição03:54 selecionouCNPJ e confirmou imagemPNG embutida,
+`sefin_response` textual obrigatório; osPOSTs bloqueados eram telemetria/chat, não emissão.
+O scriptreCAPTCHA carregado não prova que o campo seja token. Nenhum alvo foi submetido,
+solver usado ou documento gerado. AM permanece na sequência, com pendências preservadas.
 
 ## O que a sondagem muda no plano
 
@@ -484,7 +535,7 @@ de retomada por UF. A migração continua nas frentes independentes quando uma d
 - [x] **Cadeia de CA implementada com MA:** `Support\Egresso\CadeiaIncompleta` completa o elo ausente mantendo verificação estrita. AP ainda precisa de contrato próprio.
 - [x] ✅ **URL de RR encontrada em 31/10/2026**: `portalweb.sefaz.rr.gov.br/cnd/servlet/wp_siate_emitircndcentralservicopublica`, GeneXus, campos mapeados por GET — ver seção acima.
 - [x] **RR: captcha caracterizado em 31/10/2026, e a conclusão é NÃO IMPLEMENTAR.** Ver abaixo.
-- [ ] **RR: se a CND de RR importar comercialmente**, o caminho é pedir acesso à SEFAZ-RR (API ou credencial) — não há desafio nosso a resolver ali. Até então, segue na InfoSimples.
+- [ ] **RR: retomar no host público corrigido em31/10**, `portalweb.sefaz.rr.gov.br`, GeneXus/captcha; medir contrato e desafio nativos antes de concluir necessidade de credencial. A antiga inferência de ausência de desafio público foi superada.
 - [x] **AP: hipótese de recusa por identidade descartada.** O HTML contém `noframes`; Chrome real abriu o frame visitante e emitiu no ato autorizado. Transportes diferentes não provam veto de identidade no servidor. Gate comercial permanece fechado.
 - [ ] Revisar a priorização: SP depende de sessão gov.br, não de captcha.
 

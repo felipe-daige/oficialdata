@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-30
+atualizado: 2026-11-03
 owner: OficialData
 tags: [provedor, evidencias, sefaz-ms]
 ---
@@ -155,3 +155,33 @@ compara sessão entre imagem/OCR/validação e retorna só booleanos; não muda 
 solver ou limites. Produção sem observador segue como antes; captura pronta antes de um
 futuro teste limitado, que ainda precisará confrontar a imagem real daquela intenção.
 Provas e conclusões com limites em `assets-privados/sefaz-estaduais-rodada0300-20261103/`.
+
+
+## 03/11,03:47 — tentativa pareada: captcha aceito, download302
+
+Autorização vigente aplicada a uma única intenção própria63112970000107, conta comum,
+banco/fila privados. Uma ImageToTextTask CapSolver, uma validação e um POSTEmissao;
+nenhuma repetição. ImagemPNG2713bytes, OCR `r45c` e texto submetido iguais; sessão da
+imagem preservada até a resposta, sem alteração na imagem/OCR.443ms do início da imagem
+até antes da validação; respostaHTTP200/136bytes com `status=ok`, `possuiCertidao=true`.
+Não houve recusa de captcha nesta tentativa. Isso não determina a causa das recusas antigas.
+
+O ramo vigente foi preferido e Emissao respondeuJSONok. O primeiroGETImprimir retornou
+**302/139bytes**, semPDF. O piloto estava com `allow_redirects=false` por guarda de rede;
+não capturou o destino desse redirect. Essa limitação do piloto não comprova queda,
+expiração ou veto da origem. A sessão foi mantida noCookieJar durante o ato e comparada
+porHMAC efêmero; cookies/chaves não foram exportados. Após encerrar o processo não há
+checkpoint de credenciais para recuperar esse download sem outra intenção: não refazer
+emissão às cegas para encobrir a lacuna.
+
+API terminou615, sem documento, com estorno integral do saldo **fictício** privado e
+revogação dos dois tokens. Uma tarefaOCR ocorreu; custo individual não informado pela
+API, sem estimativa nova, recarga ou troca de solver. OrigemR$0. Protocolo9800000000001.
+
+Captura privada agora também expõe eventoDOWNLOAD com status/bytes/redirect, igualdade
+dehost e somente rotas públicas permitidas; omiteLocation bruto, query, cookies e chaves.
+Teste local reproduz o302 com redirects desativados e comprova uma validação/umPOST, sem
+segredos na captura. Transporte de produção não foi alterado por esse observador opcional.
+Antes de novo ato: conferir destino/semântica do302 com captura do transporte e estabelecer
+recuperação do download da mesma intenção, sem rePOST nem segundoOCR. API funcional MS
+continua pendente; gates fechados. Evidências: `assets-privados/sefaz-estaduais-sequencia0347-20261103/`.

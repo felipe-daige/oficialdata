@@ -780,3 +780,14 @@ Detalhe e justificativa em [`padrao-de-implementacao.md`](padrao-de-implementaca
   originais e identidade/datas/escopo conferidos, isolamento/replay sem ato extra. DF3020
   isolado noCJF, gate fechado/URL produção vazia; demais desfechos/capacidade/equivalência
   pendentes.197PHP/1597asserções/78Node. [Contrato](cnd-estadual.md).
+
+
+### Continuidade estadual03/11,03:58
+
+GO/BA/MT: provas privadas com conta comum reconferidas, sem novas emissões; lote local20
+porUF valida teto5emvoo/pressão429sem débito extra e arquivo/download, sem medir capacidade
+da origem. MS: tentativa pareada aceitouOCR/sessão e Emissaook, mas Imprimir302 semPDF;
+API devolveu615/estorno privado, sem repetir. CapturaDOWNLOAD sanitizada/teste local prontos.
+DF/MA têm saúde passiva no timer existente, distinguindo processo/GET/últimoPDFprivado,
+sem canário emissor. API pública/gates novos continuam em manutenção, abertura conjunta.
+[Matriz e pendências27UFs](../../provedores/sefaz-estaduais/portais-uf.md#matriz-atual-das-27-ufs).

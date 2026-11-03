@@ -638,3 +638,14 @@ Observação03/11,03:12:42: formulárioPortal ainda reconhecido por leituraDOM, 
 login ou emissão nesta rodada. Intervalo desde00:10:38 é3h02m04s, nãoTTL/autorização atual
 no servidor. Perfis/PIDs/inícios preservados; nova operação e equivalência/API pendentes.
 Log03/11 — monitor passivo segue sem emitir para sustentar sessão.
+
+
+## Observação03/11,03:58
+
+- [x] Formulário ainda reconhecido,3h47m42 entre observações desde00:10:38; nenhum login,
+  refresh ou emissão nesta rodada. Não é medição deTTL/autenticação atual no servidor.
+- [ ] Recuperação funcional para nova operação e equivalência histórica do slug vendido
+  continuam pendentes; negativaDA/inválida licitação não foi ampliada paraCRF.
+
+Log03/11 — timer existente atualizado para também observarDF/MA, sem restart das sessões;
+nenhuma açãoVNC necessária nesta leitura. Provas e limites no [ledger](smokes.md).

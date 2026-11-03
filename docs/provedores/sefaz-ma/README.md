@@ -120,3 +120,15 @@ OrigemR$0; uma tarefaOCR ocorreu, custo individual não informado. Nenhuma recar
 Padrão2captcha/web e gates de produção preservados; seleção nativa só nesta prova privada.
 Log03/11 — integração completa comprovada na negativa própria; escopo continua somente
 tributos administrados pelaSEFAZ, sem presumir dívida ativaPGE. Provas noledger.
+
+
+## Monitoramento03/11
+
+- [x] Saúde integrada ao timer passivo existente: alcanceHTTP comTLS estrito e última
+  entrega privada datada/hash. DF tem estado técnico do atendente separado; MA é providerHTTP.
+- [x] Duas amostrasGET200, nenhuma emissão/OCR/login para manter sessão viva.
+- [ ] Disponibilidade funcional contínua, capacidade sustentada e alarme externo de silêncio
+  continuam não comprovados. Monitor não substitui validação funcional nem equivalência.
+
+Log03/11 — monitor ativo com dimensões separadas; limites dos documentos/desfechos e
+contratos anteriores permanecem no [ledger](smokes.md). Gate fechado.

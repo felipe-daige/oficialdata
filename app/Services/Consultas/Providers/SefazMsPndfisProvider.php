@@ -187,6 +187,20 @@ class SefazMsPndfisProvider implements ConsultaProvider
                 'solicitacao' => (string) ($emissao['solicitacao'] ?? ''),
             ]);
             $diagnostico?->registrar('PDF', 'RECEBIDO', $pdf->status());
+            // Piloto privado: distinguir redirect de captcha sem exportar Location,
+            // chaves/query ou Set-Cookie. O transporte normal não é alterado.
+            $localizacao = parse_url((string) $pdf->header('Location'));
+            $rotasPublicas = ['/pndfis/Home/Emissao', '/pndfis/Home/Imprimir',
+                '/pndfis/Home/Error', '/pndfis/Home/Erro', '/pndfis/Home/Index', '/pndfis/Error'];
+            ($this->evidenciaCaptcha)?->__invoke('DOWNLOAD', [
+                'http' => $pdf->status(), 'bytes' => strlen($pdf->body()),
+                'redirecionamento' => $pdf->redirect(),
+                'destino_mesmo_host' => ! empty($localizacao) && (! isset($localizacao['host'])
+                    || $localizacao['host'] === 'servicos.efazenda.ms.gov.br'),
+                'rota_publica' => in_array($localizacao['path'] ?? '', $rotasPublicas, true)
+                    ? $localizacao['path'] : 'NAO_IDENTIFICADA',
+                'query_omitida' => isset($localizacao['query']),
+            ]);
         } catch (\Throwable $e) {
             if ($diagnostico === null) {
                 report($e);
