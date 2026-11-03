@@ -67,8 +67,19 @@ Contrato completo, catálogo, formulários e a receita de automação: [certidoe
 ⚠️ Isso não prova que a casa tem processo no Pará: o tribunal não valida a razão social contra a
 Receita, ela é digitada, e o casamento pode ser **nominal** — mesmo risco de homonímia do TJRS.
 
-Falta, para a fonte nascer: um alvo nosso **limpo** no PA (para ver o nível A e a ressalva do PDF),
-e decidir se entramos na trilha assíncrona de protocolo, que a origem declara gratuita.
+**Decisão de 03/11, do Felipe, conferida no painel da InfoSimples:** o PF exige **nome da mãe** e
+**data de nascimento** (medido nos validadores, não nos asteriscos — naturalidade e nacionalidade
+vêm por default e **não** são parede, ao contrário do que esta ficha dizia em 02/11). A revenda
+exige os mesmos campos; é padrão de mercado para certidão criminal de PF, e **nossa fonte vai
+exigir também**.
+
+Requisitos de alvo quando a fonte nascer: **PJ** = documento + razão social, ambos da cadastral
+gratuita, roda para qualquer CNPJ; **PF** = documento + nome + mãe + nascimento, com estado civil
+escolhido por nós.
+
+Frente encerrada com **uma pergunta em aberto**: o **nível A** (PDF na hora) não foi provado,
+porque o alvo usado caiu em "processo encontrado". Não é incerteza de viabilidade — é uma emissão
+a mais, em alvo nosso sem histórico no Pará, que fecha nível A, ressalva e granularidade juntos.
 
 ## Documentos neste diretório
 

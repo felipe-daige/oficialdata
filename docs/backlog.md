@@ -31,7 +31,9 @@ tags: [backlog]
 
 - [ ] ⚠️ TJPA: o resultado **não prova que a casa tem processo no Pará** — o tribunal não valida a razão social contra a Receita, ela é digitada, e o casamento pode ser **nominal** (nome genérico, mesmo risco do TJRS). Para separar, usar alvo com razão social distintiva.
 
-- [ ] TJPA: falta um alvo nosso **limpo** no PA para ver o **nível A** (PDF na hora) e a ressalva do documento. Só isso separa o estado de virar fonte.
+- [x] 2026-11-03 — **TJPA: requisitos de alvo decididos e frente encerrada.** Medido nos validadores (não nos asteriscos): o PF exige nome, **mãe**, **nascimento** e estado civil; **naturalidade e nacionalidade vêm por default e NÃO são parede** — corrige o que eu havia escrito em 02/11. Decisão do Felipe, conferida por ele no painel: a revenda `tribunal/tjpa/cert-criminal` exige os mesmos campos, é **padrão de mercado**, e nossa fonte vai exigir também. Requisitos: **PJ** = documento + razão social (ambos da cadastral gratuita, roda para qualquer CNPJ); **PF** = documento + nome + mãe + nascimento.
+
+- [ ] TJPA, única pergunta em aberto: o **nível A** (PDF na hora) não foi provado — o alvo usado caiu em "processo encontrado". Uma emissão em alvo nosso **sem histórico no Pará** fecha nível A, ressalva do documento e granularidade de uma vez. Não é incerteza de viabilidade.
 
 - [ ] TJPA: decidir se entramos na trilha assíncrona — o botão "Protocolar Solicitação" (provável `POST protocolo/novo`) abre análise humana em 5 dias úteis, que a origem declara **gratuita**. **Não foi clicado**: protocolar é ato.
 

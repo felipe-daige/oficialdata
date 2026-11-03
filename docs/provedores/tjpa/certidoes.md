@@ -303,8 +303,57 @@ chegou ao tribunal.
    página. Filtrar pelo *path*, e armar o gatilho só depois do clique.
 2. **Começar pela rota de emissão não funciona**: ela vem com o documento travado.
 
+
+## 7. Decisão de 03/11/2026 — o PF exige mãe e nascimento, e está certo assim
+
+Medido nos **validadores** da tela (não nos asteriscos): o PF do TJPA invalida com
+`nomePessoa`, **`nomeMae`**, **data de nascimento** e **estado civil** vazios. Já **naturalidade**
+(`Pará`) e **nacionalidade** (`BRASIL`) chegam preenchidas por default, e `nomePai`, `CEP` e
+`endereco` são opcionais — ao contrário do que esta ficha dizia antes, esses quatro **não** são
+parede.
+
+⚠️ Correção do que ficou escrito em 02/11: eu listei naturalidade e nacionalidade como obstáculo
+lendo o asterisco do rótulo, não o validador. Asterisco de tela não é requisito.
+
+🔴 **Decisão do Felipe (03/11), conferida por ele no painel da InfoSimples: a revenda exige os
+mesmos campos, e isso é o padrão do mercado para certidão criminal de PF. Nossa fonte vai exigir
+também.** Não é defeito da origem nem limitação nossa: é como o produto funciona em todo lugar.
+
+Consequência prática para quando a fonte nascer:
+
+| Pessoa | Requisitos de alvo |
+|---|---|
+| **PJ** | `documento` + `razao_social` — ambos saem da cadastral gratuita. **Roda para qualquer CNPJ.** |
+| **PF** | `documento` + `nome` + **`nome_mae`** + **`data_nascimento`**; `estado_civil` é escolha nossa no select; naturalidade e nacionalidade usam o default da origem |
+
+Ou seja: **PJ é a fonte barata e universal; PF depende de perfil durável enriquecido**, exatamente
+como as demais certidões criminais do catálogo.
+
+## 8. Estado ao fechar a frente — 03/11/2026
+
+| Peça | Situação |
+|---|---|
+| Canal e fluxo de duas telas | ✅ medido |
+| Catálogo: 4 naturezas, 10 tipos | ✅ por GET público |
+| API: 33 endpoints | ✅ extraída |
+| Pré-checagem `validar-criacao` | ✅ grátis, sem captcha, sem auth |
+| Corpo exato da emissão | ✅ capturado |
+| Emissão real | ✅ feita em alvo nosso, autorizada |
+| **Custo por certidão** | ✅ **R$ 0,00** — emissão não leva captcha |
+| **Distingue processo de erro** | ✅ desfecho **nomeado**, com mensagem e prazo |
+| Nível A (PDF na hora) | ❌ **não provado** — o alvo caiu em "processo encontrado" |
+| Ressalva do documento | ❌ depende do nível A |
+| Granularidade (estadual ou por comarca) | ❌ |
+
+**O que falta é um alvo limpo.** Não é incerteza de viabilidade: é uma emissão a mais, em CPF ou
+CNPJ nosso sem histórico no Pará, que fecha nível A, ressalva e granularidade de uma vez.
+
 ## Log
 
+- 2026-11-03 (7ª parte) — Validadores do PF medidos: obrigatórios são nome, **mãe**, **nascimento**
+  e estado civil; naturalidade e nacionalidade vêm por default — **corrige** o que ficou escrito em
+  02/11. Decisão do Felipe, conferida no painel da InfoSimples: a revenda exige o mesmo, é padrão
+  de mercado, e **nossa fonte vai exigir também**. Frente encerrada com nível A em aberto.
 - 2026-11-03 (6ª parte) — 🟢 **Emissão real autorizada, alvo nosso.** A emissão **não exige
   captcha** (cabeçalhos registrados: só cookie de sessão) → custo R$ 0,00. E a origem **distingue**:
   devolveu `erro: 1.0` com "Processo(s) encontrado(s)" e mandou para análise de 5 dias úteis, em vez
