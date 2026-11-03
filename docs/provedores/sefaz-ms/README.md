@@ -9,11 +9,47 @@ tags: [provedor, origem, sefaz-ms, cnd-estadual, caminho-proprio]
 
 [Índice de origens](../origens.md) · [Catálogo operacional completo](../catalogo-operacional.md) · [Caminho próprio por UF](../sefaz-estaduais/caminho-proprio.md)
 
+## Retomada para sessão nova — 03/11/2026
+
+**Última evidência:** auditoria offline de 15h21, [ledger](smokes.md), arquivo
+`assets-privados/sefaz-estaduais-retomada1517-20261103/ms-recuperacao.json`.
+A tentativa pareada de 03:47 está em `assets-privados/sefaz-estaduais-sequencia0347-20261103/`.
+Manifestos conferidos na preparação; não houve nova consulta/emissão.
+
+**Comprovado:** negativa histórica 210059/2026; na intenção privada 9800000000001 houve
+um OCR, validação aceita/sessão preservada, Emissão ok e Imprimir 302 sem PDF. O processo
+encerrou sem checkpoint de Location/CookieJar/chaves; não há recuperação executável dessa
+intenção nos artefatos atuais. API funcional MS continua sem documento. **Hipóteses:** destino
+do 302, expiração/falha de origem e causas das recusas anteriores; não misturar as amostras.
+
+**Tentativas e freios:** 02/11 sem etapa completa, 03/11 00:31 com captcha recusado/zero
+emissão, 03:47 com emissão aceita/sem download e 15:21 só auditoria. Não repetir OCR,
+validação ou Emissão, não trocar solver/grafia, não limpar reserva/banco para tentar de novo.
+O evento DOWNLOAD foi acrescentado após o último ato; não recompõe a captura perdida.
+Custo individual CapSolver anterior desconhecido, sem transformar sentinela zero em custo.
+
+**Próxima ação:** preparar e testar offline checkpoint privado anterior à transmissão e
+retomada de download da mesma intenção. Sucesso: teste recupera cadeia 302/PDF sem novo
+OCR/POST, com captura sanitizada e contexto protegido. Interromper se exigir reconstruir a
+sessão perdida ou repetir emissão; eventual intenção nova tem plano/limite próprios, só após
+esta etapa documental. Continuam pendentes terceiros/CPF/IE/positiva/restrição/volume.
+
+**Preservar:** banco/fila privados e artefatos do protocolo, original histórico e reservas;
+o piloto PHP antigo já encerrou. MS usa CookieJar HTTP por intenção, sem perfil humano a
+copiar. Não tocar nos Chromes SP/PE ou nos serviços 3018/3019/3020 para diagnosticar MS.
+Gate fechado/abertura conjunta, sem fallback pago. [Ordem e autorizações](../sefaz-estaduais/caminho-proprio.md#retomada-para-sessão-nova--03112026).
+
+- [x] Memória de retomada e limites conferidos offline; nenhuma emissão nesta preparação.
+- [ ] Checkpoint/recuperação segura e prova funcional real API MS permanecem abertos.
+
+Log 03/11/2026 — Retomada consolidada; intenção antiga indeterminada e custo OCR desconhecido,
+sem novas operações.
+
 ## Documentos neste diretório
 
 - [Catálogo operacional](catalogo-operacional.md): a chave vendida, o provider, o estado do gate e o custo por ato.
 - [CND estadual (Certidão Tributária)](certidao-debitos.md): contrato do PNDFIS público medido em 30/10/2026, base do caminho próprio no lugar da InfoSimples.
-- [Smokes](smokes.md): ledger append-only de atos na origem. **Um ato: a negativa 210059/2026, em 30/10/2026.**
+- [Smokes](smokes.md): ledger append-only da negativa 210059/2026 e das tentativas API posteriores sem PDF.
 
 ## Contrato e autoridade
 
@@ -38,7 +74,7 @@ virada é conjunta com as demais CND estaduais (decisão de 30/10/2026).
 - [x] ✅ **Primeiro ato em 30/10**, disparado pelo Felipe: negativa 210059/2026, 8,83 s, R$ 0,0150 de OCR ([ledger](smokes.md)).
 - [x] Expressões de leitura conferidas contra o documento real — e **as três estavam erradas**, corrigidas no mesmo dia.
 - [x] Tempo parametrizado em `consultas.tempos_fontes.cnd_estadual.sefaz_ms_pndfis` (8,8 s · 1 amostra).
-- [ ] Medir a taxa de acerto do OCR: 1 ato, 1 tentativa — amostra de um não é taxa.
+- [ ] Medir a taxa de acerto do OCR; as amostras históricas e API, de capturas diferentes, não estabelecem taxa confiável.
 - [ ] Exercitar a emissão NOVA (`chave`): o ato de 30/10 foi **reemissão** da vigente.
 - [ ] Medir os desfechos **Positiva** e **restritivo**.
 

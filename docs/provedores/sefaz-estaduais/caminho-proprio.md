@@ -32,7 +32,7 @@ parcial GPF/Portal. GO/BA/MT e DF/MA mantêm provas/limites atuais. AC está blo
 [órgão](../sefaz-ac/README.md). As faixas de transporte das UFs pendentes vêm de
 sondagens datadas; GET e bundle não homologam POST, desfecho ou PDF. Captcha, navegador e
 timeout isolado não provam inviabilidade. Ver a [matriz das27UFs](portais-uf.md#matriz-atual-das-27-ufs)
-e a [continuidade](#continuidade031115h27--recuperação-e-resultado-controlado).
+e a [retomada para sessão nova](#retomada-para-sessão-nova--03112026).
 
 ## O que muda e o que não muda
 
@@ -78,28 +78,109 @@ executor, nunca o produto: mesma chave, mesmo card, mesmo preço, mesma cota.
 
 ## Frente atual — API e recuperação das sessões
 
-Atualizado em02/11/2026,23h: implementação e homologação técnica, sem trabalho em preços,
-planos, cotas ou proposta. Novos gates fechados e abertura conjunta; autorização e limites abaixo:
+### Retomada para sessão nova — 03/11/2026
 
-| UF | Comportamento medido e próximo passo |
-|---|---|
-| AC | Bloqueado após descoberta: menu oficial termina em acesso negado. Retomar com acesso regular ao assistente ou orientação do órgão; causa desconhecida. [Contrato/provas](../sefaz-ac/README.md) preservados |
-| GO/BA | Um original por UF nesta rodada em API privada/conta comum/fila/arquivo/download, identidade e famílias históricas conferidas. Outros alvos/desfechos/volume pendentes; [GO](../sefaz-go/README.md), [BA](../sefaz-ba/README.md) |
-| MT/MA | Mesmo fluxo API privado e PDFs conferidos; MT SEFAZ/PGE com exclusões, MA somente tributos SEFAZ/sem presumir PGE. MA reentregou vigente após uma tarefa CapSolver autorizada. Datas e pendências nos [MT](../sefaz-mt/README.md)/[MA](../sefaz-ma/README.md) |
-| MS | API local coberta; Ato02/11 sem etapa preservada; novo ato03/11 diagnosticou captcha recusado na validação, zeroPOSTemissão/semPDF/estorno. Causa da recusa aberta, semrepetição. [Estado/provas](../sefaz-ms/README.md) |
-| PB | Rota3019 isolada, dois alvos/PDFs/fila e API conferidos; carga local separada da capacidade de origem. Demais desfechos, volume e disponibilidade sustentada pendentes. [Estado/provas](../sefaz-pb/README.md) |
-| AP | Atendente implantado;própria e Brasil Salomão com PDFs corretos/R$0 e fila serial real. Gates fechados;volume/CPF/IE/demais desfechos pendentes. UUIDv5 aplicado3018;[contrato/ledger](../sefaz-ap/README.md) |
-| SP | Dois alvos/PDFs e recuperação19h comprovados; quatro logins humanos no dia. Às22:27 SSO intermediário; aba antiga com erro de retomada. Patch da sonda pronto, ainda não aplicado3018; recuperação/TTL/volume/CPF/CPEN pendentes. [Estado/provas](../sefaz-sp/README.md) |
-| PE | Própria+terceiro/PDFs e negativa GPF↔Portal conferidos; dívida ativa, **inválida para licitação**. Equivalência histórica aberta, excluída da API. Login humano23:55 recuperou conta; formulário retomado00:10 e DOMreconhecido02:42, semnova emissão. Nova operação após recuperação/TTL pendentes. [Estado/provas](../sefaz-pe/README.md) |
-| DF | Provider/fonte/resolver/RPA3020/API privada implementados, negativa própria com PDF/identidade/datas/escopo. Gate fechado; terceiros/desfechos/equivalência histórica/volume pendentes. [Contrato/provas](../sefaz-df/README.md) |
-| RO/AM | Formulários medidos em Chromium real, sem alvo/ato. Contrato emissor/PDF insuficiente; não inferir inviabilidade por captcha ou navegador. [RO](../sefaz-ro/README.md)/[AM](../sefaz-am/README.md) |
+**Objetivo:** substituir a execução revendida de `cnd_estadual` nas 27 UFs por caminhos
+próprios com original, identidade, escopo, datas e desfechos conferidos, integrados à fila,
+arquivo e download da API. A migração continua aberta; formulário, gate pronto ou teste local
+não encerram homologação. A fotografia abaixo termina na evidência de **03/11, 15h52 BRT**;
+esta preparação foi exclusivamente documental/offline, sem nova emissão ou aferição de saúde.
 
-Nas frentes novas, nenhuma integração comercial é criada a partir de campos/desfechos
-presumidos. Formulário pode ser implementado antes do ato; provider/fonte/resolver ficam
-condicionados ao contrato suficiente do retorno e obtenção do documento. Fonte emissora deve
-impedir retry automático (`FonteNaoIdempotente`). Chave/preço/cota/card, ausência de fallback
-pago e abertura conjunta permanecem os invariantes acima. Ao bloquear uma UF, registrar causa,
-evidência e intervenção específica e continuar as frentes independentes.
+**Autorizações vigentes e precedência:** a autorização ampla de 01/11 para trabalhar em todas
+as UFs e os dois CNPJs autorizados em 02/11 (item 8) permanecem registrados. **A instrução
+atual é preparar a retomada sem novas emissões nesta etapa**: não executar smoke, POST emissor,
+solver, login ou manutenção operacional nesta preparação. As tentativas já consumidas não
+ganham nova autorização de retry ao trocar de sessão. Depois desta etapa, retomar pelos
+pré-requisitos de cada órgão, declarando intenção, alvo, custo e limite antes de eventual ato;
+não pedir de novo autorização ampla já concedida nem extrapolar seus limites financeiros.
+Autorizações pontuais de OCR MS/MA já foram consumidas; não autorizam recarga, cascata ou
+novas tarefas ilimitadas. Custo individual CapSolver não informado continua desconhecido.
+
+Novos gates fechados e abertura conjunta (30/10); MG/RS web preservados. A API segue em
+manutenção/admin, com testes de conta comum privados, sem admissão pública. Mesma chave,
+card, preço e cota; sem fallback pago na execução própria e sem trabalho comercial nesta
+etapa. Limpeza dos bancos temporários foi expressamente adiada e não bloqueia a migração.
+
+### Matriz atual e pendências das 27 UFs
+
+O detalhamento por UF continua na [matriz de 27 linhas](portais-uf.md#matriz-atual-das-27-ufs).
+Este quadro agrupa o estado para decidir a retomada; nenhuma UF foi encerrada por sair do foco.
+
+| UF(s) | Último estado comprovado | Pendência que permanece |
+|---|---|---|
+| MG, RS | Web própria ativa; originais/API privada própria e terceiro | Sustentação, capacidade/desfechos e decisão de abertura API; preservar A1/mTLS MG e CSF RS |
+| GO, BA, MT, MA | Originais e cadeia API privada com conta comum; provas reutilizadas sem emissão nova | Terceiro/desfechos/recuperação/volume; MA sem presumir PGE, MT sem repetir POST após WAF; OCR real de MA a conciliar |
+| AP, PB, DF | Originais e API privada; AP/PB dois alvos e fila serial, DF dois originais próprios | Desfechos/capacidade sustentada; DF terceiro/contribuinte cadastrado/equivalência histórica; lote local não mede vazão da origem |
+| MS | Negativa histórica; 03:47 OCR aceito/Emissão ok, Imprimir 302 sem PDF; auditoria 15:21 sem checkpoint | Intenção antiga irrecuperável com os artefatos atuais; preparar recuperação segura antes de qualquer novo ato; API funcional e custo OCR individual abertos |
+| RO | Dois POSTs próprios às 15h18/15h21, ambos 302/erro genérico, zero PDF | Diagnosticar com a segunda captura antes de terceiro POST; original/identidade/escopo/equivalência antes de provider/API |
+| SP | Originais de dois alvos; humano/captcha e recuperação do formulário/inicialização 200 às 15h48–15h52, sem emitir | TTL/renovação/esforço/escala e demais desfechos; causas de erro 20/500 e dispensa de 2FA abertas; patch da sonda ainda não implantado |
+| PE | Originais Portal/GPF próprios equivalentes nesta negativa CNPJ sem IE ativa; conferência 15h25 | Histórico da revenda ou contrato verificável; recuperação/nova operação/desfechos; API excluída. Somente dívida ativa, inválida para licitação; sem exigir novo produto CRF |
+| AM | Formulário NãoContribuinte/HTTPS medidos | CND completa, máscara/captcha, retorno/PDF e equivalência; iframe CAS não prova login obrigatório |
+| AC | Menu oficial termina em acesso negado | Acesso regular ao assistente/orientação do órgão antes de retomar; bloqueio preservado |
+| PR | Negativa visual sem PDF; recusa 403 posterior | Frente congelada até acesso regular autorizado; sem contornar recusa ou gastar outro token automaticamente |
+| AL, CE, RJ, SC, SE, RR, TO | Descobertas públicas datadas, sem original próprio homologado | Medir fluxo nativo/desafio/submit/entrega por UF; RR no host corrigido, SC no host final SAT, TO reimpressão não substitui emissor |
+| ES, PA, RN | GETs históricos com timeout/vazio | Revalidar alcance regular em Chromium e separar rede de origem antes de contrato; RN conferir domínio final UVT |
+| PI | Credenciamento SIAT negado em 19/10 | Obter acesso regular específico, preservando contrato atual de duas etapas; sem descoberta paga |
+
+### Ordem dos próximos passos
+
+1. **Conferir contexto local:** ler esta seção, matriz e fichas MS/RO/SP/PE; validar artefatos,
+   guardas e commits abaixo antes de executar. Não reexecutar scripts privados já consumidos.
+   Sucesso: saber a última intenção de cada UF e suas reservas; falta de prova é lacuna, não
+   motivo para emitir novamente. Preservar bancos, arquivos, reservas e perfis.
+2. **RO primeiro:** diagnosticar offline `ro-segundo/` e confrontar formulário/JS já guardados.
+   Sucesso: explicação verificável do erro ou referência funcional nativa para retorno/PDF.
+   Sem isso, interromper antes do terceiro POST, manter RO em descoberta e avançar AM.
+   Provider/fonte/API só depois de original e contrato suficientes.
+3. **MS independente:** registrar a impossibilidade da recuperação antiga e preparar/testar
+   offline checkpoint privado e retomada exclusiva de download na mesma intenção. Sucesso:
+   recuperar em teste 302→download sem novo OCR/POST, com sessão protegida e captura antes do
+   envio. Sem checkpoint/semântica segura, parar; uma futura nova intenção não recupera a antiga.
+4. **SP e PE sem canário emissor:** SP parte da recuperação comprovada 15h52, sem pedir login
+   por precaução; PE parte da leitura 15h25 sem formulário, sem inferir expiração. Revisar patch
+   SP e monitor antes de eventual manutenção isolada de 3018, preservando PE. Para PE, buscar
+   original histórico já contratado/contrato verificável e preparar entrada regular sem
+   Pesquisar. Sucesso: evidência de sessão/contrato, distinguindo DOM de servidor; login ou
+   consentimento efetivamente exigido interrompe para intervenção humana, sem loop/keep-alive.
+5. **AM e demais UFs:** seguir a pendência de cada linha da matriz; não esperar MS/SP/PE para
+   descoberta independente. AC bloqueado, PR congelado e PI sem credenciamento mantêm suas
+   condições. Não repetir provas GO/BA/MT/MA/AP/PB/DF apenas para reconstituir a sessão.
+6. **Fechamento futuro:** conferir desfechos/terceiros/equivalência, capacidade, recuperação,
+   monitoramento e alarme externo de silêncio. Só então avaliar abertura conjunta; testes de
+   carga locais, timer ativo ou poucos PDFs não autorizam oferta contínua/SLA.
+
+### Processos, provas e commits a preservar
+
+SP: perfil `/estado/chromes/sefaz-sp-isolado-20261102/perfil`, Chrome PID 2193895/início
+80983903, CDP somente loopback 9346. PE: `/estado/chromes/sefaz-humano-20261101-2/perfil`,
+Chrome PID 1943430/início 73636973, display 95; perfil gov.br anterior também preservado.
+São identificadores da última fotografia, não ordem para matar/recriar processos. Conferir
+PID, início e argv antes de qualquer manutenção; não copiar perfil vivo/cookies nem remover locks.
+
+Preservar nó RPA principal/servidor 3000, atendente AP/SP/PE 3018
+(`oficialdata-sefaz-estaduais.service`, última release registrada `16dee0cb-a834f7617ce8`),
+PB isolada 3019 e DF/CJF 3020, conector comum e timer passivo de 5 min. MS não tem piloto
+recuperável em execução; RO usa Chrome descartável no CJF, sem depender de login humano.
+Nenhum container/Chrome reiniciado nesta preparação; VNC SP já encerrado pelo timer, sem
+reabertura automática. Configurações/credenciais ficam nos locais existentes, fora dos docs.
+
+Provas privadas: `assets-privados/sefaz-estaduais-retomada1517-20261103/` (MS/RO/PE),
+`assets-privados/sefaz-sp-recuperacao1547-20261103/` (SP) e
+`assets-privados/sefaz-estaduais-sequencia0347-20261103/` (MS pareado e sequência anterior).
+Os três `SHA256SUMS` foram conferidos offline nesta preparação: respectivamente 37, 11 e
+30 entradas, todas íntegras. As contagens históricas de 38/12 arquivos incluem o próprio
+manifesto. Ler resumos/ledgers antes de arquivos privados com headers; não transcrever
+cookies, tokens, chaves ou credenciais. Ledgers dos órgãos discriminam o que foi medido.
+
+Commits confirmados: `59ba0426` (recuperação SP sem emitir), `3383b5c8` (RO/MS/PE e sessão SP),
+`497ec15e` (MS pareado/monitor DF-MA/matriz 27), `c787f46c` (DF/MA API privada), `07a64de3`
+(OCR API/recuperação PE). Não tratá-los como prova de implantação de patches ainda preparados.
+
+- [x] Retomada consolidada nos documentos existentes, evidências locais conferidas, sem emissão.
+- [ ] Migração/homologação das 27 UFs e decisão conjunta de abertura continuam pendentes.
+
+Log 03/11/2026 — Preparação documental: objetivo, autorizações, matriz, ordem, limites de
+repetição e preservação operacional atualizados; nenhuma emissão, solver ou manutenção nova.
 
 ## Próxima frente — AC GeneXus
 

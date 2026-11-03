@@ -203,3 +203,18 @@ zero requisições externas/gasto adicional. A condição anterior de recuperar 
 não é executável com os artefatos remanescentes. Retomada futura exige plano distinto com
 checkpoint privado antes de transmitir; não contar nova intenção como recuperação desta.
 Prova: `assets-privados/sefaz-estaduais-retomada1517-20261103/ms-recuperacao.json`.
+
+
+## 03/11/2026 — registro de retomada, sem nova tentativa
+
+Último fato operacional permanece a auditoria 15h21 da intenção 9800000000001; artefato
+`assets-privados/sefaz-estaduais-retomada1517-20261103/ms-recuperacao.json`, manifesto
+conferido offline. OCR aceito/Emissão ok/Imprimir302 da rodada03:47 não entregaram PDF;
+perda de checkpoint impede recuperar aquela intenção. Custo CapSolver individual desconhecido.
+
+[README](README.md#retomada-para-sessão-nova--03112026) passa a explicitar captura anterior ao
+envio e teste offline de retomada do download sem segundo OCR/POST como próxima ação.
+Se depender de reconstruir contexto perdido/reemitir, parar; não reexecutar pilotos, limpar
+reserva/banco nem trocar solver/grafia automaticamente. Preservar banco privado/artefatos,
+sem tocar em perfis SP/PE. Gate fechado, prova real API MS pendente. Zero operação externa,
+gasto adicional ou emissão nesta preparação; não é um smoke funcional novo.

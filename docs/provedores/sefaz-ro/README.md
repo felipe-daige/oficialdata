@@ -9,6 +9,43 @@ tags: [provedor, sefaz-ro, cnd-estadual, descoberta]
 
 [Origens](../origens.md) · [Frente estadual](../sefaz-estaduais/caminho-proprio.md)
 
+## Retomada para sessão nova — 03/11/2026
+
+**Última evidência:** duas submissões próprias às 15h18/15h21, descritas no [ledger](smokes.md).
+Capturas em `assets-privados/sefaz-estaduais-retomada1517-20261103/ro-primeiro/` e
+`ro-segundo/`; a segunda contém pedido/headers/Location completos privados. Manifesto
+conferido offline nesta preparação, sem nova submissão.
+
+**Comprovado:** CNPJ=3, serviço=02, captcha PNG/texto e um POST nativo por tentativa;
+302 para formulário `tipo=erro`, zero PDF/confirmação de emissão. Segundo intervalo
+imagem→POST de 11,283s e JSESSIONID igual. **Hipóteses:** OCR incorreto, TTL, vínculo
+interno do desafio, erro de origem ou requisito auxiliar; resposta genérica não distingue.
+URL da revenda coincide, mas não prova equivalência de documento ainda inexistente.
+
+**Tentativas e freios:** primeiro intervalo 60,375s; o segundo teste reduziu a espera,
+sem alterar o desfecho. Não houve terceiro POST. Não reexecutar os scripts consumidos,
+trocar captcha/solver para adivinhar, limpar marcadores ou repetir submissão automaticamente.
+`docker/rpa/src/sefaz-ro/medicao.mjs` tem guardas/captura e seis testes locais; PDF sintético
+não é prova funcional. Nenhum provider/fonte/API RO deve nascer de retorno presumido.
+
+**Próxima ação:** examinar offline a segunda captura e formulário/JS guardados para obter
+explicação verificável do erro ou referência funcional nativa do retorno/PDF. Sucesso:
+identificar lacuna concreta de contrato e plano de medição com captura antes do envio.
+Sem explicação/referência, interromper antes de terceiro POST, manter RO em descoberta e
+seguir AM. Original/identidade/escopo/datas/equivalência são pré-requisitos de provider/API;
+eventual novo ato fica fora desta preparação documental.
+
+**Preservar:** diretórios privados, marcadores/reservas consumidos e trilha por intenção.
+Os testes usaram Chrome descartável/headless no CJF, separado dos perfis humanos; não há
+sessão gov.br a reconstruir para RO. Preservar nó CJF/DF 3020, principal 3000, atendentes
+3018/3019 e Chromes SP/PE; não copiar cookies/headers aos docs. Gate/abertura conjunta e
+ausência de fallback pago mantidos. [Ordem e autorizações](../sefaz-estaduais/caminho-proprio.md#retomada-para-sessão-nova--03112026).
+
+- [x] Duas tentativas e critérios de parada registrados, sem novo POST nesta preparação.
+- [ ] Causa do erro e contrato suficiente/original antes de implementar provider/API.
+
+Log 03/11/2026 — Retomada preparada por diagnóstico, com freio explícito antes de terceiro POST.
+
 ## Documentos neste diretório
 
 - Este README: contrato parcial e duas submissões controladas sem documento.
@@ -29,7 +66,7 @@ emissão. Não houve escolha de tipo,preenchimento ou clique.
 
 ## Estado e retomada
 
-- [x] Formulário público medido emChromium real;nenhumalvo digitado.
+- [x] Formulário público medido em Chromium real sem alvo na descoberta de 02/11; dois POSTs próprios posteriores registrados abaixo.
 - [ ] Medir tipos/enums,ação nativa,requisição emissora e obtenção do original.
 - [ ] Conferir identidade/escopo/validade/equivalência,dedup,falha,recuperação,fila/isolamento.
 - [ ] Provider/fonte/API não implementados semcontrato suficiente. Nenhumgate próprio aberto.
@@ -65,7 +102,7 @@ Location literal: HTTP para o formulário público com `tipo=erro`; a navegaçã
 terminou em HTTPS/200. Não houve login, mensagem explicativa, PDF ou confirmação de emissão.
 Isso não comprova leitura errada, TTL, vínculo interno do captcha nem inviabilidade.
 
-- [x] Imagem/resposta, cookies e retorno pareados por tentativa; segunda guarda também
+- [x] Imagem/resposta, cookies e retorno registrados por tentativa; primeira sem pedido/Location brutos, segunda guarda também
   pedido/headers/Location privados para diagnóstico sem novo ato.
 - [x] Motor de captura preparado em `docker/rpa/src/sefaz-ro/medicao.mjs`: alvo/serviço/captcha
   exatos, marcador antes de transmitir, bloqueio de segundo POST e TLS, Location só privado.

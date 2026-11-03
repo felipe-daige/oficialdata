@@ -9,6 +9,44 @@ tags: [provedor, origem, sefaz-sp, cnd-estadual, govbr]
 
 [Origens](../origens.md) · [Spec estadual](../sefaz-estaduais/caminho-proprio.md)
 
+## Retomada para sessão nova — 03/11/2026
+
+**Última evidência:** recuperação de 15h48–15h52, [ledger](smokes.md), diretório
+`assets-privados/sefaz-sp-recuperacao1547-20261103/`, `SHA256SUMS` conferido offline
+nesta preparação. Nenhum estado de sessão foi revalidado agora.
+
+**Comprovado:** originais próprios e de Brasil Salomão em 02/11; login exigido às 15h17
+de 03/11, humano relatou captcha/sem 2FA, erro 20 SSO seguido de entrada regular com
+formulário e inicialização Blazor 200, sem emitir. **Hipóteses:** causa do erro 20/500,
+confiança do navegador como causa da dispensa de 2FA, TTL e renovação autônoma. Quatro
+logins de 02/11 e uma intervenção de 03/11 não são frequência diária nem SLA.
+
+**Tentativas e freios:** a última recuperação usou três entradas regulares limitadas;
+a leitura intermediária foi afetada pelo guarda da sonda, corrigido na aba descartável.
+Não dar refresh no callback/erro SSO, repetir login/QR/captcha, emitir para manter sessão
+ou concluir prontidão só pelo DOM. Não executar smoke anterior, apagar reserva/marker ou
+reiniciar o perfil para reconstituir evidência. Patch de sonda preparado continua fora da
+release 3018; não tratar teste local como implantação.
+
+**Próxima ação:** revisar offline o patch e o procedimento de manutenção isolada do
+atendente antes de qualquer aplicação; depois desta etapa, eventual leitura regular sem
+Emitir pode aferir necessidade real de humano. Sucesso: sonda distingue formulário/login/
+erro terminal sem POST emissor e manutenção preserva PE/PIDs/inícios/reservas. Interromper
+se houver ato em voo, consentimento pendente, disputa de perfil ou login realmente exigido;
+solicitar intervenção concreta apenas nesse caso. TTL/esforço/escala/desfechos seguem abertos.
+
+**Preservar:** `/estado/chromes/sefaz-sp-isolado-20261102/perfil`, Chrome PID 2193895/início
+80983903 e CDP loopback 9346, além do perfil anterior. Identificadores são da última
+fotografia: conferir início/argv antes de manutenção. Manter PE PID 1943430/início 73636973,
+atendente 3018/release `16dee0cb-a834f7617ce8`, 3000/3019/3020 e timer. Não copiar perfil
+vivo/cookies, matar Chrome ou recriar container. VNC temporário já encerrou, sem reabrir.
+Gate fechado/abertura conjunta e sem fallback pago. [Ordem e autorizações](../sefaz-estaduais/caminho-proprio.md#retomada-para-sessão-nova--03112026).
+
+- [x] Recuperação e evidência de retomada registradas, sem nova operação nesta preparação.
+- [ ] Patch implantado/validado preservando PE, TTL/renovação/esforço/escala e demais desfechos.
+
+Log 03/11/2026 — Retomada documental parte da recuperação 15h52; nenhuma emissão ou novo login.
+
 ## Recuperação verificada sem emissão — 03/11, 15h48–15h52
 
 - [x] Humano relatou login com captcha e sem solicitação de2FA. Causa da dispensa não medida;

@@ -727,3 +727,19 @@ responde, mesmos perfis/PIDs/inícios e nenhum restart/limpeza/login/emissão ne
 Pendências: original histórico ou confirmação verificável de contrato equivalente e
 recuperação para nova operação. Nenhuma emissão como manutenção de sessão. Gasto realR$0.
 Provas: `assets-privados/sefaz-estaduais-retomada1517-20261103/pe-*.json`.
+
+
+## 03/11/2026 — registro de retomada, sem nova sondagem ou emissão
+
+Última evidência permanece a comparação/leitura15h24–15h26 em
+`assets-privados/sefaz-estaduais-retomada1517-20261103/pe-equivalencia.json` e
+`pe-dom.json`; manifesto conferido offline. Negativa própria GPF↔Portal correspondente
+nesta amostra CNPJ semIEativa, dívida ativa/inválida licitação, não equivalência histórica
+integral. Ausência do formulário nessa leitura não comprova expiração do servidor.
+
+[README](README.md#retomada-para-sessão-nova--03112026) registra busca de original já
+contratado/contrato verificável como próxima ação; sem prova manter equivalência parcial e
+exclusãoAPI. Recuperação posterior deve parar para humano se login/consentimento exigido,
+sem Pesquisar/loop/keep-alive. Preservar perfilPE/Chrome1943430/início73636973, SP, pontes,
+reservas e monitor; sem copiar credenciais. Não descobrir via chamada paga nem ampliar para
+novoCRF. Zero nova navegação/login/solver/emissão/gasto adicional nesta preparação.

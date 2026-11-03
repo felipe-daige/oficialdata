@@ -1862,3 +1862,5 @@ tags: [backlog]
 - 2026-11-03 — CND própria: MS indeterminado sem checkpoint/sem reenvio e custoOCR desconhecido; RO doisPOSTs→erro genérico semPDF, captura/guardas testados; SP login requerido no servidor/VNC solicitado; PE equivalência parcial reconferida. Matriz27 e gates fechados preservados ([spec](provedores/sefaz-estaduais/caminho-proprio.md#continuidade031115h27--recuperação-e-resultado-controlado)).
 
 - 2026-11-03 — SP: humano relatou captcha/sem2FA; erro20SSO recuperado por entrada regular, reuso e inicialização200 conferidos sem emissão. Perfis preservados;TTL/escala/causas continuam abertos, gates fechados ([ledger](provedores/sefaz-sp/smokes.md)).
+
+- 2026-11-03 — Retomada CND estadual consolidada na [spec existente](provedores/sefaz-estaduais/caminho-proprio.md#retomada-para-sessão-nova--03112026) e fichas/ledgers MS/RO/SP/PE: autorizações, evidências, freios de repetição, próxima ação e preservação de perfis/processos; pendências das 27 UFs intactas, sem novo handoff ou emissão.

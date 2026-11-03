@@ -9,6 +9,48 @@ tags: [provedor, origem, sefaz-pe, cnd-estadual, govbr]
 
 [Origens](../origens.md) · [Spec estadual](../sefaz-estaduais/caminho-proprio.md)
 
+## Retomada para sessão nova — 03/11/2026
+
+**Última evidência:** comparação offline GPF/Portal e leitura de 15h24–15h26, [ledger](smokes.md)
+e [contrato](certidao-debitos.md). Arquivos `pe-equivalencia.json`/`pe-dom.json` em
+`assets-privados/sefaz-estaduais-retomada1517-20261103/`, manifesto conferido nesta preparação.
+Login humano 23h55 de 02/11 e formulário 00h10–03h58 são evidências anteriores, não sessão atual.
+
+**Comprovado:** dois alvos com PDF Portal; original GPF próprio corresponde à negativa
+Portal desta amostra CNPJ sem IE ativa. Escopo dívida ativa, **inválida para licitação**,
+validade 30/01/2027. Às 15h25 havia abas logout/GPF e não o formulário Portal. **Hipóteses:**
+expiração no servidor, causa ligada à confiança no navegador, TTL/recuperação automática e
+equivalência integral ao PDF efetivamente revendido. Ausência de formulário não prova logout;
+domínio/slug iguais e dois originais próprios não substituem prova histórica da revenda.
+
+**Tentativas e freios:** histórico contém falha QR/SSO, recuperação humana, consentimento
+de inspeção, reuso SPA recusado pelo preflight e entrada regular posterior funcional.
+Login 23h55 foi relatado sem captcha/2FA; não eliminar intervenções futuras por essa amostra.
+Não repetir QR/login/Pesquisar, atualizar aba de logout, apagar marker/reserva ou emitir
+como keep-alive. `Pesquisar` já solicita documento. Não repetir descoberta paga InfoSimples
+nem ampliar a investigação para novo produto CRF por causa da ressalva de licitação.
+
+**Próxima ação:** buscar original histórico já contratado do mesmo alvo/desfecho ou
+confirmação verificável do contrato GPF→Portal, e confrontar escopo/ressalvas/validade.
+Sucesso: equivalência sustentada por essa prova, com lacunas dos demais desfechos explícitas.
+Sem original/confirmação, manter equivalência parcial e PE excluído da API. Em retomada
+operacional posterior, entrada regular sem alvo/Pesquisar deve comprovar acesso ao formulário;
+login/consentimento exigido interrompe para humano, sem loop. Nova operação após recuperação,
+CPF/IE/IE ativa/positiva/narrativa/capacidade continuam pendentes; nenhuma emissão nesta etapa.
+
+**Preservar:** `/estado/chromes/sefaz-humano-20261101-2/perfil`, display 95, Chrome PID
+1943430/início 73636973, além do perfil gov.br anterior. Manter SP PID 2193895/início
+80983903, ponte/conector comum e atendente 3018/release `16dee0cb-a834f7617ce8`, PB 3019,
+DF/CJF 3020 e timer passivo. Conferir identidade do processo antes de manutenção; não
+copiar perfil vivo/cookies, limpar locks nem reiniciar Chrome/container. Consentimento
+nativo permanece humano quando exigido, sem copiar credenciais para a retomada.
+Gate fechado/abertura conjunta, sem fallback pago. [Ordem e autorizações](../sefaz-estaduais/caminho-proprio.md#retomada-para-sessão-nova--03112026).
+
+- [x] Equivalência parcial e estado da última leitura registrados sem nova operação.
+- [ ] Prova histórica/contrato equivalente, recuperação/nova operação e integração API.
+
+Log 03/11/2026 — Retomada consolidada sem emissão, preservando escopo DA e pendências PE.
+
 ## Continuidade delimitada — 03/11, 15h25
 
 Originais próprios GPF e Portal reconferidos offline por bytes/hash/texto. Correspondem

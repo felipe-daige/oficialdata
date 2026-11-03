@@ -465,3 +465,23 @@ no navegador. Uma intervenção humana03/11, separada das quatro confirmadas02/1
 esforço ativo cronometrado. Perfis/PIDs/inícios preservados, VNC expirou automaticamente.
 DemaisUFs/pendências e gates fechados preservados na matriz27; ausência de fallback pago e
 abertura conjunta mantidas. Prova/limites completos no ledgerSP e diretório privado próprio.
+
+
+## 03/11/2026 — preparação documental da retomada, sem nova operação
+
+Atualizados spec e READMEs MS/RO/SP/PE nos arquivos existentes: objetivo, autorizações e
+restrição atual de não emitir, matriz/pendências das 27 UFs, ordem RO por diagnóstico →
+AM independente, plano MS de checkpoint, critérios de interrupção e preservação de perfis.
+Nenhum POST, OCR/solver, login, navegação externa, manutenção ou limpeza nesta preparação.
+
+Verificação offline dos SHA256SUMS: retomada1517 com 37 entradas, recuperação SP1547 com
+11 e sequência0347 com 30; todas conferem. Contagens anteriores de 38/12 arquivos incluem
+o manifesto. Evidência mais recente continua 03/11,15h52; não foi revalidada saúde/sessão.
+Código das guardas RO, evento DOWNLOAD MS e gates comentados MS/SP/PE conferidos localmente,
+sem executar os motores. Ledgers anteriores preservados, sem apresentar teste local como
+homologação externa. Custo individual OCR MS anterior continua desconhecido.
+
+[Retomada na spec](caminho-proprio.md#retomada-para-sessão-nova--03112026) e fichas dos órgãos
+registram próxima ação/sucesso/interrupção. AC bloqueado/PR congelado e demais UFs intactos;
+gates novos fechados/abertura conjunta, MG/RS web preservados, sem fallback pago ou mudança
+comercial. Commits-base: 59ba0426, 3383b5c8, 497ec15e, c787f46c e 07a64de3.

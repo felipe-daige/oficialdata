@@ -30,6 +30,22 @@ Providers declarados no registry: `infosimples`.
 Contrato específico consolidado ainda pendente: a implementação e as referências compartilhadas
 estão no catálogo operacional. Nenhuma homologação foi inventada por esta organização.
 
+## Retomada para sessão nova — 03/11/2026
+
+Começar pela [seção de retomada na spec](caminho-proprio.md#retomada-para-sessão-nova--03112026):
+objetivo, autorizações com a restrição atual de não emitir, matriz das 27 UFs, ordem e critérios
+de interrupção. Depois ler [MS](../sefaz-ms/README.md), [RO](../sefaz-ro/README.md),
+[SP](../sefaz-sp/README.md) e [PE](../sefaz-pe/README.md). RO segue primeiro por diagnóstico,
+MS requer plano de checkpoint antes de novo ato; AM é a próxima frente independente.
+SP recuperado às 15h52; PE equivalência parcial/recuperação abertas. AC bloqueado, PR congelado,
+demais UFs preservadas na [matriz](portais-uf.md#matriz-atual-das-27-ufs).
+
+- [x] Preparação documental nos arquivos existentes, manifestos conferidos offline; sem emissão.
+- [ ] Homologação integral, capacidade/monitoramento e decisão conjunta de abertura pendentes.
+
+Log 03/11/2026 — Retomada consolidada com evidências, freios de repetição, perfis/processos
+e commits; nenhum novo handoff, emissão, login, solver ou manutenção.
+
 ## Frente atual —03/11,15h52
 
 MS: recuperação do download indeterminada por ausência de checkpoint original, sem reenvio;

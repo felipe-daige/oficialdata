@@ -83,3 +83,18 @@ mapear o resultado/PDF antes de outro ato. Sem dependência de login demonstrada
 Contrato público da revenda reconferido: mesma URL e CNPJ/CPF/IE; nenhum ato pago InfoSimples.
 Provas: `assets-privados/sefaz-estaduais-retomada1517-20261103/ro-*/`; cookies/headers brutos
 somente0700/0600, fora de docs/git/logs. Gates fechados, abertura conjunta, sem fallback pago.
+
+
+## 03/11/2026 — registro de retomada, sem terceiro POST
+
+Duas submissões históricas continuam o total medido; 302/erro genérico, zero PDF ou
+confirmação de emissão, causa aberta. Manifesto de
+`assets-privados/sefaz-estaduais-retomada1517-20261103/` conferido offline; priorizar
+`ro-segundo/` para pedido/headers/Location pareados. A primeira captura não tem pedido e
+Location brutos completos; a redução de espera não provou causa do erro.
+
+[README](README.md#retomada-para-sessão-nova--03112026): próxima ação é diagnóstico offline,
+com explicação verificável/referência funcional antes de terceiro POST; sem isso interromper
+e seguir AM. Guardas/testes de captura existem, sem provider/API homologados. Preservar
+reservas consumidas e provas privadas; não reexecutar scripts nem usar perfis humanos SP/PE.
+Zero requisição à origem, solver, gasto adicional ou emissão nesta preparação documental.

@@ -570,3 +570,18 @@ Selagem:12arquivos conferidos, manifestoSHA256
 `1f293cef792f6c506818ffc35dc0510faaf825d2745f5239c326b1a8c91914bc`.
 Verificação foi real e sem emissão; nenhuma mudança de código produtivo ou teste local foi
 usada como substituto de prova funcional. Nenhum cookie/token exportado para essa trilha.
+
+
+## 03/11/2026 — registro de retomada, sem nova sondagem ou emissão
+
+Última evidência continua a recuperação15h48–15h52 e inicialização200 sem ato emissor;
+`assets-privados/sefaz-sp-recuperacao1547-20261103/SHA256SUMS` conferido offline,11entradas.
+A conta histórica de12arquivos inclui o manifesto. Nenhuma saúde/sessão foi revalidada.
+Uma intervenção humana03/11 e quatro autenticações02/11 permanecem amostras separadas.
+
+[README](README.md#retomada-para-sessão-nova--03112026) registra revisão offline do patch/
+manutenção isolada como próxima ação, freio se houver disputa/ato/consentimento pendente e
+intervenção humana somente quando realmente exigida. Patch preparado não foi implantado
+nesta etapa. Preservar perfilSP, Chrome2193895/início80983903, PE1943430/início73636973,
+3018/3019/3020/3000, reservas e VNC já encerrado. Não renovar login/callback ou emitir como
+keep-alive. TTL/causas/2FA/esforço/escala continuam abertos. Zero nova operação/custo externo.
