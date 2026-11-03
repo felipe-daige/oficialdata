@@ -27,8 +27,14 @@ três variantes, FAC e eleitoral. Leque maior que o do TJBA.
 **O PJ pede só CNPJ + razão social** (os dois saem da cadastral gratuita), contra o PF, que exige
 nome da mãe, nascimento, naturalidade e estado civil — a mesma parede do TJPE.
 
-⚠️ **Nenhum captcha apareceu nas duas telas de emissão.** O sitekey de hCaptcha do bundle é
-provavelmente do login/área interna; confirmar no submit antes de prometer custo zero de solver.
+🔴 **O fluxo tem DUAS telas, e o hCaptcha está na primeira.** A porta é `/solicitacao-certidao`
+(documento + hCaptcha + Pesquisar); `/emissao-certidaoCnpj` é a tela de **conferência** e chega com
+o documento **`disabled`**. Isso corrige a leitura da véspera: não havia captcha *nas telas de
+emissão* porque ele é cobrado antes. Custo por certidão: **1 hCaptcha**, que o CapSolver só resolve
+com proxy e token amarrado ao IP.
+
+⚠️ Ressalva da origem, para o card: divergência entre o cadastro do CPF/CNPJ e a base processual
+derruba a emissão online e manda ao fórum — desfecho a distinguir de "tem processo".
 
 Isso confirma, pela própria origem, que a revenda enxerga um pedaço pequeno: o
 `tribunal/tjpa/cert-criminal` da InfoSimples é só criminal, só PF, e pede RG, órgão e UF emissora,

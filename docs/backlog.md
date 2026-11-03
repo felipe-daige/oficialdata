@@ -17,7 +17,11 @@ tags: [backlog]
 
 - [x] 2026-11-03 — 🟢 **TJPA medido a fundo, e é o melhor da frente.** Catálogo por GET público: 4 naturezas e 10 tipos — distribuição de interdição, inventário, falência e recuperação judicial e feitos de família, criminal em três variantes, FAC e eleitoral; leque maior que o do TJBA. **Nenhum captcha nas duas telas de emissão** (o sitekey de hCaptcha do bundle é provavelmente do login). **O formulário PJ pede só CNPJ + razão social**, ambos da cadastral gratuita; o PF exige mãe, nascimento, naturalidade e estado civil. R$ 0,00. [Contrato](provedores/tjpa/certidoes.md).
 
-- [ ] TJPA: preencher o formulário PJ no Chrome honesto com alvo nosso e **parar antes do submit**, só para capturar endpoint e corpo. Depois, uma emissão autorizada. Confirmar no submit se o hCaptcha entra.
+- [x] 2026-11-03 — 🔴 **TJPA: o fluxo tem DUAS telas, e isso corrige a leitura da véspera.** A porta é `/solicitacao-certidao` (escolha CPF/CNPJ, número do documento, **hCaptcha**, Pesquisar); `/emissao-certidaoCnpj` é a tela de **conferência** e chega com o documento **`disabled`** — robô que comece por ela trava em silêncio. Não havia captcha *nas telas de emissão* porque ele é cobrado antes: custo por certidão é **1 hCaptcha**, que o CapSolver só resolve com proxy e token amarrado ao IP. Ressalva oficial capturada: divergência entre cadastro e base processual derruba a emissão online. R$ 0,00. [Contrato](provedores/tjpa/certidoes.md).
+
+- [ ] TJPA: resolver **um** hCaptcha na etapa 1 com alvo nosso e parar na conferência — revela o endpoint e o corpo da pesquisa, o que a origem sabe do CNPJ e se há divergência cadastral, **sem emitir**. Custo: 1 solve com proxy. Só depois, a emissão.
+
+- [ ] TJPA, armadilhas de automação já pagas: (1) o host **se chama** `portal-certidao`, então filtrar requisição por "certidao" na URL inteira casa todo POST do site e aborta o boot da página — filtrar pelo *path* e armar o gatilho só após o clique; (2) começar pela rota de emissão não funciona, o documento vem travado.
 
 - [ ] ⚠️ TJES: a 4ª combinação (navegador honesto pelo residencial) foi tentada em 03/11 e **não medida** — a imagem do `rpa-1` não traz `src/proxy-local.js` e a ponte escrita à mão quebrou o túnel TLS (`ERR_SSL_PROTOCOL_ERROR` até no alvo de controle). Nada se conclui. Refazer embarcando a ponte do repositório na imagem do RPA.
 

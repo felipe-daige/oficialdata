@@ -28,10 +28,28 @@ outra vez: ausência de slug é ausência de revenda, não de origem.
 Versão declarada no rodapé: 25/09/2026. Não é linkado no HTML estático do portal institucional:
 foi preciso renderizar `www.tjpa.jus.br/PortalExterno/` para achar.
 
-🟢 **Nenhum captcha nas duas telas de emissão.** O bundle traz um sitekey de hCaptcha
-(`249c0bf6-bf70-4726-9b98-c4b83a30561e`), mas ele não aparece em `/emissao-certidao` nem em
-`/emissao-certidaoCnpj` — provavelmente pertence ao login/área interna. **Confirmar no submit
-antes de prometer custo zero de solver.**
+## 2.1 🔴 O fluxo tem DUAS telas, e a de emissão não é a porta
+
+Medido em 03/11 e **corrige a leitura da véspera**: `/emissao-certidaoCnpj` é a tela de
+**conferência**, não a de entrada. Aberta direto, ela vem vazia e com o campo de CNPJ
+**`disabled`** — nada é digitável ali, e qualquer robô que comece por essa rota trava em silêncio.
+
+| Etapa | Rota | O que tem |
+|---|---|---|
+| **1 — porta** | `/solicitacao-certidao` | escolha CPF ⁄ CNPJ, campo **Número do Documento** (+ data de nascimento quando CPF), **hCaptcha**, botão **Pesquisar** |
+| **2 — conferência e emissão** | `/emissao-certidaoCnpj` (PJ) ou `/emissao-certidao` (PF) | dados já preenchidos pela etapa 1, **documento travado**, selects de **Natureza** e **Tipo**, botão **Emitir Certidão** |
+
+🔴 **O hCaptcha existe e está na etapa 1**, não no submit: a tela traz `h-captcha-response` (e um
+`g-recaptcha-response` ao lado). O sitekey do bundle é `249c0bf6-bf70-4726-9b98-c4b83a30561e`.
+Isso **derruba a leitura de 02/11** de que não haveria captcha — não havia *nas telas de emissão*,
+porque o captcha é cobrado antes. Custo por certidão: **1 hCaptcha**, e o CapSolver só o resolve
+**com proxy**, com o token amarrado ao IP ([[project-captcha-corrida-nao-cascata]]).
+
+⚠️ **Ressalva da própria origem, para o card:** *"Caso o sistema apresente divergência em dados
+cadastrais do CPF/CNPJ em relação aos dados em nossa base de dados processuais, será necessário
+dirigir ao Fórum mais próximo, munido de cópia e original de comprovante de residência e documento
+de identificação com foto."* Ou seja, divergência cadastral derruba a emissão online — e é um
+desfecho a distinguir de "tem processo".
 
 ## 3. Catálogo, por GET público (medido 03/11/2026)
 
@@ -67,9 +85,12 @@ usa. O leque é mais largo que o do TJBA.
 
 ### PJ — `/emissao-certidaoCnpj` 🟢 o caminho barato
 
+⚠️ Chega preenchida pela etapa 1; **o campo de CNPJ vem `disabled`** (é `p-inputmask` dentro de
+`P-INPUTMASK`, com o atributo `disabled` no próprio input).
+
 | Campo | `formcontrolname` | Obrigatório |
 |---|---|---|
-| CNPJ | (input sem `fc`) | ✅ |
+| CNPJ | (input sem `fc`, **travado**) | vem da etapa 1 |
 | Razão Social | `razaoSocial` | ✅ |
 | Nome Fantasia | `nomeFantasia` | — |
 | Endereço | `endereco` | — |
@@ -89,8 +110,9 @@ derivam do documento. **PJ primeiro; PF só com perfil durável enriquecido.**
 
 ## 5. O que ainda NÃO se sabe
 
-- Endpoint e corpo do POST de emissão (as telas foram só carregadas, nunca submetidas).
-- Se o hCaptcha entra no submit.
+- Endpoint e corpo do POST de emissão. Tentei capturá-lo por **interceptação com `abort`** —
+  montar a requisição na tela e matá-la antes de sair — e não cheguei lá, porque a etapa 1 exige
+  o hCaptcha. O método é válido e fica pronto para quando houver autorização.
 - Se cobra, e se é estadual ou por comarca.
 - Se é síncrono: a existência de `/acompanhar-analise` e `/documentos-analise` sugere que **parte**
   das modalidades passa por análise humana.
@@ -98,13 +120,23 @@ derivam do documento. **PJ primeiro; PF só com perfil durável enriquecido.**
 
 ## 6. Próximo passo
 
-Preencher o formulário PJ no Chrome honesto com alvo nosso e **parar antes do submit**, só para
-capturar o endpoint e o corpo que a tela monta. Depois, uma emissão autorizada.
+Resolver **um** hCaptcha na etapa 1 com alvo nosso e parar na tela de conferência: isso revela o
+endpoint e o corpo da pesquisa, mostra que dados a origem tem sobre o CNPJ e diz se há divergência
+cadastral — tudo **sem emitir**. Custo: 1 solve de hCaptcha com proxy. Só depois, a emissão.
+
+⚠️ Dois aprendizados de automação que já custaram execuções aqui:
+1. **O host se chama `portal-certidao`**, então filtrar requisição por "certidao" na URL inteira
+   casa todo POST do site — na primeira tentativa isso abortou as chamadas de boot e quebrou a
+   página. Filtrar pelo *path*, e armar o gatilho só depois do clique.
+2. **Começar pela rota de emissão não funciona**: ela vem com o documento travado.
 
 ## Log
 
+- 2026-11-03 (2ª parte) — Fluxo real mapeado: são **duas telas**, e a porta é
+  `/solicitacao-certidao`, com documento + **hCaptcha**; a de emissão é conferência e traz o
+  documento `disabled`. **Corrige a leitura de que não haveria captcha** — ele é cobrado antes.
+  Ressalva oficial sobre divergência cadastral capturada. Custo R$ 0,00.
 - 2026-11-03 — Catálogo completo por GET público (4 naturezas, 10 tipos) e os dois formulários
-  lidos campo a campo. PJ pede só CNPJ + razão social. Nenhum captcha nas telas de emissão.
-  Custo R$ 0,00.
+  lidos campo a campo. PJ pede só CNPJ + razão social. Custo R$ 0,00.
 - 2026-11-02 — Canal localizado e inventário de rotas extraído do bundle; hCaptcha identificado
   no bundle. Custo R$ 0,00.
