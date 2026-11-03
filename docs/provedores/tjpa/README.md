@@ -45,10 +45,17 @@ Isso confirma, pela própria origem, que a revenda enxerga um pedaço pequeno: o
 `tribunal/tjpa/cert-criminal` da InfoSimples é só criminal, só PF, e pede RG, órgão e UF emissora,
 nome da mãe e endereço — campos que não derivam do documento. **O caminho é robô próprio.**
 
-Contrato, catálogo e os dois formulários campo a campo: [certidoes.md](certidoes.md).
+🎯 **03/11: o fluxo inteiro foi capturado sem emitir nada** — o POST de emissão foi abortado na
+saída e entregou o corpo exato de `certidaoCivel`. Também apareceu a pré-checagem
+`GET protocolo/validar-criacao` (grátis, sem captcha, sem auth), que é o equivalente do
+`DUPLICATA_NA_ORIGEM`. E dois achados que mudam o desenho: a **pesquisa não faz chamada de rede**
+(só navega com o documento no `history.state`) e o **PJ não consulta a Receita** — a razão social é
+digitada pelo solicitante.
 
-Próximo passo: preencher o formulário PJ no Chrome honesto com alvo nosso e **parar antes do
-submit**, só para capturar endpoint e corpo. Depois, uma emissão autorizada.
+Contrato completo, catálogo, formulários e a receita de automação: [certidoes.md](certidoes.md).
+
+Próximo passo: **uma emissão autorizada em alvo nosso**. Ela responde de uma vez se há captcha no
+envio, se cobra, o prazo, o que o PDF traz e a ressalva. Antes dela, nada vira fonte.
 
 ## Documentos neste diretório
 

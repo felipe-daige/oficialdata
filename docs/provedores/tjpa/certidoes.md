@@ -129,6 +129,66 @@ Detalhes que valem contrato:
 Ambiente da SPA, do próprio bundle: `endpointBff:"/api"`, `exigirCaptcha:true`,
 `hcaptchaSiteKey:"249c0bf6-bf70-4726-9b98-c4b83a30561e"`.
 
+## 3.3 🎯 O FLUXO COMPLETO, capturado em 03/11/2026 — sem emitir nada
+
+Dirigi a tela com o captcha já resolvido e **abortei o POST de emissão na saída**: a requisição foi
+montada pela própria página e registrada aqui, e nunca chegou ao tribunal.
+
+### Como a etapa 1 realmente funciona (e não é o que parecia)
+
+🔴 **A pesquisa não consulta nada.** O botão `Pesquisar` **não faz chamada de rede**: ele só navega,
+levando o documento no `history.state` — medido: `{"data":{"numCNPJ":"63112970000107"}}`. Para PJ o
+tribunal **não busca a Receita**: a razão social chega vazia e é **digitada pelo solicitante** (daí
+os campos editáveis na conferência). O `consultarCertidaoExistente` → `mni/receitafederal` do bundle
+não entra neste caminho.
+
+🔴 **Nenhum `validar-hcaptcha` disparou.** O hCaptcha da etapa 1 é barreira **de tela**; o portão de
+servidor que medimos no §3.2 existe, mas a página não o chama nesse ponto.
+
+### Pré-checagem — grátis, sem captcha, sem auth
+
+```
+GET /api/portalcertidao/protocolo/validar-criacao?nrDocSolicitante={doc}&idTipoCertidao={id}
+→ 200 {"data":{"bloqueado":false,"idProtocolo":null,"message":null}}
+```
+É o **equivalente do `DUPLICATA_NA_ORIGEM`**: diz se já há protocolo para aquele documento e tipo,
+**antes** de gastar. Medido em 0,19 s para os tipos 4 e 1, com o CNPJ da casa.
+
+### Emissão — o corpo exato
+
+```
+POST /api/portalcertidao/certidaoCivel
+{"nomePessoa":"F. D. D. SERVICOS LTDA","tipoDocumento":"CNPJ","documento":"63112970000107",
+ "endereco":"não informado","nmMaeSolicitante":"","nmPaiSolicitante":"","idTipoCertidao":4,
+ "nomeFantasia":"","idEstadoCivil":1,"idNacionalidade":1,"tpParticipacao":1,
+ "segredo":false,"arquivado":false,"idModeloCertidao":1}
+```
+
+Detalhes que só a captura dá:
+- `endereco` vai como **`"não informado"`** quando vazio — string literal, não nulo.
+- Campos de PF (`nmMaeSolicitante`, `nmPaiSolicitante`, `nomeFantasia`) viajam **vazios** no PJ.
+- `idEstadoCivil: 1`, `idNacionalidade: 1`, `tpParticipacao: 1`, `idModeloCertidao: 1` são
+  **defaults** que a tela manda sempre.
+- ⚠️ **Não há token de captcha no CORPO.** Os cabeçalhos desta requisição não foram registrados —
+  **confirmar antes de afirmar que a emissão é livre de captcha.** Se for, o custo por certidão do
+  PA cai para **R$ 0,00**.
+
+### Tipos oferecidos ao PJ cível — são dois
+
+O catálogo tem dez, mas a tela de PJ cível só oferece **"CERTIDÃO DE DISTRIBUIÇÃO DE FALÊNCIA E
+RECUPERAÇÃO JUDICIAL"** (`idTipoCertidao: 4`) e **"CERTIDÃO DE DISTRIBUIÇÃO DE FEITOS CÍVEIS"**.
+E a natureza, para PJ, é só **Cível ou Criminal** — o bundle filtra `id === 1 || id === 2`.
+
+### A receita de automação que funcionou
+
+🔴 **Injetar o token na textarea não dirige o form; substituir o widget, sim.** O que passou:
+bloquear `hcaptcha.com` por interceptação e instalar, com `evaluateOnNewDocument`, um stub de
+`window.hcaptcha` cujo `render()` chama `opts.callback(token)` com um token **real** de solver.
+Aí o Angular registra, o botão vale de verdade e a tela navega.
+
+⚠️ E escolher `p-dropdown` **por rótulo, nunca por índice**: o de Tipo só popula depois que a
+Natureza é escolhida, e por índice eu peguei o mesmo dropdown duas vezes.
+
 ## 4. Os dois formulários
 
 ### PJ — `/emissao-certidaoCnpj` 🟢 o caminho barato
@@ -158,10 +218,10 @@ derivam do documento. **PJ primeiro; PF só com perfil durável enriquecido.**
 
 ## 5. O que ainda NÃO se sabe
 
-- **Corpo** do POST de emissão e a rota da pesquisa. Os endpoints estão nomeados (§3.1) e o
-  portão está provado (§3.2), mas o payload de `certidaoCivel` ainda não. `consultarCertidaoExistente`
-  aponta para `GET mni/receitafederal/{a}/{b}`, que sob `/api` devolve 404 — ou a rota tem outra
-  grafia, ou é da área interna.
+- ⚠️ **Se a emissão exige captcha.** O corpo não leva token; os cabeçalhos não foram registrados.
+  É a única pergunta que separa o PA de custar R$ 0,00 por certidão.
+- Se cobra custas, a granularidade, o prazo e a ressalva do documento — nada disso se sabe sem
+  **uma emissão autorizada**.
 - Se cobra, e se é estadual ou por comarca.
 - Se é síncrono: a existência de `/acompanhar-analise` e `/documentos-analise` sugere que **parte**
   das modalidades passa por análise humana.
@@ -169,9 +229,10 @@ derivam do documento. **PJ primeiro; PF só com perfil durável enriquecido.**
 
 ## 6. Próximo passo
 
-~~Chamar `validar-hcaptcha` direto.~~ **Feito e aprovado (§3.2).** Falta só descobrir a rota de
-pesquisa e o corpo de `certidaoCivel`. Com o portão aberto, o caminho mais barato é dirigir a tela
-**depois** de validar o captcha por API, ou achar a grafia certa da rota `mni/`.
+O contrato está completo o bastante para escrever a fonte: pré-checagem grátis, corpo exato da
+emissão, catálogo, naturezas e tipos por pessoa. **Falta uma emissão autorizada em alvo nosso**,
+que responde de uma vez: se há captcha no envio, se cobra, qual o prazo, o que o PDF traz e qual a
+ressalva. Antes dela, nada vira fonte.
 
 ## 6.1 🔴 Por que a tela não submeteu, e a lição que fica
 
@@ -198,6 +259,10 @@ chegou ao tribunal.
 
 ## Log
 
+- 2026-11-03 (5ª parte) — 🎯 **Fluxo completo capturado sem emitir**: POST de emissão abortado na
+  saída entrega o corpo exato de `certidaoCivel`; achada a pré-checagem grátis
+  `protocolo/validar-criacao`; provado que a pesquisa **não faz chamada de rede** e que o PJ **não
+  consulta a Receita**. Receita de automação: stub de `window.hcaptcha`. ~R$ 0,10 de solver.
 - 2026-11-03 (4ª parte) — 🟢 **Portão provado**: a origem aceita token de solver em
   `validar-hcaptcha` (campo `token`, não `response`), hCaptcha clássico sem score, e **sem exigir
   egresso residencial** — validou do datacenter. 1 solve, 29 s, ~R$ 0,02.

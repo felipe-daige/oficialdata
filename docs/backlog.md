@@ -23,7 +23,15 @@ tags: [backlog]
 
 - [x] 2026-11-03 — 🟢 **TJPA: o portão abre.** `POST /api/portalcertidao/dadosusuario/validar-hcaptcha` com `{"token": …}` do 2Captcha devolveu `{"success":true,"hostname":"tjpa.jus.br"}`. É hCaptcha **clássico** (sem score), o solve leva 29 s e custa ~R$ 0,02 — e, decisivo, **não exige egresso residencial**: o solve foi pedido declarando o proxy, mas a validação partiu do datacenter e passou, porque o TJPA não manda `remoteip` ao siteverify. A cicatriz do CJE/TJRJ vale para o Rio e não se generaliza. ⚠️ O campo é `token`; com `response` vem 400 e `missing-input-response`, que engana. [Contrato](provedores/tjpa/certidoes.md).
 
-- [ ] TJPA: falta a rota de pesquisa e o corpo de `certidaoCivel`. `consultarCertidaoExistente` aponta para `GET mni/receitafederal/{a}/{b}`, que sob `/api` dá 404 — outra grafia, ou é da área interna.
+- [x] 2026-11-03 — 🎯 **TJPA: fluxo completo capturado SEM EMITIR.** POST de emissão abortado na saída entrega o corpo exato de `certidaoCivel` (`nomePessoa`, `tipoDocumento`, `documento`, `endereco` que vai como a string `"não informado"` quando vazio, `idTipoCertidao`, e os defaults `idEstadoCivil/idNacionalidade/tpParticipacao/idModeloCertidao = 1`). Achada a pré-checagem **`GET protocolo/validar-criacao?nrDocSolicitante=&idTipoCertidao=`** → `{bloqueado, idProtocolo}`, grátis, sem captcha e sem auth: é o `DUPLICATA_NA_ORIGEM` do PA. ~R$ 0,10. [Contrato](provedores/tjpa/certidoes.md).
+
+- [x] 2026-11-03 — TJPA, dois achados que mudam o desenho: a **pesquisa não faz chamada de rede** (só navega com o documento no `history.state`) e o **PJ não consulta a Receita** — a razão social é digitada pelo solicitante. Para PJ só há natureza Cível ou Criminal, e a cível oferece dois tipos: falência/recuperação judicial (id 4) e feitos cíveis.
+
+- [ ] ⚠️ TJPA: **o corpo da emissão não leva token de captcha**, e os cabeçalhos não foram registrados. É a única pergunta entre o PA e um custo de **R$ 0,00 por certidão**. Conferir na próxima execução.
+
+- [ ] TJPA: **uma emissão autorizada em alvo nosso** responde de uma vez se há captcha no envio, se cobra, o prazo, o que o PDF traz e a ressalva. Antes dela, nada vira fonte.
+
+- [x] 2026-11-03 — Receita de automação que vale para qualquer SPA com captcha: **substituir o widget, não preencher a textarea**. Bloquear `hcaptcha.com` por interceptação e instalar com `evaluateOnNewDocument` um stub de `window.hcaptcha` cujo `render()` chama `opts.callback(token)` com token real de solver. E escolher `p-dropdown` **por rótulo, nunca por índice** — o dependente só popula depois do pai.
 
 - [ ] 🔴 TJPA, lição de RPA que custou 1 solve: **injetar o token do hCaptcha na textarea NÃO dirige um formulário Angular.** Ponte residencial de pé, máscara aceita, 2Captcha devolveu o token, o botão Pesquisar até habilitou — e o clique não disparou requisição nenhuma. O componente escuta o callback do widget, não o valor do campo. Caminho: falar com `validar-hcaptcha` direto, em vez de dirigir a tela.
 
