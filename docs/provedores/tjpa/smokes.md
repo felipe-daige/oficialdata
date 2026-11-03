@@ -33,11 +33,24 @@ O que barrou, em duas frentes:
    repetidamente *"Workers could not solve the Captcha"* e estouro de espera, e o CapSolver
    devolveu *"We don't support this service"* **também com `HCaptchaTask`**.
 
-### 🔴 O achado que importa: a conta do CapSolver não resolve hCaptcha, de tipo nenhum
+### 🔴 O achado, medido tipo a tipo — e NOSSO CÓDIGO ESTÁ CERTO
 
-Antes eu havia registrado que o problema era o tipo `HCaptchaTurboTask`. É pior e mais simples:
-com `HCaptchaTask` a resposta é a mesma. **`App\Services\Captcha\CapSolver::resolverHCaptcha`
-não funciona nesta conta, qualquer que seja a tarefa.**
+Duas leituras anteriores minhas estavam erradas; esta é a medida, por teste seco de cada tipo
+contra a nossa conta:
+
+| Tipo | Resposta |
+|---|---|
+| `HCaptchaTask` | *"We don't support this service"* → **descontinuado no CapSolver** |
+| `HCaptchaTaskProxyless` | idem |
+| **`HCaptchaTurboTask`** | sem proxy: *"Missing proxy params"* → **o tipo é RECONHECIDO**; com proxy completo: *"This service is not supported: HCaptchaTurboTask"* |
+
+Ou seja: **`HCaptchaTurboTask` é o produto atual de hCaptcha do CapSolver, e é exatamente o que
+`App\Services\Captcha\CapSolver::resolverHCaptcha` usa — o código está correto.** O que falta é
+o serviço **habilitado na conta**: saldo US$ 2,52 e `packages: []`. A mensagem do próprio erro
+manda falar com o suporte deles.
+
+⚠️ Não encontrei confirmação pública de que o Turbo exija pacote; a ação é um chamado ao suporte
+do CapSolver, não uma mudança de código.
 
 Consequência operacional que vale conferir: **o `TjrjCertidoesProvider`, que vende 4 certidões em
 produção, depende do 2Captcha sozinho para hCaptcha, sem alternativa** — e o 2Captcha falhou
