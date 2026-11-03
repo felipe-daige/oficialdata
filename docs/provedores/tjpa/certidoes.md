@@ -348,9 +348,9 @@ como as demais certidões criminais do catálogo.
 | **Distingue processo de erro** | ✅ desfecho **nomeado**, com mensagem e prazo |
 | **Portão automatizado (hCaptcha)** | ✅ **vencido na nossa aba**, 2 rodadas, 85 s, R$ 0,049 (§9) |
 | **Dropdowns de Natureza e Tipo** | ✅ abrem pelo rótulo interno `.p-dropdown-label` (§9.4) |
-| Nível A (PDF na hora) | ❌ **não provado** — o alvo caiu em "processo encontrado" |
-| Ressalva do documento | ❌ depende do nível A |
-| Granularidade (estadual ou por comarca) | ❌ |
+| **Nível A (PDF na hora)** | ✅ **PROVADO** — PDF com fé pública baixado na emissão (§10) |
+| **Ressalva do documento** | ✅ capturada, 6 itens (§10.4) |
+| **Granularidade** | ✅ **ESTADUAL**, 1º e 2º graus — não é por comarca (§10.3) |
 | Porte para produção (módulo RPA + `resolverCoordenadas`) | ❌ só existe como rascunho de sessão |
 
 **O que falta é um alvo limpo.** Não é incerteza de viabilidade: é uma emissão a mais, em CPF ou
@@ -453,7 +453,101 @@ Implementação de referência: `tjpa-portao.mjs` + `tjpa-conferencia.mjs` (rasc
 a porta para produção é um módulo irmão de `docker/rpa/src/jucer/desafio.js` e um
 `TwoCaptcha::resolverCoordenadas`, que ainda não existe.
 
+## 10. 🟢 NÍVEL A PROVADO — certidão com fé pública, na hora, R$ 0,00 (03/11/2026)
+
+Autorização ampla de emissão dada por Felipe no mesmo dia; alvo **nosso** (CNPJ 63112970000107).
+A pergunta aberta desde o §8 era: *um alvo LIMPO recebe o PDF na hora?* **Recebe.**
+
+O alvo limpo não precisou de CPF: o **mesmo CNPJ na natureza CRIMINAL** é limpo, enquanto na Cível
+havia processo. Um documento, duas naturezas, os dois desfechos.
+
+### 10.1 A resposta da origem
+
+```json
+{"data":{"id":375418,"cdTpCertidao":"8","titulo":"CERTIDÃO JUDICIAL CRIMINAL NEGATIVA",
+ "nomePessoa":"F. D. D. SERVICOS LTDA","documento":"63112970000107","tipoDocumento":"CNPJ",
+ "dataEmissao":"03/11/2026","horaEmissao":"20:36:37","dataValidade":"03/12/2026",
+ "codigoValidacao":"202600377548","idSolicitacao":488144,"idTipoCertidaoFinal":8,
+ "idModeloCertidao":1,"mensagem":"Certidão emitida com sucesso",
+ "loginResponsavel":"via internet","erro":0.0}}
+```
+
+🔴 **`erro` é o discriminador, e agora tem os dois valores medidos:**
+
+| `erro` | Significado | Entrega |
+|---|---|---|
+| **`0.0`** | nada consta | **PDF na hora** + `codigoValidacao` + validade |
+| `1.0` | processo encontrado | mensagem nomeada + prazo de 5 dias úteis, sem PDF |
+
+🔴 **O tipo pedido é um GRUPO; quem decide o tipo FINAL é a origem.** Pedimos `CERTIDÃO JUDICIAL
+CRIMINAL` (id 11, grupo 8) e voltou `idTipoCertidaoFinal: 8` — `CERTIDÃO JUDICIAL CRIMINAL
+NEGATIVA`. Positiva × negativa se resolve no servidor, que é exatamente o que uma fonte de
+certidão precisa: não cabe ao robô decidir o veredito.
+
+### 10.2 O documento
+
+PDF de 304 kB **baixado automaticamente pelo navegador** no instante da emissão
+(`Certidao_<nome>.pdf`), 1 página, com brasão, `PODER JUDICIÁRIO · TRIBUNAL DE JUSTIÇA DO ESTADO
+DO PARÁ`, QR code e código de controle.
+
+Texto do veredito, literal:
+
+> CERTIFICAMOS, na forma da lei, que, consultando os sistemas processuais do Tribunal de Justiça
+> do Estado do Pará, até a presente data, **NÃO CONSTA** condenação com trânsito em julgado em
+> nome de: **F. D. D. SERVICOS LTDA**, inscrito no CNPJ sob no **63.112.970/0001-07**.
+
+### 10.3 🟢 Granularidade: ESTADUAL, não por comarca
+
+Observação (d), literal — e é a resposta que faltava:
+
+> Esta certidão alcança os registros do **1º e 2º graus de jurisdição, juizados especiais
+> criminais, justiça militar e execuções penais**, com abrangência em **todo o Estado do Pará** e
+> tem validade em **todo território nacional**, ressalvada a obrigatoriedade do destinatário
+> conferir os documentos informados, bem como confirmar a autenticidade da certidão no Portal de
+> Internet da Justiça Estadual.
+
+Diferente do TJRJ, **não é por comarca**: uma emissão cobre o estado inteiro, nos dois graus. Não
+há `ComarcaCje` a construir aqui.
+
+### 10.4 Ressalvas para o card e para a ficha — o que a certidão NÃO cobre
+
+1. **É de condenação com trânsito em julgado**, na criminal — não de processo em curso. Dizer
+   "nada consta" sem esta qualificação é vender mais do que o documento entrega.
+2. **O destinatário é obrigado a conferir** os documentos informados e a autenticidade (obs. d).
+3. **Busca por nome quando o documento não é informado** (obs. b) é responsabilidade do
+   solicitante. Não é o nosso caso — sempre mandamos CPF/CNPJ —, mas precisa estar na ficha.
+4. **Autenticidade verificável por 30 dias** (obs. a), e a **validade é de 30 dias**
+   (03/11 → 03/12). Entra na renovação automática com essa janela.
+5. **Proibida a emissão para menores de idade**, dito no rodapé do próprio documento.
+6. A gratuidade é do documento, não nossa cortesia: obs. (c), *"expedida gratuitamente e nos
+   termos das Resoluções n. 121/2010-CNJ, n. 665/25-CNJ e Resolução 013/2026 do TJPA"*.
+
+### 10.5 Catálogo final de tipos, com natureza e grupo
+
+| id | Tipo | Natureza | grupo |
+|---|---|---|---|
+| 1 | CERTIDÃO DE DISTRIBUIÇÃO DE FEITOS CÍVEIS | Cível | 1 |
+| 2 | CERTIDÃO DE DISTRIBUIÇÃO DE INTERDIÇÃO | Cível | 2 |
+| 3 | CERTIDÃO DE DISTRIBUIÇÃO DE INVENTÁRIO | Cível | 3 |
+| 4 | CERTIDÃO DE DISTRIBUIÇÃO DE FALÊNCIA E RECUPERAÇÃO JUDICIAL | Cível | 4 |
+| 5 | CERTIDÃO DE DISTRIBUIÇÃO DE FEITOS DE FAMÍLIA | Cível | 5 |
+| 6 | FOLHA DE ANTECEDENTES CRIMINAIS — FAC | Criminal | 6 |
+| 7 | CERTIDÃO JUDICIAL CRIMINAL DE DISTRIBUIÇÃO DE FEITOS SOLICITADA PELO JURISDICIONADO | Criminal | 7 |
+| 8 | **CERTIDÃO JUDICIAL CRIMINAL NEGATIVA** | Criminal | 8 |
+| 11 | CERTIDÃO JUDICIAL CRIMINAL | Criminal | 8 |
+| 22 | CERTIDÃO JUDICIAL DE EXERCÍCIO DE ATIVIDADE JURÍDICA | Atividade Jurídica | 22 |
+| 25 | CERTIDÃO JUDICIAL PARA FINS ELEITORAIS | Eleitoral | 25 |
+
+Os ids **8 e 11 dividem o grupo 8** — é esse par que mostra o mecanismo: pede-se o 11, recebe-se
+o 8 ou o seu oposto, conforme o que a base disser.
+
 ## Log
+
+- 2026-11-03 (6ª parte) — 🟢 **NÍVEL A PROVADO.** `CERTIDÃO JUDICIAL CRIMINAL NEGATIVA` do
+  nosso CNPJ emitida às 20:36:37, **PDF de 304 kB baixado na hora**, código de controle
+  `202600377548`, validade 30 dias. `erro: 0.0` contra o `erro: 1.0` da Cível fecha o
+  discriminador. Abrangência **estadual**, 1º e 2º graus — não é por comarca. Ressalvas
+  capturadas literalmente. 2 rodadas de solver (R$ 0,05); a origem cobra R$ 0,00. §10.
 
 - 2026-11-03 (5ª parte) — 🟢 **Portão automatizado ponta a ponta, sem comprar token.** O
   desafio do TJPA é `canvas` + coordenadas (`CoordinatesTask`), não a grade da JUCER.

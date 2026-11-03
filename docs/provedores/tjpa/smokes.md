@@ -12,6 +12,40 @@ tags: [provedor, evidencias, tjpa]
 Ledger append-only. Acrescentar, sem reescrever entradas anteriores: data, operação e escopo,
 resultado, custo de origem/solver e limitações.
 
+## 2026-11-03 20:36 — 🟢 EMISSÃO REAL que fecha o NÍVEL A
+
+Autorização ampla do Felipe no mesmo dia. Alvo **nosso**: CNPJ 63112970000107, natureza
+**Criminal** — escolhida de propósito, porque na Cível o alvo tem processo e na Criminal não, o
+que dá os dois desfechos com um documento só e sem precisar de CPF.
+
+| | |
+|---|---|
+| Resposta | `erro: 0.0`, `"Certidão emitida com sucesso"` |
+| Documento | `CERTIDÃO JUDICIAL CRIMINAL NEGATIVA`, id 375418, solicitação 488144 |
+| Código de controle | `202600377548` |
+| Emitida / válida até | 03/11/2026 20:36:37 → 03/12/2026 (**30 dias**) |
+| PDF | **304 kB, baixado automaticamente na emissão**, 1 página, com brasão e QR |
+| Custo de origem | **R$ 0,00** — a gratuidade está escrita no documento (obs. c) |
+| Custo de solver | 2 rodadas = USD 0,009 = **R$ 0,05** |
+
+**O que isto fecha, e estava aberto desde o começo da frente:**
+
+- **Nível A existe**: PDF com fé pública, na hora, sem fila e sem prazo.
+- **Granularidade é ESTADUAL**: 1º e 2º graus, juizados criminais, justiça militar e execuções
+  penais, todo o Estado do Pará. **Não é por comarca** — não há `ComarcaCje` a construir.
+- **Ressalvas capturadas** (6 itens, §10.4 do contrato), inclusive a que mais importa: na
+  criminal o "nada consta" é de **condenação com trânsito em julgado**, não de processo em curso.
+- **O tipo pedido é um grupo; a origem decide o final.** Pedimos id 11 e voltou id 8 (NEGATIVA) —
+  positiva × negativa se resolve no servidor.
+
+⚠️ Duas corridas anteriores nesta mesma sessão falharam ANTES de emitir, e ensinaram o que o
+módulo precisa: (1) há desafio **animado**, em que hash nenhum se repete — 13 quadros, 13 hashes,
+57 a 93 kB — e exigir hash igual nunca converge; o sinal é o tamanho parar de variar; (2) depois
+de uma recusa o widget **apaga o canvas** e o deixa parado em ~2 kB, o que não é "não pintou" e
+sim "o desafio fechou": o desfecho certo é olhar o token e pedir rodada nova de graça.
+
+**Gasto acumulado do dia em solver: USD 0,078 ≈ R$ 0,42.** Zero de origem.
+
 ## 2026-11-03 (noite) — 🟢 PORTÃO AUTOMATIZADO, duas corridas limpas, NENHUMA emissão
 
 Objetivo: substituir a compra de token (que acabou no mercado) pela resolução do hCaptcha **dentro
