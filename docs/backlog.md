@@ -43,7 +43,11 @@ tags: [backlog]
 
 - [ ] 🔴 TJPA, lição de RPA que custou 1 solve: **injetar o token do hCaptcha na textarea NÃO dirige um formulário Angular.** Ponte residencial de pé, máscara aceita, 2Captcha devolveu o token, o botão Pesquisar até habilitou — e o clique não disparou requisição nenhuma. O componente escuta o callback do widget, não o valor do campo. Caminho: falar com `validar-hcaptcha` direto, em vez de dirigir a tela.
 
-- [ ] ⚠️ `App\Services\Captcha\CapSolver::resolverHCaptcha` usa `HCaptchaTurboTask`, e o CapSolver responde **"This service is not supported"**. Hoje **nada em produção chama esse método** (o TJRJ, único consumidor de hCaptcha, vai pelo `TwoCaptcha`, que usa `HCaptchaTask`/`HCaptchaTaskProxyless`) — então é defeito latente, não incidente. Corrigir o tipo da tarefa antes que alguém o use achando que funciona.
+- [ ] 🔴 **A conta do CapSolver NÃO resolve hCaptcha, de tipo nenhum.** Antes registrei que o problema era o `HCaptchaTurboTask`; medido em 03/11 com `HCaptchaTask`, a resposta é a mesma (*"We don't support this service"*). Então `App\Services\Captcha\CapSolver::resolverHCaptcha` **não funciona nesta conta** — não é o tipo da tarefa, é o serviço não contratado.
+
+- [ ] 🔴 Consequência a conferir: o **`TjrjCertidoesProvider`, que vende 4 certidões em produção, depende do 2Captcha sozinho** para hCaptcha, sem alternativa. E em 03/11 o 2Captcha falhou repetidamente num hCaptcha (*"Workers could not solve"* + estouro de espera), ainda que noutro sitekey. Ponto único de falha numa fonte que vende: avaliar contratar hCaptcha no CapSolver ou aceitar o risco por escrito.
+
+- [x] 2026-11-03 — TJPA, tentativa de emissão PF (nível A) **não concluída**, e não por recusa da origem: a etapa 1 aceitou CPF + nascimento, a conferência aceitou nome, **mãe**, nascimento e estado civil com tudo válido — confirmando os requisitos decididos. Barraram (1) os dropdowns de Natureza/Tipo, que não abrem com a estratégia de clique que funcionou no PJ, e (2) a indisponibilidade dos dois solvers. Nenhuma emissão. [Ledger](provedores/tjpa/smokes.md).
 
 - [ ] TJPA, armadilhas de automação já pagas: (1) o host **se chama** `portal-certidao`, então filtrar requisição por "certidao" na URL inteira casa todo POST do site e aborta o boot da página — filtrar pelo *path* e armar o gatilho só após o clique; (2) começar pela rota de emissão não funciona, o documento vem travado.
 

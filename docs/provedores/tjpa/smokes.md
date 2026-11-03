@@ -12,6 +12,40 @@ tags: [provedor, evidencias, tjpa]
 Ledger append-only. Acrescentar, sem reescrever entradas anteriores: data, operação e escopo,
 resultado, custo de origem/solver e limitações.
 
+## 2026-11-03 — tentativa de emissão PF (nível A): NÃO concluída, por falta de solver
+
+Autorizada por Felipe, alvo **CPF do dono**, natureza Cível. **Nenhuma emissão aconteceu.**
+
+O que funcionou, e confirma os requisitos decididos no §7 do [contrato](certidoes.md):
+
+- Etapa 1 do PF aceita **CPF + data de nascimento** e navega para a conferência.
+- Na conferência, todos os campos entraram e ficaram **válidos** (`ng-invalid: false`):
+  nome completo, **nome da mãe**, nascimento e estado civil (lista medida: CASADO, SOLTEIRO,
+  DIVORCIADO, UNIÃO ESTÁVEL, SEPARADO, VIÚVO, NÃO INFORMADO). Naturalidade e nacionalidade vieram
+  por default, como previsto.
+
+O que barrou, em duas frentes:
+
+1. ⚠️ **Os dropdowns de Natureza e Tipo não abrem** com a estratégia de clique que funcionou no PJ
+   (seta à direita e centro, com espera). Estão visíveis no DOM e a API já devolveu os catálogos.
+   Detalhe de automação ainda não resolvido — não é recusa da origem.
+2. 🔴 **Os dois solvers falharam no hCaptcha** nas últimas execuções: o 2Captcha devolveu
+   repetidamente *"Workers could not solve the Captcha"* e estouro de espera, e o CapSolver
+   devolveu *"We don't support this service"* **também com `HCaptchaTask`**.
+
+### 🔴 O achado que importa: a conta do CapSolver não resolve hCaptcha, de tipo nenhum
+
+Antes eu havia registrado que o problema era o tipo `HCaptchaTurboTask`. É pior e mais simples:
+com `HCaptchaTask` a resposta é a mesma. **`App\Services\Captcha\CapSolver::resolverHCaptcha`
+não funciona nesta conta, qualquer que seja a tarefa.**
+
+Consequência operacional que vale conferir: **o `TjrjCertidoesProvider`, que vende 4 certidões em
+produção, depende do 2Captcha sozinho para hCaptcha, sem alternativa** — e o 2Captcha falhou
+repetidamente hoje. Não é incidente observado no TJRJ (o sitekey é outro), mas é um ponto único de
+falha numa fonte que vende.
+
+Custo: solves que falham não são cobrados; as execuções bem-sucedidas do dia somam ~R$ 0,10.
+
 ## 2026-11-03 — emissão real autorizada, alvo nosso (1 chamada)
 
 Autorizada por Felipe. Alvo: **CNPJ da casa**, PJ, natureza Cível, tipo `idTipoCertidao 4`
