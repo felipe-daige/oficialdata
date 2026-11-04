@@ -6,6 +6,7 @@ import { createHash } from 'node:crypto';
 import { ServicoSp, processoSpConfere } from '../src/sefaz-sp/servico.mjs';
 import { conferirDownload, planoSp, CNPJ, ORIGEM, RAIZ } from '../src/sefaz-sp/ato.mjs';
 import { pedidoPermitidoNaSonda, protegerSondaSp } from '../src/sefaz-sp/sonda.mjs';
+import { comExclusaoSp } from '../src/sefaz-sp/exclusao.mjs';
 
 const paginaSonda = dados => ({ setRequestInterception: async () => {}, on: () => {}, ...dados });
 
@@ -14,6 +15,7 @@ async function fixture(t, capturar) {
   const browser = { connected: true, newPage: async () => ({ close: async () => { fechadas++; } }), disconnect: async () => {} };
   const opts = { perfil: () => dir, saida: () => join(dir, 'atos'), endpoint: () => 'http://127.0.0.1:9346',
     verificarPerfil: async () => true,
+    exclusao: fn => comExclusaoSp(fn, { arquivo: join(dir, 'operacao.lock') }),
     conectar: async () => { conexoes++;return browser; }, capturar };
   const s = new ServicoSp(opts);
   t.after(async () => { await s.soltar();await rm(dir, { recursive: true, force: true }); });

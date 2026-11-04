@@ -579,3 +579,36 @@ com72artefatos mais manifesto, diretórios0700/arquivos0600, SHA256do manifesto
 `6d0e737dd2f1bca524b6b72db8254377d216e7ec549d063712984e45c7249efe`, conferido.
 Horário19h50 do registro de gates é referência à rodada, sem precisão de segundos;
 os intervalosSP utilizam timestamps originais do coletor. Nenhum pacote anterior regravado.
+
+## 03/11/2026,21h55 — AM ponta a ponta, MS atribuído, SP pausa e CE contrato
+
+[AM](../sefaz-am/smokes.md): um ato de terceiro autorizado emAPIprivada/fila/worker/RPA3021,
+negativa59142062/HTMLoriginal eimpressãoPDFderivada. Falha deparser615 diagnosticada/corrigida;
+recuperação21h44 da mesma intenção/protocolo9900000000002 concluiuarquivo/status/downloads200,
+outra conta404/replay/jobs0/tokensrevogados/ledgerintocado, semnovoPOST. Equivalência negativa
+comPDFhistóricoInfoSimples comprovada, semchamada paga. ServiçoAM teve conflito comNodeórfão
+na atualização, corrigido porparada segura; reinício real21h55 preservouarquivos eisolamento.
+Processoativo, origem alcançada noato e entrega funcional são evidências separadas.
+
+[MS](../sefaz-ms/smokes.md): atribuição conferida das provas. Nova intenção9900000000001
+validou recuperação realGET naorigem16h41 eAPI/download; replays17h37/19h41 somente locais.
+Negativa vigente210059/2026, datada07out/validade06dez, não criada em03/11. Só antiga9800000000001
+permanece indeterminada; custoOCR individual desconhecido. Nenhum novo ato nesta atribuição.
+
+[SP](../sefaz-sp/smokes.md):13sucessos autenticados19h25→20h17, login20h22 apesar dacadência.
+Cookies/processos preservados, causa não determinada. Pausa semrede; telemetria implantada
+empausa e arquitetura isolada/trava emissora preparadas. Autonomia24/7 não atendida, sem novo
+login apenas para restabelecer. Nenhuma certidão emitida para sustentação. PEpreservado.
+
+[CE](../sefaz-ce/smokes.md): Chromium200/contratoJS/formulário, zeroato/solver; próxima medição
+controlada exige reserva antes dePesquisar. ROsegue semcausa discriminante/terceiroPOST.
+74PHP/1622asserções e79Node locais aprovados; loteAM20serial nãoé20emissões nemthroughput.
+Gasto externo adicionalR$0. Gates novos/APIpública continuam fechados, abertura conjunta e
+bancos temporários preservados. Pacoteprivado:
+`assets-privados/sefaz-estaduais-am-api-sp-diagnostico-20261103/`.
+
+Selagem complementar:88artefatos maisSHA256SUMS, todos conferidos, diretórios0700/arquivos0600;
+SHA256do manifesto`c0b9ff52e5dcd955f0b83deb3fc9be815105e02f3dba9d210f908c4f7ae6dc0a`.
+PerfisSP2193895/80983903 ePE1943430/73636973 iguais nafotografia final; AMactive/NRestarts0,
+3018/DF preservados. Campo dehelper`timer_ativo_apos_atualizacao=false` tinha rótulo inadequado:
+refletia autenticação pausada; systemd/nota do pacote confirmam timerSP ativo e semrelogin.

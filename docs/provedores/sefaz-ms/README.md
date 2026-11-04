@@ -9,6 +9,33 @@ tags: [provedor, origem, sefaz-ms, cnd-estadual, caminho-proprio]
 
 [Índice de origens](../origens.md) · [Catálogo operacional completo](../catalogo-operacional.md) · [Caminho próprio por UF](../sefaz-estaduais/caminho-proprio.md)
 
+## Recuperação validada: origem e API, com intenção identificada
+
+**Validado para a nova intenção privada9900000000001 de03/11,16h39–16h47:** o checkpoint
+representa o pedido dessa conta/responsável e CNPJ63.112.970/0001-07, com UUIDestável do job.
+Ele foi criado antes do POSTEmissao; não é checkpoint reconstruído da tentativa03h47.
+
+1. Nova intenção: umOCR/Validar aceito, umPOSTEmissao200/ok e GETImprimir302 paraImpressao,
+   na mesma sessãoPNDFIS. O primeiro processo parou por rota não permitida no piloto.
+2. **Recuperação real na origem**, em outro processo03/11,16:41:59BRT: restauração do
+   checkpoint cifrado e GETHTTPS `/pndfis/Home/Impressao` retornou200/119843bytes. Nenhum
+   novoOCR/Validar/Emissao. A resposta e os headers dessa leitura estão preservados cifrados.
+3. O original baixado foi arquivado e entregue no **mesmo protocoloAPI9900000000001**,
+   com status/download200, identidade/datas e isolamento de outra conta conferidos.
+4. Auditorias17h37 e19h41 foram **replays locais**, com toda rede bloqueada: comprovaram
+   persistência/entrega/isolamento posteriores, não outra recuperaçãoHTTP na origem.
+
+PDF recuperado: negativa vigente210059/2026, emitida07/10/2026, validade06/12/2026
+(60dias do texto). O mesmo número histórico foi reentregue pela origem; não afirmar que foi
+criado documento novo em03/11 nem atribuí-lo à tentativa perdida. SHA256
+`741aace12a10853374654f520031adb49b961e0a5c831d0b8ada9de4ea7411e1`.
+
+**Somente a tentativa antiga9800000000001/03h47 segue indeterminada quanto ao download.**
+Seus Location/CookieJar/chaves não foram persistidos e não há como recuperá-los dos artefatos
+atuais. Não manter a nova intenção validada como pendente de recuperação. Permanecem abertos
+outros desfechos/alvos/capacidade, custo individualOCR desconhecido e abertura conjunta.
+Log03/11 — cadeia real e replay discriminados por evidência, sem novo ato emissor.
+
 ## Retomada para sessão nova — 03/11/2026
 
 **Última evidência:** cadeia real privada16h39–16h47, protocolo9900000000001:

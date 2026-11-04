@@ -777,6 +777,12 @@ return [
         'timeout' => (int) env('RPA_SEFAZ_PE_TIMEOUT', 150),
     ],
 
+    // AM: serviço isolado; HTML original e impressão PDF, sem nó genérico ou solver pago.
+    'sefaz_am' => [
+        'base_url' => env('RPA_SEFAZ_AM_BASE_URL', ''),
+        'timeout' => (int) env('RPA_SEFAZ_AM_TIMEOUT', 150),
+    ],
+
     // DF: serviço isolado no nó CJF; vazio não envia ao nó genérico.
     'sefaz_df' => [
         'base_url' => env('RPA_SEFAZ_DF_BASE_URL', ''),

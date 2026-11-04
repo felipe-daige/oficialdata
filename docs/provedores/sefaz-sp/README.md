@@ -5,16 +5,17 @@ owner: OficialData
 tags: [provedor, origem, sefaz-sp, cnd-estadual, govbr]
 ---
 
-# SEFAZ-SP — SIDEB próprio implantado, gate fechado
+# SEFAZ-SP — SIDEB em piloto, autonomia24/7 pendente, gate fechado
 
 [Origens](../origens.md) · [Spec estadual](../sefaz-estaduais/caminho-proprio.md)
 
 ## Retomada para sessão nova — 03/11/2026
 
-**Última evidência:** login humano relatado19h15, retornoIDPSP “Cookie not found”;
-entrada regular19h19 recuperouSIDEB200 sem novo login. Mantenedor da aplicação implantado
-19h25, com GET200 e reuso sem redirecionamento, monitor existente integrado19h27.
-Perfis/3018/PE preservados; nenhuma emissão. Provas e limites no [ledger](smokes.md).
+**Última evidência:** mantenedor registrou13leituras autenticadas19h25→20h17 e chegou ao
+login gov.br20h22, apesar da cadência5min. Pausa persistida; ciclos posteriores sem rede.
+FedAuth permaneceu presente/inalterado e processosSP/PE não reiniciaram. Causa ainda aberta;
+telemetria da cadeiaHTTP implantada em pausa, sem novo login por restabelecimento.
+**Critério do usuário: operação autônoma24/7**, ainda não atendido. Provas no[ledger](smokes.md).
 
 **Comprovado:** originais próprios e de Brasil Salomão em 02/11; login exigido às 15h17
 de 03/11, humano relatou captcha/sem 2FA, erro 20 SSO seguido de entrada regular com
@@ -29,12 +30,11 @@ ou concluir prontidão só pelo DOM. Não executar smoke anterior, apagar reserv
 reiniciar o perfil para reconstituir evidência. Patch de sonda preparado continua fora da
 release 3018; não tratar teste local como implantação.
 
-**Próxima ação:** observar as rodadas do mantenedor já ativo, a renovação efetiva dos cookies
-e a duração sob manutenção, sem prometer que elimina eventual teto fixo. Leitura regular sem
-Emitir pode aferir necessidade real de humano. Sucesso: sonda distingue formulário/login/
-erro terminal sem POST emissor e manutenção preserva PE/PIDs/inícios/reservas. Interromper
-se houver ato em voo, consentimento pendente, disputa de perfil ou login realmente exigido;
-solicitar intervenção concreta apenas nesse caso. TTL/esforço/escala/desfechos seguem abertos.
+**Próxima ação:** diagnosticar perda de autenticação20h22 com os registros e instrumentar
+cadeiaHTTP/Set-Cookie antes de propor novo login. Experimento humano só com hipótese/captura/
+critério de conclusão concretos; não pedir para apenas recolocar serviço no ar. Sucesso exige
+recuperação e execução autônomas24/7, respeitando o fluxo oficial; formulário apósVNC, cookies
+salvos ou poucos minutos deGET não encerram a integração. TTL/renovação/teto/escala abertos.
 
 **Preservar:** `/estado/chromes/sefaz-sp-isolado-20261102/perfil`, Chrome PID 2193895/início
 80983903 e CDP loopback 9346, além do perfil anterior. Identificadores são da última
@@ -589,9 +589,9 @@ de sessão semExpires: o prazo interno não foi declarado nessa captura. Cadênc
   autenticação observada. Prova de formulário não é nova emissão ou capacidade sustentada.
 
 Unidade/timer `oficialdata-sefaz-sp-manter`, release atual
-`/estado/sefaz-sp/manter-releases/c2d9d3a1e2db2a91`, manifestoSHA256
-`c2d9d3a1e2db2a918878717500991cd62829ad81a16b7167f05d6ea24096df2b`.
-Atualização19h41 somente da unidade isolada; release anterior2058343a28582696 preservada.
+`/estado/sefaz-sp/manter-releases/cbf5afa0b648fe6c`, manifestoSHA256
+`cbf5afa0b648fe6cdcf8d234620a59603dbdf3576c986dc92b9a200ead066fb3`.
+Atualização21h45 somente da unidade isolada, pausa preservada; releases anteriores mantidas.
 Monitor atualizado isoladamente para release`26d1815c852ecfaa`;3018/PE/Chrome preservados.
 Estado/histórico: `/estado/sefaz-sp/manter/{estado.json,observacoes.jsonl}`; página própria
 registrada privadamente em`pagina.json`, sem cookie/token. Não apagar o histórico para retomar.
@@ -627,3 +627,57 @@ sob manutenção, capacidade e alerta externo independente do timer ainda penden
 Fechamento19h57: **nove leituras autenticadas** até19:56:46.467, intervalo1855,871s/
 **30min55,871s** desde19:25:50.596, sem expiração/recusa/novo login/emissão. Timer permanece
 ativo; recuperar após expiração real sob manutenção continua pendente, sem forçar expiração.
+
+## Requisito24/7 e perda sob manutenção —03/11,20h22
+
+O requisito vigente é **novas operações e recuperação autônomas24/7**. Entrega após login
+humano recorrente não o atende, mesmo com provider/API/testes funcionais. SP permanece piloto
+pendente desse requisito, gate fechado; nenhuma promessa de sessão permanente.
+
+| Evidência | Conclusão permitida |
+|---|---|
+| 13leituras autenticadas19:25:50.596→20:17:04.799 | 51min14,203s entre sucessos observados, nãoTTL |
+| Primeira chegada ao login20:22:07.260 | Autenticação deixou de ser reutilizável entre20h17 e20h22, dentro da janela06–21 medida anteriormente |
+| Intervalo máximo308s entre leituras, sem erro do serviço registrado | Mantenedor estava executando; GET periódico não comprovou renovação eficaz |
+| FedAuth/FedAuthC1–3 presentes/sem alteração nas rodadas | Não há prova de perda desses cookies; presença não significa validade no servidor |
+| SP PID2193895/ticks80983903 ePE1943430/73636973 iguais | Reinício desses Chromes não explica esta ocorrência |
+| Uma reentrada regular chegou ao gov.br, um pedido foi bloqueado pelo guarda | Há perda de reutilização/SSO, mas rota do bloqueio não foi capturada; não assumir causa só do órgão |
+| Rodadas seguintes pausadas com `requisicoes_nesta_rodada=0` | Sem repetição de login ou navegação após a primeira recusa |
+
+**Hipóteses abertas:** teto fixo da sessão/credencial, GET sem renovação do estado no servidor,
+atividade que não conta para o prazo de inatividade, expiração doSSO ou guarda recusando
+recurso auxiliar. Semheaders/Location/Set-Cookie da primeira falha, não escolher uma causa.
+O intervalo próximo de uma hora desde recuperação19h19 é pista para experimento, nãoTTL.
+Não atribuir essa falha ao fechamento21h: ocorreu antes. Falhas fora da janela continuam
+separadas de autenticação. Nenhuma certidão emitida para manter sessão.
+
+Código de telemetria: `rede-manutencao.mjs` registra sórotas públicas/status/atributosSet-Cookie/
+requisições bloqueadas, semURLquery/corpos/valores de cookies. `exclusao.mjs` permite trava
+comum com emissor/sonda/mantenedor, sem expirar trava por tempo.26testesNode de serviço,
+mantenedor, exclusão e telemetria passaram no host; regressãoNode noCJF também aprovada.
+Telemetria implantada21h45 na unidadeisolada, mantendo a pausa/zero rede: não recompõe a
+cadeia antiga nem mede renovação nova. `verificacao_rede_em` separa uma rodada real de rede
+de atualização deestado pausado (null para falha antiga sem esse campo). **Exclusão no emissor
+3018 ainda não implantada**; processo continua na releasepreservada, evitando desconexãoPE.
+
+Arquitetura preparada: unidade`oficialdata-sefaz-sp-dedicado.service.in`, SPsomente/porta3022,
+mesmo Chrome/perfil9346 e estado privado; **não iniciada**. Objetivo é permitir manutenção do
+atendenteSP sem soltarPE, com uma posse de perfil e uma operação por vez. A transferência
+depende de liberação explícita do dono3018, verificaçãoPID/início e troca do endereço sóSP;
+nunca apagar a trava, copiar perfil vivo ou reiniciarChrome para forçar. Processo dedicado
+melhora isolamento/recuperação técnica; não remove limite ou autenticação impostos pelo órgão.
+
+Alternativas oficiais revisadas: o [SIDEB vigente](https://portal.fazenda.sp.gov.br/servicos/certidoes/Paginas/Certidao-Unica-de-Debitos-Sefaz-PGE.aspx)
+declara acesso gov.br prataou superior; não documenta nessa página API máquina-a-máquina ou
+renovação delegável. [LoginÚnico](https://acesso.gov.br/roteiro-tecnico/iniciarintegracao.html)
+orienta sessão própria do serviço consumidor; não concede ao RPA credencial/refresh do cliente
+SIDEB. Autenticação por certificadoICP-Brasil existe no gov.br, mas sua aceitação/automação
+para esta sessão e produto não foi homologada; não contornar2FA. eCND legado é outro escopo/
+validação histórica, não substituto automático da certidão única. Integração oficial específica
+ou renovação oficialmente suportada continua a investigar; ausência nessas páginas não prova
+inexistência. Não entrar emMGP/pendências de terceiros sem escopo correspondente.
+
+Log03/11 — pedido deVNC para simples restabelecimento retirado; acesso temporário próprio
+encerrado20h39, sem autenticação humana nova confirmada. Próximo experimento só depois da
+captura implantada: distinguir qual camada recusa e se há renovação nativa permitida, sem ato
+emissor ourelogin emloop. Causa, recuperação pós-falha e24/7 permanecem pendentes.

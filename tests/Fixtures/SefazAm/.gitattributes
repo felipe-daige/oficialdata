@@ -1,0 +1,3 @@
+# Preservar os bytes da resposta ISO-8859-1 e da impressao, inclusive CRLF/espacos da origem.
+negativa-original.html -text -diff
+impressao-derivada.pdf -text -diff

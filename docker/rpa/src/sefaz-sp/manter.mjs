@@ -3,6 +3,7 @@ import { readFile, mkdir, open, rename, unlink, appendFile, writeFile } from 'no
 import { pathToFileURL } from 'node:url';
 import { pedidoPermitidoNaSonda } from './sonda.mjs';
 import { processoSpConfere } from './servico.mjs';
+import { observarRedeManutencaoSp } from './rede-manutencao.mjs';
 
 export const EMISSOR_SP = 'https://www4.fazenda.sp.gov.br/SIDEB/CertidaoNegativaDebitos/EmitirECND';
 export const DIRETORIO_MANTER_SP = '/estado/sefaz-sp/manter';
@@ -62,7 +63,7 @@ export const expressaoGetManutencaoSp = EXP_GET;
 
 /** Uma rodada: GET autenticado ou uma reentrada regular, nunca interage com login. */
 export async function manterAplicacaoSp({ cdp, pagina, salvarPagina, esperar = ms => new Promise(r => setTimeout(r, ms)) }) {
-  let session, target, proprio = false, remove, bloqueados = 0;
+  let session, target, proprio = false, remove, rede, bloqueados = 0;
   const antes = (await cdp.send('Storage.getCookies')).cookies;
   try {
     if (pagina?.target) {
@@ -73,10 +74,11 @@ export async function manterAplicacaoSp({ cdp, pagina, salvarPagina, esperar = m
     }
     if (!target) { target = (await cdp.send('Target.createTarget', { url: 'about:blank', background: true })).targetId;proprio = true;await salvarPagina({ target }); }
     session = (await cdp.send('Target.attachToTarget', { targetId: target, flatten: true })).sessionId;
+    rede = observarRedeManutencaoSp(cdp, session);await cdp.send('Network.enable', {}, session);
     remove = cdp.ouvir(e => {
       if (e.sessionId !== session || e.method !== 'Fetch.requestPaused') return;
       const r = e.params.request, permitido = pedidoPermitidoNaSonda(r.url, r.method);
-      if (!permitido) bloqueados++;
+      if (!permitido) { bloqueados++;rede.registrarBloqueio(r.url, r.method); }
       cdp.send(permitido ? 'Fetch.continueRequest' : 'Fetch.failRequest', { requestId: e.params.requestId,
         ...(!permitido ? { errorReason: 'Aborted' } : {}) }, session).catch(() => {});
     });
@@ -105,11 +107,12 @@ export async function manterAplicacaoSp({ cdp, pagina, salvarPagina, esperar = m
       conteudo_autenticado: { mesma_rota: r?.mesma_rota === true, formulario: r?.formulario === true,
         sair: r?.sair === true, erro: r?.erro === true, login: r?.login === true },
       reentrada_regular: reentrou, requisicoes_bloqueadas: bloqueados,
+      diagnostico_rede: rede.resumo(),
       cookies_aplicacao: metadadosCookiesSp(depois, antes), emissao: false, login_automatico: false,
       limite: 'GET de manutenção experimental; TTL interno, renovação e capacidade sustentada ainda em medição.' };
   } finally {
     if (session) { await cdp.send('Fetch.disable', {}, session).catch(() => {});await cdp.send('Target.detachFromTarget', { sessionId: session }).catch(() => {}); }
-    remove?.();
+    remove?.();rede?.fechar();
   }
 }
 
@@ -150,6 +153,8 @@ async function main() {
     const agora = new Date().toISOString();
     const ativo = r.estado === 'APLICACAO_ATIVA';
     const estado = { ...r, observado_em: agora, ultimo_sucesso_em: ativo ? agora : anterior?.ultimo_sucesso_em ?? null,
+      verificacao_rede_em: r.requisicoes_nesta_rodada === 0 || r.estado.startsWith('ADIADO_')
+        ? anterior?.verificacao_rede_em ?? null : agora,
       vivo_desde: ativo ? anterior?.vivo_desde ?? agora : null, gate_aberto: false, intervalo_experimental_segundos: 300,
       vigencia_conhecida: 'TTL_SERVIDOR_NAO_PUBLICADO; INTERVALO_E_EXPERIMENTO, NAO_SLA',
       concorrencia_emissora: 'NAO_HOMOLOGADA_EXECUTAR_SOMENTE_COM_EMISSOR_OCIOSO' };

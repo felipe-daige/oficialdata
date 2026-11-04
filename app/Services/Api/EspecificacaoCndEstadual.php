@@ -27,7 +27,7 @@ class EspecificacaoCndEstadual extends EspecificacaoApiBase
 
     public function resumo(): string
     {
-        return 'Em manutenção: orçamento, emissão por UF e PDF oficial arquivado. Abertura comercial conjunta pendente.';
+        return 'Em manutenção: emissão própria por UF e documentos arquivados. Abertura conjunta pendente.';
     }
 
     public function descricao(): array
@@ -39,7 +39,7 @@ class EspecificacaoCndEstadual extends EspecificacaoApiBase
 
     protected function jurisdicao(): array
     {
-        return ['MG', 'RS', 'GO', 'BA', 'MS', 'MT', 'MA', 'AP', 'SP', 'PB', 'DF'];
+        return ['MG', 'RS', 'GO', 'BA', 'MS', 'MT', 'MA', 'AP', 'SP', 'PB', 'DF', 'AM'];
     }
 
     protected function nomeOrgao(): string
@@ -72,17 +72,25 @@ class EspecificacaoCndEstadual extends EspecificacaoApiBase
             ['caminho' => 'escopo', 'tipo' => 'string', 'nulo' => true, 'descricao' => 'Escopo estruturado quando medido. Consulte também mensagem e PDF.'],
             ['caminho' => 'situacao_origem', 'tipo' => 'string', 'nulo' => true, 'descricao' => 'Situação literal quando disponível.'],
             ['caminho' => 'mensagem', 'tipo' => 'string', 'descricao' => 'Escopo e ressalvas, inclusive restrições de licitação.'],
-            ['caminho' => 'documento_url', 'tipo' => 'string', 'nulo' => true, 'descricao' => 'Download autenticado do original arquivado; não emite nem cobra novamente.'],
+            ['caminho' => 'documento_url', 'tipo' => 'string', 'nulo' => true, 'descricao' => 'Download autenticado do documento arquivado; em AM é impressão PDF derivada. Não emite nem cobra novamente.'],
+            ['caminho' => 'documento_formato_original', 'tipo' => 'string', 'nulo' => true, 'descricao' => 'Em AM, html: bytes oficiais preservados.'],
+            ['caminho' => 'documento_pdf_tipo', 'tipo' => 'string', 'nulo' => true, 'descricao' => 'Em AM, impressao_derivada; documento_url baixa esta impressão.'],
+            ['caminho' => 'documento_original_url', 'tipo' => 'string', 'nulo' => true, 'descricao' => 'Em AM, download autenticado do HTML original, sem emitir.'],
         ];
     }
 
     public function projetarResposta(array $dados): array
     {
-        return ['versao' => 'v1', 'uf' => $dados['uf'] ?? null, 'status' => $dados['status'] ?? 'INDETERMINADO',
+        $r = ['versao' => 'v1', 'uf' => $dados['uf'] ?? null, 'status' => $dados['status'] ?? 'INDETERMINADO',
             'certidao_codigo' => $dados['certidao_codigo'] ?? null, 'emissao_data' => $this->dataIso($dados['emissao_data'] ?? null),
             'data_validade' => $this->dataIso($dados['data_validade'] ?? null), 'validade_calculada' => $dados['validade_calculada'] ?? null,
             'escopo' => $dados['escopo'] ?? null, 'situacao_origem' => $dados['situacao_origem'] ?? null,
             'mensagem' => $dados['mensagem'] ?? '', 'documento_url' => $dados['documento_url'] ?? null];
+        $r += ['documento_formato_original' => $dados['documento_formato_original'] ?? null,
+            'documento_pdf_tipo' => $dados['documento_pdf_tipo'] ?? null,
+            'documento_original_url' => $dados['documento_original_url'] ?? null];
+
+        return $r;
     }
 
     private function dataIso(mixed $data): ?string

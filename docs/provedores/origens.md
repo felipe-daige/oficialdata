@@ -636,3 +636,9 @@ implantado semrenovarlogin/emitir. Novasfichas de descoberta[DF](sefaz-df/README
 - 03/11/2026 — [DF](sefaz-df/README.md): caminho próprio implementado, negativa própria e
   cadeia API privada comprovadas noCJF3020; gate fechado, mesmo produto. MA cliente nativo
   API validado; MS/PE e demais pendências permanecem nos órgãos.
+
+- 03/11,21h55 — [AM](sefaz-am/README.md): provider e APIprivada com originalHTML/PDFderivado,
+  terceiro/recuperação/isolamento/equivalência negativa comprovados, gate fechado.
+  [MS](sefaz-ms/README.md): nova intenção com recuperação realGET eAPI validada; só antiga
+  indeterminada. [SP](sefaz-sp/README.md): perda sob manutenção20h22, autonomia24/7 pendente.
+  PróximaUF[CE](sefaz-ce/README.md): formulário/scripts medidos emChromium semato.

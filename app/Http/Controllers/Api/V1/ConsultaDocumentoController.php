@@ -143,6 +143,26 @@ class ConsultaDocumentoController extends Controller
             ], $request);
         }
 
+        $request->validate(['formato' => ['sometimes', 'in:original,pdf']]);
+        $am = $chaveFonte === 'cnd_estadual' && ($bloco['uf'] ?? '') === 'AM'
+            && ($bloco['documento_formato_original'] ?? '') === 'html';
+        if ($request->has('formato') && ! $am) {
+            return RespostaApi::erroTransporte(422, 'Este formato não está disponível para o protocolo.', [], $request);
+        }
+        if ($am && $request->input('formato') === 'original') {
+            $original = $bloco['documento_original_arquivo'] ?? null;
+            if (! $this->pathDaConta($original, (int) $conta->owner_user_id)
+                || ! str_ends_with($original, '.html') || ! Storage::disk('local')->exists($original)) {
+                return RespostaApi::resultado6xx(602, 'Original ainda não disponível.', [], $request);
+            }
+
+            return Storage::disk('local')->download($original, "cnd-am-{$lote->id}-original.html", [
+                'Content-Type' => 'text/html; charset=ISO-8859-1', 'Cache-Control' => 'private, no-store',
+                'X-Content-Type-Options' => 'nosniff', 'Content-Security-Policy' => "sandbox; default-src 'none'",
+                'X-Documento-Versao' => 'original-html',
+            ]);
+        }
+
         $path = $bloco['comprovante_arquivo'] ?? null;
 
         if ($this->pathDaConta($path, (int) $conta->owner_user_id) && Storage::disk('local')->exists($path)) {
@@ -170,7 +190,10 @@ class ConsultaDocumentoController extends Controller
                 }
             }
 
-            return Storage::disk('local')->download($path, "{$nome}.{$extensao}");
+            return Storage::disk('local')->download($path, "{$nome}.{$extensao}", $am ? [
+                'Content-Type' => 'application/pdf', 'Cache-Control' => 'private, no-store',
+                'X-Content-Type-Options' => 'nosniff', 'X-Documento-Versao' => 'impressao-derivada',
+            ] : []);
         }
 
         // Fallback para o link da origem enquanto ele viver. Não é o caminho normal: quando o

@@ -5,7 +5,7 @@ owner: OficialData
 tags: [provedor, sefaz-am, cnd-estadual, descoberta]
 ---
 
-# Secretaria de Estado da Fazenda do Amazonas — negativa HTML medida, API pendente
+# Secretaria de Estado da Fazenda do Amazonas — negativa e fluxo API privados validados
 
 [Origens](../origens.md) · [Frente estadual](../sefaz-estaduais/caminho-proprio.md)
 
@@ -36,8 +36,9 @@ de intervenção obrigatória sem medir ocomportamento nativo.
 - [x] Scripts de máscara/submit/captcha e valor CND completa medidos por GET em03/11,16h21.
 - [x] Uma ação nativa controlada em03/11,19h44 entregou negativa HTML oficial/identidade/datas.
 - [ ] Demais tipos/enums, CND completa, desfechos e contrato de atendimento a terceiros.
-- [ ] Conferir identidade/escopo/validade/equivalência,dedup,falha,recuperação,fila/isolamento.
-- [ ] Provider/fonte/API não implementados semcontrato suficiente. Nenhumgate próprio aberto.
+- [x] Identidade/escopo/datas/equivalência da negativa e API/arquivos/download conferidos.
+- [x] Provider/fonte/API e proteção por intenção implementados; nenhum gate próprio aberto.
+- [ ] Outros desfechos, estabilidade/capacidade sustentadas e abertura conjunta.
 
 Próximo passo é observar a navegaçãoauxiliar necessária e o formulário nativo,sem inferir
 inviabilidade porcaptcha/navegador/falha isolada. Antes de submeter,apresentar alvo/operação/
@@ -86,9 +87,84 @@ persiste recusas fora do contrato e impede callback tardio após falha. Dez caso
 aprovados. Código de medição não é provider/API implantado nem prova de fila/capacidade.
 
 - [x] Original HTML, impressão derivada e identidade/datas/escopo próprios conferidos.
-- [ ] Provider/integraçãoAPI, checkpoint/recuperação, isolamento/fila/duplicidade entre pedidos.
-- [ ] Equivalência com fonte atual e outros alvos/desfechos/opçãoCNDcompleta.
+- [x] Provider/API, reserva durável/recuperação local, arquivos/download e isolamento.
+- [x] Equivalência da negativa com PDF históricoInfoSimples; dois alvos reais medidos.
+- [ ] Outros desfechos/opçãoCNDcompleta, capacidade/estabilidade sustentadas.
 
 Log03/11,19h52 — ato próprio entregou HTML, custo externo realR$0; intervenção humana não
 necessária nessa tentativa. Priorizar integração privada e comparação histórica, reutilizando
 o original para evitar outra emissão sem dúvida nova. Gates fechados/abertura conjunta.
+
+## Integração e prova funcional —03/11,20h52–21h44
+
+Provider`SefazAmCertidaoProvider`, fonte`CndEstadualDiretaAmFonte`, resolver e specAPI estadual
+integrados. Chave vendida continua`cnd_estadual`; slugpróprio`sefaz-am/certidao-debitos`.
+Gate`cnd_estadual_direta_am` **ausente da lista liberada**; spec permanece manutenção/fechada.
+URL`rpa.sefaz_am.base_url` explicitamente necessária, padrão vazio, sem nó genérico/fallback.
+Configuração do piloto é privada no processo, sem alterar env/gates globais ou liberar contas.
+
+Serviço isolado3021 noCJF, unidade`oficialdata-sefaz-am.service`, release atual
+`/estado/sefaz-am-api/releases/d25ef0e88e39524b`, manifestoSHA256
+`d25ef0e88e39524bcce3e7873ee5c7ec81d5f71a4ef09f31d43bfcdc24b1dfd8`.
+Reiniciou somente esse novo serviço após correção; SP/PE/3018/3019/DF3020 preservados.
+`GET /estado` autenticado confirma processo/escopo, **não emissão funcional contínua**.
+
+Contrato interno: POST`/sefaz-am/certidao` recebe documento/UUID/responsável do job confiável;
+somente os dois CNPJs autorizados, CNDcompleta=false. Reserva durável e exclusiva antes de
+abrirChrome; desafio/POST têm marcadores fsync e contextoAES-GCM cifrado, arquivos0600/dirs0700.
+RPA serializa uma operação por vez. Nenhum segundoPOST ou novo desafio da mesma intenção,
+inclusive após restart/resposta perdida/cache apagado; UUIDrepetido/conflitante é recusado.
+Cada operação temChrome/perfil descartável separado, sem usar perfis humanosSP/PE.
+
+POSTinterno`/sefaz-am/recuperar` só lê a reserva vinculada a responsável/alvo. Pode finalizar
+impressão com HTML/brasão locais já salvos, semJavaScript/rede; nunca reloga ou reemite.
+Trava por intenção impede duas recuperações simultâneas; resultado/hash divergentes não
+viram sucesso. Ação internaLaravel`SefazAm/RecuperarDocumentoApi` reconcilia no mesmo protocolo,
+sem débito/estorno novo. Não há parâmetro público de disco/URL/JavaScript/credencial.
+
+**Ato funcional:** conta integradora comum em banco/fila privados, KernelHTTP→job/worker
+real→RPA3021→SEFAZ; BrasilSalomão44.230.464/0001-60, um desafio nativo/umPOST20h52.
+Negativa**59142062**, emissão03/11/2026/validade03/12/2026, nome/CNPJ/escopo conferidos.
+HTML3971bytes original e PDF97010bytes derivado foram produzidos. A primeira entregaAPI
+retornou615 por leitura nativa inadequada doPDFSkia, não por falha de emissão da SEFAZ.
+Diagnóstico dos mesmos bytes: extratornativo1326caracteres ilegíveis; poppler1541caracteres
+com dados idênticos aoHTML. Providercorrigido exige essa concordância, sem aceitar só tamanho.
+
+**Recuperação21h44:** mesma intenção/protocolo**9900000000002**, uma chamada interna aoRPA
+para ler os arquivos, zero requisiçãoSEFAZ/OCR/novoPOSTemissor. Provider→arquivos privados
+Laravel→status200 e doisdownloads200, bytes idênticos. APIdeclara`documento_formato_original=html`,
+`documento_pdf_tipo=impressao_derivada`; `documento_url` entrega impressão e
+`documento_original_url` termina`?formato=original`. HTML é anexo comcharsetISO-8859-1,
+nosniff/sandbox; PDF temheader`X-Documento-Versao: impressao-derivada`. Paths privados não
+saem noJSON. Outra conta404 emstatus/PDF/HTML; replaylocal semRPA e ledger intocado/jobs0/
+tokens temporários revogados. Não reemitir para tornar a prova linear após a correção.
+
+**Equivalência comprovada para essa família negativa:** um evento histórico200 daInfoSimples,
+PDF90911bytes associado aoresultado, entre86PDFs estaduais examinados, foi aceito pelo
+mesmo verificador deCNPJ/datas/SEFAZ+DA/PGE. A [página pública do slug](https://infosimples.com/consultas/sefaz-am-certidao-debitos/)
+aponta a mesma rotaNãoContribuinte. Semchamada paga de descoberta. Isso não homologaCPF/CGF,
+outros desfechos ou opçãoCNDcompleta; não criarCRF/produto adicional.
+
+Capacidade comprovada: fila serial1 e lote local20 comalvos alternados, UUIDs/conflitos/
+isolamento. Não extrapolar vazão de duas negativas. Gasto externo real desta operaçãoR$0,
+sem solver/proxy pago; tempoRPA15,236s inclui impressão, distinto da recuperação posterior.
+Log03/11 — provaAPI privada negativa/terceiro concluída com recuperação; sem ingressoHTTPS
+público ou promessa de disponibilidade. Monitoramento funcional/sustentação/desfechos pendentes.
+
+## Recuperação técnica do atendente —03/11,21h55
+
+A primeira atualização do serviço mostrou uma falha concreta de deploy: parar o clientehost
+`docker exec` não encerrouNodea7bca4c840039da7 dentro do container. A versão seguinte não
+ocupava3021 e o supervisor repetia inicialização, sem qualquer atoSEFAZ. O processo antigo
+continuava servindo leitura dearquivos; isso não justificava declarar a nova release ativa.
+
+Corrigido `ExecStop` por`src/sefaz-am/parar.mjs`: conferePID/ticks/argv da releaseAM,
+ausência de pedidoRESERVADO/recuperação emcurso e só então enviaSIGTERM aoNode identificado.
+Não encerraChrome/perfis humanos/container/outrosRPAs. Casos de identidade divergente ou
+operação emandamento recusam parada, semforçar por tempo.
+
+Reinício real21:55:28→21:55:29: PID434624/ticks97066830→PID434710/ticks97070466, mesma release
+finald25ef0e88e39524b, endpoint200 antes/depois, NRestarts0/serviçoactive. Recuperação interna
+dos mesmosHTML/PDF preservou ambos oshashes e recusou outroresponsável, sem emissão/OCR/
+redeSEFAZ. Isso valida recuperação técnica/local do serviço, não disponibilidade contínua
+da origem. WorkersAPI públicos não foram reiniciados, gates continuam fechados.

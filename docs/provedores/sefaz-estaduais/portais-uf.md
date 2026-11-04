@@ -64,7 +64,7 @@ achados posteriores e o [handoff](caminho-proprio.md#próxima-frente--ac-genexus
 
 ## Matriz atual das 27 UFs
 
-Atualização03/11/2026,19h57BRT; provas reais e verificações locais discriminadas por órgão.
+Atualização03/11/2026,21h55BRT; provas reais e verificações locais discriminadas por órgão.
 
 A tabela de URLs acima preserva o GET de29/10. Esta matriz reúne a prova mais recente e a
 próxima lacuna concreta. **Piloto não é oferta aberta**: todos os gates novos continuam
@@ -76,16 +76,16 @@ ou disponibilidade contínua foi deduzida de poucos originais.
 |---|---|---|
 | AC | Bloqueado após descoberta pelo menu oficial, acesso negado | Obter acesso regular autorizado que alcance o formulário; preservar a evidência de31/10, sem repetir rotas negadas |
 | AL | Descoberta pública, SPA/hCaptcha | Medir formulário e desafio nativos em Chromium, requisição emissora e entrega; ainda sem provider/original próprio |
-| AM | Negativa própria59141963 em19h44: HTML oficial, identidade/datas/SEFAZ+DA/PGE e impressãoPDF derivada conferidas; semsolver/humano | Integrar provider/API/checkpoint/fila/isolamento reutilizando original; equivalência histórica, terceiros/desfechos/CNDcompleta pendentes. Um ato não prova capacidade |
+| AM | Dois alvos negativos; terceiro59142062 porAPIprivada/fila/RPA3021/HTMLoriginal/PDFderivado→arquivos/downloads; equivalência negativa e recuperação local/restart conferidos | Outrosdesfechos/CPF/CGF/CNDcompleta, sustentação e capacidade; serial1/lote local20 não é vazão de origem. Abertura conjunta pendente |
 | AP | Originais própria/terceiro, API privada e fila serial isolada | Ampliar desfechos e recuperação após falha; lote local de20 não prova vazão sustentada da origem |
 | BA | API privada comum completa, original e família histórica conferidos | Terceiro e CPEN/restrição próprios, recuperação/volume; lote local20, sem nova emissão nesta revisão |
-| CE | Contrato público inicial/reCAPTCHA invisível | Medir prontidão e submit nativos em Chromium, entrega e equivalência; captcha sozinho não decide viabilidade |
+| CE | Chromium200/formulário/scripts medidos; tipoCNPJ2/CPF3/CGF1, POSTconsultar e GETconsultarPdf contratados porJS | Próxima medição: uma intenção/desafio/POST e download pareados com captura antes do cliquePesquisar; original/identidade/escopo/equivalência ainda não medidos |
 | DF | Dois originais próprios; API privada→RPA3020→arquivo/download | Terceiro, contribuinte cadastrado/desfechos e equivalência históricaPDF (acervo encontrado são recibos); serial1, sem capacidade sustentada |
 | ES | Timeout em GET histórico | Revalidar acesso regular em Chromium e discriminar rede/origem antes de definir contrato; sem prova de veto |
 | GO | API privada comum completa, original e família histórica conferidos | Terceiro, positiva/restrição e recuperação/volume; lote local20 não homologa concorrência da SEFAZ |
 | MA | API privada nativaCapSolver completa, negativa própria vigente | Terceiro/desfechos, taxa OCR e recuperação/volume; escopo SEFAZ não deve ganhar dívida ativa/PGE por inferência |
 | MG | Caminho web existente ativo; API própria/terceiro e conta comum privada | Disponibilidade/capacidade sustentadas e liberação API conjunta separada; preservar A1/mTLS |
-| MS | Nova intenção9900000000001: API privada/worker/checkpoint cifrado→Imprimir302→Impressao200/PDF→arquivo/download; replay/isolamento conferidos | Outros alvos/desfechos, taxaOCR/capacidade sustentada; custoOCR individual desconhecido. Antiga9800000000001 continua indeterminada, sem reconstruir ou repetir emissão |
+| MS | Nova intenção9900000000001 validada: checkpoint antes doPOST, recuperação realGETImpressao200/16h41→arquivo/API/download; replays locais posteriores discriminados | Outros alvos/desfechos/capacidade/custoOCR individual desconhecido; só antiga9800000000001 segue indeterminada. Não repetir recuperação já comprovada |
 | MT | API privada comum completa, original conjuntoSEFAZ/PGE | Terceiro/desfechos, validação pública e recuperação/volume; lote local20, sem repetirPOST após interceptaçãoWAF |
 | PA | GET histórico vazio/timeout | Medir acesso regular/Chromium, separar alcance e contrato; não classificar indisponibilidade permanente |
 | PB | ATF próprio, dois alvos, fila/RPA3019/API/arquivos | Desfechos e disponibilidade sustentadas; lote local20 e serialização medida não provam throughput comercial |
@@ -99,7 +99,7 @@ ou disponibilidade contínua foi deduzida de poucos originais.
 | RS | Caminho web existente ativo/Altcha; API privada conta comum e original | Sustentação operacional/desfechos e liberação API conjunta separada; não confundir CSF com sessãoCCC |
 | SC | WebForms/reCAPTCHA e redirect parasat.sef.sc.gov.br | Medir formulário final, campos/submit/resultado nativos e original; não fixar host antigo do catálogo |
 | SE | Descoberta pública/reCAPTCHA | Medir formulário/desafio/submit nativos, entrega e equivalência; provider próprio ainda não homologado |
-| SP | Originais/dois alvos; recuperação regular19h19; mantenedor ativo, noveGETs autenticados19h25→19h56/30min55s, conteúdoHTML/Sair conferido | TTL/renovação/teto fixo e recuperação após expiração sob manutenção ainda abertos; concorrência emissora não homologada. Pausa em login/recusa, sem emissão para manter sessão |
+| SP | 13leituras autenticadas19h25→20h17/51min14s; login20h22 apesar da cadência, cookies/processos preservados; pausa e telemetria implantadas | Autonomia24/7 não atendida. Distinguir teto/inatividade/renovação/SSO/guarda; próximo login só para experimento concreto. Emissor isolado/trava comum preparados, sem derrubarPE |
 | TO | Rota GeneXus/campos/finalidade/reCAPTCHA localizados | Medir emissão nativa e original; reimpressão semcaptcha exige controle prévio e não substitui emissor |
 
 DF/MA agora têm leituras de alcance HTTP no timer passivo5min, estado técnicoDF3020 e

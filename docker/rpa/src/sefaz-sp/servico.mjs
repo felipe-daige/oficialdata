@@ -4,6 +4,7 @@ import { join, isAbsolute } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { planoSp, capturarSp } from './ato.mjs';
 import { sondarBrowserSp } from './sonda.mjs';
+import { comExclusaoSp } from './exclusao.mjs';
 
 export function processoSpConfere(argv, perfil, porta) {
   const endereco = argv.find(x => x.startsWith('--remote-debugging-address='));
@@ -29,8 +30,8 @@ export class ServicoSp {
     conectar = async browserURL => {
       const { default: puppeteer } = await import('puppeteer-core');
       return puppeteer.connect({ browserURL, defaultViewport: null, protocolTimeout: 20000 });
-    }, capturar = capturarSp, verificarPerfil = verificarProcesso } = {}) {
-    Object.assign(this, { perfil, saida, endpoint, conectar, capturar, verificarPerfil });
+    }, capturar = capturarSp, verificarPerfil = verificarProcesso, exclusao = comExclusaoSp } = {}) {
+    Object.assign(this, { perfil, saida, endpoint, conectar, capturar, verificarPerfil, exclusao });
     this.browser = null;this.preparando = null;this.ocupado = false;this.bloqueado = false;this.fd = null;
   }
   estado() {
@@ -49,7 +50,7 @@ export class ServicoSp {
     if (!this.browser?.connected) return { estado: 'AGUARDANDO_HUMANO', emissao: false };
     this.ocupado = true;
     try {
-      return await sondarBrowserSp(this.browser);
+      return await this.exclusao(() => sondarBrowserSp(this.browser));
     } finally { this.ocupado = false; }
   }
   async preparar() {
@@ -77,29 +78,31 @@ export class ServicoSp {
     if (this.bloqueado) return { estado: 'FALHA', codigo: 'CONFERIR_ATO_ANTERIOR', recuperavel: false };
     if (this.ocupado) return { estado: 'FALHA', codigo: 'SESSAO_OCUPADA', recuperavel: false };
     if (!this.browser?.connected) return { estado: 'FALHA', codigo: 'AGUARDANDO_HUMANO', recuperavel: false };
-    this.ocupado = true;
-    let page, iniciou = false;
-    const id = randomUUID(), dir = join(this.saida(), id), marcador = join(this.saida(), 'ato-a-conferir.json');
-    try {
-      await mkdir(dir, { mode: 0o700 });page = await this.browser.newPage();
-      const r = await this.capturar(page, plano.documento, { marcarInicio: async dados => {
-        await writeFile(marcador, JSON.stringify({ id, documento: plano.documento }), { flag: 'wx', mode: 0o600 });
-        iniciou = true;
-        await writeFile(join(dir, 'ato-iniciado.json'), JSON.stringify(dados), { flag: 'wx', mode: 0o600 });
-      } });
-      await writeFile(join(dir, 'documento-original.pdf'), r.bytes, { flag: 'wx', mode: 0o600 });
-      await writeFile(join(dir, 'resultado.json'), JSON.stringify({ sha256: r.sha256,
-        documento_base_origem: r.documento_base_origem, data_emissao_origem: r.data_emissao_origem }), { mode: 0o600 });
-      await unlink(marcador);await page.close().catch(() => {});page = null;
-      return { estado: 'SUCESSO', pdf_base64: r.bytes.toString('base64'), sha256: r.sha256,
-        documento_base_origem: r.documento_base_origem, data_emissao_origem: r.data_emissao_origem,
-        origem_respondeu: true, cliques_emitir: 1, cliques_baixar: 1 };
-    } catch {
-      this.bloqueado ||= iniciou;
-      if (!iniciou) await page?.close().catch(() => {});
-      return { estado: 'FALHA', codigo: iniciou ? 'RESULTADO_INDETERMINADO_SEM_REPETICAO' : 'PREFLIGHT_OU_SESSAO_NAO_CONFERIDO',
-        solicitacao_iniciada: iniciou, recuperavel: false };
-    } finally { this.ocupado = false; }
+    return this.exclusao(async () => {
+      this.ocupado = true;
+      let page, iniciou = false;
+      const id = randomUUID(), dir = join(this.saida(), id), marcador = join(this.saida(), 'ato-a-conferir.json');
+      try {
+        await mkdir(dir, { mode: 0o700 });page = await this.browser.newPage();
+        const r = await this.capturar(page, plano.documento, { marcarInicio: async dados => {
+          await writeFile(marcador, JSON.stringify({ id, documento: plano.documento }), { flag: 'wx', mode: 0o600 });
+          iniciou = true;
+          await writeFile(join(dir, 'ato-iniciado.json'), JSON.stringify(dados), { flag: 'wx', mode: 0o600 });
+        } });
+        await writeFile(join(dir, 'documento-original.pdf'), r.bytes, { flag: 'wx', mode: 0o600 });
+        await writeFile(join(dir, 'resultado.json'), JSON.stringify({ sha256: r.sha256,
+          documento_base_origem: r.documento_base_origem, data_emissao_origem: r.data_emissao_origem }), { mode: 0o600 });
+        await unlink(marcador);await page.close().catch(() => {});page = null;
+        return { estado: 'SUCESSO', pdf_base64: r.bytes.toString('base64'), sha256: r.sha256,
+          documento_base_origem: r.documento_base_origem, data_emissao_origem: r.data_emissao_origem,
+          origem_respondeu: true, cliques_emitir: 1, cliques_baixar: 1 };
+      } catch {
+        this.bloqueado ||= iniciou;
+        if (!iniciou) await page?.close().catch(() => {});
+        return { estado: 'FALHA', codigo: iniciou ? 'RESULTADO_INDETERMINADO_SEM_REPETICAO' : 'PREFLIGHT_OU_SESSAO_NAO_CONFERIDO',
+          solicitacao_iniciada: iniciou, recuperavel: false };
+      } finally { this.ocupado = false; }
+    });
   }
 }
 export const servicoSp = new ServicoSp();

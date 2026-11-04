@@ -1,0 +1,16 @@
+[Unit]
+Description=SIDEB SP isolado - preparacao pendente de transferencia exclusiva
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=simple
+# Nao ativar enquanto o perfil estiver sob a posse do atendente3018.
+# A exclusao do perfil em preparar() recusa dupla posse; nao apagar a trava para forcar.
+ExecStart=/usr/bin/docker exec -u www-data -e RPA_ESTADUAIS_UFS=SP -e RPA_ESTADUAIS_PORTA=3022 -e RPA_ESTADUAIS_ESTADO_DIR=/estado/sefaz-sp/dedicado -e RPA_SEFAZ_SP_PERFIL=/estado/chromes/sefaz-sp-isolado-20261102/perfil -e RPA_SEFAZ_SP_CDP_HTTP=http://127.0.0.1:9346 -e RPA_SEFAZ_SP_ATOS_DIR=/estado/sefaz-sp/atos -e RPA_ESTADUAIS_REVISAO=@REVISAO@ oficialdata-rpa-1 /usr/local/bin/node @RELEASE@/src/sefaz-estaduais/servidor.mjs
+Restart=on-failure
+RestartSec=15
+TimeoutStopSec=150
+
+[Install]
+WantedBy=multi-user.target

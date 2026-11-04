@@ -693,3 +693,34 @@ sem reentrada, emissão ou alteraçãoFedAuth. Intervalo desde19:25:50.596:1855,
 30min55,871s autenticados observados. Sem expiração/recusa/novo humano nesse intervalo;
 não éTTL nem prova de renovação. Timer continua ativo. Pacote complementar selado no ledger
 estadual; snapshots19h52 e19h57 preservados separadamente.
+
+## 03/11/2026,20h22 — perda de autenticação apesar do mantenedor
+
+Histórico auditado sem rede:13sucessos autenticados19:25:50.596→20:17:04.799BRT, intervalo
+51min14,203s. Primeiro login observado20:22:07.260: HTTP200, domínio/etapalogin gov.br,
+semformulário/SairSIDEB, uma reentrada regular e um pedido bloqueado. Pausa persistida;
+20h27/20h32/20h37 registram zero requisição nova. LogsystemdResultsuccess não é autenticação.
+Máximo308s entre leituras autenticadas. FedAuth* presentes/sem alteração nas rodadas;
+SP/PE mantêmPID/ticks. Não houve reinício, limpeza ou nova emissão para manter sessão.
+
+Esses fatos reduzem hipóteses de mantenedor parado/reinício/perda deFedAuth; não distinguem
+teto fixo, renovação não acionada, inatividade do estado servidor, expiraçãoSSO ou recurso
+auxiliar bloqueado. Não havia captura discriminante deheaders/cadeia do instante da falha.
+Não chamar51min deTTL. O evento ocorreu antes21h, dentro da janela histórica publicada.
+
+VNC aberto antes do novo critério para recolocar serviço, depois retirado/encerrado20h39.
+Uma aba regular de login foi preparada; não houve autenticação humana nova confirmada.
+Solicitação substituída: só pedir outro login com hipótese/captura/conclusão específicas.
+Inspeção sem navegação das abas existentes reconheceu login gov.br com opção certificado e
+aba antigaIDP comProblema20; erro antigo não atribuído à ocorrência20h22.
+
+Telemetria sanitizada e exclusão mútua preparadas/testadas, ainda não implantadas; template
+deSPdedicado preparado, não iniciado.26testes locaisNode passaram diretamente no host;
+supervisor e prova pósVNC não são validação24/7. Originalestado/histórico permanecem no
+volumeSP; coletor de diagnóstico local preparado. Gate fechado/sem fallback pago/R$0 adicional.
+
+Atualização21h45: telemetria implantada na unidadeisolada/releasecbf5afa0b648fe6c, com pausa
+preservada e zero rede; timer permanece ativo para registrar estado/pausa, não tentar login.
+Campo`verificacao_rede_em` explicita ausência de nova verificação. Trava comum no emissor3018
+continua preparada, fora da release viva; não confundir módulo no pacote do mantenedor com
+troca do processo emissor. TemplateSPdedicado não ativado. PerfisSP/PE/3018 preservados.

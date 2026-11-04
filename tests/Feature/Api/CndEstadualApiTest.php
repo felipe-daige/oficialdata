@@ -679,3 +679,105 @@ it('MS MA API limita a uma leitura manual ou OCR por intenção mesmo quando nã
     $r = $provider->consultar('', ['documento' => '63112970000107', 'somente_um_ato' => true]);
     expect($r->status)->toBe('retry');
 })->with(['MS', 'MA']);
+
+function origemAmLocal(string $cenario = 'sucesso'): array
+{
+    $pdf = pdfEstadualCincoUfs('AM');
+    $texto = file_get_contents(base_path('tests/Fixtures/SefazAm/negativa-real.txt'));
+    $html = mb_convert_encoding('<html><body><pre>'.$texto.'</pre></body></html>', 'ISO-8859-1', 'UTF-8');
+    $envelope = ['estado' => 'SUCESSO', 'posts' => 1, 'formato_original' => 'HTML',
+        'html_content_type' => 'text/html;charset=ISO-8859-1', 'pdf_tipo' => 'IMPRESSAO_DERIVADA',
+        'html_base64' => base64_encode($html), 'html_sha256' => hash('sha256', $html),
+        'pdf_base64' => base64_encode($pdf), 'sha256' => hash('sha256', $pdf)];
+    if ($cenario === 'identidade') {
+        $envelope['html_base64'] = base64_encode(str_replace('63.112.970/0001-07', '44.230.464/0001-60', $html));
+    }
+    if ($cenario === 'hash') {
+        $envelope['sha256'] = str_repeat('0', 64);
+    }
+    if ($cenario === 'falha') {
+        $envelope = ['estado' => 'FALHA', 'codigo' => 'ATO_AM_A_CONFERIR_SEM_REPETICAO'];
+    }
+    config()->set('rpa.sefaz_am.base_url', 'http://rpa-am.test');
+    Http::preventStrayRequests();
+    Http::fake(['rpa-am.test/sefaz-am/certidao' => Http::response($envelope)]);
+
+    return [$html, $pdf, $envelope];
+}
+
+it('AM atravessa API comum fila arquivo privado download HTML original e impressão PDF sem duplicar', function () {
+    admitirIntegradorEstadualNoTeste('AM');
+    [$html, $pdf] = origemAmLocal();
+    [$owner, $token] = contaApiEstadual(false);
+    $body = ['cpf_cnpj' => '63112970000107', 'uf' => 'AM'];
+    $this->withToken($token)->postJson('/v1/orcamento/cnd-estadual', $body)->assertOk()->assertJsonPath('data.0.disponivel', true);
+    Http::assertNothingSent();
+    $r = $this->withToken($token)->withHeader('Idempotency-Key', (string) Str::uuid())
+        ->postJson('/v1/consultas/cnd-estadual', $body)->assertStatus(202);
+    $id = (int) $r->json('data.0.protocolo');
+    executarJobEstadualApi($id);
+    Auth::forgetGuards();
+    $status = $this->withToken($token)->getJson('/v1/consultas/'.$id)->assertOk()->assertJsonPath('code', 200)
+        ->assertJsonPath('data.0.uf', 'AM')->assertJsonPath('data.0.status', 'Negativa')
+        ->assertJsonPath('data.0.documento_formato_original', 'html')->assertJsonPath('data.0.documento_pdf_tipo', 'impressao_derivada');
+    expect($status->json('data.0.documento_original_url'))->toEndWith('?formato=original')
+        ->and($status->getContent())->not->toContain('comprovantes/');
+    $dl = $this->withToken($token)->get('/v1/consultas/'.$id.'/documento')->assertOk()->assertDownload()
+        ->assertHeader('X-Documento-Versao', 'impressao-derivada');
+    expect($dl->streamedContent())->toBe($pdf);
+    $original = $this->withToken($token)->get('/v1/consultas/'.$id.'/documento?formato=original')->assertOk()->assertDownload()
+        ->assertHeader('X-Documento-Versao', 'original-html');
+    expect($original->streamedContent())->toBe($html);
+    $sent = count(Http::recorded());
+    $ledger = App\Models\SaldoTransacao::count();
+    $this->withToken($token)->postJson('/v1/consultas/cnd-estadual', $body)->assertStatus(202)->assertJsonPath('data.0.protocolo', (string) $id);
+    executarJobEstadualApi($id);
+    expect(count(Http::recorded()))->toBe($sent)->and(App\Models\SaldoTransacao::count())->toBe($ledger);
+    Http::assertSent(fn ($r) => $r['responsavel_id'] === (string) $owner->id && Str::isUuid($r['pedido_id']));
+    [, $outro] = contaApiEstadual(false);
+    Auth::forgetGuards();
+    foreach (['', '/documento', '/documento?formato=original'] as $rota) {
+        $this->withToken($outro)->getJson('/v1/consultas/'.$id.$rota)->assertNotFound();
+    }
+    Http::assertSentCount(1);
+});
+
+it('AM falha identidade e hash não entregam arquivos nem repetem o pedido', function (string $cenario) {
+    admitirIntegradorEstadualNoTeste('AM');
+    origemAmLocal($cenario);
+    [$owner, $token] = contaApiEstadual(false);
+    $r = $this->withToken($token)->postJson('/v1/consultas/cnd-estadual', ['cpf_cnpj' => '63112970000107', 'uf' => 'AM'])->assertStatus(202);
+    $id = (int) $r->json('data.0.protocolo');
+    executarJobEstadualApi($id);
+    Auth::forgetGuards();
+    $this->withToken($token)->getJson('/v1/consultas/'.$id.'/documento')->assertJsonPath('code', 602);
+    expect(Storage::disk('local')->allFiles('comprovantes/'.$owner->id))->toBe([]);
+    executarJobEstadualApi($id);
+    Http::assertSentCount(1);
+})->with(['falha', 'identidade', 'hash']);
+
+it('AM reconcilia somente arquivos do mesmo pedido sem POST emissor ou novo lançamento', function () {
+    admitirIntegradorEstadualNoTeste('AM');
+    origemAmLocal('falha');
+    [$owner, $token] = contaApiEstadual(false);
+    $r = $this->withToken($token)->postJson('/v1/consultas/cnd-estadual', ['cpf_cnpj' => '63112970000107', 'uf' => 'AM'])->assertStatus(202);
+    $id = (int) $r->json('data.0.protocolo');
+    executarJobEstadualApi($id);
+    $ledger = App\Models\SaldoTransacao::count();
+    $saldo = app(SaldoService::class)->getBalance($owner->fresh());
+    [$html, $pdf, $envelope] = origemAmLocal();
+    Http::fake(['rpa-am.test/sefaz-am/recuperar' => Http::response($envelope)]);
+    $acao = app(App\Services\Consultas\SefazAm\RecuperarDocumentoApi::class);
+    expect($acao->execute($id, $owner->id)['status'])->toBe('SUCESSO');
+    Auth::forgetGuards();
+    $this->withToken($token)->getJson('/v1/consultas/'.$id)->assertJsonPath('code', 200);
+    expect($this->withToken($token)->get('/v1/consultas/'.$id.'/documento')->streamedContent())->toBe($pdf);
+    expect($this->withToken($token)->get('/v1/consultas/'.$id.'/documento?formato=original')->streamedContent())->toBe($html);
+    Http::assertSentCount(1);
+    Http::assertSent(fn ($r) => str_ends_with($r->url(), '/recuperar') && $r['responsavel_id'] === (string) $owner->id);
+    expect($acao->execute($id, $owner->id)['replay_local'])->toBeTrue()
+        ->and($acao->execute($id, $owner->id + 1)['status'])->toBe('SEM_DOCUMENTO')
+        ->and(App\Models\SaldoTransacao::count())->toBe($ledger)
+        ->and(app(SaldoService::class)->getBalance($owner->fresh()))->toBe($saldo);
+    Http::assertSentCount(1);
+});

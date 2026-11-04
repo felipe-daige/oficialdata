@@ -1,0 +1,16 @@
+[Unit]
+Description=CND AM isolada no no CJF - gate fechado
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/docker exec -u www-data -e DISPLAY=:99 -e RPA_ESTADUAIS_UFS=AM -e RPA_ESTADUAIS_PORTA=3021 -e RPA_ESTADUAIS_ESTADO_DIR=/estado/sefaz-am-api/atendente -e RPA_SEFAZ_AM_ATOS_DIR=/estado/sefaz-am-api/atos -e RPA_ESTADUAIS_REVISAO=@REVISAO@ oficialdata-rpa-cjf-1 /usr/local/bin/node @RELEASE@/src/sefaz-estaduais/servidor.mjs
+ExecStop=/usr/bin/docker exec -u www-data oficialdata-rpa-cjf-1 /usr/local/bin/node @RELEASE@/src/sefaz-am/parar.mjs
+ExecStop=/usr/bin/docker exec -u www-data oficialdata-rpa-cjf-1 /usr/local/bin/node @RELEASE@/src/sefaz-am/parar.mjs
+Restart=on-failure
+RestartSec=10
+TimeoutStopSec=150
+
+[Install]
+WantedBy=multi-user.target

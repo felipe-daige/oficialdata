@@ -292,3 +292,24 @@ recuperação realGET já estão provados na entrada anterior; essa auditoria ac
 persistência/reuso de entrega, não nova capacidade nem ingresso públicoHTTPS. Antiga intenção
 9800000000001 continua indeterminada, semreenvio. Custo individualCapSolver desconhecido.
 Provas: `assets-privados/sefaz-estaduais-observacao1955-20261103/ms/`. Gate fechado/abertura conjunta.
+
+## 03/11/2026 — atribuição da recuperação e distinção do replay
+
+Revisão das provas já existentes, zero requisição nova. Checkpoint concluído corresponde à
+**nova intenção9900000000001**, responsável9900000000001/CNPJpróprio e UUIDdo jobAPI; não à
+antiga9800000000001. Em16h39, umOCR/Validar e umPOSTEmissao aceitos; GETImprimir302 capturado
+com LocationImpressao e CookieJar persistidos. A interrupção foi da allowlist do piloto.
+
+`assets-privados/sefaz-estaduais-ms-sp-am-20261103/ms/recuperacao-download.json` registra
+**16:41:59BRT**, GETrealImpressao200/119843bytes, zeroPOST/OCR. A respostaHTTP dessa retomada
+foi preservada cifrada, e os bytes resultaram no original cujoSHA termina`7411e1` (completo
+noREADME). Trata-se de negativa vigente210059/2026, emissão07/10/2026/validade06/12/2026;
+reemissão/entrega dessa vigente, não documento novo03/11. HeaderPDF de renderização não muda
+a data de expedição literal. A cadeia foi concluída pelaAPI no mesmo protocolo às16h47.
+
+As verificações17h37/19h41 com rede bloqueada são replay de arquivos/checkpoint já concluídos.
+Provam persistência e isolamento; não foram usadas para inventar outra recuperação na origem.
+**Fluxo nova intenção→checkpoint→recuperação realGET→arquivo→API/download validado** no
+piloto privado. Só o download da tentativa antiga permanece indeterminado/irrecuperável com
+o material atual. Outros alvos/desfechos/escala e custoOCR individual seguem pendentes.
+Gate fechado, abertura conjunta, sem fallback pago; nenhum ato adicional para esclarecer isso.

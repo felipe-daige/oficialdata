@@ -24,12 +24,14 @@ particularidades já documentadas por UF.
 próprio de **todas** as CND estaduais; depois se vira o gate de todas de uma vez. Enquanto isso cada
 UF nova nasce e permanece fechada, saindo pela InfoSimples — o que também dá tempo de medir Positiva
 e restritivo em cada portal antes de qualquer cliente passar por ali.
-**Frente atual: nova intenção MS9900000000001 concluiu API privada/PDF/arquivo/download
-com checkpoint cifrado e recuperação sóGET; antiga9800000000001 permanece indeterminada.
-RO teve a segunda captura auditada, sem causa verificável/terceiroPOST/PDF.
-SP tem sonda isolada implantada sem reiniciarPE/3018; login requerido16:47/17:37, humano chamado;
-PE conserva equivalência
-parcial GPF/Portal. GO/BA/MT e DF/MA mantêm provas/limites atuais. AC está bloqueado após descoberta**, com evidências e condição de retomada no
+**Frente atual21h55: AM concluiu provider/APIprivada/terceiro/HTMLoriginal/PDFderivado,
+arquivo/download/isolamento e recuperação local; equivalência negativa histórica conferida.
+MS9900000000001 validou checkpoint→recuperação realGET naorigem→API; replays locais separados,
+só antiga9800000000001 indeterminada. SP perdeu autenticação20h22 sob manutenção, sem perda
+deFedAuth/reinício; autonomia24/7 pendente, pausa e telemetria isoladas, sem novo login apenas
+para restabelecer. RO segue sem causa/terceiroPOST. CE é próximaUF em medição de contrato.
+PE conserva equivalência parcialGPF/Portal; GO/BA/MT e DF/MA mantêm provas/limites.
+AC está bloqueado após descoberta**, com evidências e condição de retomada no
 [órgão](../sefaz-ac/README.md). As faixas de transporte das UFs pendentes vêm de
 sondagens datadas; GET e bundle não homologam POST, desfecho ou PDF. Captcha, navegador e
 timeout isolado não provam inviabilidade. Ver a [matriz das27UFs](portais-uf.md#matriz-atual-das-27-ufs)
@@ -85,7 +87,8 @@ executor, nunca o produto: mesma chave, mesmo card, mesmo preço, mesma cota.
 próprios com original, identidade, escopo, datas e desfechos conferidos, integrados à fila,
 arquivo e download da API. A migração continua aberta; formulário, gate pronto ou teste local
 não encerram homologação. A preparação5fb4c4d2 terminou em **03/11,15h52BRT**, somente
-documental/offline. A matriz abaixo incorpora a retomada técnica16h, sem novas emissões.
+documental/offline. A matriz abaixo incorpora o avanço até21h55; atos posteriores são
+discriminados nos ledgers, sem transformar replays em novas emissões.
 
 **Autorizações vigentes e precedência:** a autorização ampla de 01/11 para trabalhar em todas
 as UFs e os dois CNPJs autorizados em 02/11 (item 8) permanecem registrados. **A instrução
@@ -113,14 +116,15 @@ Este quadro agrupa o estado para decidir a retomada; nenhuma UF foi encerrada po
 | MG, RS | Web própria ativa; originais/API privada própria e terceiro | Sustentação, capacidade/desfechos e decisão de abertura API; preservar A1/mTLS MG e CSF RS |
 | GO, BA, MT, MA | Originais e cadeia API privada com conta comum; provas reutilizadas sem emissão nova | Terceiro/desfechos/recuperação/volume; MA sem presumir PGE, MT sem repetir POST após WAF; OCR real de MA a conciliar |
 | AP, PB, DF | Originais e API privada; AP/PB dois alvos e fila serial, DF dois originais próprios | Desfechos/capacidade sustentada; DF terceiro/contribuinte cadastrado/equivalência histórica; lote local não mede vazão da origem |
-| MS | Negativa histórica; 03:47 Emissão ok/Imprimir302 sem contexto; checkpoint futuro cifrado e recuperação GET testados offline16h | Intenção antiga irrecuperável; piloto futuro com checkpoint não foi executado nem integrado automaticamente à fila. API funcional e custoOCR real anteriores abertos |
+| MS | Nova intenção9900000000001 com checkpoint prévio, recuperação realGET16h41 eAPI/download validados; replays posteriores locais | Só antiga9800000000001 indeterminada; outros alvos/desfechos/capacidade e custoOCR individual desconhecido |
 | RO | Dois POSTs próprios15h18/15h21, ambos302/erro; auditoria16h20 confirmou imagem/pedido/sessão pareados | Causa/referênciaPDF continuam insuficientes para terceiroPOST. Original/identidade/escopo/equivalência antes de provider/API |
-| SP | Originais de dois alvos; humano/captcha e recuperação do formulário/inicialização 200 às 15h48–15h52, sem emitir | TTL/renovação/esforço/escala e demais desfechos; causas de erro 20/500 e dispensa de 2FA abertas; patch da sonda ainda não implantado |
+| SP | 13leituras autenticadas/51min14s; login20h22 apesar da manutenção, cookies/processos preservados; telemetria implantada em pausa | Operação autônoma24/7 não atendida. Causa/renovação/recuperaçãoSSO, exclusão do emissor e arquitetura isolada pendentes; novo login só para experimento concreto |
 | PE | Originais Portal/GPF próprios equivalentes nesta negativa CNPJ sem IE ativa; conferência 15h25 | Histórico da revenda ou contrato verificável; recuperação/nova operação/desfechos; API excluída. Somente dívida ativa, inválida para licitação; sem exigir novo produto CRF |
-| AM | NãoContribuinte/HTTPS e scripts máscara/callback medidos16h21; CND completa enviaS | Callbackdo captcha aciona submit oculto: guarda antes do desafio. Ato limitado/original/escopo/equivalência pendentes; CASnão prova login obrigatório |
+| AM | Dois alvos negativos; APIprivada/fila/RPA/HTMLoriginal/PDFderivado/arquivos/download e recuperação local/isolamento/restart validados; equivalência negativa histórica | Outrosdesfechos/CPF/CGF/CNDcompleta, sustentação/capacidade e liberação conjunta; semnova emissão para repetir prova |
 | AC | Menu oficial termina em acesso negado | Acesso regular ao assistente/orientação do órgão antes de retomar; bloqueio preservado |
 | PR | Negativa visual sem PDF; recusa 403 posterior | Frente congelada até acesso regular autorizado; sem contornar recusa ou gastar outro token automaticamente |
-| AL, CE, RJ, SC, SE, RR, TO | Descobertas públicas datadas, sem original próprio homologado | Medir fluxo nativo/desafio/submit/entrega por UF; RR no host corrigido, SC no host final SAT, TO reimpressão não substitui emissor |
+| CE | PróximaUF: Chromium/formulário eJS nativos, POSTconsultar/GETPDF contratados porleitura | Uma intenção/desafio/POST/download pareados; original/identidade/escopo/datas/equivalência antes de provider/API |
+| AL, RJ, SC, SE, RR, TO | Descobertas públicas datadas, sem original próprio homologado | Medir fluxo nativo/desafio/submit/entrega por UF; RR no host corrigido, SC no host final SAT, TO reimpressão não substitui emissor |
 | ES, PA, RN | GETs históricos com timeout/vazio | Revalidar alcance regular em Chromium e separar rede de origem antes de contrato; RN conferir domínio final UVT |
 | PI | Credenciamento SIAT negado em 19/10 | Obter acesso regular específico, preservando contrato atual de duas etapas; sem descoberta paga |
 
@@ -135,19 +139,17 @@ Este quadro agrupa o estado para decidir a retomada; nenhuma UF foi encerrada po
    Sucesso: explicação verificável do erro ou referência funcional nativa para retorno/PDF.
    Sem isso, interromper antes do terceiro POST, manter RO em descoberta e avançar AM.
    Provider/fonte/API só depois de original e contrato suficientes.
-3. **MS independente:** impossibilidade antiga preservada; checkpoint privado cifrado e
-   retomada exclusiva de download implementados/testados offline16h. Sucesso local medido:
-   recuperar em teste 302→download sem novo OCR/POST, com sessão protegida e captura antes do
-   envio. Preparar piloto futuro com intenção/reserva/captura explícitos e limiteOCR próprio;
-   autorizaçõesOCR pontuais consumidas não se renovam. Uma intenção nova não recupera a antiga.
-4. **SP e PE sem canário emissor:** SP parte da recuperação comprovada 15h52, sem pedir login
-   por precaução; PE parte da leitura 15h25 sem formulário, sem inferir expiração. Revisar patch
-   SP e monitor antes de eventual manutenção isolada de 3018, preservando PE. Para PE, buscar
-   original histórico já contratado/contrato verificável e preparar entrada regular sem
-   Pesquisar. Sucesso: evidência de sessão/contrato, distinguindo DOM de servidor; login ou
-   consentimento efetivamente exigido interrompe para intervenção humana, sem loop/keep-alive.
-5. **AM e demais UFs:** seguir a pendência de cada linha da matriz; não esperar MS/SP/PE para
-   descoberta independente. AC bloqueado, PR congelado e PI sem credenciamento mantêm suas
+3. **MS:** fluxo novo validado; não preparar outro piloto para repetir a recuperação já provada.
+   Preservar checkpoint e arquivos da intenção9900000000001, distinguir GETreal16h41 dos
+   replays locais. Só antiga9800000000001 continua indeterminada; nenhum reenvio para recuperá-la.
+4. **SP e PE sem canário emissor:** SPpausado após20h22; diagnosticar causa e renovação permitida,
+   não pedir outro login só para restabelecer. Captura discriminante e critério de conclusão
+   antes de experimento humano; autonomia24/7 érequisito ainda não atendido. Telemetriaisolada
+   implantada em pausa, emissor dedicado preparado, preservandoPE/3018. ParaPE, manter escopoDA/
+   equivalência parcial e limitação dohistóricoPDF; sem ampliar paraCRF ou emitir para manter sessão.
+5. **AM e próximaUFCE:** conservar prova negativa/APIprivada e equivalência jáconcluídas,
+   medir sustentação/outrosdesfechos sem repetir atos semdúvida. CEsegue contrato nativo medido;
+   não esperarSP/PE/RO para descoberta independente. AC bloqueado, PR congelado e PI sem credenciamento mantêm suas
    condições. Não repetir provas GO/BA/MT/MA/AP/PB/DF apenas para reconstituir a sessão.
 6. **Fechamento futuro:** conferir desfechos/terceiros/equivalência, capacidade, recuperação,
    monitoramento e alarme externo de silêncio. Só então avaliar abertura conjunta; testes de
@@ -164,7 +166,8 @@ PID, início e argv antes de qualquer manutenção; não copiar perfil vivo/cook
 Preservar nó RPA principal/servidor 3000, atendente AP/SP/PE 3018
 (`oficialdata-sefaz-estaduais.service`, última release registrada `16dee0cb-a834f7617ce8`),
 PB isolada 3019 e DF/CJF 3020, conector comum e timer passivo de 5 min. MS não tem piloto
-recuperável em execução; RO usa Chrome descartável no CJF, sem depender de login humano.
+emissor em execução; tem checkpoint concluído/replay executável da nova intenção. AMisolado3021
+e arquivos/reservas persistentes preservados. RO usa Chrome descartável no CJF, sem login humano.
 Nenhum container/Chrome reiniciado nesta preparação; VNC SP já encerrado pelo timer, sem
 reabertura automática. Configurações/credenciais ficam nos locais existentes, fora dos docs.
 
@@ -826,3 +829,32 @@ dos dois302antigos nem autoriza repetição cega. Sem terceiroPOST/provider. PE 
 equivalência parcial/ausência históricoPDF, semCRF.36casosNode distintos aprovados, pilotos
 locais separados da prova realAM. Gasto externo adicionalR$0; sem preços, fallback pago ou
 abertura individual. Bancos temporários preservados, matriz27 atualizada/pendências mantidas.
+
+## Continuidade03/11,21h55 — AM/API concluída e requisito24/7 SP
+
+AM: provider/fonte/resolver/spec e serviço isolado3021 implementados. Terceiro autorizado
+BrasilSalomão teve umdesafio/umPOST, negativa59142062; HTMLoriginal/PDFderivado preservados.
+Falha inicial615 foi do extratorPDFLaravel, diagnosticada nos mesmos bytes e corrigida;
+recuperação local na mesma intenção9900000000002 completouarquivo/status/downloads200,
+isolamento404/replay/ledgerintocado, sem nova emissão. Equivalência negativa histórica
+InfoSimples comprovada. ReinícioAM seguro porPID/início/ociosidade e leitura local antes/
+depois validados, sem tocarSP/PE/DF. Serial1/lote local20, sem alegar capacidade de origem.
+
+MS: nova intenção9900000000001 validada porcheckpoint prévio, recuperação realGETImpressao200
+16h41/119843bytes eAPIarquivo/download; auditorias17h37/19h41 são replayslocais. Só antiga
+9800000000001 segue indeterminada. Documento recuperado é vigente210059/2026/07out–06dez,
+não certidão nova datada03/11. Custo individualOCR permanece desconhecido.
+
+SP:13leituras autenticadas19h25→20h17/51min14s, login20h22 sob manutenção. Semreinício/perda
+FedAuth nas capturas; teto fixo/inatividade/renovação/SSO/guarda continuam hipóteses. Pausa
+mantida semrede, telemetria nova implantada pausada; trava noemissor e arquiteturaSPdedicada
+preparadas sem reiniciar3018/PE. Requisito éautonomia24/7, não atendido por sucesso pósVNC.
+Pedido de login para simples restabelecimento retirado; novo só comexperimento discriminante.
+Fontes oficiais revisadas não documentam nas páginas consultadas refresh/APIdelegávelSIDEB;
+não concluir inexistência nem usar legadoeCND como certidãoúnica equivalente.
+
+CE: próximaUF escolhida poracesso/contrato, Chromium200/formulário/scripts medidos, POSTPesquisar
+eGETPDF identificados semacionar; original/escopo/datas/equivalência pendentes. ROsemhipótese
+discriminante nova permanece semterceiroPOST; headers adicionais não justificam repetir.
+PE/DemaisUFs mantidos.74testesPHP e79Node aprovados, prova real discriminada dos testes.
+Gasto externo adicionalR$0, sem fallback pago, preços/planos/cotas ou abertura individual.

@@ -794,3 +794,15 @@ API devolveu615/estorno privado, sem repetir. CapturaDOWNLOAD sanitizada/teste l
 DF/MA têm saúde passiva no timer existente, distinguindo processo/GET/últimoPDFprivado,
 sem canário emissor. API pública/gates novos continuam em manutenção, abertura conjunta.
 [Matriz e pendências27UFs](../../provedores/sefaz-estaduais/portais-uf.md#matriz-atual-das-27-ufs).
+
+### CND estadual — AM e recuperaçãoMS,03/11,21h55
+
+AM integrado emmanutenção: provider/fila/RPA3021/arquivo privado eAPI conta comum, com
+HTMLoficial original ePDF como`impressao_derivada`. `documento_url` baixa a impressão;
+`documento_original_url` usa o mesmo endpoint com`?formato=original`, autenticação/isolamento
+da conta e anexoHTML seguro. Idempotência/replay não emitem; recuperação interna só lê
+arquivos da mesma intenção. Terceiro real e equivalência negativa histórica conferidos;
+capacidade/disponibilidade sustentadas e outrosdesfechos permanecem pendentes.
+MSnova intenção validada por recuperação realGET earquivo/API; auditorias posteriores são
+replayslocais, sótentativa antiga indeterminada. Gates/APIpública continuam fechados;
+nenhuma alteração comercial. Autoridade eprovas nos[órgãos](../../provedores/sefaz-estaduais/README.md).

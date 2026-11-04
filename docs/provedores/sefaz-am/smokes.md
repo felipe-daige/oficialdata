@@ -77,3 +77,48 @@ uma página, texto e visual conferidos. SHAdo HTML noREADME. Não foi observado 
 Dez testes locaisAM aprovados; semprovider/API/fila/capacidade homologados. Equivalência ao
 serviço atual e terceiros/desfechos/completa pendentes. Gate fechado/abertura conjunta.
 Provas0700/0600: `assets-privados/sefaz-estaduais-observacao1955-20261103/am/`.
+
+## 03/11/2026,20h52 — BrasilSalomão pelaAPI e recuperação21h44
+
+Alvo autorizado44.230.464/0001-60; ato concreto anunciado, limiteumdesafio/umPOST, R$0 externo,
+sem solver/proxy pago/repetição. Conta comum/banco privado/fila exclusiva, KernelHTTPAPI→
+workerreal→serviçoRPA3021. ReservaUUID/responsável/alvo e contexto cifrado antes do desafio/
+POST, mesma intenção mantida. Negativa59142062, CNPJ/nomeBrasilSalomãoeMatthesAdvocacia,
+emissão03/11/2026/validade03/12/2026, escopoSEFAZ+DA/PGE; CNDcompleta=false. Horário19:52:56
+escrito pela origem corresponde à captura20h52BRT; não mudar data de emissão por isso.
+
+HTML original3971bytes/SHA256
+`d9ecd6e7950c3f0c5571f5f77ecb38b3ba7c8194aa6d5a37a88a1e79afc141c4`;
+PDF impresso97010bytes/SHA256
+`af113bd1cb23a1a1f584b0bbd0915d0a4507e24e87b1ceed67b4ec64c189f7b0`.
+RPA15,236s; umPOST comprovado, arquivos preservados. APIinicial615: o leitor nativo gerou
+1326caracteres, mas não reconheceu título/CNPJ/datas/escopo. PDFderivado doRPA estava íntegro;
+poppler local leu1541caracteres e todos os campos concordaram comHTML. A falha foi de
+validaçãoLaravel, não de entregaSEFAZ. Sem segundoPOST para corrigir essa falha.
+
+Correção doprovider usa segunda leitura dos mesmos bytes quando primeira não permite conferir;
+aceita somente concordância decontrole/identidade/datas/escopo comHTML. Recuperação21:44:27
+BRT pelo endpointinterno de arquivos, mesmo protocolo9900000000002/responsável9910000000001.
+StatusAPI200, PDF200/HTML200 idênticos aos hashes acima; outra conta404 nos três endpoints.
+ReplayLaravel seguinte semRPA, jobs0/ledgerintocado/tokensrevogados, semnova emissão/OCR/
+relação com sessãoSP. O piloto permanece privado, nãoadmissão públicaHTTPS.
+
+HTML arquivado comooriginal; PDFidentificado comoimpressãoderivada noJSON eheaderdownload.
+Trilha de recuperaçãolocal difere da recuperação realMS naorigem. NovaversãoAM implantada
+apenas no serviço isolado, sem tocarperfis humanos. Gasto externo realR$0.
+
+Equivalência: acervoInfoSimples tem umevento200/umresultadoAM e PDF90911bytes associado,
+SHA256`e87a1698eecc9683d713733692c63d91e4cfb5abfbc5fbd24523a46fd7a500e7`.
+Texto histórico passou no mesmo parser deCNPJ/datas/negativaSEFAZ+DA/PGE; rota oficial do
+slug público também coincide. Nenhumachamada paga para descoberta. Limite: família negativa,
+semoutrosdesfechos/CPF/CGF/completa.20pedidoslocais alternados validaramserial1/isolamento/
+duplicatas; não são20emissões ou prova de vazão sustentada. Gates fechados/abertura conjunta.
+Provas privadas:`assets-privados/sefaz-estaduais-am-api-sp-diagnostico-20261103/am/`.
+
+Conferência21h55: atualizaçãoAM inicialmente conflitou comNode antigo deixado pelo cliente
+dockerexec parado; tentativas do supervisor falharam antes de servir/emitir. Diagnóstico
+e parada porPID/ticks/argv/ociosidade corrigidos emExecStop, somenteAM. Release finald25ef0e88e39524b
+respondeu200, reinício controlado trocouPID434624→434710, mesmoshashesHTML/PDF recuperados
+localmente antes/depois, outroresponsável recusado. ZeroOCR/POSTemissor/redeSEFAZ. Não contar
+inicializações comoemissões/capacidade. SupervisorNRestarts0 após correção, processoativo
+separado da prova funcional20h52. Ledger de21h44 e arquivos anteriores permanecem intactos.

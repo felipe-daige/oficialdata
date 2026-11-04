@@ -358,7 +358,11 @@ class ConsultaProtocoloController extends Controller
         // responderia 602, porque link que não abre é pior que campo ausente.
         if ($temArquivo && empty($dados['comprovante_excluido_em'])) {
             $dados['documento_url'] = url("/v1/consultas/{$protocolo}/documento");
+            if (($dados['uf'] ?? '') === 'AM' && ! empty($dados['documento_original_arquivo'])) {
+                $dados['documento_original_url'] = $dados['documento_url'].'?formato=original';
+            }
         }
+        unset($dados['documento_original_arquivo']);
 
         $spec = collect($this->catalogo->todas())->first(fn ($s) => $s->chaveFonte() === $chaveFonte);
         if ($spec instanceof EspecificacaoApiBase) {
