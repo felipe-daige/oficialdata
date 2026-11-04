@@ -57,32 +57,79 @@ humano chega sempre tarde: três se perderam antes de alguém medir.
 
 Diagnóstico completo: [`../../provedores/sefaz-rs/sintegra.md`](../../provedores/sefaz-rs/sintegra.md).
 
-## 4. 🔴 O achado EM ABERTO que bloqueia o próximo passo
+## 4. ✅ RESOLVIDO em 04/11 — era uma pref, não arqueologia de perfil
 
-Tentei migrar o `:90` (PDPJ + JUCEMG) para o modo consentido e parei aqui:
+O achado era: **o perfil do CCC expõe o endpoint WebSocket SEM a flag; o do `govbr-recuperacao` não.**
+A causa, isolada por contraste em perfil novo:
 
-> **O perfil do CCC expõe o endpoint WebSocket SEM a flag. O do `govbr-recuperacao` não.**
+> `Local State` → `devtools.remote_debugging.user-enabled: true`
 
-Relançados os dois com argumentos idênticos, mesmo binário. O do CCC escreve `DevToolsActivePort`
-com porta e GUID e aceita WebSocket; o do `:90` não escreve nada e não escuta porta alguma — então
-o keep-alive não tem o que ler e **nem chega a pedir consentimento**.
+O CCC tem a chave; o `:90` não tem. É o **consentimento humano persistido**: depois de um "Permitir",
+o Chrome abre o endpoint em todo start seguinte sem flag nenhuma. Em perfil novo e descartável, mesmo
+binário e mesmos argumentos, sem a flag, com a pref como única variável: **sem a pref, nenhum
+`DevToolsActivePort` e porta nenhuma; com a pref, porta efêmera + GUID em LISTEN.**
 
-Já descartados, os três conferidos e idênticos nos dois contêineres: **política do Chrome**
-(`/etc/opt/chrome/policies/managed/`, só o `AutoSelectCertificateForUrls`), **variáveis de ambiente**
-do processo, e o **wrapper** `/usr/bin/google-chrome` (o oficial do Google, sem injeção de flags).
+As três hipóteses de política/env/wrapper estavam descartadas com razão — a diferença estava no
+perfil, como suspeitado, mas numa única chave de pref, não em estado herdado de um launch antigo.
 
-**A diferença está no perfil, e descobri-la é o primeiro passo da próxima sessão.** Hipótese não
-testada: o perfil do CCC nasceu de um Chrome lançado com `--remote-debugging-port=9222` e guarda
-esse estado em `Local State`/`Preferences`; comparar os dois arquivos entre os perfis é barato.
+O que isso muda, e é o essencial:
 
-O `:90` foi **restaurado à configuração anterior** (catálogo revertido e validado pelo validador do
-projeto, Chrome relançado com a porta, keep-alive voltou a relatar). Nada ficou em meio-termo.
+- **Não precisa de clique para arrancar o primeiro consentimento.** `Local State` não tem MAC de
+  proteção (`protection` ausente), então a pref é gravável: `node ferramentas/cdp-consentir-perfil.mjs
+  <perfil>`. A ferramenta faz merge atômico (`.tmp` + `rename`), preserva `os_crypt` e as irmãs de
+  `devtools`, é idempotente e **recusa com Chrome vivo no perfil** — ele guarda as prefs em memória e
+  reescreve o arquivo ao sair, então editar com ele de pé perde a alteração calado.
+- **`/json/*` segue 404** mesmo com a pref: ela abre o WebSocket, não a API HTTP. `conectar({porta})`
+  e `puppeteer.connect({browserURL})` continuam impossíveis — por isso o §5 nº 2 (portar para
+  `cdp-cru`) não deixou de ser necessário.
+- **O clique humano não é dispensado.** Medido: a conexão WebSocket espera o "Permitir" tanto no
+  perfil novo quanto no **Chrome vivo do CCC**. O que dá autonomia ao CCC é o cache `conexoes` de
+  `infra/sessoes.mjs`, que reusa a conexão — **um clique por processo consumidor**, não por tarefa.
+  É também por isso que o keep-alive só pode subir com alguém no VNC: o teto de 180 s começa a correr
+  na primeira conexão e, se esgotar, ele grava `intervencao-humana.json` (sem TTL) e todo start
+  seguinte sai na hora — ver armadilha 7.4 e `retomar-humano`.
+
+Testes: `testes/cdp-consentir-perfil.test.mjs` (5 unitários) e o ensaio real
+`node testes/cdp-consentir-real.mjs --piloto-isolado --display :78`, que reproduz o contraste em
+Chrome de verdade sem rede externa, credencial ou solver.
+
+### 4.1 Runbook do `:90` — escrito, NÃO aplicado
+
+O `:90` continua **restaurado à configuração anterior** (`modo: persistente`, `cdp: loopback`, Chrome
+com a flag, keep-alive relatando). Migrar exige **parar o Chrome de produção daquele display**, e é o
+único passo da frente que uma sessão de agente não executa sozinha. Backups já tirados em 04/11:
+`Local State.antes-pref-cdp-20261104` e `catalogo.json.antes-pref-cdp-20261104`.
+
+Nada a perder no caminho: `jucemg`, `pdpjprocessos` e `pdpjseeu` estão `CAIU` desde **28/10**.
+
+A ordem importa — o catálogo vira `externo` ANTES de o Chrome morrer, senão o supervisor (de 2 em 2
+min) o relança **com a flag** e desfaz tudo:
+
+```bash
+C=oficialdata-rpa-1; P=/estado/chromes/govbr-recuperacao/perfil
+# 1) parar o keep-alive pelo PID exato (pgrep -f casa o próprio sh — armadilha 7.7)
+#    procurar o cmdline 'node /estado/govbr-manter/manter.mjs --manter' e matar SÓ ele
+# 2) catálogo: govbr-recuperacao -> modo externo, cdp consentido, adocao_abas true,
+#    reinicio_automatico false (a forma provada do CCC). Com isso `gestor.iniciar()` recusa
+#    ("Instância externa: somente observação") e `decidirRecuperacao` devolve
+#    INTERVENCAO_OPERACIONAL, nunca INICIAR — contrato.mjs:45. Validar com `cli.mjs ... observar`
+# 3) matar o Chrome do :90 pelo PID cujo cmdline COMEÇA em /usr/bin/google-chrome
+# 4) gravar a pref, com o Chrome já morto
+docker exec -u www-data $C node /estado/.../cdp-consentir-perfil.mjs $P
+# 5) relançar SEM a porta, no display :90, mantendo os outros argumentos do gestor
+# 6) conferir: DevToolsActivePort escrito, porta em LISTEN, /json/version 404 (esperado)
+# 7) só então, com o Felipe no VNC: login gov.br (agora deve passar) e, no primeiro
+#    "Permitir", subir o keep-alive — 180 s para o clique, com RPA_INFRA_CONSENTIDO=1
+```
+
+Efeito colateral aceito: `reinicio_automatico` sai de cena no `:90`. Não é perda real — o cookie do
+gov.br é de sessão (armadilha 7.3), então um restart automático só produziria um Chrome deslogado.
 
 ## 5. O que fazer, em ordem
 
 | # | O quê | Precisa do Felipe? |
 |---|---|---|
-| 1 | **Descobrir o que no perfil do CCC abre o WebSocket sem flag** (§4). Destrava `:90` → PDPJ ×2 + JUCEMG, sem refatorar nada | não |
+| 1 | ✅ **Descoberto** (§4): é a pref `devtools.remote_debugging.user-enabled`, com ferramenta e ensaio. Falta **aplicar** no `:90` pelo runbook do §4.1 | só para parar o Chrome e para o login |
 | 2 | **Portar `tjto-atendente` (156 linhas, 8 chamadas puppeteer) e `sigef-atendente` para `cdp-cru`.** Destrava `:92` → TJTO 1º/2º, SIGEF, eproc TJSP/TJSC | só o login, no fim |
 | 3 | **Juntas comerciais**: JUCEES estava em manutenção (503 na origem, às 02:08); JUCESE não tem keep-alive próprio | login no VNC |
 | 4 | Cutover da Onda D e **rebuild do `rpa-1`** → liga TJPA e TJRJ | janela |
@@ -150,3 +197,9 @@ Commits: `b69ee1f7`, `e06a3c86`, `96dbadb5`, e os de 03/11 `28fb856c`, `bac649b2
 - 2026-11-04 — Handoff criado ao fim da madrugada de recuperação de sessões. MTE e CCC de volta à
   venda; a porta de automação isolada como a variável do login gov.br; o achado do perfil que expõe
   WebSocket sem flag fica em aberto como próximo passo.
+- 2026-11-04 — §4 fechado: a causa é a pref `devtools.remote_debugging.user-enabled` no `Local State`,
+  isolada por contraste em perfil novo e provada em Chrome real. Entregues
+  `ferramentas/cdp-consentir-perfil.mjs`, 5 unitários e o ensaio `testes/cdp-consentir-real.mjs`.
+  Medido também o que a pref NÃO resolve: `/json/*` segue 404 e o "Permitir" continua exigido por
+  conexão (um clique por processo consumidor, pelo cache `conexoes`). `:90` não migrado — runbook em
+  §4.1, backups tirados; a parada do Chrome de produção ficou pendente de autorização.

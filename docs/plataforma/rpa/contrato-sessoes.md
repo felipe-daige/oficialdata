@@ -402,3 +402,29 @@ Regressão reproduzida antes da correção;18 testes do mantenedor aprovados. Tr
 mantém horário do produtor e traduz pausa para INDEFINIDO no contrato central existente.
 Patches carregados em CCC/JUCESE/JUCEES pausados; principal ativo recebeu hunk em disco,
 sem restart. Estado confirmado e limites no [handoff](handoff-pos-reboot.md#auditoria-atual--30102026-0205-brt).
+
+
+## O que habilita CDP consentido num perfil — 04/11/2026
+
+`cdp: 'consentido'` pressupõe um Chrome que serve o endpoint WebSocket **sem**
+`--remote-debugging-port`. Quem habilita isso é uma pref do perfil, não a linha de comando:
+
+```json
+{ "devtools": { "remote_debugging": { "user-enabled": true } } }
+```
+
+no `Local State`. Sem ela o Chrome não escreve `DevToolsActivePort` nem escuta porta alguma, e
+`conectarPorPerfil` falha antes de existir diálogo a consentir — era a diferença entre o perfil do
+CCC e o do `govbr-recuperacao`, isolada por contraste em perfil novo (mesmo binário, mesmos
+argumentos, a pref como única variável). A pref não tem MAC de proteção e é gravável por
+`ferramentas/cdp-consentir-perfil.mjs`, que recusa com Chrome vivo no perfil — prefs vivem em
+memória e o Chrome reescreve o arquivo ao sair, perdendo a edição em silêncio.
+
+A pref **não** substitui o consentimento: `/json/*` continua 404 e cada conexão WebSocket nova
+aguarda o "Permitir" humano (medido no perfil novo e no Chrome vivo do CCC). A autonomia vem do cache
+`conexoes` de `infra/sessoes.mjs`: um clique por processo consumidor, não por tarefa — e por isso
+subir keep-alive sem humano no VNC só queima a janela de 180 s e grava a pausa humana.
+
+Ensaio: `node testes/cdp-consentir-real.mjs --piloto-isolado --display :78`. Unitários:
+`testes/cdp-consentir-perfil.test.mjs`. Contexto e runbook do `:90`:
+[handoff de 04/11](handoff-2026-11-04-sessoes-govbr-porta-automacao.md) § 4.

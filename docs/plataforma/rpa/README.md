@@ -66,12 +66,43 @@ WebSocket lido do `DevToolsActivePort` do perfil, com um clique humano de "Permi
 que conecta (`RPA_INFRA_CONSENTIDO=1` dá 180 s para esse clique; sem ela são 20 s e o clique chega
 sempre tarde).
 
-⚠️ **O que ficou em aberto, e bloqueia migrar o `:90`:** o perfil do CCC expõe o endpoint WebSocket
-**sem** a flag, e o do `govbr-recuperacao` **não** — testado em 04/11 relançando os dois com os
-mesmos argumentos. Sem endpoint, o keep-alive não tem o que ler no `DevToolsActivePort` e nem chega
-a pedir consentimento. Não é política do Chrome, nem variável de ambiente, nem o wrapper (os três
-conferidos e idênticos): a diferença está **no perfil**, e descobri-la é o próximo passo. O `:90` foi
-restaurado à configuração anterior; nada ficou em meio-termo.
+🟢 **04/11/2026 — e o que estava em aberto é UMA PREF, não arqueologia de perfil.** O perfil do CCC
+expõe o endpoint WebSocket **sem** a flag e o do `govbr-recuperacao` não porque o primeiro tem no seu
+`Local State`:
+
+```json
+{ "devtools": { "remote_debugging": { "user-enabled": true } } }
+```
+
+É o consentimento humano **persistido**: depois de um "Permitir" o Chrome passa a abrir o endpoint em
+todo start seguinte, sem flag nenhuma. Medido por contraste em perfil novo e descartável — mesmo
+binário, mesmos argumentos, sem `--remote-debugging-port`, a pref como única variável:
+
+| Perfil | Pref | `DevToolsActivePort` | Porta |
+|---|---|---|---|
+| novo, sem a pref | ausente | **não é escrito** | nenhuma |
+| novo, com a pref | presente | porta + GUID | **em LISTEN** (efêmera, varia a cada start) |
+
+Três consequências que mudam a operação:
+
+- **A pref é gravável à mão**, sem clique e sem `--remote-debugging-port` para arrancar o primeiro
+  consentimento: `Local State` não tem MAC de proteção (`protection` ausente nos dois perfis).
+  Ferramenta: `node ferramentas/cdp-consentir-perfil.mjs <perfil>` (`consentirPerfil`), que faz merge
+  atômico e **recusa com Chrome vivo no perfil** — ele guarda as prefs em memória e reescreve o
+  arquivo ao sair, então editar com ele de pé perde a alteração em silêncio.
+- **`/json/*` continua 404** com a pref — ela abre o WebSocket, não a API HTTP. Quem conecta é
+  `cdp-browser-ws.mjs`; `puppeteer.connect({browserURL})` e `conectar({porta})` seguem impossíveis.
+- **O clique humano não é dispensado**: com a pref, a porta abre, mas cada conexão WebSocket nova
+  espera o "Permitir" (medido: 20 s de teto estouraram no perfil novo *e* no Chrome vivo do CCC).
+  O que dá autonomia ao CCC é o cache `conexoes` de `infra/sessoes.mjs`, que reusa a conexão — é **um
+  clique por processo consumidor**, não por tarefa.
+
+Ensaio que preserva a medição: `node testes/cdp-consentir-real.mjs --piloto-isolado --display :78`
+(perfil descartável, sem rede externa, credencial ou solver).
+
+Log 04/11/2026 — Causa do endpoint sem flag isolada na pref `devtools.remote_debugging.user-enabled`
+do `Local State`, com ensaio real e unitários. `:90` ainda **não** migrado: a troca exige parar o
+Chrome de produção daquele display, e o runbook está no handoff de 04/11 § 4.
 
 Log19/10/2026 — Confirmação visual independente por captura X11 do display93: MTE em `/Certidao/Emitir`, nome do titular, opção Sair, formulário de emissão e contador de sessão visíveis. Nenhuma confirmação humana pendente. Sem CDP, reabertura de VNC, emissão ou integração de atendente; outra sessão responsável pela reorganização avisada para preservar esse Chrome.
 
