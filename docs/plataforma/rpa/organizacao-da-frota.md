@@ -245,6 +245,30 @@ O índice é **por nome de arquivo**, não por caminho: o script chega ao contê
 🟢 **E o que ele NÃO acusou é tão importante:** `tjto-atendente.mjs` não aparece, porque de fato está
 no git — é a prova automatizada de que a Onda G não existia.
 
+### 8.3.1 Triagem dos 25 rascunhos — **todos apagados, nenhum commitado** (03/11, 5ª parte)
+
+A pergunta era *commitar ou apagar*. A resposta, arquivo por arquivo, foi **apagar os 25**: nenhum
+tinha conhecimento que o repositório já não guardasse em forma melhor. O teste aplicado não foi
+"parece útil?", e sim **"a lição está escrita e o código bom está versionado?"**.
+
+| Família | Qtd. | Por que apagar |
+|---|---|---|
+| `sigef-*` (raw-smoke ×5, correcao-smoke, login-menu, pagina2, recuperar-menu, revalidar-get, validacao-probe) | 11 | iterações de medição do captcha do SIGEF. O robô nasceu delas e está versionado inteiro em `docker/rpa/src/sigef/` (16 arquivos, com testes); o ledger de smokes pagos está em `docs/provedores/incra/sigef-smokes.md` |
+| `tjto-*` (medir, sessao-medir, reentrada-verificar, seeu ×4, tjto2-busca) | 8 | sondas do eproc e do SEEU do TJTO. Contrato, catálogo e smokes vivem em `docs/provedores/tjto/` (14 arquivos) e o atendente está em `ferramentas/tjto-atendente.mjs` |
+| `trf6-browser{,-smoke}` + `tjrs-medir` | 3 | medições que já viraram decisão (TRF6 2º grau ativado, TJRS com bloqueio honesto registrado — commit `8536fd9d`), com ficha completa em `docs/provedores/{trf6,tjrs}/` |
+| `eproc-medir-navegador.mjs` | 1 | **cópia** de `docker/rpa/src/navegador-honesto.js`, e a versionada é melhor: importa `erros.js` em vez de redeclarar `CODIGO`/`FalhaRpa`, e exporta `abrirChromeHonesto` |
+| `sigef-smoke.mjs` (divergente) | 1 | a de `/app` era a **mais velha** (43 linhas, `puppeteer.connect`); a versionada tem 57, usa `cdp-cru.mjs` e traz a guarda de gasto que exige registro prévio no ledger |
+| `tjto-atendente.test.mjs` (divergente) | 1 | a de `/app` era um **toco de 489 bytes** contra 8.293 da versionada |
+
+Antes de apagar, três provas: (1) nenhum deles é referenciado por script, serviço, timer ou código
+do repositório; (2) nenhum está em execução; (3) **os 25 têm cópia de md5 idêntico** em
+`/estado/resgate-20261103/scripts-app/` — é para isso que a Onda A serviu. Eles também não estavam
+na imagem (chegaram por `docker cp` em 05–09/10, depois da tag de 23/09), então não voltam sozinhos.
+
+**Resultado medido:** `rpa:auditar-frota` caiu de **44 para 19 violações**. O que resta do invariante
+4 são as 4 divergências de `/estado/.../releases/` — legítimas em deploy por release (§8.4.3) — e
+`/tmp/es-pa.mjs`, perda consumada que nenhuma triagem recupera.
+
 ### 8.4 Os limites, escritos de propósito
 
 1. **Perfil de tarefa em `/tmp`** só é acusado se o catálogo o conhece ou se passou de **2 h**
@@ -257,6 +281,14 @@ no git — é a prova automatizada de que a Onda G não existia.
    a entrada no scheduler fica para quem detém a reserva.
 
 ## Log
+
+- 2026-11-03 (5ª parte) — **Triagem dos rascunhos: 25 apagados, 0 commitados.** Nenhum guardava
+  conhecimento que o repositório já não tivesse em forma melhor — o robô do SIGEF está versionado
+  inteiro, os três tribunais têm ficha completa, e os dois "divergentes" de `/app` eram a versão
+  VELHA e um toco de 489 bytes. Apagados só depois de três provas: ninguém os referencia, nenhum
+  está rodando, e os 25 têm cópia de md5 idêntico no resgate da Onda A. O auditor caiu de **44 para
+  19 violações** (§8.3.1). Sobra do invariante 4: as 4 divergências de `releases/`, legítimas, e o
+  `/tmp/es-pa.mjs`, que já estava perdido.
 
 - 2026-11-03 (4ª parte) — **Onda C entregue.** `rpa:auditar-frota` + inventário da frota pelo host
   + 16 testes, provados quebrando de propósito (idade do descartável, limiar de dois donos,
