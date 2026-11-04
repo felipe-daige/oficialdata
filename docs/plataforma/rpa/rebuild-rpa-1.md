@@ -44,34 +44,75 @@ Medido em 03/11, com os cinco Chromes vivos:
 | `tjsp-eproc-processos` (`:92`) | eproc TJSP processos · **juntas JUCEES/JUCESE/JUCEMG** · PDPJ (processos e SEEU) · CCC (inscrição estadual SVRS) |
 | `govbr-diagnostico-20261019` (`:93`) | **MTE** (certidão de débitos, eProcesso SIT) · Jus Postulandi (experimental) |
 
-## 2. 🔴 Arquivo que roda em produção e NÃO está no repositório
+## 2. Código que roda em produção fora do repositório — remedido em 03/11 (2ª parte)
 
-`/app/tjto-atendente.mjs` está **em execução** (`node /app/tjto-atendente.mjs --executar`, há
-~6,9 dias) e **não existe em `docker/rpa/`**. Um rebuild o apaga sem possibilidade de recuperar.
+🔴 **A afirmação anterior desta seção era falsa, e é bom que seja: `tjto-atendente.mjs`
+não corre risco nenhum no rebuild.** Dizia-se que `/app/tjto-atendente.mjs` "não existe em
+`docker/rpa/`" e que um rebuild o apagaria sem recuperação. Medido:
 
-Soltos em `/app`, também fora do repositório (rascunhos, risco menor, mas resgatar é barato):
-`eproc-medir-navegador.mjs`, `sigef-correcao-smoke.mjs`, `sigef-login-menu.mjs`,
-`sigef-pagina2.mjs`, `sigef-raw-smoke*.mjs`, `sigef-recuperar-menu.mjs`.
+| Cópia | md5 | No git? |
+|---|---|---|
+| `/app/tjto-atendente.mjs` (em execução há 6,9 d) | `8101c772c31cac0989260c479f515b3a` | — |
+| `/app/ferramentas/tjto-atendente.mjs` (**da imagem**) | mesmo | — |
+| `docker/rpa/ferramentas/tjto-atendente.mjs` | mesmo | ✅ `ce7da457` |
+
+E o caminho de `/app/tjto-atendente.mjs` não é acidente: `ferramentas/tjto-atendente.sh` faz
+`docker cp` do arquivo **do repositório** para lá a cada religamento, e o religador do host chama
+esse `.sh` de 2 em 2 min. Um rebuild apaga a cópia solta e o religador a repõe do git.
+
+### O resíduo que SOBRA, e que é real
+
+**26 rascunhos em `/app` ausentes do repositório**, medidos por md5 contra `docker/rpa/`:
+
+| Situação | Arquivos |
+|---|---|
+| ausentes do repo | `eproc-medir-navegador.mjs` · `sigef-{correcao-smoke,login-menu,pagina2,raw-smoke*,recuperar-menu,revalidar-get,validacao-probe}.mjs` · `tjrs-medir.mjs` · `tjto-{medir,reentrada-verificar,seeu-*,sessao-medir}.mjs` · `tjto2-busca.mjs` · `trf6-browser{,-smoke}.mjs` |
+| **divergentes** do repo | `sigef-smoke.mjs` · `tjto-atendente.test.mjs` |
+| iguais ao repo | `tjto-atendente.mjs` |
+
+🔴 **E um pior que todos: `node /tmp/es-pa.mjs` roda há ~22 h com o arquivo já APAGADO do
+disco** (`/tmp/es-pa.mjs` não existe mais; o processo é `www-data`, PID 2484148). Não há cópia em
+lugar nenhum — nem no repo, nem no resgate. É perda consumada, não risco futuro.
 
 `ferramentas/eproc-transporte-atendente.mjs` **está** no repositório — esse volta sozinho.
 
-## 3. Resgate — fazer HOJE, não no dia do rebuild
+> A regra 4 da frota (*"código que roda em produção está no repositório"*) é mais ampla que `/app`:
+> rodam também de `/estado` o `mte-atendente/atendente.mjs`, o `sigef-atendente/`, o
+> `govbr-manter/manter.mjs` e os `releases/` de `sefaz-pb` e `sefaz-estaduais`. O auditor da
+> [Onda C](organizacao-da-frota.md) tem de olhar os dois diretórios.
 
-Copiar perfil para o volume é **gratuito, não interrompe nada e não depende da janela**. Fazer já
-cria a rede de segurança; no dia do rebuild se repete com o Chrome fechado, que é a cópia boa.
+## 3. 🟢 Resgate — FEITO em 03/11/2026, 22:47
+
+Copiar perfil para o volume é **gratuito, não interrompe nada e não depende da janela**. A rede de
+segurança está de pé; no dia do rebuild se repete com o Chrome fechado (§5.2), que é a cópia boa.
 
 ```bash
 # 3.1 — rede de segurança (cópia a quente; pode perder a última escrita de cookie)
+# 🔴 Sem `set -e` e sem `&&`: os dois perfis têm um arquivo de senha do VNC que é root:root
+# 0600, e o `docker exec` do `rpa` entra como www-data (uid 33). O `cp` falha NAQUELE arquivo,
+# segue com o resto e sai 1 — encadear com `&&` aborta o resgate inteiro por causa dele.
 docker exec oficialdata-rpa-1 sh -c '
-  mkdir -p /estado/resgate-20261103 &&
-  cp -a /tmp/login-humano-tjsp-eproc-processos /estado/resgate-20261103/ &&
-  cp -a /tmp/govbr-diagnostico-20261019        /estado/resgate-20261103/ &&
-  cp -a /app/tjto-atendente.mjs                /estado/resgate-20261103/ &&
-  cp -a /app/eproc-medir-navegador.mjs /app/sigef-*.mjs /estado/resgate-20261103/ 2>/dev/null;
-  du -sh /estado/resgate-20261103'
+  mkdir -p /estado/resgate-20261103/scripts-app
+  cp -a /tmp/login-humano-tjsp-eproc-processos /estado/resgate-20261103/
+  cp -a /tmp/govbr-diagnostico-20261019        /estado/resgate-20261103/
+  cp -a /app/*.mjs /estado/resgate-20261103/scripts-app/
+  du -sh /estado/resgate-20261103/*'
 ```
 
-Espaço: 2,8 G de perfis contra **61 G livres** em `/estado` — folga confortável.
+O que ficou em `/estado/resgate-20261103/`, conferido:
+
+| Item | Tamanho | Prova |
+|---|---|---|
+| `login-humano-tjsp-eproc-processos/` | 2,2 G (2.234.568 kB contra 2.235.072 na origem) | `perfil/Default/Cookies` 135 kB presente |
+| `govbr-diagnostico-20261019/` | 588 M (601.624 kB contra 601.712) | `perfil/Default/Cookies` 57 kB presente |
+| `scripts-app/` | 164 K | 26 `.mjs` |
+
+Espaço: 2,8 G de perfis contra **58 G livres** em `/estado` depois da cópia — folga confortável.
+
+⚠️ **Os dois arquivos de senha do VNC NÃO vieram** (`senha` e `senha-vnc`, root:root 0600), e não
+precisam vir: `login-humano-vnc.sh abrir` os regera com `x11vnc -storepasswd` a cada abertura. A
+diferença de ~500 kB nos perfis é o Chrome escrevendo durante a cópia — é exatamente a razão de a
+cópia a quente ser rede, e não garantia.
 
 ⚠️ **Cópia a quente de perfil de Chrome não é confiável por si só.** Os cookies ficam num SQLite
 com journal, e copiar no meio de uma escrita traz um banco sem a última sessão. Serve de rede, não
@@ -148,7 +189,7 @@ docker inspect oficialdata-rpa-1 --format '{{.Config.Image}} | {{.Created}}'
 | 2 | Keep-alive das juntas/PDPJ/CCC | `login-humano-vnc.sh manter --rotulo tjsp-eproc-processos --alvos jucees,jucese,jucemg,pdpjprocessos,pdpjseeu,ccc --intervalo 5` — **sem `--relogar`**, que usa 2Captcha pago e só com OK do Felipe |
 | 3 | Atendente do CCC | `login-humano-vnc.sh atendente --rotulo tjsp-eproc-processos --qual ccc` |
 | 4 | Chrome do e-CNPJ + MTE | `login-humano-vnc.sh atendente --qual mte --browser-ws-perfil <perfil resgatado>` e **clicar Permitir no VNC** (o atendente repete o pedido a cada minuto) |
-| 5 | `tjto-atendente` | `node /app/tjto-atendente.mjs --executar` — **a partir da cópia resgatada**, já que não está no repositório (§2) |
+| 5 | `tjto-atendente` | nada a fazer à mão: `docker/rpa/ferramentas/tjto-atendente.sh` recopia do repositório e o religador do host o chama de 2 em 2 min (§2). Conferir o batimento em `rpa/tjto/status.json` |
 | 6 | eproc certidões | `php artisan tjsp-eproc:sessao-importar --tribunal=tjsp` e `--tribunal=tjsc`, se o jar de `/estado/tjsp-eproc` não bastar |
 | 7 | ONR | `php artisan rpa:sessao-importar`, se a janela de 4 h tiver vencido |
 
@@ -171,6 +212,14 @@ mentir** e o runbook do painel manda para um caminho que não existe mais. Atual
 mudança — é o tipo de divergência doc × código que o `CLAUDE.md` manda corrigir por quem a descobre.
 
 ## Log
+
+- 2026-11-03 (2ª parte) — **Onda A executada**: os dois perfis de `/tmp` e os 26 `.mjs` de `/app`
+  copiados a quente para `/estado/resgate-20261103/`, com os `Cookies` conferidos nos dois perfis.
+  R$ 0,00, nada interrompido. E **uma correção de rumo**: a Onda G não existia. `tjto-atendente.mjs`
+  tem md5 idêntico nas três cópias (execução, imagem e repositório) e o `.sh` o recopia do git a
+  cada religamento — o rebuild nunca o apagaria. O resíduo verdadeiro são os 26 rascunhos (2 deles
+  divergentes do repo) e, pior, `node /tmp/es-pa.mjs` rodando com o arquivo já apagado do disco.
+  §2 e §3 reescritas.
 
 - 2026-11-03 — Documento criado ao preparar o rebuild do porte do TJPA. Três achados que não
   estavam escritos: **dois perfis de Chrome vivem em `/tmp`** e morrem no recreate (eproc 2,2 G e

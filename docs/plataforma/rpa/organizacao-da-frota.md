@@ -82,8 +82,22 @@ explicaria "sessão caiu sozinha" sem causa aparente.
 
 ### F4. Código de produção fora do repositório
 
-`/app/tjto-atendente.mjs` roda há ~7 dias e **não existe em `docker/rpa/`**. Qualquer rebuild o
-apaga sem recuperação. Há ainda 9 rascunhos soltos em `/app` (`sigef-*.mjs`, `eproc-medir-*`).
+🔴 **Remedido em 03/11 (2ª parte): o exemplo que esta seção dava estava errado.** Dizia que
+`/app/tjto-atendente.mjs` "não existe em `docker/rpa/`" — existe, com md5 idêntico
+(`8101c772…`) em três lugares: a cópia em execução, a da imagem (`/app/ferramentas/`) e a do git
+(`ce7da457`). O `.sh` que o sobe faz `docker cp` **do repositório**, e o religador o chama de 2 em
+2 min; rebuild nenhum o perde. Ver [rebuild §2](rebuild-rpa-1.md).
+
+A falha é real, só mora noutro lugar: **26 rascunhos em `/app` fora do repositório**, dois deles
+(`sigef-smoke.mjs`, `tjto-atendente.test.mjs`) com conteúdo **divergente** da versão versionada — e
+divergência é pior que ausência, porque a cópia do repo parece cobrir o que não cobre.
+
+🔴 E o caso consumado: **`node /tmp/es-pa.mjs` roda há ~22 h com o arquivo já apagado do disco.**
+Não há cópia no repo, na imagem nem no resgate. Esse já se perdeu.
+
+E a regra 4 vale além de `/app`: rodam de `/estado` o `mte-atendente/atendente.mjs`, o
+`sigef-atendente/`, o `govbr-manter/manter.mjs` e os `releases/` de `sefaz-pb` e `sefaz-estaduais`.
+O auditor precisa varrer os dois diretórios, e tratar **divergência** como achado próprio.
 
 ### F5. 🔴 Sessão morta não fecha a porta de venda
 
@@ -156,15 +170,15 @@ proteger a operação.
 
 | Onda | O quê | Reversível? | Precisa de janela? |
 |---|---|---|---|
-| **A** | Resgatar os 2 perfis de `/tmp` para `/estado` (cópia a quente, rede de segurança) | sim | **não** |
+| **A** | ✅ **FEITA 03/11** — 2 perfis (2,2 G + 588 M) e os 26 `.mjs` de `/app` copiados a quente para `/estado/resgate-20261103/`, `Cookies` conferidos. R$ 0,00, nada interrompido. A cópia boa, com o Chrome fechado, continua sendo a do dia do rebuild ([runbook §5.2](rebuild-rpa-1.md)) | sim | **não** |
 | **B** | ✅ **FEITA 03/11** — `PortaDeVendaSessoes` liga os sinais de sessão à porta de venda, chamada pelo `rpa:juntas-vigiar` (10 em 10 min, que casa com a janela de confirmação de 10 min da `PortaDeVenda`). Derruba em `CAIU`/`SEM_CHROME`; `INDEFINIDO` **não** derruba, porque falta de prova não é prova de queda. 7 testes | sim | não |
 | **C** | Auditor `rpa:auditar-frota` + testes dos invariantes | sim | não |
 | **D** | Adotar os 4 contêineres no compose, com `restart: unless-stopped` | sim | sim, curta |
 | **E** | Separar `rpa-ccc-atendente-central` de `rpa-humano-ccc` (um perfil por dono) | sim | sim |
 | **F** | Rebuild do `rpa-1` com o porte do TJPA, pelo runbook | sim (tag antiga no host) | sim |
-| **G** | Trazer `tjto-atendente.mjs` para o repositório | sim | não |
+| **G** | ❌ **CANCELADA 03/11 — premissa falsa.** `tjto-atendente.mjs` já está no git e o `.sh` o recopia de lá a cada religamento (F4). Em lugar dela: triar os 26 rascunhos de `/app` (commitar, apagar ou declarar descartáveis) e aceitar `/tmp/es-pa.mjs` como perda | sim | não |
 
-A ordem não é arbitrária: **A, B, C e G não param nada** e tiram a maior parte do risco. D, E e F
+A ordem não é arbitrária: **A, B e C não param nada** e tiram a maior parte do risco. D, E e F
 pedem janela e só valem depois que o auditor existir — senão não há como provar que a frota voltou
 inteira.
 
@@ -178,6 +192,17 @@ inteira.
   enquanto a sessão está morta há horas.
 
 ## Log
+
+- 2026-11-03 (3ª parte) — **Onda A entregue, Onda G cancelada.** A cópia a quente dos 2 perfis
+  perecíveis e dos 26 `.mjs` de `/app` está em `/estado/resgate-20261103/` (R$ 0,00, nada
+  interrompido). A Onda G caiu por premissa falsa: `tjto-atendente.mjs` tem md5 idêntico em
+  execução, imagem e git, e o `.sh` o recopia do repositório a cada religamento — o rebuild nunca o
+  apagaria. O resíduo verdadeiro, agora nomeado em F4, é outro: 26 rascunhos fora do repo, **dois
+  divergentes** da versão versionada, e `node /tmp/es-pa.mjs` rodando com o arquivo já apagado do
+  disco — perda consumada. Também medido: o `app-1` **não** tem socket do Docker, então o auditor
+  da Onda C não enxerga contêiner; o que ele tem é o inventário
+  (`storage/app/private/rpa/inventario/chromes.json`, regravado de 2 em 2 min pelo religador do
+  host), o `CatalogoSessoes` e o `docker-compose.yml`.
 
 - 2026-11-03 (2ª parte) — **Onda B entregue.** `PortaDeVendaSessoes` fecha a porta de venda da
   fonte cuja sessão caiu, pelo `rpa:juntas-vigiar` que já rodava de 10 em 10 min. Nenhum arquivo
