@@ -173,6 +173,73 @@ supervisor relançar o Chrome com a flag.
 Efeito colateral aceito: `reinicio_automatico` sai de cena no `:90`. Não é perda real — o cookie do
 gov.br é de sessão (armadilha 7.3), então um restart automático só produziria um Chrome deslogado.
 
+## 4.1.1 APLICADO em 04/11 — os três alvos do `:90` voltaram a `VIVO`
+
+Feito pelo runbook acima, com o Felipe no VNC. Resultado medido:
+
+| alvo | estado | `vivoDesde` |
+|---|---|---|
+| `jucemg` | 🟢 VIVO | 07:15:22Z |
+| `pdpjprocessos` | 🟢 VIVO | 07:15:36Z |
+| `pdpjseeu` | 🟢 VIVO | 07:15:42Z |
+
+⚠️ **`VIVO` é sessão, não venda.** Nenhum dos três tem conector comercial homologado — a própria
+[`origens.md`](../../provedores/origens.md) registra "entrega comercial não comprovada" para PDPJ
+Processos e SEEU, e não existe classe de `Fonte` para JUCEMG. O que esta madrugada devolveu foi a
+**sessão** que sustenta essas frentes, e o gargalo que as mantinha fora desde 28/10.
+
+Provas do caminho novo, no perfil de produção: Chrome relançado **sem** `--remote-debugging-port`,
+`DevToolsActivePort` escrito 1 s após o start (mtime 03:06:19 contra start 03:06:18), porta em LISTEN
+pelo uid do Chrome, `/json/version` = **404**, e o login humano do gov.br **passou** nos três portais
+— que era a aposta inteira do § 1.
+
+### 🔴 O que quase matou a migração: módulo de produção atrasado em relação à árvore
+
+Depois do catálogo virar `externo/consentido`, os três alvos deram `FALHA_TECNICA` **no mesmo
+segundo**, sem diálogo de consentimento e **sem pausa humana gravada** — e foi essa ausência que
+denunciou o problema, porque consentimento esgotado escreve `intervencao-humana.json`.
+
+A causa não era sessão, nem consentimento, nem catálogo: o `sessoes.mjs` instalado em
+`/estado/infra-sessoes/infra/` era de antes de 28/10 e recusava `modo: externo` na PRIMEIRA linha do
+`comLease`:
+
+```js
+// instalado (antigo): não conhece adoção consentida
+if (!m || m.modo === 'externo' || m.cdp !== 'loopback') throw Error('INSTANCIA_NAO_ADOTADA');
+```
+
+Quatro módulos estavam atrasados, e os quatro foram instalados com backup
+`.antes-adocao-consentida-20261104`: `infra/sessoes.mjs` (o bloqueio), `infra/manutencao.mjs`
+(`agruparPorOrigem` + `consentimentoMs`), `infra/contrato.mjs` (as duas validações de `adocao_abas`)
+e `ferramentas/cdp-browser-ws.mjs` (`clicar`). Todas as mudanças são aditivas e condicionadas a
+`externoAdotado`, então o caminho `loopback` do `:92` não mudou.
+
+Três coisas a levar daqui:
+
+1. **Validar o catálogo com o contrato do container não prova que o resto da infra o aceita.** O
+   `contrato.mjs` instalado aprovou `adocao_abas` porque a versão antiga simplesmente ignora o campo;
+   quem recusava estava um módulo adiante. Conferir hash de `sessoes.mjs`, `manutencao.mjs`,
+   `contrato.mjs` e `cdp-browser-ws.mjs` contra a árvore **antes** de migrar uma instância para
+   consentido.
+2. **Falha imediata com lease adquirido e liberado no mesmo segundo, sem pausa humana, significa
+   recusa de contrato — nunca consentimento.** Consentimento esgotado leva 180 s e deixa marca.
+3. **`/estado/infra-sessoes/infra/` tem arquivos `root:root`**: `manutencao.mjs`, `contrato.mjs` e
+   `cdp-browser-ws.mjs` não são graváveis por `www-data`, só `sessoes.mjs` é. Instalar como
+   `www-data` deixa meia instalação no ar — e meia instalação roda, com `consentimentoMs` caindo
+   silenciosamente para 20 s.
+
+### Quantos cliques de "Permitir"
+
+**Um por ORIGEM, não um por Chrome.** Com `RPA_INFRA_CONSENTIDO=1` a ponte liga `agruparPorOrigem`, e
+`criarPonteManutencao` cria um `criarServicoSessoes` por origem — cada um com seu cache `conexoes` e,
+portanto, sua própria conexão WebSocket e seu próprio diálogo. Os três alvos do `:90` são três
+origens (`portaldeservicos.pdpj.jus.br`, `consulta-criminal.pdpj.jus.br`,
+`portalservicos.jucemg.mg.gov.br`): **três cliques**, em sequência, 180 s cada.
+
+Efeito visível que assusta e é correto: o Chrome fica com **6 abas** — 3 do humano e 1 adotada por
+origem. As do keep-alive são registradas por `targetId` em `aba-manter-<chave>-<geracao>.json`;
+fechá-las à mão só faz ele recriar.
+
 ## 4.2 Porte dos atendentes para `cdp-cru` — fundação pronta, porte mapeado
 
 Primeiro achado que encurta o trabalho: **`cdp-cru.conectar({browserWsPerfil})` já roteia para o

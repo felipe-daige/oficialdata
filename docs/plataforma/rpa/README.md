@@ -101,8 +101,12 @@ Ensaio que preserva a medição: `node testes/cdp-consentir-real.mjs --piloto-is
 (perfil descartável, sem rede externa, credencial ou solver).
 
 Log 04/11/2026 — Causa do endpoint sem flag isolada na pref `devtools.remote_debugging.user-enabled`
-do `Local State`, com ensaio real e unitários. `:90` ainda **não** migrado: a troca exige parar o
-Chrome de produção daquele display, e o runbook está no handoff de 04/11 § 4.
+do `Local State`, com ensaio real e unitários. **`:90` migrado no mesmo dia e os três alvos voltaram a
+`VIVO`** (`jucemg`, `pdpjprocessos`, `pdpjseeu`): Chrome sem a flag, login humano do gov.br passou nos
+três portais, `/json/*` em 404 e CDP só pelo WebSocket consentido. `VIVO` é sessão, não venda —
+nenhum dos três tem conector comercial homologado. O que quase matou a migração foi infra de produção
+atrasada em relação à árvore (`sessoes.mjs` de antes de 28/10 recusando `modo: externo`); detalhe,
+runbook e as lições em [handoff de 04/11](handoff-2026-11-04-sessoes-govbr-porta-automacao.md) § 4.1.1.
 
 Log19/10/2026 — Confirmação visual independente por captura X11 do display93: MTE em `/Certidao/Emitir`, nome do titular, opção Sair, formulário de emissão e contador de sessão visíveis. Nenhuma confirmação humana pendente. Sem CDP, reabertura de VNC, emissão ou integração de atendente; outra sessão responsável pela reorganização avisada para preservar esse Chrome.
 
