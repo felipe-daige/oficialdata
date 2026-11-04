@@ -27,6 +27,10 @@ passou a relatar pelo endpoint existente; produtor antigo removido do perfil90. 
 recuperados às22:31; SIGEF segue fora/manual aguardando autenticação e consulta funcional.
 MTE com três avanços de prazo observados. Sem alteração do código do monitor.
 
+**Retomada20/10/2026:** religador com backoff/recuperação graciosa implantado e ensaiado;
+keep-alive de seis alvos retomado com SEM_CHROME; patch MTE ativo aguardando Permitir;
+391 testes RPA aprovados. Estado e rollback em [sessões logadas](sessoes-logadas.md#recuperação-em-execução--20102026-1209-brt).
+
 **ONR — estado vigente em19/10/2026:** inteiro teor próprio funcionando E2E e disponível
 no sistema e na API a todos os usuários elegíveis. Contrato, configuração, prova e limites
 permanecem na [memória do ONR](../../provedores/onr/README.md#inteiro-teor-próprio-e2e-real-entregue--19102026).
@@ -42,6 +46,32 @@ O piloto restrito a admin foi encerrado; a habilitação manual geral da API con
 Log19/10/2026 — Diagnóstico do login humano revisado com Astra e teste de perfil separado preparado; autenticação e causa ainda pendentes.
 
 Log19/10/2026 — Usuário confirmou login no perfil separado; VNC temporário e suas regras encerrados, Chrome preservado. Integração dessa sessão com atendentes ainda pendente.
+
+🟢 **04/11/2026 — a variável isolada: é a PORTA DE AUTOMAÇÃO, e há um caminho que funciona.**
+Quatro navegadores medidos na mesma madrugada, com o Felipe no VNC:
+
+| Chrome | Porta de automação | Login humano gov.br |
+|---|---|---|
+| `:92` eproc · `:90` govbr-recuperacao | **com** `--remote-debugging-port` | ❌ `ERL0000900` / `ERL0039300` |
+| `:93` e-CNPJ · `:94` CCC e JUCEES | **sem** | ✅ **passou** — MTE e CCC voltaram à venda |
+
+O que o 19/10 não conseguiu isolar ("perfil/configuração/integração"), o 04/11 isolou por contraste:
+2 contra 2, mesmo binário, mesma rede, mesmo host. **A porta de automação aberta é o que o gov.br
+recusa.**
+
+🔴 **E o caminho de volta não é simétrico.** O Chrome sem a porta não serve a API HTTP `/json/*`, e
+os atendentes do `:92` (`tjto-atendente`, `sigef-atendente`) e o keep-alive conectam justamente por
+ela. O substituto existe e está provado no CCC: **CDP consentido** — Chrome sem porta, endpoint
+WebSocket lido do `DevToolsActivePort` do perfil, com um clique humano de "Permitir" por processo
+que conecta (`RPA_INFRA_CONSENTIDO=1` dá 180 s para esse clique; sem ela são 20 s e o clique chega
+sempre tarde).
+
+⚠️ **O que ficou em aberto, e bloqueia migrar o `:90`:** o perfil do CCC expõe o endpoint WebSocket
+**sem** a flag, e o do `govbr-recuperacao` **não** — testado em 04/11 relançando os dois com os
+mesmos argumentos. Sem endpoint, o keep-alive não tem o que ler no `DevToolsActivePort` e nem chega
+a pedir consentimento. Não é política do Chrome, nem variável de ambiente, nem o wrapper (os três
+conferidos e idênticos): a diferença está **no perfil**, e descobri-la é o próximo passo. O `:90` foi
+restaurado à configuração anterior; nada ficou em meio-termo.
 
 Log19/10/2026 — Confirmação visual independente por captura X11 do display93: MTE em `/Certidao/Emitir`, nome do titular, opção Sair, formulário de emissão e contador de sessão visíveis. Nenhuma confirmação humana pendente. Sem CDP, reabertura de VNC, emissão ou integração de atendente; outra sessão responsável pela reorganização avisada para preservar esse Chrome.
 
@@ -64,6 +94,9 @@ Log19/10/2026 — Confirmação visual independente por captura X11 do display93
 > [`../camada-consultas/README.md`](../camada-consultas/README.md) (motor onde a `Fonte` vive).
 
 ## Documentos neste diretório
+
+- [Infraestrutura comum e contratos entre agentes](infraestrutura-chromes.md): abrangência
+  de todos os RPAs, reserva de arquivos/serviços, manifesto, ciclo de vida e sinais v1.
 
 **Método — vale para todo alvo, presente e futuro:**
 

@@ -31,5 +31,10 @@ for arquivo in govbr-manter.mjs govbr-encadear.mjs govbr-relogar.mjs cdp-cru.mjs
   [ "$arquivo" != govbr-manter.mjs ] || destino=manter.mjs
   docker exec -i -u www-data "$container" sh -c "cat > /estado/govbr-manter/$destino" < "$repo/docker/rpa/ferramentas/$arquivo"
 done
-docker exec -d -u www-data -e TWOCAPTCHA_KEY= -e GOVBR_PERFIL="$perfil" -e RPA_INFRA_CATALOGO="$catalogo" -e GOVBR_ALVOS="$alvos" -e GOVBR_ESPELHO="$espelho" "$container" sh -c \
+# 🔴 RPA_INFRA_CONSENTIDO=1 troca a janela de consentimento CDP de 20 s para 180 s
+# (`manter.mjs`: `consentimentoMs: RPA_INFRA_CONSENTIDO === '1' ? 180000 : 20000`). Com 20 s o
+# clique humano no VNC chega SEMPRE tarde — foram três cliques perdidos no CCC em 04/11/2026 antes
+# de alguém medir. Sem valor para instância `loopback`, que não pede consentimento; inofensivo lá e
+# indispensável aqui. Ver docs/provedores/sefaz-rs/sintegra.md.
+docker exec -d -u www-data -e TWOCAPTCHA_KEY= -e GOVBR_PERFIL="$perfil" -e RPA_INFRA_CATALOGO="$catalogo" -e RPA_INFRA_CONSENTIDO=1 -e GOVBR_ALVOS="$alvos" -e GOVBR_ESPELHO="$espelho" "$container" sh -c \
   'exec node /estado/govbr-manter/manter.mjs --manter --porta 9222 --perfil "$GOVBR_PERFIL" --alvos "$GOVBR_ALVOS" --intervalo 5 --status-compartilhado "$GOVBR_ESPELHO" >> /estado/govbr-manter/manter.log 2>&1'
