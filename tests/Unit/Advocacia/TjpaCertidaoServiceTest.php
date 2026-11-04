@@ -70,7 +70,15 @@ function classificadorTjpa(array $respostas, ?array &$pedidos = null): TwoCaptch
 
     $captcha->shouldReceive('resolverCoordenadas')->andReturnUsing(
         function ($imagem, $instrucao, $max) use ($respostas, &$i, &$pedidos) {
-            $pedidos[] = ['instrucao' => $instrucao, 'max' => $max];
+            $pedidos[] = ['via' => 'coordenadas', 'instrucao' => $instrucao, 'max' => $max];
+
+            return $respostas[$i++] ?? null;
+        }
+    );
+
+    $captcha->shouldReceive('classificarGrade')->andReturnUsing(
+        function ($grade, $instrucao, $ref, $linhas, $colunas) use ($respostas, &$i, &$pedidos) {
+            $pedidos[] = ['via' => 'grade', 'instrucao' => $instrucao, 'ref' => $ref, 'linhas' => $linhas];
 
             return $respostas[$i++] ?? null;
         }
@@ -81,6 +89,7 @@ function classificadorTjpa(array $respostas, ?array &$pedidos = null): TwoCaptch
 
 $desafio = fn (string $texto = 'Por favor, clique nos elementos que são idênticos', ?int $max = null) => [
     'pronto' => false,
+    'forma' => 'canvas',
     'enunciado' => $texto,
     'imagem' => base64_encode('png'),
     'maxCliques' => $max,
@@ -147,7 +156,7 @@ it('emite direto quando o hCaptcha libera sem desafio nenhum', function () {
         ->and($visto['emitiu'])->toBeTrue();
 });
 
-it('devolve a aba mesmo quando a emissão estoura', function () use ($desafio) {
+it('devolve a aba mesmo quando a emissão estoura', function () {
     $rpa = Mockery::mock(RpaClient::class);
     $descartou = false;
     $rpa->shouldReceive('tjpaCertidaoAbrir')->andReturn(['sessao' => 's-9']);
@@ -164,4 +173,36 @@ it('devolve a aba mesmo quando a emissão estoura', function () use ($desafio) {
         ->toThrow(RuntimeException::class, 'origem caiu');
 
     expect($descartou)->toBeTrue();
+});
+
+it('escolhe a tarefa pela FORMA da rodada, não por decisão de implantação', function () {
+    // 🔴 O mesmo sitekey serviu quatro enunciados diferentes em oito giros (TJPA, 03/11). Robô que
+    // fixa a forma na implantação quebra sozinho um dia, sem ninguém ter mudado nada dos dois
+    // lados — por isso a escolha é por rodada.
+    $grade = [
+        'pronto' => false, 'forma' => 'grade', 'enunciado' => 'clique nos ônibus',
+        'imagem' => base64_encode('png'), 'referencia' => base64_encode('ref'),
+        'linhas' => 3, 'colunas' => 3, 'maxCliques' => null, 'animado' => false,
+    ];
+    $rpa = robôTjpa([$grade], ['TOKEN'], $visto);
+    $captcha = classificadorTjpa([[1, 5, 9]], $pedidos);
+
+    (new TjpaCertidaoService($rpa, $captcha))->emitir('63112970000107');
+
+    expect($pedidos[0]['via'])->toBe('grade')
+        ->and($pedidos[0]['ref'])->toBe(base64_encode('ref'))
+        ->and($pedidos[0]['linhas'])->toBe(3)
+        ->and($visto['pontos'][0])->toBe([1, 5, 9]);
+});
+
+it('cai no canvas quando a rodada não declara forma', function () {
+    // Compatibilidade: contêiner antigo não manda `forma`, e o canvas era o único caminho.
+    $rpa = robôTjpa([[
+        'pronto' => false, 'enunciado' => 'x', 'imagem' => base64_encode('png'), 'maxCliques' => null,
+    ]], ['TOKEN'], $visto);
+    $captcha = classificadorTjpa([[['x' => 1, 'y' => 2]]], $pedidos);
+
+    (new TjpaCertidaoService($rpa, $captcha))->emitir('63112970000107');
+
+    expect($pedidos[0]['via'])->toBe('coordenadas');
 });

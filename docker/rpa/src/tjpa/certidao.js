@@ -29,9 +29,9 @@ import { randomUUID } from 'node:crypto';
 import { CODIGO, ESTADO, FalhaRpa } from '../erros.js';
 import {
   armarCaixa,
-  canvasEstavel,
   estadoToken,
   girarAteTratavel,
+  lerRodada,
   quadroDesafio,
   recarregarDesafio,
   responderDesafio,
@@ -291,7 +291,7 @@ export const desafioSessaoTjpa = async ({ sessao }) => {
   let img;
 
   try {
-    img = await canvasEstavel(page, frame);
+    img = await lerRodada(page, frame);
   } catch (e) {
     // Canvas apagado depois de uma recusa não é "não pintou": é "o desafio fechou". Olhar o token
     // e, se não houver, pedir rodada nova de graça — abortar joga fora as rodadas já pagas.
@@ -302,7 +302,7 @@ export const desafioSessaoTjpa = async ({ sessao }) => {
     }
 
     if (await recarregarDesafio(page, frame)) {
-      img = await canvasEstavel(page, frame);
+      img = await lerRodada(page, frame);
     } else {
       throw e;
     }
@@ -313,10 +313,17 @@ export const desafioSessaoTjpa = async ({ sessao }) => {
   return {
     estado: ESTADO.SUCESSO,
     pronto: false,
+    // 🔴 `forma` é o que diz ao Laravel QUAL tarefa comprar: `grade` → `classificarGrade`
+    // (índices), `canvas` → `resolverCoordenadas` (pontos). A origem sorteia a forma por sessão,
+    // então isto não pode ser decidido na implantação.
+    forma: img.forma,
     enunciado: texto,
     imagem: img.imagem,
+    referencia: img.referencia ?? null,
+    linhas: img.linhas ?? null,
+    colunas: img.colunas ?? null,
     maxCliques,
-    animado: img.animado,
+    animado: img.animado ?? false,
     girosGratuitos: giros,
     rodadas: s.rodadas,
   };
@@ -324,7 +331,7 @@ export const desafioSessaoTjpa = async ({ sessao }) => {
 
 /* ------------------------------------------------------------------ etapa 2b: responder */
 
-export const responderDesafioSessaoTjpa = async ({ sessao, pontos }) => {
+export const responderDesafioSessaoTjpa = async ({ sessao, resposta }) => {
   const s = pegar(sessao);
 
   if (!s.desafio) {
@@ -342,7 +349,7 @@ export const responderDesafioSessaoTjpa = async ({ sessao, pontos }) => {
   }
 
   s.rodadas += 1;
-  const r = await responderDesafio(s.page, frame, s.desafio, pontos);
+  const r = await responderDesafio(s.page, frame, s.desafio, resposta);
   s.desafio = null;
 
   log.info('tjpa: rodada de captcha respondida', { sessao, desfecho: r.estado, rodadas: s.rodadas });

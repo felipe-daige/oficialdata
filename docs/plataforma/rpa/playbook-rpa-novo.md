@@ -437,6 +437,98 @@ casa rota nenhuma: **tela branca, sem erro**. Ler o `path:` do router no bundle.
 App standalone lê `localStorage.accessToken` no interceptor. Gravar depois do boot chega tarde — o
 interceptor já saiu sem token. Usar `evaluateOnNewDocument`.
 
+### 2.7 🔴 Captcha: não se compra resposta pronta — vence-se na própria aba
+
+**Em 03/11/2026 CapSolver e 2Captcha tiraram o hCaptcha do catálogo** (fora da tabela de preços,
+fora do índice da API, páginas dedicadas em 404). Nossa conta ainda ACEITA `HCaptchaTask` num
+endpoint legado, mas sem fila atrás: o retorno virou *"Workers could not solve the Captcha"*
+crônico. **Não é falta de saldo** — os dois tinham crédito quando isso foi medido.
+
+E mesmo quando havia fila, comprar token já era o caminho pior: o token carrega a **sessão, o IP e
+o navegador de quem resolveu**, e a origem recusa (`ERL0033800` no gov.br, medido em 2026-08-29).
+
+#### A regra
+
+> **O serviço externo só OLHA a imagem e diz onde clicar. Quem move o mouse, quem conversa com o
+> `hcaptcha.com` e quem recebe o token é a NOSSA aba.**
+
+Consequência prática, e ela elimina um atalho tentador: **não dá para resolver no navegador e
+postar pelo PHP.** O token está amarrado à sessão do navegador que o produziu — se o envio sai de
+outro lugar, a origem recusa um token perfeitamente válido. Ou o fluxo inteiro vai para a aba, ou
+não vai.
+
+#### As três formas, e o que usar em cada uma
+
+| Forma na tela | Resposta | Tarefa no 2Captcha | Driver |
+|---|---|---|---|
+| 9 ladrilhos (`.task-image`) | índices 1-based | `GridTask` | `hcaptcha-canvas.js` ou `jucer/desafio.js` |
+| imagem única (`canvas`) | pontos `{x,y}` | `CoordinatesTask` | `hcaptcha-canvas.js` |
+| captcha de imagem com letras | texto | `ImageToTextTask` | `TwoCaptcha::resolverImagem` |
+
+🔴 **A forma é da RODADA, não da origem.** Um mesmo sitekey do TJPA serviu **quatro enunciados
+diferentes em oito giros**. Robô que fixa a forma na implantação quebra sozinho um dia, sem
+ninguém ter mudado nada dos dois lados. Use `lerRodada()`, que detecta, e escolha a tarefa a cada
+volta.
+
+#### 💰 Girar é de graça; classificar é pago
+
+O widget tem `.refresh.button` e a origem **sorteia** o enunciado. Censo de 8 giros no TJPA:
+
+| Enunciado | Freq. | Tratável? |
+|---|---|---|
+| "elementos que são idênticos" | 3/8 | ✅ |
+| "todos os laços fechados" | 3/8 | ⚠️ |
+| "o ícone que é diferente" | 1/8 | ✅ (1 clique) |
+| **"o número que pertence a este grupo"** | 1/8 | ❌ **adversária** |
+
+A adversária é foto coberta por barras verticais com dígitos escondidos; o trabalhador genérico
+não acerta. Uma corrida caiu nela e **pagou 4 classificações sem vencer**. **Ler o enunciado e
+recarregar antes de pagar é a economia mais barata de todo este playbook.**
+
+#### As armadilhas já pagas
+
+1. 🔴 **Piso de bytes não prova que a imagem pintou.** O canvas passa por 112 kB **incompleto** e
+   cai para 6-7 kB em repintura periódica. O sinal é **o mesmo hash visto duas vezes** — e não em
+   quadros vizinhos, porque a repintura separa dois bons com um ruim no meio.
+2. 🔴 **Existe desafio ANIMADO**, em que hash nenhum se repete: 13 quadros, 13 hashes, 57 a 93 kB.
+   Ali a regra do hash nunca converge; o sinal passa a ser **o tamanho parar de variar**.
+3. 🔴 **A assinatura da rodada é a IMAGEM, não o enunciado**, que se repete (o mesmo texto veio 4
+   vezes seguidas) e faz esperar o teto inteiro à toa.
+4. 🔴 **`maxClicks` acompanha enunciado no singular.** Sem o limite o trabalhador devolveu 2 e 3
+   pontos onde cabia 1, e derrubou a rodada.
+5. 🔴 **Depois de uma recusa o widget APAGA o canvas** e o deixa parado em ~2 kB. Isso não é "não
+   pintou", é "o desafio fechou": olhar o token e pedir rodada nova de graça.
+6. 🔴 **Clique é `page.mouse` com jitter**, em coordenada de página. Evento sintético não carrega
+   `isTrusted`, que é o que o hCaptcha pontua. Nove cliques no pixel central dos nove ladrilhos
+   também é padrão — e padrão é o que a pontuação comportamental procura.
+7. 🔴 **Token antes do iframe, sempre.** Entre ler a rodada e voltar com a resposta passam ~15 s, e
+   nesse intervalo o hCaptcha pode ter liberado sozinho; perguntar pelo iframe primeiro transforma
+   o desfecho feliz em erro e descarta a sessão com as rodadas já pagas.
+8. 🔴 **A recusa está SEMPRE no DOM** — o que muda é a **opacidade** de `.display-error`. Procurar
+   o texto casa em toda rodada, inclusive nas boas.
+
+#### Custo e desempenho medidos (TJPA, 03/11/2026)
+
+| | |
+|---|---|
+| Classificação | **USD 0,0045 (R$ 0,024)** — saldo do 2Captcha antes e depois |
+| Portão completo | 2 rodadas = **USD 0,009 (R$ 0,049)**, **85 s** ponta a ponta |
+| Classificação que falha | **não é cobrada** |
+
+#### Onde está o código
+
+| Peça | Arquivo |
+|---|---|
+| Driver (detecta a forma, gira de graça, recorta, clica, lê o desfecho) | `docker/rpa/src/hcaptcha-canvas.js` |
+| Exemplo completo de uso | `docker/rpa/src/tjpa/certidao.js` + `App\Services\Tjpa\TjpaCertidaoService` |
+| A outra receita, do gov.br | `docker/rpa/src/jucer/desafio.js` + `JucerLoginService` |
+| Classificadores | `TwoCaptcha::classificarGrade` · `::resolverCoordenadas` · `::resolverImagem` |
+
+⚠️ **`TwoCaptcha::resolverHCaptcha` continua no código e NÃO deve ser usado em alvo novo**: é a
+compra de token, e só o `TjrjCertidoesProvider` ainda depende dela — ver o backlog.
+
+---
+
 ---
 
 ## Fase 3 — Contratos que não mentem
@@ -706,10 +798,12 @@ com cliente pagando é o pior momento.
 
 ---
 
-## As cinco invariantes (valem para todo alvo)
+## As seis invariantes (valem para todo alvo)
 
 1. **Fila sempre** entre o Laravel e o RPA. Web nunca fala com portal.
 2. **Sessão é recurso único.** Login é caro e frágil.
 3. **Mutex por conta.** Duas corridas na mesma conta se atropelam.
 4. **Comprovante sempre**, nos dois desfechos.
 5. **Canário** roda anônimo e mede a tela pública, sem gastar.
+6. **Captcha se vence na PRÓPRIA aba, nunca comprando token** (§2.7). O serviço externo só olha a
+   imagem e aponta; o token nasce aqui. E antes de pagar, **girar o desafio é de graça**.

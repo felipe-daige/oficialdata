@@ -38,6 +38,16 @@ class TwoCaptcha
     }
 
     /**
+     * @deprecated 2026-11-03 Comprar token de hCaptcha ACABOU no mercado: CapSolver e 2Captcha
+     * tiraram o produto do catálogo (sem linha na tabela de preços, fora do índice da API,
+     * páginas dedicadas em 404), e o endpoint legado que a conta ainda alcança não tem fila
+     * atrás — o retorno virou "Workers could not solve the Captcha" crônico. Não é falta de
+     * saldo. **Alvo novo não usa este método**: vença o desafio na própria aba, que além de
+     * funcionar é mais barato e mais aceito (o token comprado carrega o IP e o navegador de quem
+     * resolveu, e a origem recusa). Receita e armadilhas no §2.7 do playbook; driver em
+     * `docker/rpa/src/hcaptcha-canvas.js`; classificadores em {@see classificarGrade} e
+     * {@see resolverCoordenadas}. Único consumidor restante: `TjrjCertidoesProvider`.
+     *
      * Devolve o `h-captcha-response`, ou `null` se não resolveu.
      *
      * 🔴 **Com proxy configurado, o token nasce do MESMO IP por onde o navegador sai.** hCaptcha

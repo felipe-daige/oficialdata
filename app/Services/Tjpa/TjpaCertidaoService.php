@@ -16,10 +16,15 @@ use RuntimeException;
  * token pronto deixou de ser alternativa: em 2026-11-03 CapSolver e 2Captcha tiraram o hCaptcha do
  * catálogo, e o endpoint legado que sobra responde "Workers could not solve" por não ter fila
  * atrás. Mesmo antes disso, token de farm carregava o IP e o navegador de quem resolveu e a origem
- * recusava. Aqui o serviço externo só OLHA a imagem e aponta coordenadas.
+ * recusava. Aqui o serviço externo só OLHA a imagem e aponta onde clicar.
+ *
+ * 🔴 **A forma do desafio é da RODADA, não da origem.** O mesmo sitekey do TJPA serviu quatro
+ * enunciados diferentes em oito giros gratuitos. O contêiner diz, em `forma`, se veio `grade`
+ * (índices, `classificarGrade`) ou `canvas` (coordenadas, `resolverCoordenadas`), e a escolha é
+ * feita a cada volta do laço.
  *
  * ```
- * abrir ──▶ desafio ──▶ resolverCoordenadas (2Captcha) ──▶ responder ──┐
+ * abrir ──▶ desafio ──▶ classificar (2Captcha) ──▶ responder ──────────┐
  *   ▲                                                                   │
  *   └──────────────────── outra rodada ─────────────────────────────────┘
  *                                   │ TOKEN
@@ -130,7 +135,19 @@ class TjpaCertidaoService
                 ? (int) $desafio['maxCliques']
                 : null;
 
-            $pontos = $this->captcha()->resolverCoordenadas($imagem, $enunciado, $maxCliques);
+            // 🔴 A FORMA é da rodada, não da origem: o mesmo sitekey serviu quatro enunciados
+            // diferentes em oito giros (medido no TJPA em 03/11). Por isso a tarefa é escolhida
+            // aqui, a cada volta, e não decidida na implantação — robô que fixa a forma quebra
+            // sozinho um dia, sem ninguém ter mudado nada dos dois lados.
+            $pontos = ($desafio['forma'] ?? 'canvas') === 'grade'
+                ? $this->captcha()->classificarGrade(
+                    $imagem,
+                    $enunciado,
+                    $desafio['referencia'] ?? null,
+                    (int) ($desafio['linhas'] ?? 3),
+                    (int) ($desafio['colunas'] ?? 3),
+                )
+                : $this->captcha()->resolverCoordenadas($imagem, $enunciado, $maxCliques);
 
             // "Workers could not solve" é rotina e NÃO é cobrada. Abortar aqui jogaria fora as
             // rodadas já pagas; pedir a próxima custa uma classificação, que é ordem de grandeza

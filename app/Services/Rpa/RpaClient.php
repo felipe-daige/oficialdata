@@ -904,19 +904,20 @@ class RpaClient
     /**
      * TJPA — etapa 2b: clica os pontos apontados pela classificação e envia a rodada.
      *
-     * `$pontos` é `[['x' => int, 'y' => int], ...]` no referencial da IMAGEM devolvida acima — o
-     * formato de `TwoCaptcha::resolverCoordenadas`.
+     * `$resposta` depende da `forma` que a rota acima devolveu: lista de ÍNDICES 1-based quando
+     * a rodada veio em `grade` (saída de `TwoCaptcha::classificarGrade`), ou lista de
+     * `['x' => int, 'y' => int]` quando veio em `canvas` (saída de `::resolverCoordenadas`).
      *
      * Devolve `desfecho`: `TOKEN` · `OUTRA_RODADA` · `RECUSADO` · `VERIFICANDO` · `TELA_PARADA`.
      *
-     * @param  list<array{x:int,y:int}>  $pontos
+     * @param  list<int>|list<array{x:int,y:int}>  $resposta
      * @return array<string, mixed>
      */
-    public function tjpaCertidaoResponderDesafio(string $sessao, array $pontos): array
+    public function tjpaCertidaoResponderDesafio(string $sessao, array $resposta): array
     {
         return $this->chamar('post', '/tjpa/certidao/desafio/responder', [
             'sessao' => $sessao,
-            'pontos' => array_values($pontos),
+            'resposta' => array_values($resposta),
         ]);
     }
 

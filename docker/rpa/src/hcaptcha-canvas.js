@@ -45,6 +45,9 @@ export const ENUNCIADO_ADVERSARIO = /n[úu]mero que pertence/i;
 
 const SEL = Object.freeze({
   canvas: 'canvas',
+  grade: '.task-grid',
+  ladrilho: '.task-image',
+  referencia: '.challenge-example .image-wrapper',
   enunciado: '#prompt-question, .prompt-text',
   envio: '.button-submit',
   recarregar: '.refresh.button, .refresh',
@@ -82,6 +85,40 @@ export const estadoToken = (page) =>
 export const enunciadoDe = (frame) =>
   frame.$eval(SEL.enunciado, (e) => e.innerText.trim()).catch(() => '');
 
+/** O canvas do desafio, recortado quando parou de mudar. */
+export const canvasEstavel = async (page, frame, opcoes = {}) => {
+  const el = await frame.$(SEL.canvas);
+
+  if (!el) {
+    throw new FalhaRpa(CODIGO.SELETOR_AUSENTE, 'o canvas do desafio não está no iframe', { recuperavel: true });
+  }
+
+  return areaEstavel(page, el, opcoes);
+};
+
+/**
+ * Qual FORMA o hCaptcha serviu nesta rodada.
+ *
+ * 🔴 **A forma varia por SESSÃO, não por site** — medido no TJPA em 03/11: o mesmo sitekey serviu
+ * quatro enunciados diferentes em oito giros. Logo, robô que só sabe uma forma quebra sozinho um
+ * dia, sem ninguém ter mudado nada do nosso lado nem do lado da origem. Por isso o driver detecta
+ * a cada rodada em vez de confiar numa decisão tomada na implantação.
+ *
+ * `grade` → 9 ladrilhos, resposta por índice (`GridTask`).
+ * `canvas` → imagem única, resposta por coordenada (`CoordinatesTask`).
+ */
+export const formaDoDesafio = async (frame) => {
+  const quantos = await frame.$$eval(SEL.ladrilho, (n) => n.length).catch(() => 0);
+
+  if (quantos === 9) { return 'grade'; }
+
+  const temCanvas = await frame.$(SEL.canvas).then((e) => Boolean(e)).catch(() => false);
+
+  if (temCanvas) { return 'canvas'; }
+
+  return quantos > 0 ? 'grade' : null;
+};
+
 /**
  * Recorta o canvas só quando ele PAROU de mudar, e devolve também se o desafio é animado.
  *
@@ -95,17 +132,11 @@ export const enunciadoDe = (frame) =>
  *    57 e 93 kB. Ali a regra do hash nunca converge e o portão morre sem sequer classificar. O
  *    sinal que resta é o TAMANHO ter parado de variar: três quadros dentro de ±12 %.
  */
-export const canvasEstavel = async (page, frame, { tetoMs = 20000 } = {}) => {
-  const el = await frame.$(SEL.canvas);
-
-  if (!el) {
-    throw new FalhaRpa(CODIGO.SELETOR_AUSENTE, 'o canvas do desafio não está no iframe', { recuperavel: true });
-  }
-
+export const areaEstavel = async (page, el, { tetoMs = 20000, piso = PISO_BYTES } = {}) => {
   const caixa = await el.boundingBox();
 
   if (!caixa || caixa.width < 10 || caixa.height < 10) {
-    throw new FalhaRpa(CODIGO.SELETOR_AUSENTE, 'o canvas do desafio não tem área visível', { recuperavel: true });
+    throw new FalhaRpa(CODIGO.SELETOR_AUSENTE, 'a área do desafio não tem tamanho visível', { recuperavel: true });
   }
 
   const clip = {
@@ -124,13 +155,13 @@ export const canvasEstavel = async (page, frame, { tetoMs = 20000 } = {}) => {
     const bytes = Math.floor((b64.length * 3) / 4);
     ultimo = bytes;
 
-    if (bytes >= PISO_BYTES) {
+    if (bytes >= piso) {
       const chave = `${bytes}:${b64.length}:${b64.slice(0, 64)}:${b64.slice(-64)}`;
       const n = (vistos.get(chave) ?? 0) + 1;
       vistos.set(chave, n);
 
       if (n >= 2) {
-        return { imagem: b64, caixa, bytes, assinatura: chave, animado: false };
+        return { imagem: b64, caixa, bytes, assinatura: chave, animado: false, forma: 'canvas' };
       }
 
       janela.push(bytes);
@@ -138,7 +169,7 @@ export const canvasEstavel = async (page, frame, { tetoMs = 20000 } = {}) => {
       if (janela.length > 3) { janela.shift(); }
 
       if (janela.length === 3 && Math.max(...janela) / Math.min(...janela) <= 1.12) {
-        return { imagem: b64, caixa, bytes, assinatura: chave, animado: true };
+        return { imagem: b64, caixa, bytes, assinatura: chave, animado: true, forma: 'canvas' };
       }
     } else {
       // Quadro de repintura invalida a janela: 2 kB entre dois quadros bons não é "estável".
@@ -151,6 +182,61 @@ export const canvasEstavel = async (page, frame, { tetoMs = 20000 } = {}) => {
   throw new FalhaRpa(
     CODIGO.TIMEOUT,
     `o canvas do desafio não estabilizou em ${Math.round(tetoMs / 1000)} s (último quadro: ${Math.round((ultimo ?? 0) / 1024)} kB)`,
+    { recuperavel: true },
+  );
+};
+
+/**
+ * Recorta a GRADE de 9 ladrilhos e a imagem de referência, quando há.
+ *
+ * 🔴 A referência é recortada da TELA, nunca baixada pela URL: o `.image` do exemplo é uma TIRA
+ * com as variantes empilhadas, e baixar a URL faz o serviço classificar a errada. É a mesma lição
+ * que o `jucer/desafio.js` pagou em 2026-08-29.
+ */
+export const gradeEstavel = async (page, frame, { tetoMs = 20000 } = {}) => {
+  const alvo = await frame.$(SEL.grade);
+
+  if (!alvo) {
+    throw new FalhaRpa(CODIGO.SELETOR_AUSENTE, 'a grade do desafio não está no iframe', { recuperavel: true });
+  }
+
+  const estavel = await areaEstavel(page, alvo, { tetoMs, piso: PISO_BYTES });
+
+  const temReferencia = await frame
+    .evaluate((sel) => {
+      const el = document.querySelector(`${sel} .image`) || document.querySelector(sel);
+
+      return Boolean(el) && /imgs\.hcaptcha\.com/.test(getComputedStyle(el).backgroundImage);
+    }, SEL.referencia)
+    .catch(() => false);
+
+  let referencia = null;
+
+  if (temReferencia) {
+    const ref = await frame.$(SEL.referencia);
+    // Piso bem menor: a referência tem 90×90, e exigir 40 kB dela reprovaria toda rodada boa.
+    referencia = ref ? (await areaEstavel(page, ref, { tetoMs: 8000, piso: 4 * 1024 }).catch(() => null))?.imagem ?? null : null;
+  }
+
+  return { ...estavel, referencia, forma: 'grade', linhas: 3, colunas: 3 };
+};
+
+/**
+ * Lê a rodada corrente na forma que a origem serviu — é por aqui que todo robô novo deve entrar.
+ *
+ * Devolve `{ forma: 'grade'|'canvas', imagem, referencia?, ... }`. Quem chama escolhe a tarefa:
+ * `grade` → `TwoCaptcha::classificarGrade` (índices); `canvas` → `::resolverCoordenadas` (pontos).
+ */
+export const lerRodada = async (page, frame, opcoes = {}) => {
+  const forma = await formaDoDesafio(frame);
+
+  if (forma === 'grade') { return gradeEstavel(page, frame, opcoes); }
+
+  if (forma === 'canvas') { return canvasEstavel(page, frame, opcoes); }
+
+  throw new FalhaRpa(
+    CODIGO.FORMA_INESPERADA,
+    'o desafio do hCaptcha não é grade nem canvas — forma nova, medir antes de pagar',
     { recuperavel: true },
   );
 };
@@ -220,11 +306,11 @@ export const armarCaixa = async (page, { esperaMs = 45000 } = {}) => {
 };
 
 /**
- * Clica os pontos apontados pela classificação e manda o botão de envio.
+ * Clica o que a classificação apontou e manda o botão de envio.
  *
- * `pontos` vem no referencial da IMAGEM enviada; a conversão para a página usa as dimensões reais
- * do PNG (cabeçalho IHDR), e não 1:1 presumido — `devicePixelRatio` diferente de 1 deslocaria todo
- * clique sem avisar.
+ * `resposta` depende da FORMA lida: lista de índices 1-based na grade, lista de `{x,y}` no canvas.
+ * No canvas a conversão para a página usa as dimensões reais do PNG (cabeçalho IHDR), e não 1:1
+ * presumido — `devicePixelRatio` diferente de 1 deslocaria todo clique sem avisar.
  *
  * Depois do envio existem QUATRO futuros, e confundi-los custa caro:
  *  1. acabou — o campo do formulário recebe o token;
@@ -232,7 +318,7 @@ export const armarCaixa = async (page, { esperaMs = 45000 } = {}) => {
  *  3. verificando — o quadro some da tela alguns segundos ANTES de o token chegar;
  *  4. recusado — e o aviso está SEMPRE no DOM: o que muda é a OPACIDADE do pai.
  */
-export const responderDesafio = async (page, frame, img, pontos, { tetoMs = 40000 } = {}) => {
+export const responderDesafio = async (page, frame, img, resposta, { tetoMs = 40000 } = {}) => {
   // 🔴 TOKEN ANTES DO IFRAME, sempre: entre ler a rodada e voltar com a resposta passam ~15 s de
   // classificação, e nesse intervalo o hCaptcha pode ter liberado sozinho. Perguntar pelo iframe
   // primeiro transforma esse desfecho feliz em SELETOR_AUSENTE e descarta a sessão inteira.
@@ -242,21 +328,48 @@ export const responderDesafio = async (page, frame, img, pontos, { tetoMs = 4000
     return { estado: 'TOKEN', token: antes.token };
   }
 
-  const png = Buffer.from(img.imagem, 'base64');
-  const escalaX = img.caixa.width / png.readUInt32BE(16);
-  const escalaY = img.caixa.height / png.readUInt32BE(20);
-
-  for (const p of pontos) {
-    // Fora do centro exato: clique no pixel exato é padrão geométrico, e padrão é o que a
-    // pontuação comportamental procura.
-    const jitter = () => (Math.random() - 0.5) * 4;
-    const x = img.caixa.x + Number(p.x) * escalaX + jitter();
-    const y = img.caixa.y + Number(p.y) * escalaY + jitter();
-
+  // Fora do centro exato: clique no pixel exato é padrão geométrico, e padrão é o que a
+  // pontuação comportamental procura.
+  const jitter = (m = 4) => (Math.random() - 0.5) * m;
+  const clicar = async (x, y) => {
     await page.mouse.move(x, y);
     await dorme(90 + Math.random() * 150);
     await page.mouse.click(x, y);
     await dorme(160 + Math.random() * 240);
+  };
+
+  if (img.forma === 'grade') {
+    // 🔴 `resposta` aqui é 1-based: é o que o 2Captcha devolve em `solution.click`, e converter no
+    // meio do caminho é onde um off-by-one vira ladrilho errado e rodada perdida.
+    const ladrilhos = await frame.$$(SEL.ladrilho);
+
+    if (ladrilhos.length !== 9) {
+      throw new FalhaRpa(CODIGO.FORMA_INESPERADA, `esperava 9 ladrilhos e achei ${ladrilhos.length}`, { recuperavel: true });
+    }
+
+    for (const n of resposta) {
+      const i = Number(n) - 1;
+
+      if (!Number.isInteger(i) || i < 0 || i > 8) {
+        throw new FalhaRpa(CODIGO.FORMA_INESPERADA, `índice de clique fora da grade: ${n}`);
+      }
+
+      const c = await ladrilhos[i].boundingBox();
+
+      if (!c) { continue; }
+
+      await clicar(c.x + c.width / 2 + jitter(c.width * 0.4), c.y + c.height / 2 + jitter(c.height * 0.4));
+    }
+  } else {
+    // Escala PNG → página: o recorte é a caixa do elemento, então hoje é 1:1 — mas ler o IHDR
+    // deixa isso verdadeiro também se o `devicePixelRatio` mudar, em vez de presumido.
+    const png = Buffer.from(img.imagem, 'base64');
+    const escalaX = img.caixa.width / png.readUInt32BE(16);
+    const escalaY = img.caixa.height / png.readUInt32BE(20);
+
+    for (const p of resposta) {
+      await clicar(img.caixa.x + Number(p.x) * escalaX + jitter(), img.caixa.y + Number(p.y) * escalaY + jitter());
+    }
   }
 
   const envio = await frame.$(SEL.envio);
@@ -269,7 +382,7 @@ export const responderDesafio = async (page, frame, img, pontos, { tetoMs = 4000
   const caixa = await envio.boundingBox();
   await page.mouse.click(caixa.x + caixa.width / 2, caixa.y + caixa.height / 2);
 
-  log.info('hcaptcha-canvas: rodada respondida', { pontos: pontos.length, botao: rotulo });
+  log.info('hcaptcha: rodada respondida', { forma: img.forma, cliques: resposta.length, botao: rotulo });
 
   const limite = Date.now() + tetoMs;
   let desfecho = 'TELA_PARADA';
@@ -309,9 +422,11 @@ export const responderDesafio = async (page, frame, img, pontos, { tetoMs = 4000
 
       if (texto && texto !== img.enunciado) { return { estado: 'OUTRA_RODADA' }; }
     } else {
-      const novo = await canvasEstavel(page, atual, { tetoMs: 4000 }).catch(() => null);
+      // Vale para grade e para canvas estático: a IMAGEM é a assinatura da rodada. O enunciado
+      // não serve porque se repete entre rodadas (medido: o mesmo texto 4 vezes seguidas).
+      const nova = await lerRodada(page, atual, { tetoMs: 4000 }).catch(() => null);
 
-      if (novo && novo.assinatura !== img.assinatura) { return { estado: 'OUTRA_RODADA' }; }
+      if (nova && nova.assinatura !== img.assinatura) { return { estado: 'OUTRA_RODADA' }; }
     }
 
     await dorme(700);

@@ -773,13 +773,15 @@ const rotas = {
    */
   'POST /tjpa/certidao/desafio/responder': async (corpo) => {
     const sessao = String(corpo.sessao ?? '');
-    const pontos = Array.isArray(corpo.pontos) ? corpo.pontos : [];
+    // `resposta` é lista de ÍNDICES quando a rodada veio em grade e de pontos `{x,y}` quando veio
+    // em canvas — a rota acima diz qual, em `forma`. `pontos` segue aceito por compatibilidade.
+    const resposta = Array.isArray(corpo.resposta) ? corpo.resposta : (Array.isArray(corpo.pontos) ? corpo.pontos : []);
 
-    if (sessao === '' || pontos.length === 0) {
-      throw new FalhaRpa(CODIGO.FORMA_INESPERADA, 'sessao e pontos são obrigatórios');
+    if (sessao === '' || resposta.length === 0) {
+      throw new FalhaRpa(CODIGO.FORMA_INESPERADA, 'sessao e resposta são obrigatórias');
     }
 
-    return emFila('tjpa', 'tjpa-responder', () => responderDesafioSessaoTjpa({ sessao, pontos }));
+    return emFila('tjpa', 'tjpa-responder', () => responderDesafioSessaoTjpa({ sessao, resposta }));
   },
 
   /** Atravessa o portão e chega à conferência. Não emite nada. */
