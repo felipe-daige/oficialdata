@@ -1,0 +1,10 @@
+[Unit]
+Description=Inventario da frota de RPA (conteineres, scripts e referencias do repositorio)
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/var/www/html/scripts/rpa/rpa-frota-inventario.sh
+TimeoutStartSec=120
+Nice=10

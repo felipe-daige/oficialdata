@@ -160,7 +160,7 @@ aqui. O protocolo precisa de dentes, e eles são três, em ordem de valor:
 | # | Dente | O que impede | Esforço |
 |---|---|---|---|
 | 1 | ✅ **FEITO** — `PortaDeVenda` passa a ouvir os sinais de sessão (F5) | cliente comprar fonte com sessão morta | pequeno — o mecanismo existia, faltava a ligação |
-| 2 | **Auditor de invariantes** (`rpa:auditar-frota`): perfil fora de volume, contêiner fora do compose, dois donos no mesmo perfil, arquivo em `/app` fora do repositório | a frota voltar a divergir em silêncio | médio |
+| 2 | ✅ **FEITO 03/11** — `rpa:auditar-frota` confere os seis invariantes e separa FALHA de SEM PROVA; 16 testes. Primeira corrida real: **44 violações** (§8) | a frota voltar a divergir em silêncio | médio |
 | 3 | **Migração dos 2 perfis perecíveis + adoção dos 4 contêineres no compose** | perder sessão em qualquer recreate ou reboot | médio, e o de maior risco — exige janela |
 
 O dente 1 é o que eu faria primeiro: é o menor, e é o único que protege **o cliente** em vez de
@@ -172,7 +172,7 @@ proteger a operação.
 |---|---|---|---|
 | **A** | ✅ **FEITA 03/11** — 2 perfis (2,2 G + 588 M) e os 26 `.mjs` de `/app` copiados a quente para `/estado/resgate-20261103/`, `Cookies` conferidos. R$ 0,00, nada interrompido. A cópia boa, com o Chrome fechado, continua sendo a do dia do rebuild ([runbook §5.2](rebuild-rpa-1.md)) | sim | **não** |
 | **B** | ✅ **FEITA 03/11** — `PortaDeVendaSessoes` liga os sinais de sessão à porta de venda, chamada pelo `rpa:juntas-vigiar` (10 em 10 min, que casa com a janela de confirmação de 10 min da `PortaDeVenda`). Derruba em `CAIU`/`SEM_CHROME`; `INDEFINIDO` **não** derruba, porque falta de prova não é prova de queda. 7 testes | sim | não |
-| **C** | Auditor `rpa:auditar-frota` + testes dos invariantes | sim | não |
+| **C** | ✅ **FEITA 03/11** — auditor `rpa:auditar-frota` + inventário da frota pelo host + 16 testes, provados quebrando (§8) | sim | não |
 | **D** | Adotar os 4 contêineres no compose, com `restart: unless-stopped` | sim | sim, curta |
 | **E** | Separar `rpa-ccc-atendente-central` de `rpa-humano-ccc` (um perfil por dono) | sim | sim |
 | **F** | Rebuild do `rpa-1` com o porte do TJPA, pelo runbook | sim (tag antiga no host) | sim |
@@ -191,7 +191,82 @@ inteira.
 - **O diagnóstico de queda é caro** porque o sinal mente por construção: o atendente diz VIVO
   enquanto a sessão está morta há horas.
 
+## 8. O auditor — `rpa:auditar-frota` (03/11/2026)
+
+```bash
+scripts/rpa/rpa-frota-inventario.sh                  # no HOST: colhe (somente leitura)
+docker exec -u www-data oficialdata-app-1 php artisan rpa:auditar-frota --sem-prova
+```
+
+Exit 1 com qualquer FALHA. **SEM PROVA não derruba o comando** — é informação, não acusação, e é a
+distinção que o auditor existe para preservar.
+
+### 8.1 As peças, e por que são duas
+
+| Peça | Onde roda | O que faz |
+|---|---|---|
+| `scripts/rpa/rpa-frota-inventario.sh` | **host** | `docker ps`/`inspect`, `ps` e `md5sum` → `frota.json` no volume. Somente leitura: não reinicia, não abre Chrome, não paga solver |
+| `App\Services\Rpa\InventarioFrota` | app-1 | lê o `frota.json`; ausente = sem prova, nunca "frota em ordem" |
+| `App\Services\Rpa\AuditorFrota` | app-1 | os seis invariantes, sem I/O — por isso cada regra tem teste |
+| `rpa:auditar-frota` | app-1 | relatório, `--json`, `--sem-prova` |
+| `scripts/rpa/rpa-frota-inventario.{service,timer}` | host | de hora em hora. ⚠️ **escritos, NÃO instalados** — habilitar é ato operacional |
+
+São duas porque o `app-1` **não tem o socket do Docker**, e não deve ter: contêiner de aplicação que
+fala com o Docker é dono da máquina.
+
+### 8.2 🔴 A lição que a primeira corrida real ensinou
+
+A primeira versão lia o `docker-compose.yml` e os `.mjs` de `docker/rpa/` **do disco do `app-1`** —
+e acusou **33 scripts "fora do repositório" e os 10 contêineres "fora do compose"**, todos falsos.
+Causa: o `app-1` monta `app/`, `config/`, `routes/`, `resources/`, `database/` e `public/*`, e **não**
+monta `docker-compose.yml` nem `docker/rpa/{ferramentas,src,testes}`. **O auditor roda onde o
+repositório não está.**
+
+Por isso a lista de serviços do compose e o índice md5 dos `.mjs` versionados viajam **dentro do
+`frota.json`**, colhidos no host; o disco local ficou só como alternativa de desenvolvimento. E, sem
+nenhum dos dois, o veredito é SEM PROVA — porque **alarme que acusa tudo é alarme que se desliga**,
+que é o mesmo defeito da invariante 1 do diretório vista pelo avesso.
+
+O índice é **por nome de arquivo**, não por caminho: o script chega ao contêiner por `docker cp` para
+`/app/<nome>.mjs`, então o caminho de execução nunca bate com o do repositório.
+
+### 8.3 As 44 violações da primeira corrida
+
+| Invariante | Qtd. | Quem |
+|---|---|---|
+| `codigo_fora_do_repo` | 24 | 23 rascunhos de `/app` **mais `/tmp/es-pa.mjs`**, que roda com o arquivo já apagado |
+| `codigo_divergente_do_repo` | 6 | `/app/sigef-smoke.mjs`, `/app/tjto-atendente.test.mjs` e os 4 que rodam de `/estado` (`govbr-manter/manter.mjs`, `mte-atendente/atendente.mjs`, os 2 `sefaz-*/releases/.../servidor.mjs`) |
+| `container_no_compose` | 4 | os quatro à mão de 21/10 |
+| `container_reinicia_sozinho` | 4 | os mesmos quatro, `restart: no` |
+| `perfil_sem_rotulo` | 3 | `govbr-recuperacao`, `sefaz-humano-20261101-2`, `sefaz-sp-isolado-20261102` — vivos em volume, sem linha no `CatalogoSessoes` |
+| `perfil_em_volume` | 2 | os dois perecíveis de `/tmp` (some quando o §5.2 do runbook rodar) |
+| `um_perfil_um_dono` | 1 | `rpa-perfil-ccc`, montado por `rpa-ccc-atendente-central` **e** `rpa-humano-ccc` (F3) |
+
+🟢 **E o que ele NÃO acusou é tão importante:** `tjto-atendente.mjs` não aparece, porque de fato está
+no git — é a prova automatizada de que a Onda G não existia.
+
+### 8.4 Os limites, escritos de propósito
+
+1. **Perfil de tarefa em `/tmp`** só é acusado se o catálogo o conhece ou se passou de **2 h**
+   (`AuditorFrota::IDADE_DESCARTAVEL_S`): abaixo disso ainda pode ser tarefa em voo.
+2. **"Dois donos" por contêiner** olha volume/destino que contenha `perfil` no nome. `rpa_estado` e
+   `app_storage` são compartilhados por desenho, e incluí-los acusaria a frota inteira.
+3. **Divergência em `/estado/.../releases/`** é legítima em deploy por release — o achado continua
+   honesto (*o código que roda não é o versionado*), mas lê-se como "qual release está no ar".
+4. **O agendamento ainda é manual**: `routes/console.php` está na lista de edição coordenada, então
+   a entrada no scheduler fica para quem detém a reserva.
+
 ## Log
+
+- 2026-11-03 (4ª parte) — **Onda C entregue.** `rpa:auditar-frota` + inventário da frota pelo host
+  + 16 testes, provados quebrando de propósito (idade do descartável, limiar de dois donos,
+  divergência × ausência, e a guarda do inventário atrasado). 44 violações na primeira corrida
+  real, todas conferidas à mão antes de acreditar nelas (§8.3). 🔴 O achado de método: **o auditor
+  roda onde o repositório não está** — lendo `docker-compose.yml` e `docker/rpa/*.mjs` do disco do
+  `app-1`, que não os monta, ele acusou 33 scripts e 10 contêineres falsamente. As duas referências
+  passaram a viajar no `frota.json`, e a falta de qualquer uma virou SEM PROVA. Nenhum arquivo
+  reservado tocado: o `docker-compose.yml` é lido pelo host, e o agendamento em `routes/console.php`
+  fica para quem detém a reserva.
 
 - 2026-11-03 (3ª parte) — **Onda A entregue, Onda G cancelada.** A cópia a quente dos 2 perfis
   perecíveis e dos 26 `.mjs` de `/app` está em `/estado/resgate-20261103/` (R$ 0,00, nada

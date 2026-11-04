@@ -1,0 +1,10 @@
+[Unit]
+Description=Inventario da frota de RPA, de hora em hora, para o auditor rpa:auditar-frota
+
+[Timer]
+OnBootSec=300s
+OnUnitActiveSec=1h
+AccuracySec=60s
+
+[Install]
+WantedBy=timers.target

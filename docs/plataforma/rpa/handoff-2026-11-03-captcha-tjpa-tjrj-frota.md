@@ -107,7 +107,7 @@ disso — quem conhece o alvo é o Laravel.
 
 | # | O quê | Para | Janela? | Onde |
 |---|---|---|---|---|
-| 1 | **Onda C** — auditor `rpa:auditar-frota` | impedir a frota de divergir de novo em silêncio | não | [frota §5](organizacao-da-frota.md) |
+| 1 | ✅ ~~**Onda C** — auditor `rpa:auditar-frota`~~ **FEITA 03/11**: seis invariantes, FALHA × SEM PROVA, 16 testes, e **44 violações** na primeira corrida real | — | não | [frota §8](organizacao-da-frota.md) |
 | 2 | ❌ ~~**Onda G** — `tjto-atendente.mjs` para o repositório~~ **CANCELADA 03/11, premissa falsa**: já está no git (`ce7da457`), md5 idêntico nas três cópias, e o `.sh` o recopia do repositório a cada religamento. Em lugar dela: triar os 26 rascunhos de `/app`, 2 deles **divergentes** do repo | — | não | [rebuild §2](rebuild-rpa-1.md) |
 | 3 | ✅ ~~**Onda A** — resgatar os 2 perfis de `/tmp` para `/estado`~~ **FEITA 03/11**: 2,2 G + 588 M + 26 `.mjs` em `/estado/resgate-20261103/`, `Cookies` conferidos | — | não | [rebuild §3](rebuild-rpa-1.md) |
 | 4 | **Consertar as 5 sessões caídas** | `eproc_tjsp/tjsc`, `pdpj*`, `jucemg`, `mte` | sim | [CatalogoSessoes](../../../app/Support/Rpa/CatalogoSessoes.php) |
@@ -116,7 +116,7 @@ disso — quem conhece o alvo é o Laravel.
 | 7 | **TJPA vira fonte vendável** | `Fonte` + preço + catálogo + `pronta()` | depois do rebuild | [TJPA §11](../../provedores/tjpa/certidoes.md) |
 | 8 | **TJRJ, degraus 1 a 4** | acima | depois do rebuild | esta página |
 
-**1 não para nada e pode ser feito hoje** — 2 e 3 já foram resolvidos em 03/11 (2ª parte).
+**1, 2 e 3 estão resolvidos** (03/11, 2ª e 3ª partes): a onda C entregou o auditor, a A o resgate, e a G caiu por premissa falsa. O que resta todo depende de janela sua — consertar as 5 sessões caídas, as ondas D/E, o rebuild e, depois dele, TJPA e TJRJ.
 
 🔴 **Correção de quem continuou:** o item 2 desta tabela estava errado. `tjto-atendente.mjs` nunca
 esteve fora do git, e dizer o contrário dava urgência a uma tarefa inexistente enquanto escondia o
