@@ -326,6 +326,12 @@ fonte sai INDISPONÍVEL e o usuário só descobre depois de esperar o lote — f
   o selo de quatro cards que dependem de município de verdade. O `beforeEach` injeta
   `consultas.govbr.login_*` e `advocacia.email_solicitante` de teste — só config, nada chega à
   origem. Sem isso o teste fica vermelho sem regressão por trás.
+- ✅ **Conferido na tela em 2026-11-04**, pela receita headless (render interno como admin +
+  Chrome da imagem do RPA), nos **dois temas e dois viewports** (1440 e 390): 28 selos na vitrine,
+  todos com a frase nova, e nenhum em card de UF — a `certidao_mpt`, que perdeu o selo, fica ao
+  lado da CEAT, que mantém, sem buraco no cabeçalho nem quebra de altura. Contraste do selo medido
+  no `getComputedStyle`: **8,3:1** no claro (`#374151` sobre `#E5E7EB`) e **7,7:1** no escuro
+  (`#C7D2D9` sobre `#2C3943`), rótulo em 14px nos dois.
 - **A lista é MEDIDA, não opinada.** `config/dados_receita.php` mapeia `chave => grupos`
   (`municipio` · `endereco` · `abertura`), e o `DadosDaReceitaCoberturaTest` remove cada grupo do
   alvo e pergunta `aplicavelPara()`. Fonte nova que passe a depender e não seja declarada **quebra
