@@ -55,3 +55,16 @@ it('nao grava documento do alvo no contexto', function () {
     expect(json_encode($evento->contexto))->not->toContain($cpf)
         ->and($evento->contexto)->not->toHaveKey('dados_pf');
 });
+
+it('nunca lanca: falha de escrita ou dado malformado nao interrompe quem chamou', function () {
+    $servico = app(\App\Services\Analista\RegistrarEventoUso::class);
+
+    // Falha de escrita: a tabela some no meio do caminho.
+    Illuminate\Support\Facades\Schema::drop('eventos_uso');
+    $evento = $servico->registrar(null, EventoUso::TELA_VISTA, ['tela' => '/app/x']);
+    expect($evento)->toBeInstanceOf(EventoUso::class)->and($evento->exists)->toBeFalse();
+
+    // Tela chegando como array: conversão para string estoura antes do save.
+    $evento = $servico->registrar(null, EventoUso::TELA_VISTA, ['tela' => ['x']]);
+    expect($evento->exists)->toBeFalse();
+});

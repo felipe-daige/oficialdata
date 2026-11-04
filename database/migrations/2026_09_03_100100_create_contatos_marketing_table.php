@@ -62,6 +62,8 @@ return new class extends Migration
             $table->index(['user_id', 'criado_em']);
             $table->index(['visitante_id', 'criado_em']);
             $table->index(['tipo', 'criado_em']);
+            // O classificador e o analista agrupam por sessão (calculou o custo e saiu).
+            $table->index('sessao_id');
         });
 
         // A classificação: uma linha POR ENTRADA em estado, não um campo que sobrescreve — a

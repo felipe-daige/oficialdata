@@ -246,7 +246,6 @@ apenas no banco de teste; produção ainda sem delta/gates novos.
 
 **Despesas operacionais (19/10/2026):** `provedor_custos.origem = manual` registra despesas avulsas em R$, com descrição em `slug` (`manual: ` + até112 caracteres). `account_id`, `consulta_lote_id`, `fonte_chave` e `preco_cliente_reais` ficam nulos; autoria em `admin_action_logs` (`provedor_custo_manual`, detalhe com ID da despesa), atomicamente. Sem coluna nova. Resumo do admin combina esse ledger com mensalidades em reais de `provedor_saldos`, excluindo recargas/acertos e mensalidades em moeda estrangeira. [Contrato da tela](../produtos/admin/README.md#despesas-dos-provedores--19102026).
 
-## WhatsApp (Evolution)
 ## Analista de uso
 
 📘 [`analista-de-uso.md`](analista-de-uso.md)
@@ -257,6 +256,7 @@ apenas no banco de teste; produção ainda sem delta/gates novos.
 | `usuario_estados` | 0 (2026-11-04) | *(sem model ainda)* | Uma linha por ENTRADA em estado (`saiu_em` nulo = aberto). `prioridade` mora aqui, não no parecer: envelhece sozinha |
 | `pareceres_uso` | 0 (2026-11-04) | *(sem model ainda)* | Parecer do analista e seu desfecho (`decisao`, `creditado_em`, `gasto_em_14d`). Sem `prioridade`: a fila ordena por join com o estado aberto. As três tabelas nascem na migration `2026_09_03_100100_create_contatos_marketing_table.php` |
 
+## WhatsApp (Evolution)
 
 📘 [`whatsapp.md`](whatsapp.md)
 
