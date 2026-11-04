@@ -1885,6 +1885,8 @@ class ConsultaController extends Controller
                 $catalogo, $user, $fontes, $alvo, (string) ($validated['tab_id'] ?? ''),
             ));
 
+            $this->registrarCustoCalculado($user, $validated, (float) $orcamento['total']);
+
             return response()->json([
                 'success' => true, 'custo_total_reais' => $orcamento['total'],
                 'preco_por_alvo_reais' => $orcamento['total'], 'preco_bruto_por_alvo_reais' => $orcamento['total'],
@@ -2022,6 +2024,8 @@ class ConsultaController extends Controller
             $alvosMonitoraveis = $alvosMonitoraveis > 0 ? (int) $validated['quantidade'] : 0;
         }
 
+        $this->registrarCustoCalculado($user, $validated, (float) $custoTotal);
+
         return response()->json([
             'success' => true,
             'preco_por_alvo_reais' => $preco['total'],
@@ -2072,6 +2076,28 @@ class ConsultaController extends Controller
                 'freq_min_dias' => $this->entitlements->frequenciaMinimaMonitoramento($user),
             ],
         ]);
+    }
+
+    /**
+     * Rastro da intenção com preço na tela (analista de uso): as fontes marcadas e o valor que a
+     * pessoa viu. Emitido também quando o saldo não cobre — a desistência no preço é justamente o
+     * que interessa. 🔴 Nunca leva `dados_pf` nem documento: só chaves de fonte, contagens e valor.
+     *
+     * @param  array<string, mixed>  $validated
+     */
+    private function registrarCustoCalculado(\App\Models\User $user, array $validated, float $valorExibido): void
+    {
+        app(\App\Services\Analista\RegistrarEventoUso::class)->registrar(
+            $user,
+            \App\Models\EventoUso::CUSTO_CALCULADO,
+            [
+                'fontes' => array_values($validated['fontes']),
+                'quantidade' => (int) $validated['quantidade'],
+                'tipos_pessoa' => array_values($validated['tipos_pessoa'] ?? []),
+                'valor_exibido' => round($valorExibido, 2),
+            ],
+            sessaoId: isset($validated['tab_id']) ? (string) $validated['tab_id'] : null,
+        );
     }
 
     /**
