@@ -102,35 +102,142 @@ com a flag, keep-alive relatando). Migrar exige **parar o Chrome de produção d
 
 Nada a perder no caminho: `jucemg`, `pdpjprocessos` e `pdpjseeu` estão `CAIU` desde **28/10**.
 
-A ordem importa — o catálogo vira `externo` ANTES de o Chrome morrer, senão o supervisor (de 2 em 2
-min) o relança **com a flag** e desfaz tudo:
+Já preparado em 04/11, sem parar nada: a ferramenta está instalada em
+`/estado/infra-sessoes/ferramentas/cdp-consentir-perfil.mjs` (e **recusou** o perfil de produção
+nomeando o PID do Chrome vivo, como deve), e o catálogo novo está escrito e **validado pelo contrato
+do próprio container** em `/estado/infra-sessoes/catalogo.json.consentido-proposto` — a forma provada
+do CCC: `modo: externo`, `cdp: consentido`, `adocao_abas: true`, `reinicio_automatico: false`.
+Conferido ali: `decidirRecuperacao` devolve `OBSERVACAO_RESTRITA` com Chrome vivo e
+`INTERVENCAO_OPERACIONAL` sem ele — **nunca `INICIAR`** (contrato.mjs:45), que é o que impede o
+supervisor de relançar com a flag e desfazer tudo.
+
+🔴 **A ordem importa: o catálogo vira `externo` ANTES de o Chrome morrer.** Enquanto a instância é
+`persistente` com `reinicio_automatico: true`, o supervisor (de 2 em 2 min) relança o Chrome **com a
+flag** assim que ele cair.
 
 ```bash
 C=oficialdata-rpa-1; P=/estado/chromes/govbr-recuperacao/perfil
-# 1) parar o keep-alive pelo PID exato (pgrep -f casa o próprio sh — armadilha 7.7)
-#    procurar o cmdline 'node /estado/govbr-manter/manter.mjs --manter' e matar SÓ ele
-# 2) catálogo: govbr-recuperacao -> modo externo, cdp consentido, adocao_abas true,
-#    reinicio_automatico false (a forma provada do CCC). Com isso `gestor.iniciar()` recusa
-#    ("Instância externa: somente observação") e `decidirRecuperacao` devolve
-#    INTERVENCAO_OPERACIONAL, nunca INICIAR — contrato.mjs:45. Validar com `cli.mjs ... observar`
-# 3) matar o Chrome do :90 pelo PID cujo cmdline COMEÇA em /usr/bin/google-chrome
-# 4) gravar a pref, com o Chrome já morto
-docker exec -u www-data $C node /estado/.../cdp-consentir-perfil.mjs $P
-# 5) relançar SEM a porta, no display :90, mantendo os outros argumentos do gestor
-# 6) conferir: DevToolsActivePort escrito, porta em LISTEN, /json/version 404 (esperado)
-# 7) só então, com o Felipe no VNC: login gov.br (agora deve passar) e, no primeiro
-#    "Permitir", subir o keep-alive — 180 s para o clique, com RPA_INFRA_CONSENTIDO=1
+I=/estado/infra-sessoes
+
+# 1) PARAR O KEEP-ALIVE pelo PID exato (pgrep -f casa o próprio sh — armadilha 7.7).
+#    Confira o número antes de matar; deve haver exatamente um.
+docker exec -u root $C sh -c 'for p in $(ls /proc | grep -E "^[0-9]+$"); do
+  c=$(tr "\0" " " < /proc/$p/cmdline 2>/dev/null)
+  case "$c" in "node /estado/govbr-manter/manter.mjs --manter"*) echo "$p :: $c";; esac; done'
+docker exec -u root $C kill -TERM <PID_DO_KEEP_ALIVE>
+
+# 2) TROCAR O CATÁLOGO (backup com inode preservado; `cat >` para não trocar dono/inode)
+docker exec -u www-data $C sh -c "cp -p $I/catalogo.json $I/catalogo.json.antes-consentido-aplicado \
+  && cat $I/catalogo.json.consentido-proposto > $I/catalogo.json"
+docker exec -u www-data $C node $I/infra/cli.mjs $I/catalogo.json govbr-recuperacao observar
+
+# 3) MATAR O CHROME do :90 — pegue o PID cujo cmdline COMEÇA em /usr/bin/google-chrome
+#    (armadilha 7.7: o primeiro PID do pgrep é um filho, e o relançamento se anexa à sessão velha)
+docker exec -u root $C sh -c 'for p in $(ls /proc | grep -E "^[0-9]+$"); do
+  c=$(tr "\0" " " < /proc/$p/cmdline 2>/dev/null)
+  case "$c" in /usr/bin/google-chrome*user-data-dir=/estado/chromes/govbr-recuperacao/perfil*)
+    echo "$p :: $c";; esac; done'
+# Encerramento gracioso: Browser.close descarrega cookies/SQLite; SIGTERM isolado já perdeu cookie.
+# Ainda funciona aqui porque este Chrome tem a flag. (Depois da migração, não terá: será SIGTERM.)
+docker exec -u www-data $C node -e \
+  "import('$I/infra/encerrar-cdp.mjs').then(m => m.encerrarCdp('$P')).then(() => console.log('fechado'))"
+
+# 4) GRAVAR A PREF (só com o Chrome já morto — a ferramenta recusa se achar processo no perfil)
+docker exec -u www-data $C node $I/ferramentas/cdp-consentir-perfil.mjs $P
+
+# 5) RELANÇAR SEM A PORTA, no :90 — os mesmos argumentos do gestor, menos as duas flags de
+#    depuração remota. Sem DISPLAY correto o Chrome sobe invisível e o login humano é impossível.
+docker exec -d -u www-data -e DISPLAY=:90 $C /usr/bin/google-chrome \
+  --user-data-dir=$P --no-first-run --no-default-browser-check \
+  --disable-background-networking --no-sandbox --disable-setuid-sandbox \
+  --window-size=1280,900 --lang=pt-BR about:blank
+
+# 6) CONFERIR o que a pref promete: arquivo escrito, porta em LISTEN, API HTTP 404
+docker exec -u root $C sh -c 'cat '"$P"'/DevToolsActivePort
+  n=$(head -1 '"$P"'/DevToolsActivePort); h=$(printf "%04X" "$n")
+  grep -qi ":$h 00000000:0000 0A" /proc/net/tcp && echo "porta $n: LISTEN" || echo "porta $n: NAO escutando"'
+# /json/version deve dar 404 — é o esperado, não é defeito
+
+# 7) SÓ ENTÃO, com você no VNC (reabrir pelo § 6): login gov.br, que agora deve passar.
+#    Com a sessão de pé, subir o keep-alive e clicar "Permitir" dentro de 180 s.
+#    🔴 O botão em foco do diálogo é o Cancelar (armadilha 7.1): clique, não aperte Enter.
+/var/www/html/scripts/rpa/govbr-manter-seguro.sh
+# Se a janela esgotar, ele grava a pausa humana e todo start seguinte sai na hora — destrave com:
+docker exec -u www-data $C node $I/infra/cli.mjs $I/catalogo.json govbr-recuperacao retomar-humano
 ```
+
+Rollback, se algo sair torto: `cat $I/catalogo.json.antes-consentido-aplicado > $I/catalogo.json`,
+`cp -p "$P/Local State.antes-pref-cdp-20261104" "$P/Local State"` (com o Chrome parado) e deixar o
+supervisor relançar o Chrome com a flag.
 
 Efeito colateral aceito: `reinicio_automatico` sai de cena no `:90`. Não é perda real — o cookie do
 gov.br é de sessão (armadilha 7.3), então um restart automático só produziria um Chrome deslogado.
+
+## 4.2 Porte dos atendentes para `cdp-cru` — fundação pronta, porte mapeado
+
+Primeiro achado que encurta o trabalho: **`cdp-cru.conectar({browserWsPerfil})` já roteia para o
+transporte consentido** (delega a `conectarPorPerfil`). Não há transporte novo a escrever — o porte é
+trocar `puppeteer.connect` por essa chamada e substituir as APIs que só o Puppeteer tem.
+
+Entregue: `ferramentas/cdp-espera.mjs` (11 unitários), **ao lado** de `cdp-cru.mjs` e
+`cdp-browser-ws.mjs`, sem tocar em nenhum dos dois — eles sustentam CCC e MTE vendendo agora. Cobre
+as duas diferenças que mordem quem vem do Puppeteer: a expressão é string (função com closure não
+existe dentro da página, então `avaliarFuncao` serializa função **e** argumento como literal) e não há
+`waitForSelector`/`waitForFunction` (aqui são laços de leitura com teto e rótulo). Decisão medida nos
+testes: erro de contexto durante navegação é transitório e não encerra a espera; `CDP_TIMEOUT` é do
+transporte e **não** se tenta de novo.
+
+Tradução do `tjto-atendente`, chamada por chamada:
+
+| Hoje (puppeteer) | Depois |
+|---|---|
+| `puppeteer.connect({browserURL, targetFilter})` | `conectar({ browserWsPerfil: perfil, tetoMs: PROTOCOLO })` |
+| `q.$(sel)` | `existeSeletor(q, sel)` |
+| `q.waitForSelector(sel, {timeout})` | `esperarSeletor(q, sel, {timeout})` |
+| `q.waitForFunction(fn, {timeout})` | `esperarCondicao(q, fn, {timeout, rotulo})` |
+| `q.evaluate(fn, args)` | `avaliarFuncao(q, fn, args)` |
+| `link.evaluate(a => a.href)` | `q.avaliar('document.querySelector(...)?.href ?? null')` |
+| `q.frames()` → sitekey | `iframesSrc(q)` — o `k` está no `src`, o canal cru não lista frames |
+| `q.goto(...)` + `resp.status()` | `buscarNaPagina(q, url)` — devolve `{http, corpo}`; o `goto` do canal cru não dá status |
+| `b.connected` | `b.isConnected()` |
+
+Duas coisas o `targetFilter` fazia e deixam de ser necessárias: o canal cru **só anexa ao targetId que
+ele abriu**, então a proteção do incidente de 09/10/2026 (nunca anexar a aba alheia nem ao iframe
+dela) passa a ser estrutural, não um filtro a manter.
+
+🔴 **O que FALTA decidir, e é o único nó do porte:** `fecharAba` hoje fecha por HTTP
+(`/json/close`) de propósito — funciona com o renderer congelado — e `/json/*` é 404 no Chrome sem a
+flag. O equivalente é `Target.closeTarget`, que também é comando de BROWSER (vale com renderer
+congelado), mas o `cdp-browser-ws` só o expõe em `page.close()` de aba que ele mesmo abriu. Para as
+**órfãs de um processo morto** (ids no registro em disco) não há handle. Três saídas, em ordem de
+preferência:
+
+1. `browser.fecharAlvo(targetId)` no `cdp-browser-ws` — um acessor de três linhas, mas mexe no módulo
+   que está vendendo; exige rodar os testes do CCC junto.
+2. Adotar cada órfã por `ownedPage`, escrevendo o id num registro temporário — não toca no módulo,
+   mas usa uma porta pensada para outra coisa.
+3. Trocar o registro próprio por `ownedPage` de vez (uma por grau), aceitando que a aba reservada
+   sobrevive ao restart em vez de ser fechada. Menos código; muda comportamento observável.
+
+Segundo ponto aberto: **a reserva do TJTO não cabe em `comLease`.** O PREPARAR deixa a aba viva até
+5 min, atravessando pedidos, para o token do captcha ser resolvido fora; `comLease` fecha o escopo no
+retorno do callback. E `eproc-processos` está com `limite_tarefas: 1`, enquanto o TJTO usa grau 1 e 2
+ao mesmo tempo. Por isso o porte mantém o laço próprio do atendente e troca só o transporte — adotar
+o serviço de sessões seria outra frente.
+
+Também não fica de graça: depois do porte, cada partida do atendente custa **um clique humano**
+("Permitir"), que o `conectar({porta})` não pedia. É um por processo, pelo cache `conexoes`.
+
+Os 5 testes do `tjto-atendente` que dependem de Chrome real fixam o transporte antigo (fechamento por
+HTTP, `targetFilter`, controle de que `connect` sem filtro mata o processo). Eles **precisam ser
+reescritos junto com o porte**, não depois: é neles que mora a prova do incidente de 09/10.
 
 ## 5. O que fazer, em ordem
 
 | # | O quê | Precisa do Felipe? |
 |---|---|---|
 | 1 | ✅ **Descoberto** (§4): é a pref `devtools.remote_debugging.user-enabled`, com ferramenta e ensaio. Falta **aplicar** no `:90` pelo runbook do §4.1 | só para parar o Chrome e para o login |
-| 2 | **Portar `tjto-atendente` (156 linhas, 8 chamadas puppeteer) e `sigef-atendente` para `cdp-cru`.** Destrava `:92` → TJTO 1º/2º, SIGEF, eproc TJSP/TJSC | só o login, no fim |
+| 2 | **Portar `tjto-atendente` e `sigef-atendente` para `cdp-cru`.** Fundação entregue (`cdp-espera.mjs`) e tradução mapeada em § 4.2; falta o nó do fechamento de aba órfã e reescrever os 5 testes de Chrome real. Destrava `:92` → TJTO 1º/2º, SIGEF, eproc TJSP/TJSC | só o login, no fim |
 | 3 | **Juntas comerciais**: JUCEES estava em manutenção (503 na origem, às 02:08); JUCESE não tem keep-alive próprio | login no VNC |
 | 4 | Cutover da Onda D e **rebuild do `rpa-1`** → liga TJPA e TJRJ | janela |
 | 5 | TJRJ, escada de 5 degraus ([handoff de 03/11](handoff-2026-11-03-captcha-tjpa-tjrj-frota.md)) | ok por ato |
@@ -203,3 +310,8 @@ Commits: `b69ee1f7`, `e06a3c86`, `96dbadb5`, e os de 03/11 `28fb856c`, `bac649b2
   Medido também o que a pref NÃO resolve: `/json/*` segue 404 e o "Permitir" continua exigido por
   conexão (um clique por processo consumidor, pelo cache `conexoes`). `:90` não migrado — runbook em
   §4.1, backups tirados; a parada do Chrome de produção ficou pendente de autorização.
+- 2026-11-04 — § 5 nº 2 começado: `cdp-cru.conectar({browserWsPerfil})` já é o transporte consentido,
+  então não há transporte novo a escrever. Entregue `ferramentas/cdp-espera.mjs` com 11 unitários, ao
+  lado dos módulos de produção, e a tradução chamada por chamada em § 4.2. Os atendentes ainda NÃO
+  foram portados: faltam o fechamento de aba órfã sem `/json/*` (três saídas em § 4.2) e a reescrita
+  dos 5 testes de Chrome real, que são a prova do incidente de 09/10.
