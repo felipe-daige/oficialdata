@@ -159,3 +159,60 @@ test('perda da conexão rejeita comandos pendentes e não trava o atendente', as
     await assert.rejects(page.avaliar('1'), /conexão|conexao/i);
   } finally { await rm(perfil, { recursive: true, force: true }); }
 });
+
+test('alvos() lista sem anexar: é o que substitui /json/list, 404 em Chrome sem a flag', async () => {
+  const perfil = await mkdtemp(join(tmpdir(), 'cdp-alvos-test-'));
+  try {
+    await writeFile(join(perfil, 'DevToolsActivePort'), '9222\n/devtools/browser/teste\n');
+    class SocketComIframe extends SocketSimulado {
+      send(json) {
+        const m = JSON.parse(json);
+        if (m.method !== 'Target.getTargets') return super.send(json);
+        queueMicrotask(() => this.onmessage?.({ data: JSON.stringify({ id: m.id, result: { targetInfos: [
+          { type: 'page', targetId: 'humana', url: 'https://example.test/' },
+          { type: 'iframe', targetId: 'desafio', url: 'https://captcha.test/x#id=abc&frame=challenge' },
+        ] } }) }));
+      }
+    }
+    const browser = await conectarPorPerfil({ perfil, WebSocketImpl: SocketComIframe });
+    const alvos = await browser.alvos();
+    assert.deepEqual(alvos.map(a => a.type), ['page', 'iframe']);
+    assert.equal(alvos.find(a => a.type === 'iframe').url, 'https://captcha.test/x#id=abc&frame=challenge');
+    const socket = SocketSimulado.conexoes.at(-1);
+    assert.equal(socket.enviados.some(m => m.method === 'Target.attachToTarget'), false,
+      'listar NUNCA pode anexar: foi o incidente de 09/10/2026');
+    await browser.disconnect();
+  } finally { await rm(perfil, { recursive: true, force: true }); }
+});
+
+test('fecharAlvo fecha por id, em nível de browser, e recusa fechar a última página', async () => {
+  const perfil = await mkdtemp(join(tmpdir(), 'cdp-fechar-test-'));
+  try {
+    await writeFile(join(perfil, 'DevToolsActivePort'), '9222\n/devtools/browser/teste\n');
+    // Só UMA página: fechá-la encerraria o Chrome do login humano.
+    const browser = await conectarPorPerfil({ perfil, WebSocketImpl: SocketSimulado });
+    await assert.rejects(browser.fecharAlvo('humana'), e => e.code === 'ULTIMA_PAGINA');
+    let socket = SocketSimulado.conexoes.at(-1);
+    assert.equal(socket.enviados.some(m => m.method === 'Target.closeTarget'), false);
+    assert.equal(socket.enviados.some(m => m.method === 'Browser.close'), false);
+    await browser.disconnect();
+
+    class SocketDuasAbas extends SocketSimulado {
+      send(json) {
+        const m = JSON.parse(json);
+        if (m.method !== 'Target.getTargets') return super.send(json);
+        queueMicrotask(() => this.onmessage?.({ data: JSON.stringify({ id: m.id, result: { targetInfos: [
+          { type: 'page', targetId: 'humana', url: 'https://example.test/' },
+          { type: 'page', targetId: 'orfa', url: 'https://example.test/orfa' },
+        ] } }) }));
+      }
+    }
+    const b2 = await conectarPorPerfil({ perfil, WebSocketImpl: SocketDuasAbas });
+    assert.equal(await b2.fecharAlvo('orfa'), true);
+    socket = SocketSimulado.conexoes.at(-1);
+    assert.deepEqual(socket.enviados.filter(m => m.method === 'Target.closeTarget').map(m => m.params.targetId), ['orfa']);
+    // Alvo que já não existe não é erro: a órfã pode ter sumido entre listar e fechar.
+    assert.equal(await b2.fecharAlvo('fantasma'), true);
+    await b2.disconnect();
+  } finally { await rm(perfil, { recursive: true, force: true }); }
+});

@@ -272,25 +272,77 @@ Duas coisas o `targetFilter` fazia e deixam de ser necessárias: o canal cru **s
 ele abriu**, então a proteção do incidente de 09/10/2026 (nunca anexar a aba alheia nem ao iframe
 dela) passa a ser estrutural, não um filtro a manter.
 
-🔴 **O que FALTA decidir, e é o único nó do porte:** `fecharAba` hoje fecha por HTTP
-(`/json/close`) de propósito — funciona com o renderer congelado — e `/json/*` é 404 no Chrome sem a
-flag. O equivalente é `Target.closeTarget`, que também é comando de BROWSER (vale com renderer
-congelado), mas o `cdp-browser-ws` só o expõe em `page.close()` de aba que ele mesmo abriu. Para as
-**órfãs de um processo morto** (ids no registro em disco) não há handle. Três saídas, em ordem de
-preferência:
+✅ **O nó do fechamento de aba órfã foi resolvido com dois acessores aditivos** em
+`cdp-browser-ws.mjs`, e não pelos contornos listados antes. `fecharAba` fechava por HTTP
+(`/json/close`) de propósito — funciona com o renderer congelado — e `/json/*` é 404 sem a flag.
+`Target.closeTarget` tem a mesma propriedade (é comando de BROWSER), mas o módulo só o expunha em
+`page.close()` de aba que ele mesmo abriu, e a **órfã de um processo morto** não tem handle. Entraram:
 
-1. `browser.fecharAlvo(targetId)` no `cdp-browser-ws` — um acessor de três linhas, mas mexe no módulo
-   que está vendendo; exige rodar os testes do CCC junto.
-2. Adotar cada órfã por `ownedPage`, escrevendo o id num registro temporário — não toca no módulo,
-   mas usa uma porta pensada para outra coisa.
-3. Trocar o registro próprio por `ownedPage` de vez (uma por grau), aceitando que a aba reservada
-   sobrevive ao restart em vez de ser fechada. Menos código; muda comportamento observável.
+- `browser.alvos()` — lista alvos SEM anexar. Substitui `/json/list`, e é o que o `sigef-atendente`
+  usava para achar o iframe do desafio. **Listar não é anexar:** o incidente de 09/10/2026 foi de
+  `attach` em aba alheia, e nenhuma sessão é aberta aqui.
+- `browser.fecharAlvo(targetId)` — fecha por id, recusa a **última página** com `ULTIMA_PAGINA`
+  (fechá-la encerraria o Chrome do login humano) e trata alvo já inexistente como fechado, porque
+  entre listar e fechar a órfã pode ter ido embora sozinha.
 
-Segundo ponto aberto: **a reserva do TJTO não cabe em `comLease`.** O PREPARAR deixa a aba viva até
-5 min, atravessando pedidos, para o token do captcha ser resolvido fora; `comLease` fecha o escopo no
-retorno do callback. E `eproc-processos` está com `limite_tarefas: 1`, enquanto o TJTO usa grau 1 e 2
-ao mesmo tempo. Por isso o porte mantém o laço próprio do atendente e troca só o transporte — adotar
-o serviço de sessões seria outra frente.
+Os dois são aditivos; as 49 asserções das suítes que dependem dessa infra (CCC, sessões, manutenção)
+seguem verdes, e as duas guardas novas foram quebradas de propósito para provar que falham.
+
+### TJTO portado e provado — 04/11/2026
+
+`ferramentas/tjto-atendente.mjs` saiu do `puppeteer.connect` e conecta por
+`cdp-cru.conectar({browserWsPerfil})`. O `targetFilter` **deixou de existir**: o canal cru só anexa
+ao `targetId` que ele abriu, então a proteção do incidente de 09/10 passou a ser estrutural, e os
+testes fixam isso (`idsAnexados` contém só a aba própria).
+
+Três decisões do porte que não eram óbvias:
+
+1. **A última aba continua tratada como antes.** `fecharAlvo` recusa com `ULTIMA_PAGINA`, e o
+   atendente abre `about:blank` e repete — exatamente o que o `/json/new` fazia. Recusar e desistir
+   deixaria nossa aba aberta para sempre.
+2. **FICHA passou a buscar DENTRO da página.** O `goto` do canal cru não devolve status, e a ficha
+   depende do `200`; `buscarNaPagina` faz `fetch` de mesma origem (o cookie da sessão vai no pedido)
+   e devolve `{http, corpo}`.
+3. 🔴 **Reconexão por falta de consentimento espera 5 min, não 30 s.** Cada conexão consentida custa
+   um clique humano. Reconectar em laço curto empilharia diálogos na tela do operador, e nenhum seria
+   clicado. O atendente registra `consentimento_pendente` e espaça as tentativas.
+
+Testes: **8/8 no contêiner do RPA**, incluindo o controle de Chrome real que mata o `puppeteer.connect`
+com o OOPIF congelado — a prova do incidente de 09/10 sobreviveu ao porte. Os 4 testes que fixavam o
+transporte antigo viraram testes de socket simulado, por um motivo de desenho: no canal consentido
+toda conexão espera um clique humano, então um teste automático contra Chrome real ficaria pendurado
+até o teto.
+
+### 🔴 SIGEF: o porte dele é decisão de arquitetura, não tradução
+
+`src/sigef/navegador.mjs` **já usa `cdp-cru`** (`conectar({porta})`), então parecia uma troca de
+argumento. Não é. Ele depende de CDP **cru** em dois pontos que o canal consentido não expõe, de
+propósito:
+
+- `page.sessao.cmd('Page.printToPDF', …)` — o comprovante do SIGEF é gerado assim;
+- `abrirFrame(t.webSocketDebuggerUrl)` — abre um **WebSocket próprio para o alvo do iframe** do
+  hCaptcha e dispara eventos de mouse dentro dele, com o `webSocketDebuggerUrl` que só o
+  `/json/list` fornece. `alvos()` resolve achar o iframe, mas não dá sessão para comandar.
+
+Ou seja: SIGEF precisa de uma sessão CDP crua sobre um alvo arbitrário. Duas saídas, e a escolha é
+do Felipe porque muda arquitetura, não código:
+
+1. **`browser.sessaoDe(targetId)` no `cdp-browser-ws`** — devolve `{cmd}` anexado àquele alvo. Resolve
+   em pouco código e serve qualquer atendente futuro, mas reabre a superfície crua que o módulo evita
+   de propósito, e o alvo vem de uma lista que inclui abas alheias.
+2. **SIGEF em Chrome próprio**, como CCC e JUCEES já fizeram — contêiner e perfil separados, com a
+   porta de automação aberta só ali. O `:92` fica livre para perder a flag e servir o TJTO, e nada da
+   infra consentida precisa mudar. Custa um login gov.br novo e um contêiner.
+
+🔴 **Enquanto isso não for decidido, o `:92` NÃO pode perder a flag**, porque o `sigef-atendente`
+morreria. O TJTO está portado e pronto, mas a migração do perfil do `:92` depende do SIGEF sair de lá
+ou ganhar sessão crua.
+
+Segundo ponto, que o porte NÃO tentou resolver: **a reserva do TJTO não cabe em `comLease`.** O
+PREPARAR deixa a aba viva até 5 min, atravessando pedidos, para o token do captcha ser resolvido fora;
+`comLease` fecha o escopo no retorno do callback. E `eproc-processos` está com `limite_tarefas: 1`,
+enquanto o TJTO usa grau 1 e 2 ao mesmo tempo. Por isso o porte mantém o laço próprio do atendente e
+troca só o transporte — adotar o serviço de sessões seria outra frente.
 
 Também não fica de graça: depois do porte, cada partida do atendente custa **um clique humano**
 ("Permitir"), que o `conectar({porta})` não pedia. É um por processo, pelo cache `conexoes`.
@@ -304,7 +356,7 @@ reescritos junto com o porte**, não depois: é neles que mora a prova do incide
 | # | O quê | Precisa do Felipe? |
 |---|---|---|
 | 1 | ✅ **Descoberto** (§4): é a pref `devtools.remote_debugging.user-enabled`, com ferramenta e ensaio. Falta **aplicar** no `:90` pelo runbook do §4.1 | só para parar o Chrome e para o login |
-| 2 | **Portar `tjto-atendente` e `sigef-atendente` para `cdp-cru`.** Fundação entregue (`cdp-espera.mjs`) e tradução mapeada em § 4.2; falta o nó do fechamento de aba órfã e reescrever os 5 testes de Chrome real. Destrava `:92` → TJTO 1º/2º, SIGEF, eproc TJSP/TJSC | só o login, no fim |
+| 2 | **TJTO portado e provado** (8/8, com o controle de Chrome real). **SIGEF parou em decisão de arquitetura** — precisa de sessão CDP crua (`printToPDF` e o iframe do hCaptcha): sessão crua no módulo OU Chrome próprio, § 4.2. Até decidir, o `:92` não pode perder a flag | a decisão do SIGEF, e o login no fim |
 | 3 | **Juntas comerciais**: JUCEES estava em manutenção (503 na origem, às 02:08); JUCESE não tem keep-alive próprio | login no VNC |
 | 4 | Cutover da Onda D e **rebuild do `rpa-1`** → liga TJPA e TJRJ | janela |
 | 5 | TJRJ, escada de 5 degraus ([handoff de 03/11](handoff-2026-11-03-captcha-tjpa-tjrj-frota.md)) | ok por ato |
@@ -382,3 +434,10 @@ Commits: `b69ee1f7`, `e06a3c86`, `96dbadb5`, e os de 03/11 `28fb856c`, `bac649b2
   lado dos módulos de produção, e a tradução chamada por chamada em § 4.2. Os atendentes ainda NÃO
   foram portados: faltam o fechamento de aba órfã sem `/json/*` (três saídas em § 4.2) e a reescrita
   dos 5 testes de Chrome real, que são a prova do incidente de 09/10.
+- 2026-11-04 — TJTO portado para o CDP consentido e provado com 8/8 no contêiner do RPA, incluindo o
+  controle de Chrome real que mata o `puppeteer.connect` com OOPIF congelado. Entraram `alvos()` e
+  `fecharAlvo()` no `cdp-browser-ws` (aditivos; 49 asserções das suítes dependentes seguem verdes) e
+  os 4 testes do transporte antigo viraram socket simulado, porque conexão consentida espera clique
+  humano e penduraria um teste automático. SIGEF **não** portado: depende de sessão CDP crua
+  (`printToPDF` e o WebSocket do iframe do hCaptcha), o que é decisão de arquitetura — sessão crua no
+  módulo ou Chrome próprio, como CCC e JUCEES. Enquanto não decidido, o `:92` não pode perder a flag.

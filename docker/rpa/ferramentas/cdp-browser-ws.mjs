@@ -149,6 +149,30 @@ export const conectarPorPerfil = async ({ perfil, tetoMs = 20000, consentimentoM
       }
       return { total: Object.values(origens).reduce((a, b) => a + b, 0), origens };
     },
+    /** Lista alvos SEM anexar. Substitui `/json/list`, que é 404 em Chrome sem a porta de
+     * automação — e é por essa API que `sigef-atendente` achava o iframe do desafio e
+     * `tjto-atendente` fechava aba órfã. Listar não é anexar: o incidente de 09/10/2026 foi de
+     * `attach` em aba alheia, e nenhuma sessão é aberta aqui. */
+    async alvos() {
+      const { targetInfos } = await cmd('Target.getTargets');
+      return targetInfos.map(t => ({ type: t.type, targetId: t.targetId, url: t.url }));
+    },
+    /** Fecha um alvo por id. `Target.closeTarget` é comando de BROWSER, então funciona com o
+     * renderer congelado — a propriedade que fazia `/json/close` ser escolhido no lugar do
+     * fechamento pelo renderer. Serve para a órfã de um processo morto, que não tem handle.
+     * 🔴 Nunca a última página: fechá-la encerraria o Chrome do login humano, e o cookie do
+     * gov.br é de sessão — custaria um login presencial. */
+    async fecharAlvo(targetId) {
+      const { targetInfos } = await cmd('Target.getTargets');
+      const alvo = targetInfos.find(t => t.targetId === targetId);
+      // Sumiu entre listar e fechar: o objetivo já está cumprido.
+      if (!alvo) return true;
+      if (alvo.type === 'page' && !targetInfos.some(t => t.type === 'page' && t.targetId !== targetId)) {
+        throw Object.assign(Error('ULTIMA_PAGINA'), { code: 'ULTIMA_PAGINA', targetId });
+      }
+      await cmd('Target.closeTarget', { targetId });
+      return true;
+    },
     async disconnect() {
       await Promise.all([...paginas].map(p => p.soltar()));
       fecharSocket();
