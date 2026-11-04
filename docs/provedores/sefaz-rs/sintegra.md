@@ -680,10 +680,11 @@ o papel do app Java no servidor — exige decompilar o JAR (bloqueado nesta sess
 de segurança, aguarda decisão). Fallback conhecido: login humano gov.br via VNC +
 `login-humano-vnc.sh encadear` com o CCC como alvo.
 
-## 🔴 2026-11-04 — Por que o CCC está fora desde 28/10, medido até o fim
+## 🟢 2026-11-04 — CCC estava fora desde 28/10; voltou às 01:51
 
-Uma madrugada inteira de diagnóstico com o Felipe no VNC. O resultado importa mais que o conserto:
-**não é sessão, não é login, não é código do atendente — é o desenho de consentimento do Chrome.**
+Uma madrugada de diagnóstico com o Felipe no VNC. **A fonte voltou a `operacional`**, e o caminho
+até lá importa tanto quanto o conserto: quatro hipóteses foram descartadas com prova, uma conclusão
+intermediária estava errada, e a causa final era **uma variável de ambiente ausente**.
 
 ### O que foi descartado, com prova
 
@@ -712,29 +713,56 @@ Uma madrugada inteira de diagnóstico com o Felipe no VNC. O resultado importa m
    `catalogo.json.antes-limite-20261104`). Depois, `ABA_EM_USO`, com `/proc/locks` mostrando
    **nenhum flock** — a trava é em memória, no próprio processo.
 
-### 🔴 O impasse de fundo, que nenhuma dessas correções resolve
+### 🟢 A causa final: UMA VARIÁVEL DE AMBIENTE AUSENTE
 
-**Todo processo que abre uma conexão CDP nova precisa de um clique humano**, e há dois consumidores
-(keep-alive de 2 em 2 min + atendente) reconectando o tempo todo. Um humano não consegue clicar a
-cada dois minutos — por isso o arranjo morreu sozinho e ninguém conseguiu revivê-lo.
+Por quase uma hora a conclusão foi "impasse de consentimento sem conserto rápido". **Estava errada**,
+e fica registrado o erro porque ele é instrutivo: o consentimento é real, mas não era o que mantinha
+a fonte fora.
 
-E a saída óbvia é um **beco**: rodar esse Chrome com `--remote-debugging-port` dispensa o
-consentimento, mas o cookie que autentica o gov.br é **de sessão** (`Session_Gov_Br_Prod`) e morre
-ao reiniciar o navegador — e o login novo, num Chrome COM porta de automação, é recusado pelo
-gov.br (`ERL0000900`). Medido nesta mesma madrugada, nos dois sentidos.
+O keep-alive escolhe o transporte assim (`manter.mjs`):
 
-### As duas saídas possíveis, para decidir com cabeça fria
+```js
+const ponte = process.env.RPA_INFRA_CATALOGO
+  ? criarPonteManutencao({ catalogo, instancia, consentimentoMs: RPA_INFRA_CONSENTIDO === '1' ? 180000 : 20000 })
+  : null;
+browser = ponte ?? await conectar({ porta });   // ← sem a ponte, modo POR PORTA
+```
 
-1. **Uma conexão só, compartilhada.** O serviço central (`infra-sessoes`) existe para isso: um
-   processo mantém a conexão consentida e os outros passam por ele. Hoje keep-alive e atendente
-   abrem cada um a sua. É a correção certa, e é refatoração.
-2. **A segunda porta do CCC, por certificado** (§"2026-09-23"): login SOE-RS por A1, **sem gov.br e
-   sem hCaptcha** — e, portanto, sem consentimento e sem sessão humana. Já está documentada aqui e
-   provavelmente custa menos que consertar o arranjo atual.
+🔴 **Sem `RPA_INFRA_CATALOGO` no ambiente, ele nem cria a ponte do serviço de sessões**: cai em
+`conectar({ porta })`, que fala com a API HTTP `/json/*` — e um Chrome sem `--remote-debugging-port`
+devolve **404** nela. Resultado: `SEM_CHROME` para sempre, por mais que um humano clique em
+"Permitir", porque aquele caminho nunca abre websocket nenhum.
 
-Estado em que ficou: Chrome vivo e **logado**, consentimento concedido, pausa humana limpa,
-`limite_tarefas: 2`, atendente de pé. A fonte `ccc_ie` segue `fora` — o sinal vem do keep-alive,
-que continua reportando `FALHA_TECNICA` desde `2026-10-28T23:02:40`.
+E `RPA_INFRA_CONSENTIDO=1` é o segundo detalhe: ele troca a janela de consentimento de **20 s para
+180 s**. Com 20 s, o clique humano chega sempre tarde — foram três cliques perdidos antes de medir.
+
+Comando que devolveu a fonte, de dentro do `rpa-humano-ccc`:
+
+```bash
+RPA_INFRA_CATALOGO=/estado/infra-sessoes/catalogo.json \
+RPA_INFRA_INSTANCIA=ccc-humano \
+RPA_INFRA_CONSENTIDO=1 \
+node --env-file=/estado/govbr-manter/relato-operacional.env /estado/govbr-manter/manter.mjs \
+  --manter --porta 9222 --perfil /estado/sessao/perfil --alvos ccc --intervalo 2 \
+  --status-compartilhado /estado/govbr-manter/espelho-pos-reboot.json
+```
+
+Conectou na primeira tentativa: `[manter] ccc=VIVO · relato ok`, `vivoDesde: 2026-11-04T04:51:20`,
+`falhaDesde: null` — e **`ccc_ie` voltou a `operacional`**. Prova de negócio antes disso: consulta do
+nosso CNPJ devolveu *"Contribuinte não localizado no CCC"*, que é resposta válida, não erro.
+
+### ⚠️ O que ficou frágil, e precisa de dono
+
+1. 🔴 **Esse keep-alive é processo à mão, criado em 30/10, e não está em receita nenhuma.** Morre no
+   próximo reboot e ninguém saberá religá-lo — foi exatamente o que aconteceu em 28/10. Enquanto não
+   entrar no religador ou no `cmd` do contêiner, a fonte depende de alguém lembrar deste bloco.
+2. **`limite_tarefas` subiu de 1 para 2** no catálogo (backup: `catalogo.json.antes-limite-20261104`),
+   porque o keep-alive **vaza o lease** e segurava a vaga única. A correção certa é não vazar.
+3. **A pausa humana não tem TTL de propósito**, e o atendente a cria sozinho quando o consentimento
+   esgota. Isso forma um **impasse real**: o diálogo só aparece com o atendente rodando, e ele se
+   recusa a rodar com a pausa de pé. Saída: `cli.mjs <catalogo> <instancia> retomar-humano`.
+4. A **segunda porta do CCC, por certificado A1** (§"2026-09-23"), continua valendo como caminho sem
+   gov.br, sem captcha e sem consentimento — e dispensaria os três pontos acima.
 
 ## Log de progresso
 

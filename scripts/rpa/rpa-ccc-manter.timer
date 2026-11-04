@@ -1,0 +1,10 @@
+[Unit]
+Description=Religa o keep-alive do CCC se ele cair (idempotente, nunca toca no Chrome)
+
+[Timer]
+OnBootSec=180s
+OnUnitActiveSec=120s
+AccuracySec=20s
+
+[Install]
+WantedBy=timers.target

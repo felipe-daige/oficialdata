@@ -1,0 +1,10 @@
+[Unit]
+Description=Keep-alive do CCC (sinal ccc do vigia) no conteiner rpa-humano-ccc
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/var/www/html/scripts/rpa/ccc-manter-seguro.sh
+TimeoutStartSec=60
+Nice=10
