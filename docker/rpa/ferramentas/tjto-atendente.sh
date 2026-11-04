@@ -12,5 +12,10 @@ fi
 for arquivo in tjto-atendente.mjs cdp-cru.mjs cdp-browser-ws.mjs cdp-espera.mjs; do
   docker cp "$raiz_projeto/docker/rpa/ferramentas/$arquivo" "$container:/app/$arquivo"
 done
-docker exec -d -u www-data "$container" sh -c 'node /app/tjto-atendente.mjs --executar >/tmp/tjto-atendente.log 2>&1'
+# Perfil do Chrome que o atendente usa. Enquanto o `sigef-atendente` depender da API HTTP, o `:92`
+# tem de manter `--remote-debugging-port`, e um Chrome com a flag NÃO pode receber login humano do
+# gov.br — então o TJTO ganha navegador próprio, sem a flag, e esta variável é a virada. O religador
+# chama este script sem ambiente, então o valor vigente mora aqui, não em quem invoca.
+TJTO_PERFIL="${TJTO_PERFIL:-/tmp/login-humano-tjsp-eproc-processos/perfil}"
+docker exec -d -u www-data -e TJTO_PERFIL="$TJTO_PERFIL" "$container" sh -c 'node /app/tjto-atendente.mjs --executar >/tmp/tjto-atendente.log 2>&1'
 echo 'TJTO iniciado na sessão existente; verificar rpa/tjto/status.json.'

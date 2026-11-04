@@ -31,7 +31,18 @@ import {join} from 'node:path';
 import {conectar as conectarCru} from './cdp-cru.mjs';
 import {avaliarFuncao,buscarNaPagina,esperarCondicao,esperarSeletor,existeSeletor,iframesSrc} from './cdp-espera.mjs';
 const raiz='/dados/app/private/rpa/tjto';
-const perfil='/tmp/login-humano-tjsp-eproc-processos/perfil';
+/** Perfil do Chrome por ambiente. Existe para o TJTO poder ter navegador PRÓPRIO, sem a porta de
+ * automação, sem reescrever código: o `:92` precisa manter a flag enquanto o `sigef-atendente`
+ * depender da API HTTP. Vazio ou relativo é erro, não default silencioso — o atendente lê o
+ * `DevToolsActivePort` de dentro desse diretório, e errar o caminho viraria `SEM_CHROME` sem causa
+ * visível. Preferir um caminho no volume `/estado`: perfil em `/tmp` não sobrevive a restart. */
+export function perfilDoAmbiente(env=process.env){
+ if(!Object.hasOwn(env,'TJTO_PERFIL')||env.TJTO_PERFIL===undefined)return '/tmp/login-humano-tjsp-eproc-processos/perfil';
+ const p=env.TJTO_PERFIL;
+ if(typeof p!=='string'||!p.startsWith('/'))throw Error('TJTO_PERFIL precisa ser caminho absoluto');
+ return p;
+}
+const perfil=perfilDoAmbiente();
 const REGISTRO='/tmp/tjto-atendente-abas.json';
 // O BUSCAR roda um fetch de até 60 s dentro do `avaliar`: o teto do protocolo fica acima dele.
 export const PROTOCOLO=75000;

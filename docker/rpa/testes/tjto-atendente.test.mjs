@@ -149,3 +149,13 @@ test('controle: puppeteer.connect anexa à aba alheia e o iframe congelado MATA 
   assert.notEqual(status,0);assert.match(saida,/Network\.enable timed out/);assert.doesNotMatch(saida,/sobreviveu/);
  }finally{ch.encerrar();}
 });
+
+test('perfil do Chrome vem do ambiente, com o caminho atual como padrão',async()=>{
+ // Dar ao TJTO um Chrome próprio (sem a porta de automação) exige trocar o perfil sem reescrever
+ // código. Caminho relativo é recusado: o atendente lê DevToolsActivePort de dentro dele.
+ const {perfilDoAmbiente}=await import('../ferramentas/tjto-atendente.mjs');
+ assert.equal(perfilDoAmbiente({}),'/tmp/login-humano-tjsp-eproc-processos/perfil');
+ assert.equal(perfilDoAmbiente({TJTO_PERFIL:'/estado/chromes/tjto-humano/perfil'}),'/estado/chromes/tjto-humano/perfil');
+ assert.throws(()=>perfilDoAmbiente({TJTO_PERFIL:'relativo/perfil'}),/TJTO_PERFIL/);
+ assert.throws(()=>perfilDoAmbiente({TJTO_PERFIL:''}),/TJTO_PERFIL/);
+});
