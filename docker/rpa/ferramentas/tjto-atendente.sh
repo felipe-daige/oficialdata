@@ -16,6 +16,9 @@ done
 # tem de manter `--remote-debugging-port`, e um Chrome com a flag NÃO pode receber login humano do
 # gov.br — então o TJTO ganha navegador próprio, sem a flag, e esta variável é a virada. O religador
 # chama este script sem ambiente, então o valor vigente mora aqui, não em quem invoca.
-TJTO_PERFIL="${TJTO_PERFIL:-/tmp/login-humano-tjsp-eproc-processos/perfil}"
+# Virado em 04/11/2026 para o Chrome próprio do TJTO (display :96, sem a flag, pref no perfil).
+# O anterior era `/tmp/login-humano-tjsp-eproc-processos/perfil`, o Chrome do eproc — que continua
+# existindo, agora só para o SIGEF. Perfil em volume: o de `/tmp` não sobrevive a restart.
+TJTO_PERFIL="${TJTO_PERFIL:-/estado/chromes/tjto-humano/perfil}"
 docker exec -d -u www-data -e TJTO_PERFIL="$TJTO_PERFIL" "$container" sh -c 'node /app/tjto-atendente.mjs --executar >/tmp/tjto-atendente.log 2>&1'
 echo 'TJTO iniciado na sessão existente; verificar rpa/tjto/status.json.'
