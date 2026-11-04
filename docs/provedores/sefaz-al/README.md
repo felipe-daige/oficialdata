@@ -1,11 +1,11 @@
 ---
 status: em-andamento
-atualizado: 2026-11-03
+atualizado: 2026-11-04
 owner: OficialData
 tags: [provedor, sefaz-al, cnd-estadual, piloto]
 ---
 
-# SEFAZ-AL — negativa original e entrega privada; orquestração integrada pendente
+# SEFAZ-AL — job integrado; nova entrega funcional ainda pendente
 
 [Origens](../origens.md) · [Matriz estadual](../sefaz-estaduais/portais-uf.md)
 
@@ -95,7 +95,7 @@ idênticos, outra conta404/status ePDF, conflito422, replay mantém protocolo/le
 tokens0. A recuperação real do retorno cifrado também foi executada em outro processo,
 mesmo hash e outro alvo recusado, sem rede àorigem. Nunca chamar isso de nova emissão pelojob.
 
-**Bloqueio concreto:** conectar, num único pedido API, a reserva, a sessão RPA, a classificação
+**Bloqueio histórico03/11, superado no código04/11:** conectar, num único pedido API, a reserva, a sessão RPA, a classificação
 pelo serviço existente, validação/emissão nativas e arquivamento. As peças e os passos foram
 medidos, mas o piloto ainda usou um processo auxiliar de classificação e a entregaAPI foi
 reuso posterior. `entrega.mjs` só lê intenções/arquivos vinculados e retorna manutenção quando
@@ -105,9 +105,69 @@ ato pago exigirá novo limite específico; não usar emissões repetidas para pr
 - [x] Formulário/scripts/desafio e captura/checkpoint antes do ato medidos.
 - [x] Uma emissão original própria automática e recuperação cifrada conferidas.
 - [x] Provider/API/arquivo privado/download por reuso real do documento.
-- [ ] Orquestração integrada em um novo pedidoAPI, terceiro/outros desfechos e escala.
+- [x] Orquestração integrada em um job, checkpoint cifrado pré-POST e recuperação implementados/testados localmente.
+- [ ] Nova emissão pelo job comprovada na origem; terceiro/outros desfechos e escala.
 - [ ] Monitor funcionalAL e decisão conjunta de abertura.
 
 Log03/11,23h50 — AL avançou deSPA a original, resolução automática limitada/US$0,012,
 equivalência negativa e entregaAPI por recuperação; integração emissora num único job permanece
 explícita. PerfisSP/PE/AM/MS preservados, gates fechados, sem fallback pago ou alteração comercial.
+
+
+## Estado atual — 04/11/2026, 01h BRT
+
+O código do job único está concluído: API/fila → sessão descartável → classificação de imagem
+na mesma aba → validação nativa → POST único → resposta cifrada → original → provider/arquivo
+privado. `certidao.mjs`, `arquivos.mjs`, `classificador.mjs` e `navegacao.mjs` integram as peças
+antes separadas. **A nova entrega real pelo job não foi homologada nesta rodada.** O captcha
+não concluiu dentro dos limites autorizados; zero validações e zero emissões na SEFAZ.
+
+Reserva de diretório/UUID/responsável antecede o navegador. Checkpoint cifrado de cookies e
+identidade é fsync antes de continuar o POST; resposta também é cifrada antes de liberá-la ao
+browser. Reserva existente nunca abre outro navegador/desafio/POST. Recuperação exclusiva do
+retorno usa AES-256-GCM, namespace`sefaz-al-intencao-v1`, sem rede à SEFAZ ou solver; não havendo
+resposta íntegra, mantém indeterminação. A chave deriva do token interno e diretório: preservar
+sua versão para recuperar antes de eventual rotação; não há chave escrita nos artefatos.
+
+`flock` por intenção e navegador exclui processos e libera a operação ao fechar stdin/crash;
+a reserva do ato permanece. Testes locais simulam falha após capturar a resposta, recuperação
+em outra instância, resultado ausente, duplicidade, outro dono/alvo e orçamento nominal. Isso
+não substitui prova funcional da nova emissão. O vínculo legado sem campoestado foi aceito
+somente depois de conferir bytes/hash; sua proveniência de reuso permanece intacta.
+
+**Rodada real04/11:** protocolos3/4/5/6/7 no banco exclusivo
+`oficialdata_test_sefaz_20261104_aljob`. 3 parou no seletor Angular antes do desafio; diagnóstico
+sem POST reproduziu o clique prematuro. 4 parou na preparação do transporte local, sem atoRPA.
+5 gastou1 tarefa, 6 gastou1 remanescente, 7 gastou2 após autorização adicional. Todos terminaram
+sem documento novo, sem validação/emissão, tokens temporários revogados; não foram reenviados.
+Correção usou o trigger Angular já medido na prova03/11. Orçamentos pagos foram consumidos.
+
+No5, enunciado singular recebeu2 pontos: corrigidos `maxClicks=1` e validação antes do clique.
+No7, a primeira imagem de laços fechados recebeu pontos sobre três formas abertas. A segunda
+resposta apontou dois laços fechados; o estado nativo foi OUTRA_RODADA, não TOKEN. Isso evidencia
+erro de classificação na primeira resposta; não prova que a origem sempre exija três rodadas.
+Texto de erro existe no DOM e não basta para provar visibilidade. Adicionados diagnóstico de
+visibilidade por ancestrais e instrução bilíngue para separar laços fechados/abertos. Correções
+passaram localmente, sem nova tarefa paga para declarar acerto. Screenshots pós-resposta de
+algumas capturas eram Uint8Array convertido incorretamente; os registros originais foram
+preservados e o encoder foi corrigido com regressão. Não tratar imagens inválidas como prova.
+
+Gasto efetivo04/11: **4 tarefas × US$0,006 = US$0,024**, sem entrega nova. Não converter emR$
+nem confundir com US$0,012 da emissão03/11. Aumentar orçamento sozinho não resolve precisão;
+próximo ato pago precisa de hipótese/captura e novo limite nominal, não tentativa cega.
+
+**Recuperação real de documento existente04/11,00h43:** atendente novo retornou7373bytes/hash
+`c73b3f9a3f06601250e1f0533096943ee4fc6496190a17f550113f97e678ca8b`, mesma certidão56AC de03/11,
+protocolo histórico9900000000006. Outro dono recusado e intenção sem documento continuou sem
+PDF. Zero rede à SEFAZ/solver, custo externoR$0. Não é emissão nova nem recuperação de resposta
+que nunca existiu nos protocolos04/11. A prova API23h43 de03/11 fica preservada separadamente.
+
+Atendente exclusivo3027 implantado, emissão permanentefalse e URLglobal vazia, sem perfil
+humano. Release final`fc98889e72656237d394`, manifesto
+`79f670c8ba3f549a1e4c9b43130c219fee6e6742c0d5fa1557c89d328aac74ce`.
+Modelo em`docker/rpa/infra/oficialdata-sefaz-al.service.in`; parada identifica PID/início/caminho
+e recusa operação ocupada. No primeiro upgrade, docker exec deixou Node antigo/porta ocupada;
+parada protegida e ExecStop explícito corrigiram o ciclo, sem tocar SP/PE. Não expirar trava por
+relógio nem matar Chromes genéricos. Monitor funcional periódicoAL, precisão/capacidade e
+abertura conjunta continuam pendentes. Log04/11 — job integrado, recuperação histórica validada,
+prova real nova limitada pelo captcha; gates fechados, sem fallback ou mudança comercial.

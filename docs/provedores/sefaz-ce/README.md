@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-03
+atualizado: 2026-11-04
 owner: OficialData
 tags: [provedor, sefaz-ce, cnd-estadual, piloto]
 ---
@@ -199,3 +199,8 @@ restritas a intenções validadas; nenhum CPF/CNPJ/cookie/token aparece no resum
 Monitor deentrega e terceiro deixam de ser pendência; capacidade sustentada/desfechos e
 abertura conjunta seguem abertos. Log03/11,23h50 — terceiro nativo e monitor implantados;
 URLglobal/emissão permanente/gates públicos continuam fechados.
+
+
+Continuidade04/11,00h58BRT — timer5min ativo; processo responde, GETorigem200 e arquivos da
+própria/terceiro conferidos com os hashes anteriores. Última emissãoAPI datada é preservada;
+nenhum novoPOST, desafio ou emissão. Mantém pendências de desfechos/capacidade/abertura conjunta.

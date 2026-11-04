@@ -1,0 +1,11 @@
+[Unit]
+Description=SEFAZ AL isolated recovery (issuance closed)
+After=docker.service
+Requires=docker.service
+[Service]
+Type=simple
+ExecStart=/usr/bin/docker exec -e RPA_ESTADUAIS_UFS=AL -e RPA_ESTADUAIS_PORTA=3027 -e RPA_ESTADUAIS_ESTADO_DIR=/estado/sefaz-al-api/processo -e RPA_ESTADUAIS_REVISAO=@REVISAO@ -e RPA_SEFAZ_AL_EMITIR=false oficialdata-rpa-cjf-1 node @PACOTE@/src/sefaz-estaduais/servidor.mjs
+ExecStop=/usr/bin/docker exec -u 0 oficialdata-rpa-cjf-1 node @PACOTE@/src/sefaz-al/parar.mjs
+Restart=on-failure
+RestartPreventExitStatus=2
+RestartSec=10

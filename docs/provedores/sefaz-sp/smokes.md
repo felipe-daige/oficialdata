@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-03
+atualizado: 2026-11-04
 owner: OficialData
 tags: [provedor, evidencias, sefaz-sp]
 ---
@@ -751,3 +751,10 @@ Experimento único agendado04/11 às06h05BRT, reservado/bloqueado fora dehorári
 ocupado: uma entrada regular comcaptura, semlogin/emissão e semretomar mantenedor. Plano/
 critérios noREADME; resultado futuro separado. Nenhum login solicitado. Sessão95min após
 umlogin humano é protocolo condicional, não realizado ou pedido nesta rodada. R$0 externo.
+
+
+## 04/11,01h02 BRT — auditoria sem rede à origem
+
+Experimento06h05 ainda futuro: timeractive/NextElapse correto, serviço sem início/resultado.
+Sem falha de disparo ou reagendamento. SP2193895/ticks80983903 ePE1943430/ticks73636973,
+perfis conferidos por/proc, semCDP/login/emissão. Nenhuma nova evidência de TTL ou reusoSSO.

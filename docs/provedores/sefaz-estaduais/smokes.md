@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-03
+atualizado: 2026-11-04
 owner: OficialData
 tags: [provedor, evidencias, sefaz-estaduais]
 ---
@@ -673,3 +673,29 @@ Pacote `assets-privados/sefaz-ce-al-sp-20261103/`, SHA256 do manifesto
 perda da tabelausers no meio da suíte (32falhas,49passaram) e não vale como aprovação final.
 Repetição relevante em banco exclusivo:6testes/48asserções aprovados;37Node relevantes aprovados.
 Limpeza de bancos temporários continua pendente, nenhum banco existente apagado.
+
+
+## Continuidade04/11,01h BRT — AL integrado; SC original e API por recuperação
+
+[AL](../sefaz-al/README.md): job único, checkpoint cifrado, exclusão e recuperação implementados;
+prova real nova não entregouPDF:4tarefas autorizadas/US$0,024,0validações/0emissões. Imagens
+revelaram classificação contrária ao enunciado; correções testadas sem repetir às cegas. Original
+03/11 recuperado no novo3027 sem origem, com proveniência mantida. Monitor/escala ainda pendentes.
+
+[SC](../sefaz-sc/README.md): descoberta → captcha assistido local →1POST → original porGET pareado,
+controle260140514066776/CNPJ/nome/escopo/datas conferidos. API comum privada por **reuso posterior**
+até download, outra conta404/replay/conflito conferidos. Custo externoR$0; não é emissão autônoma
+pelojob. Equivalência negativaPJ semICMS confirmada em2PDFs históricos; demais desfechos pendentes.
+ES continua com timeout de acesso medido, sem classificar inviabilidade permanente.
+
+[SP](../sefaz-sp/README.md):06h05 ainda futuro na conferência01h02, timerativo/semresultado,
+sem falha de disparo ou reagendamento. Causa/TTL/renovação e24/7 continuam abertos; nenhum login
+solicitado, perfisSP/PE intactos. CE mantém monitor de processo/origem/arquivos própria+terceiro,
+sem nova emissão. AM/MS no escopo comprovado e RO sem hipótese para terceiroPOST preservados.
+
+Regressão final41Node/10PHP/86verificações, bancos exclusivos sem limpeza das provas. Todos os
+gates novos/URLs globaisAL/SC/CE fechados; chave comercial, abertura conjunta e ausência de
+fallback pago preservadas. Sem mudanças comerciais. Próximo avanço: confiabilidade do desafioAL
+e emissor nativoSC no job, conservando as demais pendências da matriz27UFs.
+
+Provas seladas04/11: `/var/www/html/assets-privados/sefaz-al-sc-sp-20261104` — 198artefatos+SHA256SUMS, SHA256 do manifesto`80f301ab0be1e13b0432ed7a72f4d8bf0cd6251ee4f41c1a490b1acf6c58f923`. Anexo de gates/configuração real`assets-privados/sefaz-al-sc-sp-20261104-gates.json`, SHA256`d22fb442e567ccd94e23239e3e0a36f1792ea7b3d235cb963e1247d2a3ca7456`. Pacotes anteriores preservados; sem credenciais temporárias ou chave solver nos anexos.

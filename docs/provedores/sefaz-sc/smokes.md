@@ -1,0 +1,52 @@
+---
+status: em-andamento
+atualizado: 2026-11-04
+owner: OficialData
+tags: [provedor, sefaz-sc, cnd-estadual, descoberta]
+---
+
+# SC — ledger de medições
+
+## 04/11/2026, 00h21min56–00h22min01 BRT — descoberta pública
+
+Chromium real descartável no RPA CJF. Uma navegação regular da URL histórica ao host final
+`sat.sef.sc.gov.br`, HTTP200/HTML54.571bytes, formulário WebForms/Busca e reCAPTCHA explícito.
+Todos os POSTs bloqueados na descoberta; nenhum foi observado. Zero validações, emissões,
+solver ou login; gasto externo real **R$0**. Originais/scripts/screenshot em
+`/estado/sefaz-proxima-20261104/SC`, posteriormente preservados no pacote privado da rodada.
+
+Prova apenas acesso e contrato da primeira tela; não confere documento, cobertura, sessão
+autenticada, recuperação, vazão ou disponibilidade contínua. Guarda e preparação implementadas;
+2 testes locais, sem chamadas externas. Pending: desafio/resultado e documento correspondente.
+
+## Escolha da próxima UF
+
+Antes de SC, ES foi medido de00h19min59 a00h20min45 BRT: timeout de navegação45s, nenhum
+HTML/resposta capturada, nenhum POST, gastoR$0. Não prova veto ou inviabilidade; a pendência de
+acesso ES continua na matriz, sem bloquear a descoberta SC.
+
+
+## 04/11/2026 — desafio, POST e GET do documento existente
+
+00h40: clique nativo, desafio visual, sem token em15s; zeroPOST/solver. 00h42–00h43: sessão
+nova com reserva/captura, desafio de montanhas/colinas resolvido por inspeção visual local,
+sem solver pago; **1POST Buscar**, delta200 confirmou criação. O browser fechou após a captura,
+antecipando aplicação do delta; limitação do coletor registrada, sem reenviar oPOST.
+
+00h46: contexto cifrado da mesma tentativa, GET único de ExibirCertidaoDebitosFiscais.ashx,
+200/original114940bytes/SHA227f1b48...; controle260140514066776 aparece noPOST ePDF. Emissão
+04/11/2026 00:43:38/validade03/05/2027/CNPJ próprio/nome/escopo conferidos. Assinatura
+criptograficamente válida porpdfsig, emissor não confiado peloNSS local; cadeia não homologada.
+Gasto externo **R$0**, classificação assistida local, sem afirmar execução autônoma.
+
+00h55: protocolo3/banco`oficialdata_test_sefaz_20261104_scjob`, conta comum9120000000001,
+API/fila/RPA3029/arquivo/download200, SHAexato; outrodono404, replay sem novoledger/fila,
+conflito422, tokens revogados. **Reuso do original emitido antes daAPI**, 0novosPOSTs/solver.
+Fonte/provider/parser/config/resolvers e ação de recuperação implementados; emissorAPIpendente.
+
+Leitura histórica local:11eventos200/8PDFs vinculados,2negativos não contribuintes aceitos,
+1negativo contribuinte e5não negativos fora do parser; escopo fazendário presente nos8.
+Equivalência apenas da família negativaPJ semICMS; sem descoberta paga. Artefatos originais
+em`/estado/sefaz-sc/ato-20261104-0045` e cadeia privada no storage da homologação.
+
+Provas seladas04/11: `/var/www/html/assets-privados/sefaz-al-sc-sp-20261104` — 198artefatos+SHA256SUMS, SHA256 do manifesto`80f301ab0be1e13b0432ed7a72f4d8bf0cd6251ee4f41c1a490b1acf6c58f923`. Anexo de gates/configuração real`assets-privados/sefaz-al-sc-sp-20261104-gates.json`, SHA256`d22fb442e567ccd94e23239e3e0a36f1792ea7b3d235cb963e1247d2a3ca7456`. Pacotes anteriores preservados; sem credenciais temporárias ou chave solver nos anexos.

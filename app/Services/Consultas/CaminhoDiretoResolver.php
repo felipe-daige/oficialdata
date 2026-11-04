@@ -179,6 +179,7 @@ class CaminhoDiretoResolver
         private \App\Services\Consultas\Fontes\Advocacia\CndEstadualDiretaAmFonte $estadualAm = new \App\Services\Consultas\Fontes\Advocacia\CndEstadualDiretaAmFonte,
         private \App\Services\Consultas\Fontes\Advocacia\CndEstadualDiretaCeFonte $estadualCe = new \App\Services\Consultas\Fontes\Advocacia\CndEstadualDiretaCeFonte,
         private \App\Services\Consultas\Fontes\Advocacia\CndEstadualDiretaAlFonte $estadualAl = new \App\Services\Consultas\Fontes\Advocacia\CndEstadualDiretaAlFonte,
+        private \App\Services\Consultas\Fontes\Advocacia\CndEstadualDiretaScFonte $estadualSc = new \App\Services\Consultas\Fontes\Advocacia\CndEstadualDiretaScFonte,
     ) {
         $this->jucespSocio ??= app(JucespNireSocioDiretaFonte::class);
     }
@@ -236,6 +237,7 @@ class CaminhoDiretoResolver
                 'AM' => $this->estadualAm,
                 'CE' => $this->estadualCe,
                 'AL' => $this->estadualAl,
+                'SC' => $this->estadualSc,
                 default => new \App\Services\Consultas\Fontes\CndEstadualApiIndisponivelFonte,
             };
 

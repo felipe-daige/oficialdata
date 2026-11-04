@@ -782,6 +782,11 @@ return [
         'base_url' => env('RPA_SEFAZ_AL_BASE_URL', ''),
         'timeout' => (int) env('RPA_SEFAZ_AL_TIMEOUT', 150),
     ],
+    // SC: recuperação privada do original; emissão nativa API ainda pendente.
+    'sefaz_sc' => [
+        'base_url' => env('RPA_SEFAZ_SC_BASE_URL', ''),
+        'timeout' => (int) env('RPA_SEFAZ_SC_TIMEOUT', 150),
+    ],
 
     // CE: somente manutenção; original HTML e impressão derivada, nenhum fallback.
     'sefaz_ce' => [

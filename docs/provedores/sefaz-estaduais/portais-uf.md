@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-03
+atualizado: 2026-11-04
 owner: OficialData
 tags: [provedor, origem, sefaz-estaduais, cnd-estadual, caminho-proprio]
 ---
@@ -64,7 +64,7 @@ achados posteriores e o [handoff](caminho-proprio.md#próxima-frente--ac-genexus
 
 ## Matriz atual das 27 UFs
 
-Atualização03/11/2026,23h50BRT; provas reais e verificações locais discriminadas por órgão.
+Atualização04/11/2026,01h BRT; provas reais e verificações locais discriminadas por órgão.
 
 A tabela de URLs acima preserva o GET de29/10. Esta matriz reúne a prova mais recente e a
 próxima lacuna concreta. **Piloto não é oferta aberta**: todos os gates novos continuam
@@ -75,13 +75,13 @@ ou disponibilidade contínua foi deduzida de poucos originais.
 | UF | Estado comprovado | Pendência concreta para avançar |
 |---|---|---|
 | AC | Bloqueado após descoberta pelo menu oficial, acesso negado | Obter acesso regular autorizado que alcance o formulário; preservar a evidência de31/10, sem repetir rotas negadas |
-| AL | PDF original próprio56AC-A0C2-B761-49C4 por1validação/1emissão, desafio resolvido automaticamente com2imagens/US$0,012; equivalência negativa histórica; provider/API privada e download por recuperação do artefato | Unir reserva/sessão/classificador/emissão em um único pedidoAPI; entregaAPI comprovada por reuso posterior. Terceiro/desfechos/frequência do captcha/escala e monitor pendentes; novo gasto não autorizado além do limite consumido |
+| AL | Job integrado/checkpoint cifrado/recuperação implementados; original03/11 recuperado no novo3027, mesma identidade/hash. Provas novas04/11 consumiram4tarefas/US$0,024 sem validação/emissão/PDFnovo | Classificação incorreta e desafio não concluído dentro dos limites; nova entrega real pelo job ainda não homologada. Corrigidos trigger/cardinalidade/instrução/diagnóstico, sem prometer acerto; sem novos gastos automáticos. Terceiro/desfechos/monitor/capacidade pendentes |
 | AM | Dois alvos negativos; terceiro59142062 porAPIprivada/fila/RPA3021/HTMLoriginal/PDFderivado→arquivos/downloads; equivalência negativa e recuperação local/restart conferidos | Outrosdesfechos/CPF/CGF/CNDcompleta, sustentação e capacidade; serial1/lote local20 não é vazão de origem. Abertura conjunta pendente |
 | AP | Originais própria/terceiro, API privada e fila serial isolada | Ampliar desfechos e recuperação após falha; lote local de20 não prova vazão sustentada da origem |
 | BA | API privada comum completa, original e família histórica conferidos | Terceiro e CPEN/restrição próprios, recuperação/volume; lote local20, sem nova emissão nesta revisão |
 | CE | Própria e terceiro202626504739 viaAPI nativa/arquivos/download; HTML original/PDF derivado, identidade/isolamento/replay/recuperação conferidos. Monitor5min separa processo/GET/arquivos+última entrega | Outros desfechos semalvo adequado, capacidade sustentada e abertura conjunta; monitor dearquivo não prova emissão nova agora. Lote local20serial e amostras reais não são vazão deorigem |
 | DF | Dois originais próprios; API privada→RPA3020→arquivo/download | Terceiro, contribuinte cadastrado/desfechos e equivalência históricaPDF (acervo encontrado são recibos); serial1, sem capacidade sustentada |
-| ES | Timeout em GET histórico | Revalidar acesso regular em Chromium e discriminar rede/origem antes de definir contrato; sem prova de veto |
+| ES | GET histórico timeout; Chromium04/11 repetiu timeout45s sem resposta, semPOST/custo | Discriminar rede/origem para acesso regular; não é prova de veto ou inviabilidade. SC escolhida pelo formulário acessível |
 | GO | API privada comum completa, original e família histórica conferidos | Terceiro, positiva/restrição e recuperação/volume; lote local20 não homologa concorrência da SEFAZ |
 | MA | API privada nativaCapSolver completa, negativa própria vigente | Terceiro/desfechos, taxa OCR e recuperação/volume; escopo SEFAZ não deve ganhar dívida ativa/PGE por inferência |
 | MG | Caminho web existente ativo; API própria/terceiro e conta comum privada | Disponibilidade/capacidade sustentadas e liberação API conjunta separada; preservar A1/mTLS |
@@ -97,9 +97,9 @@ ou disponibilidade contínua foi deduzida de poucos originais.
 | RO | Dois POSTs→302/erro semPDF, pareamento conferido; capturaNetworkExtraInfo preparada/testada localmente | Causa verificável/referência funcional antes de terceiroPOST; instrumentação não explica erro antigo. Provider/API ainda sem original/contrato suficiente |
 | RR | URL corrigida paraportalweb, GeneXus/captcha | Medir fluxo nativo e requisitos efetivos nesse host; não repetir a antiga conclusão de que não havia desafio público |
 | RS | Caminho web existente ativo/Altcha; API privada conta comum e original | Sustentação operacional/desfechos e liberação API conjunta separada; não confundir CSF com sessãoCCC |
-| SC | WebForms/reCAPTCHA e redirect parasat.sef.sc.gov.br | Medir formulário final, campos/submit/resultado nativos e original; não fixar host antigo do catálogo |
+| SC | Original próprio260140514066776/CNPJ/nome/escopo/datas;1POST assistido→delta→GET pareado sem reemitir. Provider/API privada/arquivo/download por reuso comprovados; equivalência negativaPJ semICMS em2históricos | Integrar emissão nativa e captcha autônomo no job; terceiros/contribuinte/outrosdesfechos/monitor/capacidade. API mediu recuperação de documento anterior, não emissão nova; gate/URL fechados |
 | SE | Descoberta pública/reCAPTCHA | Medir formulário/desafio/submit nativos, entrega e equivalência; provider próprio ainda não homologado |
-| SP | 13leituras autenticadas19h25→20h17/51min14s; login20h22 apesar da cadência, cookies/processos preservados; pausa e telemetria implantadas | Autonomia24/7 não atendida. Distinguir teto/inatividade/renovação/SSO/guarda; próximo login só para experimento concreto. Emissor isolado/trava comum preparados, sem derrubarPE  Experimento único04/11 às06h05BRT agendado comcaptura, semlogin/emissão; ainda não executado. |
+| SP | Perda20:17→20:22 sob manutenção, causa/TTL abertos. Experimento04/11 06h05 ativo e ainda futuro na conferência01h02; perfis/processos preservados | Autonomia24/7 não atendida. Aguardar captura única antes de novo login; separar SIDEB/SSO/renovação. Não reagendar antes do horário nem contar ciclos pausados como observação autenticada |
 | TO | Rota GeneXus/campos/finalidade/reCAPTCHA localizados | Medir emissão nativa e original; reimpressão semcaptcha exige controle prévio e não substitui emissor |
 
 DF/MA agora têm leituras de alcance HTTP no timer passivo5min, estado técnicoDF3020 e

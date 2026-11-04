@@ -68,3 +68,18 @@ test('instância PB isolada não expõe rotas nem acessa conexões SP PE AP', as
   for (const uf of ['ap', 'sp', 'pe']) assert.equal((await fetch(url + `/sefaz-${uf}/certidao`,
     { headers, method: 'POST' })).status, 404);
 });
+
+test('AL isolado mantém emissão e recuperação em rotas distintas e não expõe perfis humanos', async t => {
+  const chamadas = [], s = criarServidorEstadual({ token, ufs: ['AL'],
+    al: async p => { chamadas.push(['certidao', p.pedido_id]);return { estado: 'FALHA' }; },
+    recuperarAl: async p => { chamadas.push(['recuperar', p.pedido_id]);return { estado: 'SUCESSO', emissao_nova: false }; },
+    fila: async (_a, _b, f) => { chamadas.push(['fila']);return f(); } });
+  await new Promise(r => s.listen(0, '127.0.0.1', r));t.after(async () => { s.closeAllConnections();await new Promise(r => s.close(r)); });
+  const url = `http://127.0.0.1:${s.address().port}`, headers = { Authorization: `Bearer ${token}` }, body = JSON.stringify({ pedido_id: 'UUID_LOCAL' });
+  const estado = await (await fetch(url + '/estado', { headers })).json();
+  assert.equal(estado.gate_aberto, false);assert.equal(estado.al.estado, 'SEM_SESSAO');assert.equal(estado.sp, undefined);
+  await fetch(url + '/sefaz-al/certidao', { method: 'POST', headers, body });
+  const r = await (await fetch(url + '/sefaz-al/recuperar', { method: 'POST', headers, body })).json();
+  assert.equal(r.emissao_nova, false);assert.deepEqual(chamadas, [['fila'], ['certidao', 'UUID_LOCAL'], ['recuperar', 'UUID_LOCAL']]);
+  assert.equal((await fetch(url + '/sefaz-sp/preparar', { method: 'POST', headers })).status, 404);
+});

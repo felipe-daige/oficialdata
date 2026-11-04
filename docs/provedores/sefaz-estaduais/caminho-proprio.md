@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-03
+atualizado: 2026-11-04
 owner: OficialData
 tags: [provedor, sefaz-estaduais, cnd-estadual, caminho-proprio, spec]
 ---
@@ -919,3 +919,27 @@ indeterminada eAMHTMLoriginal/PDFderivado preservados. ROsegue sembase discrimin
 terceiroPOST; não bloqueouCE/AL. Demais27UFs/PE preservados na[matriz](portais-uf.md).
 Gates novosfechados, abertura conjunta, semfallbackpago e semtrabalho comercial. Log03/11 —
 terceiro/monitorCE, originalAL/entregaAPI eexperimentoSP preparados semapagar limites.
+
+
+## Continuidade04/11,01h BRT — AL integrado; SC original e API por recuperação
+
+[AL](../sefaz-al/README.md): job único, checkpoint cifrado, exclusão e recuperação implementados;
+prova real nova não entregouPDF:4tarefas autorizadas/US$0,024,0validações/0emissões. Imagens
+revelaram classificação contrária ao enunciado; correções testadas sem repetir às cegas. Original
+03/11 recuperado no novo3027 sem origem, com proveniência mantida. Monitor/escala ainda pendentes.
+
+[SC](../sefaz-sc/README.md): descoberta → captcha assistido local →1POST → original porGET pareado,
+controle260140514066776/CNPJ/nome/escopo/datas conferidos. API comum privada por **reuso posterior**
+até download, outra conta404/replay/conflito conferidos. Custo externoR$0; não é emissão autônoma
+pelojob. Equivalência negativaPJ semICMS confirmada em2PDFs históricos; demais desfechos pendentes.
+ES continua com timeout de acesso medido, sem classificar inviabilidade permanente.
+
+[SP](../sefaz-sp/README.md):06h05 ainda futuro na conferência01h02, timerativo/semresultado,
+sem falha de disparo ou reagendamento. Causa/TTL/renovação e24/7 continuam abertos; nenhum login
+solicitado, perfisSP/PE intactos. CE mantém monitor de processo/origem/arquivos própria+terceiro,
+sem nova emissão. AM/MS no escopo comprovado e RO sem hipótese para terceiroPOST preservados.
+
+Regressão final41Node/10PHP/86verificações, bancos exclusivos sem limpeza das provas. Todos os
+gates novos/URLs globaisAL/SC/CE fechados; chave comercial, abertura conjunta e ausência de
+fallback pago preservadas. Sem mudanças comerciais. Próximo avanço: confiabilidade do desafioAL
+e emissor nativoSC no job, conservando as demais pendências da matriz27UFs.

@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-03
+atualizado: 2026-11-04
 owner: OficialData
 tags: [provedor, origem, sefaz-sp, cnd-estadual, govbr]
 ---
@@ -763,3 +763,24 @@ não oferece ali contratoAPI; roteiroLoginÚnico prevê sessão própria de cada
 Nenhuma alternativa autônoma oficial foi homologada. Sem contornar2FA, alterar controles,
 certificado ou autenticação repetitiva. Log03/11 — diagnóstico delimitado, lacuna de captura
 corrigida eexperimento útil agendado; pausa preservada e nenhum novo login solicitado.
+
+
+## Conferência do experimento — 04/11,01h02 BRT
+
+**Ainda não venceu.** Timer ativo, NextElapse04/11/2026 06:05BRT; serviço inativo sem
+ExecMainStartTimestamp/ExitTimestamp e sem resultado.json. Result=success padrão não prova
+execução. Agora é antes das06h05, portanto não é disparo perdido e não há motivo para reagendar.
+Pausa do mantenedor preservada. PID/início/perfilSP ePE continuam os mesmos. Nenhum login novo.
+
+A execução futura deverá comparar freshGET autenticado, cookies efetivamente enviados e
+cadeiaSIDEB→SSO→gov.br. Enquanto não ocorrer, não há prova nova de SIDEB expirado comSSO válido,
+renovação ou recuperação automática. O intervalo20:17–20:22 continua só janela observada, nãoTTL.
+Requisito24/7 ainda pendente; não pedir humano só para restabelecer temporariamente.
+
+Página oficial [Certidão Única](https://portal.fazenda.sp.gov.br/servicos/certidoes/Paginas/Certidao-Unica-de-Debitos-Sefaz-PGE.aspx)
+reconferida: acessoSIDEB gov.br prata+, sem contratoM2M/renovação delegável anunciado ali.
+Isso não prova inexistência de integração oficial. Módulo Gestor de Procurações é citado para
+relatório de pendências por terceiros; delegação não comprova autenticação autônoma. Nenhuma
+alternativa oficial24/7 foi homologada. Ambiente dedicado resolve isolamento, não impõe prazo
+ou renovação ao órgão. Sem emitir, reautenticar ou contornar controles. Log04/11 — agendamento
+futuro confirmado; diagnóstico permanece aguardando a captura delimitada, sem pausa fictícia.

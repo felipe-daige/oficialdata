@@ -663,3 +663,9 @@ classificaçãoautomática autorizada/US$0,012, provider/API porreuso; unificar 
 numúnico pedidoAPI pendente. [SP](sefaz-sp/README.md) captura ampliada empausa/experimento
 único04/11 às06h05BRT agendado, semnovo login; diagnóstico/24/7 seguem abertos. Matriz27UFs
 atualizada, AM/MSescopo preservado/ROsemhipótese, gatesfechados/abertura conjunta.
+
+
+04/11 — [AL](sefaz-al/README.md) tem job integrado/recuperação, sem nova entrega real após
+captcha limitado (US$0,024 nesta rodada). [SC](sefaz-sc/README.md) tem original e API privada
+por recuperação, emissão autônoma nojob pendente. [SP](sefaz-sp/README.md): experimento06h05
+ainda futuro na auditoria01h02, sem novo login; CE monitor ativo e demais pendências preservadas.

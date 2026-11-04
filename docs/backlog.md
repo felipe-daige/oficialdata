@@ -2045,3 +2045,6 @@ tags: [backlog]
 - [x] 2026-11-03,23h50 — CND própria: CEterceiro/monitor sememissão concluídos; ALoriginal automático/US$0,012 eAPI porrecuperação, orquestração única pendente; SPexperimento04/11 06h05 preparado. Gatesfechados; [provas/matriz](provedores/sefaz-estaduais/README.md).
 
 - [x] 2026-11-03,23h50 — CND própria: CEterceiro/monitor sememissão concluídos; ALoriginal automático/US$0,012 eAPI porrecuperação, orquestração única pendente; SPexperimento04/11 06h05 preparado. Gatesfechados; [provas/matriz](provedores/sefaz-estaduais/README.md).
+
+
+04/11 — CND própria: AL job/checkpoint/recuperação implementados, prova nova limitada pelo captcha (US$0,024); SC original eAPI por recuperação conferidos; SP06h05 ainda futuro/CE monitor ativo; [matriz27UFs](provedores/sefaz-estaduais/portais-uf.md), gates fechados/abertura conjunta.

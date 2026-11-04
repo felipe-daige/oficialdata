@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-03
+atualizado: 2026-11-04
 owner: OficialData
 tags: [provedor, sefaz-al, cnd-estadual, piloto]
 ---
@@ -64,3 +64,36 @@ Pacote `assets-privados/sefaz-ce-al-sp-20261103/`, SHA256 do manifesto
 perda da tabelausers no meio da suíte (32falhas,49passaram) e não vale como aprovação final.
 Repetição relevante em banco exclusivo:6testes/48asserções aprovados;37Node relevantes aprovados.
 Limpeza de bancos temporários continua pendente, nenhum banco existente apagado.
+
+
+## 04/11/2026 — job integrado e limites reais
+
+Autorizações expressas na conversa: primeiro2 tarefas, depois mais2, somente imagem/instrução,
+sem recarga/proxy/alternativo, no máximo1 validação/1 emissão. Cada tarefa teve reserva antes
+do gasto. Todos os atos nativos AL ficaram em **0 validações / 0 emissões**; não houve PDFnovo.
+
+| Protocolo no banco exclusivoAL | Resultado | Tarefa | Custo retornado |
+|---|---|---|---|
+|3 / conta9960000000001|Falha no trigger Angular, antes de desafio; diagnóstico semPOST confirmou|nenhuma|R$0 externo|
+|4 / conta9970000000001|Preparação do transporte local falhou, sem entrada no RPA|nenhuma|R$0 externo|
+|5 / conta9980000000001|Singular recebeu2pontos; TELA_PARADA|84319297658|US$0,006|
+|6 / conta9990000000001|Avançou Próximo, limite remanescente1 esgotado|84319340726|US$0,006|
+|7 / conta9100000000001|Próximo/Verificar, duas OUTRA_RODADA, sem TOKEN|84319395386 e84319398733|US$0,012|
+
+Banco`oficialdata_test_sefaz_20261104_aljob`, filas/storage exclusivos por protocolo;
+sem reenqueue automático. Imagens, instruções, coordenadas, custos e contexto cifrado pareados.
+Na primeira imagem do7 a solução selecionou laços abertos, contrários ao pedido de fechados.
+A permanência do texto de erro noDOM não prova visibilidade; screenshot pós-resposta de algumas
+capturas foi inválido por encoder, limitação preservada. Correções de instrução/cardinalidade/
+visibilidade/PNG testadas localmente, sem declarar sucesso real. Total novo **US$0,024**; o
+custo03/11 US$0,012 é outra rodada, sem taxa de câmbio inferida. Limites novos consumidos.
+
+Recuperação histórica00h43 por3027: original56AC de03/11,7373bytes/hashc73b3f9a..., vínculo
+71725260-d1e3-5a11-b2a7-2e64bb41ec2b/9950000000001; outro dono recusado, intenção semresposta
+não abriu emissor. Zero origem/solver/R$0. Testes de recuperação cifrada do novo formato são
+replay local do original de fixture, explicitamente distintos dessa recuperação real do acervo.
+
+Regressão final conjuntaAL/SC:41 testesNode e10PHP/86verificações, banco de regressão exclusivo,
+sem descoberta paga. UnidadeAL mantém emissãofalse; perfisSP/PE e gates preservados.
+
+Provas seladas04/11: `/var/www/html/assets-privados/sefaz-al-sc-sp-20261104` — 198artefatos+SHA256SUMS, SHA256 do manifesto`80f301ab0be1e13b0432ed7a72f4d8bf0cd6251ee4f41c1a490b1acf6c58f923`. Anexo de gates/configuração real`assets-privados/sefaz-al-sc-sp-20261104-gates.json`, SHA256`d22fb442e567ccd94e23239e3e0a36f1792ea7b3d235cb963e1247d2a3ca7456`. Pacotes anteriores preservados; sem credenciais temporárias ou chave solver nos anexos.

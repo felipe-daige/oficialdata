@@ -13,16 +13,26 @@ export async function resolverCaptchaAl(page, { classificar, registrar, limite =
     const imagem = await d.lerRodada(page, frame), instrucao = await d.enunciadoDe(frame);
     if (!['canvas', 'grade'].includes(imagem.forma)) return resumo('FORMA_NAO_HOMOLOGADA');
     imagem.enunciado = instrucao;
+    const maximoCliques = /[íi]cone que [ée] diferente/i.test(instrucao) ? 1 : null;
     // Reserva e imagem pareadas são persistidas antes da criação da tarefa paga.
-    const numero = ++tarefas;await registrar('RESERVA_CLASSIFICACAO', { numero, forma: imagem.forma, instrucao, imagem: imagem.imagem, referencia: imagem.referencia ?? null });
+    const numero = ++tarefas;await registrar('RESERVA_CLASSIFICACAO', { numero, forma: imagem.forma, instrucao, imagem: imagem.imagem, referencia: imagem.referencia ?? null, caixa: imagem.caixa ?? null, animado: imagem.animado === true, assinatura: imagem.assinatura, maximo_cliques: maximoCliques });
     const r = await classificar({ tipo: imagem.forma === 'grade' ? 'GridTask' : 'CoordinatesTask',
-      imagem: imagem.imagem, instrucao, referencia: imagem.referencia ?? null, linhas: imagem.linhas, colunas: imagem.colunas });
+      imagem: imagem.imagem, instrucao, referencia: imagem.referencia ?? null, linhas: imagem.linhas, colunas: imagem.colunas, maximo_cliques: maximoCliques });
     await registrar('RETORNO_CLASSIFICACAO', { numero, ...r });
     if (typeof r?.custo_usd === 'string' && /^\d+(?:\.\d+)?$/.test(r.custo_usd)) custoUsd += Number(r.custo_usd);else custoConhecido = false;
     if (!Array.isArray(r?.resposta)) return resumo('CLASSIFICACAO_SEM_SOLUCAO');
+    if (r.resposta.length < 1 || (maximoCliques && r.resposta.length > maximoCliques)) return resumo('CLASSIFICACAO_FORA_DO_ENUNCIADO');
     const nativo = await d.responderDesafio(page, frame, imagem, r.resposta);
-    await registrar('RETORNO_NATIVO', { numero, estado: nativo.estado });
+    const erroVisivel = nativo.estado !== 'TOKEN' && typeof frame.evaluate === 'function' ? await frame.evaluate(() => {
+      const e = document.querySelector('.display-error');if (!e) return false;
+      for (let a = e; a; a = a.parentElement) { const s = getComputedStyle(a);if (s.display === 'none' || s.visibility === 'hidden' || Number(s.opacity) <= 0.1) return false; }
+      const r = e.getBoundingClientRect();return r.width > 0 && r.height > 0;
+    }).catch(() => false) : false;
+    await registrar('RETORNO_NATIVO', { numero, estado: nativo.estado, erro_visivel: erroVisivel,
+      ...(nativo.estado === 'TOKEN' ? {} : { texto_desafio: typeof frame.evaluate === 'function' ? await frame.evaluate(() => document.body.innerText.slice(0, 2000)).catch(() => null) : null,
+        tela: typeof page.screenshot === 'function' ? await page.screenshot().then(b => Buffer.from(b).toString('base64')).catch(() => null) : null }) });
     if (nativo.estado === 'TOKEN') return resumo('TOKEN_NATIVO');
+    if (erroVisivel) return resumo('DESAFIO_RECUSADO');
     if (nativo.estado !== 'OUTRA_RODADA') return resumo('DESAFIO_RECUSADO_OU_INDETERMINADO');
   }
   return resumo('ORCAMENTO_ESGOTADO_SEM_REPETICAO');

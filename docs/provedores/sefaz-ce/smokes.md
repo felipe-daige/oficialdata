@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-03
+atualizado: 2026-11-04
 owner: OficialData
 tags: [provedor, sefaz-ce, evidencias]
 ---
@@ -106,3 +106,8 @@ Pacote `assets-privados/sefaz-ce-al-sp-20261103/`, SHA256 do manifesto
 perda da tabelausers no meio da suíte (32falhas,49passaram) e não vale como aprovação final.
 Repetição relevante em banco exclusivo:6testes/48asserções aprovados;37Node relevantes aprovados.
 Limpeza de bancos temporários continua pendente, nenhum banco existente apagado.
+
+
+04/11,00h58BRT — ciclo passivo: própria e terceiro ARQUIVOS_CONFERIDOS, origem200 e atendente
+responde; emissãofalse. Não é emissão funcional nova nem revalidação paga; controles anteriores
+202626504607/202626504739 permanecem como prova histórica. Timer ativo, sem alteração do3023.

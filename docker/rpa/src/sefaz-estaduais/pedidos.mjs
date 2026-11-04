@@ -9,7 +9,7 @@ export function criarRegistroPedidos(diretorio) {
     const documento = String(corpo?.documento ?? '').replace(/[.\/-]/g, '');
     const id = corpo?.pedido_id;
     const falha = codigo => ({ estado: 'FALHA', codigo, recuperavel: false });
-    if (!['AP', 'SP', 'PE', 'PB', 'DF', 'AM', 'CE'].includes(uf) || !/^[a-f0-9]{8}-[a-f0-9]{4}-[45][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(id ?? '')
+    if (!['AP', 'SP', 'PE', 'PB', 'DF', 'AM', 'CE', 'AL'].includes(uf) || !/^[a-f0-9]{8}-[a-f0-9]{4}-[45][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(id ?? '')
       || !/^\d{14}$/.test(documento)) return falha('PEDIDO_INVALIDO');
     await mkdir(diretorio, { recursive: true, mode: 0o700 });
     const chave = createHash('sha256').update(uf + ':' + id.toLowerCase()).digest('hex');

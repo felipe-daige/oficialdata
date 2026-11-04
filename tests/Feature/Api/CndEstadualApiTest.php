@@ -935,3 +935,59 @@ it('AL recuperação de falha transporta apenas arquivo da mesma intenção sem 
     Http::assertSentCount(1);
     Http::assertSent(fn ($r) => str_ends_with($r->url(), '/recuperar'));
 });
+
+function origemScLocal(string $cenario = 'sucesso'): array
+{
+    $pdf = file_get_contents(base_path('tests/Fixtures/SefazSc/negativa-original.pdf'));
+    $envelope = ['estado' => 'SUCESSO', 'pdf_base64' => base64_encode($pdf), 'sha256' => hash('sha256', $pdf)];
+    if ($cenario === 'falha') {
+        $envelope = ['estado' => 'FSCHA', 'codigo' => 'SC_EMISSAO_INTEGRADA_EM_MANUTENCAO_OU_ARQUIVO_AUSENTE'];
+    }
+    config()->set('rpa.sefaz_sc.base_url', 'http://rpa-sc.test');
+    Http::preventStrayRequests();
+    Http::fake(['rpa-sc.test/sefaz-sc/certidao' => Http::response($envelope)]);
+
+    return [$pdf, $envelope];
+}
+
+it('SC entrega original por API comum e isola arquivo replay e intenção, transporte local', function () {
+    admitirIntegradorEstadualNoTeste('SC');
+    [$pdf] = origemScLocal();
+    [$owner, $token] = contaApiEstadual(false);
+    $body = ['cpf_cnpj' => '63112970000107', 'uf' => 'SC'];
+    $key = (string) Str::uuid();
+    $r = $this->withToken($token)->withHeader('Idempotency-Key', $key)->postJson('/v1/consultas/cnd-estadual', $body)->assertStatus(202);
+    $id = (int) $r->json('data.0.protocolo');
+    executarJobEstadualApi($id);
+    Auth::forgetGuards();
+    $this->withToken($token)->getJson('/v1/consultas/'.$id)->assertJsonPath('code', 200)->assertJsonPath('data.0.uf', 'SC')->assertJsonPath('data.0.certidao_codigo', '260140514066776');
+    expect($this->withToken($token)->get('/v1/consultas/'.$id.'/documento')->assertOk()->streamedContent())->toBe($pdf);
+    $n = App\Models\SaldoTransacao::count();
+    $this->withToken($token)->withHeader('Idempotency-Key', $key)->postJson('/v1/consultas/cnd-estadual', $body)->assertJsonPath('data.0.protocolo', (string) $id);
+    executarJobEstadualApi($id);
+    expect(App\Models\SaldoTransacao::count())->toBe($n);
+    [, $outro] = contaApiEstadual(false);
+    Auth::forgetGuards();
+    $this->withToken($outro)->getJson('/v1/consultas/'.$id.'/documento')->assertNotFound();
+    Http::assertSentCount(1);
+    Http::assertSent(fn ($r) => $r['responsavel_id'] === (string) $owner->id && Str::isUuid($r['pedido_id']));
+});
+
+it('SC recuperação de falha transporta apenas arquivo da mesma intenção sem nova emissão ou débito', function () {
+    admitirIntegradorEstadualNoTeste('SC');
+    origemScLocal('falha');
+    [$owner, $token] = contaApiEstadual(false);
+    $r = $this->withToken($token)->postJson('/v1/consultas/cnd-estadual', ['cpf_cnpj' => '63112970000107', 'uf' => 'SC'])->assertStatus(202);
+    $id = (int) $r->json('data.0.protocolo');
+    executarJobEstadualApi($id);
+    $n = App\Models\SaldoTransacao::count();
+    [$pdf, $envelope] = origemScLocal();
+    Http::fake(['rpa-sc.test/sefaz-sc/recuperar' => Http::response($envelope)]);
+    $acao = app(App\Services\Consultas\SefazSc\RecuperarDocumentoApi::class);
+    expect($acao->execute($id, $owner->id)['status'])->toBe('SUCESSO');
+    Auth::forgetGuards();
+    expect($this->withToken($token)->get('/v1/consultas/'.$id.'/documento')->assertOk()->streamedContent())->toBe($pdf);
+    expect($acao->execute($id, $owner->id)['replay_local'])->toBeTrue()->and($acao->execute($id, $owner->id + 1)['status'])->toBe('SEM_DOCUMENTO')->and(App\Models\SaldoTransacao::count())->toBe($n);
+    Http::assertSentCount(1);
+    Http::assertSent(fn ($r) => str_ends_with($r->url(), '/recuperar'));
+});

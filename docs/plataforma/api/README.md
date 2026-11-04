@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-03
+atualizado: 2026-11-04
 owner: OficialData
 tags: [api, integracao, catalogo, produto, indice]
 ---
@@ -831,3 +831,11 @@ AL9900000000006/contacomum entrega ooriginalcapturado porrecuperaçãoRPA→prov
 outra conta404/replay/conflito/ledger/fila0; esseato é anterior aoprotocolo, não emissão pelojob.
 A integração deentrega existe; novaorquestração declassificador/emissor nummesmo pedidoAPI
 permanece pendente, bemcomoterceiros/desfechos/escala. Gates/URLglobalALvazios/abertura conjunta.
+
+
+Continuidade04/11 — CND estadualSC adicionada com gate fechado e URLglobal vazia. Conta comum
+privada comprovou orçamento/aceite/fila/RPA/arquivo/download por reuso do original260140514066776,
+com404 para outra conta, replay sem novoledger e422 emconflito. Não é emissão nativa pelojob.
+AL tem orquestração integrada/checkpoint cifrado e recuperação exclusiva, mas as provas novas
+não passaram pelo captcha dentro do limite; não declarar homologação funcional por testes.
+41Node/10PHP/86verificações, sem abertura comercial ou alteração de preços/cotas.
