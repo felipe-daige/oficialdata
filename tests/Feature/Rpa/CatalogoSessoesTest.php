@@ -39,6 +39,19 @@ it('toda sessao tem passo padrao e aponta para Chrome conhecido', function () {
     }
 });
 
+/**
+ * 🔴 O painel indexa os Chromes catalogados POR PERFIL
+ * (`PainelSessoes`: `collect(CatalogoSessoes::chromes())->keyBy('perfil')`). Duas entradas com o
+ * mesmo caminho de perfil se atropelam no `keyBy` e a linha do painel passa a rotular o Chrome
+ * errado — e esse caminho se repete de verdade entre contêineres: `rpa-humano-ccc` e
+ * `rpa-humano-jucees` usam, os dois, `/estado/sessao/perfil`, cada um no seu volume.
+ */
+it('nao existem dois Chromes catalogados com o mesmo perfil', function () {
+    $perfis = array_column(CatalogoSessoes::chromes(), 'perfil');
+
+    expect($perfis)->toHaveCount(count(array_unique($perfis)));
+});
+
 it('passo especifico vence o padrao', function () {
     expect(CatalogoSessoes::passo('mte', 'sem_chrome'))->toContain('Permitir')
         ->and(CatalogoSessoes::passo('mte', 'motivo_inexistente'))->toBe(CatalogoSessoes::sessoes()['mte']['recuperar']['*'])

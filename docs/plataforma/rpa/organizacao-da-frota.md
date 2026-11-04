@@ -350,7 +350,40 @@ lado dos antigos** — o Chrome logado continua no antigo, e o novo sobe sem ses
 do atendente do CCC (bind nas entranhas do Docker → volume `app_storage` em `/dados`) e a rede
 (`bridge` → `postgres-internal`).
 
+### 9.3 🔴 O catálogo apontava o navegador ERRADO — e o painel não vê Chrome fora do `rpa-1`
+
+Medido em 03/11 ao preparar o login humano, e é a divergência mais cara deste documento porque leva
+o operador a logar no lugar errado enquanto a fonte segue fora da venda.
+
+| Sessão | `chrome` dizia | Onde ela realmente mora |
+|---|---|---|
+| `pdpj` | `eproc_processos` | Chrome **`govbr-recuperacao`** do `rpa-1` (`:90`) — é o perfil que o `govbr-manter.mjs` passa em `--perfil` |
+| `juntas` | `eproc_processos` | **dois** navegadores: JUCEMG no `govbr-recuperacao`; JUCEES/JUCESE no contêiner **`rpa-humano-jucees`** (`:94`) |
+| `ccc` | `eproc_processos` | contêiner **`rpa-humano-ccc`** (`:94`), com o atendente sidecar ao lado |
+
+Corrigido: `govbr_recuperacao` entrou em `chromes()` (e com isso o auditor caiu de 18 para **17** —
+aquele Chrome deixou de ser "perfil sem rótulo"), `pdpj` passou a apontar para ele, e `juntas`/`ccc`
+ficaram com `chrome` **nulo**, porque o campo aceita um Chrome só e mentir é pior que não dizer. Os
+passos de recuperação agora nomeiam o navegador e o display de cada alvo.
+
+⚠️ **Lacuna conhecida, e é a razão do `null`:** o bloco "Chromes" do painel vem do
+`inventario-chromes.mjs`, que lê **só o `/proc` do `rpa-1`**. Chrome que vive em outro contêiner
+(CCC, JUCEES, diagnóstico) não aparece lá, e o painel não tem como dizer se está vivo. Enquanto
+isso, quem prova vida é o sinal do vigia, não o inventário. Resolver pede estender o inventário aos
+demais contêineres — e aí os dois perfis `/estado/sessao/perfil` passam a colidir no `keyBy('perfil')`
+do painel, que é o que o teste `nao existem dois Chromes catalogados com o mesmo perfil` prende.
+
 ## Log
+
+- 2026-11-03 (7ª parte) — **Timer do inventário instalado; 5 VNCs de pé; catálogo apontava o
+  navegador errado.** `rpa-frota-inventario.timer` ativo no host (roda de hora em hora, primeira
+  execução em 3 s, exit 0). VNC aberto nos cinco navegadores que seguram sessão, sem abrir Chrome
+  novo — `:90`, `:92` e `:93` no `rpa-1`, mais o `:94` de `rpa-humano-ccc` e de `rpa-humano-jucees`.
+  🔴 E, ao montar o roteiro de login, o `CatalogoSessoes` mostrou-se errado em três sessões: `pdpj`,
+  `juntas` e `ccc` apontavam para o Chrome do eproc, quando o keep-alive roda no `govbr-recuperacao`
+  e CCC/JUCEES moram em contêineres próprios (§9.3). Quem seguisse o runbook logaria no navegador
+  errado com a fonte seguindo fora da venda. Corrigido, com `govbr_recuperacao` catalogado — o
+  auditor caiu para **17** — e um teste novo prendendo a colisão de perfil no painel.
 
 - 2026-11-03 (6ª parte) — **Auditor agendado com aviso de mudança; Onda D escrita; Onda E
   cancelada.** O auditor roda 04:40 e avisa o admin **só quando aparece achado novo** — agendar sem

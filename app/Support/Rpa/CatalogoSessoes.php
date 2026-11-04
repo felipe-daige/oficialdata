@@ -41,6 +41,19 @@ final class CatalogoSessoes
                 'conta' => 'e-CNPJ F D D SERVICOS (Jus Postulandi e MTE)',
                 'abrir' => 'Só com o Felipe: relançar no MESMO perfil, subir o `mte-atendente` (`login-humano-vnc.sh atendente --qual mte --browser-ws-perfil /tmp/govbr-diagnostico-20261019/perfil`) e clicar Permitir no VNC.',
             ],
+            // 🔴 Acrescentado em 03/11/2026, e o motivo é uma divergência que custava passo errado:
+            // o keep-alive das juntas e do PDPJ (`govbr-manter.mjs`) roda com
+            // `--perfil /estado/chromes/govbr-recuperacao/perfil`, NÃO no Chrome do eproc, embora
+            // as sessões `juntas` e `pdpj` apontassem para `eproc_processos`. Quem seguia o runbook
+            // ia logar no navegador errado. Conferido no `ps` do `rpa-1`.
+            'govbr_recuperacao' => [
+                'rotulo' => 'govbr-recuperacao',
+                'container' => 'oficialdata-rpa-1',
+                'perfil' => '/estado/chromes/govbr-recuperacao/perfil',
+                'cdp' => 'porta_dinamica',
+                'conta' => 'gov.br PF (keep-alive de JUCEMG e PDPJ)',
+                'abrir' => 'Perfil em volume, sobrevive a recreate: abrir VNC no display dele (painel de sessões, bloco Chromes), entrar pelo gov.br e conferir `login-humano-vnc.sh manter-status`.',
+            ],
         ];
     }
 
@@ -88,34 +101,52 @@ final class CatalogoSessoes
                 'religa_sozinho' => false, 'experimental' => true,
                 'recuperar' => ['*' => 'Experimental, sem fonte à venda: combinar com a sessão do radar antes de mexer.'],
             ],
+            // 🔴 `chrome` NULO de propósito: esta sessão mora em DOIS navegadores (conferido em
+            // 03/11/2026). JUCEMG é mantida no Chrome `govbr-recuperacao` do `rpa-1`; JUCEES e
+            // JUCESE vivem no contêiner `rpa-humano-jucees`, em perfil próprio. O campo aceita um
+            // Chrome só, e apontar para `eproc_processos` — como estava — mandava o operador logar
+            // no navegador errado. O passo de recuperação nomeia os dois.
+            //
+            // ⚠️ Chrome de OUTRO contêiner não aparece no bloco "Chromes" do painel: o
+            // `inventario-chromes.mjs` só lê o `/proc` do `rpa-1`. Lacuna conhecida, registrada em
+            // docs/plataforma/rpa/organizacao-da-frota.md §9.3.
             'juntas' => [
-                'nome' => 'Juntas comerciais (JUCEES, JUCESE, JUCEMG)', 'conta' => 'gov.br', 'chrome' => 'eproc_processos', 'modo' => 'encadeado_govbr',
+                'nome' => 'Juntas comerciais (JUCEES, JUCESE, JUCEMG)', 'conta' => 'gov.br', 'chrome' => null, 'modo' => 'encadeado_govbr',
                 'sinais' => ['jucees', 'jucese', 'jucemg'],
                 'mantem' => '`govbr-manter.mjs` a cada 5 min', 'teto' => 'fixo: JUCEMG 10 h, Sigfácil (JUCEES/JUCESE) 16h41',
                 'religa_sozinho' => false, 'experimental' => false,
                 'recuperar' => [
-                    'silencio' => 'Keep-alive parado: `login-humano-vnc.sh manter --rotulo tjsp-eproc-processos --alvos jucees,jucese,jucemg --intervalo 5` (sem `--relogar`, que usa 2Captcha pago).',
-                    '*' => self::VNC_EPROC.'jucees,jucese,jucemg`. Relogin automático (`--relogar`) só com OK do Felipe.',
+                    'silencio' => 'Keep-alive parado: `scripts/rpa/govbr-manter-seguro.sh` (o religador do host faz isso sozinho em até 2 min). Sem `--relogar`, que usa 2Captcha pago.',
+                    '*' => 'São DOIS navegadores: JUCEMG no Chrome `govbr-recuperacao` do `rpa-1` (VNC no display dele, login gov.br, depois `login-humano-vnc.sh encadear --rotulo govbr-recuperacao --alvos jucemg`); JUCEES e JUCESE no contêiner `rpa-humano-jucees`, em perfil próprio (VNC no display :94 dele). Relogin automático (`--relogar`) só com OK do Felipe.',
                 ],
             ],
+            // Corrigido em 03/11/2026: o keep-alive do PDPJ roda no Chrome `govbr-recuperacao`
+            // (`govbr-manter.mjs --perfil /estado/chromes/govbr-recuperacao/perfil --alvos
+            // jucemg,pdpjprocessos,pdpjseeu`), não no Chrome do eproc. Conferido no `ps` do `rpa-1`.
             'pdpj' => [
-                'nome' => 'PDPJ (processos e SEEU)', 'conta' => 'gov.br', 'chrome' => 'eproc_processos', 'modo' => 'encadeado_govbr',
+                'nome' => 'PDPJ (processos e SEEU)', 'conta' => 'gov.br', 'chrome' => 'govbr_recuperacao', 'modo' => 'encadeado_govbr',
                 'sinais' => ['pdpjprocessos', 'pdpjseeu'],
-                'mantem' => '`govbr-manter.mjs` a cada 5 min', 'teto' => null,
+                'mantem' => '`govbr-manter.mjs` a cada 5 min, no Chrome `govbr-recuperacao`', 'teto' => null,
                 'religa_sozinho' => false, 'experimental' => false,
                 'recuperar' => [
-                    'silencio' => 'Keep-alive parado: `login-humano-vnc.sh manter --rotulo tjsp-eproc-processos --alvos pdpjprocessos,pdpjseeu --intervalo 5`.',
-                    '*' => self::VNC_EPROC.'pdpjprocessos,pdpjseeu`.',
+                    'silencio' => 'Keep-alive parado: `scripts/rpa/govbr-manter-seguro.sh` (o religador do host sobe sozinho em até 2 min).',
+                    '*' => 'VNC no display do Chrome `govbr-recuperacao` (painel de sessões, bloco Chromes), login gov.br, depois `login-humano-vnc.sh encadear --rotulo govbr-recuperacao --alvos pdpjprocessos,pdpjseeu`.',
                 ],
             ],
+            // 🔴 Corrigido em 03/11/2026, e aqui o engano era maior: o CCC não roda no `rpa-1`.
+            // Ele vive no par `rpa-humano-ccc` (Chrome do humano, perfil `/estado/sessao/perfil` do
+            // volume `rpa-perfil-ccc`) + `rpa-ccc-atendente-central`, que é SIDECAR — compartilha os
+            // namespaces de PID e de rede e dirige aquele Chrome por CDP em `127.0.0.1`. `chrome`
+            // fica nulo porque o inventário do painel só vê o `/proc` do `rpa-1`
+            // (docs/plataforma/rpa/organizacao-da-frota.md §9.3).
             'ccc' => [
-                'nome' => 'CCC · inscrição estadual (SVRS)', 'conta' => 'gov.br', 'chrome' => 'eproc_processos', 'modo' => 'encadeado_govbr',
+                'nome' => 'CCC · inscrição estadual (SVRS)', 'conta' => 'gov.br', 'chrome' => null, 'modo' => 'encadeado_govbr',
                 'sinais' => ['ccc', 'ccc_atendente'],
-                'mantem' => '`govbr-manter.mjs` + `ccc-atendente`', 'teto' => null,
+                'mantem' => '`ccc-atendente` no contêiner `rpa-ccc-atendente-central` (sidecar do `rpa-humano-ccc`)', 'teto' => null,
                 'religa_sozinho' => false, 'experimental' => false,
                 'recuperar' => [
-                    'processo_parado' => 'Subir o atendente no Chrome do eproc: `login-humano-vnc.sh atendente --rotulo tjsp-eproc-processos --qual ccc` (o Chrome `govbr` antigo foi fechado em 19/10).',
-                    '*' => self::VNC_EPROC.'ccc`, depois o atendente do CCC.',
+                    'processo_parado' => 'Atendente parado: `scripts/rpa/ccc-atendente-seguro.sh` (o religador do host sobe sozinho em até 2 min, se o perfil adotado estiver vivo).',
+                    '*' => 'VNC no display :94 do contêiner `rpa-humano-ccc` e login gov.br no Chrome de lá — NÃO é o Chrome do eproc. Depois conferir o atendente sidecar (`rpa-ccc-atendente-central`), que lê o `DevToolsActivePort` do mesmo perfil.',
                 ],
             ],
             'tjto' => [
