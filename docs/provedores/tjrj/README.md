@@ -21,6 +21,8 @@ Há fontes específicas no inventário abaixo. Revisar contrato, fixture e ledge
 
 ## Documentos neste diretório
 
+- [`cje-no-navegador.md`](cje-no-navegador.md) — 🔴 **leia antes de portar o CJE para robô.** As 6 telas do assistente medidas no navegador em 03/11 (R$ 0,00, nada protocolado), as seis armadilhas que fazem a tela "travar sem erro", e a confirmação de que o hCaptcha do CJE tem o mesmo formato do TJPA — o driver comum serve sem alteração.
+
 - [Fontes](fontes.md): implementações, providers, capacidades e configuração verificados.
 - [Sistema antigo (DCP) por número](dcp.md): contrato da API da Consulta Processual e o roteamento DCP × eproc.
 - Contratos e provas por sistema nos links abaixo; pendência não significa integração entregue.
