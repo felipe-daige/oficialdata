@@ -209,3 +209,28 @@ armado nesta revisão e não há orçamento restante. **US$0,024 das quatro tare
 permanece o gasto efetivo sem entrega; gasto adicional desta análiseR$0/US$0. Original03/11 e
 recuperação comprovados, emissão autônoma pelo job ainda pendente. Log04/11 — callback e
 classificação separados com evidência, sem novas tarefas ou emissão.
+
+
+## Regra vigente — 04/11/2026, correção antes de qualquer gasto novo
+
+**HTTP200 com `success:false` é falha.** A guarda passa a exigir `success === true` booleano
+no JSON da validação, além deHTTP200 e uma única validação reservada. Corpo ausente/inválido,
+string"true" oufalse não habilitam emissão; mesmo se o Angular nativo mostrar o botão ativo,
+oPOST é bloqueado. O job distingue `AL_VALIDACAO_RECUSADA_SEM_EMISSAO` da validação indeterminada.
+Replay não abre navegador ou compra outra tarefa. O PDF03/11 continua sendo uma entrega real,
+mas o seu callback negativo **não homologa validação nem autonomia**; corrige a interpretação
+da seção anterior, sem apagar o original/histórico.
+
+A comparação sustentou outra correção concreta: reler imagem/enunciado/assinatura/caixa após
+a classificação e antes do clique. Divergência encerra sem usar coordenadas antigas e sem
+nova tarefa; imagem animada não homologada para antes da compra. Isso distingue mudança da
+imagem de classificação incorreta, sem atribuir às quatro tarefas anteriores expiração ou
+vínculo de sessão não medidos. Instrução bilíngue/cardinalidade já preparadas permanecem.
+
+Nenhuma tarefa paga, validação ou emissãoAL nova nesta rodada. O limite antigo continua
+consumido: quatrotarefas04/11,US$0,024 sem entrega. Correções testadas localmente; nenhum teste
+pago novo usado para preencher matriz. A releaseAL que só entrega arquivo permanece em
+manutenção, sem habilitar emissor. Próxima prova exige hipótese explícita/limite nominal e
+aplicação destas guardas antes da compra; ausência de success:true mantém bloqueio funcional.
+Log04/11 — recusa do backend passa a impedir emissão; pareamento de imagem antes do clique e
+interrupção verificadas, gates fechados/abertura conjunta, sem fallback pago.

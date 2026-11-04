@@ -814,3 +814,13 @@ Anexo final de verificação: `/var/www/html/assets-privados/sefaz-sc-job-al-rr-
 manifestoSHA256`a0c3a29a68dbaf37a8499dd9e0b8b99c3d8ce52a1a06a7b1b7344775480f863c`. Guarda a regressãoNode35, código adicional
 conferido, gates efetivos fechados e leitura final de processo/perfilSP/PE e monitorCE.
 Não altera o pacote selado original nem representa nova emissão.
+
+
+04/11/2026 — leitura oficial sem autenticação: discoverygov.br semrefresh_token anunciado;
+IDP-SP anunciarefresh_token/client_credentials/offline_access no realm, sem provar concessão
+aoSIDEB/renovação upstream. Certificado/dispositivo confiável são opções oficiais ainda não
+homologadas para autonomia. Experimento06h05 falhou silenciosamente e não foi reagendado;
+zero novo login/token/emissão. Capturas públicas e estado em `/var/www/html/assets-privados/sefaz-rr-sc-al-sp-20261104-1750`,
+manifesto`360d4b1e38f8de5770d9368c3c8644dfbb43cd57c2dc750c7fb33b0a2b659bf6`. PerfisSP/PE com mesmosPIDs/inícios conferidos19h51; sem prometersessão permanente.
+
+Verificação final20h14:93Node/91PHP/1792asserções e gates/perfis preservados; anexo`/var/www/html/assets-privados/sefaz-rr-sc-al-sp-20261104-1750-anexo-grid`, manifesto`421f5fe4e660da666babca73f1892cb0d7d0f419cf7bb83245602cb2c130ea0c`. EtapaSC separada, nenhuma emissão adicionalRR/AL/SP.

@@ -141,3 +141,12 @@ Provas privadas seladas: `/var/www/html/assets-privados/sefaz-sc-job-al-rr-20261
 SHA256 do manifesto `7e18139a46cb6f440d24923c579bd7067df96a995e0fd680bc1c8fd6e662eac7`. Inclui original/atos/capturas cifradasSC,
 API isolada, comparaçãoAL, descobertaRR e resultadoSP06h05. Pacotes anteriores preservados;
 sem chave de solver, token interno ou credenciais temporáriasAPI em claro.
+
+
+04/11/2026 — correção local: success:true obrigatório; HTTP200/success:false impede emissão e
+replay. Imagem/enunciado/caixa/assinatura conferidos novamente antes do clique, animação não
+homologada para antes da compra. Zero tarefas/validações/emissõesAL novas. Histórico03/11
+entregouPDF apesar do callback negativo, sem comprovar validação/autonomia; quatrotarefas
+04/11/US$0,024 continuam preservadas. Código/testes/provas em `/var/www/html/assets-privados/sefaz-rr-sc-al-sp-20261104-1750`; manifesto`360d4b1e38f8de5770d9368c3c8644dfbb43cd57c2dc750c7fb33b0a2b659bf6`.
+
+Verificação final20h14:93Node/91PHP/1792asserções e gates/perfis preservados; anexo`/var/www/html/assets-privados/sefaz-rr-sc-al-sp-20261104-1750-anexo-grid`, manifesto`421f5fe4e660da666babca73f1892cb0d7d0f419cf7bb83245602cb2c130ea0c`. EtapaSC separada, nenhuma emissão adicionalRR/AL/SP.

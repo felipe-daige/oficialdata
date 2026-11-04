@@ -1,4 +1,4 @@
-/** Job SC: um POST Buscar; recuperação nunca abre Chrome nem reenvia formulário. */
+/** Job SC: Buscar e emissão separados; recuperação nunca abre Chrome nem reenvia formulário. */
 import { readFile } from 'node:fs/promises';
 import { get } from 'node:https';
 import { join } from 'node:path';
@@ -47,7 +47,7 @@ export async function baixarOriginalSc(url, cookie) {
   });
 }
 export function criarAtendimentoSc({ base, token, emitir = false, autorizacao, comChrome, resolver = resolverNativoSc,
-  preparar = prepararFormularioSc, submeter = submeterSc, vigiar = vigiarSc,
+  classificar, preparar = prepararFormularioSc, submeter = submeterSc, vigiar = vigiarSc,
   baixar = baixarOriginalSc, limiteEsperaMs = 45000, submeterNova = async page => {
     await page.waitForSelector('#Body_Main_Main_ctnResultado_btnGerarCnd', { visible: true, timeout: 10000 });
     await page.click('#Body_Main_Main_ctnResultado_btnGerarCnd');
@@ -78,8 +78,11 @@ export function criarAtendimentoSc({ base, token, emitir = false, autorizacao, c
       if (await existeSc(dir, 'original.pdf')) {
         if (!pdf.equals(await readFile(join(dir, 'original.pdf')))) throw Error('PDF_SC_DIVERGENTE');
       } else await gravarSc(dir, 'original.pdf', pdf);
+      const captcha = await existeSc(dir, 'captcha.json') ? JSON.parse(await readFile(join(dir, 'captcha.json'), 'utf8')) : {};
       await gravarSc(dir, 'resultado.json', JSON.stringify({ estado: 'SUCESSO', sha256: shaSc(pdf), proveniencia: 'POST_E_GET_ORIGEM_DA_INTENCAO',
-        custo_externo_reais: 0, identidade_e_escopo: 'CONFERENCIA_OBRIGATORIA_NO_PROVIDER', concluido_em: new Date().toISOString() }));
+        custo_externo_reais: Object.hasOwn(captcha, 'custo_externo_reais') ? captcha.custo_externo_reais : 0,
+        custo_captcha_usd: captcha.custo_usd ?? null, custo_captcha_parcial_usd: captcha.custo_parcial_usd ?? null,
+        identidade_e_escopo: 'CONFERENCIA_OBRIGATORIA_NO_PROVIDER', concluido_em: new Date().toISOString() }));
     }
     const meta = JSON.parse(await readFile(join(dir, 'resultado.json'), 'utf8')), pdf = await readFile(join(dir, 'original.pdf'));
     if (pdf.length > 5 * 1024 * 1024 || pdf.subarray(0, 5).toString() !== '%PDF-' || shaSc(pdf) !== meta.sha256) throw Error('PDF_SC_DIVERGENTE');
@@ -101,8 +104,12 @@ export function criarAtendimentoSc({ base, token, emitir = false, autorizacao, c
     try { p = conferirIntencaoSc(corpo); } catch { return falha('INTENCAO_SC_INVALIDA'); }
     try { await abrirSc(base, p);return await recuperar(p); }
     catch (e) { if (e.code !== 'ENOENT') return falha('INTENCAO_SC_CONFLITANTE'); }
+    const pago = classificar?.pago === true;
     if (!emitir || !autorizacao || ['pedido_id', 'responsavel_id', 'documento'].some(k => autorizacao[k] !== p[k])
-      || ![1, 2].includes(autorizacao.max_posts) || autorizacao.solver_pago !== false) return falha('SC_EMISSAO_SEM_AUTORIZACAO_NOMINAL');
+      || ![1, 2].includes(autorizacao.max_posts)
+      || (pago ? autorizacao.solver_pago !== true || autorizacao.emissao !== true
+        || ![1, 2].includes(autorizacao.maximo_tarefas) || autorizacao.maximo_tarefas !== classificar.limite
+        : autorizacao.solver_pago !== false)) return falha('SC_EMISSAO_SEM_AUTORIZACAO_NOMINAL');
     try {
       ({ dir } = await abrirSc(base, p, true));soltar = await adquirirTrava(join(dir, 'operacao.lock'));
       soltarBrowser = await adquirirTrava(join(base, 'navegador.lock'));privado = registrarSc(dir, token);
@@ -114,7 +121,8 @@ export function criarAtendimentoSc({ base, token, emitir = false, autorizacao, c
           marcarConsulta: d => gravarSc(dir, 'consulta.json', JSON.stringify({ ...d, ...p })) });
         try {
           etapa = 'FORMULARIO';await preparar(page, p.documento);let captcha;
-          etapa = 'DESAFIO';await g.iniciar(async () => { captcha = await resolver(page, { registrar: privado }); });
+          etapa = 'DESAFIO';await g.iniciar(async () => { captcha = await resolver(page,
+            { registrar: privado, classificar: classificar ? d => classificar(d, privado) : null }); });
           await gravarSc(dir, 'captcha.json', JSON.stringify(captcha));
           if (captcha.estado !== 'TOKEN_NATIVO') return falha('SC_DESAFIO_NAO_CONCLUIDO_SEM_SUBMISSAO');
           if (typeof page.evaluate === 'function') await privado('ANTES_BUSCAR', await page.evaluate(() => {
@@ -154,8 +162,18 @@ async function atual() {
   if (!atendimento) {
     const [{ config }, { comChromeHonesto }] = await Promise.all([import('../config.js'), import('../navegador-honesto.js')]);
     const autorizacao = process.env.RPA_SEFAZ_SC_AUTORIZACAO ? JSON.parse(await readFile(process.env.RPA_SEFAZ_SC_AUTORIZACAO, 'utf8')) : null;
+    // Recuperar um original não pode depender do modelo, runtime ou instalação do captcha.
+    let motor;
+    const pago = process.env.RPA_SEFAZ_SC_CLASSIFICADOR === '2captcha';
+    const classificar = pago || process.env.RPA_SEFAZ_SC_VISAO_DIR ? async (dados, registrar) => {
+      motor ??= pago ? (await import('./classificador.mjs')).criarClassificadorSc({
+        chave: process.env.RPA_SEFAZ_SC_CLASSIFICADOR_CHAVE, autorizado: autorizacao?.solver_pago === true,
+        maximo: autorizacao?.maximo_tarefas }) : (await import('./visao.mjs')).criarVisaoSc({ diretorio: process.env.RPA_SEFAZ_SC_VISAO_DIR });
+      return (await motor)(dados, registrar);
+    } : null;
+    if (pago) { classificar.pago = true;classificar.limite = autorizacao?.maximo_tarefas; }
     atendimento = criarAtendimentoSc({ base: process.env.RPA_SEFAZ_SC_ATOS_DIR ?? '/estado/sefaz-sc-api/atos', token: config.token,
-      emitir: process.env.RPA_SEFAZ_SC_EMITIR === 'true', autorizacao, comChrome: comChromeHonesto });
+      emitir: process.env.RPA_SEFAZ_SC_EMITIR === 'true', autorizacao, classificar, comChrome: comChromeHonesto });
   }
   return atendimento;
 }

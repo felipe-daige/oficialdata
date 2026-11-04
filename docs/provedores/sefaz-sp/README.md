@@ -833,3 +833,47 @@ próxima perda desde o início autenticado e a única reentrada, com pausa imedi
 sem acompanhamento e captura prontos, não pedir VNC. Nenhum login solicitado nesta análise.
 Log04/11 — experimento executado analisado; cookies enviados/recusa/SSO distinguidos, sem
 prometer TTL, sessão permanente ou autonomia.
+
+
+## Mecanismos oficiais investigados — 04/11/2026, sem nova autenticação
+
+O experimento06h05 **executou e a recuperação silenciosa falhou**, conforme a seção anterior:
+SIDEB/SSO enviaram os cookies e terminaram no login gov.br. Não é prova deTTL fixo, causa da
+perda20:17–20:22 ou exigência periódica universal de intervenção humana. O timer consumido não
+foi reagendado; o mantenedor continua pausado. Não contabilizar essa pausa como observação de
+sessão autenticada nem solicitar login apenas para restabelecer o serviço temporariamente.
+
+Consultas públicas, sem cookies, tokens/client_secret ou chamadas de autenticação:
+
+| Camada | Evidência oficial lida | O que permite concluir |
+|---|---|---|
+| Gov.br | [DiscoveryOpenID](https://sso.acesso.gov.br/.well-known/openid-configuration): authorization_code e client_credentials; sem refresh_token anunciado | Não há refresh upstream anunciado. client_credentials não autentica automaticamente um cidadão prata+ no SIDEB |
+| IDP-SP | [DiscoveryOpenID](https://idp.sp.gov.br/auth/realms/idpsp/.well-known/openid-configuration): refresh_token/client_credentials e offline_access no realm | O broker tem esses mecanismos; não demonstra concessão deles ao cliente SIDEB/SEFAZ ou renovação do gov.br associado |
+| SIDEB | [Contrato público SEFAZ/PGE](https://portal.fazenda.sp.gov.br/servicos/certidoes/Paginas/Certidao-Unica-de-Debitos-Sefaz-PGE.aspx) | Continua indicando gov.br prata+. Não publica ali credencial M2M/API emissora delegável |
+| Certificado | [Login oficial por certificado](https://www.gov.br/governodigital/pt-br/acessibilidade-e-usuario/atendimento-gov.br/duvidas-na-conta-gov.br/duvidas-no-login-com-certificado-no-gov.br) | Alternativa oficial de autenticação a medir; identifica oCPF do certificado e não assegura dispensa de2FA |
+| Dispositivo confiável | [Orientação oficial2FA](https://www.gov.br/governodigital/pt-br/acessibilidade-e-usuario/atendimento-gov.br/duvidas-na-conta-gov.br/ativar-a-verificacao-em-duas-etapas) | Opção do titular para o navegador; não significa sessão permanente ou renovação do SIDEB |
+
+O texto indexado do manual antigoIDP-SP descreve umahora para o access_token upstream e
+reautenticação, semrefresh gov.br. O download oficial redirecionou para404 nesta conferência;
+não usar esse material histórico para atribuir umahora aoTTL do SIDEB atual. Os metadados
+públicos atuais foram arquivados integralmente; zero chamadas aos endpoints de emissão/token.
+Ausência de escopoSIDEB na lista pública não prova inexistência de uma integração contratável.
+
+### Alternativa sustentável e condição para implementá-la
+
+RPA/perfil exclusivoSP é a arquitetura indicada para isolar fila/credencial/estado, mantendo
+os perfisSP/PE atuais intactos. Deve usar volume privado cifrado, titular/escopo explícitos,
+exclusão mútua por credencial e pedido, checkpoint/recuperação só de download e sinais separados
+de processo, autenticação e entrega. Uma recusa/MFA pausa a rotina e impede loops; não emitir
+para sustentar sessão. **Ambiente dedicado sozinho não renova autenticação no órgão**.
+
+Antes de qualquer implantação autenticadora, falta um destes contratos/provas: (a) credencial
+oficial delegada para o recursoSIDEB, com audience/scopes, grant/refresh efetivamente concedidos,
+limites/horários e tratamento da sessão upstream; ou (b) fluxo oficial de certificado em perfil
+dedicado, com titular/autorização e tratamento permitido de2FA/dispositivo confiável, validando
+renovação após expiração e falha. Nenhum dos dois está homologado. Não reutilizar credenciais de
+outro clienteOAuth, copiar sessão pessoal para múltiplos workers ou alterar os controles do2FA.
+Não houve nova solicitação de login, uso de certificado, perfil novo ou transferência de chaves.
+**Autonomia24/7 permanece bloqueada**, sem alternativa autônoma oficial já comprovada.
+Log04/11 — mecanismos oficiais do realm e upstream distinguidos; bloqueio agora é concessão/
+renovação do clienteSIDEB, não mera ausência de navegador. Perfis preservados/gates fechados.

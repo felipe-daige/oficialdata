@@ -65,6 +65,11 @@ test('SC crash após POST: nova instância recupera somente GET pareado, nunca n
  const r = await criarAtendimentoSc({ ...f.opts, emitir: false, comChrome: async () => assert.fail() }).recuperar(p);
  assert.equal(r.estado, 'SUCESSO');assert.equal(r.emissao_nova, false);assert.equal(r.sha256, shaSc(pdf));assert.deepEqual(f.counts(), { browsers: 1, posts: 1, gets: 1 });
 });
+test('SC recuperação de original dispensa classificador automático, mesmo indisponível', async t => {
+ const f = await fixture(t);await criarAtendimentoSc(f.opts).consultar(p);
+ const r = await criarAtendimentoSc({ ...f.opts, emitir: false, classificar: async () => assert.fail('não chamar modelo'), comChrome: async () => assert.fail('não abrir Chrome') }).recuperar(p);
+ assert.equal(r.estado, 'SUCESSO');assert.equal(r.emissao_nova, false);assert.deepEqual(f.counts(), { browsers: 1, posts: 1, gets: 1 });
+});
 test('SC lista existente exige segundo evento nominal, checkpoint antes da única emissão e nenhum replay', async t => {
  const f = await fixture(t, 'lista'), a = criarAtendimentoSc(f.opts), r = await a.consultar(p);
  assert.equal(r.estado, 'SUCESSO');assert.equal(r.emissao_nova, true);
@@ -89,6 +94,18 @@ test('SC autorização nominal e manutenção recusam outra intenção antes de 
  const f = await fixture(t);assert.equal((await criarAtendimentoSc({ ...f.opts, emitir: false }).consultar(p)).estado, 'FALHA');
  assert.equal((await criarAtendimentoSc(f.opts).consultar({ ...p, pedido_id: 'ef180093-3f79-4042-9e14-c15736816d23' })).estado, 'FALHA');
  assert.deepEqual(f.counts(), { browsers: 0, posts: 0, gets: 0 });
+});
+test('SC autorização só de GridTask sem emissão não habilita job emissor', async t => {
+ const f = await fixture(t), classificar = async () => assert.fail('não gastar');classificar.pago = true;classificar.limite = 2;
+ const r = await criarAtendimentoSc({ ...f.opts, classificar, autorizacao: { ...f.opts.autorizacao, solver_pago: true, maximo_tarefas: 2, emissao: false } }).consultar(p);
+ assert.equal(r.estado, 'FALHA');assert.deepEqual(f.counts(), { browsers: 0, posts: 0, gets: 0 });
+});
+test('SC job local conserva custoUSD sem inventar conversão em reais, inclusive na recuperação', async t => {
+ const f = await fixture(t), classificar = async () => assert.fail('transporte simulado');classificar.pago = true;classificar.limite = 1;
+ const a = criarAtendimentoSc({ ...f.opts, classificar, autorizacao: { ...f.opts.autorizacao, solver_pago: true, maximo_tarefas: 1, emissao: true },
+  resolver: async () => ({ estado: 'TOKEN_NATIVO', custo_externo_reais: null, custo_usd: .006, custo_parcial_usd: .006 }) });
+ const r = await a.consultar(p);assert.equal(r.estado, 'SUCESSO');assert.equal(r.custo_externo_reais, null);assert.equal(r.custo_captcha_usd, .006);
+ const x = await a.recuperar(p);assert.equal(x.custo_captcha_usd, .006);assert.equal(x.emissao_nova, false);assert.deepEqual(f.counts(), { browsers: 1, posts: 1, gets: 1 });
 });
 test('SC cookies somente host/path válidos, renovação e exclusão nativas; nunca cookie alheio', () => {
  const cookies = [{ domain: '.sef.sc.gov.br', path: '/', name: 'pai', value: 'ok' },

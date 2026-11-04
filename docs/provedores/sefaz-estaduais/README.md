@@ -615,3 +615,21 @@ mas redirecionou viaSSO/IDP até login gov.br. HTTP200final não era autenticado
 guarda, login ou reemissão. Reuso silencioso não ocorreu, causa/TTL da perda original e solução
 oficialautônoma ainda pendentes. SC emissão nova pelojob comprovada com captcha assistido;
 AL e SC seguem sem homologação de emissão autônoma. Nenhum gate aberto nesta frente.
+
+
+## Avanço04/11 — RR emitida e API por recuperação; SC/AL/SP com limites explícitos
+
+RR0170E6 original/CNPJ/escopo/datas e família histórica negativa conferidos; protocolo9 em
+conta comum/banco exclusivo recuperou o mesmoPDF pelo job/arquivo/download, com isolamento e
+replay. Não é emissão autônoma pelo job; captcha foi assistido. AL agora bloqueiaHTTP200 com
+success:false e exige pareamento da imagem antes do clique, sem gasto novo. SP: recuperação
+silenciosa06h05 falhou; metadados oficiais distinguemrefresh do broker de upstream, sem concessão
+SIDEB homologada. SC mantém emissão assistida comprovada e autonomia pendente; classificador
+local integrado foi recusado em teste sem emissão. [Matriz27UFs](portais-uf.md#matriz-atual-das-27-ufs)
+e ledgers institucionais guardam provas/limites. Gates públicos/API fechados, abertura conjunta,
+perfisSP/PE preservados, sem fallback pago ou alterações comerciais.
+
+SC20h14 — duasGridTask nominalmente autorizadas consumidas/US$0,012; primeira revelou grade
+dinâmica e sustentou correção, segunda confirmou reposição semVerificar prematuro. Sem token
+final, POSTSEF ou emissão; autonomiaSC continua pendente.93Node e91PHP/1792asserções; gates
+públicos/API fechados e perfis preservados. Provas/custos no[ledgerSC](../sefaz-sc/smokes.md).

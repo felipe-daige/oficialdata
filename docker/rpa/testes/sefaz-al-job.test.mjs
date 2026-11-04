@@ -16,7 +16,7 @@ async function fixture(t, cenario = '') {
   const { dir } = diretorioAl(base, p), cdp = new EventEmitter();let browser = 0, posts = 0, fechado = 0, seq = 0;
   const bytes = Buffer.from(JSON.stringify({ conteudo: pdf.toString('base64') }));
   cdp.send = async (m, d) => {
-    if (m === 'Fetch.getResponseBody') return { body: (d.requestId.startsWith('e') ? bytes : Buffer.from('{}')).toString('base64'), base64Encoded: true };
+    if (m === 'Fetch.getResponseBody') return { body: (d.requestId.startsWith('e') ? bytes : Buffer.from(JSON.stringify({ success: cenario !== 'validacao_recusada' }))).toString('base64'), base64Encoded: true };
     if (m === 'Fetch.continueRequest' && d.requestId === 'e1') {
       await access(dir + '/emissao.json');
       const nomes = await (await import('node:fs/promises')).readdir(dir);assert.ok(nomes.some(n => n.endsWith('-CHECKPOINT_PRE_EMISSAO.enc')));posts++;
@@ -58,6 +58,13 @@ test('AL resultado indeterminado não reenvia emissão nem classifica novamente'
   const f = await fixture(t, 'sem_resposta'), a = f.chamar();assert.equal((await a.consultar(p)).estado, 'FALHA');
   assert.equal((await a.consultar(p)).estado, 'FALHA');assert.equal((await a.recuperar(p)).estado, 'FALHA');
   assert.equal(f.contagens().browser, 1);assert.equal(f.contagens().posts, 1);
+});
+test('AL callback success:false encerra job, não emite e replay não reclassifica', async t => {
+  const f = await fixture(t, 'validacao_recusada'), a = f.chamar();
+  assert.equal((await a.consultar(p)).codigo, 'AL_VALIDACAO_RECUSADA_SEM_EMISSAO');
+  assert.equal((await a.consultar(p)).estado, 'FALHA');
+  assert.equal(f.contagens().posts, 0);assert.equal(f.contagens().browser, 1);
+  await assert.rejects(access(f.dir + '/emissao.json'));
 });
 test('AL concorrência mesma intenção não entra no browser e autorização consumida não cobre outra intenção', async t => {
   const f = await fixture(t);let liberar, entrou;const inicio = new Promise(r => { entrou = r; });

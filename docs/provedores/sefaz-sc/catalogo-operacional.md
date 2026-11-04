@@ -25,3 +25,7 @@ autônomo continuam pendentes. CNPJ próprio/PJ semICMS apenas, gate fechado/URL
 comprovada, própriaPJ semICMS. Captcha resolvido por inspeção visual local assistida; autonomia
 sem intervenção, escala e monitor SC continuam pendentes. Recuperação local sem rede do novo
 original conferida. Gate novo fechado/URLglobal vazia; nenhuma liberação comercial.
+
+04/11,20h14 — classificador automático local/GridTask nominal integrado ao job;2tarefasSC/US$0,012
+sem token/emissão, protocolo dinâmico corrigido. SC continua pendente deautonomia; original/
+APIassistida anteriores preservados, URL/gate fechados e abertura conjunta.

@@ -35,3 +35,15 @@ test('AL guarda PNG retornado como Uint8Array e não confunde aviso oculto com e
  const r = await resolverCaptchaAl({ screenshot: async () => png }, { driver, limite: 1, registrar: async (t, d) => { if (t === 'RETORNO_NATIVO') captura = d; }, classificar: async () => ({ custo_usd: '0.006', resposta: [{ x: 1, y: 1 }] }) });
  assert.equal(captura.tela, Buffer.from(png).toString('base64'));assert.equal(captura.erro_visivel, false);assert.equal(r.estado, 'ORCAMENTO_ESGOTADO_SEM_REPETICAO');
 });
+test('AL imagem alterada durante tarefa paga não recebe coordenadas antigas nem nova tarefa', async () => {
+ let leituras = 0, tarefas = 0, cliques = 0;const d = fixture([]);
+ d.lerRodada = async () => ({ forma: 'canvas', imagem: ++leituras === 1 ? 'ANTIGA' : 'NOVA', assinatura: String(leituras), caixa: { x: 0, y: 0, width: 500, height: 470 } });
+ d.responderDesafio = async () => { cliques++; };
+ const r = await resolverCaptchaAl({}, { driver: d, registrar: async () => {}, classificar: async () => { tarefas++;return { resposta: [{ x: 10, y: 10 }], custo_usd: '0.006' }; } });
+ assert.equal(r.estado, 'IMAGEM_MUDOU_SEM_RESPOSTA');assert.equal(tarefas, 1);assert.equal(cliques, 0);assert.equal(r.custo_usd, .006);
+});
+test('AL imagem animada não homologada não consome tarefa paga', async () => {
+ const d = fixture([]);d.lerRodada = async () => ({ forma: 'canvas', imagem: 'ANIMADA', animado: true });
+ const r = await resolverCaptchaAl({}, { driver: d, registrar: async () => {}, classificar: async () => assert.fail() });
+ assert.equal(r.estado, 'IMAGEM_ANIMADA_NAO_HOMOLOGADA');assert.equal(r.tarefas, 0);
+});

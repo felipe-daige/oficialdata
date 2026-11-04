@@ -2,7 +2,7 @@
 status: em-andamento
 atualizado: 2026-11-04
 owner: OficialData
-tags: [provedor, sefaz-sc, cnd-estadual, descoberta]
+tags: [provedor, sefaz-sc, cnd-estadual, piloto]
 ---
 
 # SEF-SC — emissão nova pelo job comprovada com captcha assistido; autonomia pendente
@@ -176,3 +176,71 @@ na segunda etapa, recuperação pós-emissão e exclusão concorrente da mesma i
 CNPJ/tipo eventualmente conservados no segundoPOST são conferidos contra o alvo vinculado.
 Essas guardas adicionais foram testadas localmente; nenhuma emissão foi repetida para isso.
 A regressão PHP anterior continua86testes/1749asserções em banco exclusivo, transporte simulado.
+
+
+## Classificação automática integrada; token ainda pendente — 04/11/2026,20h14 BRT
+
+O job agora recebe classificador automático, conservando reserva/checkpoint, exclusão, vínculo
+UUID/dono, bloqueio de reemissão e recuperação do original sem carregar modelo ou chamar solver.
+Duas escolhas explícitas, **sem fallback automático entre elas**: modelo local ou GridTask2Captcha
+com limite nominal. O modo pago exige autorização da mesma intenção, `solver_pago:true`,
+`emissao:true` e limite igual ao classificador; a autorização atual **só de captcha/sem emissão**
+não habilita o job emissor. URLglobal/gate continuam fechados; nenhum emissor permanenteSC foi ligado.
+CustoUSD é conservado no checkpoint/resultado, sem inventar conversão em reais ou preço de documento.
+
+### Modelo local
+
+`visao.mjs`: YOLOX-Tiny0.1.1rc0, ONNXCPU/umthread, SHA256
+`427cc366d34e27ff7a03e2899b5e3671425c262ea2291f88bb942bc1cc70b0f7`; runtimeisolado
+`/estado/sefaz-sc-visao/runtime`, onnxruntime-node1.23.2 e sharp0.34.5/lock arquivado.
+Fonte do modelo: [release e contrato do fabricante](https://github.com/Megvii-BaseDetection/YOLOX/tree/main/demo/ONNXRuntime).
+Provisionamento fora do job; `RPA_SEFAZ_SC_VISAO_DIR` escolhe o diretório, sem download em execução.
+Captura pareada porSHA, coordenadas convertidas a células9/16; categoriasCOCO limitadas,
+sem confiança/categoria desconhecida/imagem alterada interrompem antes do clique. O runtime de
+experimento ocupa cerca619MiB mais modelo20MiB; não foi dimensionado como serviço permanente.
+
+Em trêsgrades antigas, duaslistas coincidiram com a assistência registrada; uma omitiu célula6.
+Isso é comparação exploratória, não taxa representativa de acerto. Medição nativa18h03–18h04:
+duasclassificações locais deônibus,126/108ms de inferência, nenhum token e tela“Tente novamente”.
+ZeroPOSTsSEF/solver/emissão. A recusa existe; a causa exata da seleção não foi fechada. Não
+repetimos a emissão assistida01h57 para este teste. Modelo genérico sozinho não foi homologado.
+
+### Limite pago autorizado e diagnóstico discriminante
+
+O usuário autorizou **até2GridTask**, só grade/instrução, sem CNPJ/cookies/tokens, proxy,
+recarga, outro solver ou emissão. `classificador.mjs` reserva antes decreateTask e não o repete
+em timeout; limita número de tarefas, preserva retorno/custo real e pareiaSHA da imagem antes
+dos cliques. Não compra token nem o injeta. Todos osPOSTsSEF foram bloqueados no experimento.
+
+Primeiro preparo20h03 terminou semiframe: **zero tarefas/US$0**. A medição seguinte passou a
+registrar recursos/DOM e alcançou o widget; ausência isolada não é prova de veto. Causa dessa
+intermitência permanece aberta, sem atribuir aos seisPOSTs bloqueados no primeiro preparo um
+papel não capturado. Na preparação seguinte houve apenas falha de GIF de carregamento.
+
+| Tarefa real | Imagem/resultado | Custo efetivo | Limite da conclusão |
+|---|---|---|---|
+|84328210139,20h05 | Faixas de pedestre9células; resposta1/4/9 corresponde às trêsvisíveis; células repostas |US$0,006| Aviso“Verifique também as novas imagens” foi inicialmente enquadrado como recusa pelo driver. Era continuação dinâmica, não recusa final do trabalhador |
+|84328249753,20h10–20h12 | Hidrantes9células; resposta1/6/9; nova grade estável registrada após os cliques, semVerificar prematuro |US$0,006| Uma tarefa restante: o limite terminou antes de classificar a grade reposta/obtertoken |
+
+A primeira captura sustentou a correção do protocolo: grade dinâmica é detectada pela instrução,
+aguarda reposição/carga/estabilidade e lê a nova grade na **mesma aba**, semVerificar antes de
+não haver mais imagens. Resposta explícita`No_matching_images` é distinta de ausência de solução.
+Recusa real, imagem alterada, estado indeterminado ou limite encerram; não há refresh de desafio
+ou terceira compra. Transições/limites foram testados localmente; a segunda medição real
+comprovou a reposição correta. **Nenhum token final foi obtido; nenhuma certidão emitida**.
+
+Total autorizado consumido **2/2,US$0,012**, sem entrega de documento. Conversão/custoBRL não
+medidos. Não houve saldo adicional, solver alternativo ou transferência de limiteAL. Autonomia
+SC permanece pendente: falta completar um desafio e então validar emissão automática pelo job
+sob orçamento próprio suficiente, com captura contínua. Não deduzir número fixo de rodadas de
+duasamostras nem declarar captcha inviável. A emissão nova assistida e recuperação anteriores
+continuam comprovadas nos seus escopos. Terceiros/contribuintes/desfechos/monitor/capacidade
+permanecem pendentes; no cardSC segue emhomologação, AL/SP bloqueadas para oferta autônoma.
+
+Regressão: **63Node dasUFs+30Node do motor**, **91PHP/1792asserções**, Pint10arquivos.
+TestesHTTP precisaram rodar fora da restrição de sockets do sandbox após abort nativo doNode;
+30passaram nessa execução, sem rede de origem. Testes não substituem emissão funcional.
+Anexo privado imutável `/var/www/html/assets-privados/sefaz-rr-sc-al-sp-20261104-1750-anexo-grid` —65artefatos+manifestoSHA256`421f5fe4e660da666babca73f1892cb0d7d0f419cf7bb83245602cb2c130ea0c`.
+Preserva as duas tarefas, preparo semiframe, imagens/retornos cifrados, código/testes e gates.
+Log04/11 — automática local/paga integrada com orçamento e protocolo dinâmico corrigido;
+autonomia não homologada, limite pago encerrado e gates/abertura conjunta/perfis preservados.

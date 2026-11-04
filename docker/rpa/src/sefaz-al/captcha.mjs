@@ -12,6 +12,7 @@ export async function resolverCaptchaAl(page, { classificar, registrar, limite =
     const frame = d.quadroDesafio(page);if (!frame) return resumo('DESAFIO_A_CONFERIR');
     const imagem = await d.lerRodada(page, frame), instrucao = await d.enunciadoDe(frame);
     if (!['canvas', 'grade'].includes(imagem.forma)) return resumo('FORMA_NAO_HOMOLOGADA');
+    if (imagem.animado === true) return resumo('IMAGEM_ANIMADA_NAO_HOMOLOGADA');
     imagem.enunciado = instrucao;
     const maximoCliques = /[íi]cone que [ée] diferente/i.test(instrucao) ? 1 : null;
     // Reserva e imagem pareadas são persistidas antes da criação da tarefa paga.
@@ -22,6 +23,14 @@ export async function resolverCaptchaAl(page, { classificar, registrar, limite =
     if (typeof r?.custo_usd === 'string' && /^\d+(?:\.\d+)?$/.test(r.custo_usd)) custoUsd += Number(r.custo_usd);else custoConhecido = false;
     if (!Array.isArray(r?.resposta)) return resumo('CLASSIFICACAO_SEM_SOLUCAO');
     if (r.resposta.length < 1 || (maximoCliques && r.resposta.length > maximoCliques)) return resumo('CLASSIFICACAO_FORA_DO_ENUNCIADO');
+    // O OCR/classificador pago não pode devolver pontos para outra imagem da mesma aba.
+    const atual = await d.lerRodada(page, frame), enunciadoAtual = await d.enunciadoDe(frame);
+    const mudou = imagem.assinatura !== atual.assinatura || imagem.imagem !== atual.imagem
+      || imagem.forma !== atual.forma || JSON.stringify(imagem.caixa) !== JSON.stringify(atual.caixa)
+      || instrucao !== enunciadoAtual || atual.animado === true;
+    await registrar('PAREAMENTO_ANTES_RESPOSTA', { numero, mudou, assinatura_antes: imagem.assinatura,
+      assinatura_depois: atual.assinatura, caixa_antes: imagem.caixa, caixa_depois: atual.caixa });
+    if (mudou) return resumo('IMAGEM_MUDOU_SEM_RESPOSTA');
     const nativo = await d.responderDesafio(page, frame, imagem, r.resposta);
     const erroVisivel = nativo.estado !== 'TOKEN' && typeof frame.evaluate === 'function' ? await frame.evaluate(() => {
       const e = document.querySelector('.display-error');if (!e) return false;

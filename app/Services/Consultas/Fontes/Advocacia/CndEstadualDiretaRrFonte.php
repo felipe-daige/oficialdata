@@ -1,0 +1,69 @@
+<?php
+
+namespace App\Services\Consultas\Fontes\Advocacia;
+
+use App\Services\Consultas\Contracts\FonteNaoIdempotente;
+
+class CndEstadualDiretaRrFonte extends CndEstadualDiretaPortalFonteBase implements FonteNaoIdempotente
+{
+    public const UF = 'RR';
+
+    public const GATE = 'cnd_estadual_direta_rr';
+
+    public function provider(): string
+    {
+        return 'sefaz_rr_certidao';
+    }
+
+    public function slug(): string
+    {
+        return 'sefaz-rr/certidao-debitos';
+    }
+
+    public function aceitaPessoa(): array
+    {
+        return ['PJ'];
+    }
+
+    public function pronta(): bool
+    {
+        return parent::pronta() && trim((string) config('rpa.sefaz_rr.base_url', '')) !== '';
+    }
+
+    public function aplicavelPara(array $alvo): bool
+    {
+        return parent::aplicavelPara($alvo) && $this->documento($alvo) === '63112970000107';
+    }
+
+    public function motivoSemReteste(): string
+    {
+        return 'RR exige conferência da intenção anterior; não repetimos desafio, validação ou emissão automaticamente.';
+    }
+
+    public function normalizar(array $raw, string $status = 'sucesso'): array
+    {
+        $r = parent::normalizar($raw, $status);
+        if ($status === 'sucesso' && isset($r[$this->chave()])) {
+            $r[$this->chave()]['comprovante_arquivo'] = $raw['certidao_pdf_arquivo'] ?? null;
+            $r[$this->chave()]['comprovante_arquivado_em'] = $raw['certidao_pdf_arquivado_em'] ?? null;
+            $r[$this->chave()]['escopo'] = $raw['escopo'] ?? null;
+        }
+
+        return $r;
+    }
+
+    protected function orgao(): string
+    {
+        return 'SEFAZ-RR';
+    }
+
+    protected function estado(): string
+    {
+        return 'Roraima';
+    }
+
+    protected function frase(array $raw): string
+    {
+        return 'Negativa de obrigações e débitos tributários administrados pela SEFAZ-RR. Não abrange débitos ainda não processados; nome e CNPJ informados pelo solicitante.';
+    }
+}

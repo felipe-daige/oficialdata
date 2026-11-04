@@ -122,3 +122,15 @@ Anexo final de verificação: `/var/www/html/assets-privados/sefaz-sc-job-al-rr-
 manifestoSHA256`a0c3a29a68dbaf37a8499dd9e0b8b99c3d8ce52a1a06a7b1b7344775480f863c`. Guarda a regressãoNode35, código adicional
 conferido, gates efetivos fechados e leitura final de processo/perfilSP/PE e monitorCE.
 Não altera o pacote selado original nem representa nova emissão.
+
+
+04/11/2026,18h03–20h14BRT — modelo local no widget semPOSTSEF/token; gastos externosR$0.
+Autorização posterior nominalSC: até2GridTask, só imagem/instrução, **sem emissão**. Primeiro
+preparo semiframe consumiu0. Tarefas84328210139 e84328249753,US$0,006 cada, **US$0,012 total**.
+Primeira: faixas1/4/9 e aviso de novasimagens, corrigido de recusa para continuação dinâmica.
+Segunda: hidrantes1/6/9, grade reposta estável registrada semVerificar prematuro; limite terminou
+sem token. ZeroPOSTsSEF, zero documento e nenhumterceiro solver/proxy/recarga; 2/2consumidas.
+Emissãoassistida01h57 não foi repetida. Código do job suporta orçamento nominal e conservaUSD
+sem inventarR$; só captcha não autorizaemissão. Local:63NodeUFs+30motor e91PHP/1792asserções.
+Anexo `/var/www/html/assets-privados/sefaz-rr-sc-al-sp-20261104-1750-anexo-grid`,65artefatos, manifesto`421f5fe4e660da666babca73f1892cb0d7d0f419cf7bb83245602cb2c130ea0c`.
+Autonomia/monitor/capacidade permanecem pendentes; errointermitente deiframe não é veto.

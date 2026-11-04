@@ -20,3 +20,7 @@ Negativa de tributos/obrigações acessórias da SEFAZ não recebe coberturaPGE 
 Atualização04/11: orquestração do job implementada; prova funcional de nova emissão continua
 pendente por classificação incorreta/limites do captcha. Recuperação do original03/11 pelo
 atendente3027 validada. Não anunciar homologação nova a partir de testes locais ou processo ativo.
+
+04/11,20h14 — HTTP200/success:false é falha; guarda exige success:true e bloqueia emissão mesmo
+com botão nativo habilitado. Imagem/enunciado/assinatura/caixa são pareados novamente antes do
+clique. Nenhum gasto/atoAL novo; correções locais não encerram a homologação funcional.

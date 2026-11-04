@@ -1,5 +1,8 @@
-/** Checkbox nativo da sessão; sem serviço pago, token injetado ou refresh de desafio. */
+/** Widget nativo e classificador escolhido na mesma sessão; sem token externo ou refresh. */
+import { createHash } from 'node:crypto';
+const hash = b => createHash('sha256').update(b).digest('hex');
 export async function resolverNativoSc(page, { registrar, classificar, limiteRodadas = 2 } = {}) {
+  let gastos = { custo_externo_reais: 0 };
   const temToken = () => page.evaluate(() => (document.querySelector('[name="g-recaptcha-response"]')?.value.length ?? 0) > 20);
   const anchor = page.frames().find(f => f.url().includes('/recaptcha/') && f.url().includes('/anchor'));
   if (!anchor) throw Error('CHECKBOX_SC_AUSENTE');
@@ -7,7 +10,7 @@ export async function resolverNativoSc(page, { registrar, classificar, limiteRod
   if (await page.waitForFunction(() => (document.querySelector('[name="g-recaptcha-response"]')?.value.length ?? 0) > 20, { timeout: 8000 }).then(() => true).catch(() => false))
     return { estado: 'TOKEN_NATIVO', modo: 'CHECKBOX_SEM_CLASSIFICACAO', duracao_ms: Date.now() - inicio, custo_externo_reais: 0 };
   if (!classificar) return { estado: 'DESAFIO_VISUAL_PENDENTE', custo_externo_reais: 0 };
-  // Classificador injetado é explicitamente assistido no piloto; não torna o job autônomo.
+  // Array legado identifica assistência explícita. O motor local retorna metadados verificáveis.
   for (let rodada = 1; rodada <= Math.min(limiteRodadas, 2); rodada++) {
     const frame = page.frames().find(f => f.url().includes('/recaptcha/') && f.url().includes('/bframe'));
     if (!frame) throw Error('DESAFIO_SC_AUSENTE');
@@ -21,14 +24,48 @@ export async function resolverNativoSc(page, { registrar, classificar, limiteRod
     const n = await frame.$$eval('.rc-imageselect-tile', es => es.length);
     if (![9, 16].includes(n)) throw Error('GRADE_SC_NAO_HOMOLOGADA');
     await registrar('DESAFIO_VISUAL', { rodada, imagem, instrucao, n });
-    const indices = await classificar({ imagem, instrucao, n, rodada });
-    if (!Array.isArray(indices) || !indices.length || new Set(indices).size !== indices.length || indices.some(i => !Number.isInteger(i) || i < 1 || i > n)) throw Error('CLASSIFICACAO_SC_INVALIDA');
-    await registrar('CLASSIFICACAO_ASSISTIDA', { rodada, indices, modo: 'INSPECAO_VISUAL_LOCAL', custo_externo_reais: 0 });
+    const resposta = await classificar({ imagem, instrucao, n, rodada });
+    const automatico = ['MODELO_LOCAL_AUTOMATICO', 'GRID_AUTOMATICO_2CAPTCHA'].includes(resposta?.modo);
+    if (resposta?.modo === 'GRID_AUTOMATICO_2CAPTCHA') gastos = { custo_externo_reais: null, tarefas: resposta.tarefas, custo_usd: resposta.custo_usd, custo_parcial_usd: resposta.custo_parcial_usd };
+    const indices = automatico ? resposta.indices : resposta;
+    const nenhuma = resposta?.modo === 'GRID_AUTOMATICO_2CAPTCHA' && resposta.estado === 'SEM_IMAGENS_CORRESPONDENTES';
+    if (automatico && !nenhuma && (resposta.estado !== 'CLASSIFICADO' || !indices?.length)) {
+      await registrar('CLASSIFICACAO_AUTOMATICA', { rodada, ...resposta });
+      return { estado: resposta.estado === 'CATEGORIA_NAO_SUPORTADA' ? 'CATEGORIA_NAO_SUPORTADA' : 'CLASSIFICACAO_SEM_CONFIANCA', ...gastos };
+    }
+    if (!Array.isArray(indices) || (!indices.length && !nenhuma) || new Set(indices).size !== indices.length || indices.some(i => !Number.isInteger(i) || i < 1 || i > n)) throw Error('CLASSIFICACAO_SC_INVALIDA');
+    // Se a imagem mudou durante a inferência, as coordenadas já não pertencem ao desafio.
+    const atual = Buffer.from(await grade.screenshot());
+    if (hash(atual) !== hash(Buffer.from(imagem, 'base64'))) return { estado: 'IMAGEM_SC_MUDOU_SEM_RESPOSTA', ...gastos };
+    if (automatico && resposta.imagem_sha256 !== hash(atual)) throw Error('PAREAMENTO_SC_DIVERGENTE');
+    await registrar(automatico ? 'CLASSIFICACAO_AUTOMATICA' : 'CLASSIFICACAO_ASSISTIDA',
+      { rodada, indices, ...(automatico ? resposta : { modo: 'INSPECAO_VISUAL_LOCAL' }), ...gastos });
     const tiles = await frame.$$('.rc-imageselect-tile');for (const i of indices) await tiles[i - 1].click();
+    const dinamico = n === 9 && /quando nao houver mais|when there are none|once there are none/i.test(instrucao.normalize('NFD').replace(/\p{Diacritic}/gu, ''));
+    if (dinamico && indices.length) {
+      // As células marcadas são substituídas no mesmo desafio. Verificar antes de lê-las de
+      // novo gera "Verifique também as novas imagens", não uma recusa final da classificação.
+      await frame.waitForFunction(() => !document.querySelector('.rc-imageselect-dynamic-selected')
+        && [...document.querySelectorAll('.rc-imageselect-tile img')].every(e => e.complete && e.naturalWidth > 0), { timeout: 12000 });
+      let anterior, estavel;
+      for (let i = 0; i < 12; i++) {
+        const bytes = Buffer.from(await grade.screenshot()), h = hash(bytes);
+        if (h !== hash(atual) && h === anterior) { estavel = h;break; }
+        anterior = h;await new Promise(r => setTimeout(r, 400));
+      }
+      if (!estavel) return { estado: 'GRADE_DINAMICA_SC_INDETERMINADA', ...gastos };
+      await registrar('GRADE_DINAMICA_ATUALIZADA', { rodada, imagem_sha256: estavel });
+      continue;
+    }
     await frame.click('#recaptcha-verify-button');
     if (await page.waitForFunction(() => (document.querySelector('[name="g-recaptcha-response"]')?.value.length ?? 0) > 20, { timeout: 6000 }).then(() => true).catch(() => false))
-      return { estado: 'TOKEN_NATIVO', modo: 'INSPECAO_VISUAL_LOCAL_ASSISTIDA', rodadas: rodada, duracao_ms: Date.now() - inicio, custo_externo_reais: 0 };
-    if (await temToken()) throw Error('ESTADO_SC_INCONSISTENTE');
+      return { estado: 'TOKEN_NATIVO', modo: automatico ? resposta.modo : 'INSPECAO_VISUAL_LOCAL_ASSISTIDA', rodadas: rodada, duracao_ms: Date.now() - inicio, ...gastos };
+    if (await temToken()) return { estado: 'TOKEN_NATIVO', modo: automatico ? resposta.modo : 'INSPECAO_VISUAL_LOCAL_ASSISTIDA', rodadas: rodada, ...gastos };
+    const recusa = await frame.evaluate(() => [...document.querySelectorAll('.rc-imageselect-incorrect-response,.rc-imageselect-error-select-more')]
+      .filter(e => { const r = e.getBoundingClientRect(), s = getComputedStyle(e);return r.width && r.height && s.visibility !== 'hidden' && s.display !== 'none'; })
+      .map(e => e.innerText).join(' ').slice(0, 500));
+    await registrar('RETORNO_DESAFIO', { rodada, token_presente: false, recusa_visivel: recusa });
+    if (recusa) return { estado: 'DESAFIO_SC_RECUSADO_SEM_REPETICAO', ...gastos };
   }
-  return { estado: 'LIMITE_VISUAL_SEM_TOKEN', custo_externo_reais: 0 };
+  return { estado: 'LIMITE_VISUAL_SEM_TOKEN', ...gastos };
 }

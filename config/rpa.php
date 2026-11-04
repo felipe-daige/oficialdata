@@ -782,10 +782,15 @@ return [
         'base_url' => env('RPA_SEFAZ_AL_BASE_URL', ''),
         'timeout' => (int) env('RPA_SEFAZ_AL_TIMEOUT', 150),
     ],
-    // SC: recuperação privada do original; emissão nativa API ainda pendente.
+    // SC: emissão pelo job assistida; autonomia do captcha ainda pendente.
     'sefaz_sc' => [
         'base_url' => env('RPA_SEFAZ_SC_BASE_URL', ''),
         'timeout' => (int) env('RPA_SEFAZ_SC_TIMEOUT', 150),
+    ],
+    // RR: recuperação privada do original; emissão autônoma pelo job ainda pendente.
+    'sefaz_rr' => [
+        'base_url' => env('RPA_SEFAZ_RR_BASE_URL', ''),
+        'timeout' => (int) env('RPA_SEFAZ_RR_TIMEOUT', 150),
     ],
 
     // CE: somente manutenção; original HTML e impressão derivada, nenhum fallback.

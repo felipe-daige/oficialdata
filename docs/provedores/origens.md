@@ -679,3 +679,5 @@ scripts públicos medidos em Chromium, ainda sem POST/provider. Gates novos fech
 04/11,17h40 — experimento[SP](sefaz-sp/README.md)06h05 executado: cookiesSIDEB/SSO enviados,
 redirect até login gov.br, sem recuperação silenciosa ou bloqueio da guarda. TTL/causa da
 perda anterior e autonomia24/7 continuam pendentes; nenhum novo login solicitado.
+
+04/11,19h56 — [RR](sefaz-rr/README.md): original próprio0170E6/7033bytes e entrega viaAPI comum por recuperação, equivalência negativa com histórico; captcha assistido/autonomia e capacidade pendentes. [AL](sefaz-al/README.md) bloqueia success:false; [SP](sefaz-sp/README.md) separa mecanismos oficiais do realm/upstream, sem nova autenticação. Gates fechados e abertura conjunta.

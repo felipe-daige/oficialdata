@@ -960,3 +960,20 @@ Atualização04/11,17h40BRT — SP06h05 foi executado/analisado: cookiesSIDEB/SS
 redirecionamento até login gov.br, sem bloqueio do guarda e sem recuperação silenciosa.
 TTL/causa da perda20:17→20:22 não determinados; não pedir login para restabelecer. Autoridade
 no [contratoSP](../sefaz-sp/README.md). Demais provas/pendências da matriz preservadas.
+
+
+## Frente atual — 04/11 após8412e9a5
+
+RR avançou a original0170E6 e API por recuperação de documento existente, sem repetir emissão
+no job. SC recebeu classificação local automática, sem token na medição; autonomia ainda
+pendente e prova assistida anterior preservada. AL exige success:true e imagem pareada antes
+do clique; não há nova tarefa pagaAL. SP: experimento06h05 executado/recuperação silenciosa
+falhou; mecanismos oficiais de refresh/M2M do realm não comprovam concessãoSIDEB, sem novo
+login ou reagendamento. Ver contratos/ledgers dos órgãos e [matriz27UFs](portais-uf.md#matriz-atual-das-27-ufs).
+AM/MS encerrados nos escopos comprovados; PE semampliaçãoCRF e RO semnovoPOST. Novos gates/API
+fechados, abertura conjunta, perfis humanos preservados e ausência de fallback pago mantidos.
+
+SC20h14 — duasGridTask nominalmente autorizadas consumidas/US$0,012; primeira revelou grade
+dinâmica e sustentou correção, segunda confirmou reposição semVerificar prematuro. Sem token
+final, POSTSEF ou emissão; autonomiaSC continua pendente.93Node e91PHP/1792asserções; gates
+públicos/API fechados e perfis preservados. Provas/custos no[ledgerSC](../sefaz-sc/smokes.md).

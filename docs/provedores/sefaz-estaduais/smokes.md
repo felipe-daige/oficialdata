@@ -725,3 +725,17 @@ Anexo final de verificação: `/var/www/html/assets-privados/sefaz-sc-job-al-rr-
 manifestoSHA256`a0c3a29a68dbaf37a8499dd9e0b8b99c3d8ce52a1a06a7b1b7344775480f863c`. Guarda a regressãoNode35, código adicional
 conferido, gates efetivos fechados e leitura final de processo/perfilSP/PE e monitorCE.
 Não altera o pacote selado original nem representa nova emissão.
+
+
+04/11/2026,20h14 — RR0170E6 original eAPI por recuperação/arquivo/download/protocolo9 emconta
+comum/banco isolado comprovados, com família negativa histórica, replay/isolamento e sem
+segundaemissão. SC: automática local/paga integrada e protocolo dinâmico corrigido; tarefas
+84328210139/84328249753,US$0,006 cada/US$0,012total, sem token ou emissão; limite2/2encerrado.
+AL: success:true obrigatório e pareamento deimagem antes do clique, semnova tarefa. SP: reentrada
+06h05 falhou e mecanismos públicos de refresh do broker/upstream não concedem autonomiaSIDEB,
+semnovo login. CE monitorpassivo20h10 GET200/1122ms e doisarquivos conferidos, semato novo;
+SP/PEmesmosPIDs/perfis20h14. AM/MS/RO/PE e outraspendências mantidas nos escopos anteriores.
+93Node e91PHP/1792asserções, Pint10arquivos. Gates/API fechados, abertura conjunta, sem fallback
+pago ou alteração comercial. Pacote208artefatos`assets-privados/sefaz-rr-sc-al-sp-20261104-1750`
+e anexo65artefatos`assets-privados/sefaz-rr-sc-al-sp-20261104-1750-anexo-grid`; manifestos nos
+ledgers dosórgãos. Não confundir recuperação/entrega com emissão autônoma ou vazão sustentada.
