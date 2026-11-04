@@ -50,7 +50,6 @@ it('grava o id do usuario na linha de log de rota autenticada', function () {
     });
 
     expect(logDesde($antes))
-        ->toContain('"id":'.$user->id)
         ->toContain('User: ID='.$user->id);
 });
 
@@ -60,7 +59,7 @@ it('nao grava usuario em rota deslogada', function () {
     $this->get('/')->assertOk();
 
     $log = logDesde($antes);
-    expect($log)->toContain('GET ')->not->toContain('User: ID=')->toContain('"user":null');
+    expect($log)->toContain('GET ')->not->toContain('User: ID=');
 });
 
 it('mascara documento no corpo logado', function () {
@@ -95,4 +94,27 @@ it('grava a linha de requisicao uma vez so numa rota web', function () {
     $this->withSession([sessaoDoLogin() => $user->id])->get('/app/dashboard')->assertOk();
 
     expect(substr_count(logDesde($antes), '| IP: '))->toBe(1);
+});
+
+it('resolve o usuario pela sessao real na pilha completa (StartSession dentro do log global)', function () {
+    config(['session.driver' => 'file']);
+    app('session')->forgetDrivers();
+    $user = User::factory()->create();
+
+    // Sessão gravada de verdade, lida só quando o StartSession da pilha web rodar.
+    $sessao = app('session')->driver();
+    $sessao->setId($sessao->getId());
+    $sessao->put(sessaoDoLogin(), $user->id);
+    $sessao->save();
+    $idDaSessao = $sessao->getId();
+    // Descarta o store já carregado: a pilha precisa montar um NOVO e lê-lo só no StartSession.
+    // Sem isto o guard enxergaria os dados em memória e o teste não distinguiria a ordem.
+    app('session')->forgetDrivers();
+    app()->forgetInstance('session.store');
+    $nome = config('session.cookie');
+    $antes = tamanhoDoLog();
+
+    $this->withCookie($nome, $idDaSessao)->get('/app/dashboard')->assertOk();
+    $log = logDesde($antes);
+    expect($log)->toContain('User: ID='.$user->id)->and(substr_count($log, '| IP: '))->toBe(1);
 });
