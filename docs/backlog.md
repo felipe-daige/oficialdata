@@ -2031,3 +2031,5 @@ tags: [backlog]
 - 2026-11-03 — CND própria: AMterceiro/APIprivada/HTMLoriginal/PDFderivado/arquivos/download/isolamento/recuperação e equivalência negativa concluídos; MSnova intenção validada porGETreal eAPI, antigaindeterminada; SPlogin20h22 sob manutenção, requisito24/7 pendente/telemetria em pausa; CEcontrato medido semato, ROsemterceiroPOST. Gates fechados ([spec](provedores/sefaz-estaduais/caminho-proprio.md#continuidade031121h55--amapi-concluída-e-requisito247-sp)).
 
 - [x] 2026-11-03 — CND própria: CE negativaCADINE/originalHTML/PDFderivado/equivalência e recuperaçãoAPI privada; SPcamadas implantadas empausa, AM/MSescopo concluído. Nova emissãoCEviaAPI/escala eSP24/7 pendentes, gates fechados; [provas e27UFs](provedores/sefaz-estaduais/README.md).
+
+- [x] 2026-11-03,22h55 — CE: nova emissão pelo job/API comum9900000000004 com checkpoint pré-POST, HTML original/PDF derivado/arquivo/download/isolamento/recuperação conferidos; terceiros/escala/monitor pendentes, gates fechados. [Prova](provedores/sefaz-ce/smokes.md).

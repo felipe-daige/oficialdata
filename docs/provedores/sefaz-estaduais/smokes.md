@@ -636,3 +636,18 @@ Provas:`assets-privados/sefaz-ce-api-sp-camadas-20261103/`. Nenhuma mudança com
 Selagem22h44: 110 artefatos privados mais `SHA256SUMS`, diretórios0700/arquivos0600.
 SHA256 do manifesto: `f5f747a9065a4e97b385f58947734bd2d696cf0ce3209cdf776726a712458279`.
 Nenhuma credencial temporária API ou chave RPA no pacote; sessões somente cifradas.
+
+## 03/11,22h55 — CE também emitiu pelo fluxo completo da API
+
+[LedgerCE](../sefaz-ce/smokes.md): nova negativa202626504607/protocolo9900000000004/conta comum,
+provider→fila→RPA→SEFAZ→arquivo privado→status/PDF/HTML200 na primeira execução. Reserva
+anterior ao desafio/POST, umPOST/umGET, identidade/escopo/datas/hashes/isolamento/replay e
+recuperação local pelo3023 conferidos. É emissão nova da intenção; protocolo anterior
+9900000000003 permanece reuso de artefato pré-existente. Não somar as provas como capacidade.
+Atendente temporário3024 encerrou, permanenteemissãofalse/URLglobal vazia/gates fechados.
+
+Pacote novo44artefatos0700/0600+SHA256SUMS:
+`assets-privados/sefaz-ce-api-real-20261103/`, manifesto
+`61db7fe38626655e8850dd4ba15c7e4fb7ad649c69084742ec9662f83228ebbd`. Gasto externo realadicionalR$0.
+CEainda requer terceiro/desfechos/escala/monitor funcional; SP24/7/causa/recuperação eROhipótese
+mantidos, AM/MS escopo concluído. Próxima descobertaAL; sem mudanças comerciais.

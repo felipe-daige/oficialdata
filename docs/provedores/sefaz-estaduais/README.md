@@ -518,7 +518,7 @@ foi revalidado após o diagnóstico. Evidências privadas com30arquivos, manifes
 `assets-privados/sefaz-estaduais-sequencia0347-20261103/`. Nenhum teste local substitui
 validação funcional. Monitoração sem emissão não prova capacidade ou disponibilidade.
 
-## Frente atual —03/11,22h40
+## Fotografia intermediária —03/11,22h40
 
 CE avançou a negativa CADINE/HTML original ePDF derivado, equivalência histórica negativa,
 provider/API/arquivos/recuperação privada com conta comum. O ato antecedeu o protocolo:
@@ -531,3 +531,16 @@ hipótese para novoPOST; próxima descobertaAL. [Spec](caminho-proprio.md), [mat
 e[ledger](smokes.md) mantêm todas aspendências. Gates fechados/abertura conjunta/R$ 0 externo
 adicional, nenhum fallback pago ou trabalho comercial. Log03/11 — originalCE e recuperaçãoAPI,
 telemetria SP implantada sem retomar sessão;62Node e79PHP/1683asserções aprovados.
+
+## Frente atual —03/11,22h55
+
+CE também concluiu **nova emissão pelo job da API**: protocolo9900000000004/negativa202626504607,
+reserva nativa pré-POST, arquivo privado/downloads de HTML original ePDF derivado/identidade/
+escopo/isolamento/replay/recuperação local conferidos. A prova anterior era reuso; ambas
+permanecem separadas nos[contrato/ledgerCE](../sefaz-ce/README.md). Terceiro, outros desfechos,
+capacidade sustentada e monitor funcional continuam pendentes. Atendente temporário3024
+encerrado; permanente3023/emissãofalse, URLglobal vazia/gates públicos fechados.
+SP continua sem causa/renovação/24/7 comprovadas, com telemetria aplicada em pausa e sem novo
+login; AM/MS concluídos no escopo medido, ROsemhipótese para terceiroPOST. Próxima descobertaAL.
+Log03/11,22h55 — emissãoAPI nativa comprovada, gasto externo adicionalR$0; abertura conjunta
+mantida, sem fallback pago ou alterações comerciais.

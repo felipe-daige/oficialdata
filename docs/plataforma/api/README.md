@@ -815,3 +815,9 @@ comum entregou o documento realpreexistente por recuperaçãoRPA, com hashes/iso
 ato anterior não vira emissão nova dojob ou checkpoint API pré-emissão. Gate/URLglobal/abertura
 conjunta preservados; emissãoRPA 3023 desabilitada. Escopo CADINE, capacidade/origem/primeira
 emissão viaAPI e outros desfechos seguem nos[contrato/ledgerCE](../../provedores/sefaz-ce/README.md).
+
+ComplementoCE22h55: primeira emissão **nova** pelo job/API foi comprovada em conta comum,
+protocolo9900000000004, reserva pré-POST e uma operação nativa/RPA temporário encerrado.
+HTML original ePDF derivado privados/downloads200, outra conta404/replay/conflito/recuperação
+local conferidos. Essa lacuna não permanece aberta; terceiros/desfechos/capacidade/monitor
+funcional e decisão conjunta continuam pendentes. Gates/URLglobal/emissão permanente fechados.

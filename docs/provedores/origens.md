@@ -649,3 +649,9 @@ equivalência negativa histórica eAPI privada por reuso explícito do artefato;
 continua pendente, RPA 3023/emissãofalse/gate fechado. [SP](sefaz-sp/README.md) ampliou camadas SSO
 emtelemetria pausada, sem novo login; causa/24/7 abertos. AM/MSconcluídos no escopo medido;
 próxima descobertaAL e demais27pendências na[matriz](sefaz-estaduais/portais-uf.md).
+
+
+Complemento03/11,22h55 — [CE](sefaz-ce/README.md) também validou nova emissão pelo job/API
+(protocolo9900000000004), com reserva pré-POST/arquivo privado/downloads e recuperação local.
+Não confundir com reuso9900000000003. Gates e emissão permanente fechados; terceiros,
+desfechos/escala eSP24/7 seguem pendentes, próxima descobertaAL.

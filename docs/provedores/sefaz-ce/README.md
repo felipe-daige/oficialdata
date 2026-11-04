@@ -15,6 +15,9 @@ tags: [provedor, sefaz-ce, cnd-estadual, piloto]
 - [Catálogo operacional](catalogo-operacional.md): chave e executores.
 - [Smokes](smokes.md): alcance, formulário/scripts, gastos e limites comprovados.
 
+**Estado atual,22h50:** negativa própria emitida pelo job real da API, original HTML/PDF derivado
+e downloads conferidos. A prova de reuso anterior permanece separada. Gates fechados.
+
 ## Contrato público medido03/11
 
 `https://consultapublica.sefaz.ce.gov.br/certidaonegativa/preparar-consultar` respondeu200
@@ -47,7 +50,8 @@ pago ou fallback. Causa de eventual falha só com evidência; captcha não prova
 - [x] Formulário e scripts nativos medidos sem ato.
 - [x] Ato limitado: HTML original/identidade/datas/escopo e equivalência da negativa histórica.
 - [x] Provider/fonte/API, reserva cifrada, arquivos/downloads e recuperação local implementados.
-- [ ] Nova emissão pelo provider/API, outros alvos/desfechos, capacidade sustentada e monitor funcional.
+- [x] Nova emissão pelo provider/API, com reserva anterior ao desafio/POST, arquivo privado e downloads.
+- [ ] Outros alvos/desfechos, capacidade sustentada e monitor funcional.
 
 Log03/11 — próximaUF escolhida pelo acesso/contrato disponíveis após AM/MS; descobertaR$0,
 zeroatos. SP/PE/RO e demais pendências mantidos. Gates novos fechados/abertura conjunta.
@@ -112,3 +116,45 @@ processo, não disponibilidade funcional. Monitor deorigem/entrega sustentados a
 Gasto externo realadicionalR$ 0. Gates fechados/abertura conjunta. Provas privadas:
 `assets-privados/sefaz-ce-api-sp-camadas-20261103/`. Log03/11 — descoberta avançou a original,
 equivalência negativa e recuperaçãoAPI; emissão nova viaAPI/capacidade seguem explícitas.
+
+## Emissão nova pelo fluxo API —03/11,22h50
+
+A lacuna funcional registrada às22h38 foi encerrada sem confundir o reuso anterior:
+**novo protocolo9900000000004**, conta integradora comum9930000000001, CNPJ próprio
+63.112.970/0001-07. Orçamento200/aceite202/fila database real1, worker→RpaClient→atendente
+CE temporário3024→provider nativo da release1066dc32a844f114→SEFAZ. Ato concreto apresentado
+antes da execução, dentro das autorizações vigentes; uma submissão, sem solver/proxy pago.
+Atendente temporário aceitou somente uma operação desse responsável/alvo e encerrou após
+responder; serviço permanente3023/emissãofalse, URLglobal vazia e gates públicos preservados.
+
+Checkpoint nativo da própria intenção, UUID60014fb2-421c-538a-9d82-54e916cc9e19:
+reserva22:50:30.001 → desafio22:50:36.493 → marcadorPOST22:50:38.146 → download reservado
+22:50:39.004 → arquivos/manifesto22:50:40.353. Auditoria cifrada confirmou **um pedido emissor
+POSTconsultar e um GETconsultarPdf, ambos200**, cookies antes/depois e headers preservados;
+sem reconstrução ou importação posterior. Resposta do documento continua HTML, mesmo na
+rota chamadaPDF. Resultado`proveniencia=ATO_DA_INTENCAO`, distinto do reuso9900000000003.
+
+Nova certidão **202626504607**, emitida03/11/2026 às22:50:38, válida até02/01/2027, negativa
+CADINE/PGE, CNPJ exato, IE/razão social mascaradas pela origem. HTMLoriginal4283bytes/SHA256
+`fc18b930e7af06fff63c38ac5e7c49f266314b2512a4fc2bf60e62deb9294d18`;
+PDF derivado39280bytes/SHA256
+`9580fdb61aacbed6e02eb4dfbb39594f574514a248db08a5dedbb7e41f8e4bef`.
+ParserHTML/PDF, datas/escopo e inspeção visual conferidos. API arquivou os dois formatos e
+entregou status/PDF/HTML200 na primeira execução desse protocolo. Outra conta404 nos três
+caminhos, conflito422, replay conserva protocolo/ledger, nenhuma segunda chamadaRPA,
+jobs0 e tokens revogados. RPA registrou10,768s sem espera na fila desta amostra; não é SLA.
+
+Após o atendente temporário encerrar, **recuperação só de arquivos** pelo serviço permanente
+3023 devolveu os mesmos hashes e recusou outro responsável, sem origem/captcha/POST emissor.
+Emissão funcional nova viaAPI, reuso de artefato anterior e recuperação local desta nova
+intenção têm provas separadas. No total desta frenteCE: doisPOSTs emissores em dois atos,
+três desafios nativos (um anterior barrado pelo guarda); nenhum solver pago, gasto externo
+realadicionalR$0. Dois documentos do mesmo CNPJ não homologam atendimento a clientes,
+novos desfechos, vazão sustentada ou disponibilidade. Lote local20 continua apenas local.
+
+Pendência concreta agora: terceiro/outros desfechos, estabilidade/monitor funcional e
+capacidade sustentada; primeira emissão API deixou de ser pendência. Próxima descobertaAL,
+sem bloquear SP/RO ou apagar suas limitações. Provas novas em
+`assets-privados/sefaz-ce-api-real-20261103/`, separadas do pacote de reuso anterior.
+Log03/11,22h55 — caminho nativo provider→API→arquivo→download medido com nova emissão;
+gates fechados e abertura conjunta preservados.

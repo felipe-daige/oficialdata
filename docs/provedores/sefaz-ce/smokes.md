@@ -57,3 +57,27 @@ emissão nova API e monitorfuncional continuam pendentes; abertura conjunta pres
 Selagem22h44: 110 artefatos privados mais `SHA256SUMS`, diretórios0700/arquivos0600.
 SHA256 do manifesto: `f5f747a9065a4e97b385f58947734bd2d696cf0ce3209cdf776726a712458279`.
 Nenhuma credencial temporária API ou chave RPA no pacote; sessões somente cifradas.
+
+## 03/11/2026,22h50–22h52 — nova emissão CE pelo job real da API
+
+Protocolo9900000000004, conta comum9930000000001, própria63.112.970/0001-07; dúvida concreta:
+validar o provider/API nativos, pois o protocolo anterior só comprovava reuso. Ato apresentado
+antes: R$0 externo, máximo1POST/1GET, sem solver pago/retry. Orçamento200/aceite202/fila real1,
+worker/RpaClient→atendente de uma operação3024→SEFAZ→arquivos/status/PDF/HTML200. Negativa
+CADINE202626504607, emissão03/11/26 às22:50:38/validade02/01/27, CNPJ e escopo conferidos;
+razão social/IE mascaradas. HTML original4283bytes/PDF offline derivado39280bytes, hashes noREADME.
+
+Reserva nativa22:50:30.001 anterior ao desafio/POST, umPOST22:50:38.146 e umGET22:50:39.004,
+ambos200; contexto e retorno cifrados da mesma intenção. Não é importação de artefato anterior.
+Downloads idênticos/owner correto; outra conta404, conflito422/replaysemnovoato ou lançamento,
+jobs0/tokensrevogados. Duração RPA10,768s, amostra única/semSLA. Atendente temporário encerrou
+após responder; recuperação local no3023 confirmou hashes e recusou outro dono, zero nova rede
+àorigem. Permanenteemissãofalse, URLglobal vazia/gates fechados. Nenhum SP/PE reiniciado.
+
+Primeira emissão nova viaAPI agora comprovada; outro alvo/desfecho/capacidade/monitorfuncional
+continuam pendentes. Pacote novo com44artefatos maisSHA256SUMS, 0700/0600:
+`assets-privados/sefaz-ce-api-real-20261103/`; SHA256 do manifesto
+`61db7fe38626655e8850dd4ba15c7e4fb7ad649c69084742ec9662f83228ebbd`.
+Pacote/reuso9900000000003 preservados. TotalCE nesta frente: dois atos emissores, doisGETs,
+três desafios nativos (um bloqueado antes doPOST porvalidação da máscara), gasto externoR$0.
+Nenhuma inferência de escala a partir desses dois documentos do mesmo CNPJ.

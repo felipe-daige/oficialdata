@@ -881,3 +881,13 @@ PróximaUF porcontrato/acesso: AL, mediçãoChromium do formulário/desafio nati
 contratoCE/AM; não iniciarPOST semcaptura/hipótese. Pendências27UFs/perfisPE mantidos,
 gates fechados e abertura conjunta/sem fallback pago/sem mudanças comerciais. Provas e limites
 no[ledger](smokes.md) e na[matriz](portais-uf.md#matriz-atual-das-27-ufs).
+
+### Complemento22h55 — lacuna de emissãoCE pelo job encerrada
+
+Protocolo9900000000004 em conta comum emitiu nova negativaCADINE202626504607 pelo fluxo nativo
+provider→Laravel/API→fila→RPA→SEFAZ→HTML original/PDF derivado→arquivos/downloads200. Reserva
+antes do desafio/POST, umPOST/umGET pareados, mesma intenção; outra conta404/replay/conflito/
+fila0/recuperação local conferidos. O atendente temporário de um ato encerrou; permanente3023
+segue emissãofalse/URLglobal vazia, gates fechados. Prova anterior9900000000003 continua como
+reuso distinto, sem reatribuir seu checkpoint. Gasto externo adicionalR$0.
+Terceiro/desfechos/capacidade/monitor funcionalCE eSP24/7 continuam pendentes; próximaAL.
