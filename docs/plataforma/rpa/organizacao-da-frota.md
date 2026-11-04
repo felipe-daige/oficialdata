@@ -145,7 +145,7 @@ aqui. O protocolo precisa de dentes, e eles são três, em ordem de valor:
 
 | # | Dente | O que impede | Esforço |
 |---|---|---|---|
-| 1 | **`PortaDeVenda` passa a ouvir os sinais de sessão** (F5) | cliente comprar fonte com sessão morta | pequeno — o mecanismo existe, falta a ligação |
+| 1 | ✅ **FEITO** — `PortaDeVenda` passa a ouvir os sinais de sessão (F5) | cliente comprar fonte com sessão morta | pequeno — o mecanismo existia, faltava a ligação |
 | 2 | **Auditor de invariantes** (`rpa:auditar-frota`): perfil fora de volume, contêiner fora do compose, dois donos no mesmo perfil, arquivo em `/app` fora do repositório | a frota voltar a divergir em silêncio | médio |
 | 3 | **Migração dos 2 perfis perecíveis + adoção dos 4 contêineres no compose** | perder sessão em qualquer recreate ou reboot | médio, e o de maior risco — exige janela |
 
@@ -157,7 +157,7 @@ proteger a operação.
 | Onda | O quê | Reversível? | Precisa de janela? |
 |---|---|---|---|
 | **A** | Resgatar os 2 perfis de `/tmp` para `/estado` (cópia a quente, rede de segurança) | sim | **não** |
-| **B** | Ligar `PortaDeVenda` aos sinais de sessão | sim | não |
+| **B** | ✅ **FEITA 03/11** — `PortaDeVendaSessoes` liga os sinais de sessão à porta de venda, chamada pelo `rpa:juntas-vigiar` (10 em 10 min, que casa com a janela de confirmação de 10 min da `PortaDeVenda`). Derruba em `CAIU`/`SEM_CHROME`; `INDEFINIDO` **não** derruba, porque falta de prova não é prova de queda. 7 testes | sim | não |
 | **C** | Auditor `rpa:auditar-frota` + testes dos invariantes | sim | não |
 | **D** | Adotar os 4 contêineres no compose, com `restart: unless-stopped` | sim | sim, curta |
 | **E** | Separar `rpa-ccc-atendente-central` de `rpa-humano-ccc` (um perfil por dono) | sim | sim |
@@ -178,6 +178,14 @@ inteira.
   enquanto a sessão está morta há horas.
 
 ## Log
+
+- 2026-11-03 (2ª parte) — **Onda B entregue.** `PortaDeVendaSessoes` fecha a porta de venda da
+  fonte cuja sessão caiu, pelo `rpa:juntas-vigiar` que já rodava de 10 em 10 min. Nenhum arquivo
+  reservado foi tocado: a `PortaDeVenda` é consumida, não alterada. Decisão registrada: derruba em
+  `CAIU` e `SEM_CHROME` (a constante `JuntasSessaoVigia::QUEDA`, que o projeto já tinha) e **não**
+  em `INDEFINIDO`. E `jaPassou` é sempre verdadeiro aqui, ao contrário do canário HTTP — exigir um
+  `VIVO` prévio deixaria a porta inerte justamente nas fontes mortas de hoje. 7 testes, provados
+  quebrando de propósito.
 
 - 2026-11-03 — Análise criada a pedido do Felipe, ao preparar o rebuild do `rpa-1`. Mede a frota
   inteira (10 contêineres, 5 Chromes logados, 31 sinais) e nomeia cinco falhas estruturais. O
