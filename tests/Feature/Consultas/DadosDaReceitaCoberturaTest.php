@@ -25,9 +25,19 @@ use Illuminate\Support\Carbon;
  * 2026-09-16.
  */
 
-/** Grupos de campo que a consulta cadastral grátis (minhareceita) preenche. */
+/**
+ * Grupos de campo que a consulta cadastral grátis (minhareceita) preenche E que o usuário não
+ * tem como digitar.
+ *
+ * 🔴 **`uf` NÃO é um deles, desde 2026-11-04.** Ela tem campo na tela — "Onde consultar" oferece
+ * a UF em todo alvo, e a CND Estadual exige a seleção de estados no seletor multi-UF antes de
+ * deixar comprar. Enquanto ela viajava dentro do grupo `municipio`, toda fonte que dependia só de
+ * UF era medida como dependente do MUNICÍPIO e ganhava um selo que (a) nomeava o campo errado e
+ * (b) prometia uma busca à Receita que, nas duas CNDs estaduais, o motor nem faz — com elas na
+ * seleção o cadastral é dispensado. Ver o bloco de cabeçalho de `config/dados_receita.php`.
+ */
 const GRUPOS_RECEITA = [
-    'municipio' => ['uf', 'municipio', 'codigo_municipal'],
+    'municipio' => ['municipio', 'codigo_municipal'],
     'endereco' => ['logradouro', 'numero_endereco', 'cep', 'bairro'],
     'abertura' => ['data_inicio_atividade', 'data_abertura_empresa'],
 ];
@@ -125,6 +135,16 @@ function dependenciasMedidas(): array
 beforeEach(function () {
     // Uma quarta-feira às 10h: dia útil, dentro da janela de todo portal com horário declarado.
     $this->travelTo(Carbon::parse('2026-09-16 10:00:00', 'America/Sao_Paulo'));
+
+    // 🔴 CREDENCIAL FALSA, de propósito (2026-11-04). O `app-test` não tem credencial de serviço
+    // — é a camada 1 da guarda de emolumento — e por isso as fontes que exigem login do
+    // solicitante (TJSP, TJSC e as 2º grau) respondiam `aplicavelPara() = false` AQUI e `true` em
+    // produção: a medição declarava obsoleto o selo de quatro cards que dependem de município de
+    // verdade, e o teste ficava vermelho sem nenhuma regressão por trás. Nada aqui chega à
+    // origem: `aplicavelPara()` só lê config, e a suíte segue sem alcançar robô ou provedor.
+    config()->set('consultas.govbr.login_cpf', '11144477735');
+    config()->set('consultas.govbr.login_senha', 'credencial-de-teste');
+    config()->set('advocacia.email_solicitante', 'teste@example.test');
 });
 
 it('toda consulta que depende de município, endereço ou abertura está declarada', function () {

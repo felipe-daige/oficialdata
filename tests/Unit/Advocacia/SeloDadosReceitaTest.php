@@ -15,7 +15,7 @@ it('nomeia o campo de que a consulta depende', function () {
 
     expect($selo)->not->toBeNull()
         ->and($selo['rotulo'])->toBe('Receita')
-        ->and($selo['texto'])->toContain('do município e da UF da sede')
+        ->and($selo['texto'])->toContain('do município da sede')
         // "sem custo" é metade do recado: o usuário precisa saber que a busca extra não vira
         // linha no extrato dele.
         ->and($selo['texto'])->toContain('sem consumir saldo');
@@ -54,6 +54,20 @@ it('fonte que não depende de dado cadastral não recebe selo', function () {
 
     expect($catalogo->seloDadosReceita('cnd_federal'))->toBeNull()
         ->and($catalogo->seloDadosReceita('cndt'))->toBeNull();
+});
+
+it('não marca o que a tela já pergunta: a UF', function () {
+    // 🔴 2026-11-04. As duas CNDs estaduais e a prévia de bens dependem da UF, e só dela. O selo
+    // dizia "depende do município e da UF da sede … buscamos na Receita antes" — nomeava um campo
+    // que elas não usam e prometia uma busca que não acontece: com a CND Estadual na seleção o
+    // cadastral é DISPENSADO (`fontesExecutaveisPara`), e a UF é escolha obrigatória no seletor
+    // multi-UF. A prévia pede a UF em `advocacia.requisitos_alvo`, com asterisco no card.
+    $catalogo = app(CatalogoFontesAvulsas::class);
+
+    foreach (['cnd_estadual', 'cnd_estadual_propria', 'pesquisa_previa_bens', 'sintegra',
+        'certidao_mpt', 'jucesp_completa', 'jucesp_simplificada'] as $chave) {
+        expect($catalogo->seloDadosReceita($chave))->toBeNull();
+    }
 });
 
 it('o rótulo cabe no cabeçalho do card', function () {
@@ -95,5 +109,5 @@ it('a vitrine desenha o selo no card que depende, e só nele', function () {
         ->getContent();
 
     expect($html)->toContain('Usa dados da Receita')
-        ->and($html)->toContain('esta consulta depende do município e da UF da sede');
+        ->and($html)->toContain('esta consulta depende do município da sede');
 })->group('render');

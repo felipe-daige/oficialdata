@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-21
+atualizado: 2026-11-04
 owner: Felipe / Claude
 tags: [consultas, aplicabilidade, matriz, preco, pf-pj, requisitos-alternativos]
 ---
@@ -296,10 +296,30 @@ fonte sai INDISPONÍVEL e o usuário só descobre depois de esperar o lote — f
 │ └──────┘                                 │
 ```
 
+- 🔴 **A UF ficou FORA do selo (2026-11-04, decisão do dono do produto).** Ela tem campo na tela:
+  "Onde consultar" oferece a UF em todo alvo, e a CND Estadual exige a seleção de estados no
+  seletor multi-UF antes de deixar comprar. Enquanto a UF viajava dentro do grupo `municipio`
+  (`['uf', 'municipio', 'codigo_municipal']` na sonda), **toda fonte que dependia só dela** era
+  medida como dependente do MUNICÍPIO e ganhava um selo que nomeava o campo errado — e nas duas
+  CNDs estaduais o selo ainda prometia uma busca que o motor não faz: com `cnd_estadual` ou
+  `cnd_estadual_propria` na seleção, `CatalogoFontesAvulsas::fontesExecutaveisPara()` **dispensa o
+  cadastral**. Saíram 7 chaves (`cnd_estadual`, `cnd_estadual_direta_mg`, `certidao_mpt`,
+  `jucesp_completa`, `jucesp_simplificada`, `pesquisa_previa_bens`, `sintegra`) e a frase do grupo
+  virou "do município da sede". Quem depende de MUNICÍPIO continua marcado — ali o campo é
+  opcional na tela e a busca grátis acontece de verdade.
+- 🔴 **A sonda do teste precisa de credencial de solicitante FALSA.** O `app-test` não tem
+  credencial de serviço (camada 1 da guarda de emolumento), então TJSP, TJSC e as de 2º grau
+  respondiam `aplicavelPara() = false` no teste e `true` em produção: a medição declarava obsoleto
+  o selo de quatro cards que dependem de município de verdade. O `beforeEach` injeta
+  `consultas.govbr.login_*` e `advocacia.email_solicitante` de teste — só config, nada chega à
+  origem. Sem isso o teste fica vermelho sem regressão por trás.
 - **A lista é MEDIDA, não opinada.** `config/dados_receita.php` mapeia `chave => grupos`
   (`municipio` · `endereco` · `abertura`), e o `DadosDaReceitaCoberturaTest` remove cada grupo do
   alvo e pergunta `aplicavelPara()`. Fonte nova que passe a depender e não seja declarada **quebra
-  o teste** — mesmo contrato de `config/orgaos.php` com o `MarcaOrgaoCoberturaTest`. São 24 hoje,
+  o teste** — mesmo contrato de `config/orgaos.php` com o `MarcaOrgaoCoberturaTest`. São **33**
+  hoje (2026-11-04: entraram os 5 do TJBA, os 2 CEAT diretos e os 3 TJSP diretos, que dependiam
+  sem declarar; saíram `certidao_tjrs_folha_corrida` e `certidao_tjrs_criminal`, hoje só PF, e as
+  7 de UF acima),
   e a guarda já se provou: as duas do caminho direto do TJRJ (`certidao_tjrj_civel` e `_falencia`) nasceram horas depois da lista e o teste as apanhou
   antes de irem à vitrine sem selo.
 - **Razão social fica de fora de propósito.** Outras ~19 fontes dependem só dela (certidões do
