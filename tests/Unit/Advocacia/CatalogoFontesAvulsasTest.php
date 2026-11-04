@@ -105,6 +105,45 @@ test('CND estadual dispensa cadastro automatico mas preserva selecao explicita',
         ->and(array_column($catalogo->etapasDe(['cadastro', 'cnd_estadual'], 'PJ'), 'chave'))->toContain('cadastrais');
 });
 
+/**
+ * 🔴 A dispensa do cadastral é da SELEÇÃO, não da presença de uma chave (2026-11-04).
+ *
+ * A regra anterior lia "tem CND estadual na lista?" e, com isso, UMA fonte dispensável derrubava o
+ * cadastral das OUTRAS do mesmo pedido: num lote com `cnd_estadual` + `ceat_trt`, a CEAT ficava sem
+ * o município da sede e saía `nao_aplicavel` depois de o cliente esperar — o desfecho dos lotes
+ * #653/#658 entrando pela porta de trás. Quem depende do cadastro está declarado e MEDIDO em
+ * `config/dados_receita.php`; a `cnd_federal` entra pelo indicador matriz/filial, que só a RFB dá.
+ *
+ * Na tela isso quase nunca aparecia, porque `CndEstadualMultiUf::grupos()` fatia o lote por UF
+ * antes e manda as "outras" num grupo próprio. Mas `LoteRelatorio` e a reconsulta chamam estes
+ * mesmos métodos com a seleção INTEIRA.
+ */
+test('a CND estadual só dispensa o cadastro quando ela é a seleção inteira', function () {
+    $catalogo = app(CatalogoFontesAvulsas::class);
+
+    // Sozinha, ou com a irmã de caminho próprio: dispensa. A UF vem do seletor multi-UF, que é
+    // obrigatório na tela — não há nada para a Receita completar.
+    expect($catalogo->fontesExecutaveisPara(['cnd_estadual'], 'PJ'))->toBe(['cnd_estadual'])
+        ->and($catalogo->fontesExecutaveisPara(['cnd_estadual', 'cnd_estadual_propria'], 'PJ'))
+        ->not->toContain('cadastro');
+
+    // Com fonte que LÊ o cadastro na mesma seleção, o cadastral volta — nas três respostas, que
+    // precisam concordar: as fontes executadas, os atributos do job e as etapas do SSE.
+    expect($catalogo->fontesExecutaveisPara(['cnd_estadual', 'ceat_trt'], 'PJ'))->toContain('cadastro')
+        ->and($catalogo->atributosDe(['cnd_estadual', 'ceat_trt'], 'PJ'))->toContain('situacao_cadastral')
+        ->and(array_column($catalogo->etapasDe(['cnd_estadual', 'ceat_trt'], 'PJ'), 'chave'))->toContain('cadastrais')
+        ->and($catalogo->fontesExecutaveisPara(['cnd_estadual', 'cnd_federal'], 'PJ'))->toContain('cadastro');
+});
+
+test('fonte declarada em dados_receita nunca dispensa o cadastral, nem pela API', function () {
+    // Guarda derivada: se um dia a `cnd_estadual` voltar a depender de dado cadastral e for
+    // declarada no config medido, a dispensa tem de parar sozinha — sem ninguém lembrar daqui.
+    config()->set('dados_receita.fontes', ['cnd_estadual' => ['municipio']] + (array) config('dados_receita.fontes'));
+
+    expect(app(CatalogoFontesAvulsas::class)->fontesExecutaveisPara(['cnd_estadual'], 'PJ'))
+        ->toContain('cadastro');
+});
+
 test('atributosDe inclui o cadastro por padrao nas demais fontes PJ', function () {
     $catalogo = app(CatalogoFontesAvulsas::class);
 

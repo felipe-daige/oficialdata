@@ -2182,16 +2182,61 @@ class CatalogoFontesAvulsas
     }
 
     /**
+     * O cadastral grátis é dispensável NESTA seleção?
+     *
+     * 🔴 **A pergunta é da seleção inteira, nunca da presença de uma chave (2026-11-04).** A regra
+     * anterior lia "tem CND estadual na lista?", e com isso UMA fonte dispensável derrubava o
+     * cadastral das OUTRAS do mesmo pedido: `cnd_estadual` + `ceat_trt` rodava sem o município da
+     * sede, e a CEAT saía `nao_aplicavel` depois de o cliente esperar o lote — o desfecho dos lotes
+     * #653/#658 voltando pela porta de trás. Na tela isso quase não aparecia, porque
+     * {@see \App\Services\Consultas\CndEstadualMultiUf::grupos()} fatia o lote por UF antes e manda
+     * as "outras" num grupo próprio; `LoteRelatorio` e a reconsulta chamam com a seleção inteira.
+     *
+     * Dispensável é:
+     * - a CND Estadual (revenda e caminho próprio): a UF vem do seletor multi-UF, obrigatório na
+     *   tela, então não há o que a Receita completar;
+     * - na API, o que `api.dispensa_cadastro` declara — consulta endereçada pelo IMÓVEL (lote 976,
+     *   2026-10-16), onde o cadastro não alimenta nada e só somava ~0,9 s e uma fonte que o
+     *   integrador não pediu. Na tela ele é o card de situação e continua.
+     *
+     * 🔴 E quem LÊ o cadastro nunca dispensa, mesmo constando acima: a lista é a MEDIDA de
+     * `config/dados_receita.php` (`DadosDaReceitaCoberturaTest`), e não uma segunda lista à mão.
+     * Fonte que volte a depender para a dispensa de funcionar sozinha, sem ninguém lembrar daqui.
+     *
+     * @param  list<string>  $chaves
+     */
+    private function dispensaCadastral(array $chaves, bool $modoApi = false): bool
+    {
+        if ($chaves === []) {
+            return false;
+        }
+
+        $dispensaveis = array_diff(
+            array_merge(
+                \App\Services\Consultas\CndEstadualMultiUf::CHAVES,
+                $modoApi ? (array) config('api.dispensa_cadastro', []) : [],
+            ),
+            array_keys((array) config('dados_receita.fontes', [])),
+        );
+
+        return array_diff($chaves, $dispensaveis) === [];
+    }
+
+    /**
      * Atributos de consultas_incluidas equivalentes à seleção — é o que o ProcessarConsultaJob
      * consome (deriva as fontes de volta via FonteRegistry::fontesDe). O cadastro (grátis)
-     * entra por padrão em PJ, exceto na seleção com CND Estadual: aí só roda se selecionado.
+     * entra por padrão em PJ, exceto quando a seleção INTEIRA o dispensa
+     * ({@see self::dispensaCadastral()}): aí só roda se o usuário o tiver marcado.
      */
     public function atributosDe(array $chaves, string $tipoPessoa = 'PJ'): array
     {
         // Cadastral grátis auto-injetado SÓ em alvo PJ (minhareceita é CNPJ-only + grátis). Em alvo
         // PF não há cadastral grátis: o `cadastro_pf` (receita-federal/cpf) é pago e só roda se o
         // usuário o selecionar — não forçamos uma chamada paga como fazemos com o cadastro PJ.
-        $atributos = strtoupper($tipoPessoa) === 'PJ' && ! in_array('cnd_estadual', $chaves, true)
+        //
+        // ⚠️ Sem `modoApi` de propósito: aqui se monta a UNIÃO de atributos do lote, e quem recorta
+        // o que a API executa é `fontesExecutaveisPara()` via `somenteFontes`.
+        $atributos = strtoupper($tipoPessoa) === 'PJ' && ! $this->dispensaCadastral($chaves)
             ? ($this->registry->get('cadastro')?->fornece() ?? [])
             : [];
         foreach (array_unique($chaves) as $chave) {
@@ -2220,13 +2265,9 @@ class CatalogoFontesAvulsas
     {
         $chaves = array_values(array_unique($chaves));
 
-        // API endereçada pelo IMÓVEL (lote 976, 2026-10-16): o cadastro não alimenta nada ali e só
-        // somava ~0,9 s e uma fonte que o integrador não pediu. Na tela ele é o card de situação.
-        $dispensaCadastro = in_array('cnd_estadual', $chaves, true)
-            || ($modoApi && $chaves !== []
-                && array_diff($chaves, (array) config('api.dispensa_cadastro', [])) === []);
-
-        if (! $dispensaCadastro && strtoupper($tipoPessoa) === 'PJ' && $this->registry->get('cadastro') !== null) {
+        if (! $this->dispensaCadastral($chaves, $modoApi)
+            && strtoupper($tipoPessoa) === 'PJ'
+            && $this->registry->get('cadastro') !== null) {
             array_unshift($chaves, 'cadastro');
         }
 
@@ -2259,7 +2300,9 @@ class CatalogoFontesAvulsas
 
         // PJ: cadastral sempre roda => etapa 'cadastrais' fixa. PF: só aparece se uma fonte
         // selecionada mapear pra 'cadastrais' (ex.: cadastro_pf), já que nada é auto-injetado.
-        $presentes = strtoupper($tipoPessoa) === 'PJ' && ! in_array('cnd_estadual', $chaves, true) ? ['cadastrais' => true] : [];
+        // Mesma pergunta das outras duas respostas, no mesmo lugar: etapa, atributo e fonte
+        // executada têm de concordar, senão o strip do SSE promete um passo que ninguém roda.
+        $presentes = strtoupper($tipoPessoa) === 'PJ' && ! $this->dispensaCadastral($chaves) ? ['cadastrais' => true] : [];
         foreach (array_unique($chaves) as $chave) {
             $grupo = MetadadosFonte::grupo($chave);
             $presentes[$grupo] = true;

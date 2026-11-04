@@ -169,6 +169,19 @@ digita. Quem recusa a venda é o `executarFontes`, com a entrada já final e o d
   de início — medido nos lotes #653/#658, onde `bcb_valores_receber`, `ceat_trt` e `cnd_municipal`
   saíram `nao_aplicavel` por falta de dado que a minhareceita entrega de graça. Regra e limites em
   [`saude-fontes.md`](saude-fontes.md).
+  🔴 **A DISPENSA do cadastral é da seleção inteira, não da presença de uma chave (2026-11-04).**
+  A regra lia "tem CND estadual na lista?" e, com isso, uma fonte dispensável derrubava o cadastral
+  das OUTRAS do mesmo pedido: `cnd_estadual` + `ceat_trt` rodava sem o município da sede, e era o
+  desfecho dos lotes #653/#658 entrando pela porta de trás — com a agravante de a `cnd_federal`
+  perder o indicador matriz/filial da RFB e cair no palpite pela ordem do CNPJ (`620` faturado).
+  Na TELA isso quase não aparecia, porque `CndEstadualMultiUf::grupos()` fatia o lote por UF antes
+  e manda as "outras" num grupo próprio; quem chamava com a seleção inteira era `LoteRelatorio` e a
+  reconsulta. Hoje a pergunta mora em `CatalogoFontesAvulsas::dispensaCadastral()` — **um lugar
+  só**, consumido pelas três respostas que precisam concordar (`atributosDe`, `etapasDe`,
+  `fontesExecutaveisPara`), senão o strip do SSE promete um passo que ninguém roda. Dispensável é a
+  CND Estadual (a UF vem do seletor multi-UF, obrigatório) e, na API, o que `api.dispensa_cadastro`
+  declara; e **quem está declarado em `config/dados_receita.php` nunca dispensa**, mesmo constando
+  nessas listas — a lista medida é a fonte única, não uma segunda lista à mão.
 - **Preço = soma das células.** `precificar($matriz->fontesDe($alvo), …)` por alvo. Efeito aceito:
   `kitPara()` exige match EXATO do conjunto, então alvo que perdeu uma fonte **perde o desconto do
   kit** e paga a soma cheia do que sobrou — mesma regra já aplicada aos kits do monitoramento.
