@@ -73,12 +73,29 @@ Não voltam de um reboot do host, não aparecem em `docker compose ps`, não tê
 Foram criados à mão em 21/10 e só continuam de pé porque ninguém reiniciou a máquina. **Um reboot
 derruba CCC e JUCEES sem nenhum alarme dizer por quê**, porque a procura vai olhar o compose.
 
-### F3. Dois contêineres apontando para o MESMO perfil
+### F3. ~~Dois contêineres apontando para o MESMO perfil~~ — 🔴 **FALSO, remedido em 03/11 (6ª parte)**
 
-`rpa-ccc-atendente-central` e `rpa-humano-ccc` montam ambos `rpa-perfil-ccc` e rodam Chrome sobre
-`/estado/sessao/perfil`. O Chrome protege o perfil com `SingletonLock` justamente porque dois
-processos no mesmo diretório corrompem cookies e histórico. É uma corrida esperando acontecer, e
-explicaria "sessão caiu sozinha" sem causa aparente.
+Esta seção dizia que `rpa-ccc-atendente-central` e `rpa-humano-ccc` **rodavam Chrome** sobre o mesmo
+`/estado/sessao/perfil`, que era "uma corrida esperando acontecer", e a Onda E propunha separá-los.
+
+O `docker inspect` diz outra coisa, e ela importa:
+
+| | Medido em 03/11 |
+|---|---|
+| `rpa-ccc-atendente-central` → `PidMode` | `container:<rpa-humano-ccc>` |
+| idem → `NetworkMode` | `container:<rpa-humano-ccc>` |
+| comando dele | `porta=$(head -1 /estado/sessao/perfil/DevToolsActivePort); node ccc-atendente.mjs --atender --porta "$porta"` |
+| processos Chrome principais, vistos dos dois | **1** (os mesmos PIDs, porque o namespace é o mesmo) |
+
+É **sidecar**: existe UM Chrome, aberto pelo humano, e o segundo contêiner o **dirige por CDP** em
+`127.0.0.1` — possível justamente porque divide o namespace de rede. É o padrão certo para navegador
+que não se pode relançar, e **separá-los quebraria o CDP**.
+
+Fica a lição de método: *montar o mesmo volume não é ser dono do perfil*. Dois donos é dois
+**processos** Chrome no mesmo diretório — e disso quem sabe é o inventário de Chromes, não a lista de
+montagens. O `rpa:auditar-frota` reconhece sidecar desde a mesma data (§8.4.2), com teste.
+
+A falha que sobra do par é outra, e é a F2: os dois nasceram à mão, com `restart: no`.
 
 ### F4. Código de produção fora do repositório
 
@@ -161,7 +178,7 @@ aqui. O protocolo precisa de dentes, e eles são três, em ordem de valor:
 |---|---|---|---|
 | 1 | ✅ **FEITO** — `PortaDeVenda` passa a ouvir os sinais de sessão (F5) | cliente comprar fonte com sessão morta | pequeno — o mecanismo existia, faltava a ligação |
 | 2 | ✅ **FEITO 03/11** — `rpa:auditar-frota` confere os seis invariantes e separa FALHA de SEM PROVA; 16 testes. Primeira corrida real: **44 violações** (§8) | a frota voltar a divergir em silêncio | médio |
-| 3 | **Migração dos 2 perfis perecíveis + adoção dos 4 contêineres no compose** | perder sessão em qualquer recreate ou reboot | médio, e o de maior risco — exige janela |
+| 3 | 🟡 **Migração dos 2 perfis perecíveis + adoção dos 4 contêineres no compose** — os serviços já estão escritos (Onda D); falta o cutover, que mata Chrome logado | perder sessão em qualquer recreate ou reboot | médio, e o de maior risco — exige janela |
 
 O dente 1 é o que eu faria primeiro: é o menor, e é o único que protege **o cliente** em vez de
 proteger a operação.
@@ -173,8 +190,8 @@ proteger a operação.
 | **A** | ✅ **FEITA 03/11** — 2 perfis (2,2 G + 588 M) e os 26 `.mjs` de `/app` copiados a quente para `/estado/resgate-20261103/`, `Cookies` conferidos. R$ 0,00, nada interrompido. A cópia boa, com o Chrome fechado, continua sendo a do dia do rebuild ([runbook §5.2](rebuild-rpa-1.md)) | sim | **não** |
 | **B** | ✅ **FEITA 03/11** — `PortaDeVendaSessoes` liga os sinais de sessão à porta de venda, chamada pelo `rpa:juntas-vigiar` (10 em 10 min, que casa com a janela de confirmação de 10 min da `PortaDeVenda`). Derruba em `CAIU`/`SEM_CHROME`; `INDEFINIDO` **não** derruba, porque falta de prova não é prova de queda. 7 testes | sim | não |
 | **C** | ✅ **FEITA 03/11** — auditor `rpa:auditar-frota` + inventário da frota pelo host + 16 testes, provados quebrando (§8) | sim | não |
-| **D** | Adotar os 4 contêineres no compose, com `restart: unless-stopped` | sim | sim, curta |
-| **E** | Separar `rpa-ccc-atendente-central` de `rpa-humano-ccc` (um perfil por dono) | sim | sim |
+| **D** | 🟡 **ESCRITA 03/11** — os 4 serviços estão no `docker-compose.yml`, com `restart: unless-stopped`, receita extraída campo por campo do `inspect`, e os 3 volumes de perfil como `external: true`. 🔴 **O cutover NÃO foi feito**: `up -d` cria contêiner novo ao lado do antigo, e a troca mata o Chrome logado — é passo de janela (§9.2) | sim | sim, curta |
+| **E** | ❌ **CANCELADA 03/11 — separar quebraria o CDP.** Não são dois donos: é sidecar (§F3). O que valia nela virou a correção do auditor (§8.4.2) | — | — |
 | **F** | Rebuild do `rpa-1` com o porte do TJPA, pelo runbook | sim (tag antiga no host) | sim |
 | **G** | ❌ **CANCELADA 03/11 — premissa falsa.** `tjto-atendente.mjs` já está no git e o `.sh` o recopia de lá a cada religamento (F4). Em lugar dela: triar os 26 rascunhos de `/app` (commitar, apagar ou declarar descartáveis) e aceitar `/tmp/es-pa.mjs` como perda | sim | não |
 
@@ -275,12 +292,76 @@ na imagem (chegaram por `docker cp` em 05–09/10, depois da tag de 23/09), ent�
    (`AuditorFrota::IDADE_DESCARTAVEL_S`): abaixo disso ainda pode ser tarefa em voo.
 2. **"Dois donos" por contêiner** olha volume/destino que contenha `perfil` no nome. `rpa_estado` e
    `app_storage` são compartilhados por desenho, e incluí-los acusaria a frota inteira.
+   🔴 **E sidecar não conta**: contêiner que compartilha o namespace de PID ou de rede de outro não
+   abre um segundo Chrome — dirige o primeiro por CDP (§F3). O inventário do host grava `pid_de` e
+   `rede_de` resolvidos para NOME, e o auditor desconta esses do grupo. Sem isso o par do CCC era
+   acusado, e a correção "óbvia" quebraria o CDP.
 3. **Divergência em `/estado/.../releases/`** é legítima em deploy por release — o achado continua
    honesto (*o código que roda não é o versionado*), mas lê-se como "qual release está no ar".
-4. **O agendamento ainda é manual**: `routes/console.php` está na lista de edição coordenada, então
-   a entrada no scheduler fica para quem detém a reserva.
+4. **Divergência de `/estado/.../releases/`** vale ser lida como "qual release está no ar", não como
+   defeito — ver o item 3 acima.
+
+## 9. O que ficou automático, e o que ainda pede janela (03/11, 6ª parte)
+
+### 9.1 Automático
+
+| O quê | Como |
+|---|---|
+| Auditoria diária | `Schedule::command('rpa:auditar-frota --avisar')->dailyAt('04:40')` em `routes/console.php` |
+| Aviso ao admin | `FrotaForaDoPadraoAdmin` (e-mail + Telegram), irmão do `JuntaSessaoCaiuAdmin` |
+| Porta de venda | Onda B, pelo `rpa:juntas-vigiar` de 10 em 10 min |
+
+🔴 **O aviso é da MUDANÇA, não do estado.** A frota carrega 18 violações estruturais que só saem com
+janela; repetir as mesmas toda noite treina o leitor a apagar o e-mail, e é assim que a 19ª passa
+batida. O gatilho é `AuditorFrota::novos()` contra a assinatura (`invariante|alvo`, sem o detalhe —
+reescrever uma frase nossa não é fato novo na frota) guardada em cache. Achado que **sumiu** também
+não avisa: melhora é assunto do relatório, não do plantão. 5 testes, provados quebrando.
+
+Diário e de madrugada de propósito: o que esse auditor mede não muda de minuto a minuto. Cadência de
+plantão aqui seria desperdício — quem cuida do que muda rápido é o vigia de sessões.
+
+⚠️ **Duas peças ficaram escritas e NÃO instaladas**, porque instalar unidade do systemd e abrir porta
+de entrada são atos de operador, bloqueados para o agente por desenho:
+
+```bash
+# 1) inventário da frota de hora em hora (o auditor depende dele para ver contêiner e código)
+install -m 644 scripts/rpa/rpa-frota-inventario.{service,timer} /etc/systemd/system/
+systemctl daemon-reload && systemctl enable --now rpa-frota-inventario.timer
+
+# 2) sem o timer, antes de cada auditoria manual:
+scripts/rpa/rpa-frota-inventario.sh
+```
+
+Sem o inventário o auditor não mente: diz SEM PROVA, item por item.
+
+### 9.2 O cutover da Onda D, quando houver janela
+
+Os 4 serviços estão declarados, mas `docker compose --profile rpa up -d` **cria contêineres novos ao
+lado dos antigos** — o Chrome logado continua no antigo, e o novo sobe sem sessão. A troca é:
+
+1. Foto do painel `/app/admin/sessoes` (sem a foto, "voltou" vira opinião).
+2. `docker rm -f rpa-ccc-atendente-central rpa-humano-ccc rpa-humano-jucees rpa-login-humano-diagnostico`
+   — os perfis ficam, estão nos volumes `external`.
+3. `docker compose --profile rpa up -d rpa-humano-ccc rpa-ccc-atendente rpa-humano-jucees rpa-login-humano-diagnostico`
+4. Login humano no VNC de cada um (CCC e JUCEES) e `atendente` do CCC de pé.
+5. `rpa:auditar-frota` deve perder os 4 `container_no_compose` e os 4 `container_reinicia_sozinho`.
+
+⚠️ Conferir no cutover os dois desvios conscientes do `inspect`, anotados no próprio compose: a fila
+do atendente do CCC (bind nas entranhas do Docker → volume `app_storage` em `/dados`) e a rede
+(`bridge` → `postgres-internal`).
 
 ## Log
+
+- 2026-11-03 (6ª parte) — **Auditor agendado com aviso de mudança; Onda D escrita; Onda E
+  cancelada.** O auditor roda 04:40 e avisa o admin **só quando aparece achado novo** — agendar sem
+  avisar seria teatro, e avisar o estado inteiro toda noite treinaria o leitor a apagar o e-mail (5
+  testes). Os 4 contêineres à mão ganharam serviço no compose, com os 3 volumes de perfil como
+  `external: true` (sem isso o cutover entregaria Chrome sem sessão). 🔴 E a Onda E **caiu por
+  medição**: `rpa-ccc-atendente-central` compartilha namespace de PID e de rede com o
+  `rpa-humano-ccc` e dirige por CDP o Chrome que o humano abriu — é sidecar, não dois donos (§F3).
+  Separá-los, como a análise original propunha, quebraria o CDP. O auditor passou a reconhecer
+  sidecar (3 testes) e caiu de 19 para **18** violações. Ficaram para o operador, por serem atos
+  bloqueados ao agente: instalar o timer do inventário e abrir o VNC.
 
 - 2026-11-03 (5ª parte) — **Triagem dos rascunhos: 25 apagados, 0 commitados.** Nenhum guardava
   conhecimento que o repositório já não tivesse em forma melhor — o robô do SIGEF está versionado

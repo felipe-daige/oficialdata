@@ -23,6 +23,14 @@ PADRAO=${FROTA_PADRAO:-rpa}
 DESTINO=/dados/app/private/rpa/inventario/frota.json
 SIMULADO=${FROTA_SIMULADO:-}
 
+# `container:<id>` → nome do contêiner; vazio para `host`, `bridge`, `none` e afins.
+nome_do_namespace() {
+  case "${1:-}" in
+    container:*) docker inspect "${1#container:}" --format '{{.Name}}' 2>/dev/null | sed 's#^/##' ;;
+    *) echo '' ;;
+  esac
+}
+
 # --- contêineres da frota: nome, serviço do compose, política de restart, volumes de PERFIL ------
 # O filtro de perfil é deliberado: `rpa_estado` e `app_storage` são volumes COMPARTILHADOS por
 # desenho, e listá-los faria "dois donos no mesmo perfil" acusar a frota toda. Perfil é o que tem
@@ -37,10 +45,18 @@ conteineres() {
     perfis=$(docker inspect "$nome" --format '{{range .Mounts}}{{.Name}}|{{.Destination}}{{"\n"}}{{end}}' 2>/dev/null \
       | awk -F'|' '$1 ~ /perfil/ || $2 ~ /perfil/ {if ($1 != "") print $1; else print $2}' \
       | sort -u | awk 'BEGIN{ORS=""}{if(NR>1)printf ",";printf "\"%s\"",$0}')
+    # 🔴 Namespace compartilhado: contêiner que divide PID ou rede com outro NÃO abre um segundo
+    # Chrome — dirige o primeiro por CDP em 127.0.0.1. Sem isto o auditor lê sidecar como "dois
+    # donos no mesmo perfil" e a correção proposta quebraria o CDP (medido no CCC em 03/11).
+    # O `inspect` devolve `container:<id>`; aqui o id vira NOME, que é o que o auditor compara.
+    pid_de=$(nome_do_namespace "$(docker inspect "$nome" --format '{{.HostConfig.PidMode}}' 2>/dev/null)")
+    rede_de=$(nome_do_namespace "$(docker inspect "$nome" --format '{{.HostConfig.NetworkMode}}' 2>/dev/null)")
     [ "$primeiro" = 1 ] || echo -n ','
     primeiro=0
-    printf '{"nome":"%s","servico":%s,"restart":"%s","perfis":[%s]}' \
-      "$nome" "$([ -n "$servico" ] && printf '"%s"' "$servico" || echo null)" "${restart:-?}" "$perfis"
+    printf '{"nome":"%s","servico":%s,"restart":"%s","perfis":[%s],"pid_de":%s,"rede_de":%s}' \
+      "$nome" "$([ -n "$servico" ] && printf '"%s"' "$servico" || echo null)" "${restart:-?}" "$perfis" \
+      "$([ -n "$pid_de" ] && printf '"%s"' "$pid_de" || echo null)" \
+      "$([ -n "$rede_de" ] && printf '"%s"' "$rede_de" || echo null)"
   done < <(docker ps --format '{{.Names}}' | grep -i "$PADRAO")
   echo -n ']'
 }

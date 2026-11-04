@@ -191,13 +191,27 @@ class AuditorFrota
             }
 
             foreach (self::agrupar($conteineres, null, 'perfis') as $perfil => $donos) {
-                if (count($donos) < 2) {
+                // 🔴 **Sidecar não é dois donos** (medido 03/11/2026). Contêiner que compartilha o
+                // namespace de PID ou de rede de outro não abre um segundo Chrome: ele DIRIGE o
+                // primeiro por CDP em `127.0.0.1` — é o padrão certo para navegador que não se pode
+                // relançar, e é como o `rpa-ccc-atendente-central` fala com o Chrome que o humano
+                // abriu no `rpa-humano-ccc`. A análise de 03/11 tinha lido isso como "corrida
+                // esperando acontecer" e a correção proposta (separá-los) quebraria o CDP.
+                //
+                // Dois donos de verdade é dois PROCESSOS Chrome no mesmo diretório de perfil, e
+                // disso quem sabe é o inventário de Chromes — a regra 2 do lado de cima.
+                $independentes = array_values(array_filter(
+                    $donos,
+                    fn ($c) => ! self::ehSidecarDe($c, $donos),
+                ));
+
+                if (count($independentes) < 2) {
                     continue;
                 }
 
-                $nomes = implode(', ', array_map(fn ($c) => (string) ($c['nome'] ?? '?'), $donos));
+                $nomes = implode(', ', array_map(fn ($c) => (string) ($c['nome'] ?? '?'), $independentes));
                 $achados[] = self::nota(2, 'um_perfil_um_dono', 'falha', (string) $perfil,
-                    'montado por '.count($donos).' contêineres ('.$nomes.'): dois donos no mesmo perfil é defeito, não arranjo');
+                    'montado por '.count($independentes).' contêineres INDEPENDENTES ('.$nomes.'): dois donos no mesmo perfil é defeito, não arranjo');
             }
 
             // Regra 4 — código que roda em produção está no repositório. Divergente é PIOR que
@@ -255,6 +269,44 @@ class AuditorFrota
         ];
     }
 
+    /**
+     * Assinatura do conjunto de achados: `invariante|alvo`, ordenada, **sem o detalhe**.
+     *
+     * Sem o detalhe de propósito: reescrever a frase de um achado não é fato novo na frota, e faria
+     * o aviso disparar por mudança nossa de texto.
+     *
+     * @param  list<array<string, mixed>>  $achados
+     * @return list<string>
+     */
+    public static function assinatura(array $achados): array
+    {
+        $chaves = array_map(fn ($a) => ((string) ($a['invariante'] ?? '')).'|'.((string) ($a['alvo'] ?? '')), $achados);
+        $chaves = array_values(array_unique($chaves));
+        sort($chaves);
+
+        return $chaves;
+    }
+
+    /**
+     * Achados que não estavam na leitura anterior — o único gatilho de aviso.
+     *
+     * 🔴 **O aviso é da MUDANÇA, não do estado.** A frota carrega violações estruturais que só saem
+     * com janela (contêiner fora do compose, perfil em `/tmp`): repetir as mesmas todo dia treina o
+     * leitor a apagar o aviso, e a próxima passa batida. Achado que SUMIU também não avisa — quem
+     * conta a melhora é o relatório, não o plantão.
+     *
+     * @param  list<array<string, mixed>>  $achados
+     * @param  list<string>  $anterior  assinatura da leitura passada
+     * @return list<array<string, mixed>>
+     */
+    public static function novos(array $achados, array $anterior): array
+    {
+        return array_values(array_filter(
+            $achados,
+            fn ($a) => ! in_array(((string) ($a['invariante'] ?? '')).'|'.((string) ($a['alvo'] ?? '')), $anterior, true),
+        ));
+    }
+
     /** Serviços declarados no `docker-compose.yml` — arquivo de edição coordenada, só leitura aqui. */
     public static function servicosDoCompose(): array
     {
@@ -291,6 +343,29 @@ class AuditorFrota
         }
 
         return $md5;
+    }
+
+    /**
+     * Contêiner que compartilha namespace de PID ou de rede com OUTRO do mesmo grupo.
+     *
+     * @param  array<string, mixed>  $candidato
+     * @param  list<array<string, mixed>>  $grupo
+     */
+    private static function ehSidecarDe(array $candidato, array $grupo): bool
+    {
+        $hospedeiro = (string) ($candidato['pid_de'] ?? $candidato['rede_de'] ?? '');
+
+        if ($hospedeiro === '') {
+            return false;
+        }
+
+        foreach ($grupo as $outro) {
+            if ((string) ($outro['nome'] ?? '') === $hospedeiro) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

@@ -1016,6 +1016,135 @@ services:
     profiles:
       - rpa
 
+  # ---------------------------------------------------------------------------------------------
+  # Sessões humanas adotadas no compose — Onda D de docs/plataforma/rpa/organizacao-da-frota.md
+  # ---------------------------------------------------------------------------------------------
+  # 🔴 Os quatro serviços abaixo existiam como contêiner À MÃO desde 21/10/2026, com
+  # `restart: no`: não voltavam de um reboot do host, não apareciam em `docker compose ps` e não
+  # tinham receita versionada. Um reboot derrubava CCC e JUCEES **sem nenhum alarme dizer por quê**,
+  # porque a procura vai olhar este arquivo. Receita extraída do `docker inspect` dos contêineres
+  # vivos em 03/11/2026, campo por campo.
+  #
+  # 🔴 CUTOVER NÃO É `up -d`. Subir estes serviços cria contêineres NOVOS, com nome de compose, ao
+  # lado dos antigos — e o Chrome logado continua no antigo. A troca mata o Chrome e exige login
+  # humano no VNC: é passo de janela, com o runbook de rebuild do lado. Enquanto a janela não vem,
+  # a declaração aqui já serve de receita e de documentação.
+  #
+  # 🔴 Os três volumes de perfil são `external: true` DE PROPÓSITO. Declarados sem isso, o compose
+  # procuraria `oficialdata_rpa-perfil-ccc` — nome diferente — e criaria um volume VAZIO: o cutover
+  # entregaria um Chrome sem sessão e a perda pareceria culpa do reboot.
+  #
+  # ⚠️ Dois desvios conscientes do `inspect`, a conferir no cutover: (1) a fila do atendente do CCC
+  # era um bind para dentro de `/var/lib/docker/volumes/app_storage/_data/...`; aqui virou o volume
+  # `app_storage` montado em `/dados`, com o mesmo caminho relativo — bind para dentro das entranhas
+  # do Docker quebra em qualquer mudança de driver. (2) a rede era a `bridge` padrão; aqui é
+  # `postgres-internal`, a mesma dos outros nós de RPA, que é a rota de VNC já provada.
+
+  # Chrome do humano para o CCC (inscrição estadual, SVRS). `sleep infinity` porque quem abre o
+  # navegador é o `login-humano-vnc.sh`: o contêiner é só a casa do perfil e do display.
+  rpa-humano-ccc:
+    image: felipedaige/oficialdata:rpa-20260923-a-amostra-amd64
+    restart: unless-stopped
+    init: true
+    user: www-data
+    shm_size: 256m
+    command: ["sh", "-c", "sleep infinity"]
+    networks:
+      - postgres-internal
+    volumes:
+      - /usr/share/zoneinfo:/usr/share/zoneinfo:ro
+      - rpa-perfil-ccc:/estado
+    environment:
+      TZ: America/Sao_Paulo
+      DISPLAY: ":99"
+      RPA_CHROMIUM: /usr/bin/google-chrome
+      HOME: /home/rpa
+    profiles:
+      - rpa
+
+  # Atendente do CCC — SIDECAR do contêiner acima, e é isso que o torna correto.
+  #
+  # 🔴 Ele NÃO abre um segundo Chrome: compartilha os namespaces de PID e de rede do
+  # `rpa-humano-ccc` e DIRIGE por CDP, em `127.0.0.1`, o navegador que o humano abriu — lendo a
+  # porta do `DevToolsActivePort` do próprio perfil. É o padrão certo para navegador que não se pode
+  # relançar. A análise de 03/11 leu o par como "dois donos no mesmo perfil" (§F3) e propôs
+  # separá-los; separar quebraria o CDP, e o auditor `rpa:auditar-frota` hoje reconhece sidecar.
+  rpa-ccc-atendente:
+    image: felipedaige/oficialdata:rpa-20260923-a-amostra-amd64
+    restart: unless-stopped
+    init: true
+    user: "33:33"
+    pid: "service:rpa-humano-ccc"
+    network_mode: "service:rpa-humano-ccc"
+    command:
+      - sh
+      - -c
+      - >-
+        porta=$$(head -1 /estado/sessao/perfil/DevToolsActivePort);
+        exec node /estado/ccc-atendente/ccc-atendente.mjs --atender --porta "$$porta"
+        --perfil /estado/sessao/perfil --fila /dados/app/private/rpa/ccc
+        --saida /estado/ccc-atendente --monitor /estado/govbr-manter/status.json
+    volumes:
+      - /usr/share/zoneinfo:/usr/share/zoneinfo:ro
+      - rpa-perfil-ccc:/estado
+      - app_storage:/dados
+    environment:
+      TZ: America/Sao_Paulo
+      DISPLAY: ":99"
+      CCC_SESSAO_CENTRAL: "1"
+      RPA_INFRA_CATALOGO: /estado/infra-sessoes/catalogo.json
+      RPA_INFRA_INSTANCIA: ccc-humano
+      RPA_CHROMIUM: /usr/bin/google-chrome
+      HOME: /home/rpa
+    depends_on:
+      - rpa-humano-ccc
+    profiles:
+      - rpa
+
+  # Chrome do humano para a JUCEES. Perfil próprio, um dono — nada de sidecar aqui.
+  rpa-humano-jucees:
+    image: felipedaige/oficialdata:rpa-20260923-a-amostra-amd64
+    restart: unless-stopped
+    init: true
+    user: www-data
+    shm_size: 256m
+    command: ["sh", "-c", "sleep infinity"]
+    networks:
+      - postgres-internal
+    volumes:
+      - /usr/share/zoneinfo:/usr/share/zoneinfo:ro
+      - rpa-perfil-jucees:/estado
+    environment:
+      TZ: America/Sao_Paulo
+      DISPLAY: ":99"
+      RPA_CHROMIUM: /usr/bin/google-chrome
+      HOME: /home/rpa
+    profiles:
+      - rpa
+
+  # Chrome de diagnóstico de login humano. Divide a REDE do `rpa`, de propósito: o que roda dentro
+  # do `rpa-1` alcança o CDP deste Chrome em `127.0.0.1` sem porta publicada em lugar nenhum.
+  rpa-login-humano-diagnostico:
+    image: felipedaige/oficialdata:rpa-20260923-a-amostra-amd64
+    restart: unless-stopped
+    init: true
+    user: www-data
+    shm_size: 256m
+    command: ["sh", "-c", "sleep infinity"]
+    network_mode: "service:rpa"
+    volumes:
+      - /usr/share/zoneinfo:/usr/share/zoneinfo:ro
+      - rpa-login-humano-diagnostico:/estado
+    environment:
+      TZ: America/Sao_Paulo
+      DISPLAY: ":99"
+      RPA_CHROMIUM: /usr/bin/google-chrome
+      HOME: /home/rpa
+    depends_on:
+      - rpa
+    profiles:
+      - rpa
+
   # Ponte MTProto — conta de USUÁRIO do Telegram como cliente.
   #
   # Existe por bloqueio de plataforma: a Bot API recusa bot→bot (`USER_BOT_TO_BOT_DISABLED`,
@@ -1075,6 +1204,15 @@ volumes:
   rpa_estado:
   rpa_onr_estado:
   telegram_estado:
+  # 🔴 `external` porque já existem, criados à mão em 21/10/2026, e GUARDAM SESSÃO LOGADA. Sem
+  # isto o compose procuraria `oficialdata_rpa-perfil-ccc` e criaria um volume vazio: o cutover
+  # entregaria Chrome sem sessão e a perda pareceria culpa do reboot.
+  rpa-perfil-ccc:
+    external: true
+  rpa-perfil-jucees:
+    external: true
+  rpa-login-humano-diagnostico:
+    external: true
 
 networks:
   traefik-public:

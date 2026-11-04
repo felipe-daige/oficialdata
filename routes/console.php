@@ -20,6 +20,15 @@ Schedule::command('tjsp:observar-piloto --executar')->dailyAt('09:35')->timezone
     ->when(fn () => in_array(now('America/Sao_Paulo')->toDateString(), ['2026-10-19', '2026-10-20'], true))
     ->withoutOverlapping(15)->runInBackground();
 
+// Disparo ÚNICO, aprovado pelo Felipe em 2026-10-27: orientar o Marcello (Brasil Salomão, user
+// 584) a trocar a repetição do TJMG pelo catálogo pela Vigilância, antes de o ciclo cobrar de novo
+// em 29/10 04:00. A janela de um dia é a guarda; a trava de uma vez por destinatário é do próprio
+// comando (`Cache::add`), então um tick repetido não manda dois e-mails. Depois de 28/10 esta
+// linha não tem mais efeito e pode sair.
+Schedule::command('vigilancia:orientar 584 --enviar')->dailyAt('07:00')->timezone('America/Sao_Paulo')
+    ->when(fn () => now('America/Sao_Paulo')->toDateString() === '2026-10-28')
+    ->withoutOverlapping(10);
+
 Schedule::command('alertas:recalcular')->dailyAt('06:00');
 // Cruzamento entre o que as consultas JÁ PAGAS nomearam e o cadastro do usuário. Não consulta
 // origem e não cobra: relê `consulta_resultados`. Roda logo depois do recálculo diário porque o
@@ -263,6 +272,21 @@ Schedule::command('pgfn:devedores-sync')->cron(\App\Support\AgendaCargas::cron('
 // worker mata job aos 10 (`--timeout=600`) e a fila o reentrega aos ~16 (`retry_after`).
 // `runInBackground` para não travar o laço do `schedule:work` durante a carga.
 Schedule::command('bases:atender-pedidos')->everyMinute()->withoutOverlapping(180)->runInBackground();
+// Auditoria do padrão de alocação da frota de RPA (docs/plataforma/rpa/organizacao-da-frota.md §8).
+//
+// DIÁRIO, e de madrugada, porque o que ele mede não muda de minuto a minuto: perfil fora de volume,
+// contêiner fora do compose, dois donos no mesmo perfil, código de produção fora do repositório.
+// Cadência de plantão aqui seria desperdício — quem cuida do que muda rápido é o `rpa:juntas-vigiar`.
+//
+// 🔴 `--avisar` só manda e-mail/Telegram quando aparece achado NOVO (`AuditorFrota::novos()`). A
+// frota carrega violações estruturais que só saem com janela do Felipe, e repetir as mesmas toda
+// noite treinaria o leitor a apagar o aviso — é assim que a próxima passa batida.
+//
+// ⚠️ Depende do inventário que o HOST grava (`scripts/rpa/rpa-frota-inventario.sh`), porque o
+// `app-1` não tem socket do Docker. Sem ele o comando roda e diz, item por item, o que ficou SEM
+// PROVA — nunca acusa por falta de dado.
+Schedule::command('rpa:auditar-frota --avisar')->dailyAt('04:40')->timezone('America/Sao_Paulo')->withoutOverlapping();
+
 // Mantém viva a sessão do RI Digital aberta por humano. HORÁRIO porque a janela do portal é de 4 h
 // e ROLANTE (medido 2026-08-19): tocar a sessão renova, e renovar é muito mais barato — e mais
 // seguro — que relogar, já que o login é onde o captcha aparece. De hora em hora dá 4 chances de

@@ -250,3 +250,84 @@ it('prefere a lista de serviços que o inventário do host trouxe', function () 
     expect(array_column($r['achados'], 'invariante'))->not->toContain('container_no_compose')
         ->and(array_column($r['sem_prova'], 'invariante'))->not->toContain('container_no_compose');
 });
+
+/**
+ * Assinatura e novidade — o que separa "alarme" de "ruído diário".
+ *
+ * A frota tem 19 violações estruturais que só saem com janela do Felipe. Avisar todo dia as mesmas
+ * 19 treina o leitor a apagar o e-mail, e aí a 20ª passa batida. O aviso é da MUDANÇA.
+ */
+it('a assinatura é estável, ordenada e ignora o texto do detalhe', function () {
+    $a = [
+        ['regra' => 1, 'invariante' => 'perfil_em_volume', 'gravidade' => 'falha', 'alvo' => '/tmp/b', 'detalhe' => 'qualquer coisa'],
+        ['regra' => 3, 'invariante' => 'container_no_compose', 'gravidade' => 'falha', 'alvo' => 'rpa-humano-ccc', 'detalhe' => 'outra'],
+    ];
+
+    expect(AuditorFrota::assinatura($a))->toBe(['container_no_compose|rpa-humano-ccc', 'perfil_em_volume|/tmp/b'])
+        ->and(AuditorFrota::assinatura(array_reverse($a)))->toBe(AuditorFrota::assinatura($a));
+});
+
+it('estado estável não gera novidade, e achado que sumiu não vira aviso', function () {
+    $a = [['regra' => 1, 'invariante' => 'perfil_em_volume', 'gravidade' => 'falha', 'alvo' => '/tmp/b', 'detalhe' => 'x']];
+
+    expect(AuditorFrota::novos($a, AuditorFrota::assinatura($a)))->toBe([])
+        ->and(AuditorFrota::novos([], ['perfil_em_volume|/tmp/b']))->toBe([]);
+});
+
+it('devolve só o achado que ainda não havia na leitura anterior', function () {
+    $antes = ['perfil_em_volume|/tmp/b'];
+    $agora = [
+        ['regra' => 1, 'invariante' => 'perfil_em_volume', 'gravidade' => 'falha', 'alvo' => '/tmp/b', 'detalhe' => 'x'],
+        ['regra' => 2, 'invariante' => 'um_perfil_um_dono', 'gravidade' => 'falha', 'alvo' => 'rpa-perfil-ccc', 'detalhe' => 'y'],
+    ];
+
+    $novos = AuditorFrota::novos($agora, $antes);
+
+    expect($novos)->toHaveCount(1)->and($novos[0]['alvo'])->toBe('rpa-perfil-ccc');
+});
+
+/**
+ * 🔴 Sidecar não é dois donos — medido em 03/11/2026, e por pouco não custou uma janela.
+ *
+ * O `rpa-ccc-atendente-central` compartilha os namespaces de PID **e de rede** com o
+ * `rpa-humano-ccc`: existe UM Chrome, aberto pelo humano, e o segundo contêiner o dirige por CDP em
+ * `127.0.0.1`. É o padrão certo para navegador que não se pode relançar — e a análise de 03/11
+ * (§F3) o tinha classificado como "corrida esperando acontecer", o que teria levado a separá-los e
+ * quebrar o CDP.
+ *
+ * Dois donos de verdade é **dois processos Chrome** no mesmo diretório de perfil, e disso quem sabe
+ * é o inventário de Chromes, não a lista de montagens.
+ */
+it('não acusa dois donos quando o segundo contêiner é sidecar do primeiro', function () {
+    $dados = frotaLimpa();
+    $dados['frota']['conteineres'] = [
+        ['nome' => 'rpa-humano-ccc', 'servico' => 'rpa-humano-ccc', 'restart' => 'unless-stopped', 'perfis' => ['rpa-perfil-ccc']],
+        ['nome' => 'rpa-ccc-atendente-central', 'servico' => 'rpa-ccc-atendente', 'restart' => 'unless-stopped', 'perfis' => ['rpa-perfil-ccc'], 'pid_de' => 'rpa-humano-ccc', 'rede_de' => 'rpa-humano-ccc'],
+    ];
+    $dados['frota']['servicos_compose'] = ['rpa', 'rpa-humano-ccc', 'rpa-ccc-atendente'];
+
+    expect(achadosDe($dados, 'um_perfil_um_dono'))->toBe([]);
+});
+
+it('segue acusando dois contêineres INDEPENDENTES no mesmo perfil', function () {
+    $dados = frotaLimpa();
+    $dados['frota']['conteineres'] = [
+        ['nome' => 'rpa-humano-ccc', 'servico' => 'rpa-humano-ccc', 'restart' => 'unless-stopped', 'perfis' => ['rpa-perfil-ccc']],
+        ['nome' => 'rpa-outro', 'servico' => 'rpa-outro', 'restart' => 'unless-stopped', 'perfis' => ['rpa-perfil-ccc']],
+    ];
+    $dados['frota']['servicos_compose'] = ['rpa', 'rpa-humano-ccc', 'rpa-outro'];
+
+    expect(achadosDe($dados, 'um_perfil_um_dono'))->toHaveCount(1);
+});
+
+it('sidecar não precisa de serviço próprio no compose para deixar de ser acusado de dois donos', function () {
+    $dados = frotaLimpa();
+    $dados['frota']['conteineres'] = [
+        ['nome' => 'a', 'servico' => 'a', 'restart' => 'unless-stopped', 'perfis' => ['p']],
+        ['nome' => 'b', 'servico' => 'b', 'restart' => 'unless-stopped', 'perfis' => ['p'], 'pid_de' => 'a'],
+        ['nome' => 'c', 'servico' => 'c', 'restart' => 'unless-stopped', 'perfis' => ['p'], 'rede_de' => 'a'],
+    ];
+    $dados['frota']['servicos_compose'] = ['rpa', 'a', 'b', 'c'];
+
+    expect(achadosDe($dados, 'um_perfil_um_dono'))->toBe([]);
+});
