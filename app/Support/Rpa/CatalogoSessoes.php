@@ -50,9 +50,27 @@ final class CatalogoSessoes
                 'rotulo' => 'govbr-recuperacao',
                 'container' => 'oficialdata-rpa-1',
                 'perfil' => '/estado/chromes/govbr-recuperacao/perfil',
-                'cdp' => 'porta_dinamica',
+                // 🔴 Migrado em 04/11/2026: este Chrome deixou de ter `--remote-debugging-port`.
+                // Era a porta que fazia o gov.br recusar o login humano, e sem login a sessão não
+                // tinha caminho de volta. O CDP agora entra pelo WebSocket consentido, habilitado
+                // pela pref `devtools.remote_debugging.user-enabled` do perfil.
+                'cdp' => 'websocket_consentido',
                 'conta' => 'gov.br PF (keep-alive de JUCEMG e PDPJ)',
-                'abrir' => 'Perfil em volume, sobrevive a recreate: abrir VNC no display dele (painel de sessões, bloco Chromes), entrar pelo gov.br e conferir `login-humano-vnc.sh manter-status`.',
+                'abrir' => 'Perfil em volume, sobrevive a recreate: abrir VNC no display dele (painel de sessões, bloco Chromes), entrar pelo gov.br e conferir `login-humano-vnc.sh manter-status`. Relançar SEM a porta de automação; a pref já está no perfil. Um clique em "Permitir" POR ORIGEM quando o keep-alive conectar.',
+            ],
+            // 🔴 Acrescentado em 04/11/2026: o TJTO saiu do Chrome do eproc. Enquanto o
+            // `sigef-atendente` depender da API HTTP `/json/*`, o `:92` precisa manter a porta de
+            // automação — e Chrome com a porta não recebe login humano do gov.br. O
+            // `tjto-atendente` foi portado para o CDP consentido e dispensa a porta, então ganhou
+            // navegador próprio, sem a flag, com perfil em volume (o do `:92` vive em `/tmp` e
+            // morre no restart do contêiner).
+            'tjto_humano' => [
+                'rotulo' => 'tjto-humano',
+                'container' => 'oficialdata-rpa-1',
+                'perfil' => '/estado/chromes/tjto-humano/perfil',
+                'cdp' => 'websocket_consentido',
+                'conta' => 'gov.br PF (eproc TJTO 1º e 2º grau)',
+                'abrir' => 'Display :96. Abrir VNC nele, entrar pelo gov.br nos DOIS graus do eproc TJTO e só então religar o atendente (`docker/rpa/ferramentas/tjto-atendente.sh`), clicando "Permitir" na primeira conexão. Relançar SEM a porta de automação: a pref já está no perfil.',
             ],
         ];
     }
@@ -149,14 +167,18 @@ final class CatalogoSessoes
                     '*' => 'VNC no display :94 do contêiner `rpa-humano-ccc` e login gov.br no Chrome de lá — NÃO é o Chrome do eproc. Depois conferir o atendente sidecar (`rpa-ccc-atendente-central`), que lê o `DevToolsActivePort` do mesmo perfil.',
                 ],
             ],
+            // 🔴 Chrome trocado em 04/11/2026: de `eproc_processos` (:92, compartilhado com o SIGEF
+            // e preso à porta de automação) para `tjto_humano` (:96, sem a porta). O atendente foi
+            // portado para o CDP consentido; o perfil vigente é o do `TJTO_PERFIL` no
+            // `tjto-atendente.sh`. Logar no navegador errado era o engano que esta ficha evita.
             'tjto' => [
-                'nome' => 'TJTO eproc (1º e 2º grau)', 'conta' => 'gov.br', 'chrome' => 'eproc_processos', 'modo' => 'atendente',
+                'nome' => 'TJTO eproc (1º e 2º grau)', 'conta' => 'gov.br', 'chrome' => 'tjto_humano', 'modo' => 'atendente',
                 'sinais' => ['tjto_atendente', 'tjto_1g', 'tjto_2g'],
-                'mantem' => '`tjto-atendente.mjs` (batimento até 360 s)', 'teto' => null,
+                'mantem' => '`tjto-atendente.mjs` (batimento até 360 s), por WebSocket consentido', 'teto' => null,
                 'religa_sozinho' => true, 'experimental' => false,
                 'recuperar' => [
-                    'processo_parado' => 'O religador do host sobe sozinho em até 2 min se o Chrome do eproc estiver vivo. À mão: `docker/rpa/ferramentas/tjto-atendente.sh`. '.self::RELANCAR_EPROC,
-                    '*' => 'Grau sem acesso: gov.br caído no Chrome do eproc. '.self::VNC_EPROC.'tjto`.',
+                    'processo_parado' => 'O religador do host sobe sozinho em até 2 min se o Chrome do TJTO estiver vivo. À mão: `docker/rpa/ferramentas/tjto-atendente.sh`. Primeira conexão de cada processo pede um clique em "Permitir" no VNC do :96; falha de consentimento espaça as tentativas em 5 min.',
+                    '*' => 'Grau sem acesso: gov.br caído no Chrome `tjto_humano` (:96). Abrir VNC nele e entrar pelo gov.br nos dois graus; não usar o Chrome do eproc, que é do SIGEF.',
                 ],
             ],
             'sigef' => [

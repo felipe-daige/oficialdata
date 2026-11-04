@@ -324,19 +324,44 @@ propósito:
   hCaptcha e dispara eventos de mouse dentro dele, com o `webSocketDebuggerUrl` que só o
   `/json/list` fornece. `alvos()` resolve achar o iframe, mas não dá sessão para comandar.
 
-Ou seja: SIGEF precisa de uma sessão CDP crua sobre um alvo arbitrário. Duas saídas, e a escolha é
-do Felipe porque muda arquitetura, não código:
+Ou seja: SIGEF precisa de uma sessão CDP crua sobre um alvo arbitrário.
 
-1. **`browser.sessaoDe(targetId)` no `cdp-browser-ws`** — devolve `{cmd}` anexado àquele alvo. Resolve
-   em pouco código e serve qualquer atendente futuro, mas reabre a superfície crua que o módulo evita
-   de propósito, e o alvo vem de uma lista que inclui abas alheias.
-2. **SIGEF em Chrome próprio**, como CCC e JUCEES já fizeram — contêiner e perfil separados, com a
-   porta de automação aberta só ali. O `:92` fica livre para perder a flag e servir o TJTO, e nada da
-   infra consentida precisa mudar. Custa um login gov.br novo e um contêiner.
+🔴 **Chrome próprio NÃO resolve o SIGEF — só muda o endereço do impasse.** Foi a primeira
+recomendação desta sessão, e ela estava errada. O SIGEF precisa da API HTTP (que exige a flag) **e**
+de login humano no gov.br (que a flag impede). Um Chrome novo com a flag não pode ser logado; sem a
+flag, as chamadas HTTP dele morrem. É exatamente o nó do `:92`, mudado de contêiner.
 
-🔴 **Enquanto isso não for decidido, o `:92` NÃO pode perder a flag**, porque o `sigef-atendente`
-morreria. O TJTO está portado e pronto, mas a migração do perfil do `:92` depende do SIGEF sair de lá
-ou ganhar sessão crua.
+O `:92` só tem sessão hoje porque **um Chrome com a flag consegue GUARDAR uma sessão gov.br — ele só
+não consegue CRIAR uma.** Essa assimetria é o que explica a sessão de 18/10 sobreviver 17 dias num
+Chrome onde o login é recusado, e é também por isso que existe
+`/estado/recuperacao-92-20261027/perfil-original.tar`.
+
+A saída do SIGEF, quando houver decisão, é **`browser.sessaoDe(targetId)`** no `cdp-browser-ws`: com
+ela o SIGEF acha o iframe por `alvos()`, anexa e comanda pelo mesmo socket consentido, e passa a
+viver em Chrome sem flag — logável. O preço é reabrir a superfície crua que o módulo evita de
+propósito; mitigação possível é recusar `attach` em alvo do tipo `page` que não tenhamos aberto (a
+aba do humano), permitindo iframe e worker. E validar o fluxo portado **gasta 2Captcha pago**, o que
+exige OK do Felipe por chamada.
+
+### A saída que de fato destravou o TJTO — 04/11/2026
+
+Em vez de mover quem não está portado, moveu-se **quem já está**: o TJTO ganhou Chrome próprio, sem
+a flag, e o `:92` ficou intacto para o SIGEF.
+
+| | recomendação errada | o que foi feito |
+|---|---|---|
+| SIGEF | sair para Chrome próprio | **fica no `:92` com a flag, intocado** |
+| TJTO | esperar o SIGEF sair | **Chrome próprio `:96`, sem flag, com a pref** |
+| login humano | no Chrome do SIGEF (impossível) | no Chrome do TJTO (passa, como no `:90`) |
+
+Não exigiu contêiner novo: o `rpa-1` já roda cinco Chromes em displays separados, que é o padrão do
+`:90` e do `:93`. O perfil novo mora em **`/estado/chromes/tjto-humano/perfil`**, no volume — e isso
+conserta de brinde uma fragilidade antiga, porque o perfil do `:92` vive em `/tmp` e não sobrevive a
+restart do contêiner. `TJTO_PERFIL` no `tjto-atendente.sh` é a chave da virada; vazio ou relativo é
+erro, não default silencioso.
+
+O SIGEF segue sem caminho de volta se a sessão dele cair — mas isso já era verdade antes, e agora
+está isolado num ponto só.
 
 Segundo ponto, que o porte NÃO tentou resolver: **a reserva do TJTO não cabe em `comLease`.** O
 PREPARAR deixa a aba viva até 5 min, atravessando pedidos, para o token do captcha ser resolvido fora;
@@ -441,3 +466,12 @@ Commits: `b69ee1f7`, `e06a3c86`, `96dbadb5`, e os de 03/11 `28fb856c`, `bac649b2
   humano e penduraria um teste automático. SIGEF **não** portado: depende de sessão CDP crua
   (`printToPDF` e o WebSocket do iframe do hCaptcha), o que é decisão de arquitetura — sessão crua no
   módulo ou Chrome próprio, como CCC e JUCEES. Enquanto não decidido, o `:92` não pode perder a flag.
+- 2026-11-04 — TJTO destravado sem depender do SIGEF: em vez de mover quem não está portado, moveu-se
+  quem já está. Chrome próprio no display `:96`, SEM a porta de automação, perfil em
+  `/estado/chromes/tjto-humano/perfil` (volume, ao contrário do `:92`, que vive em `/tmp`), pref
+  gravada antes do primeiro start, porta efêmera em LISTEN conferida. O transporte portado foi
+  validado ANTES, no `:92` ainda com a flag: ali o WebSocket abre sem diálogo, então deu para provar
+  conexão, posse de aba e fechamento sem gastar clique humano. Corrigida no § 4.2 a recomendação
+  errada de dar Chrome próprio ao SIGEF: com a flag ele não pode ser logado, sem a flag suas chamadas
+  HTTP morrem — Chrome com a flag GUARDA sessão gov.br mas não CRIA. `CatalogoSessoes` aponta o TJTO
+  para o Chrome novo, com os invariantes do painel verdes.
