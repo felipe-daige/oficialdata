@@ -28,6 +28,10 @@ class LogHttpRequests
         'secret',
         'key',
         'api_key',
+        // Documento de pessoa: `str_contains` alcança `dados_pf.*.documento`, `cpf_titular` etc.
+        'cpf',
+        'cnpj',
+        'documento',
     ];
 
     /**
@@ -45,6 +49,15 @@ class LogHttpRequests
 
         // Processa a requisição
         $response = $next($request);
+
+        // O usuário é resolvido DEPOIS do $next de propósito: este middleware é global e roda
+        // antes do StartSession, então na entrada a sessão ainda não foi lida e `user()` é sempre
+        // null (1M de linhas `"user":null` no log). Ao voltar, o request já passou pela sessão.
+        // Isto dispensa registrar o middleware também no grupo `web` (que gravaria 2 linhas).
+        $requestData['user'] = $this->capturarUsuario($request);
+        if ($requestData['user'] === null) {
+            unset($requestData['user']);
+        }
 
         // Calcula o tempo de processamento
         $duration = round((microtime(true) - $startTime) * 1000, 2);
@@ -190,15 +203,30 @@ class LogHttpRequests
             }
         }
 
-        // Adiciona informações do usuário autenticado se existir
-        if ($request->user()) {
-            $data['user'] = [
-                'id' => $request->user()->id,
-                'email' => $request->user()->email ?? null,
-            ];
+        return $data;
+    }
+
+    /**
+     * Identifica o usuário autenticado, se houver. Nunca deixa a atribuição derrubar a requisição.
+     *
+     * @return array{id: int, email: string|null}|null
+     */
+    private function capturarUsuario(Request $request): ?array
+    {
+        try {
+            $usuario = $request->user();
+        } catch (\Throwable $e) {
+            return null;
         }
 
-        return $data;
+        if (! $usuario) {
+            return null;
+        }
+
+        return [
+            'id' => $usuario->id,
+            'email' => $usuario->email ?? null,
+        ];
     }
 
     /**
