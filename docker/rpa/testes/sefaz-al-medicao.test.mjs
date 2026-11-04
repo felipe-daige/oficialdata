@@ -1,9 +1,9 @@
 import test from 'node:test';import assert from 'node:assert/strict';import { EventEmitter } from 'node:events';
 import { planoAl, conferirPedidoAl, extrairPdfAl, vigiarAl, VALIDACAO_AL, EMISSAO_AL } from '../src/sefaz-al/medicao.mjs';
 const p = planoAl('63112970000107'), body = JSON.stringify({ numeroDocumento: p.documento, tipoDocumento: 'CNPJ' });
-async function fixture(t, erro) {
+async function fixture(t, erro, retorno = '{}') {
  const cdp = new EventEmitter(), cmds = [];let reservas = 0, posts = 0;
- cdp.send = async (m, d) => { cmds.push([m, d]);return m === 'Fetch.getResponseBody' ? { body: '{}', base64Encoded: false } : {}; };cdp.detach = async () => {};
+ cdp.send = async (m, d) => { cmds.push([m, d]);return m === 'Fetch.getResponseBody' ? { body: retorno, base64Encoded: false } : {}; };cdp.detach = async () => {};
  const g = await vigiarAl({ target: () => ({ createCDPSession: async () => cdp }) }, p, {
  reservar: async () => { reservas++;if (erro === 'reserva') throw Error(); }, marcarValidacao: async () => {},
  marcarEmissao: async () => { posts++;if (erro === 'post') throw Error(); }, privado: async () => {} });t.after(() => g.fechar());
@@ -22,6 +22,11 @@ test('AL reserva antes do captcha, uma validação e uma emissão, nunca segunda
  await f.evento(valida('v'));await f.evento({ ...valida('vr'), responseStatusCode: 200 });assert.equal((await f.g.validacao).ok, true);
  await f.g.emitir(async () => {});await f.evento(emitir('p'));await f.evento(emitir('p2'));
  assert.equal(f.posts(), 1);assert.ok(f.cmds.some(([m, d]) => m === 'Fetch.failRequest' && d.requestId === 'p2'));
+});
+test('AL distingue callback HTTP nativo de success backend, como na prova real03/11', async t => {
+ const f = await fixture(t, null, '{"success":false}');await f.g.iniciarDesafio(async () => {});
+ await f.evento(valida('v'));await f.evento({ ...valida('vr'), responseStatusCode: 200 });
+ assert.deepEqual(await f.g.validacao, { ok: true, http: 200, criterio: 'CALLBACK_HTTP_NATIVO', success_backend: false });
 });
 test('AL bloqueia emissão antes da validação e recusa validação repetida', async t => {
  const f = await fixture(t);await f.evento(emitir('precoce'));assert.equal(f.posts(), 0);

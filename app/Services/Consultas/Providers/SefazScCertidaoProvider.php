@@ -12,7 +12,7 @@ use App\Support\Documento;
 use Illuminate\Support\Str;
 use Symfony\Component\Process\Process;
 
-/** SC em manutenção: recuperação de original conferido, sem nova emissão nem revenda. */
+/** SC em manutenção: entrega do job nativo ou recuperação, sem revenda. */
 class SefazScCertidaoProvider implements ConsultaProvider
 {
     public function nome(): string

@@ -100,7 +100,7 @@ export async function iniciar() {
     ufs.includes('AM') ? import('../sefaz-am/certidao.mjs') : {},
     ufs.includes('CE') ? import('../sefaz-ce/certidao.mjs') : {},
     ufs.includes('AL') ? import('../sefaz-al/certidao.mjs') : {},
-    ufs.includes('SC') ? import('../sefaz-sc/entrega.mjs') : {},
+    ufs.includes('SC') ? import('../sefaz-sc/certidao.mjs') : {},
   ]);
   const porta = Number(process.env.RPA_ESTADUAIS_PORTA ?? 3018);
   if (!Number.isInteger(porta) || porta < 1024 || porta > 65535 || porta === 3000) throw Error('PORTA_INVALIDA');

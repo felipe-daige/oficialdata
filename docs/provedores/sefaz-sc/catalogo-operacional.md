@@ -19,3 +19,9 @@ A descoberta não altera oferta, executor vigente, preço, cota ou gate. Abertur
 Atualização04/11,00h55: provider`sefaz_sc_certidao` e API privada por reuso do PDF original
 260140514066776 comprovados; guarda nativa POST/GET pareados. Emissão nova pelojob e captcha
 autônomo continuam pendentes. CNPJ próprio/PJ semICMS apenas, gate fechado/URLglobal vazia.
+
+
+04/11,01h57: emissão nova **260140514072741** pelo job API/fila/RPA/arquivo/download privados
+comprovada, própriaPJ semICMS. Captcha resolvido por inspeção visual local assistida; autonomia
+sem intervenção, escala e monitor SC continuam pendentes. Recuperação local sem rede do novo
+original conferida. Gate novo fechado/URLglobal vazia; nenhuma liberação comercial.

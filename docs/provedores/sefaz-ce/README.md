@@ -204,3 +204,13 @@ URLglobal/emissão permanente/gates públicos continuam fechados.
 Continuidade04/11,00h58BRT — timer5min ativo; processo responde, GETorigem200 e arquivos da
 própria/terceiro conferidos com os hashes anteriores. Última emissãoAPI datada é preservada;
 nenhum novoPOST, desafio ou emissão. Mantém pendências de desfechos/capacidade/abertura conjunta.
+
+
+Log04/11,01h53 BRT — monitor passivo segue separando atendente, origemGET200 e arquivos
+própria/terceiro conferidos; sem canário de nova emissão, novos atos ou custos. Capacidade e
+continuidade permanecem pendentes; nenhum gate foi aberto.
+
+
+04/11,17h38 BRT — monitor mantém atendente responde/GET200(372ms)/arquivos própria+terceiro
+conferidos, sem emissão nova. Leitura17h42 confirmou os mesmosPID/início/perfilSP/PE. Sem
+renovação/login por este monitor; disponibilidade contínua permanece não homologada.

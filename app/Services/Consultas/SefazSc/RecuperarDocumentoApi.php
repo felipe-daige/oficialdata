@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Ramsey\Uuid\Uuid;
 
-/** Reconciliação interna explícita do mesmo protocolo; nunca reenvia à origem nem cobra. */
+/** Reconciliação interna explícita do mesmo protocolo; nunca reenvia emissão nem cobra. */
 final class RecuperarDocumentoApi
 {
     public function __construct(private RpaClient $rpa, private SefazScCertidaoProvider $provider,
@@ -51,7 +51,8 @@ final class RecuperarDocumentoApi
             }
             $id = (string) Uuid::uuid5(Uuid::NAMESPACE_URL,
                 "oficialdata:estadual:{$responsavel}:{$protocolo}:{$tipo}:{$alvoId}:sefaz_sc_certidao");
-            // Esta rota só lê a reserva e arquivos do RPA. Não chama consultar(), solver ou emissão.
+            // Recupera a resposta/arquivo; pode fazer o GET pareado ainda não reservado.
+            // Não chama consultar(), solver nem POST emissor.
             $envelope = $this->rpa->sefazScCertidao($doc, $id, (string) $responsavel, recuperar: true);
             $resposta = $this->provider->conferirEntrega($envelope, $doc, $responsavel);
             if ($resposta->status !== 'sucesso') {
@@ -64,7 +65,7 @@ final class RecuperarDocumentoApi
             ));
 
             return ['status' => 'SUCESSO', 'protocolo' => $protocolo,
-                'replay_local' => false, 'recuperacao' => 'ARQUIVOS_RPA_SEM_ORIGEM'];
+                'replay_local' => false, 'recuperacao' => $envelope['recuperacao'] ?? 'CHECKPOINT_RPA_SEM_REEMISSAO'];
         });
     }
 }

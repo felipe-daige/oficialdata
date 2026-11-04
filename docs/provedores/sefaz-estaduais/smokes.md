@@ -699,3 +699,29 @@ fallback pago preservadas. Sem mudanças comerciais. Próximo avanço: confiabil
 e emissor nativoSC no job, conservando as demais pendências da matriz27UFs.
 
 Provas seladas04/11: `/var/www/html/assets-privados/sefaz-al-sc-sp-20261104` — 198artefatos+SHA256SUMS, SHA256 do manifesto`80f301ab0be1e13b0432ed7a72f4d8bf0cd6251ee4f41c1a490b1acf6c58f923`. Anexo de gates/configuração real`assets-privados/sefaz-al-sc-sp-20261104-gates.json`, SHA256`d22fb442e567ccd94e23239e3e0a36f1792ea7b3d235cb963e1247d2a3ca7456`. Pacotes anteriores preservados; sem credenciais temporárias ou chave solver nos anexos.
+
+
+04/11,01h57 — [SC](../sefaz-sc/smokes.md): nova260140514072741 pelo job/API/fila/RPA/arquivo/
+download, um Buscar+uma Solicitar nova+umGET; captcha assistido local/R$0, autonomia pendente.
+Recuperação local sem rede do novo original conferida. [AL](../sefaz-al/smokes.md): comparação
+pareada revelou HTTP200/success:false no callback03/11 e erros de classificação04/11;
+zero gasto adicional. [RR](../sefaz-rr/smokes.md): GET/script/formulário medidos, semPOST.
+SP06h05 ainda futuro01h57; CE monitorado/sem nova emissão, gates fechados/abertura conjunta.
+
+
+04/11,06h05 BRT — [experimentoSP](../sefaz-sp/smokes.md) executou uma entrada regular
+reservada: cookies adequados enviados, SIDEB302/SSO/IDP até gov.br/login200; zero bloqueios,
+sem recuperação silenciosa/login/emissão/reagendamento. TTL/causa original ainda abertos.
+Análise17h40BRT; requisito24/7 permanece não atendido. Gasto externo novoR$0.
+
+
+Provas privadas seladas: `/var/www/html/assets-privados/sefaz-sc-job-al-rr-20261104` — 133 artefatos+SHA256SUMS,
+SHA256 do manifesto `7e18139a46cb6f440d24923c579bd7067df96a995e0fd680bc1c8fd6e662eac7`. Inclui original/atos/capturas cifradasSC,
+API isolada, comparaçãoAL, descobertaRR e resultadoSP06h05. Pacotes anteriores preservados;
+sem chave de solver, token interno ou credenciais temporáriasAPI em claro.
+
+
+Anexo final de verificação: `/var/www/html/assets-privados/sefaz-sc-job-al-rr-20261104-verificacao-final` —6artefatos+SHA256SUMS,
+manifestoSHA256`a0c3a29a68dbaf37a8499dd9e0b8b99c3d8ce52a1a06a7b1b7344775480f863c`. Guarda a regressãoNode35, código adicional
+conferido, gates efetivos fechados e leitura final de processo/perfilSP/PE e monitorCE.
+Não altera o pacote selado original nem representa nova emissão.

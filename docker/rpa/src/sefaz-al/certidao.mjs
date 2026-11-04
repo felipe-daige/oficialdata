@@ -82,7 +82,9 @@ export function criarAtendimentoAl({ base, token, comChrome, emitir = false, aut
             await gravarAl(dir, 'classificacao.json', JSON.stringify(custo));
           });
           if (custo.estado !== 'TOKEN_NATIVO') return falha('AL_DESAFIO_NAO_CONCLUIDO_SEM_REPETICAO');
-          if ((await esperar(guarda.validacao, limiteEsperaMs)).ok !== true) return falha('AL_VALIDACAO_INDETERMINADA_SEM_REPETICAO');
+          const callback = await esperar(guarda.validacao, limiteEsperaMs);
+          await privado('CALLBACK_CONFERIDO', callback);
+          if (callback.ok !== true) return falha('AL_VALIDACAO_INDETERMINADA_SEM_REPETICAO');
           etapa = 'EMITIR';await guarda.emitir(() => submeter(page));
           const r = await esperar(guarda.resultado, limiteEsperaMs);
           if (r.http !== 200 || !r.bytes) return falha('AL_EMISSAO_INDETERMINADA_SEM_REPETICAO');

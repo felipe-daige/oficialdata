@@ -758,3 +758,59 @@ umlogin humano é protocolo condicional, não realizado ou pedido nesta rodada. 
 Experimento06h05 ainda futuro: timeractive/NextElapse correto, serviço sem início/resultado.
 Sem falha de disparo ou reagendamento. SP2193895/ticks80983903 ePE1943430/ticks73636973,
 perfis conferidos por/proc, semCDP/login/emissão. Nenhuma nova evidência de TTL ou reusoSSO.
+
+
+04/11,01h57 BRT — relógio anterior ao timer06h05; timer ativo/serviço ainda sem início e
+resultado ausente. PerfisSP/PE conferem PID/início/caminho. Zero navegação/login/emissão,
+gasto externoR$0; não é prova de autenticação atual nem falha do agendamento.
+
+
+## Ledger — resultado do experimento04/11,06h05 — análise17h40 BRT
+
+A unidade executou06:05:05–06:05:12 BRT/exit0. Resultado observado06:05:12.869, reserva e
+resultado preservados em `/estado/sefaz-sp/experimento-20261104`. Não houve falta de disparo,
+reagendamento, login, emissão ou tentativa posterior para restabelecer o serviço.
+
+Cadeia medida: SIDEB/EmitirECND **302** → IdentitySEFAZ **302** → IDP-SP/OpenID **303** →
+gov.br/authorize, com transição posterior **302/login** → loginHTTP200. Estado terminal
+AGUARDANDO_INTERVENCAO_HUMANA, formulário=false/Sair=false/mesma_rota=false/login=true.
+O HTTP200 era da página de login. Zero requisições bloqueadas pela guarda; renovação no
+servidor NÃO_COMPROVADA. Não interpretar cópias de resposta/ExtraInfo na telemetria como novas
+entradas regulares; o experimento foi reservado uma vez e realizou o fluxo nativo delimitado.
+
+FedAuth/FedAuthC1/C2/C3 do SIDEB foram efetivamente enviados sem bloqueios de domínio/caminho;
+FedAuth/C1/C2 e ASP.NET_SessionId adequados à rota de SSO também foram enviados. Cookies de
+outros escopos bloqueados por DomainMismatch/NotOnPath são esperados, não perda global do jar.
+IDP enviou AUTH_SESSION_ID e recebeu outro; isso é estado de fluxo, não prova de autenticação
+renovada. No gov.br os eventos de cookies enviados capturados estão vazios, embora o inventário
+local conserve cookie de infraestruturaINGRESSCOOKIE. Não inferir uma sessão gov.br válida de
+cookie de infraestrutura ou da existência de outros cookies omitidos por privacidade.
+
+**Conclusão limitada:** a credencial local do SIDEB não foi suficiente e a reentrada oficial
+não recuperou silenciosamente SIDEB/SSO nessa manhã. “SSO ainda válido que recupera SIDEB” não
+foi demonstrado. Perda total de cookies no cliente e bloqueio do nosso guarda não explicam
+esta execução. A captura não revela o TTL interno nem por que a sessão perdeu validade entre
+20:17–20:22 na noite anterior; nessa perda inicial faltava a mesma cadeia completa. Tampouco
+prova política do órgão obrigando autenticação humana periódica.
+
+A pausa do mantenedor e os perfis foram preservados. Não usar novos logins como correção
+operacional provisória. **Autonomia24/7 segue não atendida.** Ambiente dedicado prepara
+isolamento, sem criar direito de renovação no órgão. Alternativa oficialM2M/renovação delegada
+continua a confirmar com contrato da SEFAZ; não há alternativa autônoma homologada nem fallback
+pago ativado. Para uma nova autenticação ser útil, o experimento já descrito deve capturar a
+próxima perda desde o início autenticado e a única reentrada, com pausa imediata na recusa;
+sem acompanhamento e captura prontos, não pedir VNC. Nenhum login solicitado nesta análise.
+Log04/11 — experimento executado analisado; cookies enviados/recusa/SSO distinguidos, sem
+prometer TTL, sessão permanente ou autonomia.
+
+
+Provas privadas seladas: `/var/www/html/assets-privados/sefaz-sc-job-al-rr-20261104` — 133 artefatos+SHA256SUMS,
+SHA256 do manifesto `7e18139a46cb6f440d24923c579bd7067df96a995e0fd680bc1c8fd6e662eac7`. Inclui original/atos/capturas cifradasSC,
+API isolada, comparaçãoAL, descobertaRR e resultadoSP06h05. Pacotes anteriores preservados;
+sem chave de solver, token interno ou credenciais temporáriasAPI em claro.
+
+
+Anexo final de verificação: `/var/www/html/assets-privados/sefaz-sc-job-al-rr-20261104-verificacao-final` —6artefatos+SHA256SUMS,
+manifestoSHA256`a0c3a29a68dbaf37a8499dd9e0b8b99c3d8ce52a1a06a7b1b7344775480f863c`. Guarda a regressãoNode35, código adicional
+conferido, gates efetivos fechados e leitura final de processo/perfilSP/PE e monitorCE.
+Não altera o pacote selado original nem representa nova emissão.

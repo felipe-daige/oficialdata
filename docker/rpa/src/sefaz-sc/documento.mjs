@@ -1,5 +1,11 @@
 /** Delta WebForms é um envelope por comprimento; nunca executar JavaScript recebido. */
 export const DOWNLOAD_SC = 'https://sat.sef.sc.gov.br/tax.NET/Sat.CtaCte.Web/ExibirCertidaoDebitosFiscais.ashx';
+export function listaExistenteSc(bytes, documento) {
+ const html = blocosDeltaSc(bytes).filter(b => b.tipo === 'updatePanel').map(b => b.texto).join('\n');
+ const texto = html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ');
+ return texto.includes('Lista de CNDs já emitidas para o contribuinte') && texto.includes(documento.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5'))
+  && html.includes('Body_Main_Main_ctnResultado_btnGerarCnd') && html.includes('ctl00$ctl00$ctl00$Body$Main$Main$ctnResultado$btnGerarCnd');
+}
 export function blocosDeltaSc(bytes) {
  const s = bytes.toString('utf8'), out = [];let p = 0;
  const campo = () => { const fim = s.indexOf('|', p);if (fim < 0) throw Error('DELTA_SC_INCOMPLETO');const r = s.slice(p, fim);p = fim + 1;return r; };

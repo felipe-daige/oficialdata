@@ -11,3 +11,14 @@ export async function prepararFormularioSc(page, documento) {
   await page.waitForSelector('iframe[src*="recaptcha"][src*="anchor"]', { timeout: 20000 });
   return { estado: 'FORMULARIO_SC_PREENCHIDO_SEM_SUBMISSAO', emissao: false, solver: false };
 }
+
+export async function submeterSc(page) {
+  // O textarea recebe token antes do fim da animação do iframe. Clicar nesse intervalo
+  // pode atingir a sobreposição e não o Buscar. Esperar alvo efetivamente clicável.
+  await page.waitForFunction(() => {
+    const e = document.querySelector('#Body_Main_Main_sepBusca_btnBuscar');if (!e || e.disabled) return false;
+    const r = e.getBoundingClientRect(), alvo = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+    return !!alvo && (alvo === e || e.contains(alvo));
+  }, { timeout: 10000 });
+  await page.click('#Body_Main_Main_sepBusca_btnBuscar');
+}

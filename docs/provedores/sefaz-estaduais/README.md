@@ -596,3 +596,22 @@ Regressão final41Node/10PHP/86verificações, bancos exclusivos sem limpeza das
 gates novos/URLs globaisAL/SC/CE fechados; chave comercial, abertura conjunta e ausência de
 fallback pago preservadas. Sem mudanças comerciais. Próximo avanço: confiabilidade do desafioAL
 e emissor nativoSC no job, conservando as demais pendências da matriz27UFs.
+
+
+## Continuidade04/11,02h — SC novo job, autonomia separada
+
+[SC](../sefaz-sc/README.md) emitiu nova260140514072741 no protocolo8/API comum→fila→RPA→
+arquivo→download, com captcha assistido local; recuperação local do novo original conferida.
+Autonomia/escala/monitor SC pendentes. [AL](../sefaz-al/README.md) teve callback03/11
+HTTP200/success:false esclarecido e quatro classificações comparadas, sem novo gasto; emissão
+autônoma no job pendente. [RR](../sefaz-rr/README.md) tem formulário/scripts GeneXus medidos,
+semPOST. SP06h05 ainda futuro na conferência01h57, CE monitorado sem nova emissão, AM/MS/RO/PE
+preservados. Matriz27UFs separa autonomia, recuperação/download e disponibilidade comercial.
+32Node/86PHP/1749asserções passaram em isolamento; gates novos fechados/abertura conjunta.
+
+
+Atualização04/11,17h40BRT — o experimentoSP agendado06h05 **executou**: SIDEB recebeuFedAuth,
+mas redirecionou viaSSO/IDP até login gov.br. HTTP200final não era autenticado; sem bloqueio do
+guarda, login ou reemissão. Reuso silencioso não ocorreu, causa/TTL da perda original e solução
+oficialautônoma ainda pendentes. SC emissão nova pelojob comprovada com captcha assistido;
+AL e SC seguem sem homologação de emissão autônoma. Nenhum gate aberto nesta frente.

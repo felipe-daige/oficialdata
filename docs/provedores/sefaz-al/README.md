@@ -171,3 +171,41 @@ parada protegida e ExecStop explícito corrigiram o ciclo, sem tocar SP/PE. Não
 relógio nem matar Chromes genéricos. Monitor funcional periódicoAL, precisão/capacidade e
 abertura conjunta continuam pendentes. Log04/11 — job integrado, recuperação histórica validada,
 prova real nova limitada pelo captcha; gates fechados, sem fallback ou mudança comercial.
+
+
+## Comparação pareada03/11 ×04/11 — diagnóstico04/11,01h27 BRT
+
+Sem novas tarefas pagas: leitura cifrada da tentativa bem-sucedida e das quatro tarefas
+posteriores, mais scripts públicos já arquivados. Em03/11 foram2 **CoordinatesTask**, imagem
+PNG500×470/caixa500×470, `minClicks=1`, comment “Clique em todos os laços fechados”, sem
+maxClicks; no04/11 também CoordinatesTask/minClicks1. Singular com2pontos e a primeira resposta
+sobre laços abertos estão documentados; uma tarefa avança para próxima rodada e encerra o
+limite, não demonstra expiração. GridTask não foi usado nessas seis tarefas. A instrução
+bilíngue e cardinalidade singular são correções posteriores, ainda sem prova paga de acerto.
+
+A prova03/11 manteve a página do piloto preparada por mais tempo; os jobs04/11 usaram Chrome
+novo por intenção. Ambos são sessões próprias, sem token transportado entre elas. Cookies
+iniciais observados têm nome__cf_bm; após sucesso havia tambémhmt_id/__cflb. Nomes/cookies não
+provam equivalência de score nem causa da recusa. Driver compartilhado e escalaPNG/caixa
+seguem o mesmo contrato. Poll anterior tinha teto90s/HTTP20s; atual70s/15s. Todas as quatro
+tarefas retornaram resposta/custo, portanto não há timeout do solver que explique esses finais.
+
+**Correção do critério de validação:** o callback real03/11 `validaHcaptcha` retornouHTTP200,
+mas corpo **`{"success":false}`**; o POSTemissor200 entregou o PDF imediatamente depois. O
+JavaScript oficial arquivado `onCaptchaSuccess` habilita no `next` HTTP quando o token existe,
+sem consultar o campo success; `onCaptchaExpired` desabilita a tela. Não alteramos esse código
+nem injetamos token/estado. A amostra prova entrega no fluxo nativo, **não validação positiva
+do token pelo backend**. A guarda agora registra `CALLBACK_HTTP_NATIVO` e `success_backend`
+separadamente; teste local cobre success:false. Nas quatro tarefas04/11 não houve callback,
+logo validade/expiração/vínculo do token no backend nem chegaram a ser medidos. Não atribuir
+a falha a sessão vencida ou callback sem evidência; TTL do token permanece desconhecido.
+
+Próximo experimento só faz sentido para discriminar erro de classificação versus mudança da
+imagem entre captura e clique: imagem/hash/caixa pareados antes e depois da resposta, pontos e
+cardinalidade conferidos, callback/expiração por evento sanitizado na mesma aba. Parar em
+recusa visível, imagem divergente, token expirado, limite de tarefas ou resultado indeterminado;
+não enviar outra rodada com a mesma configuração para testar sorte. Nenhum novo ato pago foi
+armado nesta revisão e não há orçamento restante. **US$0,024 das quatro tarefas anteriores**
+permanece o gasto efetivo sem entrega; gasto adicional desta análiseR$0/US$0. Original03/11 e
+recuperação comprovados, emissão autônoma pelo job ainda pendente. Log04/11 — callback e
+classificação separados com evidência, sem novas tarefas ou emissão.

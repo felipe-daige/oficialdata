@@ -669,3 +669,13 @@ atualizada, AM/MSescopo preservado/ROsemhipótese, gatesfechados/abertura conjun
 captcha limitado (US$0,024 nesta rodada). [SC](sefaz-sc/README.md) tem original e API privada
 por recuperação, emissão autônoma nojob pendente. [SP](sefaz-sp/README.md): experimento06h05
 ainda futuro na auditoria01h02, sem novo login; CE monitor ativo e demais pendências preservadas.
+
+
+04/11,02h — [SC](sefaz-sc/README.md): emissão nova pelo job/API/download privados comprovada,
+captcha assistido local/autonomia pendente. [RR](sefaz-rr/README.md): formulário GeneXus e
+scripts públicos medidos em Chromium, ainda sem POST/provider. Gates novos fechados.
+
+
+04/11,17h40 — experimento[SP](sefaz-sp/README.md)06h05 executado: cookiesSIDEB/SSO enviados,
+redirect até login gov.br, sem recuperação silenciosa ou bloqueio da guarda. TTL/causa da
+perda anterior e autonomia24/7 continuam pendentes; nenhum novo login solicitado.

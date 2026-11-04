@@ -5,7 +5,7 @@ owner: OficialData
 tags: [provedor, sefaz-sc, cnd-estadual, descoberta]
 ---
 
-# SEF-SC — original próprio e API por recuperação; emissão integrada pendente
+# SEF-SC — emissão nova pelo job comprovada com captcha assistido; autonomia pendente
 
 [Origens](../origens.md) · [Matriz das 27 UFs](../sefaz-estaduais/portais-uf.md)
 
@@ -54,7 +54,8 @@ mesma chave comercial, sem fallback pago. Sem capacidade ou disponibilidade homo
 - [x] Preparação e guarda de uma consulta implementadas e testadas localmente.
 - [x] Resposta nativa, original, identidade e equivalência negativa PJ sem inscrição ICMS.
 - [x] Provider/API privada/arquivo/download por reuso explícito do original.
-- [ ] Nova emissão pelo job, outros desfechos, terceiros, monitor e capacidade.
+- [x] Emissão nova pelo job API até o download privado, com resolução visual local assistida.
+- [ ] Emissão autônoma com desafio, outros desfechos, terceiros, monitor e capacidade.
 - [ ] Monitor funcional e capacidade sustentada.
 
 Log04/11 — SC escolhida pelo formulário público acessível; ES voltou a expirar sem resposta.
@@ -108,3 +109,70 @@ capacidade sustentada e monitor continuam pendentes.41 testesNode e10PHP/86verif
 regressão conjuntaAL/SC, sem provar vazão da origem. Gasto externoSC realR$0; tempo de assistência
 visual não deve ser omitido. Log04/11 — original/GET pareados eAPI por recuperação comprovados;
 gates fechados/abertura conjunta, sem fallback pago ou mudança comercial.
+
+
+## Prova nova pelo job — 04/11/2026, 01h57 BRT
+
+**Protocolo8**, banco exclusivo `oficialdata_test_sefaz_20261104_scjob`, conta integradora comum
+9170000000001: API/aceite202 → fila database → worker → RpaClient → Chromium descartável →
+consulta/lista → Solicitar nova CND → GET original → provider/parser → arquivo privado →
+download200. **Nova certidão260140514072741**, emitida04/11/2026 **01:57:56**, validade03/05/2027,
+CNPJ63.112.970/0001-07 e F. D. D. SERVICOS LTDA. **115142bytes**, SHA256
+`85290f637913b9ebbba508640ff04d30e7b55b4f3888629081b1f80b32fd43a5`.
+Diferente da260140514066776 das00h43, cuja API anterior comprovou somente reuso. Texto e
+inspeção visual do PDF novo conferidos; original assinado integralmente, assinatura válida por
+pdfsig, cadeia do emissor ainda não confiada no NSS local. Mesma família negativaPJ semICMS e
+mesmo escopo SEF já comparados a2históricos; nenhuma chamada paga InfoSimples.
+
+**Limite da autonomia:** uma rodada visual foi classificada localmente pelo agente, sem VNC,
+serviço pago ou token externo. O token nasceu no widget da mesma aba. Os30,909s registrados
+incluem essa assistência. A cadeia do job foi comprovada; **não foi comprovada emissão autônoma
+quando há desafio visual**. Não homologar escala/24h a partir desta emissão.
+
+### Contrato adicional efetivamente medido
+
+Quando já existe CND, Buscar devolve “Lista de CNDs já emitidas para o contribuinte”, sem criar
+outra. O job confere o CNPJ e o botão nativo antes de permitir um segundoPOST para a mesmaURL,
+evento `ctl00$ctl00$ctl00$Body$Main$Main$ctnResultado$btnGerarCnd`, `__EVENTARGUMENT` vazio,
+ViewState/EventValidation da página corrente. Um Buscar e uma Solicitar nova no protocolo8;
+nenhum replay. O delta da emissão confirmou a nova certidão antes do GET.
+
+`certidao.mjs`/`arquivos.mjs` integram sessão, exclusão flock, reserva e AES256GCM no namespace
+`sefaz-sc-intencao-v1:<diretório>:<token interno>`. Reserva porUUID/dono antes do Chrome;
+checkpoint cifrado+fsync antes de cadaPOST e retorno cifrado antes de liberá-lo. A lista
+reconhecida é aplicada ao DOM para o próximo clique nativo; resposta emissora é capturada e
+retida para impedir popup/GET concorrente. GET estrito no host/rota medidos, sem redirects,
+cookies por domínio/caminho, limite5MiB e reserva antes da transmissão. Preservar a versão da
+chave antes de rotacionar o token interno. Ausência/corrupção de retorno mantém indeterminação,
+sem reemitir. GET já reservado sem resposta também não é repetido automaticamente.
+
+### Falhas preservadas e recuperação
+
+Protocolos4/5/6 não transmitiramPOST: seletor de grade ausente, clique após token sem POST e
+iframe ausente, respectivamente. Sondas sem emissão separaram essas falhas. Tiles visíveis
+substituíram o contêiner antigo. No protocolo7, guarda capturou umPOST Buscar/lista existente;
+nenhuma nova emissão. A captura de08 comprovou `clicavel=false` sob a sobreposição ao receber
+o token; esperar o hit-test do botão ficar livre permitiu o clique e osPOSTs. A ausência isolada
+do iframe no06 não foi reproduzida na sonda GET seguinte; causa dessa intermitência permanece
+aberta. Não é prova de veto/captcha inviável. Nenhum desses protocolos foi reenviado.
+
+No08: uma chamadaRPA, download200/hash exato, replay manteve protocolo e ledger, conflito422,
+outra conta404/status ePDF, fila0, tokens temporários revogados. Auditoria01h58 recuperou o
+novo original em outra instância com browser/rede proibidos, mesmo hash/emissao_nova=false;
+outro dono recusado. Isso é recuperação local do novo ato, não outra emissão nem novo GET.
+Crash antes do GET/resposta ausente e recuperação exclusiva do GET foram testados localmente
+com transporte simulado; não declarar esses cenários como falha real observada na origem.
+
+Gasto externo da rodada SC **R$0** em cinco pedidos privados (4–8), incluindo os sem entrega.
+Não existe custo pago de solver SC; há tempo de assistência. Atendentes temporários fecharam
+após resposta; emissor permanente/URLglobal seguem desabilitados. Saúde do servidor isolado
+não substitui canário funcional; monitor periódico SC, terceiros/contribuintes/outrosdesfechos,
+confiabilidade do widget e capacidade sustentada pendentes. Log04/11 — emissão nova pelo job e
+recuperação local comprovadas; captcha assistido/autonomia e abertura conjunta continuam abertos.
+
+
+Verificação complementar04/11,17h45BRT —35testesNode passaram após incluir retorno ausente
+na segunda etapa, recuperação pós-emissão e exclusão concorrente da mesma intenção. Campos
+CNPJ/tipo eventualmente conservados no segundoPOST são conferidos contra o alvo vinculado.
+Essas guardas adicionais foram testadas localmente; nenhuma emissão foi repetida para isso.
+A regressão PHP anterior continua86testes/1749asserções em banco exclusivo, transporte simulado.

@@ -943,3 +943,20 @@ Regressão final41Node/10PHP/86verificações, bancos exclusivos sem limpeza das
 gates novos/URLs globaisAL/SC/CE fechados; chave comercial, abertura conjunta e ausência de
 fallback pago preservadas. Sem mudanças comerciais. Próximo avanço: confiabilidade do desafioAL
 e emissor nativoSC no job, conservando as demais pendências da matriz27UFs.
+
+
+## Continuidade04/11,02h — emissão integrada SC comprovada com assistência
+
+Autoridade atual: [SC](../sefaz-sc/README.md) e [matriz27UFs](portais-uf.md). Protocolo8
+comprovou nova260140514072741 porAPI/fila/job/RPA/original/arquivo/download, distinta da
+recuperação00h55 do original00h43. Buscar pode listar vigentes; Solicitar nova CND é segundo
+evento nativo, com checkpoint cifrado e no máximo um ato por etapa. Captcha assistido local
+permanece limite: não declarar emissão autônoma AL/SC concluída. AL comparado sem novo gasto,
+RR GET/formulário medidos semPOST. SP timer06h05 permanece futuro na conferência01h57; CE
+monitorado, perfisSP/PE preservados. Gates novos fechados, abertura conjunta e sem fallback pago.
+
+
+Atualização04/11,17h40BRT — SP06h05 foi executado/analisado: cookiesSIDEB/SSO enviados,
+redirecionamento até login gov.br, sem bloqueio do guarda e sem recuperação silenciosa.
+TTL/causa da perda20:17→20:22 não determinados; não pedir login para restabelecer. Autoridade
+no [contratoSP](../sefaz-sp/README.md). Demais provas/pendências da matriz preservadas.

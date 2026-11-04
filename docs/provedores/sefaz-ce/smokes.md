@@ -111,3 +111,13 @@ Limpeza de bancos temporários continua pendente, nenhum banco existente apagado
 04/11,00h58BRT — ciclo passivo: própria e terceiro ARQUIVOS_CONFERIDOS, origem200 e atendente
 responde; emissãofalse. Não é emissão funcional nova nem revalidação paga; controles anteriores
 202626504607/202626504739 permanecem como prova histórica. Timer ativo, sem alteração do3023.
+
+
+04/11,01h53 BRT — monitor passivo ativo: atendente responde, origemGET200/215ms, arquivos
+própria e terceiro conferidos nos hashes anteriores; emissão_atual NÃO_TESTADA_SEM_NOVO_ATO e
+disponibilidade_continua NÃO_HOMOLOGADA. Nenhum novoPOST/solver/login. PerfisSP/PE preservados.
+
+
+04/11,17h38 BRT — monitor mantém atendente responde/GET200(372ms)/arquivos própria+terceiro
+conferidos, sem emissão nova. Leitura17h42 confirmou os mesmosPID/início/perfilSP/PE. Sem
+renovação/login por este monitor; disponibilidade contínua permanece não homologada.
