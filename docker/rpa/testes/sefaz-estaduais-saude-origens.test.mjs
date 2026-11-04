@@ -12,7 +12,7 @@ test('processo, alcance e prova histórica independentes não são emissão func
     }, origemGet: async uf => { chamadas.push([uf, 'GET']);return uf === 'DF' ? 200 : 503; },
     lerProvas: async () => JSON.stringify({ DF: { ambiente: 'HOMOLOGACAO_PRIVADA',
       conferido_em: '2026-11-03T06:10:00Z', sha256: 'a'.repeat(64), cookie: 'NAO_EXPORTAR' } }) });
-  assert.deepEqual(chamadas, [['http://rpa-cjf:3020/estado', 'GET'], ['DF', 'GET'], ['MA', 'GET']]);
+  assert.deepEqual(chamadas, [['http://rpa-cjf:3020/estado', 'GET'], ['http://rpa-cjf:3023/estado', 'GET'], ['DF', 'GET'], ['MA', 'GET'], ['CE', 'GET']]);
   assert.equal(r.df.processo.estado, 'ATENDENTE_RESPONDE');
   assert.equal(r.df.origem.estado, 'HTTP_ACESSIVEL');
   assert.equal(r.df.funcional.disponibilidade_atual, 'NAO_MEDIDA');
@@ -30,7 +30,7 @@ test('falhas técnicas não acionam repetição, login ou mudança de gate', asy
     fetchImpl: async () => { throw Error('NAO_EXPORTAR'); },
     origemGet: async () => { tentativas++;throw Error('NAO_EXPORTAR'); },
     lerProvas: async () => 'JSON invalido' });
-  assert.equal(tentativas, 2);assert.equal(r.df.processo.estado, 'SEM_RESPOSTA');
+  assert.equal(tentativas, 3);assert.equal(r.df.processo.estado, 'SEM_RESPOSTA');
   assert.equal(r.ma.origem.estado, 'FALHA_DE_TRANSPORTE');
   assert.equal(r.gate_aberto, false);assert.doesNotMatch(JSON.stringify(r), /NAO_EXPORTAR/);
 });

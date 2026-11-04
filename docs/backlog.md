@@ -2043,3 +2043,5 @@ tags: [backlog]
 - [x] 2026-11-03,22h55 — CE: nova emissão pelo job/API comum9900000000004 com checkpoint pré-POST, HTML original/PDF derivado/arquivo/download/isolamento/recuperação conferidos; terceiros/escala/monitor pendentes, gates fechados. [Prova](provedores/sefaz-ce/smokes.md).
 
 - [x] 2026-11-03,23h50 — CND própria: CEterceiro/monitor sememissão concluídos; ALoriginal automático/US$0,012 eAPI porrecuperação, orquestração única pendente; SPexperimento04/11 06h05 preparado. Gatesfechados; [provas/matriz](provedores/sefaz-estaduais/README.md).
+
+- [x] 2026-11-03,23h50 — CND própria: CEterceiro/monitor sememissão concluídos; ALoriginal automático/US$0,012 eAPI porrecuperação, orquestração única pendente; SPexperimento04/11 06h05 preparado. Gatesfechados; [provas/matriz](provedores/sefaz-estaduais/README.md).

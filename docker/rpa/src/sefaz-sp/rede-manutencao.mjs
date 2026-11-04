@@ -1,5 +1,6 @@
 /** Diagnóstico de sessão: somente rotas públicas e atributos; nunca URL/token/cookie bruto. */
-const HOSTS = new Set(['www4.fazenda.sp.gov.br', 'www.identityprd.fazenda.sp.gov.br', 'idp.sp.gov.br', 'sso.acesso.gov.br']);
+const HOSTS = new Set(['www4.fazenda.sp.gov.br', 'www.identityprd.fazenda.sp.gov.br', 'idp.sp.gov.br', 'sso.acesso.gov.br', 'acesso.gov.br']);
+const AUXILIARES = new Set(['hcaptcha.com', 'api.hcaptcha.com', 'newassets.hcaptcha.com', 'js.hcaptcha.com', 'www.google.com', 'www.recaptcha.net']);
 const ROTAS = new Set(['/SIDEB/CertidaoNegativaDebitos/EmitirECND', '/SIDEB/CertidaoNegativaDebitos/Login',
   '/SIDEB/CertidaoNegativaDebitos/signin-wsfed', '/v003/Sefaz.Identity.STS.IDP_SP.SSO/LoginSSO.aspx',
   '/auth/realms/idpsp/protocol/openid-connect/auth', '/auth/realms/idpsp/broker/govbr/endpoint',
@@ -27,10 +28,14 @@ export function cookiesRecebidosSp(headers) {
   });
 }
 export function observarRedeManutencaoSp(cdp, sessao) {
-  const ids = new Map(), respostas = [], bloqueados = [];let total = 0;
+  const ids = new Map(), respostas = [], bloqueados = [], pedidos = [], cookiesEnviados = [];let total = 0, seq = 0;
   const resposta = (id, http, headers, url) => {
     const rota = rotaPublicaSp(url ?? ids.get(id));
-    if (rota && respostas.length < 40) respostas.push({ ...rota, http,
+    if (rota && respostas.length < 40) respostas.push({ ordem: ++seq, ...rota, http, destino_redirecionamento: (() => {
+      const location = Object.entries(headers ?? {}).find(([k]) => k.toLowerCase() === 'location')?.[1];
+      if (typeof location !== 'string') return null;
+      try { return rotaPublicaSp(new URL(location, url ?? ids.get(id)).href); } catch { return null; }
+    })(),
       cookies_recebidos: cookiesRecebidosSp(headers), observado_em: new Date().toISOString() });
   };
   const remover = cdp.ouvir(e => {
@@ -38,15 +43,26 @@ export function observarRedeManutencaoSp(cdp, sessao) {
     const p = e.params;
     if (e.method === 'Network.requestWillBeSent') {
       total++;
-      if (ids.size < 80 && rotaPublicaSp(p.request?.url)) ids.set(p.requestId, p.request.url);
+      if (ids.size < 80 && rotaPublicaSp(p.request?.url)) {
+        ids.set(p.requestId, p.request.url);
+        if (pedidos.length < 80) pedidos.push({ ordem: ++seq, ...rotaPublicaSp(p.request.url), metodo: p.request.method,
+          iniciador: ['script', 'parser', 'other', 'preload'].includes(p.initiator?.type) ? p.initiator.type : 'OUTRO',
+          observado_em: new Date().toISOString() });
+      }
       if (p.redirectResponse) resposta(p.requestId, p.redirectResponse.status, p.redirectResponse.headers, p.redirectResponse.url);
+    }
+    if (e.method === 'Network.requestWillBeSentExtraInfo' && ids.has(p.requestId) && cookiesEnviados.length < 80) {
+      const cookies = (p.associatedCookies ?? []).filter(x => /^(?:FedAuth(?:C?\d+)?|KEYCLOAK_SESSION|KEYCLOAK_IDENTITY|AUTH_SESSION_ID|ASP.NET_SessionId)$/.test(x.cookie?.name ?? ''))
+        .map(x => ({ nome: x.cookie.name, enviado: !(x.blockedReasons?.length), bloqueios: (x.blockedReasons ?? []).filter(x => /^[A-Za-z]{1,50}$/.test(x)).slice(0, 8) }));
+      cookiesEnviados.push({ ordem: ++seq, ...rotaPublicaSp(ids.get(p.requestId)), cookies });
     }
     if (e.method === 'Network.responseReceivedExtraInfo') resposta(p.requestId, p.statusCode, p.headers);
   });
   return { registrarBloqueio: (url, metodo) => {
-    const r = rotaPublicaSp(url);
+    let r = rotaPublicaSp(url);
+    if (!r) { try { const u = new URL(url);if (AUXILIARES.has(u.hostname)) r = { host: u.hostname, rota: 'AUXILIAR_CAPTCHA_CAMINHO_OMITIDO' }; } catch {} }
     if (bloqueados.length < 20) bloqueados.push({ ...(r ?? { host: 'TERCEIRO_OMITIDO', rota: 'OMITIDA' }), metodo });
-  }, resumo: () => ({ requisicoes_observadas: total, respostas, bloqueados,
+  }, resumo: () => ({ requisicoes_observadas: total, pedidos, cookies_enviados: cookiesEnviados, respostas, bloqueados,
     renovacao_servidor: respostas.some(r => r.cookies_recebidos.some(c => /^FedAuth/.test(c.nome)))
       ? 'SET_COOKIE_OBSERVADO_NAO_PROVA_EXTENSAO_DE_PRAZO' : 'NAO_COMPROVADA',
     limites: 'Ausência de Set-Cookie não determina TTL interno. Não captura corpos ou valores de cookies.' }),

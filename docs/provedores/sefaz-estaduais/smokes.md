@@ -651,3 +651,25 @@ Pacote novo44artefatos0700/0600+SHA256SUMS:
 `61db7fe38626655e8850dd4ba15c7e4fb7ad649c69084742ec9662f83228ebbd`. Gasto externo realadicionalR$0.
 CEainda requer terceiro/desfechos/escala/monitor funcional; SP24/7/causa/recuperação eROhipótese
 mantidos, AM/MS escopo concluído. Próxima descobertaAL; sem mudanças comerciais.
+
+## 03/11,23h50 — CE terceiro/monitor, AL original automático e SP experimento
+
+[CE](../sefaz-ce/smokes.md): terceiro202626504739/protocolo9900000000005, umaemissãoAPI,
+arquivos/datas/identidade/404outra conta/replay/conflito/recuperação local conferidos. Monitor
+5min integrado eativo, trêsníveis maisúltimaentrega, sememissões; R$0 externo.
+[AL](../sefaz-al/smokes.md): primeira emissãooriginal56AC-A0C2-B761-49C4, uma validação ePOST200,
+classificaçãoautomática emduas CoordinatesTask autorizadas, **US$0,012real** (nãoR$0).
+Contrato/retorno cifrado/PDF/identidade/escopo/datas/equivalência negativa históricos medidos.
+API9900000000006 entrega porreuso/recuperação doPDFpreexistente, após correções documentadas;
+novapedidoAPI orquestrando emissor+solver ainda não validado. Sem nova tarefa paga na recuperação.
+[SP](../sefaz-sp/smokes.md): captura ampliada aplicada empausa, umexperimento marcado04/11
+06h05BRT comguardas/sememissão/login; não foi executado nohorário noturno. Causa/TTL/24/7
+abertos. AM/MS/PE preservados, ROsemterceiroPOST. Gatesfechados/abertura conjunta/semfallback.
+
+Selagem da frente23h55: 227 artefatos mais`SHA256SUMS`, diretórios0700/arquivos0600.
+Pacote `assets-privados/sefaz-ce-al-sp-20261103/`, SHA256 do manifesto
+`472e0cd21d1e7b71649183dcb00a86b7a79452bb9c89e4cc1b999a2164da2678`. Nenhuma chave de solver/RPA ou credencial temporáriaAPI incluída.
+80PHP/1688asserções passaram na base anterior; a execução compartilhada posterior sofreu
+perda da tabelausers no meio da suíte (32falhas,49passaram) e não vale como aprovação final.
+Repetição relevante em banco exclusivo:6testes/48asserções aprovados;37Node relevantes aprovados.
+Limpeza de bancos temporários continua pendente, nenhum banco existente apagado.

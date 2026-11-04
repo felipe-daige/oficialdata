@@ -1,0 +1,29 @@
+/** Classificação de imagem na mesma aba; orçamento explícito por intenção, sem solver alternativo. */
+export async function resolverCaptchaAl(page, { classificar, registrar, limite = 2, driver } = {}) {
+  if (typeof classificar !== 'function' || typeof registrar !== 'function' || !Number.isInteger(limite) || limite < 1 || limite > 2) throw Error('ORCAMENTO_AL_INVALIDO');
+  const d = driver ?? await import('../hcaptcha-canvas.js');
+  let tarefas = 0, custoUsd = 0, custoConhecido = true;
+  const resumo = estado => ({ estado, tarefas, custo_usd: custoConhecido ? custoUsd : null, custo_parcial_usd: custoUsd });
+  // Quem chama deve reservar a intenção antes de entrar aqui: o callback nativo valida na origem.
+  const token = await d.estadoToken(page);
+  if (token.estado === 'pronto') return resumo('TOKEN_NATIVO');
+  await d.armarCaixa(page);
+  while (tarefas < limite) {
+    const frame = d.quadroDesafio(page);if (!frame) return resumo('DESAFIO_A_CONFERIR');
+    const imagem = await d.lerRodada(page, frame), instrucao = await d.enunciadoDe(frame);
+    if (!['canvas', 'grade'].includes(imagem.forma)) return resumo('FORMA_NAO_HOMOLOGADA');
+    imagem.enunciado = instrucao;
+    // Reserva e imagem pareadas são persistidas antes da criação da tarefa paga.
+    const numero = ++tarefas;await registrar('RESERVA_CLASSIFICACAO', { numero, forma: imagem.forma, instrucao, imagem: imagem.imagem, referencia: imagem.referencia ?? null });
+    const r = await classificar({ tipo: imagem.forma === 'grade' ? 'GridTask' : 'CoordinatesTask',
+      imagem: imagem.imagem, instrucao, referencia: imagem.referencia ?? null, linhas: imagem.linhas, colunas: imagem.colunas });
+    await registrar('RETORNO_CLASSIFICACAO', { numero, ...r });
+    if (typeof r?.custo_usd === 'string' && /^\d+(?:\.\d+)?$/.test(r.custo_usd)) custoUsd += Number(r.custo_usd);else custoConhecido = false;
+    if (!Array.isArray(r?.resposta)) return resumo('CLASSIFICACAO_SEM_SOLUCAO');
+    const nativo = await d.responderDesafio(page, frame, imagem, r.resposta);
+    await registrar('RETORNO_NATIVO', { numero, estado: nativo.estado });
+    if (nativo.estado === 'TOKEN') return resumo('TOKEN_NATIVO');
+    if (nativo.estado !== 'OUTRA_RODADA') return resumo('DESAFIO_RECUSADO_OU_INDETERMINADO');
+  }
+  return resumo('ORCAMENTO_ESGOTADO_SEM_REPETICAO');
+}

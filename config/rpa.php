@@ -777,6 +777,12 @@ return [
         'timeout' => (int) env('RPA_SEFAZ_PE_TIMEOUT', 150),
     ],
 
+    // AL: manutenção e entrega de original medido; URL vazia não usa outro nó.
+    'sefaz_al' => [
+        'base_url' => env('RPA_SEFAZ_AL_BASE_URL', ''),
+        'timeout' => (int) env('RPA_SEFAZ_AL_TIMEOUT', 150),
+    ],
+
     // CE: somente manutenção; original HTML e impressão derivada, nenhum fallback.
     'sefaz_ce' => [
         'base_url' => env('RPA_SEFAZ_CE_BASE_URL', ''),

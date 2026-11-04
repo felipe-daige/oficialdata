@@ -1,0 +1,9 @@
+[Unit]
+Description=SP experimento unico de reuso sem emissao
+After=docker.service oficialdata-sefaz-estaduais.service
+Requires=docker.service
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/docker exec oficialdata-rpa-1 /usr/local/bin/node @PACOTE@/src/sefaz-sp/experimento.mjs --sondar-uma-vez
+TimeoutStartSec=60
+Restart=no

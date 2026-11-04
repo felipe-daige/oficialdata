@@ -33,7 +33,7 @@ class CndEstadualDiretaCeFonte extends CndEstadualDiretaPortalFonteBase implemen
 
     public function aplicavelPara(array $alvo): bool
     {
-        return parent::aplicavelPara($alvo) && in_array($this->documento($alvo), ['63112970000107'], true);
+        return parent::aplicavelPara($alvo) && in_array($this->documento($alvo), ['63112970000107', '44230464000160'], true);
     }
 
     public function motivoSemReteste(): string

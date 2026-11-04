@@ -23,7 +23,7 @@ class SefazCeCertidaoProvider implements ConsultaProvider
     {
         $doc = Documento::normalizar((string) ($params['documento'] ?? '')) ?? '';
         $owner = (string) ($params['responsavel_api_id'] ?? '');
-        if (($params['tipo'] ?? 'cnpj') !== 'cnpj' || ! in_array($doc, ['63112970000107'], true)
+        if (($params['tipo'] ?? 'cnpj') !== 'cnpj' || ! in_array($doc, ['63112970000107', '44230464000160'], true)
             || ! preg_match('/^[1-9]\d{0,15}$/', $owner) || ! \Illuminate\Support\Str::isUuid($params['pedido_id'] ?? '')) {
             return $this->falha('fatal', 'CE exige alvo homologado e intenção vinculada ao responsável; nenhum ato foi enviado.');
         }
@@ -37,7 +37,7 @@ class SefazCeCertidaoProvider implements ConsultaProvider
         $falha = fn () => $this->falha('retry', 'CE não entregou original e impressão conferíveis; confira o pedido anterior. Não repetimos nem usamos revenda.');
         $html = base64_decode((string) ($r['html_base64'] ?? ''), true);
         $pdf = base64_decode((string) ($r['pdf_base64'] ?? ''), true);
-        if ($responsavel < 1 || ! in_array($doc, ['63112970000107'], true)
+        if ($responsavel < 1 || ! in_array($doc, ['63112970000107', '44230464000160'], true)
             || ($r['estado'] ?? '') !== 'SUCESSO' || ($r['posts'] ?? null) !== 1
             || ($r['formato_original'] ?? '') !== 'HTML' || ($r['pdf_tipo'] ?? '') !== 'IMPRESSAO_DERIVADA'
             || ($r['html_content_type'] ?? '') !== 'text/html;charset=UTF-8'

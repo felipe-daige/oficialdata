@@ -32,10 +32,11 @@ export async function sondarPassivamente({ token, diretorio, coleta = amostrar, 
   const agoraMs = agora();
   const medido = await coleta({ token });
   const ok = ponteEDomObservados(medido);
-  const avisosOrigens = ['df', 'ma'].flatMap(uf => {
+  const avisosOrigens = ['df', 'ma', 'ce'].flatMap(uf => {
     const o = medido.origens?.[uf];
     if (!o) return [`${uf.toUpperCase()}:SEM_COLETA`];
-    return [...(uf === 'df' && o.processo?.estado !== 'ATENDENTE_RESPONDE' ? ['DF:ATENDENTE_SEM_RESPOSTA'] : []),
+    return [...(['df', 'ce'].includes(uf) && o.processo?.estado !== 'ATENDENTE_RESPONDE' ? [`${uf.toUpperCase()}:ATENDENTE_SEM_RESPOSTA`] : []),
+      ...(uf === 'ce' && o.funcional?.estado !== 'ENTREGAS_ARQUIVADAS_CONFERIDAS' ? ['CE:ENTREGA_NAO_CONFERIDA'] : []),
       ...(o.origem?.estado !== 'HTTP_ACESSIVEL' ? [`${uf.toUpperCase()}:ORIGEM_SEM_GET_2XX`] : [])];
   });
   const estado = { ...medido, batimento_anterior: avaliarBatimento(anterior, agoraMs),

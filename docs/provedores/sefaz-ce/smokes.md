@@ -81,3 +81,28 @@ continuam pendentes. Pacote novo com44artefatos maisSHA256SUMS, 0700/0600:
 Pacote/reuso9900000000003 preservados. TotalCE nesta frente: dois atos emissores, doisGETs,
 três desafios nativos (um bloqueado antes doPOST porvalidação da máscara), gasto externoR$0.
 Nenhuma inferência de escala a partir desses dois documentos do mesmo CNPJ.
+
+## 03/11,23h12–23h50 — terceiro nativo e monitor sem emitir
+
+Brasil Salomão44.230.464/0001-60/protocolo9900000000005/conta comum9940000000001: uma intenção
+nativa, umPOST/GET, negativaCADINE202626504739/03nov23:12:17/válida02jan2027. Checkpoint
+pré-desafio/POST, HTMLoriginal ePDFderivado, arquivos/status/downloads200 eCNPJ/texto/datas
+conferidos. Outra conta404, conflito422/replaysemnovosatos ouledger, jobs0/tokensrevogados,
+RPA9,066s semprometerSLA. Hashes noREADME; bytes distintos da própria. Recuperação3023
+confirmou os dois alvos e recusou cruzar seus UUIDs/documentos. Gasto externo realR$0.
+
+Monitor periódico na release3997dc95ac069cec, timerexistente5min, separa processo/GETpúblico/
+arquivo recuperado+hash+identidade eúltima emissão validada. Primeira rodada23h21: processo
+responde/GET200/duas entregas conferidas; nenhuma emissão/captcha/login ouverificação paga.
+Falhas não iniciam reemissão. Terceiro e monitor deentrega concluídos no escopo medido;
+monitor não promete nova emissão funcional atual. Outros desfechos semalvo adequado e
+capacidade sustentada pendentes, gates fechados/abertura conjunta. Provas da frente em
+`assets-privados/sefaz-ce-al-sp-20261103/`.
+
+Selagem da frente23h55: 227 artefatos mais`SHA256SUMS`, diretórios0700/arquivos0600.
+Pacote `assets-privados/sefaz-ce-al-sp-20261103/`, SHA256 do manifesto
+`472e0cd21d1e7b71649183dcb00a86b7a79452bb9c89e4cc1b999a2164da2678`. Nenhuma chave de solver/RPA ou credencial temporáriaAPI incluída.
+80PHP/1688asserções passaram na base anterior; a execução compartilhada posterior sofreu
+perda da tabelausers no meio da suíte (32falhas,49passaram) e não vale como aprovação final.
+Repetição relevante em banco exclusivo:6testes/48asserções aprovados;37Node relevantes aprovados.
+Limpeza de bancos temporários continua pendente, nenhum banco existente apagado.

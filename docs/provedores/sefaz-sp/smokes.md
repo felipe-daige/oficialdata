@@ -738,3 +738,16 @@ pausa preservada/timerativo; só osdois arquivos próprios sobre dependências d
 Causa e autonomia24/7 não encerradas. Experimento/critério de conclusão noREADME; não houve
 pedidoVNC para simples restabelecimento. Dedicado3022 nãoiniciado, emissor3018 intocado.
 Provas privadas:`assets-privados/sefaz-ce-api-sp-camadas-20261103/sp/`; custo externoR$ 0.
+
+## 03/11,23h28–23h50 — captura completa e experimento de uma ocorrência
+
+Aplicada release261934f12724de9b ao mantenedor pausado; diferença efetiva sórede-manutencao.
+Novos campos: sequência, Location sanitizado, cookies enviados/bloqueios pornome e hosts
+auxiliares. Testes semsegredos aprovados;zero navegação/renovação/emissão. Histórico não foi
+reconstituído; perda20h17→20h22/51min14s/causaaberta mantidos. Timerpausado não é observação
+deautenticação. PID/início/perfisSP/PE e3018 preservados.
+
+Experimento único agendado04/11 às06h05BRT, reservado/bloqueado fora dehorário ecomemissor
+ocupado: uma entrada regular comcaptura, semlogin/emissão e semretomar mantenedor. Plano/
+critérios noREADME; resultado futuro separado. Nenhum login solicitado. Sessão95min após
+umlogin humano é protocolo condicional, não realizado ou pedido nesta rodada. R$0 externo.

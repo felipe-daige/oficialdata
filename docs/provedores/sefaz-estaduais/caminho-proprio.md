@@ -891,3 +891,31 @@ fila0/recuperação local conferidos. O atendente temporário de um ato encerrou
 segue emissãofalse/URLglobal vazia, gates fechados. Prova anterior9900000000003 continua como
 reuso distinto, sem reatribuir seu checkpoint. Gasto externo adicionalR$0.
 Terceiro/desfechos/capacidade/monitor funcionalCE eSP24/7 continuam pendentes; próximaAL.
+
+## Continuidade após31fc7c22/bfebe0f9 —03/11,23h50
+
+[CE](../sefaz-ce/README.md): terceiroBrasilSalomão/protocolo9900000000005/negativa202626504739
+concluído pelaAPI nativa, HTMLoriginal/PDFderivado/isolamento e recuperação poralvo conferidos.
+Monitor periódico5min implantado distingue processo/GETorigem/arquivo+hash+identidade/última
+emissãoAPI validada;nãoemite nemconfunde arquivo recuperável comnova emissão disponível.
+Outrosdesfechos semalvo adequado/escala eabertura conjunta permanecem pendentes.
+
+[AL](../sefaz-al/README.md): contrato Angular/hCaptcha medido, reserva/guardas/recuperação
+preparadas antes doato; uma negativaoriginal56AC-A0C2-B761-49C4 própria, imagemclassificada
+automaticamente emduas tarefas autorizadas/US$0,012real. Validação200/POST200/7373bytes,
+CNPJ/escopo/datas/visual/equivalência histórica conferidos. Provider/API/arquivo/download
+porrecuperação privada9900000000006 medidos; erros deintegração/propriedade preservados,
+semreemitir. **Orquestração emissora/classificador numúnico pedidoAPI ainda pendente**;
+reuso posterior não valecomo prova dessa execução. Terceiro/desfechos/escala/monitorAL abertos.
+
+[SP](../sefaz-sp/README.md): registros afastam reinício/remoçãoFedAuth paraocorrência, masnão
+determinam camada/causa/TTL. Captura completada eaplicada empausa; experimento únicoagendado
+04/11 às06h05BRT, entrada regular instrumentada/sememitir oulogin. O mantenedor pausado não
+está observando autenticação. Eventual novo login sócomexperimento detalhado, não pararestaurar.
+Requisitoautonomia24/7 segue pendente; alternativaoficial ainda não homologada.
+
+AM/MS concluídos noescopo comprovado, semnovosatos; MSreentrega vigente07/10/sóantiga
+indeterminada eAMHTMLoriginal/PDFderivado preservados. ROsegue sembase discriminante para
+terceiroPOST; não bloqueouCE/AL. Demais27UFs/PE preservados na[matriz](portais-uf.md).
+Gates novosfechados, abertura conjunta, semfallbackpago e semtrabalho comercial. Log03/11 —
+terceiro/monitorCE, originalAL/entregaAPI eexperimentoSP preparados semapagar limites.

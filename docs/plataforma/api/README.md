@@ -821,3 +821,13 @@ protocolo9900000000004, reserva pré-POST e uma operação nativa/RPA temporári
 HTML original ePDF derivado privados/downloads200, outra conta404/replay/conflito/recuperação
 local conferidos. Essa lacuna não permanece aberta; terceiros/desfechos/capacidade/monitor
 funcional e decisão conjunta continuam pendentes. Gates/URLglobal/emissão permanente fechados.
+
+### CND estadual — CE terceiro e AL por recuperação,03/11,23h50
+
+CE9900000000005/terceiro autorizado teve emissão nativa/HTMLoriginal/PDFderivado e isolamento
+conferidos. Monitorpassivo5min verifica arquivos+hash+identidade deintenções validadas, além
+processo/GET público eidade daúltimaemissão; sem canário emissor.
+AL9900000000006/contacomum entrega ooriginalcapturado porrecuperaçãoRPA→provider→arquivo→PDF200,
+outra conta404/replay/conflito/ledger/fila0; esseato é anterior aoprotocolo, não emissão pelojob.
+A integração deentrega existe; novaorquestração declassificador/emissor nummesmo pedidoAPI
+permanece pendente, bemcomoterceiros/desfechos/escala. Gates/URLglobalALvazios/abertura conjunta.

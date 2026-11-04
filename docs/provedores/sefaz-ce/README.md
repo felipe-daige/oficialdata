@@ -15,8 +15,9 @@ tags: [provedor, sefaz-ce, cnd-estadual, piloto]
 - [Catálogo operacional](catalogo-operacional.md): chave e executores.
 - [Smokes](smokes.md): alcance, formulário/scripts, gastos e limites comprovados.
 
-**Estado atual,22h50:** negativa própria emitida pelo job real da API, original HTML/PDF derivado
-e downloads conferidos. A prova de reuso anterior permanece separada. Gates fechados.
+**Estado atual,23h50:** própria e terceiro negativos pela API nativa, arquivos e isolamento
+conferidos. Monitor de entrega ativo, sem emitir. Outros desfechos e capacidade sustentada
+pendentes. A prova anterior de reuso permanece separada. Gates fechados.
 
 ## Contrato público medido03/11
 
@@ -51,7 +52,8 @@ pago ou fallback. Causa de eventual falha só com evidência; captcha não prova
 - [x] Ato limitado: HTML original/identidade/datas/escopo e equivalência da negativa histórica.
 - [x] Provider/fonte/API, reserva cifrada, arquivos/downloads e recuperação local implementados.
 - [x] Nova emissão pelo provider/API, com reserva anterior ao desafio/POST, arquivo privado e downloads.
-- [ ] Outros alvos/desfechos, capacidade sustentada e monitor funcional.
+- [x] Terceiro autorizado e monitor periódico de arquivos, sem canário emissor.
+- [ ] Outros alvos/desfechos e capacidade sustentada; monitor não prova nova emissão disponível.
 
 Log03/11 — próximaUF escolhida pelo acesso/contrato disponíveis após AM/MS; descobertaR$0,
 zeroatos. SP/PE/RO e demais pendências mantidos. Gates novos fechados/abertura conjunta.
@@ -158,3 +160,42 @@ sem bloquear SP/RO ou apagar suas limitações. Provas novas em
 `assets-privados/sefaz-ce-api-real-20261103/`, separadas do pacote de reuso anterior.
 Log03/11,22h55 — caminho nativo provider→API→arquivo→download medido com nova emissão;
 gates fechados e abertura conjunta preservados.
+
+## Terceiro e monitor de entrega —03/11,23h12–23h50
+
+**Terceiro autorizado Brasil Salomão e Matthes Advocacia,44.230.464/0001-60**: protocoloAPI
+privado9900000000005, conta comum9940000000001. UmPOST/GET pareados na própria intenção,
+reserva23:12:09.924 anterior ao desafio23:12:15.239/POST23:12:16.574. NegativaCADINE
+**202626504739**, emissão03/11 às23:12:17/validade02/01/2027, CNPJ exato; nome/IE mascarados
+pela origem, sem preencher inferências. HTMLoriginal4283bytes/SHA256
+`1ad8862e958cac8909306a36507f124df4144e64a21d587f81ad5ab2993a04c0`;
+PDF derivado39009bytes/SHA256
+`60d8a946317661a6f8dea71612489812dd83365f9e39947e6ab5461c1cc308e0`.
+Arquivo privado eAPI/status/HTML/PDF200, outra conta404 nos três caminhos, replay mantém
+protocolo/ledger, conflito422, jobs0/tokensrevogados, RPA9,066s nesta amostra. Atendente
+3024 temporário encerrou apósresponder. Nenhuma resolução humana/solver pago/R$0 externo.
+
+Recuperações locais pela3023 conferiram os hashes distintos própria/terceiro e recusaram
+usar o UUID deum alvo com o documento do outro. Parser/regressão também recusa PDF do terceiro
+para o pedido próprio. Isso valida esses dois alvos negativos; não é cobertura genérica de
+clientes, CPEN/restrição ou capacidade sustentada. Não existe alvo adequado para novos
+vereditos nesta frente; ficam pendentes, sem emitir repetidamente para preencher matriz.
+
+Monitor CE integrado ao timerestadual existente a cada5min, sem novosPOSTs emissores ou
+manutenção de captcha/sessão. Release monitor`3997dc95ac069cec`; verifica separadamente:
+
+- Processo: GETinterno3023/estado e escopo exclusivoCE, sem chamar isso de emissão funcional.
+- Origem: GETpúblico200/latência, sem cookies, desafio ou submissão; não homologa formulário.
+- Entrega: recuperação da intenção conhecida em3023/recuperar, hashes deambos arquivos,
+  assinaturaPDF e parserHTML deCNPJ/controle/escopo; sem repetir impressão ou emissão.
+- Histórico funcional: data da última **emissãoAPI validada**, idade observada e data da
+  conferência dos arquivos; `emissao_atual=NAO_TESTADA_SEM_NOVO_ATO`. Não converter a leitura
+  local em disponibilidade de uma nova emissão, SLA ou renovação de sessão.
+
+A primeira rodada23h21 confirmou própria/terceiro eGETorigem200; provas de monitor têm
+horário próprio, separado dos atos. Alteração dehash, identidade, retornoFALHA ou processo
+indisponível acende aviso e não aciona retentativa emissora. Provas privadas do monitor são
+restritas a intenções validadas; nenhum CPF/CNPJ/cookie/token aparece no resumo de saúde.
+Monitor deentrega e terceiro deixam de ser pendência; capacidade sustentada/desfechos e
+abertura conjunta seguem abertos. Log03/11,23h50 — terceiro nativo e monitor implantados;
+URLglobal/emissão permanente/gates públicos continuam fechados.

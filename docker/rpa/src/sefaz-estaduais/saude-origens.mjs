@@ -2,8 +2,10 @@
 import { get } from 'node:https';
 import { rootCertificates } from 'node:tls';
 import { readFile } from 'node:fs/promises';
+import { verificarEntregasCe } from '../sefaz-ce/monitor.mjs';
 
 const entradas = {
+  CE: 'https://consultapublica.sefaz.ce.gov.br/certidaonegativa/preparar-consultar',
   DF: 'https://ww1.receita.fazenda.df.gov.br/cidadao/certidoes/Certidao',
   MA: 'https://sistemas1.sefaz.ma.gov.br/certidoes/jsp/emissaoCertidaoNegativa/emissaoCertidaoNegativa.jsf',
 };
@@ -47,7 +49,15 @@ export async function amostrarOrigens({ token, fetchImpl = fetch, origemGet = le
       && /^[a-f0-9]{8}-[a-f0-9]{12}$/.test(j.revisao ?? '') && !j.sp && !j.pe && !j.pb && !j.ap)
       processo = { estado: 'ATENDENTE_RESPONDE', funcional: 'NAO_MEDIDO' };
   } catch {}
-  await Promise.all(['DF', 'MA'].map(async uf => {
+  let processoCe = { estado: 'SEM_RESPOSTA', funcional: 'NAO_MEDIDO' };
+  try {
+    const r = await fetchImpl('http://rpa-cjf:3023/estado', { method: 'GET',
+      headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(5000) });
+    const j = r.ok ? await r.json() : {};
+    if (j.ce?.estado === 'SEM_SESSAO' && j.gate_aberto === false && /^[a-f0-9]{20}$/.test(j.revisao ?? '')
+      && !j.sp && !j.pe && !j.df && !j.am && !j.pb && !j.ap) processoCe = { estado: 'ATENDENTE_RESPONDE', funcional: 'NAO_MEDIDO' };
+  } catch {}
+  await Promise.all(['DF', 'MA', 'CE'].map(async uf => {
     const inicio = agora();let origem;
     try {
       const http = await origemGet(uf);
@@ -55,9 +65,9 @@ export async function amostrarOrigens({ token, fetchImpl = fetch, origemGet = le
         formulario_e_emissao: 'NAO_MEDIDOS' };
     } catch { origem = { estado: 'FALHA_DE_TRANSPORTE', formulario_e_emissao: 'NAO_MEDIDOS' }; }
     resultado[uf.toLowerCase()] = {
-      processo: uf === 'DF' ? processo : { estado: 'PROVIDER_HTTP_SEM_ATENDENTE_PROPRIO' },
+      processo: uf === 'DF' ? processo : uf === 'CE' ? processoCe : { estado: 'PROVIDER_HTTP_SEM_ATENDENTE_PROPRIO' },
       origem: { ...origem, decorrido_ms: Math.max(0, agora() - inicio) },
-      funcional: provaHistorica(provas[uf], agora()),
+      funcional: uf === 'CE' ? await verificarEntregasCe({ token, provas: provas.CE?.entregas, fetchImpl, agora }) : provaHistorica(provas[uf], agora()),
     };
   }));
   return resultado;

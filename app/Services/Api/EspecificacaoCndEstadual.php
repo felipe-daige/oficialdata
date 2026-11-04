@@ -39,7 +39,7 @@ class EspecificacaoCndEstadual extends EspecificacaoApiBase
 
     protected function jurisdicao(): array
     {
-        return ['MG', 'RS', 'GO', 'BA', 'MS', 'MT', 'MA', 'AP', 'SP', 'PB', 'DF', 'AM', 'CE'];
+        return ['MG', 'RS', 'GO', 'BA', 'MS', 'MT', 'MA', 'AP', 'SP', 'PB', 'DF', 'AM', 'CE', 'AL'];
     }
 
     protected function nomeOrgao(): string

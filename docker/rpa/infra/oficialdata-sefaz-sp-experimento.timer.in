@@ -1,0 +1,8 @@
+[Unit]
+Description=SP uma entrada regular em horario util com captura
+[Timer]
+OnCalendar=@INSTANTE_BRT@ America/Sao_Paulo
+Persistent=false
+Unit=oficialdata-sefaz-sp-experimento.service
+[Install]
+WantedBy=timers.target

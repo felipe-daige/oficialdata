@@ -714,3 +714,52 @@ API deintegração/renovação delegável. Buscar canal oficial suportado, inclu
 aceito para o produto, continua alternativa a homologar; nenhum é hoje substituto autônomo
 validado. PerfisSP/PE e exclusão ainda não implantada no emissor 3018 preservados. Log03/11 —
 metadados porcamada ampliados e aplicados em pausa; causa/recuperação/24/7 pendentes.
+
+## Diagnóstico possível e experimento delimitado —03/11,23h50
+
+A pausa não produz observações novas do servidor. Portanto esta frente **não está em
+“observação de sessão” enquanto pausada**: está aguardando o experimento específico abaixo.
+O contador do timer confirma o registro da pausa, não mede autenticação ou recuperabilidade.
+
+| Pergunta | O que os registros permitem concluir | Evidência ainda necessária |
+|---|---|---|
+| Houve reinício do Chrome ou perda do perfil? | PID/inícioSP/PE iguais eFedAuth preservados nessa ocorrência; não explicam a transição observada | Nenhuma reinstalação/relogin para repetir esse fato |
+| O mantenedor estava executando? | 13leituras autenticadas/intervalo máximo308s; formulário/Sair da resposta, além deHTTP200 | Não prova queGETrenova a autenticação no servidor |
+| Quando o reuso deixou de funcionar? | Entre20:17:04.799 e20:22:07.260; 51min14,203s entre sucessos anteriores | Não éTTL nem prova de limite fixo de1h |
+| Qual camada recusou primeiro? | Resultado terminal gov.br/login euma requisição bloqueada; rota antiga ausente | Cadeia302/Location e cookies efetivamente enviados/recusados no momento |
+| Foi inatividade, prazo fixo ou falha deSSO? | Hipóteses abertas; permanência dos cookies não fecha nenhuma | Respostas/renovação nativas pareadas e eventual sinal declarado pelo servidor; uma amostra isolada pode continuar insuficiente |
+| É obrigatório login humano periódico? | Ainda não comprovado como política do órgão | Perda sobcaptura e reentrada oficial sem recuperação, separada de erro do nosso guarda |
+
+Telemetria foi completada com sequência/pedidos públicos, Location sanitizado porhost/rota,
+nomes e bloqueios de cookies efetivamente enviados e reconhecimento de hosts auxiliares
+captcha sem path/query. Valores de cookies/corpos/token nunca registrados. Aplicada23h28
+no mantenedor pausado/release`261934f12724de9b`;zero navegação/3018 ouChrome reiniciados.
+Diferença efetiva da implantação foi somente`rede-manutencao.mjs`, dependências anteriores
+preservadas. Contador do script foi corrigido para nomear esse arquivo, não manter/camadas.
+
+**Experimento1 preparado/agendado:** unidade `oficialdata-sefaz-sp-experimento.service`/
+timer de uma ocorrência para **04/11/2026 às06h05BRT**. `experimento.mjs` valida dia útil06–21,
+PID/início/perfil/porta, ausência deato eociosidade3018 duas vezes, usa trava deoperação e
+reserva durável que impede retry. Uma única entrada regular sem login/emissão; captura as
+camadas/redirects/Set-Cookie/cookies enviados/bloqueios. Fecha só a aba própria e mantém a
+pausa do mantenedor. Resultado em`/estado/sefaz-sp/experimento-20261104/resultado.json`.
+Não executado nesta rodada noturna; não tratar plano como prova de recuperação.
+
+Critério de conclusão: se formulário/Sair/fresh200, reuso nativo funcionou **nesse momento**;
+sechegar ao login, localizar camada terminal e comparar cookies enviados/redirecionamentos/
+recursos bloqueados. Seemissor ocupado/identidade mudou, adia semrede. Seindeterminado,
+registrar causa técnica e não repetir. Nenhum resultado isolado comprova24/7.
+
+**Só então considerar nova autenticação humana**, com hipótese de medição da próxima perda:
+um login supervisionado comcaptura armada dentro da janela, no máximo95min deleituras
+sememissão a cada5min, uma reentrada nativa na primeira recusa eparada. Permitirá distinguir
+remoção/bloqueio cliente, expiração SIDEB e falha deSSO; semsinal servidor, prazo fixo versus
+inatividade ainda pode exigir outro desenho. Esse acompanhamento de95min é protocolo de
+experimento, não executor ativo nesta rodada. Não pedir login sópara restaurar o serviço.
+
+Autonomia24/7 segue pendente; ambienteSPdedicado preparado, semtransferir perfil3018/PE,
+resolve isolamento mas não impõe renovação ao órgão. Páginaoficial exige gov.br prata+ e
+não oferece ali contratoAPI; roteiroLoginÚnico prevê sessão própria de cada serviço.
+Nenhuma alternativa autônoma oficial foi homologada. Sem contornar2FA, alterar controles,
+certificado ou autenticação repetitiva. Log03/11 — diagnóstico delimitado, lacuna de captura
+corrigida eexperimento útil agendado; pausa preservada e nenhum novo login solicitado.

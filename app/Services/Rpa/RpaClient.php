@@ -620,6 +620,18 @@ class RpaClient
             (int) config('rpa.sefaz_ce.timeout', 150));
     }
 
+    /** AL: intenção vinculada ao dono; recuperar lê somente arquivos locais do RPA. */
+    public function sefazAlCertidao(string $documento, string $pedidoId, string $responsavel, bool $recuperar = false): array
+    {
+        if (trim((string) config('rpa.sefaz_al.base_url', '')) === '') {
+            return $this->falha('RPA_NAO_CONFIGURADO', 'O serviço AL não está configurado; nenhum pedido enviado.');
+        }
+
+        return $this->chamar('post', '/sefaz-al/'.($recuperar ? 'recuperar' : 'certidao'),
+            ['documento' => $documento, 'pedido_id' => $pedidoId, 'responsavel_id' => $responsavel],
+            (int) config('rpa.sefaz_al.timeout', 150));
+    }
+
     /** DF: um POST nativo e relatório PDF; nó isolado explícito, sem retry. */
     public function sefazDfCertidao(string $documento, ?string $pedidoId = null): array
     {
@@ -1481,6 +1493,10 @@ class RpaClient
 
         if (str_starts_with($rota, '/sefaz-ce/')) {
             return (string) config('rpa.sefaz_ce.base_url', '');
+        }
+
+        if (str_starts_with($rota, '/sefaz-al/')) {
+            return (string) config('rpa.sefaz_al.base_url', '');
         }
 
         if (str_starts_with($rota, '/sefaz-df/')) {

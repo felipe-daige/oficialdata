@@ -56,3 +56,18 @@ it('CE não envia pedido sem identidade homologada dono intenção e nó explíc
     expect($p->consultar('', ['documento' => '63112970000107', 'pedido_id' => (string) Str::uuid(), 'responsavel_api_id' => '42'])->status)->toBe('retry');
     Http::assertNothingSent();
 });
+
+it('CE distingue bytes reais do terceiro e recusa atribuí-los ao pedido próprio', function () {
+    $html = file_get_contents(base_path('tests/Fixtures/SefazCe/terceiro-original.html'));
+    $pdf = file_get_contents(base_path('tests/Fixtures/SefazCe/terceiro-derivado.pdf'));
+    $r = ['estado' => 'SUCESSO', 'posts' => 1, 'formato_original' => 'HTML',
+        'html_content_type' => 'text/html;charset=UTF-8', 'pdf_tipo' => 'IMPRESSAO_DERIVADA',
+        'html_base64' => base64_encode($html), 'html_sha256' => hash('sha256', $html),
+        'pdf_base64' => base64_encode($pdf), 'sha256' => hash('sha256', $pdf)];
+    $provider = app(SefazCeCertidaoProvider::class);
+    expect($provider->conferirEntrega($r, '63112970000107', 42)->status)->toBe('retry');
+    $terceiro = $provider->conferirEntrega($r, '44230464000160', 42);
+    expect($terceiro->status)->toBe('sucesso')->and($terceiro->raw['certidao_codigo'])->toBe('202626504739')
+        ->and($terceiro->raw['documento'])->toBe('44230464000160')
+        ->and(Storage::disk('local')->get($terceiro->raw['documento_original_arquivo']))->toBe($html);
+});

@@ -13,3 +13,14 @@ test('SP captura cadeia e bloqueios sem converter Set-Cookie em prova de prazo r
  r.registrarBloqueio('https://challenges.example/SEGREDO?token=SEGREDO','POST');const d=r.resumo();
  assert.equal(d.respostas[0].http,302);assert.match(d.renovacao_servidor,/NAO_PROVA/);assert.equal(JSON.stringify(d).includes('PRIVADO'),false);assert.equal(JSON.stringify(d).includes('SEGREDO'),false);r.fechar();
 });
+
+test('SP captura destino sanitizado e distingue cookie não enviado de cookie rejeitado pelo servidor',()=>{
+ let ouvir;const r=observarRedeManutencaoSp({ouvir:f=>{ouvir=f;return()=>{};}},'s');
+ const evento=(method,params)=>ouvir({sessionId:'s',method,params});
+ evento('Network.requestWillBeSent',{requestId:'1',request:{url:'https://www4.fazenda.sp.gov.br/SIDEB/CertidaoNegativaDebitos/EmitirECND?token=SEGREDO',method:'GET'},initiator:{type:'other'}});
+ evento('Network.requestWillBeSentExtraInfo',{requestId:'1',associatedCookies:[{cookie:{name:'FedAuth',value:'SEGREDO'},blockedReasons:[]},{cookie:{name:'AUTH_SESSION_ID',value:'SEGREDO'},blockedReasons:['SecureOnly']}]});
+ evento('Network.responseReceivedExtraInfo',{requestId:'1',statusCode:302,headers:{Location:'https://idp.sp.gov.br/auth/realms/idpsp/protocol/openid-connect/auth?code=SEGREDO'}});
+ r.registrarBloqueio('https://api.hcaptcha.com/checksiteconfig?token=SEGREDO','POST');const s=r.resumo();
+ assert.equal(s.respostas[0].destino_redirecionamento.host,'idp.sp.gov.br');assert.equal(s.cookies_enviados[0].cookies[0].enviado,true);
+ assert.equal(s.cookies_enviados[0].cookies[1].enviado,false);assert.equal(s.bloqueados[0].host,'api.hcaptcha.com');assert.equal(JSON.stringify(s).includes('SEGREDO'),false);r.fechar();
+});
