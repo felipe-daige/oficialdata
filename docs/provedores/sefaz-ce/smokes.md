@@ -23,3 +23,37 @@ captura futura deve omitirconsole e guardar requisição/contexto cifrados. Cont
 Gasto externo realR$0. Original/identidade/escopo/datas/equivalência e fluxoAPI ainda pendentes;
 não nasceu provider sem ato conferível. PerfisSP/PE e serviços anteriores preservados.
 Provas privadas em`assets-privados/sefaz-estaduais-am-api-sp-diagnostico-20261103/ce/`.
+
+## 03/11/2026,22h19–22h38 — negativa original e recuperaçãoAPI, sem abertura
+
+UmPOST nativo próprio aceito, controle202626503910; um GET22h21 em processo separado recuperou
+HTML original de 4283 bytes, nãoPDF. CNPJ exato, razão social/IE mascaradas, negativa CADINE/PGE,
+emissão03/11/2026 às22:19:39/validade02/01/2027; hashes e contrato noREADME. Dois desafios
+nativos no total: o primeiro terminou emPOST barrado antes de transmitir pela validação de
+máscara; correção sustentada porserialização local sem desafio/POST. Preparo anterior não
+acionou desafio. Nem bloqueio do guarda nemHTML emrota chamadaPDF provam falha daorigem.
+
+HTML/retorno HTTP/cookies/contexto pareados preservados cifrados. PDF offline derivado39085bytes,
+texto evisual conferidos; brasão porGETpúblico, nenhuma nova emissão. HistóricoInfoSimples:
+1 evento 200/1 PDFCADINE, parser e associação aoresultado1947/mesmo lote conferidos mesmo com
+UFnull. Zerochamada paga de descoberta. Equivalência somente dessa família negativa.
+
+Provider/fonte/resolver/API/recuperação preparados, gate fechado. Protocolo9900000000003
+emconta comum/banco privado: orçamento200/aceite202/fila1; importação local compermissão errada
+levou a615, sem emissão. Após corrigir o dono do vínculo, recuperação22h36 peloHTTP interno
+RPA 3023/arquivos locais concluiu status/PDF/HTML200 com hashes idênticos, outra conta404,
+conflito422/replaysem novoato ouledger, jobs0/tokens0. **O atoCE ocorreu antes do protocolo API;
+esta prova é reuso de artefato real, não nova emissão pelojob nem checkpoint API pré-emissão.**
+Tentativas deimportação/recuperação semarquivo preservadas separadas do sucesso.
+
+LoteHTTP local de 20/pico 1 serial e quedas/replays locais aprovados; não é capacidade deorigem.
+AtendenteCE exclusivo3023 atualizado/reiniciado22h38 sem perder recuperação/isolaroutro dono;
+release1066dc32a844f114, emissão RPA desabilitada/URL global vazia. Supervisorativo não homologa origem.
+79testesPHP/1683asserções e62Node da revisãofinal passaram; sem retomadaSP/PE/3018.
+Gasto externo realR$ 0, semsolverpago. Provas:
+`assets-privados/sefaz-ce-api-sp-camadas-20261103/`. Escala, outros desfechos/alvos,
+emissão nova API e monitorfuncional continuam pendentes; abertura conjunta preservada.
+
+Selagem22h44: 110 artefatos privados mais `SHA256SUMS`, diretórios0700/arquivos0600.
+SHA256 do manifesto: `f5f747a9065a4e97b385f58947734bd2d696cf0ce3209cdf776726a712458279`.
+Nenhuma credencial temporária API ou chave RPA no pacote; sessões somente cifradas.

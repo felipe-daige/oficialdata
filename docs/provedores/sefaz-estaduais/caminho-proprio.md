@@ -858,3 +858,26 @@ eGETPDF identificados semacionar; original/escopo/datas/equivalência pendentes.
 discriminante nova permanece semterceiroPOST; headers adicionais não justificam repetir.
 PE/DemaisUFs mantidos.74testesPHP e79Node aprovados, prova real discriminada dos testes.
 Gasto externo adicionalR$0, sem fallback pago, preços/planos/cotas ou abertura individual.
+
+## Avanço após30107402 —03/11,22h40
+
+[CE](../sefaz-ce/README.md): um POST real próprio22h19 eGETpareado22h21 entregaram negativa
+CADINE 202626503910, emissão03/11/26/validade02/01/27. HTML original, PDF derivado offline,
+identidade/escopo e equivalência da negativa histórica InfoSimples conferidos (resultado1947,
+UFnull exigiu associação peloevento/arquivo). Provider/fonte/resolver/API/arquivos/recuperação
+implementados; conta comum 9900000000003 recuperou esse artefato **preexistente** viaRPA 3023,
+status/downloads200/hashes/404outra conta/replay/fila0/restart medidos. Isso não comprova
+nova emissão pelojob nem checkpoint API pré-emissão. Lote local de 20/pico 1 serial não é capacidade
+externa; serviço ativo só prova processo. EmissãoRPAfalse/URL global vazia/gate fechado.
+
+[SP](../sefaz-sp/README.md): comparação passiva das quatro camadas e telemetriaantes/depois
+implantada em pausa22h32, sem reiniciar 3018/Chromes. Perda20h17→20h22 continua semcausa/TTL;
+SSOantigo não foi capturado, cookies atuais não fecham diagnóstico. Critério deexperimento
+escrito; nenhum novo login pedido. [AM](../sefaz-am/README.md)/[MS](../sefaz-ms/README.md)
+concluídos no escopo jácomprovado, sem novos atos; MSreentrega vigente de 07/10 e só antiga
+indeterminada, AMHTML original/PDF derivado. ROsemhipótese discriminante para terceiroPOST.
+
+PróximaUF porcontrato/acesso: AL, mediçãoChromium do formulário/desafio nativo sem presumir
+contratoCE/AM; não iniciarPOST semcaptura/hipótese. Pendências27UFs/perfisPE mantidos,
+gates fechados e abertura conjunta/sem fallback pago/sem mudanças comerciais. Provas e limites
+no[ledger](smokes.md) e na[matriz](portais-uf.md#matriz-atual-das-27-ufs).

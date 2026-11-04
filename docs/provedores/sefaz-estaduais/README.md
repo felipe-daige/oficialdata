@@ -47,7 +47,7 @@ demais UFs preservadas na [matriz](portais-uf.md#matriz-atual-das-27-ufs).
 Log 03/11/2026 — Retomada consolidada com evidências, freios de repetição, perfis/processos
 e commits; nenhum novo handoff, emissão, login, solver ou manutenção.
 
-## Frente atual —03/11,21h55
+## Frente anterior —03/11,21h55
 
 MS: nova intenção privada9900000000001 comprovou API/fila/worker, checkpoint automático antes
 do POST, GETImprimir302→Impressao200/original, arquivo/download200/isolamento/replay local.
@@ -517,3 +517,17 @@ foi revalidado após o diagnóstico. Evidências privadas com30arquivos, manifes
 `53d98841f9dd1c7cfecdd3716bc308f62455eccaf92eb6aeba2c7ce924457e15`, em
 `assets-privados/sefaz-estaduais-sequencia0347-20261103/`. Nenhum teste local substitui
 validação funcional. Monitoração sem emissão não prova capacidade ou disponibilidade.
+
+## Frente atual —03/11,22h40
+
+CE avançou a negativa CADINE/HTML original ePDF derivado, equivalência histórica negativa,
+provider/API/arquivos/recuperação privada com conta comum. O ato antecedeu o protocolo:
+entrega200/hashes/isolamento/replay/restart comprovam **reuso local**, não nova emissão pelojob.
+Serviço3023/emissãofalse eURL global vazia; primeira emissão API/outros alvos/desfechos/capacidade
+continuam pendentes. SPganhou inventárioSIDEB/SSO e telemetria porcamada, aplicado empausa;
+causa/renovação/24/7 não provadas, sempedido de login para restabelecer. AM/MSconcluídos no
+escopo comprovado, sem repetição; MSé certidão vigente de 07/10, só antiga indeterminada. ROsem
+hipótese para novoPOST; próxima descobertaAL. [Spec](caminho-proprio.md), [matriz](portais-uf.md)
+e[ledger](smokes.md) mantêm todas aspendências. Gates fechados/abertura conjunta/R$ 0 externo
+adicional, nenhum fallback pago ou trabalho comercial. Log03/11 — originalCE e recuperaçãoAPI,
+telemetria SP implantada sem retomar sessão;62Node e79PHP/1683asserções aprovados.

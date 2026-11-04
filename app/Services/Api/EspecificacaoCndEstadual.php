@@ -39,7 +39,7 @@ class EspecificacaoCndEstadual extends EspecificacaoApiBase
 
     protected function jurisdicao(): array
     {
-        return ['MG', 'RS', 'GO', 'BA', 'MS', 'MT', 'MA', 'AP', 'SP', 'PB', 'DF', 'AM'];
+        return ['MG', 'RS', 'GO', 'BA', 'MS', 'MT', 'MA', 'AP', 'SP', 'PB', 'DF', 'AM', 'CE'];
     }
 
     protected function nomeOrgao(): string
@@ -72,10 +72,10 @@ class EspecificacaoCndEstadual extends EspecificacaoApiBase
             ['caminho' => 'escopo', 'tipo' => 'string', 'nulo' => true, 'descricao' => 'Escopo estruturado quando medido. Consulte também mensagem e PDF.'],
             ['caminho' => 'situacao_origem', 'tipo' => 'string', 'nulo' => true, 'descricao' => 'Situação literal quando disponível.'],
             ['caminho' => 'mensagem', 'tipo' => 'string', 'descricao' => 'Escopo e ressalvas, inclusive restrições de licitação.'],
-            ['caminho' => 'documento_url', 'tipo' => 'string', 'nulo' => true, 'descricao' => 'Download autenticado do documento arquivado; em AM é impressão PDF derivada. Não emite nem cobra novamente.'],
-            ['caminho' => 'documento_formato_original', 'tipo' => 'string', 'nulo' => true, 'descricao' => 'Em AM, html: bytes oficiais preservados.'],
-            ['caminho' => 'documento_pdf_tipo', 'tipo' => 'string', 'nulo' => true, 'descricao' => 'Em AM, impressao_derivada; documento_url baixa esta impressão.'],
-            ['caminho' => 'documento_original_url', 'tipo' => 'string', 'nulo' => true, 'descricao' => 'Em AM, download autenticado do HTML original, sem emitir.'],
+            ['caminho' => 'documento_url', 'tipo' => 'string', 'nulo' => true, 'descricao' => 'Download autenticado do documento arquivado; em AM/CE é impressão PDF derivada. Não emite nem cobra novamente.'],
+            ['caminho' => 'documento_formato_original', 'tipo' => 'string', 'nulo' => true, 'descricao' => 'Em AM/CE, html: bytes oficiais preservados.'],
+            ['caminho' => 'documento_pdf_tipo', 'tipo' => 'string', 'nulo' => true, 'descricao' => 'Em AM/CE, impressao_derivada; documento_url baixa esta impressão.'],
+            ['caminho' => 'documento_original_url', 'tipo' => 'string', 'nulo' => true, 'descricao' => 'Em AM/CE, download autenticado do HTML original, sem emitir.'],
         ];
     }
 

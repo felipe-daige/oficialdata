@@ -724,3 +724,17 @@ preservada e zero rede; timer permanece ativo para registrar estado/pausa, não 
 Campo`verificacao_rede_em` explicita ausência de nova verificação. Trava comum no emissor3018
 continua preparada, fora da release viva; não confundir módulo no pacote do mantenedor com
 troca do processo emissor. TemplateSPdedicado não ativado. PerfisSP/PE/3018 preservados.
+
+## 03/11,22h19–22h39 — inventário SIDEB/SSO e telemetria, sem novo login
+
+Leitura passivaCDP comexclusão: cookies distintosSIDEB/SSO-SEFAZ/IDP-SP presentes como cookies
+de sessão no cliente; valores e caminhos identificadores omitidos. Não comprova validade no
+servidor nem recupera a cadeia antiga. Último sucesso20:17:04.799/primeiro login20:22:07.260
+mantidos;51min14,203s entre sucessos observados, nuncaTTL.28ciclos pausados sem rede22h39,
+mesmos PID/inícioSP/PE; nenhuma navegação, login ou emissão nessa comparação.
+
+`camadas.mjs` e integração antes/depois testados e implantados22h32 emreleasea8e8350715f07cd8,
+pausa preservada/timerativo; só osdois arquivos próprios sobre dependências da release anterior.
+Causa e autonomia24/7 não encerradas. Experimento/critério de conclusão noREADME; não houve
+pedidoVNC para simples restabelecimento. Dedicado3022 nãoiniciado, emissor3018 intocado.
+Provas privadas:`assets-privados/sefaz-ce-api-sp-camadas-20261103/sp/`; custo externoR$ 0.

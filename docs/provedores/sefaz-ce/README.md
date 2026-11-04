@@ -2,10 +2,10 @@
 status: em-andamento
 atualizado: 2026-11-03
 owner: OficialData
-tags: [provedor, sefaz-ce, cnd-estadual, descoberta]
+tags: [provedor, sefaz-ce, cnd-estadual, piloto]
 ---
 
-# SEFAZ-CE — contrato do formulário medido, emissão pendente
+# SEFAZ-CE — negativa CADINE própria e recuperação privada pela API
 
 [Origens](../origens.md) · [Frente estadual](../sefaz-estaduais/caminho-proprio.md)
 
@@ -28,7 +28,8 @@ desabilitado. `change` do radio habilita/preenche máscara, CNPJ`**.***.***/****
 “Pesquisar” chama `consultar()`; essa ação pode **emitir**, não deve ser usada em monitoramento.
 JS remove`[._\-/]` do documento, chama reCAPTCHAnativo`execute` com action`submit`, serializa
 os dois campos e anexa`g-recaptcha-response`; POSTURLencoded`/certidaonegativa/consultar`.
-RespostaHTML substitui`#card-tables`. Contrato de resposta/desfecho real ainda não medido.
+RespostaHTML substitui`#card-tables`. Na descoberta21h46 o desfecho ainda não estava medido;
+a prova22h19 abaixo foi obtida a negativa.
 
 Botão dePDF`postButton` chama`enviarGet()`: lê atributos`data-tipo-devedor`,
 `data-codigo-devedor`, `data-num-certificado`, `data-devedor`, `data-data-retorno`,
@@ -37,15 +38,77 @@ Botão dePDF`postButton` chama`enviarGet()`: lê atributos`data-tipo-devedor`,
 conferência da identidade noPDF; não presumir que o servidor valida os dados fornecidos.
 Não executarGET dePDF com campos vazios nem montar pedido de outro alvo por hipótese.
 
-**Próximo ato:** uma intenção autorizada, guarda/reserva antes do clique/Pesquisar e do
+**Preparação histórica anterior ao ato22h19:** uma intenção autorizada, guarda/reserva antes do clique/Pesquisar e do
 desafio, no máximo umPOST emissor e um download pareado; capturarHTML/headers/cookies
 privadamente e PDFantes do viewer. Interromper em recusa/resultado indeterminado. A página
 escreve token no console: não coletar console bruto nem publicar query/cookies. Semsolver
 pago ou fallback. Causa de eventual falha só com evidência; captcha não prova inviabilidade.
 
 - [x] Formulário e scripts nativos medidos sem ato.
-- [ ] Ato limitado, documento original/identidade/datas/escopo/equivalência.
-- [ ] Provider/API/checkpoint/arquivo/fila/isolamento/duplicidade/recuperação/monitoramento.
+- [x] Ato limitado: HTML original/identidade/datas/escopo e equivalência da negativa histórica.
+- [x] Provider/fonte/API, reserva cifrada, arquivos/downloads e recuperação local implementados.
+- [ ] Nova emissão pelo provider/API, outros alvos/desfechos, capacidade sustentada e monitor funcional.
 
 Log03/11 — próximaUF escolhida pelo acesso/contrato disponíveis após AM/MS; descobertaR$0,
 zeroatos. SP/PE/RO e demais pendências mantidos. Gates novos fechados/abertura conjunta.
+
+## Prova real e integração —03/11,22h19–22h38
+
+Um único POST transmitido a`/certidaonegativa/consultar` para63.112.970/0001-07,
+reCAPTCHA nativo, sem login/solver pago/proxy/fallback. Retorno200: “Pode emitir”, controle
+**202626503910**. O primeiro preparo parou antes do desafio por radioCSS invisível; medição
+sem POST comprovou clique no`label[for=cnpj]`. Uma execução acionou desafio mas o guarda
+barrou o POST ainda não transmitido: máscara nativa restaura o CNPJ antes de serializar.
+Serialização medida com token fictício e`$.post` local sustentou a correção. Total: dois
+acionamentos de desafio nativo, um POST naSEFAZ; não foram três emissões nem recusa deOCR.
+A instrumentação passou a guardar também o pedido recusado cifrado; console bruto nunca foi
+coletado (o JS da origem imprimetoken). Reserva0700/0600+fsync antes do desafio/POST;
+replay/queda não autorizam novo submit. Aba descartável fecha antes de retirar a guarda.
+
+A resposta não traz`data-razao-social`: `enviarGet()` envia literalmente`razaoSocial=null`.
+O guarda inicialmente impediu o download, semGET. Foi conferido oHTML cifrado e feito
+**um único GET pareado22h21**, em outro processo, restaurando apenas os cookies da mesma
+sessão; nenhum novoPOST/desafio. Apesar do nome`consultarPdf`, a origem retornou200
+`text/html;charset=UTF-8`: **HTML é o original**. CNPJ exato presente, razão social/IE
+mascaradas porasteriscos (não presumir nome). Negativa dos registros do **CADINE/Fazenda
+Pública Estadual**, cabeçalhoPGE-CE, emitida03/11/2026 às22:19:39, válida até02/01/2027.
+Não ampliar esse texto para regularidade fiscal geral ou outros desfechos.
+
+HTML original de 4283 bytes/SHA256
+`36929c122c6b42c6f5e44be5ff01d99f99a9a57aa6aa86595127153558005afd`.
+PDF de 39085 bytes/SHA256
+`0e7d3089e27cce7a701395f68be4e6cde121308e4fcd88229a7dc60a55afb4c0`
+é **impressão derivada**, feita offline com JS/rede bloqueados e brasão oficial local;
+texto/identidade/datas/escopo e inspeção visual conferidos. OHTML não foi substituído peloPDF.
+
+Equivalência da família negativa: [catálogo públicoInfoSimples](https://infosimples.com/consultas/sefaz-ce-certidao-debitos/)
+aponta a mesma entrada. Leitura local encontrou1 evento 200 do slug`sefaz/ce/certidao-debitos`
+e1 PDF histórico de 22634 bytes, SHA256
+`e19d2ca6151038504c31d4be579bbd301a99501c28f2b8ec1e33d83b6cd38a26`.
+Parser conferiu identidade/datas/mesmo escopoCADINE. Vínculo confirmado comresultado1947 e
+mesmo lote doevento: o campo`uf` histórico era null, por isso busca sóporUF tinha perdido a
+associação. Zerochamada paga. Equivalência comprovada para essa negativa; CPF/CGF, contribuinte
+comIE, positiva/restrição e terceiros ainda não homologados nestaUF.
+
+Implementações:`SefazCeCertidaoProvider`, `CndEstadualDiretaCeFonte`, `SefazCe/RecuperarDocumentoApi`
+e`docker/rpa/src/sefaz-ce/`. Mesmo produto`cnd_estadual`, sem card/chave/cobrança novos.
+Serviço exclusivoCJF/3023, release`1066dc32a844f114`, **emissão desabilitada**, URLglobalCE
+vazia e gate ausente da lista liberada. Outros atendentes/perfis não reiniciados.
+
+API privada: conta comum / protocolo**9900000000003**, orçamento200/aceite202/fila real1.
+O documento foi **vinculado depois do ato original para testar reuso local**: esse vínculo
+não é checkpoint API anterior à emissão nem prova de nova emissão pelojob. Importação falhou
+porarquivo copiado comdono root; worker devolveu615 sem emitir. Falha e primeira recuperação
+semarquivo preservadas. Corrigida somente a propriedade do vínculo, recuperação explícita
+22h36 porLaravel→RPA`/recuperar`→arquivos privados→status/downloads200, mesmoshashes;
+outra conta404 nos três caminhos, conflito422/replay mantém protocolo/ledger, jobs0,
+tokensrevogados. **Nova emissão pelo provider/API ainda não medida**; sua lógica usa o
+contrato nativo corrigido e gate adicional de manutenção.
+
+Capacidade: lote HTTP **local de 20**, dois donos/alvos simulados, pico 1 serial, duplicatas/conflitos/
+rotas deoutrasUFs recusados; não são20certidões nem vazão daSEFAZ. Reinício real somente CE
+22h38 manteve bytes/recuperação/recusa deoutro responsável. Supervisor ativo/NRestarts0 prova
+processo, não disponibilidade funcional. Monitor deorigem/entrega sustentados ainda pendente.
+Gasto externo realadicionalR$ 0. Gates fechados/abertura conjunta. Provas privadas:
+`assets-privados/sefaz-ce-api-sp-camadas-20261103/`. Log03/11 — descoberta avançou a original,
+equivalência negativa e recuperaçãoAPI; emissão nova viaAPI/capacidade seguem explícitas.

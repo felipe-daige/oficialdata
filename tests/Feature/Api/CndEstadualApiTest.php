@@ -781,3 +781,101 @@ it('AM reconcilia somente arquivos do mesmo pedido sem POST emissor ou novo lan�
         ->and(app(SaldoService::class)->getBalance($owner->fresh()))->toBe($saldo);
     Http::assertSentCount(1);
 });
+
+function origemCeLocal(string $cenario = 'sucesso'): array
+{
+    $html = file_get_contents(base_path('tests/Fixtures/SefazCe/negativa-original.html'));
+    $pdf = file_get_contents(base_path('tests/Fixtures/SefazCe/impressao-derivada.pdf'));
+    if ($cenario === 'identidade') {
+        $html = str_replace('63112970000107', '44230464000160', $html);
+    }
+    $envelope = ['estado' => 'SUCESSO', 'posts' => 1, 'formato_original' => 'HTML',
+        'html_content_type' => 'text/html;charset=UTF-8', 'pdf_tipo' => 'IMPRESSAO_DERIVADA',
+        'html_base64' => base64_encode($html), 'html_sha256' => hash('sha256', $html),
+        'pdf_base64' => base64_encode($pdf), 'sha256' => $cenario === 'hash' ? str_repeat('0', 64) : hash('sha256', $pdf)];
+    if ($cenario === 'falha') {
+        $envelope = ['estado' => 'FALHA', 'codigo' => 'ATO_CE_A_CONFERIR_SEM_REPETICAO'];
+    }
+    config()->set('rpa.sefaz_ce.base_url', 'http://rpa-ce.test');
+    Http::preventStrayRequests();
+    Http::fake(['rpa-ce.test/sefaz-ce/certidao' => Http::response($envelope)]);
+
+    return [$html, $pdf, $envelope];
+}
+
+it('CE atravessa API comum fila arquivo privado download HTML original e impressão PDF sem duplicar', function () {
+    admitirIntegradorEstadualNoTeste('CE');
+    [$html, $pdf] = origemCeLocal();
+    [$owner, $token] = contaApiEstadual(false);
+    $body = ['cpf_cnpj' => '63112970000107', 'uf' => 'CE'];
+    $this->withToken($token)->postJson('/v1/orcamento/cnd-estadual', $body)->assertOk()->assertJsonPath('data.0.disponivel', true);
+    Http::assertNothingSent();
+    $r = $this->withToken($token)->withHeader('Idempotency-Key', (string) Str::uuid())
+        ->postJson('/v1/consultas/cnd-estadual', $body)->assertStatus(202);
+    $id = (int) $r->json('data.0.protocolo');
+    executarJobEstadualApi($id);
+    Auth::forgetGuards();
+    $status = $this->withToken($token)->getJson('/v1/consultas/'.$id)->assertOk()->assertJsonPath('code', 200)
+        ->assertJsonPath('data.0.uf', 'CE')->assertJsonPath('data.0.status', 'Negativa')
+        ->assertJsonPath('data.0.documento_formato_original', 'html')->assertJsonPath('data.0.documento_pdf_tipo', 'impressao_derivada');
+    expect($status->json('data.0.documento_original_url'))->toEndWith('?formato=original')
+        ->and($status->getContent())->not->toContain('comprovantes/');
+    $dl = $this->withToken($token)->get('/v1/consultas/'.$id.'/documento')->assertOk()->assertDownload()
+        ->assertHeader('X-Documento-Versao', 'impressao-derivada');
+    expect($dl->streamedContent())->toBe($pdf);
+    $original = $this->withToken($token)->get('/v1/consultas/'.$id.'/documento?formato=original')->assertOk()->assertDownload()
+        ->assertHeader('X-Documento-Versao', 'original-html');
+    expect($original->streamedContent())->toBe($html);
+    $sent = count(Http::recorded());
+    $ledger = App\Models\SaldoTransacao::count();
+    $this->withToken($token)->postJson('/v1/consultas/cnd-estadual', $body)->assertStatus(202)->assertJsonPath('data.0.protocolo', (string) $id);
+    executarJobEstadualApi($id);
+    expect(count(Http::recorded()))->toBe($sent)->and(App\Models\SaldoTransacao::count())->toBe($ledger);
+    Http::assertSent(fn ($r) => $r['responsavel_id'] === (string) $owner->id && Str::isUuid($r['pedido_id']));
+    [, $outro] = contaApiEstadual(false);
+    Auth::forgetGuards();
+    foreach (['', '/documento', '/documento?formato=original'] as $rota) {
+        $this->withToken($outro)->getJson('/v1/consultas/'.$id.$rota)->assertNotFound();
+    }
+    Http::assertSentCount(1);
+});
+
+it('CE falha identidade e hash não entregam arquivos nem repetem o pedido', function (string $cenario) {
+    admitirIntegradorEstadualNoTeste('CE');
+    origemCeLocal($cenario);
+    [$owner, $token] = contaApiEstadual(false);
+    $r = $this->withToken($token)->postJson('/v1/consultas/cnd-estadual', ['cpf_cnpj' => '63112970000107', 'uf' => 'CE'])->assertStatus(202);
+    $id = (int) $r->json('data.0.protocolo');
+    executarJobEstadualApi($id);
+    Auth::forgetGuards();
+    $this->withToken($token)->getJson('/v1/consultas/'.$id.'/documento')->assertJsonPath('code', 602);
+    expect(Storage::disk('local')->allFiles('comprovantes/'.$owner->id))->toBe([]);
+    executarJobEstadualApi($id);
+    Http::assertSentCount(1);
+})->with(['falha', 'identidade', 'hash']);
+
+it('CE reconcilia somente arquivos do mesmo pedido sem POST emissor ou novo lançamento', function () {
+    admitirIntegradorEstadualNoTeste('CE');
+    origemCeLocal('falha');
+    [$owner, $token] = contaApiEstadual(false);
+    $r = $this->withToken($token)->postJson('/v1/consultas/cnd-estadual', ['cpf_cnpj' => '63112970000107', 'uf' => 'CE'])->assertStatus(202);
+    $id = (int) $r->json('data.0.protocolo');
+    executarJobEstadualApi($id);
+    $ledger = App\Models\SaldoTransacao::count();
+    $saldo = app(SaldoService::class)->getBalance($owner->fresh());
+    [$html, $pdf, $envelope] = origemCeLocal();
+    Http::fake(['rpa-ce.test/sefaz-ce/recuperar' => Http::response($envelope)]);
+    $acao = app(App\Services\Consultas\SefazCe\RecuperarDocumentoApi::class);
+    expect($acao->execute($id, $owner->id)['status'])->toBe('SUCESSO');
+    Auth::forgetGuards();
+    $this->withToken($token)->getJson('/v1/consultas/'.$id)->assertJsonPath('code', 200);
+    expect($this->withToken($token)->get('/v1/consultas/'.$id.'/documento')->streamedContent())->toBe($pdf);
+    expect($this->withToken($token)->get('/v1/consultas/'.$id.'/documento?formato=original')->streamedContent())->toBe($html);
+    Http::assertSentCount(1);
+    Http::assertSent(fn ($r) => str_ends_with($r->url(), '/recuperar') && $r['responsavel_id'] === (string) $owner->id);
+    expect($acao->execute($id, $owner->id)['replay_local'])->toBeTrue()
+        ->and($acao->execute($id, $owner->id + 1)['status'])->toBe('SEM_DOCUMENTO')
+        ->and(App\Models\SaldoTransacao::count())->toBe($ledger)
+        ->and(app(SaldoService::class)->getBalance($owner->fresh()))->toBe($saldo);
+    Http::assertSentCount(1);
+});

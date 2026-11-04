@@ -642,3 +642,10 @@ implantado semrenovarlogin/emitir. Novasfichas de descoberta[DF](sefaz-df/README
   [MS](sefaz-ms/README.md): nova intenção com recuperação realGET eAPI validada; só antiga
   indeterminada. [SP](sefaz-sp/README.md): perda sob manutenção20h22, autonomia24/7 pendente.
   PróximaUF[CE](sefaz-ce/README.md): formulário/scripts medidos emChromium semato.
+
+
+Continuidade03/11,22h40 — [CE](sefaz-ce/README.md) tem negativa CADINE/HTML original/PDF derivado,
+equivalência negativa histórica eAPI privada por reuso explícito do artefato; emissão nova pelojob
+continua pendente, RPA 3023/emissãofalse/gate fechado. [SP](sefaz-sp/README.md) ampliou camadas SSO
+emtelemetria pausada, sem novo login; causa/24/7 abertos. AM/MSconcluídos no escopo medido;
+próxima descobertaAL e demais27pendências na[matriz](sefaz-estaduais/portais-uf.md).

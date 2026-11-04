@@ -681,3 +681,36 @@ Log03/11 — pedido deVNC para simples restabelecimento retirado; acesso tempor�
 encerrado20h39, sem autenticação humana nova confirmada. Próximo experimento só depois da
 captura implantada: distinguir qual camada recusa e se há renovação nativa permitida, sem ato
 emissor ourelogin emloop. Causa, recuperação pós-falha e24/7 permanecem pendentes.
+
+## Comparação passiva das camadas —03/11,22h19–22h39
+
+Sem navegar/autenticar, leituraCDP local com trava comparou os metadados das camadas:
+SIDEB mantémFedAuth/C1–3; SSO-SEFAZ temFedAuth/C1–2 eASP.NET_SessionId; IDP-SP tem
+AUTH_SESSION_ID. Esses cookies são de sessão no cliente, semExpires persistente informado;
+não comprovam validade nem prazo no servidor. Outrosnomes/valores/caminhos identificadores
+foram omitidos. O inventário atual não reconstitui os cookies SSO/Location/Set-Cookie que
+faltam na captura20h22. Logo, **não determinou em qual camada ocorreu a perda**.
+
+A telemetria agora registra `camadas_autenticacao.antes/depois`, atributos, alteração booleana,
+cadeiaHTTP e bloqueios sanitizados. Implantada22h32, mantendo pausa/zero rede, na release
+`a8e8350715f07cd8` do mantenedor isolado; somente `manter.mjs`/`camadas.mjs` alterados emrelação
+à release viva anterior. Configuração/dependências antigas preservadas. Timerativo;28ciclos
+pausados sem rede nafotografia22h39,13leituras autenticadas históricas e mesmos PID/inícioSP/PE.
+Nenhuma nova autenticação solicitada, renovação comprovada ou emissão de manutenção.
+
+Experimento necessário antes de solicitarVNC: captura jáimplantada deve acompanhar uma
+entrada regular e a próxima perda natural, comparando freshGETautenticado/DOM, redirecionamentos,
+atributosSet-Cookie e as quatro camadas; uma única reentrada permitida, pausa na recusa.
+Critério: localizar a camada/rota que interrompe o reuso e verificar se o fluxo oficial oferece
+renovação automática efetiva. NovoHTTP200, cookie presente ouSet-Cookie sozinho não encerram
+a medição. Não forçar expiração, repetir login ou permitirPOSTemissor para sustentar sessão.
+Este relatório não solicita outro login só para restabelecer.
+
+Autonomia24/7 continua **não comprovada**. Também não foi provada exigência de login humano
+periódico por política do órgão: a causa da ocorrência permanece aberta. SP dedicado 3022 está
+preparado, sem ativação/transferência do perfil3018; melhora isolamento de operação, não renova
+credencial oficial. A página oficialSIDEB continua exigindo gov.br prata+ e não documenta ali
+API deintegração/renovação delegável. Buscar canal oficial suportado, inclusive certificado se
+aceito para o produto, continua alternativa a homologar; nenhum é hoje substituto autônomo
+validado. PerfisSP/PE e exclusão ainda não implantada no emissor 3018 preservados. Log03/11 —
+metadados porcamada ampliados e aplicados em pausa; causa/recuperação/24/7 pendentes.

@@ -253,3 +253,7 @@ que o destino fosse PDF existente, autenticação ou erro. Não é evidência de
 origem. Zero reenvio de emissão, zero tarefa OCR ou GET de sessão substituta nesta auditoria.
 O custo real individual da tarefa MS anterior permanece **desconhecido** até conciliação.
 Log03/11 — causa da impossibilidade e limites registrados no [ledger](smokes.md); gate fechado.
+
+Log03/11,22h40 — revisão de30107402: recuperação real na origem eAPI da nova intenção concluídas
+no escopo comprovado; nenhum novoOCR/Emissao/GET repetido. A certidão é a vigente de07/10,
+não emissão nova em03/11. Só intenção antiga9800000000001 mantém download indeterminado.

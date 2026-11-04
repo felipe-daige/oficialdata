@@ -11,7 +11,7 @@ tags: [provedor, sefaz-ce, cnd-estadual]
 
 | Chave vendida | Origem | Executor vigente | Caminho próprio |
 |---|---|---|---|
-| `cnd_estadual`, `uf=CE` | Secretaria da Fazenda do Ceará | `infosimples`, `sefaz/ce/certidao-debitos`, conforme configuração | DescobertaChromium/contrato público; nenhum provider próprio ou gate aberto |
+| `cnd_estadual`, `uf=CE` | Secretaria da Fazenda do Ceará | `infosimples`, `sefaz/ce/certidao-debitos`, conforme configuração | `sefaz_ce_certidao`/Chromium nativo, negativaCADINE/HTML original/PDF derivado; API privada por reuso local. URLglobal vazia, emissãoRPA desabilitada e gate fechado |
 
 Instituição, executor e chave comercial são distintos. Formulário acessível não prova emissão
 ou homologação. Nenhum preço/plano/cota/card alterado; abertura das novasUFs permanece conjunta.

@@ -122,3 +122,7 @@ respondeu200, reinício controlado trocouPID434624→434710, mesmoshashesHTML/PD
 localmente antes/depois, outroresponsável recusado. ZeroOCR/POSTemissor/redeSEFAZ. Não contar
 inicializações comoemissões/capacidade. SupervisorNRestarts0 após correção, processoativo
 separado da prova funcional20h52. Ledger de21h44 e arquivos anteriores permanecem intactos.
+
+## 03/11,22h40 — consolidação sem novo ato
+
+Escopo concluído: dois CNPJs negativos, original HTML/PDF derivado, equivalência negativa e recuperação API privada; sem repetir emissão. Capacidade/outros desfechos e abertura conjunta pendentes. Gates fechados.

@@ -4,6 +4,7 @@ import { pathToFileURL } from 'node:url';
 import { pedidoPermitidoNaSonda } from './sonda.mjs';
 import { processoSpConfere } from './servico.mjs';
 import { observarRedeManutencaoSp } from './rede-manutencao.mjs';
+import { metadadosCamadasSp } from './camadas.mjs';
 
 export const EMISSOR_SP = 'https://www4.fazenda.sp.gov.br/SIDEB/CertidaoNegativaDebitos/EmitirECND';
 export const DIRETORIO_MANTER_SP = '/estado/sefaz-sp/manter';
@@ -108,7 +109,9 @@ export async function manterAplicacaoSp({ cdp, pagina, salvarPagina, esperar = m
         sair: r?.sair === true, erro: r?.erro === true, login: r?.login === true },
       reentrada_regular: reentrou, requisicoes_bloqueadas: bloqueados,
       diagnostico_rede: rede.resumo(),
-      cookies_aplicacao: metadadosCookiesSp(depois, antes), emissao: false, login_automatico: false,
+      cookies_aplicacao: metadadosCookiesSp(depois, antes),
+      camadas_autenticacao: { antes: metadadosCamadasSp(antes), depois: metadadosCamadasSp(depois, antes),
+        limite: 'Metadados de cliente; não provam TTL nem renovação no servidor.' }, emissao: false, login_automatico: false,
       limite: 'GET de manutenção experimental; TTL interno, renovação e capacidade sustentada ainda em medição.' };
   } finally {
     if (session) { await cdp.send('Fetch.disable', {}, session).catch(() => {});await cdp.send('Target.detachFromTarget', { sessionId: session }).catch(() => {}); }

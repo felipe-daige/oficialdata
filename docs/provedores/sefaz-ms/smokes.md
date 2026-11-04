@@ -313,3 +313,7 @@ Provam persistência e isolamento; não foram usadas para inventar outra recuper
 piloto privado. Só o download da tentativa antiga permanece indeterminado/irrecuperável com
 o material atual. Outros alvos/desfechos/escala e custoOCR individual seguem pendentes.
 Gate fechado, abertura conjunta, sem fallback pago; nenhum ato adicional para esclarecer isso.
+
+## 03/11,22h40 — consolidação sem novo ato
+
+Recuperação real na origem e API da nova intenção concluídas; certidão vigente de 07/10, nenhuma nova emissão. Somente intenção antiga 9800000000001 indeterminada, custo individual OCR desconhecido. Gates fechados.

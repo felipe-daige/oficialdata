@@ -144,7 +144,7 @@ class ConsultaDocumentoController extends Controller
         }
 
         $request->validate(['formato' => ['sometimes', 'in:original,pdf']]);
-        $am = $chaveFonte === 'cnd_estadual' && ($bloco['uf'] ?? '') === 'AM'
+        $am = $chaveFonte === 'cnd_estadual' && in_array($bloco['uf'] ?? '', ['AM', 'CE'], true)
             && ($bloco['documento_formato_original'] ?? '') === 'html';
         if ($request->has('formato') && ! $am) {
             return RespostaApi::erroTransporte(422, 'Este formato não está disponível para o protocolo.', [], $request);
@@ -156,8 +156,8 @@ class ConsultaDocumentoController extends Controller
                 return RespostaApi::resultado6xx(602, 'Original ainda não disponível.', [], $request);
             }
 
-            return Storage::disk('local')->download($original, "cnd-am-{$lote->id}-original.html", [
-                'Content-Type' => 'text/html; charset=ISO-8859-1', 'Cache-Control' => 'private, no-store',
+            return Storage::disk('local')->download($original, "cnd-".strtolower($bloco['uf'])."-{$lote->id}-original.html", [
+                'Content-Type' => ($bloco['uf'] ?? '') === 'CE' ? 'text/html; charset=UTF-8' : 'text/html; charset=ISO-8859-1', 'Cache-Control' => 'private, no-store',
                 'X-Content-Type-Options' => 'nosniff', 'Content-Security-Policy' => "sandbox; default-src 'none'",
                 'X-Documento-Versao' => 'original-html',
             ]);

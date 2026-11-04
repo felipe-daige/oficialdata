@@ -64,7 +64,7 @@ achados posteriores e o [handoff](caminho-proprio.md#próxima-frente--ac-genexus
 
 ## Matriz atual das 27 UFs
 
-Atualização03/11/2026,21h55BRT; provas reais e verificações locais discriminadas por órgão.
+Atualização03/11/2026,22h40BRT; provas reais e verificações locais discriminadas por órgão.
 
 A tabela de URLs acima preserva o GET de29/10. Esta matriz reúne a prova mais recente e a
 próxima lacuna concreta. **Piloto não é oferta aberta**: todos os gates novos continuam
@@ -79,7 +79,7 @@ ou disponibilidade contínua foi deduzida de poucos originais.
 | AM | Dois alvos negativos; terceiro59142062 porAPIprivada/fila/RPA3021/HTMLoriginal/PDFderivado→arquivos/downloads; equivalência negativa e recuperação local/restart conferidos | Outrosdesfechos/CPF/CGF/CNDcompleta, sustentação e capacidade; serial1/lote local20 não é vazão de origem. Abertura conjunta pendente |
 | AP | Originais própria/terceiro, API privada e fila serial isolada | Ampliar desfechos e recuperação após falha; lote local de20 não prova vazão sustentada da origem |
 | BA | API privada comum completa, original e família histórica conferidos | Terceiro e CPEN/restrição próprios, recuperação/volume; lote local20, sem nova emissão nesta revisão |
-| CE | Chromium200/formulário/scripts medidos; tipoCNPJ2/CPF3/CGF1, POSTconsultar e GETconsultarPdf contratados porJS | Próxima medição: uma intenção/desafio/POST e download pareados com captura antes do cliquePesquisar; original/identidade/escopo/equivalência ainda não medidos |
+| CE | NegativaCADINE202626503910, umPOST+GET pareado/HTML original ePDF derivado; equivalência negativa histórica vinculada; provider/API privada por recuperação de artefato preexistente, conta comum/downloads/isolamento/restart | Nova emissão pelo provider/API ainda não medida; terceiro/outros desfechos e capacidade sustentada/monitorfuncional. Lote local20serial não é vazão deorigem; emissãoRPAfalse/gate fechado |
 | DF | Dois originais próprios; API privada→RPA3020→arquivo/download | Terceiro, contribuinte cadastrado/desfechos e equivalência históricaPDF (acervo encontrado são recibos); serial1, sem capacidade sustentada |
 | ES | Timeout em GET histórico | Revalidar acesso regular em Chromium e discriminar rede/origem antes de definir contrato; sem prova de veto |
 | GO | API privada comum completa, original e família histórica conferidos | Terceiro, positiva/restrição e recuperação/volume; lote local20 não homologa concorrência da SEFAZ |

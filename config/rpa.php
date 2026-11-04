@@ -777,6 +777,12 @@ return [
         'timeout' => (int) env('RPA_SEFAZ_PE_TIMEOUT', 150),
     ],
 
+    // CE: somente manutenção; original HTML e impressão derivada, nenhum fallback.
+    'sefaz_ce' => [
+        'base_url' => env('RPA_SEFAZ_CE_BASE_URL', ''),
+        'timeout' => (int) env('RPA_SEFAZ_CE_TIMEOUT', 150),
+    ],
+
     // AM: serviço isolado; HTML original e impressão PDF, sem nó genérico ou solver pago.
     'sefaz_am' => [
         'base_url' => env('RPA_SEFAZ_AM_BASE_URL', ''),

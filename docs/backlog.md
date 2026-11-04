@@ -2027,3 +2027,5 @@ tags: [backlog]
 - 2026-11-03 — CND própria: SP oitoGETs autenticados/25min54s sem emissão; MSreplay/API/isolamento reconferidos semnovoato; AMnegativa59141963 emHTML original/impressãoPDF derivada, matcher/guarda testados; ROExtraInfo preparado sem terceiroPOST. Gates fechados/27UFs preservados ([spec](provedores/sefaz-estaduais/caminho-proprio.md#continuidade031119h52--observação-sp-e-original-html-am)).
 
 - 2026-11-03 — CND própria: AMterceiro/APIprivada/HTMLoriginal/PDFderivado/arquivos/download/isolamento/recuperação e equivalência negativa concluídos; MSnova intenção validada porGETreal eAPI, antigaindeterminada; SPlogin20h22 sob manutenção, requisito24/7 pendente/telemetria em pausa; CEcontrato medido semato, ROsemterceiroPOST. Gates fechados ([spec](provedores/sefaz-estaduais/caminho-proprio.md#continuidade031121h55--amapi-concluída-e-requisito247-sp)).
+
+- [x] 2026-11-03 — CND própria: CE negativaCADINE/originalHTML/PDFderivado/equivalência e recuperaçãoAPI privada; SPcamadas implantadas empausa, AM/MSescopo concluído. Nova emissãoCEviaAPI/escala eSP24/7 pendentes, gates fechados; [provas e27UFs](provedores/sefaz-estaduais/README.md).

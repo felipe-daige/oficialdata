@@ -35,13 +35,14 @@ de intervenção obrigatória sem medir ocomportamento nativo.
 - [x] Descoberta do formulário público emChromium real, sem alvo naquela etapa.
 - [x] Scripts de máscara/submit/captcha e valor CND completa medidos por GET em03/11,16h21.
 - [x] Uma ação nativa controlada em03/11,19h44 entregou negativa HTML oficial/identidade/datas.
-- [ ] Demais tipos/enums, CND completa, desfechos e contrato de atendimento a terceiros.
+- [ ] Demais tipos/enums, CND completa, desfechos e atendimento além dos dois alvos medidos.
 - [x] Identidade/escopo/datas/equivalência da negativa e API/arquivos/download conferidos.
 - [x] Provider/fonte/API e proteção por intenção implementados; nenhum gate próprio aberto.
 - [ ] Outros desfechos, estabilidade/capacidade sustentadas e abertura conjunta.
 
-Próximo passo é observar a navegaçãoauxiliar necessária e o formulário nativo,sem inferir
-inviabilidade porcaptcha/navegador/falha isolada. Antes de submeter,apresentar alvo/operação/
+**Concluído no escopo medido:** dois CNPJs negativos, HTML original/PDF derivado, equivalência
+negativa, API privada/arquivos/download e recuperação local. Próximo passo é ampliar desfechos
+e capacidade quando houver dúvida concreta, sem repetir essas validações. Antes de submeter,apresentar alvo/operação/
 custo/limite dentro da autorização vigente. Log02/11: descobertaR$0;pendências deAC/PR/MS/
 SP/PE preservadas,abertura conjunta. Provas noledger.
 
@@ -168,3 +169,6 @@ finald25ef0e88e39524b, endpoint200 antes/depois, NRestarts0/serviçoactive. Recu
 dos mesmosHTML/PDF preservou ambos oshashes e recusou outroresponsável, sem emissão/OCR/
 redeSEFAZ. Isso valida recuperação técnica/local do serviço, não disponibilidade contínua
 da origem. WorkersAPI públicos não foram reiniciados, gates continuam fechados.
+
+Log03/11,22h40 — revisão de30107402: o escopo acima permanece concluído com as provas existentes,
+sem nova emissão. Não atribuir o PDF derivado à origem nem ampliar a negativa aos desfechos não medidos.

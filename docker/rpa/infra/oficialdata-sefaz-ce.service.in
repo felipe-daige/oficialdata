@@ -1,0 +1,15 @@
+[Unit]
+Description=CND CE isolada em manutencao - emissao e gates fechados
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/docker exec -u www-data -e DISPLAY=:99 -e RPA_ESTADUAIS_UFS=CE -e RPA_ESTADUAIS_PORTA=3023 -e RPA_ESTADUAIS_ESTADO_DIR=/estado/sefaz-ce-api/atendente -e RPA_SEFAZ_CE_ATOS_DIR=/estado/sefaz-ce-api/atos -e RPA_SEFAZ_CE_EMITIR=false -e RPA_ESTADUAIS_REVISAO=@REVISAO@ oficialdata-rpa-cjf-1 /usr/local/bin/node @RELEASE@/src/sefaz-estaduais/servidor.mjs
+ExecStop=/usr/bin/docker exec -u www-data oficialdata-rpa-cjf-1 /usr/local/bin/node @RELEASE@/src/sefaz-ce/parar.mjs
+Restart=on-failure
+RestartSec=10
+TimeoutStopSec=150
+
+[Install]
+WantedBy=multi-user.target

@@ -177,6 +177,7 @@ class CaminhoDiretoResolver
         private CndEstadualDiretaPbFonte $estadualPb = new CndEstadualDiretaPbFonte,
         private \App\Services\Consultas\Fontes\Advocacia\CndEstadualDiretaDfFonte $estadualDf = new \App\Services\Consultas\Fontes\Advocacia\CndEstadualDiretaDfFonte,
         private \App\Services\Consultas\Fontes\Advocacia\CndEstadualDiretaAmFonte $estadualAm = new \App\Services\Consultas\Fontes\Advocacia\CndEstadualDiretaAmFonte,
+        private \App\Services\Consultas\Fontes\Advocacia\CndEstadualDiretaCeFonte $estadualCe = new \App\Services\Consultas\Fontes\Advocacia\CndEstadualDiretaCeFonte,
     ) {
         $this->jucespSocio ??= app(JucespNireSocioDiretaFonte::class);
     }
@@ -232,6 +233,7 @@ class CaminhoDiretoResolver
                 'PB' => $this->estadualPb,
                 'DF' => $this->estadualDf,
                 'AM' => $this->estadualAm,
+                'CE' => $this->estadualCe,
                 default => new \App\Services\Consultas\Fontes\CndEstadualApiIndisponivelFonte,
             };
 
@@ -258,7 +260,7 @@ class CaminhoDiretoResolver
         //    InfoSimples, e fechá-lo de novo é a saída de emergência sem deploy. Uma UF por ramo de
         //    propósito: o par 1:1 de `CAMINHOS_DIRETOS` já é da de MG, e abrir exceção ali
         //    quebraria preço, card único, estorno e renovação (ver `CndEstadualDiretaPortalFonteBase`).
-        foreach ([$this->estadualGo, $this->estadualBa, $this->estadualMs, $this->estadualMt, $this->estadualMa, $this->estadualPr, $this->estadualAp, $this->estadualPe, $this->estadualSp, $this->estadualPb, $this->estadualDf, $this->estadualAm] as $portal) {
+        foreach ([$this->estadualGo, $this->estadualBa, $this->estadualMs, $this->estadualMt, $this->estadualMa, $this->estadualPr, $this->estadualAp, $this->estadualPe, $this->estadualSp, $this->estadualPb, $this->estadualDf, $this->estadualAm, $this->estadualCe] as $portal) {
             if ($fonte instanceof CndEstadualFonte && $portal->pronta() && $portal->aplicavelPara($alvo)) {
                 return $portal;
             }

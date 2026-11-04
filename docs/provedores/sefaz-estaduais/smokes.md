@@ -612,3 +612,27 @@ SHA256do manifesto`c0b9ff52e5dcd955f0b83deb3fc9be815105e02f3dba9d210f908c4f7ae6d
 PerfisSP2193895/80983903 ePE1943430/73636973 iguais nafotografia final; AMactive/NRestarts0,
 3018/DF preservados. Campo dehelper`timer_ativo_apos_atualizacao=false` tinha rótulo inadequado:
 refletia autenticação pausada; systemd/nota do pacote confirmam timerSP ativo e semrelogin.
+
+## 03/11/2026,22h40 — CE original/reusoAPI eSP porcamada
+
+[CE](../sefaz-ce/smokes.md): um POST22h19/um GET22h21, negativa CADINE 202626503910/HTML original,
+PDF offline derivado; CNPJ/datas/escopo/equivalência histórica vinculada conferidos. Falhas de
+preparo/máscara e importação local preservadas. Provider/APIconta comum 9900000000003,
+RPA 3023/arquivo/status e dois downloads200, outra conta404/replay/conflito/fila0/tokens0,
+recuperação e reinício22h38 sem novoato. Documento antecede protocolo API: **reuso deartefato
+real**, não emissão nova pelojob. LoteHTTP local de 20/pico 1 serial não prova capacidade externa.
+EmissãoRPAfalse, URL global vazia/gate fechado; supervisor não homologa disponibilidade.
+
+[SP](../sefaz-sp/smokes.md): metadados das quatro camadas inspecionados sem rede; telemetria
+antes/depois implantada empausa22h32,28ciclossem rede22h39/mesmosprocessosSP/PE. A perda
+20h17→20h22 segue semcausa/TTL/recuperação24/7; nenhum novoVNC/login/emissão.
+AM/MS mantidos concluídos no escopo medido (HTML original/PDF derivadoAM; vigente de 07/10MS,
+só antiga indeterminada), sem novos atos. ROsemterceiroPOST; próxima descobertaAL.
+
+79PHP/1683asserções e62Node finais aprovados. Gasto externo realadicionalR$ 0. Gates novos
+fechados/abertura conjunta/sem fallback pago, bancos temporários pendentes de limpeza.
+Provas:`assets-privados/sefaz-ce-api-sp-camadas-20261103/`. Nenhuma mudança comercial.
+
+Selagem22h44: 110 artefatos privados mais `SHA256SUMS`, diretórios0700/arquivos0600.
+SHA256 do manifesto: `f5f747a9065a4e97b385f58947734bd2d696cf0ce3209cdf776726a712458279`.
+Nenhuma credencial temporária API ou chave RPA no pacote; sessões somente cifradas.

@@ -2120,12 +2120,12 @@ class ProcessarConsultaJob implements ShouldQueue
         // Mesma intenção de negócio conserva UUID entre entregas duplicadas do job/cache perdido.
         // O documento fica fora do UUID: mudar o alvo no mesmo pedido deve conflitar no RPA.
         if ($fonte instanceof \App\Services\Consultas\Fontes\CndEstadualApiFonte
-            || in_array($fonte->provider(), ['sefaz_ap_certidao', 'sefaz_sp_certidao', 'sefaz_pe_certidao', 'sefaz_pb_certidao', 'sefaz_am_certidao'], true)) {
+            || in_array($fonte->provider(), ['sefaz_ap_certidao', 'sefaz_sp_certidao', 'sefaz_pe_certidao', 'sefaz_pb_certidao', 'sefaz_am_certidao', 'sefaz_ce_certidao'], true)) {
             $params['pedido_id'] = (string) \Ramsey\Uuid\Uuid::uuid5(\Ramsey\Uuid\Uuid::NAMESPACE_URL,
                 "oficialdata:estadual:{$this->userId}:{$this->loteId}:{$this->alvoTipo}:{$this->alvoId}:".$fonte->provider(),
             );
         }
-        if ($fonte->provider() === 'sefaz_am_certidao'
+        if (in_array($fonte->provider(), ['sefaz_am_certidao', 'sefaz_ce_certidao'], true)
             || $fonte instanceof \App\Services\Consultas\Fontes\CndEstadualApiFonte && $fonte->provider() === 'sefaz_ms_pndfis') {
             $params['responsavel_api_id'] = (string) $this->userId;
         }

@@ -806,3 +806,12 @@ capacidade/disponibilidade sustentadas e outrosdesfechos permanecem pendentes.
 MSnova intenção validada por recuperação realGET earquivo/API; auditorias posteriores são
 replayslocais, sótentativa antiga indeterminada. Gates/APIpública continuam fechados;
 nenhuma alteração comercial. Autoridade eprovas nos[órgãos](../../provedores/sefaz-estaduais/README.md).
+
+### CND estadual — CE,03/11,22h40
+
+CE usa o mesmo contrato HTML original/PDF derivado deAM, comoriginalUTF-8. Provider/recuperação
+internos/arquivo privado e formatos autenticados implementados. Protocolo9900000000003 deconta
+comum entregou o documento realpreexistente por recuperaçãoRPA, com hashes/isolamento/replay;
+ato anterior não vira emissão nova dojob ou checkpoint API pré-emissão. Gate/URLglobal/abertura
+conjunta preservados; emissãoRPA 3023 desabilitada. Escopo CADINE, capacidade/origem/primeira
+emissão viaAPI e outros desfechos seguem nos[contrato/ledgerCE](../../provedores/sefaz-ce/README.md).
