@@ -2,6 +2,7 @@
 
 namespace App\Services\Tjpa;
 
+use App\Services\Captcha\DesafioNaAba;
 use App\Services\Captcha\TwoCaptcha;
 use App\Services\Rpa\RpaClient;
 use Illuminate\Support\Facades\Log;
@@ -39,18 +40,10 @@ use RuntimeException;
  */
 class TjpaCertidaoService
 {
-    /**
-     * Teto de rodadas de captcha.
-     *
-     * Medido: 2 rodadas no caso bom, 4 no ruim. 6 dá folga sem virar torneira — cada rodada é uma
-     * classificação paga (USD 0,0045), e girar o desafio para fugir do enunciado adversário é de
-     * graça e acontece dentro do contêiner, sem consumir rodada daqui.
-     */
-    private const MAXIMO_RODADAS = 6;
-
     public function __construct(
         private RpaClient $rpa = new RpaClient,
         private ?TwoCaptcha $captcha = null,
+        private ?DesafioNaAba $laco = null,
     ) {}
 
     /**
@@ -78,7 +71,11 @@ class TjpaCertidaoService
         $rodadas = 0;
 
         try {
-            $rodadas = $this->vencerCaptcha($sessao);
+            $rodadas = $this->laco()->vencer(
+                fn () => $this->rpa->tjpaCertidaoDesafio($sessao),
+                fn (array $r) => $this->rpa->tjpaCertidaoResponderDesafio($sessao, $r),
+                'tjpa',
+            );
 
             $this->rpa->tjpaCertidaoPesquisar($sessao);
 
@@ -105,83 +102,8 @@ class TjpaCertidaoService
         }
     }
 
-    /**
-     * Roda o laço do captcha até o token. Devolve quantas rodadas foram PAGAS.
-     *
-     * 🔴 `rodadas` conta classificações, não voltas do laço: rodada em que o serviço não devolveu
-     * resposta não é cobrada, e contá-la daria um relatório de custo mentiroso.
-     */
-    private function vencerCaptcha(string $sessao): int
+    private function laco(): DesafioNaAba
     {
-        $pagas = 0;
-
-        for ($rodada = 1; $rodada <= self::MAXIMO_RODADAS; $rodada++) {
-            $desafio = $this->rpa->tjpaCertidaoDesafio($sessao);
-
-            if ($desafio['pronto'] ?? false) {
-                Log::info('tjpa: hCaptcha vencido na própria aba', ['rodadas' => $pagas]);
-
-                return $pagas;
-            }
-
-            $imagem = (string) ($desafio['imagem'] ?? '');
-            $enunciado = (string) ($desafio['enunciado'] ?? '');
-
-            if ($imagem === '') {
-                throw new RuntimeException("a rodada {$rodada} do TJPA veio sem imagem para classificar");
-            }
-
-            $maxCliques = isset($desafio['maxCliques']) && $desafio['maxCliques'] !== null
-                ? (int) $desafio['maxCliques']
-                : null;
-
-            // 🔴 A FORMA é da rodada, não da origem: o mesmo sitekey serviu quatro enunciados
-            // diferentes em oito giros (medido no TJPA em 03/11). Por isso a tarefa é escolhida
-            // aqui, a cada volta, e não decidida na implantação — robô que fixa a forma quebra
-            // sozinho um dia, sem ninguém ter mudado nada dos dois lados.
-            $pontos = ($desafio['forma'] ?? 'canvas') === 'grade'
-                ? $this->captcha()->classificarGrade(
-                    $imagem,
-                    $enunciado,
-                    $desafio['referencia'] ?? null,
-                    (int) ($desafio['linhas'] ?? 3),
-                    (int) ($desafio['colunas'] ?? 3),
-                )
-                : $this->captcha()->resolverCoordenadas($imagem, $enunciado, $maxCliques);
-
-            // "Workers could not solve" é rotina e NÃO é cobrada. Abortar aqui jogaria fora as
-            // rodadas já pagas; pedir a próxima custa uma classificação, que é ordem de grandeza
-            // menor do que recomeçar a sessão inteira — e o contêiner já gira o desafio de graça
-            // antes de devolver a próxima.
-            if ($pontos === null || $pontos === []) {
-                Log::warning('tjpa: classificação sem resposta, seguindo para a próxima rodada', ['rodada' => $rodada]);
-
-                continue;
-            }
-
-            $pagas++;
-            $resposta = $this->rpa->tjpaCertidaoResponderDesafio($sessao, $pontos);
-            $desfecho = (string) ($resposta['desfecho'] ?? '');
-
-            if ($desfecho === 'TOKEN') {
-                Log::info('tjpa: hCaptcha vencido na própria aba', ['rodadas' => $pagas]);
-
-                return $pagas;
-            }
-
-            // 🔴 `TELA_PARADA` NÃO é rodada nova. Sem esta guarda, classificar a mesma imagem de
-            // novo gastaria as seis rodadas sem nunca esperar o token — foi o modo de falha que o
-            // laço equivalente da JUCER pagou para aprender.
-            if ($desfecho === 'TELA_PARADA') {
-                throw new RuntimeException("a rodada {$rodada} do TJPA parou sem trocar de imagem e sem token");
-            }
-        }
-
-        throw new RuntimeException('o hCaptcha do TJPA pediu mais rodadas que o teto de '.self::MAXIMO_RODADAS);
-    }
-
-    private function captcha(): TwoCaptcha
-    {
-        return $this->captcha ??= app(TwoCaptcha::class);
+        return $this->laco ??= new DesafioNaAba($this->captcha);
     }
 }

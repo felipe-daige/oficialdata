@@ -154,6 +154,14 @@ export const config = {
     permitirProtocolo: booleano('RPA_JUCER_PERMITIR_PROTOCOLO', false),
   },
 
+  tjrj: {
+    portal: process.env.RPA_TJRJ_PORTAL ?? 'https://www3.tjrj.jus.br/CJE',
+    // 🔴 Trava de ATO. O CJE é gratuito, mas `POST /validaresumo` protocola requerimento REAL em
+    // nome do requerente, e a origem tem teto de 10 por dia por requerente — pedido disparado por
+    // acidente queima cota de alguém.
+    permitirProtocolo: booleano('RPA_TJRJ_PERMITIR_PROTOCOLO', false),
+  },
+
   tjpa: {
     portal: process.env.RPA_TJPA_PORTAL ?? 'https://portal-certidao.tjpa.jus.br',
     // Trava de ATO, como a do TJMG e a da JUCER. A certidão do TJPA é GRATUITA na origem — a

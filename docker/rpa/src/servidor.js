@@ -34,6 +34,15 @@ import {
   sessoesTjpaEstado,
   varrerSessoesTjpa,
 } from './tjpa/certidao.js';
+import {
+  abrirSessaoTjrj,
+  descartarSessaoTjrj,
+  desafioSessaoTjrj,
+  protocolarSessaoTjrj,
+  responderDesafioSessaoTjrj,
+  sessoesTjrjEstado,
+  varrerSessoesTjrj,
+} from './tjrj/certidao.js';
 
 import { comChromeHonesto } from './navegador-honesto.js';
 import { garantirProxyLocal } from './proxy-local.js';
@@ -164,6 +173,7 @@ const rotas = {
       sessoes: sessoesJucerEstado(),
     },
     tjpa: sessoesTjpaEstado(),
+    tjrj: sessoesTjrjEstado(),
     credencial: {
       // `modo` é o que responde "qual conta está no ar": `senha` = a pessoal com saldo,
       // `certificado` = a PJ da OficialData. Ver docs/provedores/onr/onr-ridigital.md §2.6.
@@ -827,6 +837,83 @@ const rotas = {
     return { estado: ESTADO.SUCESSO, descartada: true };
   },
 
+  /**
+   * Certidão judicial do TJRJ pelo CJE — quatro rotas, fila própria.
+   *
+   * 🔴 O CJE saiu do HTTP puro porque comprar token de hCaptcha acabou, e não dá para resolver no
+   * navegador e postar pelo PHP: o token é amarrado à sessão de quem o produziu. Ou o fluxo
+   * inteiro vem para a aba, ou não vem. Contrato das 6 telas e as seis armadilhas:
+   * docs/provedores/tjrj/cje-no-navegador.md.
+   *
+   * Ordem: `abrir` (anda até o resumo e arma o captcha) → (`desafio` → `desafio/responder`)* →
+   * `protocolar`.
+   */
+  'POST /tjrj/certidao/abrir': async (corpo) => {
+    const requerente = corpo.requerente ?? {};
+
+    if (String(requerente.documento ?? '') === '') {
+      throw new FalhaRpa(CODIGO.FORMA_INESPERADA, 'requerente.documento é obrigatório');
+    }
+
+    return emFila('tjrj', 'tjrj-abrir', () => abrirSessaoTjrj({
+      competencia: String(corpo.competencia ?? 'CV').toUpperCase(),
+      capital: Boolean(corpo.capital ?? false),
+      comarcaPorta: String(corpo.comarca_porta ?? corpo.comarcaPorta ?? ''),
+      requerente,
+      requerido: corpo.requerido ?? {},
+      finalidade: String(corpo.finalidade ?? ''),
+      complemento: String(corpo.complemento ?? ''),
+      comarcaId: String(corpo.comarca_id ?? corpo.comarcaId ?? ''),
+    }));
+  },
+
+  /** Devolve o que classificar; gira o desafio de graça antes, se o enunciado for intratável. */
+  'POST /tjrj/certidao/desafio': async (corpo) => {
+    const sessao = String(corpo.sessao ?? '');
+
+    if (sessao === '') {
+      throw new FalhaRpa(CODIGO.FORMA_INESPERADA, 'sessao é obrigatória');
+    }
+
+    return emFila('tjrj', 'tjrj-desafio', () => desafioSessaoTjrj({ sessao }));
+  },
+
+  /** `resposta`: índices quando a rodada veio em grade, pontos `{x,y}` quando veio em canvas. */
+  'POST /tjrj/certidao/desafio/responder': async (corpo) => {
+    const sessao = String(corpo.sessao ?? '');
+    const resposta = Array.isArray(corpo.resposta) ? corpo.resposta : [];
+
+    if (sessao === '' || resposta.length === 0) {
+      throw new FalhaRpa(CODIGO.FORMA_INESPERADA, 'sessao e resposta são obrigatórias');
+    }
+
+    return emFila('tjrj', 'tjrj-responder', () => responderDesafioSessaoTjrj({ sessao, resposta }));
+  },
+
+  /**
+   * 🔴 ATO: protocola o requerimento e devolve o número.
+   *
+   * Duas travas: `RPA_TJRJ_PERMITIR_PROTOCOLO` (desligada por padrão) e a interceptação que
+   * aborta `POST /validaresumo` até esta chamada liberá-lo. ⚠️ A origem tem teto de 10
+   * requerimentos por dia por requerente; quem conta é o Laravel, que conhece o alvo.
+   */
+  'POST /tjrj/certidao/protocolar': async (corpo) => {
+    const sessao = String(corpo.sessao ?? '');
+
+    if (sessao === '') {
+      throw new FalhaRpa(CODIGO.FORMA_INESPERADA, 'sessao é obrigatória');
+    }
+
+    return emFila('tjrj', 'tjrj-protocolar', () => protocolarSessaoTjrj({ sessao }));
+  },
+
+  /** Devolve a aba ao sistema sem esperar o varredor. Idempotente. */
+  'POST /tjrj/certidao/descartar': async (corpo) => {
+    await descartarSessaoTjrj(String(corpo.sessao ?? ''), 'pedido explícito');
+
+    return { estado: ESTADO.SUCESSO, descartada: true };
+  },
+
   'POST /onr/canario': async () => {
     const conta = contaOnr();
     // O isolamento de contexto (agora sempre ligado, ver navegador.js) é o que faz o canário medir
@@ -899,6 +986,7 @@ setInterval(() => {
   varrerSessoesJucer().catch((e) => log.aviso('varredura de sessões da JUCER falhou', { erro: e.message }));
   varrerSessoesJucesp().catch((e) => log.aviso('varredura de sessões da JUCESP falhou', { erro: e.message }));
   varrerSessoesTjpa().catch((e) => log.aviso('varredura de sessões do TJPA falhou', { erro: e.message }));
+  varrerSessoesTjrj().catch((e) => log.aviso('varredura de sessões do TJRJ falhou', { erro: e.message }));
   // Reciclagem diferida do chromium: a cota pode ter estourado enquanto a lane CNDT tinha contexto
   // em voo (ou pelo caminho `abrirContextoSolto`, que não tem `finally`). Aqui a casa está ociosa.
   reciclarSeOcioso().catch((e) => log.aviso('reciclagem diferida do chromium falhou', { erro: e.message }));

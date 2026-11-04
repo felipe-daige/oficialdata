@@ -74,23 +74,43 @@ frames  frame=checkbox  +  frame=challenge      size=normal, theme=light
 ⚠️ O campo que leva o token no envio chama-se **`ReCAPTCHA`**, nome legado: é hCaptcha.
 Não confiar no nome do campo para inferir o tipo do desafio.
 
-## O que falta para o módulo
+## O módulo — escrito em 03/11, ainda não ligado
 
-1. Módulo `docker/rpa/src/tjrj/certidao.js` nos moldes do `tjpa/certidao.js`: sessão com a aba
-   viva, as 6 telas, o captcha pelo driver comum, e o `POST /validaresumo` atrás de trava própria
-   (`RPA_TJRJ_PERMITIR_PROTOCOLO`, desligada por padrão).
-2. Rotas no `servidor.js`, fila `tjrj`.
-3. `TjrjCertidoesProvider` passa a falar com o robô em vez de montar o POST — e `resolverCaptcha`
-   sai.
-4. 🔴 Preservar o que já está certo no provider e **não** foi medido de novo aqui: o teto de **10
+| Peça | Arquivo | Estado |
+|---|---|---|
+| Robô das 6 telas + captcha + ato | `docker/rpa/src/tjrj/certidao.js` | ✅ escrito |
+| Trava de ato | `config.js` → `RPA_TJRJ_PERMITIR_PROTOCOLO` | ✅ **desligada por padrão** |
+| Rotas (fila `tjrj` própria) | `servidor.js`, 5 rotas | ✅ |
+| Cliente | `RpaClient::tjrjCertidao*` | ✅ 5 métodos |
+| Orquestração | `App\Services\Tjrj\TjrjCertidaoRpaService` | ✅ |
+| Laço do captcha, compartilhado com o TJPA | `App\Services\Captcha\DesafioNaAba` | ✅ |
+| Testes | `tests/Unit/Advocacia/TjrjCertidaoRpaServiceTest.php` | ✅ 6 casos |
+
+**Trava dupla no ato, de propósito:** a de configuração e, dentro do navegador, uma interceptação
+que **aborta `POST /validaresumo`** enquanto a sessão não for explicitamente autorizada — e que é
+reatada no `finally`, porque autorização é por ATO, não por sessão.
+
+### O que ainda falta
+
+1. `TjrjCertidoesProvider` passa a falar com o robô em vez de montar o POST — e `resolverCaptcha`
+   sai. **Não feito ainda**: o provider está vendendo hoje, e trocar o transporte antes de o robô
+   ter rodado uma vez de verdade seria apostar o que funciona contra o que nunca andou.
+2. 🔴 Preservar o que já está certo no provider e **não** foi medido de novo aqui: o teto de **10
    requerimentos por dia por requerente** (é o que torna o requerente ser o próprio consultado uma
    decisão, não detalhe), a entrega por e-mail, a conferência gratuita e as comarcas.
-5. Ligar só depois do rebuild do `rpa-1` ([runbook](../../plataforma/rpa/rebuild-rpa-1.md)).
+3. Ligar só depois do rebuild do `rpa-1` ([runbook](../../plataforma/rpa/rebuild-rpa-1.md)), e a
+   primeira corrida real tem de ser em alvo nosso, com o botão do resumo observado — é o único
+   ponto que a medição de 03/11 **não** alcançou, porque ela parou antes de resolver o captcha.
 
 Enquanto isso o TJRJ segue comprando token, e o risco é de **disponibilidade**: sem token o
 provider devolve `retry`, nada é protocolado e nada é cobrado.
 
 ## Log
+
+- 2026-11-03 (2ª parte) — **Módulo escrito**: robô das 6 telas, trava dupla no ato, 5 rotas em fila
+  própria, cliente, orquestração e 6 testes. O laço do captcha virou peça compartilhada
+  (`DesafioNaAba`), usada também pelo TJPA — a refatoração manteve os 8 testes de lá verdes. Nada
+  ligado: o provider segue no caminho antigo até o robô rodar uma vez de verdade.
 
 - 2026-11-03 — As 6 telas medidas no navegador, alvo nosso, R$ 0,00 e nada protocolado. Seis
   armadilhas registradas, entre elas as três que fazem a tela "travar sem erro" (rádio sem texto,

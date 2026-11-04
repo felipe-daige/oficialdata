@@ -608,6 +608,18 @@ class RpaClient
             (int) config('rpa.sefaz_am.timeout', 150));
     }
 
+    /** CE: intenção vinculada ao dono; recuperar lê somente arquivos locais do RPA. */
+    public function sefazCeCertidao(string $documento, string $pedidoId, string $responsavel, bool $recuperar = false): array
+    {
+        if (trim((string) config('rpa.sefaz_ce.base_url', '')) === '') {
+            return $this->falha('RPA_NAO_CONFIGURADO', 'O serviço CE não está configurado; nenhum pedido enviado.');
+        }
+
+        return $this->chamar('post', '/sefaz-ce/'.($recuperar ? 'recuperar' : 'certidao'),
+            ['documento' => $documento, 'pedido_id' => $pedidoId, 'responsavel_id' => $responsavel],
+            (int) config('rpa.sefaz_ce.timeout', 150));
+    }
+
     /** DF: um POST nativo e relatório PDF; nó isolado explícito, sem retry. */
     public function sefazDfCertidao(string $documento, ?string $pedidoId = null): array
     {
@@ -959,6 +971,88 @@ class RpaClient
     public function tjpaCertidaoDescartar(string $sessao): array
     {
         return $this->chamar('post', '/tjpa/certidao/descartar', ['sessao' => $sessao]);
+    }
+
+    /**
+     * TJRJ / CJE — anda as 5 primeiras telas do assistente e para no resumo, com o hCaptcha armado.
+     *
+     * 🔴 O CJE saiu do HTTP puro porque comprar token acabou, e não dá para resolver no navegador
+     * e postar pelo PHP: o token é amarrado à sessão de quem o produziu. Contrato das telas e as
+     * seis armadilhas: `docs/provedores/tjrj/cje-no-navegador.md`.
+     *
+     * @param  array{tipoPessoa?:string,nome?:string,documento?:string,email?:string,telefone?:string}  $requerente
+     * @param  array{dataNascimento?:string,nomeMae?:string,nomePai?:string}  $requerido
+     * @return array<string, mixed> `{sessao, url, escolhas, expiraEmMs}`
+     */
+    public function tjrjCertidaoAbrir(
+        array $requerente,
+        string $competencia = 'CV',
+        array $requerido = [],
+        string $finalidade = '',
+        string $complemento = '',
+        string $comarcaId = '',
+        bool $capital = false,
+        string $comarcaPorta = '',
+    ): array {
+        return $this->chamar('post', '/tjrj/certidao/abrir', [
+            'competencia' => strtoupper($competencia),
+            'capital' => $capital,
+            'comarca_porta' => $comarcaPorta,
+            'requerente' => $requerente,
+            'requerido' => $requerido,
+            'finalidade' => $finalidade,
+            'complemento' => $complemento,
+            'comarca_id' => $comarcaId,
+        ]);
+    }
+
+    /**
+     * TJRJ — devolve o que classificar, ou `{pronto: true}` se o hCaptcha já liberou.
+     *
+     * ⚠️ Pode demorar sem cobrar nada: a rota gira o desafio de graça enquanto o enunciado for a
+     * variante que o trabalhador genérico não resolve.
+     *
+     * @return array<string, mixed>
+     */
+    public function tjrjCertidaoDesafio(string $sessao): array
+    {
+        return $this->chamar('post', '/tjrj/certidao/desafio', ['sessao' => $sessao]);
+    }
+
+    /**
+     * TJRJ — responde a rodada. `$resposta` segue a `forma` que a rota acima devolveu.
+     *
+     * @param  list<int>|list<array{x:int,y:int}>  $resposta
+     * @return array<string, mixed>
+     */
+    public function tjrjCertidaoResponderDesafio(string $sessao, array $resposta): array
+    {
+        return $this->chamar('post', '/tjrj/certidao/desafio/responder', [
+            'sessao' => $sessao,
+            'resposta' => array_values($resposta),
+        ]);
+    }
+
+    /**
+     * TJRJ — 🔴 PROTOCOLA e devolve o número do requerimento.
+     *
+     * Duas travas no contêiner: `RPA_TJRJ_PERMITIR_PROTOCOLO` (desligada por padrão) e a
+     * interceptação que aborta `POST /validaresumo` até esta chamada liberá-lo.
+     *
+     * ⚠️ Teto da origem: **10 requerimentos por dia por REQUERENTE**. É o que torna "o requerente
+     * é o próprio consultado" decisão de produto, e quem conta é o Laravel — o robô não.
+     *
+     * @return array<string, mixed>
+     */
+    public function tjrjCertidaoProtocolar(string $sessao, ?int $timeout = null): array
+    {
+        return $this->chamar('post', '/tjrj/certidao/protocolar', ['sessao' => $sessao], $timeout);
+    }
+
+    /** Devolve a aba ao contêiner sem esperar o varredor. Idempotente. @return array<string, mixed> */
+    public function tjrjCertidaoDescartar(string $sessao): array
+    {
+        return $this->chamar('post', '/tjrj/certidao/descartar', ['sessao' => $sessao]);
     }
 
     /**
@@ -1383,6 +1477,10 @@ class RpaClient
     {
         if (str_starts_with($rota, '/sefaz-am/')) {
             return (string) config('rpa.sefaz_am.base_url', '');
+        }
+
+        if (str_starts_with($rota, '/sefaz-ce/')) {
+            return (string) config('rpa.sefaz_ce.base_url', '');
         }
 
         if (str_starts_with($rota, '/sefaz-df/')) {
