@@ -680,6 +680,62 @@ o papel do app Java no servidor — exige decompilar o JAR (bloqueado nesta sess
 de segurança, aguarda decisão). Fallback conhecido: login humano gov.br via VNC +
 `login-humano-vnc.sh encadear` com o CCC como alvo.
 
+## 🔴 2026-11-04 — Por que o CCC está fora desde 28/10, medido até o fim
+
+Uma madrugada inteira de diagnóstico com o Felipe no VNC. O resultado importa mais que o conserto:
+**não é sessão, não é login, não é código do atendente — é o desenho de consentimento do Chrome.**
+
+### O que foi descartado, com prova
+
+| Hipótese | Medição | Veredito |
+|---|---|---|
+| Sessão gov.br caiu | captura de tela: `/NFE/CCC` aberto, "Usuário: FELIPE DEVECCHI DAIGE" | ❌ sessão viva |
+| `puppeteer.connect` falando com API HTTP desligada | o contêiner roda `CCC_SESSAO_CENTRAL=1`; nem carrega puppeteer | ❌ outro ramo |
+| Perfil ou volume perdido | perfil em `rpa-perfil-ccc`, cookies gravados a cada fechamento | ❌ íntegro |
+| Catálogo de sessões errado | `cdp: consentido`, perfil correto | ❌ correto |
+
+### A cadeia real, na ordem
+
+1. **28/10 20:02** — uma conexão CDP esgotou o consentimento. O atendente então **cria a pausa
+   humana** (`intervencao-humana.json`, sem TTL de propósito) e sai.
+2. Todo start seguinte vê a pausa e sai na hora (`parou: INTERVENCAO_HUMANA`). 🔴 **É um impasse:**
+   o diálogo "Permitir" só aparece com o atendente rodando, e ele se recusa a rodar enquanto a
+   pausa existir. Limpar é `cli.mjs <catalogo> ccc-humano retomar-humano`.
+3. Com a pausa limpa e o atendente de pé, o Chrome mostra **"Permitir a depuração remota?"**.
+   ⚠️ O botão em FOCO é **Cancelar** — Enter cancela. Três tentativas do Felipe se perderam assim,
+   somadas a uma **tecla Tab presa no x11vnc** (`active keyboard: waiting until all keys are up`),
+   que engole os eventos de entrada até rodar `x11vnc -R clear_all`.
+4. Consentido, o atendente conecta: `sessao: VIVA`, e ele atendeu 5 pedidos de prova.
+5. 🔴 **Mas cada consulta falha.** Primeiro `CAPACIDADE_ESGOTADA` — o keep-alive
+   (`manter.mjs --alvos ccc`, dentro do próprio contêiner) **vaza o lease** e segurava a vaga única.
+   Subir `limite_tarefas` de 1 para 2 passou dessa barreira (backup:
+   `catalogo.json.antes-limite-20261104`). Depois, `ABA_EM_USO`, com `/proc/locks` mostrando
+   **nenhum flock** — a trava é em memória, no próprio processo.
+
+### 🔴 O impasse de fundo, que nenhuma dessas correções resolve
+
+**Todo processo que abre uma conexão CDP nova precisa de um clique humano**, e há dois consumidores
+(keep-alive de 2 em 2 min + atendente) reconectando o tempo todo. Um humano não consegue clicar a
+cada dois minutos — por isso o arranjo morreu sozinho e ninguém conseguiu revivê-lo.
+
+E a saída óbvia é um **beco**: rodar esse Chrome com `--remote-debugging-port` dispensa o
+consentimento, mas o cookie que autentica o gov.br é **de sessão** (`Session_Gov_Br_Prod`) e morre
+ao reiniciar o navegador — e o login novo, num Chrome COM porta de automação, é recusado pelo
+gov.br (`ERL0000900`). Medido nesta mesma madrugada, nos dois sentidos.
+
+### As duas saídas possíveis, para decidir com cabeça fria
+
+1. **Uma conexão só, compartilhada.** O serviço central (`infra-sessoes`) existe para isso: um
+   processo mantém a conexão consentida e os outros passam por ele. Hoje keep-alive e atendente
+   abrem cada um a sua. É a correção certa, e é refatoração.
+2. **A segunda porta do CCC, por certificado** (§"2026-09-23"): login SOE-RS por A1, **sem gov.br e
+   sem hCaptcha** — e, portanto, sem consentimento e sem sessão humana. Já está documentada aqui e
+   provavelmente custa menos que consertar o arranjo atual.
+
+Estado em que ficou: Chrome vivo e **logado**, consentimento concedido, pausa humana limpa,
+`limite_tarefas: 2`, atendente de pé. A fonte `ccc_ie` segue `fora` — o sinal vem do keep-alive,
+que continua reportando `FALHA_TECNICA` desde `2026-10-28T23:02:40`.
+
 ## Log de progresso
 
 - **2026-09-04** — Recon Fase 0 (R$ 0). Medido: iproyal bloqueia gov.br; CCC exige login gov.br +
