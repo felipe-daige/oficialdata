@@ -9,6 +9,168 @@ tags: [provedor, origem, sefaz-sp, cnd-estadual, govbr]
 
 [Origens](../origens.md) · [Spec estadual](../sefaz-estaduais/caminho-proprio.md)
 
+## Retomada SP — fotografia conferida em 05/11/2026,16h30 BRT
+
+Esta seção é o ponto de partida; as seções datadas abaixo são histórico. Preparação documental,
+sem nova navegação na origem, login, captcha, emissão ou gasto. Base técnica: `878b5894`.
+
+### Objetivo e critério de conclusão
+
+Substituir o serviço estadual atual com **emissão sem login humano recorrente**, recuperação
+automática após expiração, noite sem uso e reinício do executor. Respeitar a janela publicada/
+medida do SIDEB: dias úteis,06h–21h de Brasília; fora dela, aguardar, sem atribuir indisponibilidade
+a falha de autenticação. Não presumir como a InfoSimples opera nem alterar escopo do documento.
+
+Conclusão exige pedidos reais em momentos separados, original/identidade/escopo/datas e entrega
+privada pela API; recuperação após expiração e reinício; fila, isolamento, checkpoint e proteção
+contra reemissão; monitor que recuse admissão quando a sessão estiver inválida. Chrome persistente,
+HTTP200, cookies presentes e sucesso logo após VNC não encerram esse requisito. Não emitir para
+manter sessão viva. Gates públicos fechados e abertura conjunta preservados, sem fallback pago.
+
+### Infraestrutura atual — conferida, sem reiniciar
+
+| Peça | Estado verificado e limite |
+|---|---|
+| Executor dedicado | `oficialdata-rpa-sp-autonomia-1`, running/healthy, restart `unless-stopped`,1GiB/384PIDs, sem portas publicadas. Imagem `sha256:e299b0931a2e0b2ea30b84a2be37fc92cd5397b80e8f161939c8a461666dd79d` |
+| Estado persistente | Host `/var/www/html/assets-privados/rpa-sp-autonomia-20261105` → `/estado`; base ativa `/estado/sefaz-sp/autonomia-20261105-2`, modo0700 |
+| Chrome dedicado | PID66/início107420886, perfil `/estado/sefaz-sp/autonomia-20261105-2/perfil`, CDP loopback/porta dinâmica de `DevToolsActivePort`; mesmo processo conferido. Xvfb próprio PID63/início107420844/display`:108` |
+| Supervisor | PID1 `node /app/ferramentas/sefaz-fiscal-supervisor.mjs`; healthcheck confere Xvfb`:99`/processo, **não** o login SIDEB nem a operação do Chrome`:108` |
+| Persistência/segurança | Perfil exclusivo, nenhuma cópia do humano. A1 próprio `/run/certificado/empresa.pfx` em mount somente leitura; senha/token apenas no ambiente seguro. Não exportar chave, cookies ou tokens para evidência sanitizada |
+| Limite de manutenção | Template fiscal tem `init:true`, aplicado em SE; SP ativo ainda está sem init. Não recriar SP apenas para igualar o template. Reinício anterior conservou cookie **sintético**; nenhuma recuperação autenticada pósrestart foi comprovada |
+| Mantenedor antigo | `oficialdata-sefaz-sp-manter.timer` ativo, mas estado `/estado/sefaz-sp/manter/estado.json` **pausado=true**, `requisicoes_nesta_rodada=0`, `verificacao_rede_em=null`. Não há observação funcional contínua nem renovação atualmente |
+| Ponte antiga | `oficialdata-sefaz-estaduais.service`,3018, release `/estado/sefaz-estaduais/releases/16dee0cb-a834f7617ce8`; continua separada do laboratório dedicado e atende também PE |
+| Sondas | Timer passivo estadual ativo; processo/arquivo/acesso não provam emissão. Experimento04/11 consumido; experimento dedicado05/11,06h05 executado e unidade transitória coletada. Não reagendar nenhum deles por ausência da unidade |
+
+**Diferença entre código e implantação:** em `base/release`, ferramenta do certificado tem
+SHA256 iniciado por `198806e5`, cliente `77857c56`; no repositório `878b5894`, respectivamente
+`c4749ab9` e `49ee9cc0`. Portanto a captura dos retornos/bloqueios hCaptcha e a parada por recusa
+sem imagem estão **testadas/versionadas, ainda não publicadas nessa release SP**. Telemetria
+`rede-manutencao.mjs` (`481680c1`) e sonda dedicada (`f306fb47`) conferem. Publicar uma nova
+release imutável antes do próximo experimento; não sobrescrever a release que produziu as provas.
+
+### Última autenticação, noite sem uso e tentativas oficiais
+
+| Quando/fluxo | Fato comprovado | O que permanece hipótese ou falta |
+|---|---|---|
+| 03/11,19h19→20h17 | Recuperação após intervenção humana;13leituras autenticadas de19:25:50.596 a20:17:04.799, **último sucesso servidor comprovado em03/11,20:17:04.799 BRT**. Formulário/Sair e conteúdo autenticado, não apenas200 | Não foi reautenticação automática; a duração observada não prova TTL |
+| 03/11,20:22:07.260 | Primeira chegada ao login; FedAuth preservado, mesmos processos, cadência máxima308s. Leituras seguintes pausadas | Perda delimitada em20h17–20h22;51min14,203s observados não são TTL. Teto fixo, inatividade, renovação não acionada, SSO ou guarda auxiliar não foram discriminados naquele instante |
+| Noite03→04/11,06h05 | Uma reentrada regular enviou cookiesSIDEB/SSO, zero bloqueios, terminou no login gov.br200; formulário/Sair falsos. Resultado `/estado/sefaz-sp/experimento-20261104/resultado.json`,06:05:12.869 BRT | **Recuperação silenciosa falhou**. SSO ainda válido não demonstrado; não prova perda do jar, TTL ou obrigação universal de login humano periódico |
+| 05/11,06h05 | Uma entrada no **perfil novo sem autenticação SIDEB anterior**; journal06:05:00→06:05:07, resultado `diagnostico-resultado.json`09:05:07.716Z. SIDEB302→Identity302→IDP-SP303→gov.br/login200, zero bloqueios | Mede entrada, não outra noite de uma sessão autenticada. `wfresh=0`, `max_age=3600` noIDP-SP, `prompt` vazio; nenhum grant/refresh observado. Parâmetros de autenticação não são TTL doSIDEB |
+| 05/11,15h17 | Primeira execução e-CNPJ parou em `LOGIN_NATIVO_NAO_ENCONTRADO`,0POST. EsperaDOM corrigida e retomada separada somente com prova anterior de não envio | Não foi recusa do certificado: ele não chegou a ser enviado |
+| 05/11,15h25–15h46 | Clique nativo “Seu certificado digital” abriu **hCaptcha gov.br antes do mTLS**. Inspeção15h34: “Por favor, tentar novamente”,0canvas/0ladrilhos. Espera visual encerrou com0POSTcertificado/0emissão/0solver | Causa da recusa desconhecida; ResourceTimingHTTP0/bytes0 não prova falha de rede. Ainda não sabemos se e-CNPJ autentica o representante neste clienteSIDEB ou exige2FA/consentimento |
+
+Erros20/500 anteriores e relatos de dispensa de2FA permanecem evidências das respectivas
+tentativas; não atribuir a causa a “confiar no navegador” sem captura. A1 jurídico é modalidade
+oficial a testar; não voltar à premissa de que e-CPF seria pré-requisito já demonstrado. Aceitação
+do e-CNPJ, vínculo ao representante, concessão de sessão/refresh e acessoSIDEB seguem abertos.
+
+### Evidências e código — existência e integridade conferidas
+
+Pacotes abaixo em `/var/www/html/assets-privados/`, com manifestos reconferidos integralmente:
+
+- `sefaz-sp-entrada-se-autenticacao-20261105-1515/`:188arquivos, `manifesto.sha256`, hash
+  `e8a19bf7c3802b88a758fd1662108af1912bdcc0cc2f0dbe128f14bde9fe2390`.
+  Em `sp/`: `diagnostico-{resultado,rede,analise}.json`, `parametros-sanitizados.json`,
+  `timer-journal.txt`, três `certificado-*-resultado.json` e `captcha-estado-1538.json`.
+  URLs/corpos/cookies do fluxo estão somente nos envelopes `.enc`, não nos resumos sanitizados.
+- `sefaz-sp-entrada-se-autenticacao-20261105-1515-verificacao/`:11arquivos, manifesto
+  `73314a0c65dae00f9c018a7e593a1c06e3fdcf5f600c7128be0e6bcccf170b7b`;
+  código final, gates/perfis e replay local SE pósrestart, separado de autenticação SP.
+- `sefaz-sc-job-al-rr-20261104/sp/experimento/{resultado,reserva}.json`: prova da manhã04/11;
+  manifesto `SHA256SUMS` do pacote completo conferiu133arquivos.
+- `sefaz-sp-manter-20261103/`, `sefaz-estaduais-observacao1955-20261103/` e
+  `sefaz-ce-api-sp-camadas-20261103/`:12/72/110arquivos conferidos nos respectivos `SHA256SUMS`.
+  Histórico vivo: `/estado/sefaz-sp/manter/{estado.json,observacoes.jsonl}` no RPA compartilhado;
+  não publicar cookies/CSRF ou confundir atualizações da pausa com novas sondagens da origem.
+
+Código: [dedicado.mjs](../../../docker/rpa/src/sefaz-sp/dedicado.mjs),
+[sonda](../../../docker/rpa/src/sefaz-sp/sonda.mjs),
+[telemetria](../../../docker/rpa/src/sefaz-sp/rede-manutencao.mjs),
+[análise](../../../docker/rpa/src/sefaz-sp/diagnostico-resultado.mjs),
+[cliente mTLS](../../../docker/rpa/src/sefaz-sp/certificado-govbr.mjs),
+[ferramenta A1](../../../docker/rpa/ferramentas/sefaz-sp-certificado-experimento.mjs),
+[sonda dedicada](../../../docker/rpa/ferramentas/sefaz-sp-diagnostico-dedicado.mjs),
+[supervisor](../../../docker/rpa/ferramentas/sefaz-fiscal-supervisor.mjs) e
+[compose fiscal](../../../docker/rpa/infra/compose.sefaz-fiscal.yml).
+
+Testes relevantes em `docker/rpa/testes/`: `sefaz-sp-{certificado-govbr,rede-manutencao,dedicado,
+diagnostico-dedicado,diagnostico-resultado,experimento}.test.mjs` e
+`sefaz-fiscal-supervisor.test.mjs`: **25testes locais passaram nesta conferência**, sem origem.
+Exercitam trava/identidade, janela, reserva sem repetição, login200 inválido, mTLS restrito,
+recusa semimagem e separação da saúde técnica. Os40Node de `878b5894` eram outro conjunto.
+
+### Autorizações e gastos
+
+Continuam válidas as autorizações da migração para os alvos própria OficialData/F D D,
+CNPJ63.112.970/0001-07, e Brasil Salomão,CNPJ44.230.464/0001-60, e para ambiente dedicado,
+A1 oficial e experimentos delimitados. **Esta preparação não autoriza nem executa nova emissão.**
+Não repetir autorização ampla já dada; respeitar reservas, alvo e limite de cada ato concreto.
+
+SP consumiu0solver/R$0. **Não existe limite nominal de tarefa paga SP concedido até aqui**;
+ter uma chave/saldo não cria esse limite. MS/MA, AL, SC e RR conservam seus limites específicos
+já consumidos, sem transferência para SP (RR1/1; SC2/2; último loteAL4/4). Não comprar tarefa
+sem desafio utilizável, usar solver alternativo, recarregar saldo ou contratar proxy/fallback.
+Se houver imagem utilizável, pedir apenas o limite pago específico necessário, com payload,
+custo de referência e interrupção preparados; não enviar identidade/A1/cookies/tokens ao solver.
+
+### Próximo experimento concreto — preparar captura, depois uma entrada A1
+
+Hipótese discriminante: a recusa visual ocorreu **antes do certificado**, podendo refletir
+pedido auxiliar barrado pelo nosso guarda, falha de transporte/resposta do widget ou desafio
+que não carregou. A captura anterior não distingue essas causas; repetir só o clique não resolve.
+
+1. Conferir relógio/janela, PID/início/perfil e ausência de operação ativa. Publicar as correções
+   versionadas em nova release SP. Preparar captura `request/response/requestfailed` e eventos
+   CDP de falha, distinguindo aborto local do guarda de resposta/rejeição da origem. Capturar
+   DOM/iframe/enunciado/imagem somente cifrados; resumo por domínio/etapa/status/código, sem segredos.
+2. Adaptar/testar o invocador para **uma reserva nova com prefixo próprio no mesmo perfil**,
+   vinculada às três provas anteriores0POST. Os comandos atuais já consumiram reservas
+   `certificado`, `certificado-retomada` e `certificado-humano`: **não reexecutá-los, apagar markers
+   ou trocar a base para criar outro perfil**. Conferir `certificado-post-unico-reserva.json`
+   (ausente nesta fotografia); se surgir ou houver resultado indeterminado, apenas recuperar/
+   inspecionar a captura, nunca reenviar o POST. Essa adaptação é trabalho da próxima sessão,
+   não uma opçãoCLI já existente nem experimento executado nesta preparação.
+3. Limites: uma entrada regular SIDEB, um clique nativo no certificado, no máximo umPOSTmTLS
+   nativo após desafio válido, **zero emissão/download e zero tarefa paga**. Parar em até5min
+   de diagnóstico sem imagem; não girar captcha ou refazer login em loop. Usar oA1 já provisionado,
+   validaçãoTLS ativa, checkpoint antes do POST, sem alterar OAuth/WS-Fed/CSRF/captcha.
+4. Se houver desafio estável, primeiro confirmar captura/contrato. Solver aguarda limiteSP
+   específico. VNC só se indispensável a esse experimento: pedir **apenas resolver o desafio**
+   para medir a aceitação doA1 e a etapa seguinte, sem login/emissão; tempo/IP restritos e captura
+   preparados. Uma resolução humana diagnóstica não homologa autonomia de produção.
+5. Sucesso desta etapa: resposta oficial ao e-CNPJ capturada, cadeia SSO/SIDEB identificada e,
+   se aceito, uma leitura nova do servidor com formulário/Sair, ausência de erro/login e
+   inicialização nativaBlazor conferidos. DOM antigo ou HTTP200 isolado não bastam. Recusa
+   semimagem, CAPTCHA inválido,403/500,2FA/consentimento, timeout ou retorno indeterminado encerram
+   a tentativa com evidência; não repetem POST nem autorizam contornar controles de acesso.
+
+Só após autenticação positiva: observar inatividade sem tráfego de manutenção, uma reentrada
+na próxima janela e recuperação após reinício controlado do **executor dedicado**. Instrumentar
+antes da espera, registrar SIDEB versus SSO e eventual novoA1; não agendar outra sonda06h05
+sem sessão inicial comprovada. Depois, validar pedidos reais separados pelo job/API, sob
+autorizações vigentes e checkpoint. Necessidade humana periódica, se medida, impede declarar
+autonomia; alternativa oficial institucional/certificado deve ter contrato e evidência próprios.
+
+### Preservar e continuar em paralelo
+
+RPA compartilhado `oficialdata-rpa-1`: SP humano PID2193895/início80983903,
+perfil `/estado/chromes/sefaz-sp-isolado-20261102/perfil`, CDP9346; **PE humano PID1943430/
+início73636973**, perfil `/estado/chromes/sefaz-humano-20261101-2`. Identidades reconferidas;
+verificar novamente antes de qualquer ação. Não reiniciar3018/container compartilhado, limpar
+cookies, sobrescrever/copiar perfil vivo ou compartilhar o perfil dedicado entre processos.
+Travar o dedicado com `executor.lock`; não apagar lock para forçar posse. VNC anterior fechado;
+não reutilizar regras temporárias ou senha em documentação. Nunca matar processo só peloPID.
+
+Se SP depender de intervenção, avançar em[SE](../sefaz-se/README.md): autenticador A1→contexto204→
+refresh200→formulário próprio comprovado15h49; composição nominal e nova emissão integral pelo
+job/API ainda pendentes. A antigaAPI20 é recuperação de719570/2026, não novo job emissor.
+Demais pendências permanecem na[matriz27UFs](../sefaz-estaduais/portais-uf.md): AM/MS/RR noescopo
+provado, MS antiga indeterminada, RO sem hipótese para terceiroPOST, PE equivalência parcial
+semCRF, AL/SC sem autonomia, AC bloqueado/PR congelado. Preservar CE monitorado e demais provas.
+
+Log05/11,16h30 — retomada consolidada, seis manifestos/526arquivos e25testes locais conferidos;
+diferença repositório/releaseSP registrada, perfis/gates preservados. Nenhum novo ato ou handoff.
+
 ## Continuação05/11,15h15–15h46 BRT — sonda executada; A1 parou antes do certificado
 
 **06h05 executou:** journal registra início06:05:00 e término06:05:07 com sucesso técnico;

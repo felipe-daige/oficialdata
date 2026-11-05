@@ -9,6 +9,66 @@ tags: [provedor, sefaz-estaduais, cnd-estadual, caminho-proprio, spec]
 
 [Visão geral](README.md) · [Portais por UF](portais-uf.md) · [Catálogo operacional](catalogo-operacional.md) · [Ledger](smokes.md)
 
+## Retomada prioritária SP — 05/11/2026,16h30 BRT
+
+**Objetivo:** emissão própria deSP sem login humano recorrente, recuperando expiração, noite
+sem uso e reinício, na janelaSIDEB de dias úteis06h–21hBRT. Autenticação recente viaVNC,
+Chrome aberto e cookies persistidos não satisfazem autonomia. Gates públicos continuam
+fechados/abertura conjunta, sem fallback pago. Não presumir o método daInfoSimples.
+
+Começar pela[retomada SP conferida](../sefaz-sp/README.md#retomada-sp--fotografia-conferida-em-0511202616h30-brt):
+contém infraestrutura/versão implantada, cronologia, autorizações, código/testes, evidências
+e experimento com hipótese/limites/interrupção. Nenhum novo handoff ou operação externa nesta
+preparação; mudanças de outras sessões devem permanecer intactas.
+
+- Dedicado `oficialdata-rpa-sp-autonomia-1`, base `/estado/sefaz-sp/autonomia-20261105-2`,
+  perfil `/estado/sefaz-sp/autonomia-20261105-2/perfil`, ChromePID66/início107420886,
+  display`:108`. Supervisor/healthy medem processo/Xvfb`:99`, não sessãoSIDEB. A1readonly,
+  CDPloopback, exclusão por`executor.lock`. SP seminit ainda; template teminit, aplicado sóSE.
+- Mantenedor antigo pausado, timerativo maszero rede; ponte3018/release16dee0cb-a834f7617ce8
+  preservada. Último conteúdo autenticado comprovado: **03/11,20:17:04.799BRT**; login20:22:07.260
+  delimita perda, sem determinar TTL/causa.13sucessos/51min14,203s não provam renovação.
+- Noite03→04/11: reentrada06h05 enviou cookiesSIDEB/SSO, zero bloqueios, terminou emlogin200;
+  recuperação silenciosa falhou. Sonda05/11,06h05 executou no perfil **novo**, login200;
+  wfresh0/max_age3600/promptvazio não são TTL ou concessão de refresh. Não reagendar essas
+  ocorrências consumidas nem alegar sessãoSSO válida sem prova.
+- Experimentoe-CNPJ chegou ao hCaptcha **gov.br antes domTLS**; widget recusado/semimagem,
+ 0POSTcertificado/solver/emissão, causa não determinada. Correções de captura/parada estão
+  em`878b5894`, **fora da release SP executada**; publicar versão imutável antes da nova prova.
+  Reservas `certificado`, `certificado-retomada`, `certificado-humano` consumidas: não apagar
+  markers nem repetir os comandos antigos. Ausência de reservaPOST não libera replay desses atos.
+- Próximo avanço: preparar invocador com prefixo/reserva novos no **mesmo perfil**, captura
+  pareada de bloqueio local/resposta/falha de transporte e DOM do widget; uma entrada/umclique,
+  no máximo umPOSTmTLS nativo após desafio válido, **zero emissão/download/solver pago**.
+  Parar na recusa,2FA/consentimento, erro/indeterminado ou5min semimagem; não girar desafios.
+  VNC somente para a ação visual que permita medir a aceitação doA1, com captura pronta,
+  sem tomar esse diagnóstico assistido por autonomia homologada. Nãoexecutado nesta preparação.
+- Autorizações amplas da migração/ambiente/A1 continuam; própria63.112.970/0001-07 e
+  BrasilSalomão44.230.464/0001-60 já autorizados. Não há orçamento nominal de solverSP;
+  outros limites consumidos não se transferem. Só pedir limite específico com imagem utilizável.
+- Pacotes conferidos: `assets-privados/sefaz-sp-entrada-se-autenticacao-20261105-1515/` e
+  `...-verificacao/`,188+11arquivos; manifestos/hashes e demaisprovas noREADME/ledgerSP.
+  Noite04/11 em`assets-privados/sefaz-sc-job-al-rr-20261104/sp/experimento/`.
+  Seis manifestos/526arquivos e25testesNode locais conferidos nesta preparação, sem rede deorigem.
+
+**Preservar:** noRPAcompartilhado, SP humanoPID2193895/início80983903/perfil
+`/estado/chromes/sefaz-sp-isolado-20261102/perfil` e **PE humanoPID1943430/início73636973/perfil
+`/estado/chromes/sefaz-humano-20261101-2`**. Mesmas identidades conferidas; reconferir antes
+de manutenção. Não reiniciarcontainer/ponte3018, compartilhar/copiar perfil vivo, limpar cookies
+ou matar processo só peloPID. VNC anterior fechado, sem reabertura automática.
+
+Enquanto SP depender de intervenção externa, avançar em[SE](../sefaz-se/README.md) pelo
+autenticador A1/contexto204/refresh200→formulário real15h49: composição nominal e novaemissão
+integral pelojob/API pendentes; API20 antiga foi recuperação de719570/2026. AM/MS/RR mantêm
+asprovas noescopo concluído, MS antiga indeterminada; RO sem hipótese para terceiroPOST;
+PE equivalência parcial sem ampliarCRF; AL/SC sem autonomia/limites pagos consumidos;
+AC bloqueado/PR congelado, CE monitorado. Demais pendências preservadas na[matriz27UFs](portais-uf.md).
+Após autenticaçãoSP positiva, medir inatividade/noite/restart e pedidos separados com monitor
+de admissão; não substituir essas provas por reativação repetida do mantenedor ou novoVNC.
+
+Log05/11,16h30 — preparação de retomada conferida nos artefatos existentes, sem emissão,
+login, solver, alteração comercial ou arquivo dehandoff. Autoridade operacional detalhada noSP.
+
 Pedido do Felipe em 14/10/2026: substituir gradualmente a revenda InfoSimples
 (`sefaz/{uf}/certidao-debitos`, ~R$ 0,24 por ato) por caminhos próprios estaduais.
 **MG** ([CDT por A1/mTLS](../sefaz-mg/README.md)) e **RS**
@@ -24,7 +84,7 @@ particularidades já documentadas por UF.
 próprio de **todas** as CND estaduais; depois se vira o gate de todas de uma vez. Enquanto isso cada
 UF nova nasce e permanece fechada, saindo pela InfoSimples — o que também dá tempo de medir Positiva
 e restritivo em cada portal antes de qualquer cliente passar por ali.
-**Frente atual21h55: AM concluiu provider/APIprivada/terceiro/HTMLoriginal/PDFderivado,
+**Fotografia histórica03/11,21h55 (estado vigente na retomada acima): AM concluiu provider/APIprivada/terceiro/HTMLoriginal/PDFderivado,
 arquivo/download/isolamento e recuperação local; equivalência negativa histórica conferida.
 MS9900000000001 validou checkpoint→recuperação realGET naorigem→API; replays locais separados,
 só antiga9800000000001 indeterminada. SP perdeu autenticação20h22 sob manutenção, sem perda

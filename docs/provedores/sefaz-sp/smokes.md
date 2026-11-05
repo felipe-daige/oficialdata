@@ -921,3 +921,18 @@ Gates públicos fechados, abertura conjunta/semfallbackpago e perfis preservados
   Anexo11artefatos `assets-privados/sefaz-sp-entrada-se-autenticacao-20261105-1515-verificacao`,
   manifestoSHA256`73314a0c65dae00f9c018a7e593a1c06e3fdcf5f600c7128be0e6bcccf170b7b`:
   código final/testes, gates públicosSP/SEfalse, perfis/monitor e replaySE local pósrestart.
+
+## 05/11,16h30 — conferência documental para retomada, sem operação externa
+
+README/SP e spec estadual consolidados após leitura do código, estado/processos/unidades e
+resultados existentes. DedicadoPID66/início107420886/display108/perfilautonomia-20261105-2;
+supervisorPID1/healthXvfb99, seminit ainda. SP/PE humanos mesmosPIDs/inícios,3018 preservado;
+mantenedor pausado/zero rede/último sucesso03/11,20:17:04.799BRT. Sonda04/11 falhou na
+recuperação silenciosa;05/11executou emperfilnovo, não noite autenticada. Captura do captcha
+e parada semimagem em878b5894 diferem dos hashes da releaseSP viva; não declaradas implantadas.
+
+Manifestos reconferidos:188+11arquivos dospacotes15h15/verificação,133 do04/11SC-job/AL/RR,
+12 doSPmanter03/11,72 daobservação19h55 e110 deCE/API/SPcamadas: **526arquivos/6manifestos íntegros**.
+25testesNode em7arquivos passaram localmente, sem origem. Nenhuma captura selada alterada.
+Próximo experimento/reservas consumidas/orçamentoSPzero e proteção dePE explicitados; nenhum
+novo login, captcha, mTLS, emissão, download daorigem ou gasto. Não foi criadohandoff.
