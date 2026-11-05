@@ -1447,6 +1447,15 @@ Route::middleware([
             Route::post('/{qualificacao}/concluir', [\App\Http\Controllers\Dashboard\AdminQualificacoesController::class, 'concluir'])->name('concluir')->where('qualificacao', '[0-9]+');
         });
 
+    // Painel admin — analista de uso: fila de pareceres para o dono do produto decidir.
+    // Nunca envia mensagem ao cliente (docs/plataforma/analista-de-uso.md).
+    Route::prefix('app/admin/analista')->name('app.admin.analista.')
+        ->middleware(\App\Http\Middleware\EnsureAdmin::class)->group(function () {
+            Route::get('/', [\App\Http\Controllers\Dashboard\AdminAnalistaController::class, 'index'])->name('index');
+            Route::get('/{user}', [\App\Http\Controllers\Dashboard\AdminAnalistaController::class, 'ficha'])->name('ficha')->where('user', '[0-9]+');
+            Route::post('/{parecer}/decidir', [\App\Http\Controllers\Dashboard\AdminAnalistaController::class, 'decidir'])->name('decidir')->where('parecer', '[0-9]+');
+        });
+
     // Painel admin — CRUD dos kits da consulta avulsa por fontes (consulta_kits, vertical advocacia)
     Route::prefix('app/admin/kits')->name('app.admin.kits.')
         ->middleware(\App\Http\Middleware\EnsureAdmin::class)->group(function () {

@@ -307,3 +307,4 @@ desistem na mesma fonte, o problema é o preço dela, e essa decisão vale mais 
   ordinárias / balde próprio) e o canal de aviso ao admin reaproveitado do `ResumoOperacao`. Revisão
   de engenharia aplicada: balde próprio, débito consciente de fonte sem bloquear operação, tela só
   admin, lista explícita de falha nossa, desistência por sessão. Nada implementado.
+- 05/11/2026 — Tela de aprovação: `/app/admin/analista` (fila por estado, sem `ativo`, ordem por prioridade dentro do estado), ficha `/app/admin/analista/{user}` e `POST .../{parecer}/decidir` (aprovar, aprovar editado, recusar). Credita R$ 20/30 dias só em `nunca_rodou` e `uma_vez_e_sumiu` com ação `credito`; teto de 20 aprovações/dia (SP) e R$ 1.400 de crédito em aberto; idempotente pela decisão gravada. Nunca envia mensagem. Item "Analista de uso" no grupo Comercial do `AdminNav`.

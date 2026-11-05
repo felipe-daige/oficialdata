@@ -18,6 +18,13 @@ class ParecerUso extends Model
 
     public const PENDENTE = 'pendente';
 
+    public const APROVADO = 'aprovado';
+
+    public const RECUSADO = 'recusado';
+
+    /** Aprovado com a mensagem reescrita pelo dono do produto. */
+    public const EDITADO = 'editado';
+
     public const ACAO_CREDITO = 'credito';
 
     public const ACAO_CONVERSA = 'conversa';

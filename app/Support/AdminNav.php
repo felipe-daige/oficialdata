@@ -46,6 +46,7 @@ final class AdminNav
                 'acordos' => ['Acordos personalizados', '/app/admin/acordos'],
                 'comparativo-planos' => ['Comparativo de planos', '/app/admin/comparativo-planos'],
                 'qualificacoes' => ['Pedidos de trial', '/app/admin/qualificacoes'],
+                'analista' => ['Analista de uso', '/app/admin/analista'],
                 'kits' => ['Kits', '/app/admin/kits'],
                 'parametros' => ['Parâmetros', '/app/admin/comercial'],
                 'cadastro' => ['Cadastro', '/app/admin/cadastro'],
