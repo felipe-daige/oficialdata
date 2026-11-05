@@ -9,6 +9,7 @@ use App\Models\ParecerUso;
 use App\Models\User;
 use App\Models\UsuarioEstado;
 use App\Services\Admin\AdminAcaoService;
+use App\Services\Analista\DesistenciaPorFonte;
 use App\Services\Analista\DossieUsuario;
 use App\Services\SaldoService;
 use Carbon\CarbonImmutable;
@@ -83,6 +84,8 @@ class AdminAnalistaController extends Controller
         $data = [
             'grupos' => $grupos,
             'pessoasPorEstado' => $pessoasPorEstado,
+            'desistenciaPorFonte' => DesistenciaPorFonte::agregar(),
+            'medicao' => $this->medicao(),
             'rotulos' => self::ROTULO_ESTADO,
             'cores' => $this->cores(),
             'total' => $abertos->count(),
@@ -224,6 +227,15 @@ class AdminAnalistaController extends Controller
     private function creditoConcedido(): float
     {
         return round((float) User::sum('credito_campanha_concedido'), 2);
+    }
+
+    /** Placar da campanha: crédito aprovado x gasto em 14 dias (só pareceres já medidos). */
+    private function medicao(): array
+    {
+        $m = ParecerUso::whereNotNull('creditado_em')->whereNotNull('gasto_em_14d')
+            ->selectRaw('count(*) as n, coalesce(sum(valor_proposto),0) as creditado, coalesce(sum(gasto_em_14d),0) as gasto')->first();
+
+        return ['n' => (int) $m->n, 'creditado' => (float) $m->creditado, 'gasto' => (float) $m->gasto];
     }
 
     /** Crédito de campanha ainda em aberto (não gasto, não expirado) na base inteira. */

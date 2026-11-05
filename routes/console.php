@@ -363,6 +363,8 @@ Schedule::command('analista:classificar')->hourlyAt(5)->withoutOverlapping();
 // sair com parecer novo. Idempotente: não repete quem já tem pendente no mesmo estado.
 Schedule::command('analista:parecer --limite=3')->dailyAt('07:30')->timezone('America/Sao_Paulo')
     ->withoutOverlapping(30);
+// Medição da campanha: gasto de cada crédito aprovado em 14 dias. Depois do parecer (07:30), antes do resumo (08:00).
+Schedule::command('analista:medir')->dailyAt('07:40')->timezone('America/Sao_Paulo')->withoutOverlapping();
 // Aviso imediato do analista ao WhatsApp do dono: só classe quente, 1 por hora, dentro do teto do dia.
 // Depois da classificação (hh:05) para ver o estado do momento.
 Schedule::command('analista:avisar --enviar')->hourlyAt(20)->timezone('America/Sao_Paulo')->withoutOverlapping(30)

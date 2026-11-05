@@ -22,6 +22,26 @@ Pareceres do analista esperando a sua decisão, agrupados por estado. Nada é en
             orçamento da campanha gasto R$ {{ number_format($concedido, 2, ',', '.') }} de R$ {{ number_format($tetoCampanha, 2, ',', '.') }} · ainda não usado pelos clientes R$ {{ number_format($emAberto, 2, ',', '.') }}
         </p>
 
+        <section class="ac-card mb-4">
+            <h2 class="text-sm font-semibold text-gray-900">Resultado da campanha</h2>
+            <p class="text-sm text-gray-600">
+                @if($medicao['n'] > 0)
+                    {{ $medicao['n'] }} {{ $medicao['n'] === 1 ? 'crédito medido' : 'créditos medidos' }}: R$ {{ number_format($medicao['gasto'], 2, ',', '.') }} gastos em 14 dias de R$ {{ number_format($medicao['creditado'], 2, ',', '.') }} concedidos.
+                @else
+                    Nenhum crédito medido ainda (analista:medir roda às 07:40).
+                @endif
+            </p>
+        </section>
+
+        <section class="ac-card mb-4">
+            <h2 class="text-sm font-semibold text-gray-900">Desistência no preço, por fonte (30 dias)</h2>
+            @forelse($desistenciaPorFonte as $d)
+                <p class="text-sm text-gray-600"><strong>{{ $d['fonte'] }}</strong> · {{ $d['sessoes'] }} {{ $d['sessoes'] === 1 ? 'sessão' : 'sessões' }} · {{ $d['pessoas'] }} {{ $d['pessoas'] === 1 ? 'pessoa' : 'pessoas' }}</p>
+            @empty
+                <p class="ac-empty">Nenhuma desistência no preço nos últimos 30 dias.</p>
+            @endforelse
+        </section>
+
         <div class="ac">
             @foreach($grupos as $estado => $linhas)
                 <section class="ac-card mb-4">
