@@ -8,6 +8,7 @@ use App\Models\UsuarioEstado;
 use App\Services\Cartorio\LeituraMatricula;
 use Closure;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
 use RuntimeException;
 
@@ -68,12 +69,23 @@ TXT;
 
         $resposta = ($this->chamador)($modelo, self::INSTRUCAO, (string) $entrada);
         $conteudo = json_decode((string) ($resposta['texto'] ?? ''), true);
-        if (! is_array($conteudo)) {
-            throw new RuntimeException('O analista devolveu um parecer fora do esquema.');
-        }
-
         $tIn = (int) ($resposta['tokens_entrada'] ?? 0);
         $tOut = (int) ($resposta['tokens_saida'] ?? 0);
+        // 🔴 Parecer sem diagnóstico ou sem ação (recusa, resposta cortada, `{}`) não vai para a fila do
+        // dono: gastaria uma das recomendações do dia com um item vazio. Mas a chamada FOI paga, então
+        // o descarte deixa o custo no log — chamada paga nunca fica invisível.
+        $diagnostico = is_array($conteudo) ? trim((string) ($conteudo['diagnostico'] ?? '')) : '';
+        $acaoBruta = is_array($conteudo) ? trim((string) ($conteudo['acao'] ?? '')) : '';
+        if ($diagnostico === '' || $acaoBruta === '') {
+            Log::warning('Analista: parecer descartado (resposta vazia ou incompleta), chamada paga', [
+                'user_id' => $user->id, 'estado' => $estado, 'modelo' => $modelo,
+                'tokens_entrada' => $tIn, 'tokens_saida' => $tOut,
+                'custo_brl' => (new LeituraMatricula)->comModelo($modelo)->custo($tIn, $tOut),
+            ]);
+
+            throw new RuntimeException('O analista devolveu um parecer vazio ou incompleto.');
+        }
+
         $acao = in_array($conteudo['acao'] ?? null, ParecerUso::ACOES, true) ? $conteudo['acao'] : ParecerUso::ACAO_NENHUMA;
         // Crédito é o único que carrega valor, e nunca acima do padrão: o teto é decisão comercial.
         $valor = $acao === ParecerUso::ACAO_CREDITO
@@ -87,7 +99,7 @@ TXT;
             'tokens_entrada' => $tIn,
             'tokens_saida' => $tOut,
             'custo_brl' => (new LeituraMatricula)->comModelo($modelo)->custo($tIn, $tOut),
-            'texto' => trim((string) ($conteudo['diagnostico'] ?? '')),
+            'texto' => $diagnostico,
             'acao_proposta' => $acao,
             'valor_proposto' => $valor,
             'mensagem_proposta' => self::semEmoji((string) ($conteudo['mensagem'] ?? '')),

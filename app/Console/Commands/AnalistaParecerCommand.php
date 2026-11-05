@@ -24,11 +24,29 @@ class AnalistaParecerCommand extends Command
         UsuarioEstado::UMA_VEZ_E_SUMIU, UsuarioEstado::NUNCA_RODOU,
     ];
 
+    /**
+     * Os estados em ordem de atendimento de HOJE. 🔴 A ordem fixa matava a fome do último: com limite
+     * 3 e quatro estados, `nunca_rodou` (34 das 59 pessoas, a campanha de crédito) nunca era alcançado
+     * enquanto os outros três tivessem candidatos. O ponto de partida gira pelo dia do ano, de modo
+     * que em quatro dias seguidos todo estado abre uma passada; escolhi o dia (e não "o parecer mais
+     * antigo") porque é determinístico e dispensa consulta. Dentro de cada estado a ordem segue só a
+     * prioridade: ela nunca é comparada ENTRE estados.
+     *
+     * @return list<string>
+     */
+    public static function estadosRotacionados(): array
+    {
+        $n = count(self::ESTADOS);
+        $inicio = now()->dayOfYear % $n;
+
+        return array_merge(array_slice(self::ESTADOS, $inicio), array_slice(self::ESTADOS, 0, $inicio));
+    }
+
     public function handle(AnalistaParecer $analista): int
     {
         $limite = max(0, (int) $this->option('limite'));
         $filas = [];
-        foreach (self::ESTADOS as $estado) {
+        foreach (self::estadosRotacionados() as $estado) {
             $filas[$estado] = UsuarioEstado::with('user')->where('estado', $estado)->whereNull('saiu_em')
                 ->whereNotExists(fn ($q) => $q->from('pareceres_uso')
                     ->whereColumn('pareceres_uso.user_id', 'usuario_estados.user_id')

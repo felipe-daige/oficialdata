@@ -3,7 +3,9 @@
 use App\Models\Account;
 use App\Models\ConsultaLote;
 use App\Models\ContatoMarketing;
+use App\Models\EventoUso;
 use App\Models\ParecerUso;
+use App\Models\RelatorioPedido;
 use App\Models\SaldoTransacao;
 use App\Models\User;
 use App\Models\UsuarioEstado;
@@ -60,15 +62,47 @@ it('monta o dossie com o historico de contato e de credito', function () {
         ->and($dossie['fontes_escolhidas'])->toBe(['cnd_federal' => 1, 'cndt' => 1]);
 });
 
-it('nao leva documento de terceiro nem texto livre ao dossie', function () {
+it('nao leva documento de terceiro ao dossie, em nenhum dos caminhos', function () {
     $user = parecerUsuario();
-    ContatoMarketing::create(['user_id' => $user->id, 'canal' => 'email', 'resultado' => 'pendente', 'anotacao' => 'doc 12345678909 e 12345678000195', 'contatado_em' => now()]);
+    $docs = ['12345678909', '123.456.789-09', '12345678000195', '12.345.678/0001-95'];
+    $plantado = implode(' ', $docs);
 
-    $json = json_encode(DossieUsuario::montar($user));
+    ContatoMarketing::create(['user_id' => $user->id, 'canal' => 'email', 'resultado' => 'pendente', 'anotacao' => $plantado, 'contatado_em' => now()]);
+    // Lote: fonte "escolhida" que é um documento, ao lado de uma chave real do catálogo.
+    ConsultaLote::create(['user_id' => $user->id, 'status' => ConsultaLote::STATUS_FINALIZADO, 'total_participantes' => 1, 'creditos_cobrados' => 1, 'fontes_selecionadas' => ['cnd_federal', '123.456.789-09', '12345678000195']]);
+    // Evento: documento em tipo, tela e contexto.
+    foreach ([['tipo' => 'tela_vista', 'tela' => '/app/x/12345678909', 'contexto' => ['alvo' => '123.456.789-09']], ['tipo' => '12.345.678/0001-95', 'tela' => null, 'contexto' => null]] as $e) {
+        EventoUso::create($e + ['user_id' => $user->id, 'criado_em' => now()]);
+    }
+    // Pedido: documento e nome do alvo (terceiro), e documento em tipo/status.
+    RelatorioPedido::create(['user_id' => $user->id, 'tipo' => '12345678909', 'status' => '12.345.678/0001-95', 'documento' => '12345678909', 'nome_informado' => 'Fulano de Tal 123.456.789-09', 'tipo_pessoa' => 'pf', 'finalidade' => 'teste', 'preco_cobrado' => 10]);
 
-    expect($json)->not->toContain('12345678909')->and($json)->not->toContain('12345678000195')
-        ->and($json)->not->toMatch('/\d{11,}/');
+    $json = json_encode(DossieUsuario::montar($user), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+
+    foreach ($docs as $doc) {
+        expect($json)->not->toContain($doc);
+    }
+    expect($json)->not->toContain('Fulano')
+        ->and(preg_match('/\d{3}\.?\d{3}\.?\d{3}-?\d{2}|\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}/', $json))->toBe(0)
+        ->and(DossieUsuario::montar($user)['fontes_escolhidas'])->toBe(['cnd_federal' => 1]);
 });
+
+it('descarta o parecer vazio ou incompleto sem gravar, mas deixa o custo no log', function (string $texto) {
+    \Illuminate\Support\Facades\Log::spy();
+    $servico = new AnalistaParecer(fn () => ['texto' => $texto, 'tokens_entrada' => 1117, 'tokens_saida' => 448]);
+
+    expect(fn () => $servico->gerar(parecerUsuario(), UsuarioEstado::NUNCA_RODOU))->toThrow(RuntimeException::class)
+        ->and(ParecerUso::count())->toBe(0);
+
+    \Illuminate\Support\Facades\Log::shouldHaveReceived('warning')->withArgs(fn ($msg, $ctx = []) => str_contains($msg, 'descartado')
+        && $ctx['tokens_entrada'] === 1117 && $ctx['tokens_saida'] === 448 && $ctx['custo_brl'] > 0 && $ctx['modelo'] === 'gpt-6-luna')->once();
+})->with([
+    'json vazio' => ['{}'],
+    'sem diagnostico' => ['{"acao":"credito","valor":20,"mensagem":"oi"}'],
+    'sem acao' => ['{"diagnostico":"algo","valor":0,"mensagem":""}'],
+    'diagnostico em branco' => ['{"diagnostico":"  ","acao":"conversa"}'],
+    'recusa sem json' => [''],
+]);
 
 it('grava o parecer com custo em reais e tokens', function () {
     $user = parecerUsuario();
@@ -141,6 +175,8 @@ it('manda ao modelo o aviso de que o titular pode ler e nenhum documento', funct
 
 it('o comando respeita o limite, pula ativo e ordena so dentro de cada estado', function () {
     Http::fake(); // qualquer HTTP real seria falha
+    // dayOfYear 4: a rotação começa em parou_pos_falha (4 % 4 = 0); a ordem inteira é checada abaixo.
+    \Illuminate\Support\Carbon::setTestNow('2026-01-04 10:00');
     $alvos = [];
     foreach ([
         [UsuarioEstado::ATIVO, 99], [UsuarioEstado::UMA_VEZ_E_SUMIU, 0], [UsuarioEstado::UMA_VEZ_E_SUMIU, 0],
@@ -172,4 +208,30 @@ it('o comando respeita o limite, pula ativo e ordena so dentro de cada estado', 
     Artisan::call('analista:parecer', ['--limite' => 10]);
     expect(ParecerUso::count())->toBe(6 - 1)->and(ParecerUso::where('user_id', $alvos[0]->id)->count())->toBe(0);
     Http::assertNothingSent();
+    \Illuminate\Support\Carbon::setTestNow();
+});
+
+it('o ponto de partida gira e todo estado e alcancado em dias seguidos', function () {
+    $porEstado = [];
+    foreach ([UsuarioEstado::PAROU_POS_FALHA, UsuarioEstado::PAGOU_SALDO_PARADO, UsuarioEstado::UMA_VEZ_E_SUMIU, UsuarioEstado::NUNCA_RODOU] as $estado) {
+        foreach (range(1, 6) as $i) {
+            $u = parecerUsuario();
+            UsuarioEstado::create(['user_id' => $u->id, 'estado' => $estado, 'entrou_em' => now(), 'prioridade' => $i]);
+        }
+    }
+    app()->instance(AnalistaParecer::class, new AnalistaParecer(fn () => parecerRespostaFixa()));
+
+    $alcancados = [];
+    foreach (range(0, 3) as $d) {
+        \Illuminate\Support\Carbon::setTestNow(\Illuminate\Support\Carbon::parse('2026-11-05 10:00')->addDays($d));
+        ParecerUso::query()->delete();
+        Artisan::call('analista:parecer', ['--limite' => 3]);
+        $dia = ParecerUso::pluck('estado')->unique()->all();
+        expect($dia)->toHaveCount(3);
+        $alcancados = array_merge($alcancados, $dia);
+    }
+    \Illuminate\Support\Carbon::setTestNow();
+
+    expect(array_unique($alcancados))->toContain(UsuarioEstado::NUNCA_RODOU)
+        ->and(array_unique($alcancados))->toHaveCount(4);
 });
