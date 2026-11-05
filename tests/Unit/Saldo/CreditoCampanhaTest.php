@@ -257,13 +257,14 @@ it('fecha a identidade contabil: concedido = restante + gasto liquido + expirado
 
     $this->servico->estornarCompra($user, 5.00, 'chargeback', User::factory()->create()); // credits 12-5=7, campanha 12->7: estornado 5
     $f = $user->fresh();
-    expect((float) $f->credito_campanha_estornado)->toBeGreaterThan(0.0)
+    expect((float) $f->credito_campanha_estornado)->toBe(5.0)
+        ->and((float) $f->credito_campanha_restante)->toBe(7.0)
         ->and($fecha($user))->toBe(0.0);
 
     $this->travelTo(now()->addDays(31));
     $this->servico->expirarCreditoCampanha($user);
     $f = $user->fresh();
-    expect((float) $f->credito_campanha_expirado)->toBeGreaterThan(0.0)
+    expect((float) $f->credito_campanha_expirado)->toBe(7.0)
         ->and((float) $f->credito_campanha_restante)->toBe(0.0)
         ->and($fecha($user))->toBe(0.0);
 });
@@ -281,4 +282,34 @@ it('um SEGUNDO estorno do mesmo debito nao repoe nada', function () {
     $f = $user->fresh();
     expect((float) $f->credito_campanha_restante)->toBe(20.0)
         ->and((float) $f->credits)->toBe(28.0);
+});
+
+it('expira com credits menor que o restante e a identidade ainda fecha', function () {
+    $user = User::factory()->create(['credits' => 0]);
+    $this->servico->concederCreditoCampanha($user, 20.00, 'Campanha');
+    // Anomalia forçada: saldo sem lastro para a campanha inteira.
+    $user->forceFill(['credits' => 6])->save();
+
+    $this->travelTo(now()->addDays(31));
+    expect($this->servico->expirarCreditoCampanha($user))->toBe(6.0);
+
+    $f = $user->fresh();
+    expect((float) $f->credito_campanha_expirado)->toBe(20.0)
+        ->and((float) $f->credito_campanha_restante)->toBe(0.0)
+        ->and((float) $f->credits)->toBe(0.0)
+        ->and((float) $f->credito_campanha_concedido)->toBe((float) $f->credito_campanha_restante + (float) $f->credito_campanha_expirado);
+});
+
+it('estorno maior que o espaco repoe so o que cabe e valor_campanha registra o real', function () {
+    $user = User::factory()->create(['credits' => 0]);
+    $origem = User::factory()->create();
+    $this->servico->concederCreditoCampanha($user, 20.00, 'Campanha');
+    $this->servico->debitar($user, 8.00, 'consulta_lote', null, $origem); // restante 12, espaco 8
+    $this->servico->add($user, 5.00, 'consulta_refund', null, $origem);   // volta 5, espaco 3
+    $this->servico->add($user, 8.00, 'consulta_refund', null, $origem);   // fatia 8 > espaco 3
+
+    $f = $user->fresh();
+    expect((float) $f->credito_campanha_restante)->toBe(20.0);
+    $ultimo = SaldoTransacao::where('user_id', $user->id)->latest('id')->first();
+    expect((float) $ultimo->amount)->toBe(8.0)->and((float) $ultimo->valor_campanha)->toBe(3.0);
 });

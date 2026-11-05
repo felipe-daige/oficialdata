@@ -557,9 +557,13 @@ class SaldoService
                 return 0.0;
             }
 
-            $amount = round(min((float) $fresh->credito_campanha_restante, (float) $fresh->credits), 2);
+            // Lança o restante INTEIRO em `expirado` (a identidade contábil fecha), mas só abate de
+            // `credits` o que o saldo cobre: parte sem lastro é anomalia que o aparo do chargeback
+            // deveria impedir, e não pode sumir dos livros.
+            $restanteTotal = round((float) $fresh->credito_campanha_restante, 2);
+            $amount = round(min($restanteTotal, (float) $fresh->credits), 2);
             $fresh->credito_campanha_restante = 0;
-            $fresh->credito_campanha_expirado = round((float) $fresh->credito_campanha_expirado + $amount, 2);
+            $fresh->credito_campanha_expirado = round((float) $fresh->credito_campanha_expirado + $restanteTotal, 2);
 
             if ($amount <= 0) {
                 $fresh->save();
