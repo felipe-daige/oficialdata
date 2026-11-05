@@ -751,3 +751,15 @@ PacoteRR desta rodada: `assets-privados/sefaz-rr-job-20261104-2117`,538artefatos
 manifestoSHA256`8405126ede45da75564aa2a9c15ed8b06f9e75b9b9d4214d9f751c13cc714adf`.
 103Node e cincoPHP/43asserções aprovados; evidências anteriores intactas. Recuperação real
 RR015134 permanece separada de replay local e de conclusão direta do job ainda pendente.
+
+04/11,21h48 — [RR](../sefaz-rr/smokes.md): protocolo19/conta comum, jobcorrigido integral sem
+intervenção manual→origem→novo00131E/PDForiginal7033bytes→arquivo privado→downloadAPI200.
+Uma tarefa2Captcha84328936448/US$0,0055, uma confirmação/umPOST emissor/umGET. Preflight/checkpoint,
+identidade/escopo/datas/hash/isolamento/replay/fila e recuperação local conferidos. Limite1/1
+consumido, nenhuma compra adicional. Gates fechados; capacidade/terceiro/monitor ainda pendentes.
+
+04/11,21h50–21h56 — [SE](../sefaz-se/smokes.md): quatro navegaçõesChromium públicas, iframe antigo
+404 e rota isoladaSSO400 distinguidos da entrada oficialServiçosOnline→login200. Zero alvo/POST/
+emissão/solver/custo; provider aguarda autenticação/contrato suficiente. RJ conserva a recusa,
+SP/PE perfis preservados, CE passivo ativo. Pacote `assets-privados/sefaz-rr-pago-se-20261104-1`,
+138artefatos/manifestoSHA256`005045185544cb5a73c70738c2a963f3ec74b0e2c74fedaa5c1287f8d8455c79`.

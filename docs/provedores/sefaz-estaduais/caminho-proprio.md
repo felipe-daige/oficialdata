@@ -1000,3 +1000,24 @@ nova execução, perfisSP/PE preservados. CE monitorado sem emissão; AM/MS/RO/P
 perdem suas limitações. Gates/API pública fechados, cardRR indisponível, abertura conjunta e
 sem fallback pago; nenhum preço/plano/cota/proposta alterado. Próxima provaRR deve discriminar
 conclusão direta corrigida, sem repetir emissão para preencher matriz.
+
+### Continuação04/11,22h — RR fecha o job controlado; próxima frenteSE
+
+Autorização nominal deuma2CaptchaRR consumida exatamenteuma vez: tarefa84328936448/US$0,0055.
+Protocolo19/conta comum gerou00131E no jobcorrigido, PDF original7033bytes, identidade/escopo/datas
+conferidos→arquivo privado→downloadAPI200 sem intervenção manual/reconciliação. CDP/checkpoint/
+recuperação preparados, intenção nova conferida antes; umPOST emissor e umGET. Replay, conflito422,
+outra conta404/fila0 e recuperação local em novo processo/sem rede preservaram hash e custo;
+sem nova compra. Provas17/015134 e9/0170E6 mantidas como recuperação/reuso, respectivamente.
+
+Gates novos/URLRR/API pública fechados/cardRR indisponível: falta terceiro/desfechos/taxaOCR/
+capacidade/monitorRR/sustentação, sem inferir24/7 da amostra. Não habilitar solver indefinidamente
+com o limite nominal consumido nem repetir emissão para manter sessão. Nenhum preço/plano/cota
+ou proposta alterado; sem fallback pago. Prova selada noledgerRR no mesmo commit.
+
+SE avançou em quatro navegações públicas: wrapperSharePoint200→iframeSicEmissao/rota404; rota
+publicada privada→SSO400/redirect_uri; entradaServiçosOnline publicada oficialmente→SSO/login200.
+O portal pai é a entrada regular a prosseguir; não pedir login para corrigir a rota isolada400.
+Falta medir autenticação permitida/sessão e formulário/POST emissor, depois equivalência/provider/
+API. ZeroPOST/alvo/solver/emissãoSE, R$0. Diretório institucionalSE criado com contrato parcial,
+catálogo e ledger. RJ/RO/AM/MS e demais pendências preservadas; SP/PE intactos, CE monitor ativo.

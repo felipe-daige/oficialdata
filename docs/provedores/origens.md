@@ -687,3 +687,9 @@ entregue por recuperação doGET pareado/arquivo/API, sem reemissão; conclusão
 OCR confiável pendentes. CardRR indisponível/gates fechados, sem capacidade comercial inferida.
 SC/AL sem novo gasto; SP sem renovação oficial concedida comprovada ou novo login; CE monitorado,
 perfisSP/PE preservados. [Matriz27UFs](sefaz-estaduais/portais-uf.md) mantém as pendências anteriores.
+
+04/11,22h — [RR](sefaz-rr/README.md): novo00131E concluiu o job/API/arquivo/download semintervenção,
+uma2Captcha/US$0,0055, replay/isolamento/recuperação conferidos; oferta/capacidade/terceiro pendentes,
+gates fechados. [SE](sefaz-se/README.md): wrapper/iframe corrigidos na memória, entradaServiçosOnline
+oficial→SSO/login200; sem autenticar/emitir/gastar. Contrato parcial/catálogo/ledger do órgão criados.
+[27UFs](sefaz-estaduais/portais-uf.md) mantêm pendências deSP/PE/RO e demais estados, sem fallback pago.

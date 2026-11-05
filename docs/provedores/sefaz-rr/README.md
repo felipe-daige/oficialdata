@@ -5,11 +5,11 @@ owner: OficialData
 tags: [provedor, sefaz-rr, cnd-estadual, descoberta]
 ---
 
-# SEFAZ-RR — emissão automática no job; entrega recuperada pela API
+# SEFAZ-RR — job completo comprovado no alvo próprio
 
-Estado vigente: [prova de 04/11,20h47–21h20](#job-nativo-e-recuperação-real--04112026-20h4721h20-brt).
-Houve emissão sem leitura humana do captcha dentro do job; a entrega exigiu reconciliação.
-Conclusão direta do job corrigido, confiabilidade do OCR e capacidade ainda não homologadas.
+Estado vigente: [prova integral de 04/11,21h48](#job-corrigido-integral--04112026-21h48-brt).
+Protocolo19 emitiu e entregou PDF original pela API sem intervenção manual, com uma tarefa2Captcha.
+Terceiro, confiabilidade sustentada, capacidade e disponibilidade comercial continuam pendentes.
 
 [Origens](../origens.md) · [Matriz27UFs](../sefaz-estaduais/portais-uf.md)
 
@@ -241,3 +241,63 @@ Evidências seladas em `assets-privados/sefaz-rr-job-20261104-2117`:538artefatos
 manifestoSHA256`8405126ede45da75564aa2a9c15ed8b06f9e75b9b9d4214d9f751c13cc714adf`;
 103testesNode e cincoPHP/43asserções, Pint aprovado. Os envelopes v1 dependem do caminho original
 registrado e da chave/tokenRPA; manter esse estado e planejar migração/rotação antes de alterá-los.
+
+## Job corrigido integral — 04/11/2026,21h48 BRT
+
+Autorização nominal do usuário: **uma tarefa2Captcha**, alvo próprio já autorizado, custo real
+registrado; sem nova compra após falha, reemissão de intenção confirmada/indeterminada, recarga,
+proxy ou outro solver. Limites gerais de emissão anteriores continuam válidos; não foi pedida
+nova autorização ampla. Intenção17 confirmada/arquivada permanece somente recuperação.
+
+Antes da execução: correçãoCDP do commite00bb806 conferida no código carregado;13testes dojob e
+3doOCR pago aprovados. Checkpoint/fsync anterior aoPOST e recuperação exclusiva já preparados.
+A nova intenção **70671080-15af-5201-946a-87e48917a428**, protocolo19/conta comum9290000000001,
+foi conferida ausente noRPA antes de qualquer compra/ato. Banco exclusivo
+`oficialdata_test_sefaz_20261104_scjob`, distinto de produção porSELECT read-only.
+
+**Fluxo integral comprovado, sem intervenção manual:** orçamento200 → aceite202/fila1 →
+worker → RPA3030 → Chromium real → umaImageToTextTask → Confirmar → umPOST emissor final →
+retorno200 → umGET original → provider → arquivo privado → status/downloadAPI200.
+O retornoRPA tem `emissao_nova=true`, `recuperacao=null`; não houve reconciliação externa durante
+o job. Atendente concluiu em **10039ms**, OCR3561ms: apenas esta amostra, sem inferir vazão/TTL.
+SeisPOSTsGeneXus: quatro preparatórios, uma confirmação, um emissor; umGET do documento.
+
+**Novo original00131E**, CNPJ63.112.970/0001-07 e F. D. D. SERVICOS LTDA, emissão04/11/2026,
+validade02/02/2027,7033bytes, SHA256
+`89bdab25034e9b570f30b6b6aae700fea0a3fb2eeaf738a217a754e70d2b8ecd`.
+Texto/visual conferidos; mesma família negativa e escopo dos originais anteriores/histórico:
+tributos/obrigações administrados pela SEFAZ-RR, sem débitos ainda não processados; dados
+informados pelo solicitante, sem validação cadastral independente ou coberturaPGE presumida.
+
+Replay da aceitação manteve protocolo/ledger; conflito de alvo422; outra conta404 em status e
+PDF; fila0, uma chamadaRPA emissora, tokens temporários revogados. Outro processo recuperou
+arquivo/hash/custo e recusou outro dono, com rede/OCR/navegador proibidos e zero chamadas;
+isso é **replay local posterior**, sem novo gasto ou emissão. A recuperação real17/015134 e o
+reuso9/0170E6 mantêm suas classificações anteriores, sem reescrever a história.
+
+**Custo real retornado por getTaskResult: US$0,0055**, tarefa84328936448, uma reserva/uma criação.
+Somente a imagem foi enviada; nenhum CNPJ, cookie ou token da SEFAZ. Não converter paraR$ sem
+cotação nem tratar custo gratuito do órgão como custo operacional total zero. CustoUSD fica no
+checkpoint/resultado e neste ledger técnico; infraestrutura/suporte não medidos nesta prova.
+**Limite pagoRR1/1 consumido**, sem compra automática adicional nem habilitação permanente.
+
+A revisão automática recusou o preparo que incluía arquivo transitório plaintext da chave,
+antes de qualquer execução/gasto. A alternativa aprovada transportou a chave apenas por
+pipe/stdin à memória doNode, sem arquivo, variável de ambiente, argumento ou impressão com o
+valor. Nenhum segredo de solver foi arquivado; credenciaisAPI temporárias excluídas da evidência.
+
+- [x] Nova emissão própria e conclusão direta do job corrigido, sem intervenção manual.
+- [x] PDF original/identidade/escopo/datas → arquivo privado/downloadAPI, isolamento e replay.
+- [x] Checkpoint antes do ato; recuperação preparada e replay sem rede comprovado.
+- [ ] Terceiro/outros desfechos, taxaOCR, lote/concorrência/sustentação e monitor funcionalRR.
+- [ ] Disponibilidade comercial/abertura conjunta: gates/URL globalRR/API pública seguem fechados.
+
+CardRR continua indisponível: uma emissão automática nominal não habilita oferta sustentada.
+Recursos de OCR e autorização de uma intenção não foram convertidos em configuração geral.
+PerfisSP/PE preservados; monitorCE sem emissão continuou ativo. Próxima frente independenteSE.
+Log04/11,21h48 — RR00131E concluiu um único job/API; custoUS$0,0055, sem nova compra/reemissão.
+
+Evidências desta prova e da descobertaSE: `assets-privados/sefaz-rr-pago-se-20261104-1`,
+138artefatos, manifestoSHA256`005045185544cb5a73c70738c2a963f3ec74b0e2c74fedaa5c1287f8d8455c79`.
+Pacotes anteriores intactos; capturas cifradas, arquivoAPI e custo efetivo preservados, sem
+credenciais temporárias/valores de chaves em claro. Próxima frente: [SE](../sefaz-se/README.md).

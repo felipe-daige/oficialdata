@@ -2067,3 +2067,5 @@ tags: [backlog]
 - [x] 2026-11-04 — CND própria: RR0170E6 e API por recuperação comprovadas; SC automático em validação, AL success:false bloqueado e SP sem recuperação silenciosa/renovação delegada homologada; gates fechados. [Matriz](provedores/sefaz-estaduais/portais-uf.md).
 
 - 2026-11-04 — CND própriaRR: job17 emitiu015134 porOCR local, entrega recuperada pelo GET→API/arquivo/download; cliqueCDP corrigido, prova direta/OCR/escala pendentes, gates fechados ([provas](provedores/sefaz-rr/smokes.md)).
+
+- [x] 2026-11-04 — RR: job19 integral/00131E, uma2Captcha/US$0,0055, arquivo/API/isolamento/recuperação conferidos; SE descoberta da entrada oficial/SSO após wrapper404, contrato emissor pendente, gates fechados ([provas](provedores/sefaz-rr/smokes.md)).

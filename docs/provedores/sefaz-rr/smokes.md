@@ -61,3 +61,28 @@ envelopes preserva os diretórios de origem na auditoria: a derivação v1 depen
 do tokenRPA; não é procedimento de mover estado ou rotacionar chave. Origens noCJF preservadas.
 Verificação:83testesNode deRR/SC/AL/SP +20HTTP/fila, cincoPHP/43asserçõesRR/API ePint emdoisarquivos.
 Nenhum desses testes locais substitui a prova direta real pendente nem comprova capacidade.
+
+04/11/2026,21h48 — autorização nominal nova de uma tarefa2Captcha; limites anteriores gerais
+preservados. Preflight: CDP corrigido/e00bb806,13testesjob+3OCRpago aprovados, checkpoint anterior
+POST/recuperação prontos. Intenção nova70671080-15af-5201-946a-87e48917a428 ausente noRPA;
+protocolo19/conta comum9290000000001/banco exclusivo conferido read-only.
+
+**SUCESSO INTEGRAL sem intervenção manual**: orçamento200/aceite202/fila1 → worker/RPA/Chromium →
+umaImageToTextTask → quatroPOSTs preparatórios/uma confirmação/um emissor final → retorno200/
+umGETPDF → provider/arquivo privado/status+downloadAPI200. RPAemissao_nova=true/recuperacao=null.
+Original00131E, próprio/escopo/datas04/11→02/02/2027/visual conferidos,7033bytes/SHA256
+`89bdab25034e9b570f30b6b6aae700fea0a3fb2eeaf738a217a754e70d2b8ecd`.
+Atendente10039ms/OCR3561ms, uma amostra. Replay estável/ledger intacto/conflito422/outra conta404
+em status+PDF/fila0/uma chamadaRPA/tokens revogados. Novo processo depois: mesmoPDF/custo,
+zero rede/Chrome/OCR/outro dono recusado; replay local separado da emissão nova.
+
+Tarefa2Captcha **84328936448**, custo retornado **US$0,0055**, uma reserva/uma criação/limite1/1
+consumido. Sem recarga/proxy/outro solver ou compra repetida; somente imagem enviada. Chave só
+em memória porpipe/stdin, sem arquivo plaintext/segredo arquivado. Preparo anterior recusado
+pela revisão automática antes de executar; alternativa segura aprovada e concluída. Gates/URL/
+API pública fechados, cardRR indisponível; terceiro/taxaOCR/monitor/capacidade ainda pendentes.
+
+Pacoteprivado `assets-privados/sefaz-rr-pago-se-20261104-1`,138artefatos,
+manifestoSHA256`005045185544cb5a73c70738c2a963f3ec74b0e2c74fedaa5c1287f8d8455c79`.
+Gates/API pública fechados e perfisSP/PE conferidos21h52; CEpassivo21h51/HTTP200/arquivos própria+
+terceiro íntegros, sem emissão. Nenhuma outra tarefa paga comprada; SE recebeu apenasGETs.

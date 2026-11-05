@@ -655,3 +655,22 @@ MonitorCE21h16 conferiu origem200 e arquivos própria/terceiro sem emissão; dis
 contínua não homologada. Perfis/PIDs SP/PE preservados, gates novos e API pública fechados,
 cardRR indisponível. AM/MS/RO/PE e demais pendências da matriz27UFs preservadas, sem fallback pago
 ou trabalho comercial. Provas reais, recuperação e capacidade continuam separadas.
+
+## Avanço04/11,22h — RR integral sem intervenção; SE no portal oficial
+
+[RR](../sefaz-rr/README.md): protocolo19/conta comum concluiu job→origem→novo00131E/PDF original→
+provider→arquivo privado→downloadAPI200, **sem intervenção manual ou reconciliação externa**.
+UmaImageToTextTask2Captcha, **US$0,0055** retornados; limite nominal1/1 consumido. PreflightCDP/
+checkpoint/intenção nova comprovados antes de executar; seisPOSTs/um emissor/umGET. Identidade,
+escopo/datas/hash/isolamento/replay/fila conferidos; novo processo recuperou somentearquivo,
+sem rede/OCR/Chrome/novo gasto. Provas17/9 continuam recuperação/reuso, separadas do job19 novo.
+Uma amostra não homologa terceiros, taxaOCR, sustentação, concorrência ou24/7; cardRR indisponível,
+gates/URL/API pública fechados. Não houve mudança comercial, solver alternativo ou fallback pago.
+
+ApósRR, [SE](../sefaz-se/README.md) medido emChromium: wrapperSharePoint não é contrato emissor;
+iframe antigo404, rota publicada isoladaSSO400/redirect_uri, entradaServiçosOnline oficial→login200.
+Entrada oficial corrigida identificada sem login/alvo/POST/solver; falta autenticação permitida,
+sessão e contrato emissor/documento/equivalência antes de implementar provider. RJ mantém a recusa
+histórica, sem nova sondagem sem hipótese. SC/AL sem novos gastos; SP sem novo login/reagenda,
+CE monitorado sem emissão e perfisSP/PE preservados. PendênciasAM/MS/RO/PE e demaisUFs intactas.
+Provas/custos e matriz27UFs atualizados; abertura conjunta permanece decisão separada.
