@@ -355,3 +355,4 @@ Schedule::command('assinatura:encerrar-canceladas')->everyFiveMinutes()->without
 // API é parar em silêncio: o cliente faz polling num protocolo que ninguém processa. Avisa admin por
 // e-mail + Telegram quando um job passa de `api.sonda.idade_maxima_minutos` esperando; 1 aviso/hora.
 Schedule::command('api:sonda-fila')->everyFiveMinutes()->withoutOverlapping();
+Schedule::command('analista:derivar-desistencias')->everyTenMinutes()->withoutOverlapping();
