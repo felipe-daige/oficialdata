@@ -1120,3 +1120,16 @@ Evidências: `assets-privados/sefaz-se-reinicio-sp-cadeia-20261105-1920`,126arte
 `60614f53b86cc41f89358ff79539209c1af038908853749870eb7af54a998ef9`.
 31testesNode/8arquivos na release final passaram. Zero emissão nova/solver/gasto externo.
 Gates públicos fechados/abertura conjunta, semfallbackpago; perfis SP/PE e demais pendências preservados.
+
+
+## 2026-11-05,20h35 — job SE e entrada oficial SP
+
+05/11,20h35 — nova entrada oficial capturada desdeSIDEB atégov.br/login200, contexto diferente,
+semERL/sem bloqueios locais;0clique login/captcha/certificado. Hipótese de contexto antigo recusado
+permanece parcial, sem consumo novo do token ou autonomia. Texto sanitizado/canal de suporte no
+README para revisão, não enviado; monitor/gates/perfis preservados.
+
+Provas: `assets-privados/sefaz-sp-entrada-se-job-20261105-2035`,225artefatos, manifestoSHA256
+`fa3aeb5bf3104a048bc6fc8f04a98cf97d7bbb5dd2e30a9e9bf0121d7b9a877a`.
+38testesNode/10arquivos (36SE+2SP) passaram. Nenhuma emissão nova, solver, proxy ou gasto externo.
+Gates públicos fechados, abertura conjunta, perfisSP/PE e demais pendências preservados.

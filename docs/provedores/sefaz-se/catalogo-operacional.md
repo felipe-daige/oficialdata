@@ -9,6 +9,13 @@ tags: [provedor, sefaz-se, cnd-estadual, descoberta]
 
 [Contrato](README.md) · [Ledger](smokes.md)
 
+05/11,20h35 — recuperação real pelojob/API25 comum comprovada:401→A1→contexto204/refresh200→
+report719570/arquivo/download200; isolamento404/replay/ledger e datas conferidos. Emissão nova721856/
+API21 anterior preservada, nenhuma nova nesta rodada. Repetição de GETdocument idêntico e favicon
+foram distinguidos/corrigidos; API23/24 falhas não apagadas. Noite ainda futura06/11,06h10, release
+corrigida/credencial19h08 preservada; conta teve autenticações até20h31. Geral/volume seguem fechados.
+Detalhes/evidências no[README](README.md).
+
 05/11,19h15 — nova emissão721856/API21 relida e confirmada (201/umPOST/umGET), sem repetir.
 Recuperação719570 após reinício completoSE chegou ao original19h08 por401→A1→contexto204→
 refresh200→GET200, semhumano. PFX legado corrigido/verificado offline; reentradaSSO falha anterior

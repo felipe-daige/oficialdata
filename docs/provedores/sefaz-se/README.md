@@ -9,6 +9,81 @@ tags: [provedor, sefaz-se, cnd-estadual, descoberta]
 
 [Origens](../origens.md) · [Matriz27UFs](../sefaz-estaduais/portais-uf.md)
 
+## 05/11,20h31 — recuperação pelo job normal comprovada; reentrada discriminada
+
+As provas de **emissão nova721856/API21**, recuperação719570/API22 e recuperação após reinício
+19h08 permanecem preservadas. Não houve outra emissão. A observação06/11,06h10 ainda é futura:
+horário conferido nesta rodada05/11,20h20–20h35; timer ativo, mesma ocorrência/sem reagendamento.
+
+### Diagnóstico real e correções locais
+
+- **API23:** a instrumentação reproduziu uma segunda navegação principal `GET/document` ao
+  destino certificado **antes do retorno mTLS**; URL inteira/state/nonce idênticos ao primeiro
+  pedido, comparados em memória. Não era iframe, nova transação nem expiração demonstrada.
+  Sequência sustenta repetição após abortar a navegação que delegamos ao cliente mTLS.
+  Guarda marcou `CERTIFICADO_SE_DESTINO_REPETIDO`; implementação ainda selecionou contexto
+  depois da falha e ficou presa na limpeza. Chrome descartável e servidor nominal encerrados
+  porPID/argv conferidos; API terminou615/sem documento. Perfis humanos não tocados.
+- Correção: navegador recebe **página local de espera**, sem estado autenticado, no lugar do
+  aborto inicial. Ela não é resposta da origem/mTLS nem comprova login; exige o únicoGETmTLS
+  real302 e callback oficial, grants/contexto/refresh. Falha agora interrompe antes do vínculo,
+  e encerramento de interceptação/pendências tem prazo; segunda autenticação continua recusada.
+- **API24** distinguiu outra requisição: `GET/favicon.ico`, tipo `other`, estava sendo classificada
+  como segundo certificado. A1real302, mas guarda interrompeu antes do contexto; sem documento615.
+  Corrigido apenas o recurso decorativo exato, que **permanece bloqueado** sem invalidar autenticação;
+  link de ícone local evita solicitá-lo. GETdocument, query/state, outra rota ou método não ganham
+  exceção. Tentativas23/24 e suas reservas não foram repetidas nem apagadas.
+
+### API25 — fluxo normal da aplicação, recuperação real e entrega privada
+
+- [x] Conta comum9390000000051 em banco/fila/storage privados existentes, orçamento200/aceite202,
+  fila1→worker normal→providerPHP→rota normal`POST /sefaz-se/certidao`, uma chamadaRPA.
+  Preparação nominal importou retorno201/checkpoint da **certidão já existente719570**, com
+  proveniência cifrada; nenhum201/novo pedido foi fabricado ou emitido nesta rodada.
+- [x] GET com bearer antigo **401 real**→A1mTLS302→grants200→contexto204→refresh200 posterior→
+  GETreport200. Nenhum humano, solver ouPOSTemissor. Documento arquivado pelo provider e
+  downloadAPI200:211290bytes, SHA256
+  `20ac5794f327a73eced3d160036b1c69ca3497f3189948e545e89c5614921ae0`.
+- [x] ParserLaravel e comparação textual:719570/2026, CNPJ63.112.970/0001-07, autenticação
+  20261105HLQMWJ, emissão05/11 **02:25:22**, validade05/12, mesmo escopo/PJnãoinscrita;
+  só rodapé impresso20:31:17 mudou. Original nativo, sem sobrescrever os anteriores.
+- [x] Replay manteve protocolo/ledger, conflito422, outra conta9390000000052 recebeu404 em
+  status/PDF, fila0, tokens temporários revogados; fim20:31:19BRT. HTTP pelo KernelLaravel,
+  não nova prova de transporteHTTPS externo. Resultado não é replay local: houve401/A1/GET200.
+
+A falha19h05 não tinha o tipo/URL adicional registrados; as reproduções23/24 esclarecem falhas
+locais atuais, sem provar retrospectivamente qual delas ocorreu naquela tentativa.
+
+Total23–25:4GETreport(3×401+1×200),3GETsmTLS302,0POSTemissor; amostras não medem taxa de sucesso
+ou capacidade sustentada. API23 falha é mantida mesmo tendo contexto204 posterior ao erro.
+O diagnóstico sustenta duas falhas locais específicas, corrigidas e seguidas da entregaAPI25;
+um sucesso posterior não encerra outros modos de falhaSSO/estabilidade/noite.
+
+Runtime nominal em`oficialdata-rpa-se-autonomia-1`, release
+`/estado/sefaz-se/job-recuperacao-release-20261105-2035`, manifesto
+`3eb06addb7d4eaa95d3a15f8ecfd16e7a915249c4eb0421ac956916b80bfdb47`, porta interna3037,
+base`/estado/sefaz-se-api/recuperacoes-job-20261105-3`; somente intenção/donoAPI25, emitirfalse.
+`ferramentas/sefaz-se-recuperador-job.mjs` torna a preparação e rota reproduzíveis; runtime geral
+não foi provisionado e o supervisor de display não reinicia esse servidor após queda do container.
+
+**Noite preservada, release corrigida:** unidade agora aponta a
+`/estado/sefaz-se/observacao-release-20261105-2040`, manifesto
+`83022704c6ec8676785ce653920feb7c4dc22c667d9cb7d893a4a2423a719817`.
+Plano/horário06h10–06h25/credencial obtida19h08/limites até2GET+umA1/0emissão permanecem iguais.
+Não iniciar antes nem reagendar automaticamente. Houve novas autenticações da mesma conta até
+**20h31**: o bearer19h08 ficou semuso, mas não declarar a conta ociosa desde19h08. Se não houver
+novo acesso, intervalo semuso da conta até06h10 será cerca9h39. Eventual401 pode envolver expiração
+ou revogação por outro login; não atribuir causa exclusiva só ao horário. Sem tráfego dekeepalive.
+Conferir resultado/documento após a janela; nenhuma conclusão noturna antecipada.
+
+Provas: `assets-privados/sefaz-sp-entrada-se-job-20261105-2035`,225artefatos, manifestoSHA256
+`fa3aeb5bf3104a048bc6fc8f04a98cf97d7bbb5dd2e30a9e9bf0121d7b9a877a`.
+38testesNode/10arquivos (36SE+2SP) passaram. Nenhuma emissão nova, solver, proxy ou gasto externo.
+Gates públicos fechados, abertura conjunta, perfisSP/PE e demais pendências preservados.
+
+Log05/11,20h35 — captura distinguiu GETdocument repetido e favicon; correções validadas pelo
+jobAPI25 até arquivo/download/isolamento, sem nova emissão; noite futura comrelease atualizada.
+
 ## 05/11,19h08 — recuperação A1 após reinício completo comprovada; noite programada
 
 **Emissão nova pelo job já comprovada:** relida offline a reserva/captura daAPI21:

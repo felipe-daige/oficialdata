@@ -9,6 +9,68 @@ tags: [provedor, origem, sefaz-sp, cnd-estadual, govbr]
 
 [Origens](../origens.md) · [Spec estadual](../sefaz-estaduais/caminho-proprio.md)
 
+## 05/11,20h23 — entrada oficial nova capturada até login, sem erro inicial
+
+**Experimento executado** no mesmo Chrome66/início107420886/perfil dedicado preservado:
+rede habilitada **antes** da única navegação paraEmitirECND, aba nova exclusiva. Captura cifrada
+de pedidos, redirects/Location/método seguinte, ExtraInfo/cookies porhash, Date/expiração e DOMfinal.
+Sem preencher CPF/senha, clicar login, confirmar captcha, reutilizar token ou enviar certificado.
+
+| Cadeia de documentos medida | HTTP |
+|---|---|
+| SIDEB/EmitirECND |302|
+| Identity estadual: LoginPortalSSO→Account/Login→LoginSSO→LoginSSO |302 em cada etapa|
+| idp.sp.gov.br: openid-connect/auth→broker/govbr/login |303 em ambas|
+| gov.br/authorize: documento e reentrada |200→302|
+| gov.br/login |200|
+
+Fim **20:23:36.531BRT**, DOMlogin semERL, authorization_id **diferente** do contexto recusado
+17h40/17h48,0falhas de captura/0bloqueios locais. Aba criada foi fechada; abas antigas e perfil
+permanecem. Isso refuta “toda entrada nesse perfil já chega emerro”, **não** resolve a recusa após
+captcha nem prova autenticação, renovação ou autonomia. Cadeia medida é da entrada atélogin;
+não há nova cadeiaPOSTcaptcha nesta rodada. Não inferir que400antigo foi diretamente noPOST.
+
+**Hipótese refinada:** reutilizar o contexto já recusado pode ter contribuído para17h48. Entrada
+nova normal é compatível com essa hipótese; confirmação apóscaptcha em novo contexto ainda falta.
+Alternativas (vínculo token/CSRF/cookies/política interna) não foram eliminadas. Próximo teste só
+se necessário: nova entrada oficial, captura desde o início, contexto semerro, uma confirmação
+humana delimitada com instrumento pronto; comparar primeira resposta/continuidade pareada, parar
+no primeiro erro/2FA/consentimento. Não reusar a aba/token antigo, não comprar token nem pedir
+login apenas para restabelecer sessão. Não foi solicitado VNC nesta rodada.
+
+Código/testes: `docker/rpa/src/sefaz-sp/entrada-diagnostica.mjs`, ferramenta
+`ferramentas/sefaz-sp-capturar-entrada.mjs`, teste homônimo em`testes/`; estes dois paths relativos
+partem de`docker/rpa/`. Release`<base>/release-entrada-20261105-2025`, manifesto
+`3f4da9783eaa9a356edb2e7102a80645550d7733d99368f4e0682c42789ca79f`.
+Reserva`entrada-completa-20261105-2025` consumida, não reexecutar. Captura não altera monitor/
+executor/gates; monitor continua sem prova atual de conteúdoSIDEB autenticado.
+
+### Texto sanitizado para revisão — não enviado
+
+> **Assunto: ERL0000900 após hCaptcha aprovado no acesso ao SIDEB.** Em05/11/2026,17h48:23–24BRT,
+> no sso.acesso.gov.br/login, uma confirmação humana hCaptcha retornou200/pass:true. O formulário
+> nativo enter-account-id enviou imediatamente o mesmo token, com identidade eCSRF presentes;
+> a cadeia terminou400/ERL0000900, antes de senha, certificado e retornoSIDEB. O contexto já
+> exibia o erro17h40. Faltam redirects intermediários, cookies enviados e pareamentoCSRF da
+> captura antiga. Nova entrada oficial20h23, no mesmo Chrome/perfil, percorreu SIDEB→SSOestadual→
+> idp.sp.gov.br→gov.br e chegou a login200, contexto novo e semERL, sem confirmarcaptcha.
+> **Quais condições produzem ERL0000900 após aprovação do hCaptcha? Um contexto previamente
+> recusado pode invalidar nova confirmação? Quais metadados não sensíveis e regras de validade/
+> vínculo sessão/CSRF/transação devem ser conferidos para distinguir essas causas?**
+
+Texto integral em`sp/suporte-para-revisao.txt` no pacote abaixo; sem CPF/CNPJ, tokens, cookies,
+CSRF/identificadoresOAuth, senha ou certificado. Canal oficial:
+[Atendimento gov.br](https://www.gov.br/governodigital/pt-br/acessibilidade-e-usuario/atendimento-gov.br),
+**“Falar com Atendente”**; botão não acionado e mensagem não enviada. Não há causa oficial recebida.
+
+Provas: `assets-privados/sefaz-sp-entrada-se-job-20261105-2035`,225artefatos, manifestoSHA256
+`fa3aeb5bf3104a048bc6fc8f04a98cf97d7bbb5dd2e30a9e9bf0121d7b9a877a`.
+38testesNode/10arquivos (36SE+2SP) passaram. Nenhuma emissão nova, solver, proxy ou gasto externo.
+Gates públicos fechados, abertura conjunta, perfisSP/PE e demais pendências preservados.
+
+Log05/11,20h35 — entrada oficial completa atélogin200/contexto novo semERL; consumo pós-captcha
+ainda pendente, diagnóstico atualizado para revisão e não enviado, sem emitir/login humano/solver.
+
 ## 05/11,19h03 — primeira falha disponível e diagnóstico para revisão
 
 A sequência cifrada17h46–17h48 foi reordenada sem novo acesso. **Estado falho anterior confirmado:

@@ -1,6 +1,15 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import { pedidoAutenticacaoSe, retornoCertificadoSe, criarAutenticadorSe, telemetriaOpcionalSe, contextoRenovadoSe, lerRetornoAutenticacaoSe, confirmacaoVinculoSeDom } from '../src/sefaz-se/autenticacao.mjs';
+import { pedidoAutenticacaoSe, retornoCertificadoSe, criarAutenticadorSe, telemetriaOpcionalSe, contextoRenovadoSe, lerRetornoAutenticacaoSe, confirmacaoVinculoSeDom, aguardarDelegacaoCertificadoSe, iconeCertificadoSe } from '../src/sefaz-se/autenticacao.mjs';
 const portal='https://portal.apps.sefaz.se.gov.br/auth/realms/fazendario/';
+test('SE favicon medido é descartável, sem aceitar nova navegação/documento ou destino de certificado',()=>{
+ const u='https://portal-cert.apps.sefaz.se.gov.br/favicon.ico';assert(iconeCertificadoSe(u,'GET','other'));
+ for(const [url,m,t]of[[u,'POST','other'],[u,'GET','document'],[u+'?state=nativo','GET','other'],[u.replace('favicon.ico','auth/realms/fazendario/protocol/openid-connect/auth'),'GET','other'],[u.replace('portal-cert','portal'),'GET','other']])assert(!iconeCertificadoSe(url,m,t));
+});
+test('SE delegação mTLS mantém página local de espera, sem rede de certificado ou erro de navegação',async()=>{
+ let resposta;const q={method:()=> 'GET',isNavigationRequest:()=>true,resourceType:()=> 'document',respond:async r=>{resposta=r;},abort:()=>assert.fail(),continue:()=>assert.fail()};
+ await aguardarDelegacaoCertificadoSe(q);assert.equal(resposta.status,200);assert.equal(resposta.headers['Cache-Control'],'no-store');
+ assert(!resposta.body.includes('token'));for(const extra of[{method:()=> 'POST'},{isNavigationRequest:()=>false},{resourceType:()=> 'xhr'}])await assert.rejects(aguardarDelegacaoCertificadoSe({...q,...extra,respond:()=>assert.fail()}));
+});
 test('SE confirmação respeita modal/identidade/visibilidade e aceita select readonly do vínculo único',()=>{
  const antigoD=globalThis.document,antigoW=globalThis.window;let cliques=0;
  const dialog={},rect={left:10,top:10,width:100,height:30};

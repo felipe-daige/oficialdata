@@ -258,3 +258,17 @@ Evidências: `assets-privados/sefaz-se-reinicio-sp-cadeia-20261105-1920`,126arte
 `60614f53b86cc41f89358ff79539209c1af038908853749870eb7af54a998ef9`.
 31testesNode/8arquivos na release final passaram. Zero emissão nova/solver/gasto externo.
 Gates públicos fechados/abertura conjunta, semfallbackpago; perfis SP/PE e demais pendências preservados.
+
+
+## 2026-11-05,20h35 — job SE e entrada oficial SP
+
+05/11,20h35 — recuperação real pelojob/API25 comum comprovada:401→A1→contexto204/refresh200→
+report719570/arquivo/download200; isolamento404/replay/ledger e datas conferidos. Emissão nova721856/
+API21 anterior preservada, nenhuma nova nesta rodada. Repetição de GETdocument idêntico e favicon
+foram distinguidos/corrigidos; API23/24 falhas não apagadas. Noite ainda futura06/11,06h10, release
+corrigida/credencial19h08 preservada; conta teve autenticações até20h31. Geral/volume seguem fechados.
+
+Provas: `assets-privados/sefaz-sp-entrada-se-job-20261105-2035`,225artefatos, manifestoSHA256
+`fa3aeb5bf3104a048bc6fc8f04a98cf97d7bbb5dd2e30a9e9bf0121d7b9a877a`.
+38testesNode/10arquivos (36SE+2SP) passaram. Nenhuma emissão nova, solver, proxy ou gasto externo.
+Gates públicos fechados, abertura conjunta, perfisSP/PE e demais pendências preservados.

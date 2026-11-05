@@ -59,6 +59,21 @@ export function confirmacaoVinculoSeDom(acionar = false) {
   return { pronto: true, acionado: acionar, documento_proprio_conferido: true,
     seletor_readonly: sel.getAttribute('aria-disabled') === 'true', viewport: { largura: window.innerWidth, altura: window.innerHeight } };
 }
+/** Destino do browser é delegado ao único mTLS; resposta local evita página de erro/retry. */
+export async function aguardarDelegacaoCertificadoSe(q) {
+  if (q.method() !== 'GET' || !q.isNavigationRequest() || q.resourceType() !== 'document') throw Error('DESTINO_CERTIFICADO_SE_NAO_NAVEGACAO');
+  await q.respond({ status: 200, contentType: 'text/html', headers: { 'Cache-Control': 'no-store' },
+    body: '<!doctype html><meta charset="utf-8"><link rel="icon" href="data:,"><title>Autenticação em andamento</title>' });
+}
+export function iconeCertificadoSe(url, metodo, recurso) {
+  try { const u = new URL(url);return metodo === 'GET' && recurso === 'other'
+    && u.origin === 'https://portal-cert.apps.sefaz.se.gov.br' && u.pathname === '/favicon.ico' && !u.search && !u.hash; }
+  catch { return false; }
+}
+async function limitarEncerramentoSe(promise, ms = 3000) {
+  let timer;try { return await Promise.race([promise, new Promise((_, reject) => { timer = setTimeout(() => reject(Error('ENCERRAMENTO_AUTENTICACAO_SE_TEMPO')), ms); })]); }
+  finally { clearTimeout(timer); }
+}
 export function criarAutenticadorSe({ registrar, clienteCertificado, ...certificado } = {}) {
   if (typeof registrar !== 'function') throw Error('AUTENTICACAO_SE_SEM_CHECKPOINT');
   return async (page, p) => {
@@ -72,13 +87,17 @@ export function criarAutenticadorSe({ registrar, clienteCertificado, ...certific
       try {
         const u = new URL(q.url());
         if (u.hostname === 'portal-cert.apps.sefaz.se.gov.br') {
+          if (iconeCertificadoSe(q.url(), q.method(), q.resourceType())) {
+            await registrar('ICONE_CERTIFICADO_BLOQUEADO', { rota: '/favicon.ico', sem_autenticacao: true });await q.abort();return;
+          }
           if (destino) {
             await registrar('CERTIFICADO_DESTINO_ADICIONAL_BLOQUEADO', { url: q.url(), metodo: q.method(),
               recurso: q.resourceType(), navegacao: q.isNavigationRequest(),
               frame_principal: q.frame() === page.mainFrame(), frame_url: q.frame()?.url() });
             throw Error('CERTIFICADO_SE_DESTINO_REPETIDO');
           }
-          destino = u.href;await registrar('AUTENTICACAO_DESTINO_NATIVO', { url: destino });await q.abort();return;
+          destino = u.href;await registrar('AUTENTICACAO_DESTINO_NATIVO', { url: destino, resposta_browser: 'ESPERA_LOCAL_NAO_E_RESPOSTA_MTLS' });
+          await aguardarDelegacaoCertificadoSe(q);return;
         }
         if (u.hostname === 'sic.apps.sefaz.se.gov.br' || u.hostname === 'integracao-fazendario.apps.sefaz.se.gov.br') {
           // Nem uma emissão automática ou download incidental é permitido durante autenticação.
@@ -136,6 +155,7 @@ export function criarAutenticadorSe({ registrar, clienteCertificado, ...certific
         await registrar('AUTENTICACAO_CALLBACK_RESERVADO', { url: callback });
         await page.goto(callback, { waitUntil: 'networkidle2', timeout: 45000 });
       }
+      if (falha) throw falha;
       await page.goto('https://portais-fazendario.apps.sefaz.se.gov.br/private/portal-fazendario/vinculos', { waitUntil: 'networkidle2', timeout: 45000 });
       await page.waitForFunction(() => [...document.querySelectorAll('[data-cy="botao-selecionar-vinculo"] button')]
         .some(b => b.getBoundingClientRect().width > 0 && b.closest('sefaz-card-vinculo')?.textContent.includes('Empresa Não Inscrita')), { timeout: 15000 });
@@ -143,6 +163,7 @@ export function criarAutenticadorSe({ registrar, clienteCertificado, ...certific
         .find(b => b.getBoundingClientRect().width > 0 && b.closest('sefaz-card-vinculo')?.textContent.includes('Empresa Não Inscrita')).click());
       await page.waitForFunction(() => [...document.querySelectorAll('[data-cy="select-vinculo"] [role="combobox"]')]
         .some(e => e.getBoundingClientRect().width > 0 && e.getAttribute('aria-label')?.includes('63.112.970/0001-07')), { timeout: 15000 });
+      if (falha) throw falha;
       // Conferência do DOM imediatamente antes da única confirmação nativa do contexto.
       const conferido = await page.evaluate(() => {
         const sel = [...document.querySelectorAll('[data-cy="select-vinculo"] [role="combobox"]')].find(e => e.getBoundingClientRect().width > 0);
@@ -157,6 +178,7 @@ export function criarAutenticadorSe({ registrar, clienteCertificado, ...certific
         await new Promise(r => setTimeout(r, 250));
       } while (Date.now() < limiteUi);
       await registrar('CONFIRMACAO_VINCULO_UI', ui);
+      if (falha) throw falha;
       if (!ui.pronto) throw Error(ui.motivo);
       await registrar('CONFIRMACAO_VINCULO_RESERVADA', { documento: DOCUMENTO_SE, max_cliques: 1, instante: new Date().toISOString() });
       const clicado = await page.evaluate(confirmacaoVinculoSeDom, true);
@@ -171,7 +193,8 @@ export function criarAutenticadorSe({ registrar, clienteCertificado, ...certific
       await registrar('AUTENTICACAO_FALHOU', { nome: e.name, mensagem: e.message, certificado_gets: certGet, contexto_posts: contextoPost, url: page.url(), html: await page.content().catch(() => null) });
       throw e;
     } finally {
-      await Promise.allSettled([...pendentes]);page.off('request', pedido);page.off('response', resposta);await page.setRequestInterception(false);
+      try { await limitarEncerramentoSe(Promise.allSettled([...pendentes])); }
+      finally { page.off('request', pedido);page.off('response', resposta);await limitarEncerramentoSe(page.setRequestInterception(false)); }
     }
   };
 }

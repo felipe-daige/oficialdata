@@ -880,3 +880,27 @@ Evidências: `assets-privados/sefaz-se-reinicio-sp-cadeia-20261105-1920`,126arte
 `60614f53b86cc41f89358ff79539209c1af038908853749870eb7af54a998ef9`.
 31testesNode/8arquivos na release final passaram. Zero emissão nova/solver/gasto externo.
 Gates públicos fechados/abertura conjunta, semfallbackpago; perfis SP/PE e demais pendências preservados.
+
+
+## 2026-11-05,20h35 — recuperação normal SE, entrada SP e alcance RN
+
+**05/11,20h35:** [SE](../sefaz-se/README.md) discriminou reentrada(GETdocument idêntico durante
+mTLS) e favicon indevidamente fatal; correções seguidas de **API25 normal**401→A1→contexto204→
+report200→arquivo privado/download/isolamento, sem nova emissão. API23/24 falhas preservadas.
+Noite06/11,06h10 ainda futura, mesma credencial19h08/limites, release corrigida; conta usada até20h31.
+[SP](../sefaz-sp/README.md) capturou entradaSIDEB→SSO→gov.br/login200 em contexto novo, semERL,
+cliques/captcha/certificado. Hipótese de contexto recusado segue parcial; suporte para revisão/não
+enviado. RN:Chromium semresultado no limite65s; DNSresolvido/TCP443timeout8s direto, semcontrato
+emissor medido.38Node,0novaemissão/solver/proxy/gasto; gates/perfis/abertura conjunta preservados.
+
+SE:4GETreport(3×401+1×200),3mTLS302,0POSTemissor nesta rodada; API23 falha/contexto204 posterior
+antes da correção, API24 falha/favicon, API25 entrega conferida. Contagens não são capacidade/taxaOCR.
+SP: uma navegação oficial, redirects cifrados, login200/contexto novo,0ERL/0bloqueios; nenhuma
+interação de autenticação/captcha nem consumo de token antigo. Diagnóstico para revisão/não enviado.
+RN: executorChromium semfinal65s; teste independente DNSresolvido/TCP8stimeout, nenhum contrato
+emissor concluído. Só Chrome próprio da sonda encerrado, sem mexer em perfis humanos.
+
+Provas: `assets-privados/sefaz-sp-entrada-se-job-20261105-2035`,225artefatos, manifestoSHA256
+`fa3aeb5bf3104a048bc6fc8f04a98cf97d7bbb5dd2e30a9e9bf0121d7b9a877a`.
+38testesNode/10arquivos (36SE+2SP) passaram. Nenhuma emissão nova, solver, proxy ou gasto externo.
+Gates públicos fechados, abertura conjunta, perfisSP/PE e demais pendências preservados.

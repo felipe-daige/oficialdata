@@ -18,6 +18,15 @@ tags: [provedor, origem, sefaz-estaduais]
 - [CND estadual própria, UF a UF](caminho-proprio.md): spec do caminho próprio — invariantes, peças por UF, conhecimentos adquiridos e ordem proposta.
 - [Portais de emissão por UF](portais-uf.md): matriz atual das27UFs/pendência concreta e URLs oficiais, preservando a sondagem pública datada de29/10.
 
+**05/11,20h35:** [SE](../sefaz-se/README.md) discriminou reentrada(GETdocument idêntico durante
+mTLS) e favicon indevidamente fatal; correções seguidas de **API25 normal**401→A1→contexto204→
+report200→arquivo privado/download/isolamento, sem nova emissão. API23/24 falhas preservadas.
+Noite06/11,06h10 ainda futura, mesma credencial19h08/limites, release corrigida; conta usada até20h31.
+[SP](../sefaz-sp/README.md) capturou entradaSIDEB→SSO→gov.br/login200 em contexto novo, semERL,
+cliques/captcha/certificado. Hipótese de contexto recusado segue parcial; suporte para revisão/não
+enviado. RN:Chromium semresultado no limite65s; DNSresolvido/TCP443timeout8s direto, semcontrato
+emissor medido.38Node,0novaemissão/solver/proxy/gasto; gates/perfis/abertura conjunta preservados.
+
 **05/11,19h15:** [SE](../sefaz-se/README.md) confirmou offline a emissão nova721856/API21
 anterior e recuperou719570 porA1 após reinício completo às19h08, sem humano; PFX local corrigido,
 reentradaSSO falha preservada. Observação noturna única06/11,06h10 preparada/ativa, ainda futura,

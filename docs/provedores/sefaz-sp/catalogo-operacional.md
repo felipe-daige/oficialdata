@@ -9,6 +9,12 @@ tags: [provedor, catalogo, sefaz-sp]
 
 [Contrato e estado](README.md) · [Ledger](smokes.md)
 
+05/11,20h35 — nova entrada oficial capturada desdeSIDEB atégov.br/login200, contexto diferente,
+semERL/sem bloqueios locais;0clique login/captcha/certificado. Hipótese de contexto antigo recusado
+permanece parcial, sem consumo novo do token ou autonomia. Texto sanitizado/canal de suporte no
+README para revisão, não enviado; monitor/gates/perfis preservados.
+Detalhes/evidências no[README](README.md).
+
 05/11,19h15 — snapshot17h40 já tinhaERL0000900 no mesmo contexto da confirmação17h48.
 Primeira resposta falha preservada na captura:400final17:48:24.107; redirects intermediários
 não gravados impedem ir além. Hipótese: contexto já recusado; não é causa comprovada.
