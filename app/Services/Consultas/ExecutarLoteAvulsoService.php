@@ -169,11 +169,11 @@ class ExecutarLoteAvulsoService
                 $custoTotal,
                 'consulta_lote',
                 $opcoes['rotulo'] ?? ('Consulta à la carte · '.$totalAlvos.' alvo(s) · '.count($fontesAplicaveis).' fonte(s)'),
+                parcelaSemCortesia: $parcelaSemCortesia,
             );
 
             if ($debitado === false) {
                 throw new \RuntimeException('Falha ao debitar o saldo.');
-                parcelaSemCortesia: $parcelaSemCortesia,
             }
 
             $lote = ConsultaLote::create([
