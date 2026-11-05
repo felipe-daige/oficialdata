@@ -16,7 +16,12 @@ Chromes, algo se perdeu, e qual o protocolo para isso não acontecer"*.
 
 ## 1. O que existe hoje, medido
 
-### 1.1 Dez contêineres de RPA
+### 1.1 Contêineres de RPA
+
+⚠️ Esta seção foi escrita com DEZ contêineres; desde 05/11/2026 há **onze** — entrou o
+`oficialdata-rpa-tjes-1` (certidão do TJES, no compose, `unless-stopped`, sem perfil de Chrome: o
+navegador é honesto e descartável por pedido). Os dois nós de autonomia fiscal (`rpa-sp-autonomia`,
+`rpa-se-autonomia`) seguem fora desta tabela.
 
 | Contêiner | No compose? | `restart` | Perfis de Chrome |
 |---|---|---|---|
@@ -24,6 +29,7 @@ Chromes, algo se perdeu, e qual o protocolo para isso não acontecer"*.
 | `oficialdata-rpa-onr-1` | ✅ `rpa-onr` | `unless-stopped` | descartável do puppeteer |
 | `oficialdata-rpa-sigef-1` | ✅ `rpa-sigef` | `unless-stopped` | — |
 | `oficialdata-rpa-ceat-1` | ✅ `rpa-ceat` | `unless-stopped` | — |
+| `oficialdata-rpa-tjes-1` | ✅ `rpa-tjes` | `unless-stopped` | — (Chrome honesto por pedido) |
 | `oficialdata-rpa-cjf-1` | ✅ `rpa-cjf` | `unless-stopped` | — |
 | `oficialdata-rpa-crf-1` | ✅ `rpa-crf` | `unless-stopped` | — |
 | **`rpa-ccc-atendente-central`** | 🔴 **nenhum** | 🔴 `no` | `/estado/sessao/perfil` (vol. `rpa-perfil-ccc`) |

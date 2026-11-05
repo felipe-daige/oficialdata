@@ -1,0 +1,20 @@
+# Nó DELTA do TJES — certidão negativa de nada consta, por saída residencial.
+#
+# 🔴 Por que um nó próprio, e não uma rota no `rpa-1`: o ES só abre com **Chrome honesto + IP
+# residencial juntos** (medido 2026-11-05), e dar credencial de proxy ao `rpa-1` exigiria recriá-lo
+# — o que mata os Chromes de login gov.br, que são dispositivo confiável (2FA no celular do dono).
+# Mesma receita do `rpa-cjf`/`rpa-crf`/`rpa-ceat`, roteada por `RpaClient::baseUrlDe()`.
+#
+# Base = a imagem do `rpa-ceat`. 🔴 NÃO a do `rpa-1`: ela **não tem** `src/navegador-honesto.js`
+# (medido 2026-11-05 — o arquivo existe no CONTÊINER, posto em voo por alguma sessão, e não na
+# imagem; é a mesma divergência que o compose documenta mais acima). As imagens do `rpa-ceat` e do
+# `rpa-cjf` trazem o Chrome honesto de verdade.
+#
+# Mantém o ENTRYPOINT (que sobe o Xvfb :99 — o Chrome honesto é HEADFUL) e troca só o CMD.
+#
+# Build:
+#   docker build -f docker/rpa/Dockerfile.tjes -t felipedaige/oficialdata:rpa-20261105-tjes-a-amd64 docker/rpa
+FROM felipedaige/oficialdata:rpa-20261001-ceat-b-amd64
+COPY src/tjes/ /app/src/tjes/
+COPY testes/tjes.test.mjs /app/testes/tjes.test.mjs
+CMD ["node", "src/tjes/servidor.mjs"]

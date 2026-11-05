@@ -115,6 +115,11 @@ class ResultadoDetalhePresenter
         'certidao_trf3',
         // Caminho DIRETO dela (robô no formulário do TRF3): mesmo produto, ao lado.
         'certidao_trf3_direta',
+        // TJES (robô próprio no nó `rpa-tjes`): 1ª instância cobre cinco naturezas; o 2º grau é
+        // cível e criminal em emissões separadas.
+        'certidao_tjes',
+        'certidao_tjes_civel_2g',
+        'certidao_tjes_criminal_2g',
         'certidao_trf3_criminal',
         'certidao_trf3_eleitoral',
         'ceat_trt',
@@ -887,6 +892,9 @@ class ResultadoDetalhePresenter
         // dormentes atrás do gate — `certidao_tjrj` está liberada mas PAUSADA na origem
         // (`CONSULTAS_FONTES_PAUSADAS`), então nenhuma chegou a cobrar invisível. Guard novo em
         // `TodaFonteRenderizavelTest` impede a próxima.
+        'certidao_tjes' => 'TJES',
+        'certidao_tjes_civel_2g' => 'TJES-CIV-2G',
+        'certidao_tjes_criminal_2g' => 'TJES-CRI-2G',
         'certidao_trf3' => 'TRF3',
         'certidao_trf3_direta' => 'TRF3',
         'certidao_trf3_criminal' => 'TRF3-CRI',

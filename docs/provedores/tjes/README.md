@@ -13,6 +13,36 @@ Ramo: **Estadual / Distrito Federal**. Recorte territorial para organizar o trab
 
 ## Onde retomar
 
+🟢 **05/11/2026 (tarde) — a certidão do TJES ESTÁ VENDENDO.** Três chaves liberadas
+(`certidao_tjes` 1ª instância · `certidao_tjes_civel_2g` · `certidao_tjes_criminal_2g`), R$ 1,00 de
+tabela cada, custo de provedor R$ 0,00, PF e PJ no catálogo, e o ES passou a aparecer no **dossiê
+judicial** (`relatorios.certidoes_dossie.ES`), que até hoje não pintava nada no estado.
+
+O caminho é robô próprio no nó **`rpa-tjes`** (`docker/rpa/Dockerfile.tjes`, `src/tjes/`), separado
+do `rpa-1` porque exige credencial de proxy no `environment` — e dar env ao `rpa-1` custaria os
+Chromes de login gov.br. Provas de ponta a ponta pelo nó, com o nosso CNPJ: certidões **2026626473**
+(1ª instância, 67 s) e **2026626504** (2ª cível, 16 s), ambas `NADA CONSTA`, PDF adotado em
+`comprovantes/`. Consumo do proxy: **53–66 KB por emissão** (a home crua tem 5,9 MB — o filtro de
+tráfego de fundo e o aborto de imagem/CSS/fonte são o que fazem a diferença).
+
+🔴 **PF está no catálogo mas FALTA UM DADO, não código.** A origem **confere o nome da mãe contra o
+cadastro** e recusa divergência com texto próprio: *"O nome da mãe informado não corresponde ao
+cadastro. Verifique a grafia e tente novamente."* (medido com o CPF do dono em 05/11). Isso virou
+código `CADASTRO_DIVERGENTE`, **`fatal` e sem cobrança**, com a frase da origem indo à tela — repetir
+com o mesmo dado falharia para sempre. Homologar PF depende da grafia exata do cadastro.
+
+### 🔴 Dois defeitos reais que a primeira emissão encontrou
+
+1. **A ponte do proxy não fechava com túnel vivo.** `servidor.close()` não chama o callback enquanto
+   existe conexão de pé (o residencial mantém keep-alive), então o `finally` do pedido nunca
+   terminava e o nó ficou **`TJES_OCUPADO` para sempre**, recusando tudo com o portal no ar.
+   Conserto: registrar e destruir os sockets, `closeAllConnections()`, `unref()` e corrida de 1 s.
+   Teste de regressão com falso proxy que aceita e segura (`testes/tjes.test.mjs`) — ele PRENDE a
+   suíte na versão antiga, que é o sintoma certo.
+2. **A imagem do `rpa-1` não tem `src/navegador-honesto.js`** — o arquivo existe no CONTÊINER (posto
+   em voo por alguma sessão) e não na imagem. O delta do TJES nasce da imagem do `rpa-ceat`, que o
+   tem de verdade. Conferir `ls` na IMAGEM, nunca no contêiner, antes de escolher a base.
+
 🟢 **05/11/2026 — a 4ª combinação foi MEDIDA e ABRE. O ES não é lista de rede, é rota.** Chrome
 honesto (Chrome 153 real, `spawn` + `connect`, zero stealth) saindo pelo **residencial BR** devolveu
 **200** nos dois hosts que davam 403: `www.tjes.jus.br` (título `TJES »`, 15,9 s, 5,9 MB com
@@ -47,6 +77,13 @@ precisar economizar GB deve preferir aquela.
 em portal do próprio tribunal** — ela mora no PDPJ/JUSBR, que exige sessão gov.br. Já temos esse
 tipo de sessão viva (keep-alive PDPJ/SEEU no Chrome `govbr-recuperacao`), então o próximo passo é
 medir a busca por documento DENTRO do JUSBR, não insistir no `pje.tjes.jus.br`.
+
+## Como o produto chama
+
+`RpaClient::tjesCertidao()` → `POST /tjes/certidao` no nó `rpa-tjes` (`rpa.tjes.base_url`), provider
+`rpa_tjes`, fontes `CertidaoTjes*Fonte`. Uma emissão por vez no nó (`TJES_OCUPADO` no 409): a origem
+leva 12–67 s e rajada só chama atenção. Sem `base_url` a chamada cairia no nó comum, que não tem a
+rota — por isso `pronta()` exige a configuração, e a fonte fica indisponível **sem cobrar**.
 
 ## Contrato — certidão negativa de nada consta
 

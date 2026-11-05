@@ -853,4 +853,16 @@ return [
         // Mora no nó do CJF (`rpa-cjf`, imagem delta com `src/trf6/`). Vazio = `base_url` normal.
         'base_url' => env('RPA_TRF6_BASE_URL', 'http://rpa-cjf:3000'),
     ],
+
+    'tjes' => [
+        // Certidão Negativa de Nada Consta do TJES — `POST /tjes/certidao`. Gratuita e SEM captcha;
+        // o custo é banda do proxy residencial. Medido em 2026-11-05: 1ª instância 40–45 s (a
+        // primeira emissão da janela paga o aquecimento do portal), 2ª instância ~12 s.
+        'timeout' => (int) env('RPA_TJES_TIMEOUT', 180),
+
+        // Nó PRÓPRIO (`rpa-tjes` no compose), porque o ES só abre com Chrome honesto MAIS saída
+        // residencial e o `rpa-1` não pode ganhar env nova sem recreate (Chromes gov.br).
+        // Vazio = cai no `base_url` normal, que NÃO tem a rota — indisponível sem cobrar.
+        'base_url' => env('RPA_TJES_BASE_URL', 'http://rpa-tjes:3000'),
+    ],
 ];

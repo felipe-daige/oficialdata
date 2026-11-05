@@ -1,5 +1,5 @@
 ---
-status: pendente
+status: concluido
 atualizado: 2026-11-05
 owner: OficialData
 tags: [judicial, tribunal, tjes]
@@ -11,27 +11,36 @@ tags: [judicial, tribunal, tjes]
 
 ## Fontes verificadas no código e runtime
 
-**Nenhuma.** Conferido em 05/11/2026: não existe classe `Fonte` para `8.08` em
-`app/Services/Consultas/Fontes/`, nem chave de ES em `config/advocacia.php`, nem UF `ES` em
-`config/relatorios.php` (`tj`, `certidoes_dossie`, `certidoes_dossie_regionais`). O único vestígio
-do ES no código é o mapa `TribunalCnj` (`8.08` → TJES) e a ficha institucional em `config/orgaos.php`.
+| Chave | Grau / natureza | Pessoa | Preço de tabela | Custo |
+|---|---|---|---|---|
+| `certidao_tjes` | 1ª instância · `99` Todas exceto família (cível, criminal, auditoria militar, execuções fiscais, recuperação judicial) | PF · PJ | R$ 1,00 | R$ 0,00 |
+| `certidao_tjes_civel_2g` | 2ª instância · `1` Cível | PF · PJ | R$ 1,00 | R$ 0,00 |
+| `certidao_tjes_criminal_2g` | 2ª instância · `5` Criminal | PF · PJ | R$ 1,00 | R$ 0,00 |
 
-Efeito no produto: o **dossiê judicial** não pinta nada em ES. `DossieJudicial::catalogo()` devolve
-zero fonte com UF `ES` para PF e para PJ; um pedido de classe `varredura` restrito a ES morre em
-"Nenhuma fonte aplicável nesta seleção". Só as nacionais alcançam o estado (certidões CJF — cuja
-folha do TRF2 cobre ES e RJ —, MPF, MPT, STJ e CNDT).
+Classes: `CertidaoTjesFonteBase` + `CertidaoTjesFonte`, `CertidaoTjesCivel2gFonte`,
+`CertidaoTjesCriminal2gFonte`. Provider `rpa_tjes` (`RpaTjesProvider`), cliente
+`RpaClient::tjesCertidao()`, nó `rpa-tjes` (`docker/rpa/src/tjes/`, imagem delta
+`Dockerfile.tjes`). Liberadas em `advocacia.fontes_publicas_liberadas` em 05/11/2026, depois do
+smoke PJ nos dois graus.
 
-## O que já está pronto para virar fonte
+Registradas também em: `advocacia.catalogo_fontes` (card + especificidades), `esferas`
+(`estadual`), `precos`, `custo_proprio`, `requisitos_pf` (`nome`, `nome_mae`), `grupos.judicial`,
+`busca_sinonimos`, `consultas.fonte_etapa|fonte_nome|fontes`, `orgaos.por_fonte` → `tjes`,
+`relatorios.certidoes_dossie.ES`, `relatorios.observacoes_tj.ES`,
+`ResultadoDetalhePresenter::ORDEM`/`SIGLAS` e `ComprovanteArquivador::ROTULOS_FONTE`.
 
-Transporte e contrato da **certidão negativa** estão medidos (ver [README](README.md) e
-[smokes](smokes.md)): gratuita, sem captcha, PF e PJ, dois graus, PDF gerado por nós.
-Falta o trabalho de software, nesta ordem:
+**Uma emissão cobre cinco naturezas no 1º grau** — vender cível, criminal, fiscal e recuperação
+separadas cobraria cinco vezes pelo mesmo documento (decisão do Felipe, 05/11/2026). O 2º grau não
+tem "todas": são duas certidões. Família (`3`) fica fora, por ser dado sensível.
 
-1. Rota no nó RPA (o `rpa-1` já tem a ponte `proxy-local.js` desde 05/11) exigindo **Chrome honesto
-   + saída residencial** — nenhuma das duas metades resolve sozinha.
-2. Classe(s) `Fonte` de certidão por grau, com preço, limite ("só negativa; recusa por homonímia") e
-   natureza; `ES` entra em `relatorios.certidoes_dossie` no mesmo commit.
-3. Para **varredura processual**, nada no TJES serve: a descoberta por documento no ES estadual mora
-   no PDPJ/JUSBR com login gov.br. Medir lá antes de prometer qualquer cobertura.
+## O que ainda NÃO existe para o ES
+
+- **Varredura processual.** Nenhuma classe para `8.08`, e não é por falta de trabalho nosso: a
+  consulta pública do TJES devolve `300` e manda para o **PDPJ/JUSBR**, com login gov.br. A
+  descoberta por documento do ES mora lá — medir no JUSBR antes de prometer cobertura.
+- **PF homologado.** O catálogo aceita PF, mas a origem confere o nome da mãe contra o cadastro;
+  sem a grafia exata, a resposta é `CADASTRO_DIVERGENTE` (fatal, sem cobrança).
+- **Veredito positivo.** Nosso alvo não tem processo no ES, então só o "NADA CONSTA" foi medido.
+- **Certidão de família e execução penal (SEEU)** seguem fora do produto.
 
 Fontes nacionais não são automaticamente homologação local.

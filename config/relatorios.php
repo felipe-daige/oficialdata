@@ -265,6 +265,9 @@ return [
     ],
 
     'certidoes_dossie' => [
+        // ES — as três do TJES (2026-11-05). A de 1ª instância cobre cinco naturezas numa emissão;
+        // o 2º grau são duas certidões, porque o portal não tem "todas" lá.
+        'ES' => ['certidao_tjes', 'certidao_tjes_civel_2g', 'certidao_tjes_criminal_2g'],
         'SP' => ['certidao_tjsp', 'certidao_tjsp_civel_2grau', 'certidao_tjsp_criminal_eproc', 'certidao_tjsp_execucao_penal',
             'certidao_tjsp_inventarios', 'certidao_mpsp_civel', 'certidao_mpsp_criminal',
             // Não é certidão de tribunal: é a relação de inquéritos civis do MP estadual, vendida na
@@ -301,6 +304,7 @@ return [
     ],
 
     'observacoes_tj' => [
+        'ES' => 'ES · TJES: o tribunal só emite a NEGATIVA, e recusa a emissão em caso de homonímia — recusa não é positiva. A de 1ª instância (Fóruns) sai numa emissão cobrindo cível, criminal, auditoria militar, execuções fiscais e recuperação judicial, sobre E-Jud, SIEP, PROJUDI e PJe-1G; o Tribunal (2ª instância) tem certidões próprias, cível e criminal. Execução penal (SEEU) e família ficam fora. Validade de 30 dias. A consulta processual pública do ES não é do tribunal: ela foi transferida para a base nacional do CNJ (PDPJ/JUSBR), com login gov.br.',
         'MS' => 'MS · TJMS: o tribunal oferece certidões cíveis e criminais para CPF. A emissão nesta plataforma depende da liberação específica e dos dados exigidos por modelo; CPF sozinho não basta. A cível SAJ não cobre eproc; a criminal exclui execuções penais no SEEU e exige certidão complementar desse sistema. As pesquisas processuais consultam e-SAJ e eproc conforme disponibilidade.',
         'GO' => 'GO · TJGO: processos públicos do Projudi em 1º e 2º grau; certidões negativas cíveis e criminais PF em 1º e 2º grau, e cível PJ em 2º grau. PF de 1º grau abrange todas as comarcas desde 05/1996. PJ de 1º grau, falência/recuperação e positivas dependem de atendimento próprio. Processos físicos e execução penal do SEEU ainda não estão cobertos. Criminal PJ de 2º grau disponível na consulta avulsa.',
     ],

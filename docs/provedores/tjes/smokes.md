@@ -39,3 +39,39 @@ A 1ª instância é ~4× mais lenta que a 2ª — a primeira emissão de uma jan
 
 **Não provado:** veredito POSITIVO (nosso alvo não tem processo no ES) e qualquer emissão de **PF**
 (o formulário exige Nome da Mãe).
+
+## 2026-11-05 (tarde) — emissões PELO NÓ `rpa-tjes`, ponta a ponta
+
+Mesmo alvo (nosso CNPJ) e mesma origem, agora pelo caminho do produto: provider `rpa_tjes` →
+`RpaClient::tjesCertidao()` → nó → PDF no volume → adoção em `comprovantes/`.
+
+| Nº da certidão | Grau / natureza | Veredito | Tempo | Proxy | Observação |
+|---|---|---|---|---|---|
+| 2026626473 | 1ª inst · Todas exceto família | NADA CONSTA | 67 s | 66 KB | primeiro pedido do nó; PDF 58,4 KB |
+| 2026626504 | 2ª inst · Cível | NADA CONSTA | 16 s | 53 KB | chain completa, bloco `Negativa` + validade 05/12/2026 |
+
+PDF adotado: `comprovantes/1/2026/11/...` (via `ComprovanteArquivador::adotarArquivoDoRpa`).
+Custo de provedor: **R$ 0,00**. Consumo residencial por emissão: **53–66 KB** — a home crua do TJES
+tem 5,9 MB, e a diferença é o filtro de tráfego de fundo do Chrome mais o aborto de
+imagem/CSS/fonte.
+
+## 2026-11-05 — PF: a origem CONFERE o nome da mãe contra o cadastro
+
+Tentativa com o CPF do dono (1ª instância, todas exceto família) voltou no próprio formulário:
+
+> O nome da mãe informado não corresponde ao cadastro. Verifique a grafia e tente novamente.
+
+Classificado como `CADASTRO_DIVERGENTE` → **`fatal`, sem cobrança**, com a frase da origem na tela.
+🔴 Não é instabilidade: repetir com o mesmo dado falha para sempre. **PF segue não homologado por
+falta da grafia exata do cadastro**, não por falta de código. O nome usado na tentativa está na
+evidência privada, não aqui.
+
+## 2026-11-05 — dois defeitos encontrados pela primeira emissão real
+
+1. **Ponte do proxy não fechava com túnel vivo** → nó preso em `TJES_OCUPADO`, recusando toda
+   consulta com o portal no ar. Causa: `servidor.close()` espera as conexões, e o residencial
+   mantém keep-alive. Conserto: destruir sockets + `closeAllConnections()` + `unref()` + corrida de
+   1 s. Regressão coberta em `docker/rpa/testes/tjes.test.mjs` (o teste PRENDE a suíte na versão
+   antiga — sintoma certo).
+2. **A imagem do `rpa-1` não tem `src/navegador-honesto.js`** (existe só no contêiner). O delta do
+   TJES nasce da imagem do `rpa-ceat`. Conferir `ls` na IMAGEM, não no contêiner.

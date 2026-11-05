@@ -2933,6 +2933,9 @@ return [
         'certidao_tjsp_criminal_direta' => 'certidoes_judiciais',
         'certidao_tjsp_execucao_penal_direta' => 'certidoes_judiciais',
         'certidao_tjsc' => 'certidoes_judiciais',
+        'certidao_tjes' => 'certidoes_judiciais',
+        'certidao_tjes_civel_2g' => 'certidoes_judiciais',
+        'certidao_tjes_criminal_2g' => 'certidoes_judiciais',
         'certidao_trf3' => 'certidoes_judiciais',
         'certidao_trf6_civel' => 'certidoes_judiciais',
         'certidao_tjmg_civel' => 'certidoes_judiciais',
@@ -3252,6 +3255,9 @@ return [
         'certidao_tjsp_criminal_direta' => 'Certidão de Distribuição Criminal — SAJ (TJSP)',
         'certidao_tjsp_execucao_penal_direta' => 'Certidão de Execução Criminal — SAJ (TJSP)',
         'certidao_tjsc' => 'Certidão TJSC',
+        'certidao_tjes' => 'Certidão Negativa TJES (1ª instância)',
+        'certidao_tjes_civel_2g' => 'Certidão Negativa Cível TJES (2ª instância)',
+        'certidao_tjes_criminal_2g' => 'Certidão Negativa Criminal TJES (2ª instância)',
         'certidao_trf3' => 'Certidão de Distribuição TRF3',
         // O rótulo diz MINAS GERAIS, não "6ª Região": a sigla não localiza ninguém que não seja do
         // ramo, e é justamente o estado que a certidão unificada da Justiça Federal NÃO cobre.
@@ -4118,6 +4124,9 @@ return [
         'certidao_tjsp_criminal_direta' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJSP_CRIMINAL', 1.00),
         'certidao_tjsp_execucao_penal_direta' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJSP_EXECUCAO_PENAL', 1.00),
         'certidao_tjsc' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJSC', 1.00),
+        'certidao_tjes' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJES', 1.00),
+        'certidao_tjes_civel_2g' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJES_CIVEL_2G', 1.00),
+        'certidao_tjes_criminal_2g' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJES_CRIMINAL_2G', 1.00),
         'certidao_trf3' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TRF3', 1.00),
         // `tipo_certidao` é escalar na origem: cível e criminal são DUAS chamadas pagas
         // (R$ 0,24 cada), logo dois itens comerciais. Preço unitário igual ao das demais.

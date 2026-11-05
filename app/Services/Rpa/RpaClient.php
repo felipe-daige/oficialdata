@@ -734,6 +734,36 @@ class RpaClient
     }
 
     /**
+     * Certidão Negativa de Nada Consta do **TJES**, PF ou PJ, sem login e sem captcha.
+     *
+     * `$instancia` é `1` (Fóruns) ou `2` (Tribunal) e `$natureza` é o código do portal — `99`
+     * (todas exceto família), `1`, `5`, `6`, `98`, `3`, `11` no 1º grau; só `1` e `5` no 2º. O nó
+     * recusa o par inválido com `422` antes de abrir navegador.
+     *
+     * Devolve `{estado, numero, nada_consta, emitida_em, validade_dias, validade_ate, arquivo,
+     * texto}`. Quem transforma `nada_consta` em veredito é a FONTE, não este cliente.
+     */
+    public function tjesCertidao(
+        string $documento,
+        string $nome,
+        string $instancia = '1',
+        string $natureza = '99',
+        string $pessoa = 'PJ',
+        ?string $nomeMae = null,
+        ?string $nomePai = null,
+    ): array {
+        return $this->chamar('post', '/tjes/certidao', array_filter([
+            'pessoa' => $pessoa,
+            'documento' => $documento,
+            'nome' => $nome,
+            'instancia' => $instancia,
+            'natureza' => $natureza,
+            'nome_mae' => $nomeMae,
+            'nome_pai' => $nomePai,
+        ], fn ($v) => $v !== null && $v !== ''), (int) config('rpa.tjes.timeout', 180));
+    }
+
+    /**
      * Certidão da Justiça Federal da 3ª Região (SP/MS), PF ou PJ, sem login.
      *
      * Devolve `{estado, emitida: true, arquivo, texto}` — ou `{estado: SUCESSO, emitida: false,
@@ -1601,6 +1631,12 @@ class RpaClient
         // CEAT física dos TRTs 5/7/11/18: nó próprio (`rpa-ceat`), com proxy residencial e 2Captcha.
         if (str_starts_with($rota, '/ceat/') && (string) config('rpa.ceat.base_url', '') !== '') {
             return (string) config('rpa.ceat.base_url');
+        }
+
+        // Certidão do TJES: nó próprio (`rpa-tjes`), porque o ES exige Chrome honesto MAIS saída
+        // residencial e o `rpa-1` não pode ganhar env sem recreate (Chromes de login gov.br).
+        if (str_starts_with($rota, '/tjes/') && (string) config('rpa.tjes.base_url', '') !== '') {
+            return (string) config('rpa.tjes.base_url');
         }
 
         // Certidão do MPF: mora no nó do CJF (imagem delta com `src/mpf/`).

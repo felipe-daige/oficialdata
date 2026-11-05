@@ -397,6 +397,12 @@ class AppServiceProvider extends ServiceProvider
             new \App\Services\Consultas\Fontes\Advocacia\CertidaoMpspCivelFonte,
             new \App\Services\Consultas\Fontes\Advocacia\CertidaoMpspCriminalFonte,
 
+            // TJES por robô próprio (nó `rpa-tjes`): origem gratuita, sem captcha, PF e PJ. A de
+            // 1ª instância cobre cinco naturezas numa emissão; o 2º grau são duas certidões.
+            new \App\Services\Consultas\Fontes\Advocacia\CertidaoTjesFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\CertidaoTjesCivel2gFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\CertidaoTjesCriminal2gFonte,
+
             new \App\Services\Consultas\Fontes\Advocacia\TjspFalenciasFonte,
             new \App\Services\Consultas\Fontes\Advocacia\TjspInventariosFonte,
             new \App\Services\Consultas\Fontes\Advocacia\TjspCivelDistribuicaoFonte,

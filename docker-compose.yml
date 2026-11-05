@@ -518,6 +518,7 @@ services:
       - "rpa-crf:127.0.0.1"
       - "rpa-cadastro-pf:127.0.0.1"
       - "rpa-ceat:127.0.0.1"
+      - "rpa-tjes:127.0.0.1"
       - "telegram:127.0.0.1"
     profiles:
       - test
@@ -1018,6 +1019,54 @@ services:
       RPA_CEAT_ISP_SENHA: ${RPA_PROXY_ISP_SENHA:-}
       RPA_CEAT_ISP_TRTS: "11"
       TWOCAPTCHA_KEY: ${TWOCAPTCHA_KEY:-}
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/vivo').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    profiles:
+      - rpa
+
+  # Nó SÓ da certidão negativa do TJES (`POST /tjes/certidao`), roteado por rota em
+  # `RpaClient::baseUrlDe()` (`rpa.tjes.base_url`). Receita: docker/rpa/Dockerfile.tjes.
+  #
+  # 🔴 Existe separado por medição, não por gosto: o ES devolve `403` do `awselb/2.0` para curl do
+  # datacenter, curl do residencial E Chrome honesto do datacenter — só abre com **navegador real
+  # mais IP residencial juntos** (2026-11-05). Dar credencial de proxy ao `rpa-1` exigiria recriá-lo,
+  # e aquele contêiner guarda os Chromes de login gov.br, que são dispositivo confiável: recriar
+  # custa volta de 2FA no celular do dono.
+  #
+  # A certidão é GRATUITA e sem captcha: o único custo é banda do IPRoyal residencial. A ponte do nó
+  # (`src/tjes/ponte.mjs`) manda o tráfego de FUNDO do Chrome por fora do túnel pago — sem isso 98%
+  # do GB vai para "optimization guide", lição que já zerou o saldo em 2 dias.
+  #
+  # Precisa de `/dados` (o PDF é impresso por nós e adotado pelo `ProcessarConsultaJob`) e NÃO
+  # precisa de `rpa_estado`: não há sessão a preservar.
+  rpa-tjes:
+    image: felipedaige/oficialdata:rpa-20261105-tjes-c-amd64   # delta FROM rpa-ceat-b + src/tjes/ (b: ponte fecha com túnel vivo; c: recusa de cadastro é fatal, não retry)
+    restart: unless-stopped
+    init: true
+    mem_limit: 1g
+    shm_size: 512m
+    networks:
+      - postgres-internal
+    volumes:
+      - /usr/share/zoneinfo:/usr/share/zoneinfo:ro
+      - app_storage:/dados
+    environment:
+      TZ: America/Sao_Paulo
+      RPA_PORTA: 3000
+      RPA_TOKEN: ${RPA_TOKEN}
+      # Proxy GLOBAL do Chrome desligado: quem abre a ponte é a rota, por pedido, com sessão própria.
+      RPA_PROXY_ATIVO: "false"
+      RPA_A1_PFX: ""
+      RPA_TJES_PROXY_HOST: ${RPA_PROXY_RESIDENCIAL_HOST:-}
+      RPA_TJES_PROXY_PORTA: ${RPA_PROXY_RESIDENCIAL_PORTA:-}
+      RPA_TJES_PROXY_USUARIO: ${RPA_PROXY_RESIDENCIAL_USUARIO:-}
+      RPA_TJES_PROXY_SENHA: ${RPA_PROXY_RESIDENCIAL_SENHA:-}
+      RPA_TJES_PROXY_PAIS: ${RPA_PROXY_RESIDENCIAL_PAIS:-country-br}
+      RPA_TJES_PROXY_SESSAO_TTL: ${RPA_PROXY_RESIDENCIAL_SESSAO_TTL:-lifetime-30m}
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/vivo').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 30s

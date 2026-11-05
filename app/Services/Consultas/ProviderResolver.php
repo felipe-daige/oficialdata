@@ -258,6 +258,9 @@ class ProviderResolver
             // MPSP (certidões cível/criminal) direto no portal do Ministério Público, sem login.
             // Origem GRATUITA: o único custo é o captcha (~R$ 0,02) e o nó de RPA.
             'rpa_mpsp' => app(RpaMpspProvider::class),
+            // TJES (certidão negativa de nada consta) no nó `rpa-tjes`. Origem GRATUITA e sem
+            // captcha; o custo é banda do proxy residencial, exigido pelo `403` do balanceador.
+            'rpa_tjes' => app(\App\Services\Consultas\Providers\RpaTjesProvider::class),
             // Certidão Unificada da Justiça Federal (CJF), caminho direto das `certidao_trf*`. Origem
             // GRATUITA e sem captcha a pagar (o reCAPTCHA v3 do portal está desligado no front).
             'rpa_cjf' => app(RpaCjfProvider::class),
