@@ -240,7 +240,7 @@ class ExecutarConsultaController extends Controller
             ]);
         } catch (SaldoInsuficiente $e) {
             // `402` é transporte: o pedido está correto e o cliente é que precisa recarregar.
-            return RespostaApi::erroTransporte(402, 'Saldo insuficiente.', [
+            return RespostaApi::erroTransporte(402, $e->motivo ?? 'Saldo insuficiente.', [
                 'Faltou saldo para esta consulta: são necessários R$ '.number_format($e->valorNecessario, 2, ',', '.')
                     .' e há R$ '.number_format($e->saldoDisponivel, 2, ',', '.').'.',
             ], $request);

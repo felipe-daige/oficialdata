@@ -3915,7 +3915,7 @@ class ConsultaController extends Controller
         } catch (\App\Services\Consultas\Exceptions\SaldoInsuficiente $e) {
             return response()->json([
                 'success' => false,
-                'error' => 'Saldo insuficiente.',
+                'error' => $e->motivo ?? 'Saldo insuficiente.',
                 'valor_necessario_reais' => $e->valorNecessario,
                 'saldo_disponivel_reais' => $e->saldoDisponivel,
             ], Response::HTTP_PAYMENT_REQUIRED);
