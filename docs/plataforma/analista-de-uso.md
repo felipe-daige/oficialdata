@@ -261,9 +261,18 @@ desistem na mesma fonte, o problema é o preço dela, e essa decisão vale mais 
 - **`visitante_id` é cookie opcional**, atrás do banner que já existe
   (`landing_page/partials/cookie-consent.blade.php`, mesmo gate do Pixel e do GA4). Logo, a jornada
   pré-cadastro é parcial por construção — vale pelo que custa, e não é pré-requisito de nada.
-- **`eventos_uso` e `pareceres_uso` entram na exportação LGPD e no caminho de anonimização**
-  (`AdminAcaoService::anonimizar` hoje só mexe em colunas de `users`). O parecer é prosa escrita por
-  IA **sobre uma pessoa nomeada**: escrever assumindo que o titular pode lê-la.
+- **LGPD (entregue em 05/11/2026): `LimpezaLgpdAnalista` é o único lar.** Chamada pelos DOIS caminhos
+  de anonimização (`AdminAcaoService::anonimizarUsuario` e o lote `lgpd:processar-exclusoes --force`)
+  e pela exportação do titular (`analise_de_uso`). Anonimizar APAGA `eventos_uso`, `pareceres_uso` e
+  `usuario_estados` (esta última é perfilamento comportamental com métricas de gasto em `motivo`, sem
+  valor fiscal: entra na exportação e na anonimização), ANULA `contatos_marketing.anotacao` (UPDATE:
+  a linha, que prova que a pessoa já foi abordada, fica) e EXPIRA o crédito de campanha que o titular
+  segura (`SaldoService::expirarCreditoCampanha($user, forcar: true)`, só quando ele é o dono da
+  conta). O lançamento financeiro nunca é apagado. O parecer é prosa escrita por IA **sobre uma
+  pessoa nomeada**: escrever assumindo que o titular pode lê-la.
+  **Assimetria deliberada:** linhas de visitante (sem `user_id`, mesmo `visitante_id`) são APAGADAS
+  mas não EXPORTADAS, porque rastro de navegador compartilhado pode ser de terceiro: exporta-se com
+  cautela, apaga-se com generosidade. A exportação é completa, sem janela nem teto.
 - **`marketing_opt_in` não filtra a campanha**, porque não há disparo automático: quem envia é o
   Felipe, pelo canal dele. Se um dia o disparo automático entrar, o opt-in passa a ser filtro
   obrigatório — está escrito aqui para não se perder.
@@ -308,3 +317,4 @@ desistem na mesma fonte, o problema é o preço dela, e essa decisão vale mais 
   de engenharia aplicada: balde próprio, débito consciente de fonte sem bloquear operação, tela só
   admin, lista explícita de falha nossa, desistência por sessão. Nada implementado.
 - 05/11/2026 — Tela de aprovação: `/app/admin/analista` (fila por estado, sem `ativo`, ordem por prioridade dentro do estado), ficha `/app/admin/analista/{user}` e `POST .../{parecer}/decidir` (aprovar, aprovar editado, recusar). Credita R$ 20/30 dias só em `nunca_rodou` e `uma_vez_e_sumiu` com ação `credito`; teto de 20 aprovações/dia (SP) e R$ 1.400 de crédito em aberto; idempotente pela decisão gravada. Nunca envia mensagem. Item "Analista de uso" no grupo Comercial do `AdminNav`.
+- 05/11/2026 — LGPD: anonimização (admin e lote) e exportação cobrem eventos, estados, pareceres e anotações de contato via `LimpezaLgpdAnalista`; crédito de campanha expirado à força; ledger preservado.

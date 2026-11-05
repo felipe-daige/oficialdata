@@ -2,6 +2,7 @@
 
 namespace App\Services\Analista;
 
+use App\Models\ContatoMarketing;
 use App\Models\EventoUso;
 use App\Models\ParecerUso;
 use App\Models\User;
@@ -33,9 +34,12 @@ class LimpezaLgpdAnalista
             ->distinct()->pluck('visitante_id');
 
         EventoUso::where('user_id', $user->id)
-            ->when($visitantes->isNotEmpty(), fn ($q) => $q->orWhereIn('visitante_id', $visitantes))
+            ->when($visitantes->isNotEmpty(), fn ($q) => $q->orWhere(fn ($o) => $o->whereNull('user_id')->whereIn('visitante_id', $visitantes)))
             ->delete();
         ParecerUso::where('user_id', $user->id)->delete();
+        // UPDATE, não DELETE: a linha prova que a pessoa já foi abordada (anti-objetivo: oferecer duas
+        // vezes), e sem a anotação livre não carrega dado pessoal.
+        ContatoMarketing::where('user_id', $user->id)->update(['anotacao' => null]);
         UsuarioEstado::where('user_id', $user->id)->delete();
 
         // O crédito de campanha mora na conta DONA. Anonimizar um assento não pode expirar o
@@ -45,27 +49,43 @@ class LimpezaLgpdAnalista
         }
     }
 
-    /** @return array{eventos: list<array<string,mixed>>, pareceres: list<array<string,mixed>>, estados: list<array<string,mixed>>} */
+    /**
+     * Exportação COMPLETA (art. 18): sem janela e sem teto. A memória é contida lendo colunas
+     * explícitas sem hidratar models (`toBase`). Linhas de visitante NÃO são exportadas: um
+     * navegador compartilhado pode ter rastro de terceiro (exporta-se com cautela, apaga-se com
+     * generosidade).
+     *
+     * @return array{eventos: list<array<string,mixed>>, pareceres: list<array<string,mixed>>, estados: list<array<string,mixed>>, contatos: list<array<string,mixed>>}
+     */
     public function exportar(User $user): array
     {
+        $iso = fn ($v) => $v === null ? null : \Illuminate\Support\Carbon::parse($v)->toIso8601String();
+
         return [
-            'eventos' => EventoUso::where('user_id', $user->id)->orderBy('criado_em')->get()
+            'eventos' => EventoUso::where('user_id', $user->id)->orderBy('criado_em')
+                ->toBase()->get(['tipo', 'tela', 'duracao_ms', 'contexto', 'criado_em'])
                 ->map(fn ($e) => [
                     'tipo' => $e->tipo, 'tela' => $e->tela, 'duracao_ms' => $e->duracao_ms,
-                    'contexto' => $e->contexto, 'em' => optional($e->criado_em)->toIso8601String(),
+                    'contexto' => $e->contexto === null ? null : json_decode($e->contexto, true),
+                    'em' => $iso($e->criado_em),
                 ])->all(),
-            'pareceres' => ParecerUso::where('user_id', $user->id)->orderBy('created_at')->get()
+            'pareceres' => ParecerUso::where('user_id', $user->id)->orderBy('created_at')
+                ->toBase()->get(['estado', 'texto', 'acao_proposta', 'valor_proposto', 'mensagem_proposta', 'decisao', 'decidido_em', 'created_at'])
                 ->map(fn ($p) => [
                     'estado' => $p->estado, 'texto' => $p->texto, 'acao_proposta' => $p->acao_proposta,
                     'valor_proposto' => $p->valor_proposto, 'mensagem_proposta' => $p->mensagem_proposta,
-                    'decisao' => $p->decisao, 'decidido_em' => optional($p->decidido_em)->toIso8601String(),
-                    'em' => optional($p->created_at)->toIso8601String(),
+                    'decisao' => $p->decisao, 'decidido_em' => $iso($p->decidido_em), 'em' => $iso($p->created_at),
                 ])->all(),
-            'estados' => UsuarioEstado::where('user_id', $user->id)->orderBy('entrou_em')->get()
+            'estados' => UsuarioEstado::where('user_id', $user->id)->orderBy('entrou_em')
+                ->toBase()->get(['estado', 'motivo', 'entrou_em', 'saiu_em'])
                 ->map(fn ($s) => [
-                    'estado' => $s->estado, 'motivo' => $s->motivo,
-                    'entrou_em' => optional($s->entrou_em)->toIso8601String(),
-                    'saiu_em' => optional($s->saiu_em)->toIso8601String(),
+                    'estado' => $s->estado, 'motivo' => $s->motivo === null ? null : json_decode($s->motivo, true),
+                    'entrou_em' => $iso($s->entrou_em), 'saiu_em' => $iso($s->saiu_em),
+                ])->all(),
+            'contatos' => ContatoMarketing::where('user_id', $user->id)->orderBy('contatado_em')
+                ->toBase()->get(['canal', 'resultado', 'anotacao', 'contatado_em'])
+                ->map(fn ($c) => [
+                    'canal' => $c->canal, 'resultado' => $c->resultado, 'anotacao' => $c->anotacao, 'em' => $iso($c->contatado_em),
                 ])->all(),
         ];
     }
