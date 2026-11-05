@@ -13,7 +13,8 @@ return [
     'credito_valor' => (float) env('ANALISTA_CREDITO_VALOR', 20.00),
     'credito_dias' => (int) env('ANALISTA_CREDITO_DIAS', 30),
 
-    // Teto de crédito de campanha em aberto na base inteira.
+    // ORÇAMENTO da campanha: soma histórica de `users.credito_campanha_concedido`, que nunca diminui.
+    // Não mede crédito em aberto: gastar ou expirar o crédito não devolve orçamento.
     'teto_campanha' => (float) env('ANALISTA_TETO_CAMPANHA', 1400.00),
 
     // Aprovações por dia e pareceres novos por dia: a atenção do dono do produto é o recurso escasso.

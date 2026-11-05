@@ -19,7 +19,7 @@ Pareceres do analista esperando a sua decisão, agrupados por estado. Nada é en
 
         <p class="text-sm text-gray-600 mb-4">
             {{ $total }} aguardando decisão · aprovações hoje {{ $aprovadosHoje }} de {{ $tetoDia }} ·
-            crédito de campanha em aberto R$ {{ number_format($emAberto, 2, ',', '.') }} de R$ {{ number_format($tetoCampanha, 2, ',', '.') }}
+            orçamento da campanha gasto R$ {{ number_format($concedido, 2, ',', '.') }} de R$ {{ number_format($tetoCampanha, 2, ',', '.') }} · ainda não usado pelos clientes R$ {{ number_format($emAberto, 2, ',', '.') }}
         </p>
 
         <div class="ac">
@@ -34,7 +34,7 @@ Pareceres do analista esperando a sua decisão, agrupados por estado. Nada é en
                             <strong>{{ $p->user?->name }}</strong>
                             <p class="break-words">{{ $p->user?->email }}</p>
                             <small>
-                                prioridade {{ (int) $p->prioridade_estado }} · proposta: {{ $p->acao_proposta }}@if($p->acao_proposta === 'credito' && $p->valor_proposto > 0) de R$ {{ number_format($p->valor_proposto, 2, ',', '.') }}@endif
+                                prioridade {{ (int) $p->prioridade_estado }} · proposta: {{ $p->acao_proposta }}@if($p->acao_proposta === \App\Models\ParecerUso::ACAO_CREDITO && $p->valor_proposto > 0) de R$ {{ number_format($p->valor_proposto, 2, ',', '.') }}@endif
                                 · no estado desde {{ \App\Support\HoraBr::de(\Carbon\CarbonImmutable::parse($p->estado_desde), 'd/m/Y') }}
                             </small>
                         </a>

@@ -1,8 +1,7 @@
 {{-- Ficha do ANALISTA DE USO: dossiê, parecer e decisão. Ver AdminAnalistaController. --}}
 @php
     $brl = fn ($v) => 'R$ '.number_format((float) $v, 2, ',', '.');
-    $pendente = $parecer && $parecer->decisao === 'pendente';
-    $estadoDoParecer = $parecer?->estado;
+    $pendente = $parecer && $parecer->decisao === \App\Models\ParecerUso::PENDENTE;
 @endphp
 <div class="min-h-screen bg-gray-100">
     <div class="admin-page w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
@@ -44,7 +43,7 @@ O dossiê traz só agregados e chaves de fonte, sem documentos. Aprovar não env
                     <p class="text-sm text-gray-700 whitespace-pre-line break-words">{{ $parecer->texto }}</p>
                     <p class="text-sm mt-2">
                         <span class="text-gray-500">Ação proposta:</span>
-                        <strong>{{ $parecer->acao_proposta }}</strong>@if($parecer->acao_proposta === 'credito' && $parecer->valor_proposto > 0) · {{ $brl($parecer->valor_proposto) }}@endif
+                        <strong>{{ $parecer->acao_proposta }}</strong>@if($parecer->acao_proposta === \App\Models\ParecerUso::ACAO_CREDITO && $parecer->valor_proposto > 0) · {{ $brl($parecer->valor_proposto) }}@endif
                     </p>
                     @if($parecer->decidido_em)
                         <p class="text-sm text-gray-500 mt-1">Decidido em {{ \App\Support\HoraBr::de($parecer->decidido_em) }}@if($parecer->creditado_em) · crédito lançado @endif</p>
@@ -58,10 +57,11 @@ O dossiê traz só agregados e chaves de fonte, sem documentos. Aprovar não env
                         @endif
                         <p class="text-sm text-gray-500">Aprovações hoje: {{ $aprovadosHoje }} de {{ $tetoDia }}.</p>
 
-                        <form method="POST" action="/app/admin/analista/{{ $parecer->id }}/decidir" class="mt-3">
+                        <form method="POST" action="/app/admin/analista/{{ $parecer->id }}/decidir" class="mt-3"
+                              data-ac-confirm="{{ $creditaNesteEstado ? 'Confirmar a decisão? Se for uma aprovação, credita '.$brl($creditoValor).' válidos por '.$creditoDias.' dias e não há como desfazer.' : 'Confirmar a decisão sobre este parecer? Nenhum crédito será lançado.' }}">
                             @csrf
                             <label class="text-sm text-gray-600 block" for="mensagem">Mensagem para enviar (editável)</label>
-                            <textarea id="mensagem" name="mensagem" rows="6" maxlength="2000" class="block w-full border border-gray-300 rounded px-2 py-1 text-sm bg-white text-gray-900">{{ old('mensagem', $parecer->mensagem_proposta) }}</textarea>
+                            <textarea id="mensagem" name="mensagem" rows="6" maxlength="2000" class="block w-full border border-gray-300 rounded px-2 py-1 bg-white text-gray-900" style="font-size:16px">{{ old('mensagem', $parecer->mensagem_proposta) }}</textarea>
                             <div class="flex flex-wrap gap-2 items-center mt-2">
                                 <button type="button" data-admin-button="secondary" class="text-sm cursor-pointer"
                                         onclick="navigator.clipboard.writeText(document.getElementById('mensagem').value).then(()=>{this.textContent='Copiado'})">Copiar texto</button>
@@ -99,7 +99,7 @@ O dossiê traz só agregados e chaves de fonte, sem documentos. Aprovar não env
 
             <section class="ac-card mb-4">
                 <h2>Jornada</h2>
-                <p class="text-sm text-gray-700 mb-1">Eventos por tipo (último em {{ $dossie['eventos']['ultimo_em'] ?? '-' }})</p>
+                <p class="text-sm text-gray-700 mb-1">Eventos por tipo (último em {{ \App\Support\HoraBr::de($dossie['eventos']['ultimo_em']) ?? '-' }})</p>
                 <p class="text-sm break-words">@forelse($dossie['eventos']['por_tipo'] as $t => $n){{ $t }} {{ $n }}@if(! $loop->last) · @endif @empty Nenhum evento registrado. @endforelse</p>
                 <p class="text-sm text-gray-700 mt-3 mb-1">Extrato recente</p>
                 @forelse($dossie['extrato']['recentes'] as $t)

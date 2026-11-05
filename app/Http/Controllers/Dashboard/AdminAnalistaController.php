@@ -81,6 +81,7 @@ class AdminAnalistaController extends Controller
             'aprovadosHoje' => $this->aprovadosHoje(),
             'tetoDia' => (int) config('analista.aprovacoes_dia'),
             'emAberto' => $this->creditoEmAberto(),
+            'concedido' => $this->creditoConcedido(),
             'tetoCampanha' => (float) config('analista.teto_campanha'),
         ];
 
@@ -156,14 +157,20 @@ class AdminAnalistaController extends Controller
                 $credita = $this->estadoCredita($p);
                 $valor = (float) config('analista.credito_valor');
                 if ($credita) {
-                    if ($this->creditoEmAberto() + $valor > (float) config('analista.teto_campanha') + 0.00001) {
-                        throw new \DomainException('Teto de R$ '.number_format((float) config('analista.teto_campanha'), 2, ',', '.').' da campanha atingido.');
+                    // Um crédito por pessoa por campanha: lê a MESMA identidade em que o dinheiro cai
+                    // (`concederCreditoCampanha` credita o dono da conta), nunca o membro.
+                    $dono = User::lockForUpdate()->findOrFail($p->user->accountOwner()->id);
+                    if ((float) $dono->credito_campanha_concedido > 0) {
+                        throw new \DomainException('Esta conta já recebeu R$ '.number_format((float) $dono->credito_campanha_concedido, 2, ',', '.').' de crédito de campanha. Só um por pessoa.');
+                    }
+                    if ($this->creditoConcedido() + $valor > (float) config('analista.teto_campanha') + 0.00001) {
+                        throw new \DomainException('Orçamento de R$ '.number_format((float) config('analista.teto_campanha'), 2, ',', '.').' da campanha esgotado.');
                     }
                     $this->saldo->concederCreditoCampanha($p->user, $valor, 'Crédito de campanha', $p, (int) config('analista.credito_dias'));
                 }
 
-                $mensagem = $dados['decisao'] === ParecerUso::EDITADO && filled($dados['mensagem'] ?? null)
-                    ? trim($dados['mensagem']) : $p->mensagem_proposta;
+                // O que a pessoa tinha na tela é o que fica gravado, qualquer que seja o botão.
+                $mensagem = filled($dados['mensagem'] ?? null) ? trim($dados['mensagem']) : $p->mensagem_proposta;
 
                 $p->forceFill([
                     'decisao' => $dados['decisao'], 'decidido_por' => $admin->id, 'decidido_em' => now(),
@@ -203,6 +210,12 @@ class AdminAnalistaController extends Controller
         $inicio = CarbonImmutable::now(self::FUSO)->startOfDay()->utc();
 
         return ParecerUso::whereIn('decisao', [ParecerUso::APROVADO, ParecerUso::EDITADO])->where('decidido_em', '>=', $inicio)->count();
+    }
+
+    /** Orçamento gasto: tudo o que já foi concedido, histórico, que nunca diminui. */
+    private function creditoConcedido(): float
+    {
+        return round((float) User::sum('credito_campanha_concedido'), 2);
     }
 
     /** Crédito de campanha ainda em aberto (não gasto, não expirado) na base inteira. */

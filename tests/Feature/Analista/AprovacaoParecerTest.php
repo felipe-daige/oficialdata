@@ -42,12 +42,17 @@ it('aprovar credita, registra contato e marca o parecer', function () {
 
 it('nao envia mensagem ao cliente', function () {
     Http::fake();
+    \Illuminate\Support\Facades\Notification::fake();
+    \Illuminate\Support\Facades\Mail::fake();
     $p = parecerParaDecidir();
 
     $this->mock(EvolutionWhatsappService::class)->shouldNotReceive('enviarTexto');
     $this->actingAs($this->admin)->post("/app/admin/analista/{$p->id}/decidir", ['decisao' => 'aprovado'])->assertRedirect();
 
     Http::assertNothingSent();
+    \Illuminate\Support\Facades\Notification::assertNothingSent();
+    \Illuminate\Support\Facades\Mail::assertNothingSent();
+    \Illuminate\Support\Facades\Mail::assertNothingQueued();
 });
 
 it('aprovar duas vezes credita uma vez', function () {
@@ -68,6 +73,7 @@ it('recusa a 21a aprovacao do dia', function () {
     $p = parecerParaDecidir();
 
     $this->actingAs($this->admin)->post("/app/admin/analista/{$p->id}/decidir", ['decisao' => 'aprovado'])->assertSessionHasErrors('analista');
+    expect(session('errors')->first('analista'))->toContain('Teto de 20 aprovações');
 
     expect($p->fresh()->decisao)->toBe('pendente')->and((float) $p->user->fresh()->credito_campanha_restante)->toBe(0.0);
 });
@@ -84,13 +90,67 @@ it('recusar nao conta no teto do dia', function () {
         ->and(DB::table('contatos_marketing')->where('user_id', $p->user_id)->exists())->toBeFalse();
 });
 
-it('recusa quando o teto de R$ 1.400 da campanha foi atingido', function () {
-    User::factory()->create(['credito_campanha_restante' => 1390.0]);
+it('recusa quando o orcamento de R$ 1.400 da campanha foi atingido', function () {
+    User::factory()->create(['credito_campanha_concedido' => 1390.0]);
     $p = parecerParaDecidir();
 
     $this->actingAs($this->admin)->post("/app/admin/analista/{$p->id}/decidir", ['decisao' => 'aprovado'])->assertSessionHasErrors('analista');
+    expect(session('errors')->first('analista'))->toContain('Orçamento');
 
     expect($p->fresh()->decisao)->toBe('pendente')->and((float) $p->user->fresh()->credito_campanha_restante)->toBe(0.0);
+});
+
+it('aceita o credito que fecha o orcamento exatamente', function () {
+    User::factory()->create(['credito_campanha_concedido' => 1380.0]);
+    $p = parecerParaDecidir();
+
+    $this->actingAs($this->admin)->post("/app/admin/analista/{$p->id}/decidir", ['decisao' => 'aprovado'])->assertSessionHasNoErrors();
+
+    expect((float) $p->user->fresh()->credito_campanha_restante)->toBe(20.0);
+});
+
+it('gastar o credito nao reabre o orcamento', function () {
+    $gasto = User::factory()->create(['credito_campanha_concedido' => 1400.0, 'credito_campanha_restante' => 0.0]);
+    $p = parecerParaDecidir();
+
+    $this->actingAs($this->admin)->post("/app/admin/analista/{$p->id}/decidir", ['decisao' => 'aprovado'])->assertSessionHasErrors('analista');
+    expect(session('errors')->first('analista'))->toContain('Orçamento');
+
+    expect((float) $gasto->fresh()->credito_campanha_concedido)->toBe(1400.0)->and($p->fresh()->decisao)->toBe('pendente');
+});
+
+it('um credito por pessoa: segundo parecer da mesma conta nao credita de novo', function () {
+    $p1 = parecerParaDecidir();
+    $this->actingAs($this->admin)->post("/app/admin/analista/{$p1->id}/decidir", ['decisao' => 'aprovado'])->assertSessionHasNoErrors();
+    // a pessoa gastou tudo e continua no mesmo estado: o analista escreve outro parecer
+    $p1->user->forceFill(['credito_campanha_restante' => 0.0])->save();
+    $p2 = ParecerUso::create(['user_id' => $p1->user_id, 'estado' => UsuarioEstado::NUNCA_RODOU, 'texto' => 'De novo.', 'acao_proposta' => ParecerUso::ACAO_CREDITO, 'valor_proposto' => 20, 'mensagem_proposta' => 'Oi', 'decisao' => ParecerUso::PENDENTE]);
+
+    $this->actingAs($this->admin)->post("/app/admin/analista/{$p2->id}/decidir", ['decisao' => 'aprovado'])->assertSessionHasErrors('analista');
+    expect(session('errors')->first('analista'))->toContain('já recebeu R$ 20,00');
+
+    expect((float) $p1->user->fresh()->credito_campanha_concedido)->toBe(20.0)->and($p2->fresh()->decisao)->toBe('pendente');
+});
+
+it('um credito por pessoa vale pelo dono da conta, nao pelo membro', function () {
+    $dono = User::factory()->create(['credito_campanha_concedido' => 20.0]);
+    $conta = app(\App\Services\Accounts\AccountService::class)->ensureForOwner($dono)->account;
+    $p = parecerParaDecidir();
+    $vinculo = app(\App\Services\Accounts\AccountService::class)->ensureForOwner($p->user);
+    $vinculo->update(['account_id' => $conta->id, 'papel' => 'operador']);
+
+    $this->actingAs($this->admin)->post("/app/admin/analista/{$p->id}/decidir", ['decisao' => 'aprovado'])->assertSessionHasErrors('analista');
+    expect(session('errors')->first('analista'))->toContain('já recebeu R$ 20,00');
+
+    expect($p->fresh()->decisao)->toBe('pendente');
+});
+
+it('o texto editado e gravado mesmo com o botao Aprovar', function () {
+    $p = parecerParaDecidir();
+
+    $this->actingAs($this->admin)->post("/app/admin/analista/{$p->id}/decidir", ['decisao' => 'aprovado', 'mensagem' => 'Meu texto.']);
+
+    expect($p->fresh()->mensagem_proposta)->toBe('Meu texto.')->and($p->fresh()->decisao)->toBe('aprovado');
 });
 
 it('nao credita em estado sem credito, mas registra contato e decisao', function (string $estado) {
