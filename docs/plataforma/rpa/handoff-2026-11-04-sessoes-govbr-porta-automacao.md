@@ -551,3 +551,36 @@ Commits: `b69ee1f7`, `e06a3c86`, `96dbadb5`, e os de 03/11 `28fb856c`, `bac649b2
   02h24 (2 min após a pausa vencer), 23/10 duas vezes e 04/11. Arquivo morto removido. A lição é a
   mesma das outras duas leituras erradas de hoje: não concluir estado pelo NOME de um arquivo, e sim
   pela função que o consome.
+- 2026-11-05 (fase A do relogin automático) — **Ferramenta de teste reconstruída, com o `/json/list`
+  substituído pela conexão consentida.** Felipe revisou em 05/11 a política de 20/10 que proibia
+  terceirizar desafio de autenticação do gov.br, autorizando TESTE à mão. O que mudou desde 20/10 e
+  justifica a revisão: mediu-se que o teto é FIXO e conta do login (4 medições), logo não existe
+  truque de atividade que evite o relogin — o custo da política é um login humano por dia, de
+  madrugada. A revisão está escrita no docblock de `govbr-relogar.mjs` para que a próxima sessão não
+  apague a ferramenta achando que corrige um desvio.
+  **O caminho automático segue fechado:** `govbr-relogar.mjs` continua devolvendo
+  `AGUARDANDO_INTERVENCAO_HUMANA`, é ele que o `govbr-manter.mjs` conhece, nenhum import liga os dois,
+  e o lançador segue exportando `TWOCAPTCHA_KEY=` em branco. A ferramenta nova é
+  `govbr-relogar-certificado.mjs`, exige `--autorizado` para gastar e tem `vistoriar()` que confere
+  tudo sem tocar rede.
+  🔴 **O porte foi obrigatório, não cosmético.** A versão de 05/10 achava o iframe do desafio por
+  `GET 127.0.0.1:PORTA/json/list`, API que só existe com `--remote-debugging-port` — e o Chrome que o
+  gov.br aceita logar não tem a flag. Agora a listagem vem de `alvos()` e a sessão do iframe de
+  `sessaoDeIframe()`, ambas pela conexão consentida já aberta, porque cada conexão nova custa um
+  clique humano. `sessaoDeIframe()` **recusa alvo `type: 'page'`** com `ALVO_NAO_IFRAME` antes de
+  qualquer `attach`: é a trava estrutural contra repetir o incidente de 09/10/2026, que foi `attach`
+  em aba humana — e um iframe de desafio não é aba de ninguém. Somados `clicarPonto()` (clique por
+  coordenada, sem a guarda de `clicar(seletor)`, porque ladrilho em iframe OOPIF é outro documento e
+  `elementFromPoint` da página não o alcança; a contenção é a aba ser a nossa) e `foto(clip)`.
+  **Condições conferidas, todas de pé:** certificado e-CNPJ `F D D SERVICOS LTDA:63112970000107` no
+  NSS DB `/home/rpa/.pki/nssdb`, válido até 24/08/2027, emissor `Autoridade Certificadora SERPRORFBv5`;
+  política `AutoSelectCertificateForUrls` cobrindo `sso.acesso.gov.br`; `ENV HOME=/home/rpa` no
+  Dockerfile, que é o que faz o Chrome achar aquele NSS DB; `:90` sem a flag e com
+  `DevToolsActivePort` presente.
+  **Alvos:** `jucees` e `jucese` (os medidos em 05/10) mais **`mte`**, incluído porque é o único dos
+  três com fonte consumidora em produção (`mte_certidao_debitos`, sem fallback) e foi ele que exigiu
+  login humano em 05/11. Custo esperado, da medição de 05/10: 2 a 4 rodadas a ~R$ 0,02 =
+  **R$ 0,04 a R$ 0,08 por relogin**, bem abaixo do teto de ~R$ 0,24/ato autorizado em 31/10.
+  **Fase B (pendente):** rodar à mão quando o teto cair, que é de graça — não se testa relogin em
+  sessão viva. Suíte do RPA: 528 testes, 515 passam, 12 falham, todas pré-existentes
+  (`puppeteer-core` ×11 e `ws` ×1, ausentes no host e presentes no contêiner).

@@ -98,6 +98,29 @@ export const conectarPorPerfil = async ({ perfil, tetoMs = 20000, consentimentoM
         await cmd('Input.dispatchMouseEvent', { type: 'mousePressed', button: 'left', clickCount: 1, ...ponto }, sessionId);
         await cmd('Input.dispatchMouseEvent', { type: 'mouseReleased', button: 'left', clickCount: 1, ...ponto }, sessionId);
       },
+      /** Clique por COORDENADA, com a pausa humana entre pressionar e soltar.
+       *
+       * 🔴 Não tem a guarda de `clicar(seletor)` — e não pode ter. O alvo é ladrilho de desafio
+       * dentro de um iframe OOPIF: outro documento, outro processo, então `document.querySelector`
+       * e `elementFromPoint` desta página não o alcançam. A contenção aqui é outra: a sessão é da
+       * aba que NÓS abrimos (`newPage`), logo o evento não tem como cair na aba de um humano.
+       * Coordenada vem de `getBoundingClientRect` lido na sessão do próprio iframe. */
+      async clicarPonto(x, y) {
+        if (!Number.isFinite(x) || !Number.isFinite(y)) throw Error('PONTO_INVALIDO');
+        await cmd('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y }, sessionId);
+        await new Promise(r => setTimeout(r, 80 + Math.random() * 150));
+        await cmd('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', clickCount: 1 }, sessionId);
+        await new Promise(r => setTimeout(r, 40 + Math.random() * 60));
+        await cmd('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', clickCount: 1 }, sessionId);
+      },
+      /** PNG em base64 da aba, ou do recorte `clip`. Recortar no próprio Chrome evita trafegar a
+       *  tela inteira e evita processar imagem aqui: o recorte é o que vai ao classificador. */
+      async foto(clip = null) {
+        const r = await cmd('Page.captureScreenshot', {
+          format: 'png', ...(clip ? { clip: { ...clip, scale: 1 } } : {}),
+        }, sessionId);
+        return r?.data ?? '';
+      },
       async close() {
         if (solta) return;
         solta = true;
@@ -161,6 +184,32 @@ export const conectarPorPerfil = async ({ perfil, tetoMs = 20000, consentimentoM
     async alvos() {
       const { targetInfos } = await cmd('Target.getTargets');
       return targetInfos.map(t => ({ type: t.type, targetId: t.targetId, url: t.url }));
+    },
+    /** Sessão CDP num alvo que NÃO é aba: o iframe OOPIF de um desafio (hCaptcha roda em processo
+     * próprio, então é alvo separado). Existe porque sem a porta de automação não há
+     * `webSocketDebuggerUrl` por alvo — a rota é `attachToTarget` com `flatten`, pela MESMA conexão
+     * já consentida, sem gastar um segundo clique humano.
+     *
+     * 🔴 A guarda é o ponto desta função: recusa qualquer alvo `page`. O incidente de 09/10/2026
+     * foi `attach` em ABA humana, e é isso que não pode voltar a acontecer. Um iframe de desafio
+     * não é aba de ninguém, e checar o `type` é uma trava estrutural, não uma convenção de uso. */
+    async sessaoDeIframe(targetId) {
+      const { targetInfos } = await cmd('Target.getTargets');
+      const alvo = targetInfos.find(t => t.targetId === targetId);
+      if (!alvo) throw Object.assign(Error('ALVO_AUSENTE'), { code: 'ALVO_AUSENTE', targetId });
+      if (alvo.type !== 'iframe') {
+        throw Object.assign(Error('ALVO_NAO_IFRAME'), { code: 'ALVO_NAO_IFRAME', targetId, type: alvo.type });
+      }
+      const { sessionId } = await cmd('Target.attachToTarget', { targetId, flatten: true });
+      return {
+        targetId,
+        async avaliar(expression) {
+          const r = await cmd('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }, sessionId);
+          if (r.exceptionDetails) throw new Error('Expressão CDP falhou.');
+          return r.result?.value;
+        },
+        async soltar() { await cmd('Target.detachFromTarget', { sessionId }).catch(() => undefined); },
+      };
     },
     /** Fecha um alvo por id. `Target.closeTarget` é comando de BROWSER, então funciona com o
      * renderer congelado — a propriedade que fazia `/json/close` ser escolhido no lugar do

@@ -216,3 +216,60 @@ test('fecharAlvo fecha por id, em nível de browser, e recusa fechar a última p
     await b2.disconnect();
   } finally { await rm(perfil, { recursive: true, force: true }); }
 });
+
+/** O iframe do hCaptcha é alvo OOPIF próprio. Sem a porta de automação não existe
+ *  `webSocketDebuggerUrl` por alvo, então a única rota é `attachToTarget` pela conexão já
+ *  consentida — e a guarda contra anexar em ABA é o que separa isso do incidente de 09/10/2026. */
+class SocketDoisAlvos extends SocketSimulado {
+  send(json) {
+    const m = JSON.parse(json);
+    if (m.method !== 'Target.getTargets') return super.send(json);
+    this.enviados.push(m);
+    queueMicrotask(() => this.onmessage?.({ data: JSON.stringify({ id: m.id, result: { targetInfos: [
+      { type: 'page', targetId: 'humana', url: 'https://portalservicos.jucemg.mg.gov.br/' },
+      { type: 'iframe', targetId: 'desafio', url: 'https://newassets.hcaptcha.com/c/x#frame=challenge' },
+    ] } }) }));
+  }
+}
+
+test('sessaoDeIframe anexa no iframe do desafio pela conexão já consentida', async () => {
+  const perfil = await mkdtemp(join(tmpdir(), 'cdp-iframe-test-'));
+  try {
+    await writeFile(join(perfil, 'DevToolsActivePort'), '9222\n/devtools/browser/teste\n');
+    const browser = await conectarPorPerfil({ perfil, WebSocketImpl: SocketDoisAlvos });
+    const socket = SocketSimulado.conexoes.at(-1);
+    const sessao = await browser.sessaoDeIframe('desafio');
+    assert.equal(sessao.targetId, 'desafio');
+    // Anexou no iframe e em NADA mais: nenhuma aba foi tocada.
+    const anexados = socket.enviados.filter(m => m.method === 'Target.attachToTarget').map(m => m.params.targetId);
+    assert.deepEqual(anexados, ['desafio']);
+    // E o attach é flatten, porque a sessão tem de viver na MESMA conexão consentida:
+    // abrir socket novo custaria outro clique humano em "Permitir".
+    assert.equal(socket.enviados.find(m => m.method === 'Target.attachToTarget').params.flatten, true);
+    assert.equal(await sessao.avaliar('1+1'), 42);
+    assert.equal(socket.enviados.some(m => m.method === 'Runtime.evaluate' && m.sessionId === 'sessao-desafio'), true,
+      'o avaliar tem de ir na sessão do iframe, não na do browser');
+    await sessao.soltar();
+    assert.equal(socket.enviados.some(m => m.method === 'Target.detachFromTarget'), true);
+    await browser.disconnect();
+  } finally { await rm(perfil, { recursive: true, force: true }); }
+});
+
+test('sessaoDeIframe RECUSA alvo page: é a trava do incidente de 09/10/2026', async () => {
+  const perfil = await mkdtemp(join(tmpdir(), 'cdp-iframe-guarda-'));
+  try {
+    await writeFile(join(perfil, 'DevToolsActivePort'), '9222\n/devtools/browser/teste\n');
+    const browser = await conectarPorPerfil({ perfil, WebSocketImpl: SocketDoisAlvos });
+    const socket = SocketSimulado.conexoes.at(-1);
+    await assert.rejects(browser.sessaoDeIframe('humana'), e => {
+      assert.equal(e.code, 'ALVO_NAO_IFRAME');
+      assert.equal(e.type, 'page');
+      return true;
+    });
+    // A recusa é ANTES do attach: nenhuma sessão foi aberta na aba do humano.
+    assert.equal(socket.enviados.some(m => m.method === 'Target.attachToTarget'), false,
+      'recusar depois de anexar não seria recusar');
+    await assert.rejects(browser.sessaoDeIframe('inexistente'), e => e.code === 'ALVO_AUSENTE');
+    await browser.disconnect();
+  } finally { await rm(perfil, { recursive: true, force: true }); }
+});
