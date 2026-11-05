@@ -584,3 +584,20 @@ Commits: `b69ee1f7`, `e06a3c86`, `96dbadb5`, e os de 03/11 `28fb856c`, `bac649b2
   **Fase B (pendente):** rodar à mão quando o teto cair, que é de graça — não se testa relogin em
   sessão viva. Suíte do RPA: 528 testes, 515 passam, 12 falham, todas pré-existentes
   (`puppeteer-core` ×11 e `ws` ×1, ausentes no host e presentes no contêiner).
+- 2026-11-05 (limite achado na fase A) — 🔴 **Relogin em processo SEPARADO troca um login humano por
+  um CLIQUE humano, e por isso não é autonomia.** Consentimento CDP é por CONEXÃO e não persiste
+  nada; o cache da conexão consentida vive na MEMÓRIA do processo que a abriu. Logo
+  `govbr-relogar-certificado.mjs`, rodando fora do keep-alive, abre conexão própria e faz nascer um
+  diálogo "Permitir" — que ninguém clica às 3h da manhã, que é exatamente quando o teto cai. Prova
+  involuntária no mesmo dia: reiniciar o keep-alive no mesmo Chrome, mesmo perfil e mesma máquina
+  fez o diálogo aparecer de novo.
+  **Consequência para o desenho:** a ferramenta serve como PROVA DE MECANISMO (o Login Único aceita
+  o certificado com o desafio resolvido na aba), e para isso basta um clique. Mas autonomia de
+  verdade exige o relogin rodando DENTRO da lease que o keep-alive já mantém — isto é, o
+  `govbr-manter.mjs` chamando o relogin pelo `comLease` da conexão viva, em vez de um processo à
+  parte. Enquanto não for assim, o ganho é trocar "CPF + captcha + senha no VNC" por "um clique em
+  Permitir no VNC", o que é menor, mas não zero.
+  Instalada em `/estado/infra-sessoes/ferramentas/` (ao lado do `cdp-browser-ws.mjs`, para o import
+  relativo resolver) e os dois gates conferidos em produção sem gastar: sem `TWOCAPTCHA_KEY` recusa
+  antes de tudo; com a chave e sem `--autorizado` devolve `SEM_AUTORIZACAO_DE_GASTO` com custo 0 e
+  sem abrir conexão.
