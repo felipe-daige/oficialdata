@@ -1,0 +1,10 @@
+[Unit]
+Description=Monitor SIDEB SP dedicado a cada 4 minutos
+
+[Timer]
+OnActiveSec=15s
+OnUnitActiveSec=240s
+AccuracySec=5s
+
+[Install]
+WantedBy=timers.target

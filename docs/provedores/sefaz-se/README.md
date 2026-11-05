@@ -5,9 +5,42 @@ owner: OficialData
 tags: [provedor, sefaz-se, cnd-estadual, descoberta]
 ---
 
-# SEFAZ-SE — emissão própria e API por recuperação comprovadas; autonomia do job pendente
+# SEFAZ-SE — A1, emissão e API integral comprovados no alvo próprio; estabilidade pendente
 
 [Origens](../origens.md) · [Matriz27UFs](../sefaz-estaduais/portais-uf.md)
+
+## Continuação 05/11,16h49–16h52 — nova intenção integral pelo job/API privada
+
+- [x] ProtocoloAPI21, conta comum9390000000011 em banco/fila privados existentes;
+  orçamento200/aceite202, **uma chamadaRPA**. Sem mock da origem, perfil humano ou solver.
+- [x] Composição nominal em`sefaz-se-piloto-a1.mjs`: A1mTLS uma vez→callback/grants nativos→
+  vínculo próprio→POSTcontexto204→refreshPOST200 posterior→formulário→**umPOST emissor e
+  umGET report**, guardas pareadas/checkpoints cifrados da mesma intenção.
+- [x] Original **721856/2026**, autenticação`20261105GBUWPC`,212057bytes,
+  SHA256`8dcc618b4cce730a078c2e364869a2d036493c161c8e919eca051af8910c6509`.
+  Texto e imagem conferidos: CNPJ63.112.970/0001-07; emissão05/11/2026,16:50:47BRT,
+  validade05/12/2026/30dias; negativa de impostos/taxas/multas administrativas, PJ não
+  cadastrada e ressalva de cobrança posterior. Não há razão social nem coberturaPGE ampliada.
+- [x] Provider/arquivo privado/status200/download200 preservaram bytes/hash. Replay manteve
+  protocolo/ledger, conflito422, outra conta404 emstatus/PDF, fila1→0; tokens temporários
+  revogados. EntradaHTTP pelo KernelLaravel da aplicação; não declarar esta rodada como
+  nova prova de transporteHTTPS externo.
+- [x] Outro processo recuperou o checkpoint novo com rede/Chrome proibidos, mesmohash e
+  `emissao_nova:false`. É recuperação local; não é expiração de token nem reinício decontainer.
+- [ ] Expiração completa/report com token vencido, noite/reinício autenticado, terceiros,
+  outros desfechos, PDFhistórico/equivalência, capacidade e monitor funcional seguem abertos.
+
+Executor nominal: `oficialdata-rpa-se-autonomia-1`, release
+`/estado/sefaz-se/piloto-a1-20261105-1650`, porta interna3035/sem publicação externa,
+uma intenção`8c3e6b08-81c2-5e0d-acc6-c03c53ed4408`/dono imutáveis; demais intenções recusadas.
+Manifesto`8997e11be9b7ae55173692156c094fecc5d8e5f2dd4cc9e5ec3fafa724c07f72`.
+Runtime compartilhado continuaemitirfalse; não abre gate nem configura emissão geral.
+Nova emissão não usou o documento719570/API20, que permanecem preservados como prova anterior.
+
+Evidências em`assets-privados/sefaz-sp-captura-se-job-20261105-1640/se/`, incluindo original,
+capturas cifradas, metadadosAPI e replay; sem senha/A1/perfis/tokens.83testesNode/20arquivos
+passaram; gasto externo incrementalR$0. Log05/11,16h52 — job integral nominal comprovado sem
+humano, isolamento/entrega/replay conferidos; gatesfalse/abertura conjunta e semfallbackpago.
 
 ## Continuação05/11,15h49 — autenticador dojob validado sem nova emissão
 

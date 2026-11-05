@@ -9,9 +9,106 @@ tags: [provedor, origem, sefaz-sp, cnd-estadual, govbr]
 
 [Origens](../origens.md) · [Spec estadual](../sefaz-estaduais/caminho-proprio.md)
 
+## Direção autorizada 05/11,17h01 — login humano inicial e monitor persistente
+
+Após a etapa visual sem conclusão, Felipe autorizou **login humano completo**, priorizando
+manter e monitorar a sessão. Isso substitui a restrição “somente resolver captcha” para esta
+intervenção, sem autorizar emissão ou abertura comercial. Não prometer sessão eterna nem
+chamar login humano inicial de recuperação autônoma após expiração/noite/reinício.
+
+O modoVNC foi executado com operador conectado; a confirmação das imagens revelou outro
+preflight nativo, `/checkcaptcha/{chave}/{identificador}`, em`api.hcaptcha.com` e`hcaptcha.com`,
+mesma origemnewassets/POST/content-type. O guarda ainda o abortava: as confirmações não
+chegaram ao serviço. Corrigido/testado no código; **não é recusa do certificado**. A tentativa
+foi encerrada peloPID/início/argv conferidos, sem reservaPOSTA1, mantendo a aba/Chrome.
+`certificado-vnc-20261105-interrupcao.json` registra a troca de fluxo; ausência de resultado
+terminal desse processo não libera replay. Semsolver/gasto/emissãoSP em toda a rodada.
+
+`sefaz-sp-login-humano.mjs` observa a aba existente sobexecutor.lock, preservando o fluxo
+normal de autenticação no navegador e bloqueando emissão/downloadSIDEB. Não preenche CPF,
+senha ou2FA. Após o formulário/Sair, exige outra leitura nova do servidor antes de registrar
+`LOGIN_HUMANO_E_SERVIDOR_CONFIRMADOS`. Release`release-login-humano-20261105-1703`, manifesto
+`857c7a2dd3999c8b7ea3a7ae72cb5cc4af1a55730aa6fd035da9cefae06410da`.
+Até17h10, login/servidor **ainda não comprovados**; VNC restrito reaberto por15min, sem nova
+credencial em documentação. Intervenção completa não depende mais da automaçãoA1 experimental.
+
+- [x] Timer persistente`oficialdata-sp-monitor-dedicado.timer` habilitado/ativo, cadência240s;
+  unidades reproduzíveis em`docker/rpa/infra/`, sem reiniciar3018/PE/Chrome/container.
+- [x] Release atual`release-monitor-20261105-1716`, manifesto
+  `8062411c296b05c5005ec765f74a913c92b943e316984df52b968e7de2045590`.
+  Antes da prova de login, registra`AGUARDANDO_LOGIN_COMPROVADO`/admissãofalse/**zero rede**.
+  Depois usa GET autenticado, uma reentrada regular se necessária, sem clicar login/emissão.
+  Se o humano concluir depois do observador, o monitor reconhece formulário/Sair na aba
+  existente apenas para liberar o GET de conferência; DOM sozinho continua sem admissão.
+- [x] Falha/login/indeterminado pausa a manutenção; não há loop de reautenticação. Fora da
+  janela útil06h–21hBRT aguarda sem rede. Indicador de admissão exige servidor/formulário/Sair,
+  leitura com no máximo360s, janela e relógio válidos; cookie/processo/HTTP200 isolados falham.
+- [ ] Conferir primeira leitura autenticada do monitor após o login e duração real. O estado
+  fica no dedicado`<base>/monitor/estado.json`; consultar por`--estado`, que recalcula a idade.
+  Não tomar o booleano salvo como gate eterno. Não está integrado como admissão do3018 nem
+  como alerta externo: gates públicos permanecemfalse e a integração funcional segue pendente.
+- [ ] Se a origem impuser expiração/relogin, medir a causa e o mecanismo oficial de renovação;
+  GET periódico não garante que o teto seja renovável. Antigo mantenedor segue pausado.
+
+Log05/11,17h10 — autorização humana incorporada, captcha experimental interrompido, observação
+do login e monitor persistente publicados; sessão válida e manutenção funcional ainda aguardam
+prova. SE721856/API21 integral permanece concluído no escopo nominal do[órgão](../sefaz-se/README.md).
+
+Atualização17h16 —86testesNode/21arquivos passaram, incluindo monitor/falha/frescor; timer
+habilitado/ativo continua aguardandologin/zero rede. VNC estendido por15min com fechamento
+identificado agendado, sem matar Chrome nem desconectar para renovar o tempo.
+
+Fecho17h19 — observador encerrou às17:18:30.611BRT como`LOGIN_HUMANO_NAO_CONCLUIDO`,
+zero falhas de captura/nenhuma emissão. Monitor1716 conferido por execução real: aguardandologin,
+admissãofalse/zero rede; pode reconhecer login posterior pela aba existente e confirmar porGET.
+ConexãoCDP dinâmica validada sem origem. Não declarar sessãoSP viva; oVNC permanece restrito
+até o fechamento agendado desta intervenção. Provas e integridade final no[ledger](smokes.md).
+
+## Continuação 05/11,16h38–16h53 BRT — preflight corrigido; aceitação do A1 ainda pendente
+
+Este é o ponto de retomada atual; a fotografia16h30 abaixo permanece histórica. HEAD de partida
+`ed1d9441`, sem alteração posterior nos caminhosSP. Mesmo Chrome66/início107420886/perfil
+`autonomia-20261105-2`, SP/PE humanos preservados. O perfilPE correto termina em
+`/estado/chromes/sefaz-humano-20261101-2/perfil` (a fotografia anterior omitia o último segmento).
+
+- [x] Captura pareada `request/response/requestfailed` e CDP, DOM/iframes/imagem cifrados;
+  resumo distingue aborto local de falha sem aborto local, sem URLs/cookies/tokens.
+- [x] Nova reserva `certificado-rede-20261105`: uma entrada/clique, zeroPOSTA1/emissão/solver.
+  Imagens reais foram capturadas. O guarda abortou **OPTIONS** nativo em
+  `api.hcaptcha.com/getcaptcha/{chave pública}`, origem`https://newassets.hcaptcha.com`,
+  `access-control-request-method:POST`, `access-control-request-headers:content-type`.
+  Isso prova um bloqueio local nesta tentativa; não estabelece sozinho a causa de15h34.
+- [x] Correção restrita desse preflight testada e publicada em release imutável separada.
+  Reserva `certificado-preflight-20261105`: preflight/respostas do widget200, imagens200,
+  **zero abortos locais**, zero falhas de captura; encerrou novamente em recusa sem imagem,
+  semPOSTA1/emissão/solver. Não atribuir a recusa final à rede nem chamar imagem transitória
+  de autenticação. Nenhuma resolução visual ou conexãoVNC registrada até16h53.
+- [ ] Resolução visual diagnóstica com operador já conectado, para medir aceitaçãoe-CNPJ,
+  retornoSSO/SIDEB e eventual2FA/consentimento. Modo`--desafio-vnc-20261105` preparado com
+  prefixo próprio, três resultados anteriores e prova da tentativa preflight; **não executado**.
+  Não repetir os modos já consumidos. VNC disponibilizado por15min com IP atual informado;
+  senha/IP/regras não são memória duradoura nem autorização para reabertura automática.
+- [ ] Autenticação/reentrada após expiração/noite/reinício, emissão separada porjob/API e
+  monitor de admissão continuam pendentes; não agendar sonda noturna sem sessão inicial válida.
+
+Releases novas no mesmo diretóriobase: `release-captura-20261105-1645`, manifesto
+`0dc3b46bb6eb9886c28667bf791136aa12b72b265f8004aee75288cc0e9edfad`, e
+`release-preflight-20261105-1645`, manifesto
+`c86ced5d81c7f1fb58a6cb6dfbd8ab3a869999930c2147f98b65c28a9f8dca06`.
+Release anterior preservada. A segunda já corrige a conversãoUint8Array→PNG; a primeira imagem
+foi recuperada offline da captura cifrada, sem navegar novamente. Código final no repositório
+inclui o modoVNC ainda não publicado/executado. Guarda não altera OAuth/captcha/CSRF nem2FA.
+
+Enquanto aguardava intervençãoSP, [SE](../sefaz-se/README.md) concluiu nova intenção integral
+job/A1/emissão721856/API21, sem humano/solver, e replay local em processo novo.83testesNode
+em20arquivos passaram. Evidências desta rodada em
+`assets-privados/sefaz-sp-captura-se-job-20261105-1640`; detalhes/custos no[ledger](smokes.md).
+Gates públicos reconferidosfalse, semfallbackpago. Log05/11,16h53 — diagnóstico executado,
+preflight corrigido e comprovado; SP ainda antes do certificado, SE job integral positivo.
+
 ## Retomada SP — fotografia conferida em 05/11/2026,16h30 BRT
 
-Esta seção é o ponto de partida; as seções datadas abaixo são histórico. Preparação documental,
+Esta seção é a base histórica da continuação acima. Preparação documental,
 sem nova navegação na origem, login, captcha, emissão ou gasto. Base técnica: `878b5894`.
 
 ### Objetivo e critério de conclusão

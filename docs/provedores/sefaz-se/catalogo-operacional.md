@@ -9,6 +9,11 @@ tags: [provedor, sefaz-se, cnd-estadual, descoberta]
 
 [Contrato](README.md) · [Ledger](smokes.md)
 
+Atualização05/11,16h52: novo job nominalA1→contexto→formulário→emissão721856/2026→API21
+privada integral comprovado, semhumano/solver; umPOST/umGET, original212057bytes, replay local
+emprocesso novo e isolamento404. Não é reuso da719570/API20. Gates/runtime geral permanecem
+fechados; expiração/report/noite/restart autenticado/capacidade/equivalência seguem pendentes.
+
 | Chave | Origem institucional | Executor vigente | Caminho próprio |
 |---|---|---|---|
 | cnd_estadual,uf=SE | SEFAZ-SE/ServiçosOnline/SicEmissao | InfoSimples,slug sefaz/se/certidao-debitos conforme configuração | Original719570/2026 e API20 porrecuperação preservados. Autenticador integrado/A1 emChrome novo→contexto204/refreshPOST200→formulário próprio comprovados15h49, zero nova emissão. init aplicado somenteexecutorSE/zeroórfãos. Falta nova intenção integral dojob atéAPI, expiração/report e capacidade/equivalência histórica/terceiro. FamíliaPJnãoinscrita/30dias sem ampliarPGE. Gates fechados/emitirfalse no runtime padrão |

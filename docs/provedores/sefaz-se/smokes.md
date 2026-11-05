@@ -131,3 +131,37 @@ Anexo11artefatos `assets-privados/sefaz-sp-entrada-se-autenticacao-20261105-1515
 manifestoSHA256`73314a0c65dae00f9c018a7e593a1c06e3fdcf5f600c7128be0e6bcccf170b7b`:
 replay local real apósrestart, código final, gates/perfis/CEpassivo conferidos. Nenhum segredo
 emclaro, perfil ou chave privada nospacotes.
+
+## 05/11,16h49–16h52 — job integral A1→emissão721856→API21, sem humano
+
+Nova intenção`8c3e6b08-81c2-5e0d-acc6-c03c53ed4408`, dono9390000000011/conta comum em
+banco/fila privados existentes. Protocolo21 distinto do20 anterior; orçamento200/aceite202,
+worker real/exit0, uma chamadaRPA. A1mTLS uma vez, callback/grants nativos200, vínculo próprio,
+POSTcontexto204 e refreshPOST200 posterior; formulárioCNPJ→**umPOST emissor/umGET report**,
+contadores finais`post:1,get:1,falhou:false`, sem humano/perfil humano/solver.
+
+Original721856/2026/controle20261105GBUWPC,212057bytes/SHA256
+`8dcc618b4cce730a078c2e364869a2d036493c161c8e919eca051af8910c6509`.
+Texto e imagem conferidos:63.112.970/0001-07, emissão05/11,16:50:47BRT, validade05/12/2026;
+impostos/taxas/multas administrativas, PJnãoinscrita e ressalva de cobrança posterior. Semrazão
+social nooriginal; não ampliarPGE/terceiro. Provider/arquivo privado/status200/download200
+mantiveram bytes/hash. HTTP peloKernelLaravel; não é nova prova de entradaHTTPS externa.
+
+Replay manteve protocolo/ledger, conflito422, outra conta404 emstatus/PDF, fila1→0, tokens
+temporários revogados. Outro processo recuperou a mesma intenção com rede/Chrome proibidos,
+SUCESSO/mesmohash/emissao_novafalse; recuperação local, semGET adicional ou restart decontainer.
+Documento719570/API20 e todos osmarkers antigos preservados. Gasto externo novoR$0/zero solver.
+
+Composição nominal publicada somente noexecutorSE dedicado, porta interna3035,
+release`/estado/sefaz-se/piloto-a1-20261105-1650`, manifesto
+`8997e11be9b7ae55173692156c094fecc5d8e5f2dd4cc9e5ec3fafa724c07f72`.
+Demais intenções/donos recusados; runtime compartilhadoemitirfalse e gates públicosfalse,
+abertura conjunta/semfallback.83testesNode em20arquivos passaram. Pacote
+`assets-privados/sefaz-sp-captura-se-job-20261105-1640/se/`: capturas cifradas, original,
+release/metadadosAPI/replay; semcertificado/senha/perfis/credenciais temporárias.
+Pendentes: expiração/tokenreport/noite/restart autenticado, outros alvos/desfechos/PDFhistórico,
+capacidade e monitor funcional; esta prova não os encerra.
+
+Integridade final do pacote compartilhadoSP/SE:1788arquivos/manifestos internos conferidos,
+manifestoSHA256`f52d3dd89293dfbc1e33248070cadf80050814ccec4a42d379446cfc8a05f934`;
+86testesNode/21arquivos passaram após o monitorSP. Nenhuma nova emissãoSE para conferir hashes.

@@ -2079,3 +2079,5 @@ tags: [backlog]
 - 2026-11-05 — CNDs: SP dedicado/queda/exclusão e diagnóstico único06h05 preparados; autonomia pendente/sóe-CNPJ disponível. SE A1/refresh/contexto reais, formulário pendente; RR piloto não configurado e SC/AL corrigidos localmente, gates fechados ([estado](provedores/sefaz-sp/README.md)).
 
 - 2026-11-05 — CNDs: SE719570 emitida/original eAPI20 porrecuperação/arquivo/download privado comprovados; jobautônomo/equivalênciahistórica pendentes. SP isolado/A1readonly/mTLSpreparado, mesma06h05aindafutura02h44, gatesfechados ([provas](provedores/sefaz-se/README.md)).
+
+- 2026-11-05 — SP: login humano inicial autorizado após diagnóstico dos preflights; observador/timer persistente240s instalados, sessão válida ainda pendente. SE721856/API21 integral pelojobA1 semhumano/solver, isolamento/replay conferidos;86Node/gatesfechados ([provas](provedores/sefaz-sp/README.md)).

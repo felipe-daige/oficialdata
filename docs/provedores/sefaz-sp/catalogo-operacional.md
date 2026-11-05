@@ -9,6 +9,16 @@ tags: [provedor, catalogo, sefaz-sp]
 
 [Contrato e estado](README.md) · [Ledger](smokes.md)
 
+Direção05/11,17h10: login humano completo agora autorizado; confirmação visual revelou
+preflightcheckcaptcha ainda bloqueado, corrigido/testado, experimentoA1 interrompido semPOST.
+Observador do login normal e timer persistente dedicado240s instalados, estado aguardando
+login comprovado/zero rede/admissãofalse. Não há sessão eterna/autonomia homologadas.
+
+Atualização05/11,16h53: captura real identificouOPTIONS do widget abortado localmente;
+preflight específico corrigido e comprovado200/semabortos/imagens200. Ainda0POSTA1/emissão/
+solver; aceitação e recuperaçãoSIDEB pendentes. Resolução visual diagnóstica aguarda operador
+conectado aoVNC temporário; não reexecutar reservas consumidas. Autoridade atual noREADME.
+
 | Chave vendida | Executor atual | Caminho próprio |
 |---|---|---|
 | `cnd_estadual`, alvo `uf=SP` | Normal:`infosimples`,`sefaz/sp/certidao-debitos`;condicional:`sefaz_sp_certidao` | Gate fechado/autonomia pendente. Sonda05/11,06h05 executou: perfil novo→login200, wfresh0/max_age3600/promptvazio, sem TTL/refresh comprovados. Experimento oficiale-CNPJ abriu hCaptcha nogov.br e parou antes domTLS: widget recusado/semimagem,0POST/solver/emissão/custo. Aceitação doA1/reautenticaçãoSIDEB ainda não medidas; não é limite oficial definitivo. Guarda visual corrigida/testada, sem novo login. Perfis humanosSP/PE preservados |

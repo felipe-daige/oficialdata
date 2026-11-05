@@ -9,6 +9,24 @@ tags: [provedor, sefaz-estaduais, cnd-estadual, caminho-proprio, spec]
 
 [Visão geral](README.md) · [Portais por UF](portais-uf.md) · [Catálogo operacional](catalogo-operacional.md) · [Ledger](smokes.md)
 
+**Direção05/11,17h01–17h10:** Felipe autorizou login humano completo deSP para iniciar uma
+sessão mantida/monitorada; substitui “somente resolver captcha” nesta intervenção. A confirmação
+visual revelouOPTIONS`checkcaptcha` ainda abortado pelo guarda, corrigido/testado; experimento
+A1 interrompido semPOST, Chrome/aba preservados. Observador do login normal e **timer persistente
+dedicado240s** publicados; até17h10 o estado eraAGUARDANDO_LOGIN_COMPROVADO/zero rede/admissãofalse.
+Não declarar sessão eterna, recuperação autônoma ou monitor funcional sem leitura nova válida.
+Detalhes/limites/versões em[SP](../sefaz-sp/README.md); gatesfalse e SE721856/API21 preservados.
+
+**Continuação05/11,16h53:** [SP](../sefaz-sp/README.md) executou captura discriminante:
+OPTIONS nativo hCaptcha abortado pelo guarda, corrigido/comprovado200; imagens200, zeroabortos
+na tentativa corrigida, mas0POSTA1/emissão/solver. Aceitaçãoe-CNPJ/SIDEB ainda aguarda resolução
+visual com operador conectado; VNC temporário sem conexão registrada até16h53. Reservas antigas
+consumidas não se repetem. [SE](../sefaz-se/README.md) concluiu **nova intenção integral**
+jobA1/emissão721856/API21 privada, semhumano/solver, umPOST/umGET e replay emprocesso novo;
+substitui a pendência de composição nominal abaixo, sem encerrar expiração/noite/restart,
+report/capacidade/equivalência.83Node passaram, gates públicosfalse/semfallback e perfisSP/PE
+preservados. PE humano tem perfil terminado em`/sefaz-humano-20261101-2/perfil`.
+
 ## Retomada prioritária SP — 05/11/2026,16h30 BRT
 
 **Objetivo:** emissão própria deSP sem login humano recorrente, recuperando expiração, noite

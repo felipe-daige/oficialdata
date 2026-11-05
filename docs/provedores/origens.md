@@ -713,3 +713,17 @@ wfresh0/max_age3600/promptvazio semTTL medido; testeA1 parou emhCaptcha gov.br r
 A1/contexto204/refreshPOST200→formulário próprio, semhumano/novaemissão; init aplicado somenteSE,
 original719570 íntegro. Jobintegral/expiração/capacidade pendentes; demais27UFs/perfis/gates
 preservados, VNC encerrado, zero gasto novo/semfallbackpago.
+
+05/11,16h53 — [SP](sefaz-sp/README.md): captura identificouOPTIONS hCaptcha abortado pelo
+guarda; preflight corrigido/comprovado200, imagens200/zeroabortos locais na tentativa seguinte,
+mas0POSTA1/emissão/solver. Resolução visual aguarda operador conectado; aceitaçãoA1/SSO/SIDEB
+continua pendente. [SE](sefaz-se/README.md): nova721856/2026 pelojobA1/contexto/formulário/umPOST/
+umGET→API21 privada integral semhumano/solver, arquivo/download/isolamento e replay emprocesso
+novo comprovados. Expiração/noite/restart autenticado/report/capacidade/equivalência pendentes.
+83Node passaram; perfisSP/PE, gatesfalse/abertura conjunta e semfallbackpago preservados.
+
+05/11,17h10 — [SP](sefaz-sp/README.md): Felipe autorizou login humano completo inicial e
+priorizou manutenção/monitoramento. ExperimentoA1 interrompido semPOST após capturar também
+preflightcheckcaptcha abortado, corrigido/testado. Observador naaba existente e timerpersistente
+dedicado240s instalados; aguardamlogin comprovado, sem rede antes dele. Não prometer sessão
+eterna/recuperação autônoma; demais pendências, SE721856/API21 e gatesfalse preservados.

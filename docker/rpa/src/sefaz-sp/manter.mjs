@@ -22,10 +22,14 @@ export function classificarManutencaoSp(r) {
 }
 
 /** RPC limitada ao CDP loopback existente; falhas não imprimem payloads/URLs/tokens. */
-export async function conectarCdpManterSp() {
-  const j = await (await fetch('http://127.0.0.1:9346/json/version', { signal: AbortSignal.timeout(3000) })).json();
+export async function conectarCdpManterSp({ browserURL = 'http://127.0.0.1:9346' } = {}) {
+  const endpoint = new URL(browserURL);
+  if (endpoint.protocol !== 'http:' || endpoint.hostname !== '127.0.0.1' || !/^\d+$/.test(endpoint.port)
+    || endpoint.username || endpoint.password || endpoint.pathname !== '/' || endpoint.search || endpoint.hash) throw Error('CDP_SP_DIVERGENTE');
+  const j = await (await fetch(endpoint.origin + '/json/version', { signal: AbortSignal.timeout(3000) })).json();
   const u = new URL(j.webSocketDebuggerUrl);
-  if (u.protocol !== 'ws:' || !['127.0.0.1', 'localhost'].includes(u.hostname) || u.port !== '9346') throw Error('CDP_SP_DIVERGENTE');
+  if (u.protocol !== 'ws:' || !['127.0.0.1', 'localhost'].includes(u.hostname) || u.port !== endpoint.port
+    || u.username || u.password || u.search || u.hash) throw Error('CDP_SP_DIVERGENTE');
   const ws = new WebSocket(u.href), pendentes = new Map(), ouvintes = new Set();let seq = 0;
   const encerrar = () => { for (const p of pendentes.values()) { clearTimeout(p.timer);p.reject(Error('CDP_SP_ENCERRADO')); }pendentes.clear(); };
   ws.addEventListener('message', ev => {

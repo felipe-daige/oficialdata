@@ -32,6 +32,20 @@ estão no catálogo operacional. Nenhuma homologação foi inventada por esta or
 
 ## Retomada para sessão nova — 03/11/2026
 
+**Direção05/11,17h10:** login humano completoSP agora autorizado; experimento de certificado
+interrompido semPOST após revelarpreflightcheckcaptcha abortado. Observador daaba existente e
+timer persistente dedicado240s instalados; aguardam prova do login/servidor, sem rede antes dela.
+Autonomia/noite/restart/renovação não comprovadas, sem promessa de sessão eterna. Estado atual
+em[SP](../sefaz-sp/README.md); SE721856/API21 integral nominal preservado, gates públicosfalse.
+
+**Atualização05/11,16h53:** [SP](../sefaz-sp/README.md): preflight nativo hCaptcha corrigido
+após captura discriminante; widget/imagens200 e semabortos locais na tentativa corrigida,
+ainda0POSTA1/emissão/solver. Resolução visual aguarda operadorVNC conectado, sem repetir reservas.
+[SE](../sefaz-se/README.md): novo job nominalA1→contexto→emissão721856→API21 privada integral,
+umPOST/umGET, arquivo/download/isolamento e replay local emprocesso novo comprovados semhumano.
+Expiração/noite/restart autenticado/report/capacidade/equivalência continuam pendentes;
+83testesNode passaram, perfisSP/PE/gates públicosfalse/abertura conjunta preservados.
+
 **Atualização05/11,15h49:** [SP](../sefaz-sp/README.md) teve sonda06h05 executada: login200 no
 perfilnovo, wfresh0/max_age3600/promptvazio, semTTL/refresh comprovados. Experimentoe-CNPJ parou
 nohCaptcha gov.br recusado/semimagem, antes domTLS; zero solver/emissão/gasto, VNC encerrado.

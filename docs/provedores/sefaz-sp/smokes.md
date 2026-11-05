@@ -936,3 +936,74 @@ Manifestos reconferidos:188+11arquivos dospacotes15h15/verificação,133 do04/11
 25testesNode em7arquivos passaram localmente, sem origem. Nenhuma captura selada alterada.
 Próximo experimento/reservas consumidas/orçamentoSPzero e proteção dePE explicitados; nenhum
 novo login, captcha, mTLS, emissão, download daorigem ou gasto. Não foi criadohandoff.
+
+## 05/11,16h38–16h53 — captura discriminante e preflight nativo corrigido
+
+Partidaed1d9441, sem mudanças posterioresSP. Chrome dedicado66/107420886 e perfis humanos
+SP/PE preservados; PE reconferido com sufixo`/perfil`, omitido na fotografia16h30.
+
+Reserva`certificado-rede-20261105`: uma entradaSIDEB/umclique nativo; capturas de rede/CDP,
+DOM/iframes/imagem cifradas. Nove imagens reais capturadas; recusa final sem imagem. Um aborto
+local comprovado: OPTIONS de`api.hcaptcha.com/getcaptcha/{chave pública}`, origemnewassets,
+preflightPOST/content-type. Não é prova retroativa da causa da recusa15h34.
+
+Reserva`certificado-preflight-20261105`: nova hipótese/correção restrita doOPTIONS medido,
+releases distintas/markers antigos preservados. Preflight/widget200 e18respostas de imagens200;
+zero abortos locais/zero falhas de captura. Terminou em recusa sem imagem antes de resolução;
+não há prova de recusa doA1. **Ambas:0POSTcertificado/0emissão/0downloadcertidão/0solver/R$0.**
+Nenhum OAuth/CSRF/captcha/2FA alterado. A correçãoPNG da segunda release também consta no código;
+primeira imagem recuperada offline doUint8Array cifrado, sem repetir acesso.
+
+VNC temporário preparado com IP atual informado e fechamento15min; nenhuma conexão registrada
+até16h53. Modo`--desafio-vnc-20261105` preparado/não executado, dependente do operador conectado
+e da prova preflight anterior; não repetir os comandos consumidos nem comprar solver sem limite.
+AceitaçãoA1/2FA/autenticaçãoSIDEB/noite/restart/monitor de admissão seguem pendentes.
+
+Manifestos das releases: captura`0dc3b46bb6eb9886c28667bf791136aa12b72b265f8004aee75288cc0e9edfad`;
+preflight`c86ced5d81c7f1fb58a6cb6dfbd8ab3a869999930c2147f98b65c28a9f8dca06`.
+Pacote desta rodada`assets-privados/sefaz-sp-captura-se-job-20261105-1640`, semA1/perfis/tokens;
+83testesNode locais em20arquivos passaram. SE avançou emparalelo até721856/API21 integral,
+registrado no[ledgerSE](../sefaz-se/smokes.md). Gates públicosfalse/abertura conjunta/semfallback.
+
+## 05/11,16h57–17h10 — confirmação visual bloqueada; login completo autorizado/monitor instalado
+
+Operador conectou aoVNC. Reserva`certificado-vnc-20261105` executou uma entrada/clique;
+imagens carregaram, mas o guarda abortouOPTIONS da confirmação`/checkcaptcha/{chave}/{id}`
+emapi.hcaptcha.com/hcaptcha.com, origemnewassets, POST/content-type. Confirmações não foram
+entregues ao serviço. Código corrigido/testado, sem classificar isso comoA1 recusado.
+Experimento interrompido após conferirPID/início/argv e ausência de reservaPOSTcertificado;
+Chrome/aba preservados. Interrupção imutável registrada; não reexecutar esse modo por faltar
+seu resultadoJSON terminal. Todos os atosSP desta rodada:0POSTA1/0emissão/0solver/R$0.
+
+Felipe autorizou login humano completo às17h01, priorizando manutenção/monitoramento. VNC
+restrito ao IP atual pornova janela15min; observador`login-humano-20261105` anexado à mesma
+aba, sem nova entrada automática, CPF/senha/2FA automatizados ou emissão. Até17h10 não há
+prova de loginSIDEB nem leitura autenticada nova. Release/login
+`857c7a2dd3999c8b7ea3a7ae72cb5cc4af1a55730aa6fd035da9cefae06410da`.
+
+Monitor persistente habilitado/ativo,240s, release1712/manifesto
+`ab6f05643e2bc532b1bbda6b5d53c87599015c2c5cbd1afedcf1ee8391f4a34c`;
+execuções17h09/17h10 registraramAGUARDANDO_LOGIN_COMPROVADO/admissãofalse/zero rede.
+Testes adicionais cobrem frescor360s, janela, perda/pausa e falha técnica sem segredo.
+Primeiro GETautenticado do monitor, duração/renovação, noite/restart e integração de admissão/
+alertaexterno pendentes. Monitor técnicoativo não prova sessão viva. Mantenedor antigo pausado,
+3018/SP/PE humanos/gates públicosfalse preservados; semfallbackpago.
+
+17h16 — monitor atualizado imutavelmente para`release-monitor-20261105-1716`, manifesto
+`8062411c296b05c5005ec765f74a913c92b943e316984df52b968e7de2045590`:
+login tardio reconhecido peloDOM apenas para liberar nova leitura do servidor, sem admissão
+porDOM.86testesNode/21arquivos passaram. Timerenabled/active, aguardandologin/zero rede;
+VNC estendido15min com fechamento porPID/início e regras próprias agendado, Chrome preservado.
+
+17h19 — observador encerrou17:18:30.611BRT comLOGIN_HUMANO_NAO_CONCLUIDO/zero falhas de
+captura/zero emissão. Monitor1716 executado:AGUARDANDO_LOGIN_COMPROVADO/admissãofalse/zero
+rede; reconhecimento de login tardio preparado, confirmação funcional ainda pendente. CDP
+dinâmico real conectado/Browser.getVersion sem origem, Chrome153/PID66 preservado. Gates
+públicos de16UFsfalse reconferidos. VNC restrito tem fechamento agendado; nenhuma promessa de
+sessão eterna ou recuperação autônoma. SE721856/API21 integral permanece válido no seu escopo.
+
+Pacote final`assets-privados/sefaz-sp-captura-se-job-20261105-1640`:1788arquivos conferidos,
+incluindo manifestos internos; manifestoSHA256
+`f52d3dd89293dfbc1e33248070cadf80050814ccec4a42d379446cfc8a05f934`.
+Contém capturas cifradasSP/SE, metadados/resultados, releases, unidades/journal,86testes ePDFSE;
+exclui A1, senhas/tokens emclaro, perfis e senha/regrasVNC. Pacotes selados anteriores intactos.
