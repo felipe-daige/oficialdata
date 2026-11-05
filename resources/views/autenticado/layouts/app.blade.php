@@ -210,6 +210,7 @@
     <script src="{{ asset('js/mensagens-equipe.js') }}?v={{ filemtime(public_path('js/mensagens-equipe.js')) }}"></script>
     <script src="{{ asset('js/colaboracao.js') }}?v={{ filemtime(public_path('js/colaboracao.js')) }}"></script>
     <script src="{{ asset('js/topbar.js') }}?v={{ filemtime(public_path('js/topbar.js')) }}"></script>
+    <script src="{{ asset('js/analista-eventos.js') }}?v={{ filemtime(public_path('js/analista-eventos.js')) }}" defer></script>
     {{-- Tour guiado: no LAYOUT porque o tour atravessa telas pela navegação SPA (Alvos → Fontes)
          e o script de view morreria na troca. Os já vistos são do ATOR (App\Support\ToursGuiados).
          docs/plataforma/tour-guiado.md --}}

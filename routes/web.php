@@ -296,6 +296,8 @@ Route::middleware([
     \App\Http\Middleware\RequireCurrentTerms::class,
     \App\Http\Middleware\ImpersonacaoReadOnly::class,
 ])->group(function () {
+    Route::post('/app/eventos-uso', \App\Http\Controllers\Dashboard\EventoUsoController::class)
+        ->middleware('throttle:120,1,eventos-uso')->name('app.eventos-uso');
     Route::get('/app/reaceite', [\App\Http\Controllers\Dashboard\TermosReaceiteController::class, 'show'])->name('app.reaceite.show');
     Route::post('/app/reaceite', [\App\Http\Controllers\Dashboard\TermosReaceiteController::class, 'aceitar'])->name('app.reaceite.aceitar');
 
