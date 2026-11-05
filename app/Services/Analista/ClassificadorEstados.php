@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Models\UsuarioEstado;
 use App\Services\SaldoService;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Atribui a cada usuário UM dos cinco estados de uso e mantém o histórico em `usuario_estados`.
@@ -41,6 +42,16 @@ class ClassificadorEstados
      * e tratar como "nunca rodou" duplicaria o contato no mesmo dia do cadastro.
      */
     public const NUNCA_RODOU_MIN_DIAS = 3;
+
+    /**
+     * Carência de `parou_pos_falha`: estorno com menos de 24 h NÃO classifica. Dentro do primeiro dia
+     * a pessoa costuma tentar de novo e dar certo (inclusive no primeiro e único lote, que falhou e
+     * foi estornado); depois de um dia de silêncio é perda real.
+     * 🔴 São DUAS decisões deliberadas e separadas: (1) este limite INFERIOR existe; (2) não há limite
+     * SUPERIOR (estorno antigo sem retorno continua sendo cliente perdido). Não "simplifique" uma
+     * delas junto com a outra.
+     */
+    public const PAROU_POS_FALHA_CARENCIA_HORAS = 24;
 
     /** Devolvido para quem não entra em nenhum estado (ex.: conta nova demais). Não gera linha. */
     public const FORA_DA_CAMPANHA = 'fora_da_campanha';
@@ -129,14 +140,18 @@ class ClassificadorEstados
             return false;
         }
 
-        $aberta?->update(['saiu_em' => now()]);
-        UsuarioEstado::create([
-            'user_id' => $user->id,
-            'estado' => $avaliacao['estado'],
-            'entrou_em' => now(),
-            'motivo' => $avaliacao['motivo'],
-            'prioridade' => $avaliacao['prioridade'],
-        ]);
+        // Atômico: crash entre fechar e abrir deixaria 0 ou 2 linhas abertas, e o `latest('id')`
+        // acima só fecharia a mais nova — a duplicata nunca se curaria.
+        DB::transaction(function () use ($aberta, $user, $avaliacao) {
+            $aberta?->update(['saiu_em' => now()]);
+            UsuarioEstado::create([
+                'user_id' => $user->id,
+                'estado' => $avaliacao['estado'],
+                'entrou_em' => now(),
+                'motivo' => $avaliacao['motivo'],
+                'prioridade' => $avaliacao['prioridade'],
+            ]);
+        });
 
         return true;
     }
@@ -145,7 +160,9 @@ class ClassificadorEstados
     private function avaliar(User $user): array
     {
         $agora = now();
-        $lotes = ConsultaLote::where('user_id', $user->id);
+        // Lotes da CONTA inteira (dono + membros): o saldo já resolve pelo dono, e uma equipe que
+        // consulta em nome dele é conta ativa. Contar só o user_id do dono a jogaria na fila de contato.
+        $lotes = ConsultaLote::whereIn('user_id', $this->idsDaConta($user));
         $ultimoLote = (clone $lotes)->max('created_at');
         $ultimoLote = $ultimoLote ? Carbon::parse($ultimoLote) : null;
         $totalLotes = (clone $lotes)->count();
@@ -160,6 +177,7 @@ class ClassificadorEstados
         $ultimaFalha = $ultimaFalha ? Carbon::parse($ultimaFalha) : null;
 
         $corteAtivo = $agora->copy()->subDays(self::ATIVO_DIAS);
+        $corteFalha = $agora->copy()->subHours(self::PAROU_POS_FALHA_CARENCIA_HORAS);
         $corteSumiu = $agora->copy()->subDays(self::SUMIU_DIAS);
 
         $estado = self::FORA_DA_CAMPANHA;
@@ -167,12 +185,12 @@ class ClassificadorEstados
 
         if ($ultimoLote && $ultimoLote >= $corteAtivo) {
             $estado = UsuarioEstado::ATIVO;
-        } elseif ($ultimaFalha && (! $ultimoLote || $ultimoLote < $ultimaFalha)) {
+        } elseif ($ultimaFalha && $ultimaFalha <= $corteFalha && (! $ultimoLote || $ultimoLote < $ultimaFalha)) {
             $estado = UsuarioEstado::PAROU_POS_FALHA;
         } elseif ($temCompra && $saldo > 0 && (! $ultimoLote || $ultimoLote <= $corteSumiu)) {
             $estado = UsuarioEstado::PAGOU_SALDO_PARADO;
             $saldoParado = $saldo;
-        } elseif ($totalLotes === 1 && $ultimoLote <= $corteSumiu && ! $this->loteFalhou($lotes->first())) {
+        } elseif ($totalLotes === 1 && /* com 1 lote, $ultimoLote é não nulo */ $ultimoLote <= $corteSumiu && ! $this->loteFalhou($lotes->first())) {
             $estado = UsuarioEstado::UMA_VEZ_E_SUMIU;
         } elseif ($totalLotes === 0 && $user->created_at <= $agora->copy()->subDays(self::NUNCA_RODOU_MIN_DIAS)) {
             $estado = UsuarioEstado::NUNCA_RODOU;
@@ -191,6 +209,15 @@ class ClassificadorEstados
                 'dias_desde_ultimo_sinal' => $dias,
             ],
         ];
+    }
+
+    /** @return list<int> dono da conta + membros */
+    private function idsDaConta(User $user): array
+    {
+        $conta = $user->ownedAccount;
+        $membros = $conta ? \App\Models\AccountMember::where('account_id', $conta->id)->pluck('user_id')->all() : [];
+
+        return array_values(array_unique([$user->id, ...$membros]));
     }
 
     private function loteFalhou(?ConsultaLote $lote): bool

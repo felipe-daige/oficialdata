@@ -184,10 +184,52 @@ it('exclui da campanha quem nao e alvo', function (string $motivo) {
         'admin' => $user->forceFill(['is_admin' => true])->saveQuietly(),
         'bloqueado' => $user->forceFill(['bloqueado_em' => now()])->saveQuietly(),
         'anonimizado' => $user->forceFill(['anonimizado_em' => now()])->saveQuietly(),
-        'membro' => \App\Models\Account::where('owner_user_id', $user->id)->delete(),
+        'membro' => (function () use ($user) {
+            \App\Models\Account::where('owner_user_id', $user->id)->delete();
+            $dono = usuarioComIdade(30);
+            \App\Models\AccountMember::create([
+                'account_id' => \App\Models\Account::where('owner_user_id', $dono->id)->value('id'),
+                'user_id' => $user->id, 'papel' => \App\Models\AccountMember::PAPEL_OPERADOR, 'entrou_em' => now(),
+            ]);
+        })(),
     };
 
     Artisan::call('analista:classificar');
 
     expect(UsuarioEstado::where('user_id', $user->id)->count())->toBe(0);
 })->with(['marketing', 'admin', 'bloqueado', 'anonimizado', 'membro']);
+
+it('conta como ativo o dono cuja equipe rodou lote', function () {
+    $dono = usuarioComIdade(60);
+    $membro = User::factory()->create();
+    \App\Models\AccountMember::create([
+        'account_id' => \App\Models\Account::where('owner_user_id', $dono->id)->value('id'),
+        'user_id' => $membro->id, 'papel' => \App\Models\AccountMember::PAPEL_OPERADOR, 'entrou_em' => now(),
+    ]);
+    loteHa($membro, 1);
+
+    expect(estado($dono))->toBe(UsuarioEstado::ATIVO);
+});
+
+it('so classifica parou_pos_falha depois de 24 horas do estorno', function () {
+    $recente = usuarioComIdade(60);
+    loteHa($recente, 20);
+    $t = transacaoHa($recente, 'consulta_refund', 5, 0);
+    $t->forceFill(['created_at' => now()->subHours(2)])->saveQuietly();
+
+    $velho = usuarioComIdade(60);
+    loteHa($velho, 20);
+    $t = transacaoHa($velho, 'consulta_refund', 5, 0);
+    $t->forceFill(['created_at' => now()->subHours(30)])->saveQuietly();
+
+    expect(estado($recente))->not->toBe(UsuarioEstado::PAROU_POS_FALHA)
+        ->and(estado($velho))->toBe(UsuarioEstado::PAROU_POS_FALHA);
+});
+
+it('prefere pagou_saldo_parado a uma_vez_e_sumiu', function () {
+    $user = usuarioComIdade(90, 500);
+    transacaoHa($user, 'purchase', 500, 40);
+    loteHa($user, 30);
+
+    expect(estado($user))->toBe(UsuarioEstado::PAGOU_SALDO_PARADO);
+});
