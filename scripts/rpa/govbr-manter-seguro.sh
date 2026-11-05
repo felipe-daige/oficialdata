@@ -31,6 +31,19 @@ for arquivo in govbr-manter.mjs govbr-encadear.mjs govbr-relogar.mjs cdp-cru.mjs
   [ "$arquivo" != govbr-manter.mjs ] || destino=manter.mjs
   docker exec -i -u www-data "$container" sh -c "cat > /estado/govbr-manter/$destino" < "$repo/docker/rpa/ferramentas/$arquivo"
 done
+# 🔴 Os dois módulos de `infra-sessoes` TAMBÉM precisam vir da árvore, e não vinham: em 05/11/2026 a
+# cópia instalada do `cdp-browser-ws.mjs` estava velha (sem `alvos()`) e o diagnóstico morreu em
+# `browser.alvos is not a function`, obrigando instalação à mão. O loop acima só alimenta
+# `/estado/govbr-manter`, que é outro diretório.
+# `cat >` preserva inode, dono e modo — importante porque os dois destinos têm donos DIFERENTES
+# (root:root 664 e www-data:www-data 644) e `docker cp` os trocaria.
+# ⚠️ Escopo compartilhado: esses módulos servem também `ccc-atendente`, `tjto-atendente` e
+# `sigef-atendente`. Religar o keep-alive passa a atualizar a infra deles para a versão COMMITADA,
+# que é o desejado — mas não é mudança local, então quem mexer na infra deve rodar os testes dela.
+docker exec -i -u root "$container" sh -c 'cat > /estado/infra-sessoes/ferramentas/cdp-browser-ws.mjs' \
+  < "$repo/docker/rpa/ferramentas/cdp-browser-ws.mjs"
+docker exec -i -u www-data "$container" sh -c 'cat > /estado/infra-sessoes/infra/sessoes.mjs' \
+  < "$repo/docker/rpa/infra/sessoes.mjs"
 # 🔴 RPA_INFRA_CONSENTIDO=1 troca a janela de consentimento CDP de 20 s para 180 s
 # (`manter.mjs`: `consentimentoMs: RPA_INFRA_CONSENTIDO === '1' ? 180000 : 20000`). Com 20 s o
 # clique humano no VNC chega SEMPRE tarde — foram três cliques perdidos no CCC em 04/11/2026 antes
