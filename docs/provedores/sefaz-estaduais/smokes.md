@@ -739,3 +739,15 @@ SP/PEmesmosPIDs/perfis20h14. AM/MS/RO/PE e outraspendências mantidas nos escopo
 pago ou alteração comercial. Pacote208artefatos`assets-privados/sefaz-rr-sc-al-sp-20261104-1750`
 e anexo65artefatos`assets-privados/sefaz-rr-sc-al-sp-20261104-1750-anexo-grid`; manifestos nos
 ledgers dosórgãos. Não confundir recuperação/entrega com emissão autônoma ou vazão sustentada.
+
+04/11,21h20 — [RR](../sefaz-rr/smokes.md): novo015134 emitido porOCR local no job17; timeoutCDP
+após retorno200, recuperado somenteGET pendente→provider→arquivo/API/download, hash/identidade/
+escopo/datas/isolamento/replay conferidos. Protocolo9 permanece reuso0170E6. Nove jobs10–18,
+umPOST emissor, demais falhas preservadas; job direto corrigido ainda sem prova real. R$0 externo,
+zero tarefa pagaRR, experimento nominal preparado/aguardando autorização. SC/AL sem novos gastos;
+SP sem login/reagenda, CE passivo21h16/200/arquivos própria+terceiro íntegros. Perfis/gates preservados.
+
+PacoteRR desta rodada: `assets-privados/sefaz-rr-job-20261104-2117`,538artefatos,
+manifestoSHA256`8405126ede45da75564aa2a9c15ed8b06f9e75b9b9d4214d9f751c13cc714adf`.
+103Node e cincoPHP/43asserções aprovados; evidências anteriores intactas. Recuperação real
+RR015134 permanece separada de replay local e de conclusão direta do job ainda pendente.

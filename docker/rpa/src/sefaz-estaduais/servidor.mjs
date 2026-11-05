@@ -54,7 +54,7 @@ export function criarServidorEstadual({ token, ap, sp, pe, pb, df, am, recuperar
     ...(ufs.includes('PB') && pb ? { pb: { estado: 'SEM_SESSAO', funcional: 'NAO_HOMOLOGADO_PARA_VOLUME' } } : {}),
     ...(ufs.includes('DF') && df ? { df: { estado: 'SEM_SESSAO', funcional: 'NAO_HOMOLOGADO_PARA_VOLUME' } } : {}),
     ...(ufs.includes('AM') && am ? { am: { estado: 'SEM_SESSAO', funcional: 'NAO_HOMOLOGADO_PARA_VOLUME' } } : {}),
-    ...(ufs.includes('RR') && rr ? { rr: { estado: 'SOMENTE_RECUPERACAO', funcional: 'EMISSAO_AUTONOMA_NAO_HOMOLOGADA' } } : {}),
+    ...(ufs.includes('RR') && rr ? { rr: { estado: 'SEM_SESSAO', funcional: 'EMISSAO_AUTONOMA_EM_VALIDACAO' } } : {}),
     ...(ufs.includes('SC') && sc ? { sc: { estado: 'SEM_SESSAO', funcional: 'NAO_HOMOLOGADO_PARA_VOLUME' } } : {}),
     ...(ufs.includes('AL') && al ? { al: { estado: 'SEM_SESSAO', funcional: 'NAO_HOMOLOGADO_PARA_VOLUME' } } : {}),
     ...(ufs.includes('CE') && ce ? { ce: { estado: 'SEM_SESSAO', funcional: 'NAO_HOMOLOGADO_PARA_VOLUME' } } : {}) });
@@ -104,7 +104,7 @@ export async function iniciar() {
     ufs.includes('CE') ? import('../sefaz-ce/certidao.mjs') : {},
     ufs.includes('AL') ? import('../sefaz-al/certidao.mjs') : {},
     ufs.includes('SC') ? import('../sefaz-sc/certidao.mjs') : {},
-    ufs.includes('RR') ? import('../sefaz-rr/entrega.mjs') : {},
+    ufs.includes('RR') ? import('../sefaz-rr/certidao.mjs') : {},
   ]);
   const porta = Number(process.env.RPA_ESTADUAIS_PORTA ?? 3018);
   if (!Number.isInteger(porta) || porta < 1024 || porta > 65535 || porta === 3000) throw Error('PORTA_INVALIDA');

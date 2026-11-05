@@ -11,6 +11,6 @@ tags: [provedor, sefaz-rr, cnd-estadual, descoberta]
 
 | Chave | Origem | Executor vigente | Caminho próprio |
 |---|---|---|---|
-| cnd_estadual,uf=RR | SEFAZ-RR/portalweb | InfoSimples,slug sefaz/rr/certidao-debitos conforme configuração | Original0170E6, provider/API por recuperação/arquivo/download; captcha assistido, emissão autônoma no job e capacidade pendentes; gate/URL fechados |
+| cnd_estadual,uf=RR | SEFAZ-RR/portalweb | InfoSimples,slug sefaz/rr/certidao-debitos conforme configuração | Novo015134 emitido porOCR local no job17; entrega por recuperação doGET→API/arquivo/download. Job direto corrigido ainda sem prova real; OCR/terceiro/capacidade/monitor pendentes. Gate/URL fechados, card indisponível |
 
 Não altera fonte vendida, gates, abertura conjunta ou ausência de fallback pago.

@@ -51,7 +51,7 @@ final class RecuperarDocumentoApi
             }
             $id = (string) Uuid::uuid5(Uuid::NAMESPACE_URL,
                 "oficialdata:estadual:{$responsavel}:{$protocolo}:{$tipo}:{$alvoId}:sefaz_rr_certidao");
-            // Recupera somente o original local já vinculado no RPA; nenhuma rede com a SEFAZ.
+            // Recupera o original capturado ou o único GET pareado ainda não reservado.
             // Não chama consultar(), solver nem POST emissor.
             $envelope = $this->rpa->sefazRrCertidao($doc, $id, (string) $responsavel, recuperar: true);
             $resposta = $this->provider->conferirEntrega($envelope, $doc, $responsavel);

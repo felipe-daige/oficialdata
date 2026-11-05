@@ -2065,3 +2065,5 @@ tags: [backlog]
 - 2026-11-04 — CNDs próprias: SC nova260140514072741 pelo job/API/download com captcha assistido e recuperação local; AL callback/classificação diagnosticados sem gasto; RR formulário medido; matriz27UFs separa autonomia/entrega/oferta, gates novos fechados ([SC](provedores/sefaz-sc/README.md)).
 
 - [x] 2026-11-04 — CND própria: RR0170E6 e API por recuperação comprovadas; SC automático em validação, AL success:false bloqueado e SP sem recuperação silenciosa/renovação delegada homologada; gates fechados. [Matriz](provedores/sefaz-estaduais/portais-uf.md).
+
+- 2026-11-04 — CND própriaRR: job17 emitiu015134 porOCR local, entrega recuperada pelo GET→API/arquivo/download; cliqueCDP corrigido, prova direta/OCR/escala pendentes, gates fechados ([provas](provedores/sefaz-rr/smokes.md)).

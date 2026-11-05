@@ -633,3 +633,25 @@ SC20h14 — duasGridTask nominalmente autorizadas consumidas/US$0,012; primeira 
 dinâmica e sustentou correção, segunda confirmou reposição semVerificar prematuro. Sem token
 final, POSTSEF ou emissão; autonomiaSC continua pendente.93Node e91PHP/1792asserções; gates
 públicos/API fechados e perfis preservados. Provas/custos no[ledgerSC](../sefaz-sc/smokes.md).
+
+## Avanço04/11,21h20 — RR emitiu no job; entrega recuperada, conclusão direta pendente
+
+[RR](../sefaz-rr/README.md): novo015134 emitido porOCR local dentro do job17, com checkpoint
+cifrado antes do ato; timeoutCDP depois do retorno emissor200. Recuperação fez somente umGET
+pareado na origem e concluiu provider/arquivo/API/download, identidade/escopo/datas e isolamento.
+É emissão integrada real seguida de reconciliação explícita; não é mero reuso prévio, nem prova
+de um único job concluído diretamente. Correção do clique testada localmente; job18 parou noOCR.
+Nove jobs/umPOST emissor, falhas preservadas porintenção; R$0 externo. OCR e prova direta corrigida
+bloqueiam a conclusão, além de terceiro/monitor/capacidade. Classificador pago nominalRR preparado,
+sem tarefa nova; autorização específica pedida, sem reaproveitar limites de outrasUFs.
+
+SC:duasGridTask/US$0,012 anteriores, limite consumido; grade dinâmica exige classificar novas
+imagens, sem interpretar continuação como token/sucesso. AL:success:false permanece falha,
+quatro tarefas/US$0,024 anteriores sem entrega, zero gasto novo. SP:experimento06h05 executado e
+recuperação silenciosa falhou; falta grant/renovação concedidos ao clienteSIDEB, sem novo login,
+reagenda ou promessa de24/7. Não confundir suporte do realm a refresh com direito do cliente.
+
+MonitorCE21h16 conferiu origem200 e arquivos própria/terceiro sem emissão; disponibilidade
+contínua não homologada. Perfis/PIDs SP/PE preservados, gates novos e API pública fechados,
+cardRR indisponível. AM/MS/RO/PE e demais pendências da matriz27UFs preservadas, sem fallback pago
+ou trabalho comercial. Provas reais, recuperação e capacidade continuam separadas.

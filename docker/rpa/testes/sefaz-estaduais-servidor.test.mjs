@@ -83,3 +83,19 @@ test('AL isolado mantém emissão e recuperação em rotas distintas e não exp�
   assert.equal(r.emissao_nova, false);assert.deepEqual(chamadas, [['fila'], ['certidao', 'UUID_LOCAL'], ['recuperar', 'UUID_LOCAL']]);
   assert.equal((await fetch(url + '/sefaz-sp/preparar', { method: 'POST', headers })).status, 404);
 });
+
+test('RR distingue processo disponível de emissão funcional e recupera sem fila emissora', async t => {
+  const chamadas = [], s = criarServidorEstadual({ token, ufs: ['RR'],
+    rr: async () => { chamadas.push('emitir');return { estado: 'FALHA' }; },
+    recuperarRr: async () => { chamadas.push('recuperar');return { estado: 'SUCESSO', emissao_nova: false }; },
+    fila: async (_a, _b, f) => { chamadas.push('fila');return f(); } });
+  await new Promise(r => s.listen(0, '127.0.0.1', r));
+  t.after(async () => { s.closeAllConnections();await new Promise(r => s.close(r)); });
+  const url = `http://127.0.0.1:${s.address().port}`, headers = { Authorization: `Bearer ${token}` };
+  const estado = await (await fetch(url + '/estado', { headers })).json();
+  assert.equal(estado.gate_aberto, false);assert.equal(estado.rr.funcional, 'EMISSAO_AUTONOMA_EM_VALIDACAO');
+  assert.deepEqual(chamadas, []);
+  const r = await (await fetch(url + '/sefaz-rr/recuperar', { method: 'POST', headers, body: '{}' })).json();
+  assert.equal(r.emissao_nova, false);assert.deepEqual(chamadas, ['recuperar']);
+  assert.equal((await fetch(url + '/sefaz-sp/preparar', { method: 'POST', headers })).status, 404);
+});

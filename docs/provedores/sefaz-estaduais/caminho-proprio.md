@@ -977,3 +977,26 @@ SC20h14 — duasGridTask nominalmente autorizadas consumidas/US$0,012; primeira 
 dinâmica e sustentou correção, segunda confirmou reposição semVerificar prematuro. Sem token
 final, POSTSEF ou emissão; autonomiaSC continua pendente.93Node e91PHP/1792asserções; gates
 públicos/API fechados e perfis preservados. Provas/custos no[ledgerSC](../sefaz-sc/smokes.md).
+
+### Continuação04/11,21h20 — RR no job e recuperação real, sem promover oferta
+
+A partir dec4893f4d: atendente nativoRR agora temOCR offline, captura/reserva cifrada antes do
+ato, travas porUUID/navegador, download estrito de mesma origem e recuperação sem reemissão.
+Protocolo17/conta comum emitiu novo015134 automaticamente; o cliqueCDP travou após o retorno200.
+Reconciliação do mesmo protocolo fez somente oGET pendente→provider→arquivo privado→API/download,
+conferindo alvo/escopo/datas/hash, replay sem novo lançamento, conflito422, outra conta404/fila0.
+A emissão automática real está comprovada; conclusão direta do job corrigido não está, pois a
+prova18 parou noOCR. O original0170E6/protocolo9 continua sendo reuso, sem reclassificar seu histórico.
+
+Falhas dos nove jobs10–18 e seisPOSTs preparatórios das sondas separadas preservados. Falso
+consenso doOCR foi identificado, pontuação deixou de ser reparada e leituras divergentes passam
+a impedir confirmação. Não basta confiança alta nem uma emissão correta para inferir taxa de
+acerto/escala. TarefaOCR paga nominalRR preparada/testada localmente, sem uso e aguardando limite
+específico. Custo externoRRR$0; nenhuma atribuição de custo zero ao suporte ou à infraestrutura.
+
+SC/AL seguem com diagnósticos/limites pagos anteriores, sem nova compra. SP não tem renovação
+oficial concedida aoSIDEB demonstrada; experimento06h05 falhou, mantenedor pausado, timer sem
+nova execução, perfisSP/PE preservados. CE monitorado sem emissão; AM/MS/RO/PE e demaisUFs não
+perdem suas limitações. Gates/API pública fechados, cardRR indisponível, abertura conjunta e
+sem fallback pago; nenhum preço/plano/cota/proposta alterado. Próxima provaRR deve discriminar
+conclusão direta corrigida, sem repetir emissão para preencher matriz.

@@ -15,9 +15,10 @@ export function conferirPedidoRr(url, metodo, corpo, documento) {
   if ([EVENTOS_RR.confirmar, EVENTOS_RR.dialogo].includes(evento) && !/^[A-Za-z0-9]{3,10}$/.test(p.get('cfield'))) throw Error('CAPTCHA_RR_AUSENTE');
   return { evento, documento: alvo, emissor: [EVENTOS_RR.confirmar, EVENTOS_RR.dialogo].includes(evento) };
 }
-export async function vigiarRr(page, { documento, privado, reservar, emitir = false } = {}) {
+export async function vigiarRr(page, { documento, privado, reservar, emitir = false, reterEmissao = false } = {}) {
   if (typeof privado !== 'function' || typeof reservar !== 'function') throw Error('PERSISTENCIA_RR_OBRIGATORIA');
   const cdp = await page.target().createCDPSession(), pendentes = new Set(), contagens = new Map(), pedidos = new Map();let encerrado = false, atualizar = false;
+  let resolver;const resultado = new Promise(r => { resolver = r; });
   cdp.on('Fetch.requestPaused', e => {
     const t = (async () => { let abortado = false;
       try {
@@ -32,22 +33,28 @@ export async function vigiarRr(page, { documento, privado, reservar, emitir = fa
           contagens.set(p.evento, n);
           if (p.evento === EVENTOS_RR.atualizar) atualizar = false;
           pedidos.set(e.requestId, p.evento);
-          await privado('PEDIDO', { ...e.request, cookies: await page.browserContext().cookies() });
+          await privado(p.evento === EVENTOS_RR.dialogo ? 'CHECKPOINT_PRE_EMISSAO' : 'PEDIDO', { ...e.request, cookies: await page.browserContext().cookies() });
           await reservar({ ...p, numero: n, iniciado_em: new Date().toISOString() });
         } else if (e.responseStatusCode !== undefined && u.origin === new URL(ENTRADA_RR).origin) {
           const r = await cdp.send('Fetch.getResponseBody', { requestId: e.requestId }), bytes = Buffer.from(r.body, r.base64Encoded ? 'base64' : 'utf8');
           if (bytes.length > 6 * 1024 * 1024) throw Error('RETORNO_RR_EXCESSIVO');
           await privado('RETORNO', { url: e.request.url, http: e.responseStatusCode, headers: e.responseHeaders, bytes_base64: bytes.toString('base64') });
+          if (pedidos.get(e.requestId) === EVENTOS_RR.dialogo) {
+            await privado('EMISSAO_RETORNO', { url: e.request.url, http: e.responseStatusCode, headers: e.responseHeaders, bytes_base64: bytes.toString('base64') });
+            resolver({ http: e.responseStatusCode, estado: 'EMISSAO_RETORNO_CAPTURADO' });
+            if (reterEmissao) { encerrado = true;abortado = true;await cdp.send('Fetch.failRequest', { requestId: e.requestId, errorReason: 'Aborted' }); }
+          }
           if (pedidos.get(e.requestId) === EVENTOS_RR.documento && e.responseStatusCode === 200) {
             const j = JSON.parse(bytes.toString());atualizar = Array.isArray(j.gxCommands) && j.gxCommands.some(c => c.refresh === 'POST');
           }
         }
       } catch (erro) {
         encerrado = true;abortado = true;await privado('INTERROMPIDO', { codigo: erro.message, url: e.request.url, metodo: e.request.method, corpo: e.request.postData }).catch(() => {});
+        resolver({ estado: 'INDETERMINADO_SEM_REEMISSAO' });
         await cdp.send('Fetch.failRequest', { requestId: e.requestId, errorReason: 'Aborted' }).catch(() => {});
       } finally { if (!abortado) await cdp.send('Fetch.continueRequest', { requestId: e.requestId }).catch(() => {}); }
     })();pendentes.add(t);t.finally(() => pendentes.delete(t));
   });
   await cdp.send('Fetch.enable', { patterns: [{ urlPattern: '*', requestStage: 'Request' }, { urlPattern: 'https://portalweb.sefaz.rr.gov.br/cnd/servlet/*', requestStage: 'Response' }] });
-  return { estado: () => ({ encerrado, eventos: Object.fromEntries(contagens) }), async drenar() { await Promise.allSettled([...pendentes]); }, async fechar() { encerrado = true;await Promise.allSettled([...pendentes]);await page.close();await cdp.detach().catch(() => {}); } };
+  return { resultado, estado: () => ({ encerrado, eventos: Object.fromEntries(contagens) }), async drenar() { await Promise.allSettled([...pendentes]); }, async fechar() { encerrado = true;await Promise.allSettled([...pendentes]);await page.close();await cdp.detach().catch(() => {}); } };
 }

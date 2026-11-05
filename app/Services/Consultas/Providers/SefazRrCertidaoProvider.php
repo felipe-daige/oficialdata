@@ -12,7 +12,7 @@ use App\Support\Documento;
 use Illuminate\Support\Str;
 use Symfony\Component\Process\Process;
 
-/** RR em manutenção: somente entrega de original existente, emissão pelo job pendente, sem revenda. */
+/** RR em manutenção: emissão nominal ou recuperação sem reemissão; sem revenda. */
 class SefazRrCertidaoProvider implements ConsultaProvider
 {
     public function nome(): string

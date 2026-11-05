@@ -5,7 +5,11 @@ owner: OficialData
 tags: [provedor, sefaz-rr, cnd-estadual, descoberta]
 ---
 
-# SEFAZ-RR — original emitido; API por recuperação, autonomia pendente
+# SEFAZ-RR — emissão automática no job; entrega recuperada pela API
+
+Estado vigente: [prova de 04/11,20h47–21h20](#job-nativo-e-recuperação-real--04112026-20h4721h20-brt).
+Houve emissão sem leitura humana do captcha dentro do job; a entrega exigiu reconciliação.
+Conclusão direta do job corrigido, confiabilidade do OCR e capacidade ainda não homologadas.
 
 [Origens](../origens.md) · [Matriz27UFs](../sefaz-estaduais/portais-uf.md)
 
@@ -88,6 +92,8 @@ já capturado; restauro de estado de captcha/formulário e crash real antes do G
 
 ### Implementação e prova da API
 
+Fotografia das19h56; o estado vigente do atendente e a emissão integrada estão na seção posterior.
+
 `SefazRrCertidaoProvider`, `SefazRr/CertidaoRrDocumento`, fonte/resolver/RpaClient/config,
 rotasRR e reconciliação interna implementados. O atendente padrãoRR é **somente leitura de
 original vinculado aUUID/dono/alvo**, sem Chrome, solver ou emissor; arquivo ausente falha em
@@ -131,3 +137,107 @@ Log04/11 — original0170E6 e entrega porAPI de conta comum comprovados, recuper
 rede; autonomia da emissão e capacidade mantidas pendentes, sem fallback pago ou alteração comercial.
 
 Verificação final20h14:93Node/91PHP/1792asserções e gates/perfis preservados; anexo`/var/www/html/assets-privados/sefaz-rr-sc-al-sp-20261104-1750-anexo-grid`, manifesto`421f5fe4e660da666babca73f1892cb0d7d0f419cf7bb83245602cb2c130ea0c`. EtapaSC separada, nenhuma emissão adicionalRR/AL/SP.
+
+## Job nativo e recuperação real — 04/11/2026,20h47–21h20 BRT
+
+**Protocolo17, conta integradora comum9270000000001**, banco exclusivo
+`oficialdata_test_sefaz_20261104_scjob`: orçamento200 → aceite202/fila1 → worker → RPA3030 →
+Chromium descartável/GeneXus → OCR local automático **spade** → Confirmar/diálogo → **umPOST
+EJSMSGBOX.ONCLICKOK.** → resposta200 com destino nativo. O checkpoint cifrado, incluindo os
+cookies da mesma sessão, e a reserva imutável foram gravados antes do ato. Não é reuso do0170E6.
+
+O cliqueCDP aguardou oXHR síncrono retido e terminou em `Input.dispatchMouseEvent timed out`,
+apesar de `EMISSAO_RETORNO` já estar durável. O job terminou sem documento/code615. **Não houve
+reenvio**: outro atendente, sem emissor/Chrome/OCR, recuperou o retorno e fez somente oGET pareado
+na origem, antes inexistente/não reservado. Provider conferiu PDF → arquivo privado → API200/
+download200. A reconciliação interna foi invocada explicitamente; não apresentar este caminho
+como um único job concluído sem recuperação.
+
+**Novo original015134**, CNPJ63.112.970/0001-07, F. D. D. SERVICOS LTDA, emissão04/11/2026 e
+validade02/02/2027, **7033bytes**, SHA256
+`7c469d42843ae1a90b2a960713a29a5c902c017d4665b17baced46235a760005`.
+Texto e visual conferidos. Mesma família/escopo/ressalvas do0170E6 e do histórico do slug atual:
+obrigações/tributos administrados pela SEFAZ-RR, sem débitos ainda não processados; nome/CNPJ
+informados pelo solicitante, sem validação cadastral independente ou ampliação paraPGE.
+
+Replay da aceitação manteve protocolo e ledger; conflito de alvo422; outra conta404 em status e
+PDF; fila0. Recuperação e replay local não alteraram o ledger, uma chamadaRPA só de recuperação,
+tokens temporários revogados. Em novo processo, funções de rede/Chrome/OCR recusando chamadas,
+mesmoPDF/hash e `emissao_nova=false`; outro dono recusado. **GET real da origem** na recuperação
+é distinto deste **replay local** posterior. O protocolo9/0170E6 continua sendo recuperação de
+original que existia antes do job; não reclassificar aquela prova como emissão integrada.
+
+### Correções e limites medidos nesta rodada
+
+`certidao.mjs` agora atende o fluxo nativo, mantendo o legado somente leitura. Reserva por
+UUID/dono/alvo, AES256-GCM, fsync antes doPOST, exclusão mútua por pedido e navegador; recuperação
+apenas de retorno/download, nunca reemissão. UmGET já reservado sem retorno durável permanece
+indeterminado. URL de download validada estritamente, mesma origem/rota, sem seguir redirects.
+Identidade, datas e escopo são conferidos pelo provider antes de arquivar/entregar.
+
+A conclusão passa a aguardar o retorno durável do guarda, sem bloquear no comandoCDP do clique.
+Teste local com clique que nunca retorna comprova conclusão/umPOST/umGET. A prova real seguinte,
+protocolo18, parou noOCR antes de confirmar/emitir; portanto a correção da conclusão direta
+**ainda não foi validada em nova emissão real**. Não repetir configurações só para testar sorte.
+
+Nove jobs reais, protocolos10–18, foram preservados separadamente:
+
+| Protocolo | Comportamento medido | POST emissor final |
+|---|---|---|
+| 10 | Timeout de networkIdle após duas seleções de tipo; DOM depois medido por sonda e espera corrigida | 0 |
+| 11 | wood: sem consenso; limiar100 comparado offline antes da próxima prova | 0 |
+| 12 | waste: ruído; componentes conexos corrigiram a leitura na mesma imagem offline | 0 |
+| 13 | stiff: fonte inclinada; reconhecimento local com três inclinações comparado offline | 0 |
+| 14 | same lido ssn; duas leituras com sinais externos criavam falso consenso; Confirmar não passou no diálogo | 0 |
+| 15 | sheep lido sheeo com alta confiança; Confirmar não passou no diálogo | 0 |
+| 16 | ERR_NAME_NOT_RESOLVED antes do formulário; DNS+GET posteriores200, semPOST | 0 |
+| 17 | spade automático, retorno emissor200; cliqueCDP travou; original015134 recuperado na mesma intenção | **1** |
+| 18 | please sem consenso; parada antes de Confirmar | 0 |
+
+Foram34POSTs nesses nove jobs, dos quais **um emissor final**, e umGET do original na
+recuperação. Sondas separadas2055/2056 fizeram **seisPOSTs de preparação no total**
+(dois na primeira, quatro na segunda), zero confirmação/emissão. Não confundir preparação de
+formulário, confirmação de captcha e ato emissor. Todas as falhas/tokens/resultados de teste
+ficam preservados; limpeza dos bancos continua pendente, sem bloquear.
+
+OCR local: Tesseract6.0.1/sharp0.34.5, treinoeng comSHA conferido; filtro de componentes e
+TrOCR local opcional, modeloXenova/trocr-small-printed/revisão
+`56c1626ea0b4aab378f3228235be2e824d4256bd`, arquivos comSHA conferidos, rede remota desativada.
+SomentePNG renderizado140×39; não lê resposta interna do widget. Modelo auxiliar atingiu cerca
+de430MiB deRSS no teste local; não é medição de capacidade ou custo de infraestrutura por documento.
+
+A hipótese de corte dos descendentes **não se confirmou**: usar a imagem integral continuou
+lendo sheeo. Duas reamostragens sem interpolação produziram sheep; a divergência agora invalida
+o consenso em vez de escolher a leitura mais conveniente. Pontuação externa não é removida para
+criar consenso. Nos sete exemplos arquivados usados no replay final, cinco tiveram leitura e
+dois pararam sem consenso; amostra de desenvolvimento, sem inferir taxa de acerto em produção.
+O caso18 confirma uma parada conservadora real. OCR ainda é o bloqueio operacional concreto.
+
+### Implantação e critérios que continuam abertos
+
+Atendente padrãoRR usa o novo módulo, mas emissão exige autorização nominal porUUID/dono/alvo,
+`max_emissoes=1`, nome conhecido e OCR configurado. Sem isso, não abreChrome. Recursos OCR foram
+preparados em diretório privado isolado noCJF; nenhum serviço humano ou ChromeSP/PE reiniciado.
+Gates/URL globalRR e API pública continuam fechados. Saúde do processo diz emissão em validação,
+sem transformar processo ativo em entrega funcional. CardRR permanece indisponível.
+
+Um classificador **ImageToTextTask/2Captcha**, até uma tarefa, foi preparado e testado localmente
+como experimento alternativo explícito, sem fallback doOCR local. Exige autorização paga nominal
+RR, reserva cifrada antes da compra, só imagem, nenhum CNPJ/cookie/token; custo emUSD preservado
+ou desconhecido se ausente. Não está habilitado no atendente padrão nem foi usado nesta rodada.
+Pergunta específica enviada para uma prova do job corrigido; os limites pagos anteriores de
+MS/MA/AL/SC não foram reaproveitados emRR. **Gasto externo desta rodadaRR: R$0/US$0.**
+
+- [x] Emissão nativa automática dentro de um jobAPI, sem leitura humana do captcha.
+- [x] Recuperação real doGET pendente → provider → arquivo privado → API/download/isolamento/replay.
+- [x] Limites dePOST/GET, checkpoint anterior ao ato, travas e cenários de falha testados localmente.
+- [ ] Job corrigido concluído diretamente em prova real, OCR confiável e recuperação operacional automática.
+- [ ] Terceiro, outros desfechos, lote/concorrência/volume, monitor funcional contínuo e disponibilidade comercial.
+
+Log04/11,21h20 — RR015134 emitida pelo job, entregue por reconciliação sem reemissão; bloqueioCDP
+corrigido/testado localmente e limitações doOCR medidas, sem promover autonomia/capacidade/oferta.
+
+Evidências seladas em `assets-privados/sefaz-rr-job-20261104-2117`:538artefatos,
+manifestoSHA256`8405126ede45da75564aa2a9c15ed8b06f9e75b9b9d4214d9f751c13cc714adf`;
+103testesNode e cincoPHP/43asserções, Pint aprovado. Os envelopes v1 dependem do caminho original
+registrado e da chave/tokenRPA; manter esse estado e planejar migração/rotação antes de alterá-los.

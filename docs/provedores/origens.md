@@ -681,3 +681,9 @@ redirect até login gov.br, sem recuperação silenciosa ou bloqueio da guarda. 
 perda anterior e autonomia24/7 continuam pendentes; nenhum novo login solicitado.
 
 04/11,19h56 — [RR](sefaz-rr/README.md): original próprio0170E6/7033bytes e entrega viaAPI comum por recuperação, equivalência negativa com histórico; captcha assistido/autonomia e capacidade pendentes. [AL](sefaz-al/README.md) bloqueia success:false; [SP](sefaz-sp/README.md) separa mecanismos oficiais do realm/upstream, sem nova autenticação. Gates fechados e abertura conjunta.
+
+04/11,21h20 — [RR](sefaz-rr/README.md): novo015134 emitido automaticamente dentro do job17 e
+entregue por recuperação doGET pareado/arquivo/API, sem reemissão; conclusão direta corrigida e
+OCR confiável pendentes. CardRR indisponível/gates fechados, sem capacidade comercial inferida.
+SC/AL sem novo gasto; SP sem renovação oficial concedida comprovada ou novo login; CE monitorado,
+perfisSP/PE preservados. [Matriz27UFs](sefaz-estaduais/portais-uf.md) mantém as pendências anteriores.
