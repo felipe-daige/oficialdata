@@ -3,7 +3,9 @@
 namespace App\Services\Comercial;
 
 use App\Models\ConsultaLote;
+use App\Models\ParecerUso;
 use App\Services\Admin\AuditoriaReceitaService;
+use App\Services\Analista\AvisoAnalista;
 use App\Support\NomeFonte;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
@@ -52,6 +54,9 @@ class ResumoOperacao
         'busca_processual' => 'Busca processual',
     ];
 
+    /** @var Collection<int, ParecerUso> recomendações citadas no último texto diário; ver {@see self::confirmarAvisos()} */
+    private Collection $citados;
+
     private const DIAS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
 
     /**
@@ -64,14 +69,31 @@ class ResumoOperacao
     {
         [$ini, $fim] = $this->periodo($tipo, $referencia);
         $dados = $this->dados($ini, $fim);
+        $this->citados = collect();
 
-        if ($tipo === self::DIARIO && ! $dados['movimento']) {
+        // Recomendações do analista: só no diário, e um dia parado com recomendação ainda manda o aviso.
+        $recomendacoes = $tipo === self::DIARIO ? (config('analista.aviso_ativo') ? app(AvisoAnalista::class)->paraOResumo() : collect()) : collect();
+
+        if ($tipo === self::DIARIO && ! $dados['movimento'] && $recomendacoes->isEmpty()) {
             return null;
         }
+        $this->citados = $recomendacoes;
 
         $anterior = $tipo === self::SEMANAL ? $this->dados($ini->subWeek(), $ini) : null;
 
         return $this->montar($tipo, $ini, $fim, $dados, $anterior);
+    }
+
+    /**
+     * Marca como avisadas as recomendações do último texto. Chamar SÓ depois de o envio dar certo:
+     * quem apenas imprime não gasta o teto do dia nem some com a recomendação.
+     */
+    public function confirmarAvisos(): void
+    {
+        if (isset($this->citados)) {
+            app(AvisoAnalista::class)->marcarAvisados($this->citados);
+            $this->citados = collect();
+        }
     }
 
     /** @return array{0: CarbonImmutable, 1: CarbonImmutable} início e fim (exclusivo) em São Paulo */
@@ -236,6 +258,14 @@ class ResumoOperacao
 
         $l = ["*OficialData — {$titulo}*", ''];
 
+        $recomendacoes = $this->citados ?? collect();
+        if (! $semanal && ! $d['movimento']) {
+            // Só chega aqui com recomendação (o diário parado sem ela nem é montado): sem o corpo zerado.
+            $l[] = 'Sem consultas nem movimento de saldo no dia.';
+
+            return implode("\n", [...$l, ...$this->blocoAnalista($recomendacoes)]);
+        }
+
         $internas = $d['consultas_internas'] === 1 ? '1 interna' : "{$d['consultas_internas']} internas";
         $l[] = "*Consultas: {$d['consultas']}* ({$d['consultas_clientes']} de clientes · {$internas})".$comparar('consultas_clientes', false);
         if ($d['origens'] !== []) {
@@ -292,7 +322,25 @@ class ResumoOperacao
             $l[] = '*Novos:* '.implode(' · ', $novos);
         }
 
+        $l = [...$l, ...$this->blocoAnalista($recomendacoes)];
+
         return implode("\n", $l);
+    }
+
+    /** @return list<string> */
+    private function blocoAnalista(Collection $recomendacoes): array
+    {
+        if ($recomendacoes->isEmpty()) {
+            return [];
+        }
+
+        $aviso = app(AvisoAnalista::class);
+        $l = ['', '*Analista: '.($recomendacoes->count() === 1 ? 'uma recomendação' : $recomendacoes->count().' recomendações').'*'];
+        foreach ($recomendacoes as $p) {
+            $l[] = '• '.$aviso->linha($p);
+        }
+
+        return $l;
     }
 
     private function reais(float $valor): string

@@ -20,6 +20,14 @@ return [
     'aprovacoes_dia' => (int) env('ANALISTA_APROVACOES_DIA', 20),
     'recomendacoes_dia' => (int) env('ANALISTA_RECOMENDACOES_DIA', 3),
 
+    // No máximo isto por resumo diário (o resto do teto do dia fica para o aviso imediato).
+    'recomendacoes_resumo' => (int) env('ANALISTA_RECOMENDACOES_RESUMO', 2),
+
+    // 🔴 Interruptor do aviso AUTOMÁTICO (bloco no resumo das 08:00 e `analista:avisar` agendado).
+    // Nasce desligado: o primeiro envio real é decisão do dono depois de ver o texto
+    // (`resumo:operacao diario --analista` e `analista:avisar` imprimem sem enviar).
+    'aviso_ativo' => (bool) env('ANALISTA_AVISO_ATIVO', false),
+
     // Hora (São Paulo) do aviso diário.
     'aviso_hora' => (int) env('ANALISTA_AVISO_HORA', 1),
 ];

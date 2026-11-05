@@ -357,3 +357,7 @@ Schedule::command('assinatura:encerrar-canceladas')->everyFiveMinutes()->without
 Schedule::command('api:sonda-fila')->everyFiveMinutes()->withoutOverlapping();
 Schedule::command('analista:derivar-desistencias')->everyTenMinutes()->withoutOverlapping();
 Schedule::command('analista:classificar')->hourlyAt(5)->withoutOverlapping();
+// Aviso imediato do analista ao WhatsApp do dono: só classe quente, 1 por hora, dentro do teto do dia.
+// Depois da classificação (hh:05) para ver o estado do momento.
+Schedule::command('analista:avisar --enviar')->hourlyAt(20)->timezone('America/Sao_Paulo')->withoutOverlapping(30)
+    ->when(fn () => (bool) config('analista.aviso_ativo'));
