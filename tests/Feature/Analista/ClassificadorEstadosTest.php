@@ -233,3 +233,16 @@ it('prefere pagou_saldo_parado a uma_vez_e_sumiu', function () {
 
     expect(estado($user))->toBe(UsuarioEstado::PAGOU_SALDO_PARADO);
 });
+
+it('o banco impede dois estados abertos para o mesmo usuario, mas aceita fechados', function () {
+    $user = usuarioComIdade(10);
+    $linha = fn (?\Illuminate\Support\Carbon $saiu) => UsuarioEstado::create([
+        'user_id' => $user->id, 'estado' => UsuarioEstado::NUNCA_RODOU, 'entrou_em' => now(), 'saiu_em' => $saiu,
+    ]);
+
+    $linha(null);
+    $linha(now());
+    $linha(now());
+
+    expect(fn () => $linha(null))->toThrow(\Illuminate\Database\QueryException::class);
+});

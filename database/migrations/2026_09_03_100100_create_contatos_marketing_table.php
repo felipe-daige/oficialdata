@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
@@ -83,6 +84,11 @@ return new class extends Migration
             $table->index(['estado', 'saiu_em']);
         });
 
+        // No máximo UM estado aberto por usuário, garantido pelo banco (não por convenção): sem isto,
+        // uma duplicata aberta nunca se cura, pois o classificador fecha só a linha mais nova.
+        // Índice parcial não existe no Blueprint; PostgreSQL é o único banco do projeto.
+        DB::statement('CREATE UNIQUE INDEX usuario_estados_um_aberto_por_usuario ON usuario_estados (user_id) WHERE saiu_em IS NULL');
+
         // O parecer do analista e seu desfecho; a medição (gasto em 14 dias) mora aqui.
         // `decisao`: pendente | aprovado | recusado | editado.
         Schema::create('pareceres_uso', function (Blueprint $table) {
@@ -113,6 +119,7 @@ return new class extends Migration
     public function down(): void
     {
         Schema::dropIfExists('pareceres_uso');
+        DB::statement('DROP INDEX IF EXISTS usuario_estados_um_aberto_por_usuario');
         Schema::dropIfExists('usuario_estados');
         Schema::dropIfExists('eventos_uso');
         Schema::dropIfExists('contatos_marketing');
