@@ -722,6 +722,9 @@ class AuthController extends Controller
 
             DB::commit();
 
+            // Jornada anônima -> pessoa (nunca lança; ver ColarVisitante).
+            app(\App\Services\Analista\ColarVisitante::class)->colar($user, $request);
+
             // Desde 2026-09-30 o cadastro não concede trial: o saldo vem do bônus de qualificação
             // (docs/produtos/bonus-qualificacao.md).
             $bonusMaximo = \App\Support\TrialOferta::maximo();

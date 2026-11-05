@@ -79,6 +79,19 @@
         banner.classList.remove('hidden');
     }
 
+    // Identificador anônimo de visita, só com o aceite dos opcionais. Não é httpOnly porque nasce
+    // aqui no JS (o servidor não lê localStorage); o AuthController o lê no cadastro (ColarVisitante).
+    function garantirVisitante() {
+        try {
+            if (/(?:^|;\s*)od_visitante=/.test(document.cookie)) return;
+            var id = (window.crypto && crypto.randomUUID) ? crypto.randomUUID()
+                : 'v' + Date.now().toString(36) + Math.random().toString(36).slice(2, 12);
+            document.cookie = 'od_visitante=' + id + '; Max-Age=31536000; Path=/; SameSite=Lax'
+                + (location.protocol === 'https:' ? '; Secure' : '');
+        } catch (e) { /* sem cookie, jornada parcial */ }
+    }
+    if (decidido === 'accepted') garantirVisitante();
+
     function registrar(valor) {
         try { window.localStorage.setItem(KEY, valor); } catch (e) { /* modo privado: só esconde */ }
         banner.classList.add('hidden');
@@ -88,6 +101,7 @@
     var no = document.getElementById('cookie-consent-reject');
     if (ok) ok.addEventListener('click', function () {
         registrar('accepted');
+        garantirVisitante();
         // Libera o carregamento do tracking na hora (partials/tracking-base escuta este evento).
         try { window.dispatchEvent(new Event('od:cookie-consent-accepted')); } catch (e) {}
     });
