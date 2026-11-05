@@ -132,7 +132,8 @@ final class CatalogoSessoes
                 'nome' => 'Juntas comerciais (JUCEES, JUCESE, JUCEMG)', 'conta' => 'gov.br', 'chrome' => null, 'modo' => 'encadeado_govbr',
                 'sinais' => ['jucees', 'jucese', 'jucemg'],
                 'mantem' => '`govbr-manter.mjs` a cada 5 min', 'teto' => 'fixo: JUCEMG 10 h, Sigfácil (JUCEES/JUCESE) 16h41',
-                // JUCEMG reconfirmada em 05/11/2026: 9h52 do login (04/11 04h15 → 14h07).
+                // JUCEMG medida duas vezes em 05/11/2026 e o teto é fixo: 9h52 (login 04/11 04h15 →
+                // queda 14h07) e 10h03 (login 05/11 01h09 → queda 11h12). Ping não estende.
                 'religa_sozinho' => false, 'experimental' => false,
                 'recuperar' => [
                     'silencio' => 'Keep-alive parado: `scripts/rpa/govbr-manter-seguro.sh` (o religador do host faz isso sozinho em até 2 min). Sem `--relogar`, que usa 2Captcha pago.',
@@ -145,10 +146,14 @@ final class CatalogoSessoes
             'pdpj' => [
                 'nome' => 'PDPJ (processos e SEEU)', 'conta' => 'gov.br', 'chrome' => 'govbr_recuperacao', 'modo' => 'encadeado_govbr',
                 'sinais' => ['pdpjprocessos', 'pdpjseeu'],
-                // Teto medido em 05/11/2026: login 04/11 04h15, os dois caíram juntos 16h09 =
-                // 11h54, com o keep-alive de 5 min rodando o tempo todo. Ping não estendeu.
+                // Teto medido duas vezes em 05/11/2026, com o keep-alive de 5 min rodando o tempo
+                // todo e sem que o ping estendesse nada: 11h54 (login 04/11 04h15 → queda 16h09)
+                // e 11h26 (login 05/11 01h09 → queda 12h35). Os dois sinais caem JUNTOS, no mesmo
+                // ciclo, porque compartilham o login gov.br. É ~1h30 mais que a JUCEMG, e a
+                // hipótese é a cadeia mais longa: o PDPJ atravessa dois IdPs em série
+                // (gov.br → sso.cloud.pje.jus.br → portal), visto no inventário de abas de 05/11.
                 'mantem' => '`govbr-manter.mjs` a cada 5 min, no Chrome `govbr-recuperacao`',
-                'teto' => 'fixo: ~11h54 (1 medição, 05/11/2026)',
+                'teto' => 'fixo: ~11h30 (2 medições, 05/11/2026)',
                 'religa_sozinho' => false, 'experimental' => false,
                 'recuperar' => [
                     'silencio' => 'Keep-alive parado: `scripts/rpa/govbr-manter-seguro.sh` (o religador do host sobe sozinho em até 2 min).',

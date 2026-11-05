@@ -494,3 +494,36 @@ Commits: `b69ee1f7`, `e06a3c86`, `96dbadb5`, e os de 03/11 `28fb856c`, `bac649b2
   Inventário do `:90` conferido por `Target.getTargets`: 6 abas é o certo, 3 do keep-alive (uma por
   origem, reusadas por `targetId` dentro da geração) e 3 humanas do login; o robô nunca adota aba
   humana, por causa do incidente de 09/10/2026.
+- 2026-11-05 (tarde) — **Tetos confirmados em segunda medição, e o 2FA do gov.br mora no perfil.**
+  O login humano de 01h09 caiu no mesmo lugar: JUCEMG 11h12 (**10h03**) e PDPJ/SEEU 12h35
+  (**11h26**), os dois sinais do PDPJ no mesmo ciclo, porque compartilham o login. Com as medições
+  da manhã dá JUCEMG 9h52/10h03 e PDPJ 11h54/11h26 — **o teto é fixo e conta do login, não da
+  inatividade**; o keep-alive de 5 min rodou sem falha nas duas vezes. O PDPJ tem ~1h30 a mais que a
+  JUCEMG, e a hipótese é a cadeia mais longa: o inventário de abas mostrou `sso.cloud.pje.jus.br`
+  entre o gov.br e o portal, ou seja **dois IdPs em série** contra um só da JUCEMG.
+  🔴 **O "confiar neste navegador" do 2FA está gravado no perfil `govbr-recuperacao`.** Medido pelo
+  relogin de hoje: o operador entrou com CPF, captcha de 2 páginas e senha, e **o 2FA não foi
+  pedido**. Duas consequências. (1) O perfil deixou de ser "só sessão" e passou a guardar o token de
+  dispositivo confiável: recriá-lo não custa um login, custa uma volta de 2FA no celular do dono, o
+  que encarece qualquer rebuild do `rpa-1` além do que a memória `project_rpa_imagem_diverge_working_tree`
+  já dizia. (2) A lacuna da autonomia encolheu para **um item só, o captcha** — CPF é dado conhecido,
+  senha é segredo guardável, dispositivo já é confiável e o keep-alive já segura a sessão. Esse item
+  é exatamente o que a política de 20/10/2026 proíbe terceirizar (`govbr-relogar.mjs` devolve
+  `AGUARDANDO_INTERVENCAO_HUMANA` por decisão, não por falta de código: a versão com 2Captcha existiu
+  de 05 a 20/10 e está no histórico do git). Então religar relogin automático é barato e **continua
+  sendo decisão do Felipe**, não lacuna técnica a fechar por iniciativa de agente.
+  ⚠️ **`resumoAbas()` é foto tirada no meio do ciclo, e isso engana.** Três leituras separadas por
+  4 s mostraram `www.jus.br` e `sso.cloud.pje.jus.br` aparecerem e sumirem: eram as **próprias abas
+  do keep-alive em trânsito** pelo SSO, não abas humanas sobrando. Nesta sessão a leitura errada
+  chegou a virar recomendação de fechar as duas, o que teria matado aba do robô. Quem ler o campo
+  `abas.origens` tem de saber que origem estranha pode ser aba própria navegando; o estado estável do
+  `:90` é **2 abas por origem × 3 origens = 6**, uma do robô e uma humana em cada.
+  ⚠️ **Dívida achada no lançador:** `scripts/rpa/govbr-manter-seguro.sh` copia da working tree só
+  `govbr-manter.mjs`, `govbr-encadear.mjs`, `govbr-relogar.mjs` e `cdp-cru.mjs` — **não** copia
+  `cdp-browser-ws.mjs` nem `infra/sessoes.mjs`. É por isso que a cópia instalada do
+  `cdp-browser-ws.mjs` estava velha (sem `alvos()`) e exigiu instalação à mão hoje. Enquanto não
+  copiar os três, a divergência volta a cada deploy.
+  O reinício do keep-alive para carregar o código novo foi gasto no momento de graça: as três sessões
+  já estavam `CAIU`, então não custou clique humano nenhum. Confirmado no ar depois do login:
+  `abas 6` no log e o inventário por origem no `status.json`, com os três em página autenticada
+  (`selecionarCertidao.seam`, `/home`, `/tela-consulta`).

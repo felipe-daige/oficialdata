@@ -115,7 +115,14 @@ o `adquirir` antes de conectar, então o diálogo de "Permitir" não nasce mais 
 por consentimento exige `cli.mjs … retomar-humano` ANTES de o humano clicar, ou ele espera em vão. A
 janela é de 180 s do início do ciclo. O sinal agora distingue `CONSENTIMENTO_PENDENTE` de
 `FALHA_TECNICA`, e o keep-alive publica contagem de abas por origem (6 no `:90` é o certo: 3 do robô,
-3 humanas). Detalhe em [handoff de 04/11](handoff-2026-11-04-sessoes-govbr-porta-automacao.md), Log.
+3 humanas). ⚠️ Essa contagem é foto do meio do ciclo: origem estranha pode ser **aba própria em
+trânsito** pelo SSO, não aba humana sobrando — não fechar aba por causa dela. Na mesma tarde a
+segunda medição confirmou que **o teto é fixo e conta do login** (JUCEMG 10h03, PDPJ 11h26), e o
+relogin provou que o **2FA "confiar neste navegador" está gravado no perfil**: entra com CPF, captcha
+e senha, sem 2FA. Isso encarece recriar o perfil (custa uma volta de 2FA, não só um login) e reduz a
+lacuna da autonomia ao captcha — que a política de 20/10/2026 proíbe terceirizar, então relogin
+automático segue decisão do Felipe, não pendência técnica. Detalhe em
+[handoff de 04/11](handoff-2026-11-04-sessoes-govbr-porta-automacao.md), Log.
 
 Log19/10/2026 — Confirmação visual independente por captura X11 do display93: MTE em `/Certidao/Emitir`, nome do titular, opção Sair, formulário de emissão e contador de sessão visíveis. Nenhuma confirmação humana pendente. Sem CDP, reabertura de VNC, emissão ou integração de atendente; outra sessão responsável pela reorganização avisada para preservar esse Chrome.
 
