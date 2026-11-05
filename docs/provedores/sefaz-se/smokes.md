@@ -165,3 +165,29 @@ capacidade e monitor funcional; esta prova não os encerra.
 Integridade final do pacote compartilhadoSP/SE:1788arquivos/manifestos internos conferidos,
 manifestoSHA256`f52d3dd89293dfbc1e33248070cadf80050814ccec4a42d379446cfc8a05f934`;
 86testesNode/21arquivos passaram após o monitorSP. Nenhuma nova emissãoSE para conferir hashes.
+
+## 05/11,17h48–17h54 — report existente401; recuperação A1 sem completar contexto
+
+Escopo próprio719570/2026, intenção anterior61871f3f, nenhum novoPOSTemissor. UmGET do report
+comBearer do checkpoint cujoexp anunciado era02:52:15BRT retornou401 às17:48:37.278.
+MetadadosJWT decodificados/assinatura não validada; recusa comprovada, causa exclusiva do401
+não inferida. Reserva/checkpoint/retorno cifrados antes/depois daúnica chamada, sem retry.
+Erro local inicialENOTDIR enumerouarquivo de trava como diretório; ocorreu antes dareserva/
+rede, corrigido somente o filtro e exigida a pasta ainda vazia para continuar.
+
+Implementação opcional recuperarSessaoReport:true exige401/intenção/dono/reserva imutável,
+autenticadorA1 oficial, umGET e nenhum cliqueemissor.403/resultadoindeterminado não viram
+reauth; queda após reserva impede repetição. Runtime padrão e piloto3035 não alterados.
+Teste local cobre401/replay/isolamento/403/queda/semcheckpoint; não é entrega real homologada.
+
+Prova17:53:14–17:53:54: umA1GET302, callback e doisgrants200; vínculo próprio conferido;
+após clique, zeroPOSTcontexto observado, falhaVINCULO_SE_SEM_CONFIRMACAO_SERVIDOR.
+**ZeroGETadicional de report/zeroPDFrecuperado/zeroemissão/solver/R$0.** OHTML conserva botão
+nativo habilitado; não atribuir ausência do pedido a recusa do servidor. Sem repetição.
+Original719570/API20 e novo721856/API21 integral permanecem válidos emseus escopos anteriores.
+Próximo bloqueio: medir por que o clique não disparoucontexto antes de retestar recuperação.
+
+Provas no pacote `assets-privados/sefaz-sp-erl-se-report-20261105-1750`,54artefatos,
+manifestoSHA256`822b0f1d37072d2172d5d942e1bf821ef2cbd5e7a32ce4a0db37c82698218a1b`;
+96Node/23arquivos locais aprovados no conjunto. PerfisSP/PE e gates/abertura conjunta preservados,
+semfallbackpago ou trabalho comercial; expiração/report/noite/restart/capacidade ainda pendentes.

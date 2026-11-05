@@ -9,6 +9,10 @@ tags: [provedor, sefaz-se, cnd-estadual, descoberta]
 
 [Contrato](README.md) · [Ledger](smokes.md)
 
+05/11,17h58 — report719570 recusou credencial anunciada vencida com401. Recuperação A1
+integrada como opção fechada/testada; prova real autenticou mas não disparou POSTcontexto,
+sem GET adicional/PDF/reeemissão. Não altera a prova integral721856/API21 nem a disponibilidade;
+recuperação após expiração segue pendente. Detalhes noREADME/ledger, gasto incrementalR$0.
 Atualização05/11,16h52: novo job nominalA1→contexto→formulário→emissão721856/2026→API21
 privada integral comprovado, semhumano/solver; umPOST/umGET, original212057bytes, replay local
 emprocesso novo e isolamento404. Não é reuso da719570/API20. Gates/runtime geral permanecem

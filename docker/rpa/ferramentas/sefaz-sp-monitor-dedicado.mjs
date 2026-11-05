@@ -1,8 +1,7 @@
 import { readFile, mkdir, open, rename } from 'node:fs/promises';
-import { createRequire } from 'node:module';
 import { comChromeDedicadoSp } from '../src/sefaz-sp/dedicado.mjs';
 import { conectarCdpManterSp, manterAplicacaoSp } from '../src/sefaz-sp/manter.mjs';
-import { rodadaMonitorDedicadoSp, admissaoMonitorDedicadoSp } from '../src/sefaz-sp/monitor-dedicado.mjs';
+import { rodadaMonitorDedicadoSp, admissaoMonitorDedicadoSp, lerAbaMonitorSp, esperaLoginMonitorSp } from '../src/sefaz-sp/monitor-dedicado.mjs';
 const base = process.argv[2], dir = base + '/monitor';
 async function ler(nome) { try { return JSON.parse(await readFile(dir + '/' + nome, 'utf8')); } catch (e) { if (e.code === 'ENOENT') return null;throw e; } }
 async function salvar(nome, dados) {
@@ -22,18 +21,18 @@ if (process.argv.includes('--estado')) {
     process.exit(0);
   }
   await comChromeDedicadoSp({ base,
-    conectar: browserURL => createRequire('/app/package.json')('puppeteer-core').connect({ browserURL, defaultViewport: null }),
-    executar: async (browser, meta) => {
+    conectar: async browserURL => {
+      const cdp = await conectarCdpManterSp({ browserURL });
+      return { ...cdp, disconnect: () => cdp.fechar() };
+    },
+    executar: async (cdp, meta) => {
       await mkdir(dir, { recursive: true, mode: 0o700 });
       const anterior = await ler('estado.json');
       if (login.estado !== 'LOGIN_HUMANO_E_SERVIDOR_CONFIRMADOS' && !anterior?.servidor_confirmado) {
-        let formulario = false;
-        for (const page of await browser.pages()) formulario ||= await page.evaluate(() => location.hostname === 'www4.fazenda.sp.gov.br'
-          && !!document.querySelector('#formEmitir #tipoDocumento')
-          && [...document.querySelectorAll('button')].some(b => b.textContent.trim() === 'Sair')
-          && !/HTTP ERROR 500|Problema \(20\)|Failed to resume the session/i.test(document.body?.textContent ?? '')).catch(() => false);
-        if (!formulario) {
-          console.log(JSON.stringify({ estado: 'AGUARDANDO_LOGIN_COMPROVADO', admissao: false, rede_nesta_rodada: false }));return;
+        const aba = await lerAbaMonitorSp(cdp);
+        if (!aba.formulario) {
+          const estado = esperaLoginMonitorSp(aba);
+          await salvar('estado.json', estado);console.log(JSON.stringify(estado));return;
         }
         // O operador pode terminar depois do observador. DOM só libera a leitura nova,
         // nunca a admissão: manterAplicacaoSp ainda precisa confirmar o servidor.

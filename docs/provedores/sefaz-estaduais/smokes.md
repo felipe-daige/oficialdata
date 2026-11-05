@@ -820,3 +820,20 @@ semfallbackpago e sem trabalho comercial.
 Anexo final11artefatos `assets-privados/sefaz-sp-entrada-se-autenticacao-20261105-1515-verificacao`,
 manifestoSHA256`73314a0c65dae00f9c018a7e593a1c06e3fdcf5f600c7128be0e6bcccf170b7b`;
 replaySE local pósrestart, códigos e gates/perfis conferidos; pacote188anterior íntegro.
+
+
+## 05/11,17h58 — SP captcha aprovado/recusa gov.br; SE report401 e recuperação limitada
+
+[SP](../sefaz-sp/smokes.md): confirmação humana capturada passivamente, hCaptcha200/pass:true
+→POSTgov.br400 comtokenpareado/CPF/CSRF presentes; DOMERL0000900. Causa interna desconhecida,
+sem repetir solver. Monitor1747 corrigido/CDP limitado/timeout dentro docontainer, registra
+recusa/admissãofalse sem iniciar navegação; VNC encerrado,0POSTA1SP/emissão/solver.
+[SE](../sefaz-se/smokes.md): umGET do719570 comcredencial anunciada vencida→401. RecuperaçãoA1
+opcional implementada; prova autenticou mas não disparou POSTcontexto, zeroGETadicional/PDF/
+emissão. Job721856/API21 anterior preservado; não confundir teste local com recuperação real.
+
+96Node/23arquivos passaram. Pacote54artefatos
+`assets-privados/sefaz-sp-erl-se-report-20261105-1750`, manifestoSHA256
+`822b0f1d37072d2172d5d942e1bf821ef2cbd5e7a32ce4a0db37c82698218a1b`.
+Gasto externo incrementalR$0, gates públicos fechados/abertura conjunta, perfisSP/PE/demaisUFs
+preservados, semfallbackpago e sem alterações comerciais.

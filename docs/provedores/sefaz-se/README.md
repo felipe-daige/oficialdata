@@ -9,6 +9,38 @@ tags: [provedor, sefaz-se, cnd-estadual, descoberta]
 
 [Origens](../origens.md) · [Matriz27UFs](../sefaz-estaduais/portais-uf.md)
 
+## Continuação 05/11,17h48–17h54 — report401 e recuperação A1 preparada, ainda sem PDF novo
+
+Uma sondagem GET do **report existente719570/2026**, sem emitir, usou a credencial cujo
+`exp` anunciado venceu02:52:15BRT e recebeu **HTTP401**. A data do JWT foi apenas decodificada,
+sem validação de assinatura; a recusa real comprova que essa credencial não recupera o report,
+sem atribuir exclusivamente à expiração uma causa interna não publicada.
+
+Implementado `recuperacao-autenticada.mjs`: somente após401 e intenção válida, reserva durável
+antes do A1, um GET do report existente e zero emissão;403/erro indeterminado não disparam login.
+Integração opcional `recuperarSessaoReport:true` na composição autenticada. Default permanece
+desligado; checkpoint final já arquivado continua replay local sem rede. Queda após reserva
+outra vez só permite inspeção, sem refazer autenticação/GET; fila/trava e dono preservados.
+
+**Prova real da recuperação17:53:14→17:53:54:** A1GET302, callback e dois grantsPOST200,
+vínculo próprio conferido no DOM. Após o clique, **zero POST mudar-vinculo** foi observado;
+terminou `VINCULO_SE_SEM_CONFIRMACAO_SERVIDOR`, zero GET adicional de report/zero emissão.
+Não é recusa de um POST pelo servidor: o pedido não foi disparado. Botão nativo constava
+habilitado no HTML; causa do clique não concluído permanece aberta. Não repetir até diagnosticar.
+Original719570 e novo721856/API21 anteriores permanecem íntegros e homologados no seu escopo.
+
+Na rodada: um GETreport401, um A1mTLS,0POSTcontexto/0POSTemissor, nenhum humano/solver/gasto.
+Código publicado apenas no laboratório `recuperacao-release-20261105-1800`; não mudou o piloto
+nominal3035 nem o runtime compartilhado.96Node/23arquivos no conjuntoSP/SE passaram, incluindo
+replay,401/403, reserva e isolamento; não comprovam a recuperação funcional interrompida.
+Próxima evidência necessária: disparo/retorno do contexto e GET autenticado do mesmo documento,
+identidade/escopo/datas conferidos, sem reemissão. Noite/restart/capacidade/equivalência permanecem.
+
+Pacote `assets-privados/sefaz-sp-erl-se-report-20261105-1750`,54artefatos, manifestoSHA256
+`822b0f1d37072d2172d5d942e1bf821ef2cbd5e7a32ce4a0db37c82698218a1b`.
+Log05/11,17h58 — recusa401 real registrada, recuperação A1 implementada/testada localmente,
+prova funcional parou antes do report; gates fechados/abertura conjunta e perfis SP/PE preservados.
+
 ## Continuação 05/11,16h49–16h52 — nova intenção integral pelo job/API privada
 
 - [x] ProtocoloAPI21, conta comum9390000000011 em banco/fila privados existentes;

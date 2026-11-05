@@ -1007,3 +1007,33 @@ incluindo manifestos internos; manifestoSHA256
 `f52d3dd89293dfbc1e33248070cadf80050814ccec4a42d379446cfc8a05f934`.
 Contém capturas cifradasSP/SE, metadados/resultados, releases, unidades/journal,86testes ePDFSE;
 exclui A1, senhas/tokens emclaro, perfis e senha/regrasVNC. Pacotes selados anteriores intactos.
+
+## 05/11,17h40–17h58 — ERL0000900 pareado, sem nova emissão ou solver
+
+Inspeção local preservou domínio sso.acesso.gov.br/rota login, mensagem “Captcha inválido.
+Tente novamente. (ERL0000900)”. Usuário confirmou que ocorreu após as imagens. Nenhum refresh,
+reinício, limpeza ou novo clique automático. Captura passiva sem Fetch/interceptação preparada;
+uma confirmação humana às17:48:23: checkcaptchaHTTP200/pass:true/token emitido/validade120s,
+seguida imediatamente porPOSTgov.br/login400/enter-account-id comCPF eCSRF presentes e
+**o mesmo token**, comparação porhash somente interna. DOMERL0000900; HTML também contém
+ERL0010000, sem prova de exibição desse segundo código. Zero falhas de captura. Resultado
+GOVBR_RECUSOU_TOKEN_PAREADO_DO_HCAPTCHA; causa do consumo recusado não determinada.
+Não prova captcha lido errado, expiração, bloqueioIP/porta ou recusa do certificado.
+Nenhum valor de identidade/senha/CSRF/token foi persistido emclaro pelo observador.
+
+Monitor1716 teve timeout17h31/trava temporariamente ocupada; CDP direto conseguiu ler a
+aba enquanto Puppeteer aguardava. Correção1747 usa apenas páginas principais e prazo dentro
+do container, antes do limite systemd. Teste local timeout/liberaçãoflock passou. Primeiro
+pacote1745 faltou dependênciaato.mjs e falhou antes de operar; substituído por releasecompleta
+1747/manifesto b1c32c40e0cfd464668f5bffbfd43f6fcc6a9361ca679d6b925eb2f392ff0a39.
+Captura passiva1750/manifesto abf1f525228f3d79638f46004f997e63e3dbe8a12e7b8b90d27fd6b6f115cea7.
+Rodadas17h42/17h48/17h52/17h55 reais terminam LOGIN_GOVBR_RECUSADO/ERL0000900/admissãofalse,
+sem iniciar rede deorigem. Timer240s retomado após observação; sem alerta externo/admissão3018.
+
+VNC5912 encerrado/timerfechamento cancelado; SPChrome66/início107420886, humanoSP2193895/
+80983903 ePE1943430/73636973 preservados. **0POSTA1SP/0emissões/0solver/R$0**.96Node em23arquivos
+passaram no conjuntoSP/SE, sem ampliar prova de autonomia. Gates públicos fechados/abertura conjunta.
+Pacote novo `assets-privados/sefaz-sp-erl-se-report-20261105-1750`,54artefatos,
+manifestoSHA256`822b0f1d37072d2172d5d942e1bf821ef2cbd5e7a32ce4a0db37c82698218a1b`.
+Pendências: motivo de recusa gov.br, aceitaçãoe-CNPJ/SSO/SIDEB e recuperação autônoma; não repetir
+o captcha aprovado nem reexecutar a reserva diagnóstica já consumida.

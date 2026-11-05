@@ -8,6 +8,7 @@ import { vigiarSe } from './medicao.mjs';
 import { adquirirTravaAl } from '../sefaz-al/trava.mjs';
 import { criarAutenticadorSe } from './autenticacao.mjs';
 import { prepararFormularioSe } from './navegacao.mjs';
+import { recuperarReportA1Se } from './recuperacao-autenticada.mjs';
 const falha = codigo => ({ estado: 'FALHA', codigo, recuperavel: false });
 export async function baixarSe(url, headers) {
   conferirReportSe(url);
@@ -19,7 +20,7 @@ export async function baixarSe(url, headers) {
     });q.on('error', reject);q.on('timeout', () => q.destroy(Error('DOWNLOAD_SE_TEMPO')));
   });
 }
-export function criarAtendimentoSe({ base, token, emitir = false, autorizacao, comChrome, preparar, vigiar = vigiarSe, baixar = baixarSe, limiteMs = 45000, retomarPreEnvio = false, corrigirReport = false }) {
+export function criarAtendimentoSe({ base, token, emitir = false, autorizacao, comChrome, preparar, vigiar = vigiarSe, baixar = baixarSe, limiteMs = 45000, retomarPreEnvio = false, corrigirReport = false, recuperarComA1 }) {
   async function conferirPreEnvio(dir) {
     if (await existeSe(dir, 'emissao.json') || await existeSe(dir, 'retomada-pre-envio.json') || await existeSe(dir, 'download.json')) return false;
     const e = await lerCapturaSe(dir, token, 'ESTADO_FINAL'), f = await lerCapturaSe(dir, token, 'GUARDA_FALHOU');
@@ -59,6 +60,16 @@ export function criarAtendimentoSe({ base, token, emitir = false, autorizacao, c
           pdf = { ...retorno, bytes_base64: retorno.bytes.toString('base64') };
         }
       }
+      if (pdf.http === 401 && typeof recuperarComA1 === 'function') {
+        try { pdf = await lerCapturaSe(dir, token, 'DOWNLOAD_REAUTENTICADO_RETORNO'); }
+        catch (e) {
+          if (e.message !== 'CAPTURA_SE_AUSENTE_OU_AMBIGUA' || (await readdir(dir)).some(n => n.endsWith('-DOWNLOAD_REAUTENTICADO_RETORNO.enc'))) throw e;
+          if (await existeSe(dir, 'recuperacao-report-a1.json')) throw Error('REPORT_REAUTENTICADO_SE_INDETERMINADO');
+          const retorno = await recuperarComA1({ p, retornoEmissao: JSON.parse(Buffer.from(r.bytes_base64, 'base64')), httpAnterior: 401, registrar: privado,
+            reservar: () => gravarSe(dir, 'recuperacao-report-a1.json', JSON.stringify({ ...p, instante: new Date().toISOString(), max_certificado_get: 1, max_report_get: 1, max_emissoes: 0 })) });
+          pdf = { ...retorno, bytes_base64: retorno.bytes.toString('base64') };
+        }
+      }
       const bytes = Buffer.from(pdf.bytes_base64, 'base64');
       if (pdf.http !== 200 || bytes.subarray(0, 5).toString() !== '%PDF-' || bytes.length > 5 * 1024 * 1024) throw Error('PDF_SE_INVALIDO');
       if (!await existeSe(dir, 'original.pdf')) await gravarSe(dir, 'original.pdf', bytes);
@@ -71,10 +82,12 @@ export function criarAtendimentoSe({ base, token, emitir = false, autorizacao, c
     return { ...meta, pdf_base64: bytes.toString('base64'), emissao_nova: !recuperacao, recuperacao: recuperacao ? 'CHECKPOINT_SEM_REEMISSAO' : null };
   }
   const recuperar = async corpo => {
-    let liberar;
-    try { const { p, dir } = await abrirSe(base, corpo);liberar = await adquirirTravaAl(join(dir, 'operacao.lock'));return await finalizar(dir, p, true); }
+    let liberar, navegador;
+    try { const { p, dir } = await abrirSe(base, corpo);liberar = await adquirirTravaAl(join(dir, 'operacao.lock'));
+      if (typeof recuperarComA1 === 'function' && !await existeSe(dir, 'resultado.json')) navegador = await adquirirTravaAl(join(base, 'navegador.lock'));
+      return await finalizar(dir, p, true); }
     catch { return falha('SE_CHECKPOINT_INDETERMINADO_SEM_REEMISSAO'); }
-    finally { await liberar?.(); }
+    finally { await navegador?.();await liberar?.(); }
   };
   return { recuperar, async consultar(corpo) {
     let p, dir, soltar, liberar, privado;
@@ -109,10 +122,11 @@ export function criarAtendimentoSe({ base, token, emitir = false, autorizacao, c
   } };
 }
 /** Implantação nominal do piloto; mantém autorização por intenção e gate externo separados. */
-export function criarAtendimentoAutenticadoSe({ autenticacao, ...opcoes }) {
+export function criarAtendimentoAutenticadoSe({ autenticacao, recuperarSessaoReport = false, ...opcoes }) {
   return criarAtendimentoSe({ ...opcoes, preparar: (page, p, registrar) => prepararFormularioSe(page, p, {
     registrar, autenticar: criarAutenticadorSe({ ...autenticacao, registrar }),
-  }) });
+  }), ...(recuperarSessaoReport ? { recuperarComA1: args => recuperarReportA1Se({ ...args,
+    comChrome: opcoes.comChrome, autenticacao, baixar: opcoes.baixar ?? baixarSe }) } : {}) });
 }
 let atendimento;
 async function atual() {

@@ -20,6 +20,12 @@ tags: [provedor, origem, sefaz-estaduais]
 
 ## Contrato e autoridade
 
+05/11,17h58 — SP pareou captcha aprovado/token nativo com recusa400/ERL0000900 no gov.br;
+causa do aceite permanece aberta, sem novo solver ou emissão. Monitor dedicado corrigido,
+sem novas tentativas de login, admissãofalse. SE mediu report401/credencial vencida e preparou
+recuperação A1; prova parou antes do POSTcontexto/novo GET. Provas anteriores preservadas,
+96Node locais passaram. [SP](../sefaz-sp/README.md),[SE](../sefaz-se/README.md),[matriz](portais-uf.md).
+
 Este diretório reúne a origem institucional. Cada integração tem contrato próprio; o catálogo
 não substitui parâmetros, autenticação, escopo ou desfechos medidos. O provider da classe pode
 ser revenda, caminho próprio ou serviço assistido. Confira as substituições por alvo antes de

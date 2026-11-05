@@ -9,6 +9,11 @@ tags: [provedor, catalogo, sefaz-sp]
 
 [Contrato e estado](README.md) · [Ledger](smokes.md)
 
+05/11,17h58 — uma confirmação passiva pareou hCaptcha200/pass:true/token emitido com POST
+gov.br400/ERL0000900 usando o mesmo token, CPF/CSRF presentes. Causa interna ainda desconhecida;
+repetir solver não trata o fato medido. Monitor1747 corrigiu conexão/trava e registra recusa
+com admissãofalse/sem iniciar navegação. VNC encerrado;0novaemissão/solver/gasto. Autonomia
+continua pendente; detalhes e evidências prevalecem noREADME, sem abrir o gate público.
 Direção05/11,17h10: login humano completo agora autorizado; confirmação visual revelou
 preflightcheckcaptcha ainda bloqueado, corrigido/testado, experimentoA1 interrompido semPOST.
 Observador do login normal e timer persistente dedicado240s instalados, estado aguardando

@@ -35,6 +35,27 @@ test('SE intenção indeterminada sem resposta nunca reenvia emissão',async()=>
  const a=criarAtendimentoSe({base,token,emitir:true,autorizacao:{...p,max_emissoes:1},comChrome:()=>assert.fail(),preparar:()=>assert.fail(),baixar:()=>assert.fail()});
  assert.equal((await a.consultar(p)).codigo,'SE_CHECKPOINT_INDETERMINADO_SEM_REEMISSAO');
 });
+test('SE report401 permite uma recuperação A1 nominal, preserva intenção e replay não autentica de novo',async()=>{
+ const base=await mkdtemp(join(tmpdir(),'se-a1-')),{dir}=await abrirSe(base,p,true),reg=registrarSe(dir,token);let n=0;
+ await gravarSe(dir,'emissao.json',JSON.stringify(p));await reg('EMISSAO_RETORNO',{http:201,bytes:Buffer.from(JSON.stringify({dados:{templateCertidao:'SIC_CertidaoNegativaPNCNaoCad',nrCertidao:719570,anoCertidao:2026}}))});
+ await reg('DOWNLOAD_RETORNO',{http:401,bytes:Buffer.alloc(0)});
+ const a=criarAtendimentoSe({base,token,comChrome:()=>assert.fail(),baixar:()=>assert.fail(),recuperarComA1:async o=>{
+  assert.equal(o.httpAnterior,401);await o.reservar();n++;
+  assert.equal(JSON.parse(await readFile(join(dir,'recuperacao-report-a1.json'),'utf8')).max_emissoes,0);
+  const r={http:200,bytes:Buffer.from('%PDF-1.7 recuperação teste')};await o.registrar('DOWNLOAD_REAUTENTICADO_RETORNO',r);return r;
+ }});
+ const r=await a.recuperar(p);assert.equal(r.estado,'SUCESSO');assert.equal(r.emissao_nova,false);
+ assert.equal((await a.recuperar(p)).sha256,r.sha256);assert.equal(n,1);
+ assert.equal((await a.recuperar({...p,responsavel_id:'9390000000002'})).estado,'FALHA');assert.equal(n,1);
+});
+test('SE queda após reserva de recuperação A1 ou403 não repete autenticação nem emissão',async()=>{
+ for(const http of[401,403]){
+  const base=await mkdtemp(join(tmpdir(),'se-a1-falha-')),{dir}=await abrirSe(base,p,true),reg=registrarSe(dir,token);let n=0;
+  await gravarSe(dir,'emissao.json',JSON.stringify(p));await reg('EMISSAO_RETORNO',{http:201,bytes:Buffer.from('{"dados":{}}')});await reg('DOWNLOAD_RETORNO',{http,bytes:Buffer.alloc(0)});
+  const a=criarAtendimentoSe({base,token,recuperarComA1:async o=>{await o.reservar();n++;throw Error('QUEDA_APOS_RESERVA');}});
+  assert.equal((await a.recuperar(p)).estado,'FALHA');assert.equal((await a.recuperar(p)).estado,'FALHA');assert.equal(n,http===401?1:0);
+ }
+});
 test('SE retomada pré-envio exige prova post0 e autorização nominal, nunca remove reserva anterior',async()=>{
  const base=await mkdtemp(join(tmpdir(),'se-pre-')),{dir}=await abrirSe(base,p,true),reg=registrarSe(dir,token);let chromes=0;
  await reg('ESTADO_FINAL',{post:0,get:0,falhou:true});await reg('GUARDA_FALHOU',{post:0,get:0,codigo:'PEDIDO_SE_DIVERGENTE'});

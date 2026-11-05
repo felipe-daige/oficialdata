@@ -9,6 +9,18 @@ tags: [provedor, sefaz-estaduais, cnd-estadual, caminho-proprio, spec]
 
 [Visão geral](README.md) · [Portais por UF](portais-uf.md) · [Catálogo operacional](catalogo-operacional.md) · [Ledger](smokes.md)
 
+**Continuação05/11,17h58:** [SP](../sefaz-sp/README.md) capturou uma confirmação humana
+sem interceptação: hCaptcha200/pass:true/token emitido → POSTgov.br400 usando **o mesmo token**,
+identidade/CSRF presentes e envio imediato; DOMERL0000900. Recusa no consumo pelo gov.br,
+causa não determinada; não repetir imagens/solver. Monitor1747 substituiu inicialização
+Puppeteer presa por CDP de páginas principais e timeout dentro do container, liberando a trava
+em queda; rodadas reais registram recusa/admissãofalse/zero navegação iniciada. VNC encerrado.
+[SE](../sefaz-se/README.md): um GET do report719570 com credencial vencida→401. Recuperação
+A1 implementada opcional/fechada; prova autenticou mas não disparou POSTcontexto, parou sem
+novo GET/PDF/emissão. Novo721856/API21 anterior continua comprovado.96Node/23arquivos passaram;
+pacote54artefatos noledger. Gates públicos fechados,0solver/emissão/gasto novo, perfisSP/PE e
+pendências das demaisUFs preservados. Próximo SP é diagnosticar o aceite gov.br, sem loop de login.
+
 **Direção05/11,17h01–17h10:** Felipe autorizou login humano completo deSP para iniciar uma
 sessão mantida/monitorada; substitui “somente resolver captcha” nesta intervenção. A confirmação
 visual revelouOPTIONS`checkcaptcha` ainda abortado pelo guarda, corrigido/testado; experimento

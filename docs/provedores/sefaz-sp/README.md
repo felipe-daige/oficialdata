@@ -9,6 +9,77 @@ tags: [provedor, origem, sefaz-sp, cnd-estadual, govbr]
 
 [Origens](../origens.md) · [Spec estadual](../sefaz-estaduais/caminho-proprio.md)
 
+## Diagnóstico de 05/11,17h48 — imagens aprovadas, token recusado pelo gov.br
+
+O usuário relatou **ERL0000900 após confirmar as imagens**. Inspeção da aba preservada:
+`sso.acesso.gov.br/login`, “Captcha inválido. Tente novamente. (ERL0000900)”, antes de qualquer
+autenticação SIDEB comprovada. Sem refresh, limpeza de cookies ou reinício do Chrome.
+
+Uma confirmação humana delimitada foi observada por CDP **passivo, sem interceptar pedidos**:
+
+| Etapa | Resultado medido em Brasília |
+|---|---|
+| hCaptcha/checkcaptcha,17:48:23 | HTTP200, `pass:true`, token emitido, validade anunciada120s |
+| POST gov.br/login,17:48:23–24 | Operação `enter-account-id`, identidade e CSRF presentes, token1530caracteres **igual ao emitido pelo widget**, comparado internamente por hash. Envio imediato |
+| Retorno gov.br | HTTP400. DOM visívelERL0000900; o HTML de resposta contém tambémERL0010000, sem prova de que esse segundo código foi exibido ao usuário |
+| Captura | Zero falhas; resultado `GOVBR_RECUSOU_TOKEN_PAREADO_DO_HCAPTCHA`. Nenhum clique/navegação automático, solver, emissão ou gasto externo |
+
+**Conclusão limitada:** as imagens foram aprovadas; não é hipótese de simples erro de leitura
+do usuário ou ausência de token nessa tentativa. A recusa ocorreu no consumo pelo gov.br.
+CSRF/identidade presentes não comprovam sua validade semântica; motivo interno, vínculo do
+token ao contexto, política do cliente/navegador e estado da transação continuam desconhecidos.
+Não atribuir automaticamente a IP, portaCDP, conta, expiração ou certificado. A transação desta
+tentativa tinha `authorization_id` diferente da aba de17h18; comparar perfis de outros serviços
+não isola a causa deste clienteSIDEB. Não comprar outra resolução nem pedir repetições cegas.
+
+O observador `sefaz-sp-diagnostico-captcha.mjs` e o contrato/testes em
+`src/sefaz-sp/diagnostico-captcha.mjs` registram apenas nomes/presença de campos do POSTgov.br;
+CPF/senha/CSRF/token em claro são descartados antes da persistência. Respostas hCaptcha ficam
+cifradas; o resumo omite hashes/identificadores. A reserva `diagnostico-captcha-20261105-1750`
+foi consumida e não deve ser reexecutada. VNC5912 temporário encerrado; nenhum login novo pedido.
+
+### Monitor corrigido e próximo bloqueio
+
+O monitor1716 teve timeout17h31 e deixou um executor/trava ocupados até o processo terminar;
+a inicialização Puppeteer também ficou presa. CDP direto leu o DOM imediatamente. Corrigido
+o monitor para anexar **somente as páginas principais**, com comandos limitados, sem aguardar
+iframes hCaptcha. A unidade agora impõe `timeout` **dentro** do container, encerrando o grupo
+do executor antes do timeoutsystemd; teste local confirmou liberação doflock após queda.
+Nunca fecha o Chrome. Uma primeira montagem1745 faltou `ato.mjs`; preservada como falha,
+substituída por release completa1747, importação/manifesta conferidos antes da ativação.
+
+Release monitor `release-monitor-20261105-1747`, manifesto
+`b1c32c40e0cfd464668f5bffbfd43f6fcc6a9361ca679d6b925eb2f392ff0a39`;
+captura separada `release-passivo-20261105-1750`, manifesto
+`abf1f525228f3d79638f46004f997e63e3dbe8a12e7b8b90d27fd6b6f115cea7`.
+Timer240s retomado após a captura. Rodadas17h42/17h48/17h52/17h55 terminaram sem bloqueio:
+`LOGIN_GOVBR_RECUSADO`, ERL0000900, admissãofalse, servidor_confirmadofalse e **nenhuma navegação
+de origem iniciada pelo monitor**. Isso não é sessão mantida, recuperação ou alerta externo.
+
+Próximo passo SP: conferir o contrato do consumo do token e contexto gov.br pelos artefatos
+existentes; propor nova experiência somente se distinguir uma hipótese concreta, sem repetir
+o desafio já aprovado. Se o contrato local conferir e a recusa depender do órgão, registrar
+para diagnóstico oficial domínio, horário17:48:23–24, HTTP400 e ERL0000900, sem enviar tokens,
+cookies ou identificadores OAuth. Nenhuma mensagem externa foi enviada. ReentradaA1, aceitação
+SIDEB e recuperação após expiração/noite/reinício continuam pendentes, sem concluir inviabilidade.
+
+Durante esta sessão entrou `42fed225`, com `govbr-relogar-certificado.mjs`/CDP consentido.
+Foi lido, não executado: atende somente jucees/jucese/mte e permite até6tarefas sob autorização
+própria; **não implementa SIDEB nem cria limite pagoSP**. Não copiar suas conclusões deTTL
+ou critérios de sucesso de outros clientes paraSP. Sua infraestrutura pode ser avaliada numa
+experiência específica posterior, preservando perfil atual e2FA, com contrato e limitesSP próprios.
+
+Enquanto isso, [SE](../sefaz-se/README.md) mediu401 com credencial vencida no report719570;
+recuperação A1 preparada, mas parou antes do novo GET por ausência do POST de contexto.
+Job721856/API21 anterior continua comprovado.96Node/23arquivos passaram; testes locais não
+substituem essa pendência funcional. Perfis SP66/107420886, humanoSP2193895/80983903 e
+PE1943430/73636973 conferidos e preservados. Gates fechados, sem fallback ou mudanças comerciais.
+
+Provas: `assets-privados/sefaz-sp-erl-se-report-20261105-1750`,54artefatos, manifestoSHA256
+`822b0f1d37072d2172d5d942e1bf821ef2cbd5e7a32ce4a0db37c82698218a1b`.
+Log05/11,17h58 — recusa gov.br pareada comprovada, monitor destravado sem reiniciar Chrome;
+zero nova emissão/solver/gasto, causa da recusa e autonomia SP ainda abertas.
+
 ## Direção autorizada 05/11,17h01 — login humano inicial e monitor persistente
 
 Após a etapa visual sem conclusão, Felipe autorizou **login humano completo**, priorizando
