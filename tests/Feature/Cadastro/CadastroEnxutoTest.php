@@ -263,3 +263,30 @@ it('mostra origem e OAB na ficha do usuario no admin', function () {
         ->assertSee('setembro')
         ->assertSee('12345/MS');
 });
+
+// ───── "Como nos conheceu?" inclui assistente de IA (2026-11-05) ─────
+// Canal novo de descoberta: quem chega por resposta de ChatGPT/Gemini/Claude não é busca no
+// Google nem indicação, e cair em "Outro" apaga justamente o canal que se quer medir.
+
+it('aceita a pesquisa em IA como canal de descoberta', function () {
+    postEnxuto(payloadEnxuto(['origem_cadastro' => 'ia']))->assertOk()->assertJsonPath('success', true);
+
+    expect(User::where('email', 'joana.enxuto@escritorio.com.br')->firstOrFail()->origem_cadastro)->toBe('ia');
+});
+
+it('oferece a IA na lista de "Como nos conheceu?" do cadastro', function () {
+    $rotulo = config('cadastro.origens.ia');
+
+    expect($rotulo)->toBeString()->not->toBeEmpty();
+    test()->get('/cadastro')->assertOk()->assertSee('value="ia"', false)->assertSee($rotulo, false);
+});
+
+it('traduz o canal de IA na ficha do usuario no admin', function () {
+    $admin = User::factory()->create(['is_admin' => true]);
+    $alvo = User::factory()->create(['origem_cadastro' => 'ia']);
+    $rotulo = config('cadastro.origens.ia');
+
+    // Sem a guarda o assertSee(null) passaria vazio — asserção que não pode falhar.
+    expect($rotulo)->toBeString()->not->toBeEmpty();
+    test()->actingAs($admin)->get('/app/admin/usuarios/'.$alvo->id)->assertOk()->assertSee($rotulo, false);
+});

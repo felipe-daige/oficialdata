@@ -286,6 +286,11 @@ return [
      */
     'origens' => [
         'google' => 'Busca no Google',
+        // Resposta de assistente de IA é canal PRÓPRIO (2026-11-05), não "busca no Google" nem
+        // "indicação": o visitante não viu anúncio nem clicou em link nosso, e o UTM chega vazio
+        // (o assistente não carimba campanha). Jogar isso em "Outro" apagaria o único sinal de
+        // que a plataforma aparece nas respostas — justamente o que se quer medir.
+        'ia' => 'Resposta de IA (ChatGPT, Gemini, Claude)',
         'instagram' => 'Instagram',
         'linkedin' => 'LinkedIn',
         'youtube' => 'YouTube',
