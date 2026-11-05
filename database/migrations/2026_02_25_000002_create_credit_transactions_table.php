@@ -32,6 +32,10 @@ return new class extends Migration
             // `saldo:ratear-promocional`. Nulo = linha anterior ao rateio.
             $table->decimal('valor_promocional', 12, 2)->nullable();
             $table->decimal('saldo_promocional_apos', 12, 2)->nullable();
+            // Quanto deste DÉBITO saiu do balde de crédito de campanha (positivo). Só é gravado
+            // quando > 0, então a coluna nunca é tocada por débito de quem não tem campanha. É o
+            // que permite ao estorno devolver a fatia ao balde certo, no relógio certo.
+            $table->decimal('valor_campanha', 12, 2)->nullable();
             $table->timestamps();
 
             $table->index(['user_id', 'created_at']);

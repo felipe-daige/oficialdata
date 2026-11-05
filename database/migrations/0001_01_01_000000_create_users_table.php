@@ -61,6 +61,10 @@ return new class extends Migration
             // para conceder campanha nunca empurrar `bonus_expira_em`. Consumido antes do trial.
             $table->decimal('credito_campanha_restante', 10, 2)->default(0);
             $table->timestamp('credito_campanha_expira_em')->nullable();
+            // Espelham `trial_credits_granted`/`_expired`: sem eles não há como calcular o espaço
+            // de reposição de um estorno (concedido - restante - expirado).
+            $table->decimal('credito_campanha_concedido', 10, 2)->default(0);
+            $table->decimal('credito_campanha_expirado', 10, 2)->default(0);
             $table->boolean('alertas_operacionais')->default(true);
             $table->boolean('alertas_monitoramento')->default(true);
             $table->boolean('resumo_periodico')->default(true);

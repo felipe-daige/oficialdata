@@ -142,3 +142,98 @@ it('o comando conclui sem consultar a coluna quando o delta ainda nao foi aplica
 
     $this->artisan('trial:expirar-saldo')->assertSuccessful();
 });
+
+it('fixa ordem E particao: campanha 20 + trial 10, debito 25 -> campanha 0 e trial 5', function () {
+    $user = User::factory()->create(['credits' => 10, 'trial_credits_remaining' => 10, 'trial_credits_granted' => 10]);
+    $this->servico->concederCreditoCampanha($user, 20.00, 'Campanha');
+
+    $this->servico->debitar($user, 25.00, 'consulta_lote');
+
+    $fresh = $user->fresh();
+    expect((float) $fresh->credito_campanha_restante)->toBe(0.0)
+        ->and((float) $fresh->trial_credits_remaining)->toBe(5.0)
+        ->and((float) $fresh->credits)->toBe(5.0);
+});
+
+it('mantem campanha + trial <= credits depois de debito, estorno e chargeback', function () {
+    $invariante = fn (User $u) => (float) $u->fresh()->credito_campanha_restante + (float) $u->fresh()->trial_credits_remaining
+        <= (float) $u->fresh()->credits + 0.001;
+
+    $user = User::factory()->create(['credits' => 10, 'trial_credits_remaining' => 10, 'trial_credits_granted' => 10]);
+    $this->servico->concederCreditoCampanha($user, 20.00, 'Campanha');
+    $origem = User::factory()->create();
+
+    $this->servico->debitar($user, 25.00, 'consulta_lote', null, $origem);
+    expect($invariante($user))->toBeTrue();
+
+    $this->servico->add($user, 25.00, 'consulta_refund', null, $origem);
+    expect($invariante($user))->toBeTrue();
+
+    // Chargeback maior que o dinheiro pago: campanha e trial têm de ser aparados ao saldo.
+    $this->servico->estornarCompra($user, 28.00, 'chargeback', User::factory()->create());
+    $fresh = $user->fresh();
+    expect($invariante($user))->toBeTrue()
+        ->and((float) $fresh->credits)->toBe(2.0)
+        ->and((float) $fresh->credito_campanha_restante + (float) $fresh->trial_credits_remaining)->toBeLessThanOrEqual(2.0);
+});
+
+it('chargeback com saldo zerado nao deixa campanha pendurada para expirar dinheiro pago', function () {
+    $user = User::factory()->create(['credits' => 0]);
+    $this->servico->concederCreditoCampanha($user, 20.00, 'Campanha');
+
+    $this->servico->estornarCompra($user, 20.00, 'chargeback', User::factory()->create());
+
+    expect((float) $user->fresh()->credito_campanha_restante)->toBe(0.0);
+});
+
+it('estorno de debito pago com campanha volta para a campanha, nao para o trial', function () {
+    $user = User::factory()->create(['credits' => 10, 'trial_credits_remaining' => 10, 'trial_credits_granted' => 15, 'bonus_expira_em' => now()->addDays(5)]);
+    $this->servico->concederCreditoCampanha($user, 20.00, 'Campanha');
+    $origem = User::factory()->create();
+
+    // Trial com espaço (granted 15, remaining 10); débito de 8 sai todo da campanha.
+    $this->servico->debitar($user, 8.00, 'consulta_lote', null, $origem);
+    $this->servico->add($user, 8.00, 'consulta_refund', null, $origem);
+
+    $fresh = $user->fresh();
+    expect((float) $fresh->credito_campanha_restante)->toBe(20.0)
+        ->and((float) $fresh->trial_credits_remaining)->toBe(10.0)
+        ->and((float) $fresh->credits)->toBe(30.0);
+});
+
+it('estorno de debito misto reparte campanha e trial pela proporcao paga', function () {
+    $user = User::factory()->create(['credits' => 10, 'trial_credits_remaining' => 10, 'trial_credits_granted' => 10, 'bonus_expira_em' => now()->addDays(5)]);
+    $this->servico->concederCreditoCampanha($user, 20.00, 'Campanha');
+    $origem = User::factory()->create();
+
+    $this->servico->debitar($user, 25.00, 'consulta_lote', null, $origem); // 20 campanha + 5 trial
+    $this->servico->add($user, 25.00, 'consulta_refund', null, $origem);
+
+    $fresh = $user->fresh();
+    expect((float) $fresh->credito_campanha_restante)->toBe(20.0)
+        ->and((float) $fresh->trial_credits_remaining)->toBe(10.0);
+});
+
+it('estorno nao repoe campanha depois de vencida e registra concedido/expirado', function () {
+    $user = User::factory()->create(['credits' => 0]);
+    $this->servico->concederCreditoCampanha($user, 20.00, 'Campanha');
+    $origem = User::factory()->create();
+    $this->servico->debitar($user, 5.00, 'consulta_lote', null, $origem);
+
+    $this->travelTo(now()->addDays(31));
+    expect($this->servico->expirarCreditoCampanha($user))->toBe(15.0);
+    $this->servico->add($user, 5.00, 'consulta_refund', null, $origem);
+
+    $fresh = $user->fresh();
+    expect((float) $fresh->credito_campanha_concedido)->toBe(20.0)
+        ->and((float) $fresh->credito_campanha_expirado)->toBe(15.0)
+        ->and((float) $fresh->credito_campanha_restante)->toBe(0.0)
+        ->and((float) $fresh->credits)->toBe(5.0);
+});
+
+it('credito_campanha_restante e float como os irmaos do trial', function () {
+    $user = User::factory()->create(['credits' => 0]);
+    $this->servico->concederCreditoCampanha($user, 20.00, 'Campanha');
+
+    expect($user->fresh()->credito_campanha_restante)->toBeFloat();
+});

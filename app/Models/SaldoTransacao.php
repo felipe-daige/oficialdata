@@ -19,6 +19,7 @@ class SaldoTransacao extends Model
         'actor_user_id',
         'valor_promocional',
         'saldo_promocional_apos',
+        'valor_campanha',
     ];
 
     protected $casts = [
@@ -26,6 +27,7 @@ class SaldoTransacao extends Model
         'balance_after' => 'float',
         'valor_promocional' => 'float',
         'saldo_promocional_apos' => 'float',
+        'valor_campanha' => 'float',
     ];
 
     public function user()

@@ -134,6 +134,7 @@ class SaldoService
             // coluna for 0 (todos os usuários hoje): `$restante` fica igual a `$amount` e o trial
             // abaixo enxerga exatamente o valor de antes.
             $restante = $amount;
+            $campanhaConsumida = 0.0;
             if ((float) $freshUser->credito_campanha_restante > 0) {
                 $campanhaConsumida = min($restante, round((float) $freshUser->credito_campanha_restante, 2));
                 $freshUser->credito_campanha_restante = round(max(0, (float) $freshUser->credito_campanha_restante - $campanhaConsumida), 2);
@@ -149,7 +150,7 @@ class SaldoService
 
             $user->credits = $freshUser->credits;
 
-            $transacao = $this->logTransaction($user, -$amount, (float) $freshUser->credits, $type, $description, $source);
+            $transacao = $this->logTransaction($user, -$amount, (float) $freshUser->credits, $type, $description, $source, $campanhaConsumida);
 
             Log::info('Saldo descontado com sucesso', [
                 'user_id' => $user->id,
@@ -245,13 +246,32 @@ class SaldoService
             // rateou pelo débito de origem): devolver consulta paga com dinheiro do Mercado Pago ao
             // balde faria esse dinheiro expirar. Teto = o que foi concedido e ainda não saiu (gasto
             // ou expirado). Balde vencido não repõe — `expireTrialBalance` já tirou esse dinheiro.
+            $fatiaCampanha = TipoSaldo::natureza($type) === TipoSaldo::NATUREZA_ESTORNO
+                ? $this->fatiaCampanhaDoEstorno($freshUser, $amount, $source)
+                : 0.0;
+
             if (TipoSaldo::natureza($type) === TipoSaldo::NATUREZA_ESTORNO && $this->promocionalVigente($freshUser)) {
                 $espaco = round((float) $freshUser->trial_credits_granted
                     - (float) $freshUser->trial_credits_remaining
                     - (float) $freshUser->trial_credits_expired, 2);
-                $repor = min((float) $transacao->valor_promocional, max(0.0, $espaco));
+                // A fatia de CAMPANHA do estorno nunca migra para o trial: senão dinheiro de
+                // campanha passaria a valer no relógio do trial legado (`bonus_expira_em`).
+                $repor = min(max(0.0, (float) $transacao->valor_promocional - $fatiaCampanha), max(0.0, $espaco));
                 if ($repor > 0) {
                     $freshUser->trial_credits_remaining = round((float) $freshUser->trial_credits_remaining + $repor, 2);
+                    $freshUser->save();
+                }
+            }
+
+            // Campanha volta ao PRÓPRIO balde, no próprio relógio e até o que foi concedido e ainda
+            // não saiu (gasto ou expirado). Só roda para quem já recebeu campanha.
+            if ($fatiaCampanha > 0 && $freshUser->credito_campanha_expira_em !== null && now()->lt($freshUser->credito_campanha_expira_em)) {
+                $espacoCampanha = round((float) $freshUser->credito_campanha_concedido
+                    - (float) $freshUser->credito_campanha_restante
+                    - (float) $freshUser->credito_campanha_expirado, 2);
+                $reporCampanha = min($fatiaCampanha, max(0.0, $espacoCampanha));
+                if ($reporCampanha > 0) {
+                    $freshUser->credito_campanha_restante = round((float) $freshUser->credito_campanha_restante + $reporCampanha, 2);
                     $freshUser->save();
                 }
             }
@@ -308,6 +328,12 @@ class SaldoService
                 (float) $freshUser->trial_credits_remaining,
                 max(0.0, (float) $freshUser->credits)
             ), 2);
+            // Idem para a campanha, depois do trial: campanha + trial nunca passam do saldo. Só
+            // atribui se mudar, para não gravar coluna que o banco pode ainda não ter.
+            $tetoCampanha = round(max(0.0, (float) $freshUser->credits - (float) $freshUser->trial_credits_remaining), 2);
+            if ((float) $freshUser->credito_campanha_restante > $tetoCampanha) {
+                $freshUser->credito_campanha_restante = $tetoCampanha;
+            }
             $freshUser->save();
 
             $user->credits = $freshUser->credits;
@@ -323,6 +349,30 @@ class SaldoService
 
             return $transacao;
         });
+    }
+
+    /**
+     * Quanto de um estorno corresponde ao que o débito de origem pagou com crédito de campanha
+     * (proporcional, como o rateio promocional). Zero para quem nunca recebeu campanha: a consulta
+     * à coluna `valor_campanha` nem acontece, o que mantém o estorno comum idêntico ao de antes.
+     */
+    private function fatiaCampanhaDoEstorno(User $freshUser, float $amount, ?Model $source): float
+    {
+        if ($source === null || (float) $freshUser->credito_campanha_concedido <= 0) {
+            return 0.0;
+        }
+
+        $debitos = SaldoTransacao::where('user_id', $freshUser->id)
+            ->where('source_type', get_class($source))->where('source_id', $source->id)
+            ->where('amount', '<', 0)
+            ->selectRaw('coalesce(-sum(amount), 0) AS debitado, coalesce(sum(valor_campanha), 0) AS campanha')
+            ->first();
+
+        if ((float) $debitos->debitado <= 0 || (float) $debitos->campanha <= 0) {
+            return 0.0;
+        }
+
+        return round($amount * min(1.0, (float) $debitos->campanha / (float) $debitos->debitado), 2);
     }
 
     private function trialAtivo(User $user): bool
@@ -466,12 +516,13 @@ class SaldoService
 
             $fresh->credits = round($fresh->credits + $valor, 2);
             $fresh->credito_campanha_restante = round((float) $fresh->credito_campanha_restante + $valor, 2);
+            $fresh->credito_campanha_concedido = round((float) $fresh->credito_campanha_concedido + $valor, 2);
             if ($fresh->credito_campanha_expira_em === null || $fresh->credito_campanha_expira_em->lt($validade)) {
                 $fresh->credito_campanha_expira_em = $validade;
             }
             $fresh->save();
 
-            $user->forceFill($fresh->only(['credits', 'credito_campanha_restante', 'credito_campanha_expira_em']));
+            $user->forceFill($fresh->only(['credits', 'credito_campanha_restante', 'credito_campanha_expira_em', 'credito_campanha_concedido']));
 
             $this->logTransaction(
                 $user,
@@ -499,6 +550,7 @@ class SaldoService
 
             $amount = round(min((float) $fresh->credito_campanha_restante, (float) $fresh->credits), 2);
             $fresh->credito_campanha_restante = 0;
+            $fresh->credito_campanha_expirado = round((float) $fresh->credito_campanha_expirado + $amount, 2);
 
             if ($amount <= 0) {
                 $fresh->save();
@@ -575,7 +627,7 @@ class SaldoService
      * com os dois a conta com equipe responde "quem gastou" — e é dessa coluna que a cota por
      * membro deriva o consumo, sem contador paralelo (`CotaMembroService`).
      */
-    private function logTransaction(User $user, float $amount, float $balanceAfter, string $type, ?string $description = null, ?Model $source = null): SaldoTransacao
+    private function logTransaction(User $user, float $amount, float $balanceAfter, string $type, ?string $description = null, ?Model $source = null, float $valorCampanha = 0.0): SaldoTransacao
     {
         [$valorPromocional, $promocionalApos] = $this->ratearPromocional($user, $amount, $balanceAfter, $type, $source);
 
@@ -590,7 +642,7 @@ class SaldoService
             'actor_user_id' => $ator = $this->atorDaTransacao($amount, $source),
             'valor_promocional' => $valorPromocional,
             'saldo_promocional_apos' => $promocionalApos,
-        ]);
+        ] + ($valorCampanha > 0 ? ['valor_campanha' => round($valorCampanha, 2)] : []));
 
         $this->registrarNaTrilha($user, $ator, $amount, $type, $description);
 
