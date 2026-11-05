@@ -5,6 +5,7 @@ namespace App\Services\Analista;
 use App\Models\EventoUso;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -26,7 +27,15 @@ use Throwable;
  */
 class ColarVisitante
 {
-    private const FORMATO = '/^[A-Za-z0-9-]{8,36}$/';
+    private const COOKIE = 'od_visitante';
+
+    private const FORMATO = '/^[A-Za-z0-9-]{8,36}\z/';
+
+    /**
+     * Janela de colagem: o caso real são minutos (leu a página às 12:09, cadastrou às 12:26); 7 dias
+     * cobre "voltou na semana para decidir" e não alcança a navegação antiga de quem era outra pessoa.
+     */
+    private const JANELA_DIAS = 7;
 
     public function visitanteDaRequisicao(Request $request): ?string
     {
@@ -52,11 +61,18 @@ class ColarVisitante
             }
 
             $colados = EventoUso::where('visitante_id', $visitante)->whereNull('user_id')
+                ->where('criado_em', '>=', now()->subDays(self::JANELA_DIAS))
                 ->update(['user_id' => $user->id]);
 
-            app(RegistrarEventoUso::class)->registrar(
-                $user, EventoUso::VISITANTE_COLADO, ['eventos' => $colados], $visitante,
-            );
+            // Apaga o cookie: o mesmo navegador não pode colar a jornada de outra pessoa depois. O
+            // partial de consentimento recria um id novo na próxima visita (jornada limpa).
+            Cookie::queue(Cookie::forget(self::COOKIE));
+
+            if ($colados > 0) {
+                app(RegistrarEventoUso::class)->registrar(
+                    $user, EventoUso::VISITANTE_COLADO, ['eventos' => $colados], $visitante,
+                );
+            }
         } catch (Throwable $e) {
             Log::warning('Visitante não colado', ['user_id' => $user->id, 'erro' => $e->getMessage()]);
         }

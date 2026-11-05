@@ -60,9 +60,42 @@ it('ignora cookie de visitante com formato invalido', function () {
     expect($solto->fresh()->user_id)->toBeNull();
 });
 
-it('o aceite dos opcionais grava o cookie e a recusa nao', function () {
-    $html = view('landing_page.partials.cookie-consent')->render();
+it('cola so eventos dos ultimos 7 dias, apaga o cookie e nao registra colagem vazia', function () {
+    $v = '7f0c2d9e-1b3a-4c55-9a10-0123456789ab';
+    $velho = EventoUso::create(['visitante_id' => $v, 'tipo' => 'pdf_baixado', 'criado_em' => now()->subDays(8)]);
 
-    expect($html)->toContain('od_visitante')
-        ->and($html)->toContain('SameSite=Lax');
+    test()->withHeaders(['Cookie' => "od_visitante=$v", 'X-Requested-With' => 'XMLHttpRequest'])
+        ->postJson('/cadastro', [
+            'form_versao' => '2', 'nome' => 'Maria Souza', 'email' => 'maria.janela@escritorio.com.br',
+            'telefone' => '67991234567', 'senha' => 'Xk9382mZqp01', 'senha_confirmation' => 'Xk9382mZqp01',
+            'cpf' => '11144477735', 'documento' => '11222333000181', 'perfil_conta' => 'advogado',
+            'oab_numero' => '12345', 'oab_uf' => 'MS', 'origem_cadastro' => 'instagram', 'terms_aceitos' => '1',
+        ])->assertOk()->assertCookieExpired('od_visitante');
+
+    expect($velho->fresh()->user_id)->toBeNull()
+        ->and(EventoUso::where('tipo', EventoUso::VISITANTE_COLADO)->count())->toBe(0);
+});
+
+it('rejeita valor com quebra de linha escondida em %0A', function () {
+    $solto = EventoUso::create(['visitante_id' => "abcdefgh\n", 'tipo' => 'pdf_baixado', 'criado_em' => now()]);
+
+    cadastroDoVisitante(['Cookie' => 'od_visitante=abcdefgh%0A']);
+
+    expect($solto->fresh()->user_id)->toBeNull();
+});
+
+// LACUNA: nenhum teste PHP executa o JS do navegador. Este confere a ORDEM no texto do partial
+// (a escrita do cookie só dentro do aceite ou da carga já aceita, nunca na recusa); que o navegador
+// realmente cumpre isso não é provado aqui.
+it('o texto do partial amarra a escrita do cookie ao aceite e nao a recusa', function () {
+    $js = view('landing_page.partials.cookie-consent')->render();
+
+    $aceite = substr($js, strpos($js, 'if (ok) ok.addEventListener'));
+    $aceite = substr($aceite, 0, strpos($aceite, 'if (no)'));
+    $recusa = substr($js, strpos($js, 'if (no) no.addEventListener'));
+
+    expect($aceite)->toContain("registrar('accepted')")->toContain('garantirVisitante()')
+        ->and($recusa)->not->toContain('garantirVisitante')
+        ->and($js)->toContain("if (decidido === 'accepted') garantirVisitante();")
+        ->and(substr_count($js, 'garantirVisitante()'))->toBe(3); // definição + carga aceita + clique
 });
