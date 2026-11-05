@@ -1,0 +1,135 @@
+<?php
+
+use App\Models\SaldoTransacao;
+use App\Models\User;
+use App\Services\SaldoService;
+
+uses(Tests\TestCase::class, Illuminate\Foundation\Testing\RefreshDatabase::class);
+
+beforeEach(function () {
+    $this->servico = app(SaldoService::class);
+});
+
+it('concede R$ 20 com validade de 30 dias e lanca no extrato', function () {
+    $user = User::factory()->create(['credits' => 0]);
+
+    $this->servico->concederCreditoCampanha($user, 20.00, 'Campanha 04/11');
+
+    $fresh = $user->fresh();
+    expect((float) $fresh->credito_campanha_restante)->toBe(20.0)
+        ->and((float) $fresh->credits)->toBe(20.0)
+        ->and($fresh->credito_campanha_expira_em->isSameDay(now()->addDays(30)))->toBeTrue();
+
+    $tx = SaldoTransacao::where('user_id', $user->id)->latest('id')->first();
+    expect($tx->type)->toBe('credito_campanha')->and((float) $tx->amount)->toBe(20.0);
+});
+
+it('nao mexe na validade nem no balde do trial legado', function () {
+    $bonus = now()->addDays(3)->startOfSecond();
+    $user = User::factory()->create([
+        'credits' => 10, 'trial_credits_remaining' => 10, 'trial_credits_granted' => 10,
+        'bonus_expira_em' => $bonus,
+    ]);
+
+    $this->servico->concederCreditoCampanha($user, 20.00, 'Campanha');
+
+    $fresh = $user->fresh();
+    expect($fresh->bonus_expira_em->equalTo($bonus))->toBeTrue()
+        ->and((float) $fresh->trial_credits_remaining)->toBe(10.0)
+        ->and((float) $fresh->trial_credits_granted)->toBe(10.0)
+        ->and((float) $fresh->credits)->toBe(30.0);
+});
+
+it('consome campanha, depois trial, depois o dinheiro pago', function () {
+    // 20 campanha + 10 trial + 30 pago = 60 de saldo.
+    $user = User::factory()->create(['credits' => 40, 'trial_credits_remaining' => 10, 'trial_credits_granted' => 10]);
+    $this->servico->concederCreditoCampanha($user, 20.00, 'Campanha');
+
+    // Débito de 35 atravessa as três fronteiras: 20 + 10 + 5 pagos.
+    expect($this->servico->debitar($user, 35.00, 'consulta_lote'))->toBeInstanceOf(SaldoTransacao::class);
+
+    $fresh = $user->fresh();
+    expect((float) $fresh->credito_campanha_restante)->toBe(0.0)
+        ->and((float) $fresh->trial_credits_remaining)->toBe(0.0)
+        ->and((float) $fresh->credits)->toBe(25.0);
+});
+
+it('debito menor que a campanha so mexe na campanha', function () {
+    $user = User::factory()->create(['credits' => 10, 'trial_credits_remaining' => 10, 'trial_credits_granted' => 10]);
+    $this->servico->concederCreditoCampanha($user, 20.00, 'Campanha');
+
+    $this->servico->debitar($user, 8.00, 'consulta_lote');
+
+    $fresh = $user->fresh();
+    expect((float) $fresh->credito_campanha_restante)->toBe(12.0)
+        ->and((float) $fresh->trial_credits_remaining)->toBe(10.0)
+        ->and((float) $fresh->credits)->toBe(22.0);
+});
+
+it('INERTE: campanha zero debita exatamente como antes', function () {
+    $user = User::factory()->create(['credits' => 50, 'trial_credits_remaining' => 10, 'trial_credits_granted' => 10]);
+    expect((float) $user->fresh()->credito_campanha_restante)->toBe(0.0);
+
+    $tx = $this->servico->debitar($user, 15.00, 'consulta_lote', 'x');
+
+    $fresh = $user->fresh();
+    expect((float) $fresh->credits)->toBe(35.0)
+        ->and((float) $fresh->trial_credits_remaining)->toBe(0.0)
+        ->and((float) $fresh->credito_campanha_restante)->toBe(0.0)
+        ->and($fresh->credito_campanha_expira_em)->toBeNull()
+        ->and($tx->type)->toBe('consulta_lote')
+        ->and((float) $tx->amount)->toBe(-15.0)
+        ->and((float) $tx->balance_after)->toBe(35.0);
+
+    // Sem trial: só o pago cai.
+    $pago = User::factory()->create(['credits' => 50]);
+    $this->servico->debitar($pago, 15.00, 'consulta_lote');
+    expect((float) $pago->fresh()->credits)->toBe(35.0)->and((float) $pago->fresh()->trial_credits_remaining)->toBe(0.0);
+    expect(SaldoTransacao::where('user_id', $pago->id)->count())->toBe(1);
+});
+
+it('expira o que sobrou e lanca no extrato', function () {
+    $user = User::factory()->create(['credits' => 5]);
+    $this->servico->concederCreditoCampanha($user, 20.00, 'Campanha');
+    $this->servico->debitar($user, 12.00, 'consulta_lote');
+
+    // Ainda dentro da validade: nada expira.
+    expect($this->servico->expirarCreditoCampanha($user))->toBe(0.0);
+
+    $this->travelTo(now()->addDays(31));
+    expect($this->servico->expirarCreditoCampanha($user))->toBe(8.0);
+
+    $fresh = $user->fresh();
+    expect((float) $fresh->credito_campanha_restante)->toBe(0.0)
+        ->and((float) $fresh->credits)->toBe(5.0);
+    $tx = SaldoTransacao::where('user_id', $user->id)->latest('id')->first();
+    expect($tx->type)->toBe('credito_campanha_expiracao')->and((float) $tx->amount)->toBe(-8.0);
+
+    // Idempotente.
+    expect($this->servico->expirarCreditoCampanha($user))->toBe(0.0);
+});
+
+it('o comando trial:expirar-saldo expira a campanha vencida e respeita a vigente', function () {
+    $vencido = User::factory()->create(['credits' => 0]);
+    $vigente = User::factory()->create(['credits' => 0]);
+    $this->servico->concederCreditoCampanha($vencido, 20.00, 'Campanha');
+    $this->servico->concederCreditoCampanha($vigente, 20.00, 'Campanha');
+    $vencido->forceFill(['credito_campanha_expira_em' => now()->subMinute()])->save();
+
+    $this->artisan('trial:expirar-saldo')->assertSuccessful();
+
+    expect((float) $vencido->fresh()->credito_campanha_restante)->toBe(0.0)
+        ->and((float) $vencido->fresh()->credits)->toBe(0.0)
+        ->and((float) $vigente->fresh()->credito_campanha_restante)->toBe(20.0);
+});
+
+it('nao depende de trial.aprovacao_manual e nao afrouxa a guarda do bonus antigo', function () {
+    config(['trial.aprovacao_manual' => true]);
+    $user = User::factory()->create(['credits' => 0]);
+
+    $this->servico->concederCreditoCampanha($user, 20.00, 'Campanha');
+
+    expect((float) $user->fresh()->credito_campanha_restante)->toBe(20.0);
+    expect(fn () => $this->servico->concederBonusQualificacao($user, 5.00, 'x'))->toThrow(RuntimeException::class);
+    expect(fn () => $this->servico->grantTrial($user, 5.00, now()->addDay()))->toThrow(LogicException::class);
+});

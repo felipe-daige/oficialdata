@@ -57,6 +57,8 @@ final class TipoSaldo
         'trial_expiration' => ['label' => 'Trial expirado', 'hex' => '#b45309', 'natureza' => self::NATUREZA_EXPIRACAO, 'grupo' => null],
         'bonus_qualificacao' => ['label' => 'Bônus', 'hex' => '#1d4ed8', 'natureza' => self::NATUREZA_ENTRADA, 'grupo' => null],
         'bonus_expiracao' => ['label' => 'Bônus expirado', 'hex' => '#b45309', 'natureza' => self::NATUREZA_EXPIRACAO, 'grupo' => null],
+        'credito_campanha' => ['label' => 'Crédito de campanha', 'hex' => '#1d4ed8', 'natureza' => self::NATUREZA_ENTRADA, 'grupo' => null],
+        'credito_campanha_expiracao' => ['label' => 'Crédito de campanha expirado', 'hex' => '#b45309', 'natureza' => self::NATUREZA_EXPIRACAO, 'grupo' => null],
         'manual_add' => ['label' => 'Ajuste', 'hex' => '#4338ca', 'natureza' => self::NATUREZA_AJUSTE, 'grupo' => null],
         'manual_ajuste' => ['label' => 'Ajuste', 'hex' => '#4338ca', 'natureza' => self::NATUREZA_AJUSTE, 'grupo' => null],
         'subscription_credit' => ['label' => 'Saldo do plano', 'hex' => '#047857', 'natureza' => self::NATUREZA_ENTRADA, 'grupo' => null],

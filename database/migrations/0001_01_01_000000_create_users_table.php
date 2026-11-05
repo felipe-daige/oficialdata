@@ -56,6 +56,11 @@ return new class extends Migration
             // balde `trial_credits_*`, mas NÃO o `trial_expires_at`: aquele liga o Corporativo via
             // `hasActiveTrial()`, e o bônus é só saldo — a conta continua Gratuita.
             $table->timestamp('bonus_expira_em')->nullable();
+            // Balde de CRÉDITO DE CAMPANHA (analista de uso): dinheiro de cortesia com relógio e
+            // balde PRÓPRIOS, separado do trial legado para a campanha ser medida sem mistura e
+            // para conceder campanha nunca empurrar `bonus_expira_em`. Consumido antes do trial.
+            $table->decimal('credito_campanha_restante', 10, 2)->default(0);
+            $table->timestamp('credito_campanha_expira_em')->nullable();
             $table->boolean('alertas_operacionais')->default(true);
             $table->boolean('alertas_monitoramento')->default(true);
             $table->boolean('resumo_periodico')->default(true);

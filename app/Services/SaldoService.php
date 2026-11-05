@@ -130,8 +130,18 @@ class SaldoService
 
             $freshUser->credits = round($freshUser->credits - $amount, 2);
 
-            if ((float) $freshUser->trial_credits_remaining > 0) {
-                $trialConsumed = min($amount, round($freshUser->trial_credits_remaining, 2));
+            // Crédito de campanha sai PRIMEIRO: é o mais restrito e perecível. Inerte enquanto a
+            // coluna for 0 (todos os usuários hoje): `$restante` fica igual a `$amount` e o trial
+            // abaixo enxerga exatamente o valor de antes.
+            $restante = $amount;
+            if ((float) $freshUser->credito_campanha_restante > 0) {
+                $campanhaConsumida = min($restante, round((float) $freshUser->credito_campanha_restante, 2));
+                $freshUser->credito_campanha_restante = round(max(0, (float) $freshUser->credito_campanha_restante - $campanhaConsumida), 2);
+                $restante = round($restante - $campanhaConsumida, 2);
+            }
+
+            if ($restante > 0 && (float) $freshUser->trial_credits_remaining > 0) {
+                $trialConsumed = min($restante, round($freshUser->trial_credits_remaining, 2));
                 $freshUser->trial_credits_remaining = round(max(0, (float) $freshUser->trial_credits_remaining - $trialConsumed), 2);
             }
 
@@ -429,6 +439,83 @@ class SaldoService
         });
 
         return $valor;
+    }
+
+    /**
+     * Crédito de campanha (analista de uso): balde PRÓPRIO, com relógio próprio.
+     *
+     * 🔴 Deliberadamente NÃO chama `concederBonusQualificacao` nem `grantTrial`: aquelas guardas
+     * (`trial.aprovacao_manual`) são de outra política e seguem intactas. Também não toca em
+     * `trial_*` nem `bonus_expira_em` — o trial legado não pode ter a validade empurrada.
+     * Valor e prazo vêm por parâmetro; a configuração é de quem chama. Nova concessão soma ao
+     * restante e a validade do balde passa a ser a mais distante.
+     */
+    public function concederCreditoCampanha(User $user, float $valor, string $descricao, ?Model $source = null, int $validadeDias = 30): void
+    {
+        $user = $user->accountOwner();
+        $valor = round($valor, 2);
+
+        if ($valor <= 0) {
+            return;
+        }
+
+        $validade = now()->addDays($validadeDias);
+
+        DB::transaction(function () use ($user, $valor, $descricao, $source, $validade) {
+            $fresh = User::lockForUpdate()->findOrFail($user->id);
+
+            $fresh->credits = round($fresh->credits + $valor, 2);
+            $fresh->credito_campanha_restante = round((float) $fresh->credito_campanha_restante + $valor, 2);
+            if ($fresh->credito_campanha_expira_em === null || $fresh->credito_campanha_expira_em->lt($validade)) {
+                $fresh->credito_campanha_expira_em = $validade;
+            }
+            $fresh->save();
+
+            $user->forceFill($fresh->only(['credits', 'credito_campanha_restante', 'credito_campanha_expira_em']));
+
+            $this->logTransaction(
+                $user,
+                $valor,
+                (float) $fresh->credits,
+                'credito_campanha',
+                sprintf('%s: R$ %s de crédito válido até %s.', $descricao, number_format($valor, 2, ',', '.'), \App\Support\HoraBr::de($validade, 'd/m/Y')),
+                $source
+            );
+        });
+    }
+
+    /** Expira o que sobrou do crédito de campanha vencido e lança no extrato. Devolve o valor. */
+    public function expirarCreditoCampanha(User $user): float
+    {
+        $user = $user->accountOwner();
+
+        return DB::transaction(function () use ($user) {
+            $fresh = User::lockForUpdate()->find($user->id);
+
+            if (! $fresh || (float) $fresh->credito_campanha_restante <= 0
+                || $fresh->credito_campanha_expira_em === null || now()->lt($fresh->credito_campanha_expira_em)) {
+                return 0.0;
+            }
+
+            $amount = round(min((float) $fresh->credito_campanha_restante, (float) $fresh->credits), 2);
+            $fresh->credito_campanha_restante = 0;
+
+            if ($amount <= 0) {
+                $fresh->save();
+
+                return 0.0;
+            }
+
+            $fresh->credits = round(max(0, (float) $fresh->credits - $amount), 2);
+            $fresh->save();
+
+            $user->forceFill($fresh->only(['credits', 'credito_campanha_restante']));
+
+            $this->logTransaction($user, -$amount, (float) $fresh->credits, 'credito_campanha_expiracao',
+                'Expiração automática do crédito de campanha.', null);
+
+            return $amount;
+        });
     }
 
     public function expireTrialBalance(User $user): float
