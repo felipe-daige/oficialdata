@@ -1,9 +1,38 @@
 ---
 status: em-andamento
-atualizado: 2026-11-02
+atualizado: 2026-11-05
 owner: Felipe
 tags: [produtos, relatorios, dossie, due-diligence, comercial]
 ---
+
+## Mapa do dossiê diz o que é PF e o que é PJ — 05/11/2026
+
+- [x] Abas **Ambos · PF · PJ** acima do mapa do configurador. Em "Ambos" o mapa pinta a união das
+  duas naturezas, uma entrada por chave, guardando quem ela atende; a prévia de fontes marca "CPF e
+  CNPJ", "só CPF" ou "só CNPJ". A legenda e o resumo passam a nomear a natureza exibida.
+- [x] Documento completo **trava a aba** na natureza certa (11 dígitos CPF, 14 CNPJ) e apaga as
+  outras duas; apagar ou encurtar o documento destrava. Documento vazio ou incompleto deixou de cair
+  em **PJ em silêncio** — era o que `relatorio-judicial.js` fazia desde 02/11 (`length === 11 ? 'PF'
+  : 'PJ'`), pintando cobertura de CNPJ sem dizer. A aba escolhida sobrevive a F5/Back junto do
+  rascunho, no `history.state`, sem `localStorage`.
+- [x] A aba é leitura do mapa, não escopo: orçamento, preço e compra continuam saindo do documento
+  digitado, e o mapa do resultado (pedido contratado) não ganhou abas, porque o pedido já tem
+  natureza. Nenhuma mudança de backend, rota, fonte ou gate.
+
+Diferença que isso torna visível, medida em 05/11/2026 na produção (owner 1): 16 UFs com alguma
+fonte, **AM só PJ**, **MT com certidão só PF**, DF com certidão só PJ e BA sem processual para PF.
+PF 85 fontes (20 processuais + 65 certidões) em 15 UFs; PJ 85 (33 + 52) em 16.
+
+Log: 05/11/2026 — Três arquivos (`_judicial-configurador.blade.php`, `public/js/relatorio-judicial.js`,
+`public/css/relatorio-judicial.css`), sem PHP de produção. Pest: 8 testes/66 asserções em
+`RelatorioJudicialTelaTest` (inclui as abas no HTML) e 32/232 com o `DossieJudicialTest` junto; Pint
+aprovado no arquivo de teste alterado. Chromium com Blade real e transporte simulado em 1440/390 px,
+claro/escuro: união igual a PF ∪ PJ, troca de aba, trava e destrava pelo documento, legenda e nota,
+sem erro de JS e sem overflow. Evidências em `assets-privados/dossie-judicial-20261105/`; celular
+emulado, sem aparelho físico. Nenhuma consulta, emissão paga ou alteração de pedidos e PDFs.
+Corrigida de passagem uma asserção **anterior e alheia** em `tests/Frontend/dossie-judicial.test.mjs`:
+ela esperava SP sair do mapa ao desmarcar só a esfera estadual, mas desde a entrada das certidões
+regionais de 02/11 SP também é coberto pelo TRF3 (federal) — agora desmarca as duas.
 
 ## Auditoria completa das fontes do dossiê — 02/11/2026
 

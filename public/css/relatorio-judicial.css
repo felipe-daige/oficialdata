@@ -1,0 +1,115 @@
+.judicial-pagina { max-width:1320px; margin:0 auto; padding:32px; color:var(--ui-text); font-family:var(--font-sans); font-size:16px; line-height:1.6; }
+.judicial-pagina * { box-sizing:border-box; }
+.judicial-pagina [hidden] { display:none !important; }
+.judicial-passos { list-style:none; display:flex; gap:12px; flex-wrap:wrap; padding:0; margin:0 0 24px; color:var(--ui-text-soft); font-size:14px; }
+.judicial-formatos { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; border:0; padding:0; margin:0 0 24px; }
+.judicial-formatos legend { font-size:20px; font-weight:600; margin-bottom:16px; }
+.judicial-formato { display:flex; align-items:flex-start; gap:12px; padding:22px; border:1px solid var(--ui-border); border-radius:12px; background:var(--ui-surface); cursor:pointer; }
+.judicial-formato:has(input:checked) { border:2px solid var(--ui-action); padding:21px; background:var(--ui-tint-action-bg); }
+.judicial-formato>input { margin-top:6px; }
+.judicial-formato>span { display:flex; flex-direction:column; gap:12px; }
+.judicial-formato strong { font-size:18px; }
+.judicial-formato span span { color:var(--ui-text-soft); font-size:14px; }
+.judicial-formato b { font-size:22px; }
+.judicial-formato small { font-size:14px; font-weight:400; }
+.judicial-config-grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.2fr); gap:24px; align-items:start; }
+.judicial-painel { background:var(--ui-surface); border:1px solid var(--ui-border); border-radius:12px; padding:24px; margin-bottom:24px; min-width:0; scroll-margin-top:180px; }
+.judicial-painel>h2 { font-size:20px; font-weight:600; margin-bottom:12px; }
+.judicial-painel>p { color:var(--ui-text-soft); font-size:14px; }
+.judicial-campos { display:grid; gap:16px; margin:20px 0; }
+.judicial-campos label { display:flex; flex-direction:column; gap:6px; font-size:14px; font-weight:500; }
+.judicial-campos input,.judicial-campos textarea,.judicial-campos select { width:100%; min-height:44px; font:400 16px/1.5 var(--font-sans); background:var(--ui-surface); border:1px solid var(--ui-border); border-radius:8px; padding:10px 12px; color:var(--ui-text); }
+.judicial-campos--duplos { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.judicial-dados-adicionais { margin:24px 0; font-size:14px; }
+.judicial-dados-adicionais summary,.judicial-fontes-previa summary { cursor:pointer; min-height:44px; padding-block:10px; font-weight:600; }
+.judicial-esferas { border:0; margin:24px 0 16px; padding:0; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; font-size:14px; }
+.judicial-esferas legend { margin-bottom:12px; font-size:16px; font-weight:600; }
+.judicial-esferas label { min-height:44px; display:flex; align-items:center; gap:8px; }
+.judicial-pagina input[type=checkbox],.judicial-pagina input[type=radio] { width:18px; height:18px; flex-shrink:0; accent-color:var(--ui-action); }
+.judicial-mapa-acoes { display:flex; gap:12px; flex-wrap:wrap; margin:16px 0; }
+.judicial-mapa-acoes button:not(.judicial-botao),.judicial-uf-lista button { min-height:44px; padding:8px 12px; border:1px solid var(--ui-border); border-radius:7px; background:var(--ui-surface); color:var(--ui-text); cursor:pointer; font:500 14px/1.5 var(--font-sans); }
+.judicial-mapa-acoes button:hover,.judicial-uf-lista button:hover { border-color:var(--ui-action); }
+.judicial-uf-lista { display:flex; flex-wrap:wrap; gap:6px; }
+.judicial-uf-lista button[aria-pressed=true] { background:var(--ui-tint-action-bg); border-color:var(--ui-action); color:var(--ui-tint-action-text); box-shadow:inset 0 0 0 1px var(--ui-action); }
+.judicial-abas { display:flex; flex-wrap:wrap; gap:6px; margin:16px 0 6px; }
+.judicial-abas button { min-height:44px; padding:8px 18px; border:1px solid var(--ui-border); border-radius:999px; background:var(--ui-surface); color:var(--ui-text); cursor:pointer; font:600 14px/1.5 var(--font-sans); }
+.judicial-abas button:hover:not(:disabled) { border-color:var(--ui-action); }
+.judicial-abas button[aria-pressed=true] { background:var(--ui-tint-action-bg); border-color:var(--ui-action); color:var(--ui-tint-action-text); box-shadow:inset 0 0 0 1px var(--ui-action); }
+.judicial-abas button:disabled { cursor:not-allowed; opacity:.55; }
+/* A aba travada pelo documento continua legível: quem apaga são as outras duas. */
+.judicial-abas button:disabled[aria-pressed=true] { opacity:1; }
+#judicial-aba-nota { margin-bottom:6px; }
+.judicial-fonte-pessoas { display:block; margin-top:4px; font-style:normal; font-weight:600; font-size:13px; color:var(--ui-tint-action-text); }
+.judicial-mapa-legenda { display:flex; flex-wrap:wrap; gap:10px 16px; font-size:14px; margin:16px 0; }
+.judicial-mapa-legenda span { display:flex; align-items:center; gap:6px; }
+.judicial-mapa-legenda i { width:16px; height:16px; border:1px solid var(--ui-border-strong); border-radius:3px; }
+.judicial-fontes-previa>div { max-height:400px; overflow:auto; }
+.judicial-fonte { border-bottom:1px solid var(--ui-border-soft); padding:14px 0; overflow-wrap:anywhere; font-size:14px; }
+.judicial-fonte>span { display:block; margin-top:4px; color:var(--ui-text-soft); }
+.judicial-fonte p { margin-top:4px; color:var(--ui-text-soft); }
+.judicial-precos { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin:20px 0; padding:18px; background:var(--ui-surface-muted); border-radius:8px; }
+.judicial-precos span { display:flex; flex-direction:column; font-size:14px; }
+.judicial-precos strong { font-size:22px; }
+.judicial-aceite { display:flex; align-items:flex-start; gap:12px; margin:24px 0; }
+.judicial-botao:disabled { opacity:.55; cursor:not-allowed; }
+.judicial-revisar { margin:0 0 32px; display:flex; flex-direction:column; align-items:flex-start; gap:12px; }
+.judicial-pagina input:focus-visible,.judicial-pagina select:focus-visible,.judicial-pagina textarea:focus-visible { outline:2px solid var(--ui-focus); outline-offset:3px; }
+@media(max-width:1000px) { .judicial-config-grid { grid-template-columns:1fr; } .judicial-formatos { gap:10px; } .judicial-formato { padding:16px; } .judicial-formato:has(input:checked) { padding:15px; } }
+@media(max-width:650px) { .judicial-formatos { grid-template-columns:1fr; } .judicial-painel { padding:18px; scroll-margin-top:220px; } .judicial-campos--duplos { grid-template-columns:1fr; } .judicial-precos { padding:12px; gap:8px; } .judicial-precos strong { font-size:19px; } .judicial-revisar>.judicial-botao { width:100%; } }
+.judicial-pagina h1,.judicial-pagina h2,.judicial-pagina p { margin:0; }
+.judicial-pagina a { color:var(--ui-action); }
+.judicial-cabecalho { margin-bottom:28px; }
+.judicial-voltar { display:inline-flex; min-height:44px; align-items:center; font-size:14px; text-decoration:none; }
+.judicial-titulo-linha { display:flex; align-items:center; flex-wrap:wrap; gap:12px 18px; margin:8px 0; }
+.judicial-titulo-linha h1 { font-size:30px; font-weight:700; line-height:1.25; letter-spacing:-.025em; }
+.judicial-selo { display:inline-flex; padding:4px 10px; border-radius:6px; font-size:14px; font-weight:600; }
+.judicial-cabecalho>p,.judicial-pagina .judicial-apoio { color:var(--ui-text-soft); }
+.judicial-principal { display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); border:1px solid var(--ui-border-soft); border-radius:16px; overflow:hidden; background:var(--ui-surface); }
+.judicial-inicio { padding:36px; display:flex; flex-direction:column; align-items:flex-start; gap:20px; }
+.judicial-icone { width:52px; height:52px; display:grid; place-items:center; border:1px solid var(--ui-tint-action-border); border-radius:12px; color:var(--ui-action); background:var(--ui-tint-action-bg); }
+.judicial-inicio h2 { font-size:26px; font-weight:650; line-height:1.3; letter-spacing:-.02em; }
+.judicial-inicio>p { color:var(--ui-text-soft); }
+.judicial-cobertura-resumo { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; width:100%; padding:20px 0; border-top:1px solid var(--ui-border-soft); border-bottom:1px solid var(--ui-border-soft); }
+.judicial-cobertura-resumo>div { display:flex; flex-direction:column; gap:4px; }
+.judicial-cobertura-resumo span { font-size:14px; color:var(--ui-text-soft); }
+.judicial-cobertura-resumo strong { font-size:28px; color:var(--ui-text); line-height:1.3; }
+.judicial-cobertura-resumo small { font-size:14px; font-weight:500; }
+.judicial-botao { display:inline-flex; align-items:center; justify-content:center; gap:28px; min-height:48px; border:1px solid transparent; border-radius:8px; padding:12px 20px; font:600 16px/1.5 var(--font-sans); cursor:pointer; }
+.judicial-botao--principal { color:#fff; background:var(--ui-action-solido,#1e4679); }
+.judicial-pagina a.judicial-botao--principal { color:#fff; }
+.judicial-botao--principal:hover { background:var(--ui-action-hover,#285990); }
+.judicial-pagina button:focus-visible,.judicial-pagina a:focus-visible,.judicial-pagina summary:focus-visible { outline:2px solid var(--ui-focus); outline-offset:4px; }
+.judicial-pagina .judicial-apoio { font-size:14px; line-height:1.6; }
+.judicial-previa { padding:30px; background:var(--ui-surface-muted); border-left:1px solid var(--ui-border-soft); display:flex; align-items:center; }
+.judicial-folha { width:100%; background:var(--ui-surface); border:1px solid var(--ui-border); border-radius:8px; padding:28px; box-shadow:0 8px 24px #00000008; }
+.judicial-folha-topo { display:flex; justify-content:space-between; align-items:center; gap:12px; color:var(--ui-text-soft); font-size:14px; padding-bottom:16px; margin-bottom:20px; border-bottom:2px solid var(--ui-action); }
+.judicial-folha h2 { font-size:22px; font-weight:700; margin-bottom:6px; }
+.judicial-secoes { list-style:none; padding:0; margin:22px 0; display:flex; flex-direction:column; gap:18px; }
+.judicial-secoes li { display:flex; gap:14px; }
+.judicial-secoes li>span { color:var(--ui-action); font-size:14px; font-weight:600; line-height:1.8; }
+.judicial-secoes strong { font-size:16px; font-weight:600; }
+.judicial-secoes p { color:var(--ui-text-soft); font-size:14px; margin-top:3px; }
+.judicial-rodape-folha { border-top:1px solid var(--ui-border-soft); padding-top:14px; font-size:14px; color:var(--ui-text-soft); }
+.judicial-fluxo { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:24px; margin:30px 0; }
+.judicial-fluxo>div { display:flex; gap:12px; }
+.judicial-fluxo>div>span { display:grid; place-items:center; width:32px; height:32px; flex:0 0 32px; border:1px solid var(--ui-border); border-radius:50%; color:var(--ui-action); background:var(--ui-surface); font-size:14px; font-weight:600; }
+.judicial-fluxo h2,.judicial-cobertura h2,.judicial-limites h2 { font-size:16px; font-weight:600; }
+.judicial-fluxo p { font-size:14px; color:var(--ui-text-soft); margin-top:4px; }
+.judicial-cobertura { padding:24px; border:1px solid var(--ui-border-soft); background:var(--ui-surface); border-radius:12px; }
+.judicial-cobertura>div>p { color:var(--ui-text-soft); font-size:14px; margin-top:4px; }
+.judicial-cobertura-grupos { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; margin-top:20px; align-items:start; }
+.judicial-cobertura details { border:1px solid var(--ui-border-soft); border-radius:8px; min-width:0; }
+.judicial-cobertura summary { padding:14px 16px; display:flex; align-items:center; justify-content:space-between; gap:12px; cursor:pointer; min-height:48px; font-size:14px; font-weight:600; }
+.judicial-cobertura summary::after { content:'+'; color:var(--ui-action); font-size:20px; }
+.judicial-cobertura details[open] summary::after { content:'−'; }
+.judicial-cobertura summary span:last-of-type { margin-left:auto; color:var(--ui-text-soft); font-weight:400; }
+.judicial-cobertura ul { list-style:none; padding:0 16px; margin:0; border-top:1px solid var(--ui-border-soft); max-height:440px; overflow:auto; }
+.judicial-cobertura li { padding:14px 0; overflow-wrap:anywhere; }
+.judicial-cobertura li+li { border-top:1px solid var(--ui-border-soft); }
+.judicial-cobertura li strong { font-size:14px; }
+.judicial-cobertura li p { font-size:14px; color:var(--ui-text-soft); margin-top:4px; }
+.judicial-limites { padding:24px 0 0; }
+.judicial-limites p { font-size:14px; color:var(--ui-text-soft); margin-top:8px; }
+.judicial-alerta { padding:12px 16px; border:1px solid var(--ui-border); border-radius:8px; font-size:14px; }
+@media(max-width:1000px) { .judicial-principal { grid-template-columns:minmax(0,1fr); } .judicial-previa { border-left:0; border-top:1px solid var(--ui-border-soft); } .judicial-fluxo { gap:18px; } }
+@media(max-width:600px) { .judicial-pagina { padding:20px 16px 32px; } .judicial-titulo-linha h1 { font-size:26px; } .judicial-inicio { padding:24px 20px; } .judicial-inicio h2 { font-size:23px; } .judicial-previa { padding:20px; } .judicial-folha { padding:20px; } .judicial-cobertura-resumo { gap:12px; } .judicial-cobertura-resumo small { display:block; margin-top:3px; } .judicial-botao { width:100%; } .judicial-fluxo,.judicial-cobertura-grupos { grid-template-columns:minmax(0,1fr); } .judicial-cobertura { padding:20px 16px; } }
