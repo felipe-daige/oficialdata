@@ -173,7 +173,12 @@ final class CatalogoSessoes
                 'religa_sozinho' => false, 'experimental' => false,
                 'recuperar' => [
                     'processo_parado' => 'Atendente parado: `scripts/rpa/ccc-atendente-seguro.sh` (o religador do host sobe sozinho em até 2 min, se o perfil adotado estiver vivo).',
-                    '*' => 'VNC no display :94 do contêiner `rpa-humano-ccc` e login gov.br no Chrome de lá — NÃO é o Chrome do eproc. Depois conferir o atendente sidecar (`rpa-ccc-atendente-central`), que lê o `DevToolsActivePort` do mesmo perfil.',
+                    // 🔴 Medido em 05/11/2026: a queda mais comum do CCC NÃO é logout nem teto, e sim
+                    // a conexão CDP caindo — `sessoes.mjs` então grava a pausa humana de propósito
+                    // (sem ela, nasceria um diálogo Permitir a cada 2 min). Mandar o operador refazer
+                    // o login gov.br nesse caso é desperdício: o Chrome e a sessão seguem de pé.
+                    // `falha_tecnica` é o motivo que o vigia produz para esse estado, e cai aqui.
+                    '*' => 'Conferir ANTES a pausa humana `/estado/infra-sessoes/estado/ccc-humano/intervencao-humana.json` no `rpa-ccc-atendente-central`. Se ela existir, o que caiu foi o acesso do robô, não a sessão: `docker exec -u www-data rpa-ccc-atendente-central node /estado/infra-sessoes/infra/cli.mjs /estado/infra-sessoes/catalogo.json ccc-humano retomar-humano` (a ordem dos argumentos é catálogo, instância, ação; sem o catálogo a CLI recusa) e UM clique em Permitir no VNC do display :94 — nessa ordem, porque a pausa bloqueia o `adquirir` antes de conectar e o diálogo não nasce enquanto ela estiver lá. Só se a pausa não existir é que se faz login gov.br no Chrome do `rpa-humano-ccc` (display :94) — NÃO é o Chrome do eproc. Nos dois casos, conferir depois o atendente sidecar (`rpa-ccc-atendente-central`), que lê o `DevToolsActivePort` do mesmo perfil.',
                 ],
             ],
             // 🔴 Chrome trocado em 04/11/2026: de `eproc_processos` (:92, compartilhado com o SIGEF

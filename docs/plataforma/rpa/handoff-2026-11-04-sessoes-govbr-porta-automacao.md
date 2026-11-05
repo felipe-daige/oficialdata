@@ -601,3 +601,32 @@ Commits: `b69ee1f7`, `e06a3c86`, `96dbadb5`, e os de 03/11 `28fb856c`, `bac649b2
   relativo resolver) e os dois gates conferidos em produção sem gastar: sem `TWOCAPTCHA_KEY` recusa
   antes de tudo; com a chave e sem `--autorizado` devolve `SEM_AUTORIZACAO_DE_GASTO` com custo 0 e
   sem abrir conexão.
+- 2026-11-05 20:01 (CCC caiu, e NÃO foi teto) — 🔴 **O CCC não se recupera sozinho de uma queda de
+  conexão CDP: a pausa humana é LATCH de projeto, não defeito.** Sequência medida em
+  `medicoes.jsonl` do `rpa-ccc-atendente-central`: `VIVO` das 20:05:25Z às 23:01:35Z (**2h56**),
+  então `CDP_TIMEOUT` e, 0,3 s depois, `PAUSA_OPERACIONAL`. O arquivo
+  `/estado/infra-sessoes/estado/ccc-humano/intervencao-humana.json` tem `inicio` 23:01:35.244Z —
+  o mesmo instante. Quem o grava é `sessoes.mjs:62-72`: quando a conexão em cache morre
+  (`!browser?.isConnected()`), ele reconecta; se o `conectar()` falhar e a instância for Chrome
+  externo adotado, chama `pausar-humano` antes de propagar o erro. O comentário no próprio código
+  diz o porquê — *"Falha de consentimento não autoriza novas janelas a cada rodada"*: sem o latch,
+  o produtor abriria um diálogo "Permitir" a cada 2 min para sempre.
+  **O que isso significa na prática:** com ninguém no VNC, a janela de consentimento de 180 s vence,
+  a pausa trava o `adquirir` ANTES de conectar e o CCC fica fora até alguém rodar
+  `docker exec -u www-data rpa-ccc-atendente-central node /estado/infra-sessoes/infra/cli.mjs
+  /estado/infra-sessoes/catalogo.json ccc-humano retomar-humano` (catálogo, instância, ação — a CLI
+  recusa sem o catálogo; ela se reexecuta sob `flock` sozinha) e clicar Permitir UMA vez. `leases.json` está `{}`, então o
+  `retomarHumano()` não vai recusar com `TAREFAS_EM_ANDAMENTO`.
+  🔴 **Não é teto e provavelmente não é logout:** o que se perdeu foi o acesso do robô, não a
+  sessão. O Chrome do `rpa-humano-ccc` é o mesmo processo desde 04/11 00:55 (43 h de `etimes`,
+  `DevToolsActivePort` daquele horário, nada no `chrome-ccc.log` depois de 04:22), e o
+  `teto => null` do catálogo segue valendo. Mas **conferir o login exige conexão CDP, que exige o
+  clique** — então isto fica como hipótese declarada, não como medição.
+  **Gatilho não provado.** O host está sob pressão de memória crônica (swap 4095/4095 MB em uso,
+  35 processos `google-chrome`, load 4,67 com o teto de 40% de CPU da VPS), o que é candidato
+  plausível para o WebSocket cair. Contra a hipótese: os únicos OOM-kills do dia são de 01:26-01:27
+  e num cgroup de contêiner, não às 23:01. Então a causa do drop continua aberta.
+  **Sequência de recuperação (um clique, na ordem):** `retomar-humano` primeiro, VNC `:94` depois —
+  invertido, a pausa engole a tentativa e o diálogo não nasce. Enquanto o operador não estiver na
+  frente do VNC, deixar a pausa em paz: limpá-la antes só queima uma janela de 180 s e o latch
+  volta a cair na rodada seguinte.
