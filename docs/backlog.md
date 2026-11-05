@@ -117,7 +117,9 @@ tags: [backlog]
 
 - [ ] TJPA, armadilhas de automação já pagas: (1) o host **se chama** `portal-certidao`, então filtrar requisição por "certidao" na URL inteira casa todo POST do site e aborta o boot da página — filtrar pelo *path* e armar o gatilho só após o clique; (2) começar pela rota de emissão não funciona, o documento vem travado.
 
-- [ ] ⚠️ TJES: a 4ª combinação (navegador honesto pelo residencial) foi tentada em 03/11 e **não medida** — a imagem do `rpa-1` não traz `src/proxy-local.js` e a ponte escrita à mão quebrou o túnel TLS (`ERR_SSL_PROTOCOL_ERROR` até no alvo de controle). Nada se conclui. Refazer embarcando a ponte do repositório na imagem do RPA.
+- [x] 2026-11-05 — 🟢 **TJES: a 4ª combinação ABRE.** Ponte embarcada por delta (`Dockerfile.proxy-local` → `rpa-20261105-proxylocal-amd64`, arquivo posto em voo por `docker cp`, sem recriar o `rpa-1` e sem custar 2FA dos Chromes gov.br). Chrome honesto **+** residencial = `200` nos dois hosts (controle neutro antes de concluir); cada metade sozinha segue em 403. Certidão negativa gratuita, sem captcha, PF e PJ, contrato de campos medido e **3 emissões reais** do nosso CNPJ (R$ 0,00). [Ficha](provedores/tjes/README.md) · [ledger](provedores/tjes/smokes.md).
+
+- [ ] TJES, o que sobrou: (1) fonte de **certidão** ES por grau (exige Chrome honesto + residencial na rota do RPA) e `ES` em `relatorios.certidoes_dossie`, hoje o dossiê não pinta nada em ES; (2) **varredura por documento não é do tribunal** — `pje.tjes.jus.br/ConsultaPublica` devolve `300` para o PDPJ/JUSBR com login gov.br, medir lá (já há keep-alive PDPJ no Chrome `govbr-recuperacao`); (3) PF depende do **nome da mãe**, campo obrigatório do formulário.
 
 - [x] 2026-11-02 — TJES: **403 em três transportes** — curl do datacenter, curl do residencial e **Chrome honesto do datacenter**, este com título de página literal `403 Forbidden`. Falta só navegador honesto **pelo residencial**, a mesma pendência aberta no eproc do TJAL. R$ 0,00.
 
