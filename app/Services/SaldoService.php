@@ -592,16 +592,22 @@ class SaldoService
         });
     }
 
-    /** Expira o que sobrou do crédito de campanha vencido e lança no extrato. Devolve o valor. */
-    public function expirarCreditoCampanha(User $user): float
+    /**
+     * Expira o que sobrou do crédito de campanha vencido e lança no extrato. Devolve o valor.
+     *
+     * `$forcar` ignora o relógio e é só da anonimização (LGPD): dinheiro de campanha preso a uma
+     * pessoa que deixou de existir não pode esperar o vencimento. Default false = comportamento
+     * de sempre.
+     */
+    public function expirarCreditoCampanha(User $user, bool $forcar = false): float
     {
         $user = $user->accountOwner();
 
-        return DB::transaction(function () use ($user) {
+        return DB::transaction(function () use ($user, $forcar) {
             $fresh = User::lockForUpdate()->find($user->id);
 
             if (! $fresh || (float) $fresh->credito_campanha_restante <= 0
-                || $fresh->credito_campanha_expira_em === null || now()->lt($fresh->credito_campanha_expira_em)) {
+                || (! $forcar && ($fresh->credito_campanha_expira_em === null || now()->lt($fresh->credito_campanha_expira_em)))) {
                 return 0.0;
             }
 
@@ -625,7 +631,7 @@ class SaldoService
             $user->forceFill($fresh->only(['credits', 'credito_campanha_restante']));
 
             $this->logTransaction($user, -$amount, (float) $fresh->credits, 'credito_campanha_expiracao',
-                'Expiração automática do crédito de campanha.', null);
+                $forcar ? 'Crédito de campanha expirado pela anonimização do titular.' : 'Expiração automática do crédito de campanha.', null);
 
             return $amount;
         });

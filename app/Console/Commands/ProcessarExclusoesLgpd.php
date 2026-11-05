@@ -157,6 +157,7 @@ class ProcessarExclusoesLgpd extends Command
                 'anonimizado_em' => now(),
             ])->save();
 
+            app(\App\Services\Analista\LimpezaLgpdAnalista::class)->anonimizar($user);
             $this->anonimizarEmpresaPropria($user);
             $this->liberarAssento($user);
             $this->revogarConvitesDaContaEncerrada($user);

@@ -180,6 +180,8 @@ class PrivacidadeController extends Controller
             // dados pessoais dele; `conta` deixa explícito de quem eles são.
             'titularidade' => $this->titularidade($this->escopoDeDados($user)),
             'conta' => $this->contextoDeConta($user),
+            // Uso do produto e pareceres de IA escritos SOBRE o titular (LGPD, art. 18, II).
+            'analise_de_uso' => app(\App\Services\Analista\LimpezaLgpdAnalista::class)->exportar($user),
             'saldo' => [
                 'valor_reais' => round($user->credits, 2),
                 'transacoes' => SaldoTransacao::where('user_id', $user->id)

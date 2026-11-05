@@ -543,6 +543,8 @@ class AdminAcaoService
             AccountSubscription::where('user_id', $alvo->id)
                 ->update(['status' => AccountSubscription::STATUS_CANCELADA]);
 
+            app(\App\Services\Analista\LimpezaLgpdAnalista::class)->anonimizar($alvo);
+
             return $this->registrar($admin, $alvo, 'usuario_anonimizar', $motivo, [
                 'antes' => $antes,
                 'depois' => self::mascararTrilha($alvo->fresh()->only(array_keys($antes))),
