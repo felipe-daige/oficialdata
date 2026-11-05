@@ -358,10 +358,14 @@ Schedule::command('api:sonda-fila')->everyFiveMinutes()->withoutOverlapping();
 Schedule::command('analista:derivar-desistencias')->everyTenMinutes()->withoutOverlapping();
 Schedule::command('analista:classificar')->hourlyAt(5)->withoutOverlapping();
 // O parecer da IA: SEM ele o analista nunca tem o que recomendar, e o aviso das linhas abaixo
-// fica mudo para sempre. `--limite=3` é o teto de custo por construção: a R$ 0,002 o parecer,
-// são ~R$ 0,18/mês. Antes do `analista:medir` (07:40) e do resumo das 08:00, para o bloco do dia
-// sair com parecer novo. Idempotente: não repete quem já tem pendente no mesmo estado.
-Schedule::command('analista:parecer --limite=3')->dailyAt('07:30')->timezone('America/Sao_Paulo')
+// fica mudo para sempre. `--limite=10` é o teto de custo por construção: a R$ 0,002 o parecer,
+// são ~R$ 0,60/mês. Subiu de 3 para 10 em 05/11 a pedido do Felipe: a 3/dia as 34 pessoas de
+// `nunca_rodou` levavam 12 dias para ter parecer, a 10/dia levam 4. O teto de quantas
+// recomendações CHEGAM a ele não muda (2/resumo, 3/dia em `config/analista.php`): escrever mais
+// enche a fila da tela, não o WhatsApp dele.
+// Antes do `analista:medir` (07:40) e do resumo das 08:00, para o bloco do dia sair com parecer
+// novo. Idempotente: não repete quem já tem pendente no mesmo estado.
+Schedule::command('analista:parecer --limite=10')->dailyAt('07:30')->timezone('America/Sao_Paulo')
     ->withoutOverlapping(30);
 // Medição da campanha: gasto de cada crédito aprovado em 14 dias. Depois do parecer (07:30), antes do resumo (08:00).
 Schedule::command('analista:medir')->dailyAt('07:40')->timezone('America/Sao_Paulo')->withoutOverlapping();

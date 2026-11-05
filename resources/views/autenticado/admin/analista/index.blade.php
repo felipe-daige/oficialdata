@@ -62,7 +62,7 @@ Pareceres do analista esperando a sua decisão, agrupados por estado. Nada é en
                     @empty
                         <p class="ac-empty">
                             @if(($pessoasPorEstado[$estado] ?? 0) > 0)
-                                {{ $pessoasPorEstado[$estado] }} {{ $pessoasPorEstado[$estado] === 1 ? 'pessoa neste estado ainda espera' : 'pessoas neste estado ainda esperam' }} o analista escrever. Ele escreve até 3 por dia, às 07:30 (analista:parecer --limite=3).
+                                {{ $pessoasPorEstado[$estado] }} {{ $pessoasPorEstado[$estado] === 1 ? 'pessoa neste estado ainda espera' : 'pessoas neste estado ainda esperam' }} o analista escrever. Ele escreve até 10 por dia, às 07:30 (analista:parecer --limite=10).
                             @else
                                 Ninguém neste estado.
                             @endif
