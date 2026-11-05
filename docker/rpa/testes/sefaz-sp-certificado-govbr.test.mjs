@@ -1,5 +1,26 @@
 import test from'node:test';import assert from'node:assert/strict';
-import{conferirPedidoCertificadoGovbrSp,criarClienteCertificadoGovbrSp}from'../src/sefaz-sp/certificado-govbr.mjs';
+import{conferirPedidoCertificadoGovbrSp,criarClienteCertificadoGovbrSp,retomarAntesDoCertificadoSp,intervencaoCaptchaCertificadoSp,classificarDesafioCertificadoSp}from'../src/sefaz-sp/certificado-govbr.mjs';
+test('SP não compra classificação nem pede resolução de imagem ausente ou recusa do widget',()=>{
+ assert.equal(classificarDesafioCertificadoSp({visivel:true,erro:true}), 'RECUSA_VISUAL_SEM_IMAGEM');
+ assert.equal(classificarDesafioCertificadoSp({visivel:true}), 'DESAFIO_SEM_IMAGEM_CLASSIFICAVEL');
+ assert.equal(classificarDesafioCertificadoSp({visivel:false,erro:true}), 'SEM_DESAFIO_VISIVEL');
+ assert.equal(classificarDesafioCertificadoSp({visivel:true,ladrilhos:9}), 'IMAGEM_REQUER_CONFERENCIA');
+ assert.equal(classificarDesafioCertificadoSp({visivel:true,canvas:1}), 'IMAGEM_REQUER_CONFERENCIA');
+ assert(!intervencaoCaptchaCertificadoSp({estado:'CAPTCHA_RECUSADO_SEM_POST_CERTIFICADO',post_certificado:0,emissao:false},false));
+});
+test('SP intervenção visual só é aberta após desafio concreto e sem POST anterior',()=>{
+ const r={estado:'DESAFIO_VISUAL_IDENTIFICADO_SEM_RESOLVER',post_certificado:0,emissao:false};
+ assert(intervencaoCaptchaCertificadoSp(r,false));assert(!intervencaoCaptchaCertificadoSp(r,true));
+ assert(!intervencaoCaptchaCertificadoSp({...r,post_certificado:1},false));
+ assert(!intervencaoCaptchaCertificadoSp({...r,estado:'INDETERMINADO_SEM_REPETICAO'},false));
+});
+test('SP só retoma uma saída anterior comprovadamente antes do POST, sem captura de envio',()=>{
+ const r={estado:'INDETERMINADO_SEM_REPETICAO',post_certificado:0,emissao:false};
+ assert(retomarAntesDoCertificadoSp(r,['ERRO_EXPERIMENTO'],'LOGIN_NATIVO_NAO_ENCONTRADO'));
+ assert(!retomarAntesDoCertificadoSp({...r,post_certificado:1},['ERRO_EXPERIMENTO'],'LOGIN_NATIVO_NAO_ENCONTRADO'));
+ assert(!retomarAntesDoCertificadoSp(r,['CERTIFICADO_POST_RESERVADO','ERRO_EXPERIMENTO'],'LOGIN_NATIVO_NAO_ENCONTRADO'));
+ assert(!retomarAntesDoCertificadoSp(r,['ERRO_EXPERIMENTO'],'OUTRA_FALHA'));
+});
 const p={url:'https://certificado.sso.acesso.gov.br/login?client_id=idp-sp&authorization_id=identificador-nativo',metodo:'POST',corpo:'operation=login-certificate&_csrf=csrf-nativo&h-captcha-response=token-nativo'};
 const certificado={subject:'CN=F D D SERVICOS LTDA:63112970000107',validFrom:'2026-01-01',validTo:'2027-01-01'};
 test('SP mTLS só aceita POST nativo do destino oficial, sem trocar identidade ou OAuth',()=>{

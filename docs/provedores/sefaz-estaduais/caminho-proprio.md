@@ -1061,3 +1061,29 @@ sanitizada, semredeadicional; lerresultado antesdeautenticar. Nenhuma necessidad
 86Node/12PHP/46asserções finais, gastoexternonovoR$0. Provas emledgersSP/SE; gatepúblico/API,
 aberturaconjunta/perfisSP/PE preservados. AM/MS/RR encerrados sónoescopo anterior; RO/PE/SC/AL
 edemaisUFs comsuaspendências intactas, semfallbackpago ou trabalhocomercial.
+
+### Continuação05/11,15h49 — SP06h05 analisado; SE autenticador integrado real
+
+SP: journal confirma06:05:00→06:05:07/sucesso técnico. Perfil novo chegou a login200, sem
+sessãoSIDEB prévia; cadeiaWS-Fed/Identity/IDP-SP/gov.br temwfresh0/max_age3600/promptvazio,
+sem grant/refresh observado. Parâmetros de entrada não demonstram TTL nem causa da perda
+antiga20h17→20h22. Experimentoe-CNPJ corrigiu esperaDOM e chegou nohCaptcha gov.br, antes
+do certificado; widget mostrou “Por favor, tentar novamente” e zeroimagens. Fase delimitada
+encerrou com0POSTcertificado/solver/emissão/gasto; captura cifrada, causa não determinada.
+Guarda visual corrigida/testada para interromper recusa semimagem e capturar rede, sem outra
+execução de login. VNC encerrado; não solicitar repetição humana para apenas restabelecer.
+AceitaçãoA1/2FA/reentrada oficial e autonomia continuam bloqueios concretos, sem concluir
+inviabilidade porcaptcha. [Contrato/ledgerSP](../sefaz-sp/README.md).
+
+SE: autenticadorcomponível aojob implementado; prova emChrome novo/A1 oficial→contexto204→
+refreshPOST200 posterior→formulário próprio pronto,15:48:42→15:49:12,semhumano. RUMopcional
+segue bloqueado sem contaminarSSO, DOMterminal aguardado, OPTIONS/204 capturados corretamente.
+Recriado apenasexecutorSE cominit:true após207zumbis/limitePIDs; zerozumbis/recusasPIDs/OOM
+depois, A1readonly/checkpoints preservados e original719570 intacto. Sete execuções diagnósticas,
+quatroGETsmTLS e doisPOSTscontexto, **zeroPOSTs emissores/nova certidão**. Runtimeemitirfalse;
+composição nominal/nova intenção integral atéAPI ainda pendentes. API20 anterior permanece
+prova de recuperação real, sem repetir sua validação. [Contrato/ledgerSE](../sefaz-se/README.md).
+
+40testesNode locais; pacote privado188artefatos/manifesto noledger. Perfis humanosSP/PE
+conferidos pelos mesmosPIDs/inícios, CEpassivo preservado, AM/MS/RR e demais27UFs sem repetir
+provas concluídas. Gates públicos fechados/abertura conjunta, zero gasto incremental/semfallback.

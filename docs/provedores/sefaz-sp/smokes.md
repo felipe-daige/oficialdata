@@ -894,3 +894,30 @@ Provas: `assets-privados/sefaz-se-api-sp-isolado-20261105`,610artefatos, manifes
 Anexo: `assets-privados/sefaz-se-api-sp-isolado-20261105-verificacao`,31artefatos, manifestoSHA256
 `b8a28675afe08eb2eff10d219d0e9b81c4bcd519c6bcbf79911f5894ad14c9e3`.
 Gates públicos fechados, abertura conjunta/semfallbackpago e perfis preservados.
+
+## 05/11,06h05 e15h15–15h46 — política deentrada; desafio antes doA1
+
+- Journal confirma serviço06:05:00→06:05:07/sucesso técnico e resultado09:05:07.716Z.
+  Unidade transitória coletada depois não é disparo perdido. Perfil exclusivo novo→login200,
+  zero bloqueios/emissões; nenhuma sessãoSIDEB prévia nesseperfil para inferir expiração.
+- Cadeia WS-Fed/Identity/IDP-SP/gov.br: wfresh0, max_age3600 noIDP-SP, promptpresentevazio,
+  openid semoffline_access. Nenhum token/refresh observado; não é TTL doSIDEB nem causa
+  demonstrada da perda20h17→20h22 antiga. Nenhum parâmetro deautenticação alterado.
+- Experimento reservadoA1 parou antes doPOST porDOMnão terminal. Retomada imutável somente
+  com0POST/nenhuma reserva anterior corrigiu espera e abriu hCaptcha nogov.br. Fasevisual
+  delimitada20min encerrou antes domTLS; captura15h34 registra “Por favor, tentar novamente”,
+  zero canvas/ladrilhos. FORMA_INESPERADA do leitor é falha depreflight, sem compra desolver;
+  causa da recusa não determinada. ResourceTimingHTTP0/bytes0 não identifica causa.
+- **TotalnovoSP:0POSTcertificado,0CPF/senha/2FA/consentimento,0emissão,0tarefas/R$0.**
+  Limites antigos desolver deoutrasUFs preservados. VNC próprio restrito/temporário foi
+  fechado e timer cancelado. SP2193895/80983903 ePE1943430/73636973 humanos mantêm identidade.
+- Guarda corrigida/testada distingue recusa semimagem de imagem pendente e captura rede do
+  widget cifrada. Não executada como outro login; nenhum loop ou novoVNC para restabelecer.
+  Aceitaçãoe-CNPJ/2FA/renovação/autonomia/capacidade seguem pendentes, sem concluir inviabilidade.
+- Pacote `assets-privados/sefaz-sp-entrada-se-autenticacao-20261105-1515`,188artefatos,
+  manifestoSHA256`e8a19bf7c3802b88a758fd1662108af1912bdcc0cc2f0dbe128f14bde9fe2390`.
+  URLs/corpos/sessão só cifrados; parâmetros resumidos sanitizados.40Node locais no conjunto
+  SP/SE/infra; gates públicos fechados/abertura conjunta, semfallbackpago.
+  Anexo11artefatos `assets-privados/sefaz-sp-entrada-se-autenticacao-20261105-1515-verificacao`,
+  manifestoSHA256`73314a0c65dae00f9c018a7e593a1c06e3fdcf5f600c7128be0e6bcccf170b7b`:
+  código final/testes, gates públicosSP/SEfalse, perfis/monitor e replaySE local pósrestart.

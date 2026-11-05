@@ -1,5 +1,9 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {cookiesRecebidosSp,rotaPublicaSp,observarRedeManutencaoSp,parametrosAutenticacaoSp,metadadosFederacaoSp}from'../src/sefaz-sp/rede-manutencao.mjs';
+test('SP prompt vazio é distinto de login forçado e parâmetros livres continuam omitidos',()=>{
+ const r=parametrosAutenticacaoSp('https://idp.sp.gov.br/auth?prompt=&max_age=3600&state=SEGREDO');
+ assert.equal(r.prompt,'');assert.equal(r.prompt_vazio,true);assert.equal(r.max_age,3600);assert(!JSON.stringify(r).includes('SEGREDO'));
+});
 test('SP preserva só prazos SAML anunciados e nunca conteúdo da assertion',()=>{
  const xml='<Assertion segredo="SEGREDO"><NameID>CPF_PRIVADO</NameID><Conditions NotBefore="2026-11-05T10:00:00Z" NotOnOrAfter="2026-11-05T11:00:00Z"/><AuthnStatement AuthnInstant="2026-11-05T09:59:00Z" SessionNotOnOrAfter="SEGREDO"/></Assertion>';
  const corpo=new URLSearchParams({wresult:xml,wctx:'SEGREDO'}).toString(),r=metadadosFederacaoSp(corpo);

@@ -2,6 +2,7 @@
 x-fiscal: &fiscal
   image: oficialdata-rpa-fiscal:20261105-1
   restart: unless-stopped
+  init: true
   user: "33:33"
   cap_drop: [ALL]
   security_opt: [no-new-privileges:true]

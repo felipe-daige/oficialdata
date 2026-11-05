@@ -11,7 +11,7 @@ tags: [provedor, catalogo, sefaz-sp]
 
 | Chave vendida | Executor atual | Caminho próprio |
 |---|---|---|
-| `cnd_estadual`, alvo `uf=SP` | Normal:`infosimples`,`sefaz/sp/certidao-debitos`;condicional:`sefaz_sp_certidao` | Gate fechado/autonomia pendente. Sonda05/11,06h05 ainda futura na conferência02h44; mesma ocorrência emRPA isolado, com análise sanitizada sem outra rede. Reinício/perfil/cookie sintético conferidos, sem autenticaçãoSIDEB. Fontes oficiais admitem e-CNPJ; A1 próprioreadonly provisionado/cliente mTLS preparado, teste real noSIDEB ainda não feito. Perfis humanosSP/PE preservados |
+| `cnd_estadual`, alvo `uf=SP` | Normal:`infosimples`,`sefaz/sp/certidao-debitos`;condicional:`sefaz_sp_certidao` | Gate fechado/autonomia pendente. Sonda05/11,06h05 executou: perfil novo→login200, wfresh0/max_age3600/promptvazio, sem TTL/refresh comprovados. Experimento oficiale-CNPJ abriu hCaptcha nogov.br e parou antes domTLS: widget recusado/semimagem,0POST/solver/emissão/custo. Aceitação doA1/reautenticaçãoSIDEB ainda não medidas; não é limite oficial definitivo. Guarda visual corrigida/testada, sem novo login. Perfis humanosSP/PE preservados |
 
 ## Demais fontes preservadas — fotografia de07/10/2026
 

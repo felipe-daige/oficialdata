@@ -6,6 +6,8 @@ import { abrirSe, gravarSe, registrarSe, lerCapturaSe, existeSe, shaSe } from '.
 import { conferirIntencaoSe, conferirReportSe, reportDoRetornoSe } from './contrato.mjs';
 import { vigiarSe } from './medicao.mjs';
 import { adquirirTravaAl } from '../sefaz-al/trava.mjs';
+import { criarAutenticadorSe } from './autenticacao.mjs';
+import { prepararFormularioSe } from './navegacao.mjs';
 const falha = codigo => ({ estado: 'FALHA', codigo, recuperavel: false });
 export async function baixarSe(url, headers) {
   conferirReportSe(url);
@@ -91,7 +93,7 @@ export function criarAtendimentoSe({ base, token, emitir = false, autorizacao, c
         await gravarSe(dir, 'retomada-pre-envio.json', JSON.stringify({ ...p, motivo: 'GUARDA_ANTES_DE_TRANSMITIR', post_anterior: 0, instante: new Date().toISOString() }));
       }
       return await comChrome('sefaz-se-job', async page => {
-        const frame = await preparar(page, p);const guarda = await vigiar(frame._client(), { documento: p.documento, privado,
+        const frame = await preparar(page, p, privado);const guarda = await vigiar(frame._client(), { documento: p.documento, privado,
           cookies: () => page.browserContext().cookies(),
           reservarEmissao: () => gravarSe(dir, 'emissao.json', JSON.stringify({ ...p, instante: new Date().toISOString(), max_post: 1 })),
           reservarDownload: () => gravarSe(dir, 'download.json', JSON.stringify({ ...p, instante: new Date().toISOString(), max_get: 1 })),
@@ -105,6 +107,12 @@ export function criarAtendimentoSe({ base, token, emitir = false, autorizacao, c
     } catch (e) { await privado?.('FALHA_TECNICA', { nome: e.name, mensagem: e.message }).catch(() => {});return falha('SE_ATO_INDETERMINADO_SEM_REENVIO'); }
     finally { await liberar?.();await soltar?.(); }
   } };
+}
+/** Implantação nominal do piloto; mantém autorização por intenção e gate externo separados. */
+export function criarAtendimentoAutenticadoSe({ autenticacao, ...opcoes }) {
+  return criarAtendimentoSe({ ...opcoes, preparar: (page, p, registrar) => prepararFormularioSe(page, p, {
+    registrar, autenticar: criarAutenticadorSe({ ...autenticacao, registrar }),
+  }) });
 }
 let atendimento;
 async function atual() {

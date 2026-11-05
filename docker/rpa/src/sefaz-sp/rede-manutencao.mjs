@@ -3,6 +3,7 @@ const HOSTS = new Set(['www4.fazenda.sp.gov.br', 'www.identityprd.fazenda.sp.gov
 const AUXILIARES = new Set(['hcaptcha.com', 'api.hcaptcha.com', 'newassets.hcaptcha.com', 'js.hcaptcha.com', 'www.google.com', 'www.recaptcha.net']);
 const ROTAS = new Set(['/SIDEB/CertidaoNegativaDebitos/EmitirECND', '/SIDEB/CertidaoNegativaDebitos/Login',
   '/SIDEB/CertidaoNegativaDebitos/signin-wsfed', '/v003/Sefaz.Identity.STS.IDP_SP.SSO/LoginSSO.aspx',
+  '/v003/Sefaz.Identity.STS.PortalSSO/LoginPortalSSO.aspx', '/v003/Sefaz.Identity.STS.PortalSSO/Account/Login.aspx',
   '/auth/realms/idpsp/protocol/openid-connect/auth', '/auth/realms/idpsp/broker/govbr/endpoint',
   '/auth/realms/idpsp/login-actions/restart', '/auth/realms/idpsp/protocol/openid-connect/token', '/login', '/authorize']);
 /** Só valores de protocolo conhecidos; claims, CPF, state, nonce e códigos nunca saem. */
@@ -11,6 +12,7 @@ export function parametrosAutenticacaoSp(u) {
   const q = u.searchParams, r = {};
   for (const [nome, permitidos] of [['prompt', ['none', 'login', 'consent', 'select_account']], ['response_type', ['code', 'id_token', 'token']]]) {
     if (!q.has(nome)) continue;
+    if (nome === 'prompt' && q.get(nome) === '') { r.prompt = '';r.prompt_vazio = true;continue; }
     const valores = q.get(nome).split(' ');
     r[nome] = valores.length <= 4 && valores.every(v => permitidos.includes(v)) ? valores.join(' ') : 'VALOR_OMITIDO';
   }

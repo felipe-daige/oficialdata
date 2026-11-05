@@ -9,6 +9,48 @@ tags: [provedor, origem, sefaz-sp, cnd-estadual, govbr]
 
 [Origens](../origens.md) · [Spec estadual](../sefaz-estaduais/caminho-proprio.md)
 
+## Continuação05/11,15h15–15h46 BRT — sonda executada; A1 parou antes do certificado
+
+**06h05 executou:** journal registra início06:05:00 e término06:05:07 com sucesso técnico;
+resultado09:05:07.716Z. As unidades transitórias foram coletadas depois; ausência atual no
+systemd não significa falta de disparo. Uma entrada no perfil novo chegou ao **login gov.br200**,
+zero emissões e bloqueios. Não havia sessão SIDEB autenticada prévia nesse perfil: isso mede
+a política de entrada, não expiração de uma sessão existente nem causa da perda20h17→20h22.
+
+Cadeia capturada: SIDEB302 → IdentitySEFAZ302 → IDP-SP303 → broker gov.br303 → authorize/login200.
+O pedido WS-Fed contém `wfresh=0`; OIDC IDP-SP contém `max_age=3600`, `prompt` presente **vazio**,
+openid semoffline_access. Nenhum grant/refresh/token emitido foi observado. A telemetria agora
+preserva promptvazio, sem classificá-lo como loginforçado. `max_age` limita a idade da autenticação
+na entrada, conforme [OIDC](https://openid.net/specs/openid-connect-core-1_0.html#AuthRequest),
+**não é TTL medido doSIDEB**. `wfresh=0` é pedido de autenticação recente no protocolo
+[WS-Fed](https://support.microsoft.com/en-gb/servicing/os/windows-server/2017/01/update-is-available-to-fix-several-issues-after-you-install-security-update-2843638-on-an-ad-fs-serv);
+não alterar esses parâmetros nem inferir renovação automática/inviabilidade doportal.
+
+Experimento e-CNPJ: primeira execução15h17 terminou antes dequalquerPOST com
+`LOGIN_NATIVO_NAO_ENCONTRADO`. Corrigida espera peloDOMterminal, retomada imutável separada,
+somente com prova0POST/nenhuma reserva anterior. O clique nativo “Seu certificado digital”
+abriu **hCaptcha no gov.br**, antes domTLS. Uma fase visual delimitada aguardou20min, sem
+CPF/senha/2FA/consentimento ou certificado enviado. Às15h34 a inspeção registrou
+“Por favor, tentar novamente”, zero canvas/ladrilhos: não havia imagem classificável.
+Captura cifrada preservada; causa da recusa **não determinada**. Metadados ResourceTimingHTTP0
+oubytes0 de terceiros não estabelecem falha de rede. Fase terminou semPOST/emissão/gasto.
+VNC temporário próprio encerrado; perfis humanosSP/PE não foram reiniciados nem copiados.
+
+Há resolvedores existentes, mas nenhuma tarefaSP foi comprada: limites nominais anteriores
+de outrasUFs não foram reutilizados. Classificador porimagem só poderá ser testado com imagem
+estável/contrato medido e limite específico; não comprar token externo nem atribuir ao solver
+uma falha que ocorreu antes dele. Correção preparada/testada: capturar retornos/bloqueios do
+widget cifrados e interromper recusa semimagem, em vez de solicitar resolução indefinidamente.
+Ela **não foi executada como outro login** nesta rodada.
+
+**Bloqueio concreto:** ainda falta vencer a etapa visual para observar se o e-CNPJ é aceito
+pelo clienteSIDEB e se há2FA/consentimento. A aceitação/reautenticação oficial, sessões necessárias,
+pedidos separados, expiração/reinício autenticado e monitor de admissão continuam pendentes.
+Não pedir login humano para apenas restabelecer o serviço; não declarar autonomia nem limite
+oficial definitivo a partir desse captcha. Mantenedor antigo pausado; gates fechados/semfallback.
+Provas e custos no[ledger](smokes.md). Log05/11,15h46 — sonda analisada e guarda visual corrigida;
+nenhum novo certificado, documento ou consumo de solverSP.
+
 ## Continuação05/11,02h44 BRT — sonda ainda futura, e-CNPJ aplicável a investigar
 
 Conferência de relógio/unidade: **06h05 de05/11 ainda não ocorreu**; timeractive, sem início

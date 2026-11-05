@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-07
+atualizado: 2026-11-05
 owner: OficialData
 tags: [provedor, catalogo, sefaz-estaduais]
 ---
@@ -20,6 +20,12 @@ Preços, custo de captcha e reservas não são inferidos: autoridade em catálog
 | [sintegra](../../../app/Services/Consultas/Fontes/SintegraFonte.php) | `infosimples` | Terceiro | sim | fora da vitrine / sim | — |
 
 ## Evidência e regras compartilhadas
+
+05/11,15h49 — SP permanece bloqueado para autonomia: sonda06h05 executou e o experimentoA1
+parou antes domTLS emhCaptcha gov.br semimagem; sem novo solver/emissão. SE tem autenticador
+integrado/A1→contexto204/refresh200→formulário próprio reais emChrome novo, zero nova emissão;
+original/API20 porrecuperação preservados. Jobintegral/capacidade ainda pendentes, runtimeSE
+emitirfalse. Não alterar disponibilidade pública pela nova prova parcial. Ver[matriz](portais-uf.md).
 
 - [Resolver do caminho direto](../../../app/Services/Consultas/CaminhoDiretoResolver.php): a seleção pode depender de UF, município, alvo e sessão; ter par não significa fallback automático.
 - [Resolver de providers](../../../app/Services/Consultas/ProviderResolver.php): execução concreta e envelope observado.

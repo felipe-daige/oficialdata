@@ -2,6 +2,32 @@
 import { request, Agent } from 'node:https';
 import { readFile } from 'node:fs/promises';
 import { conferirTitularSe } from '../sefaz-se/certificado.mjs';
+export function classificarDesafioCertificadoSp({ visivel = false, erro = false, canvas = 0, ladrilhos = 0 } = {}) {
+  if (!visivel) return 'SEM_DESAFIO_VISIVEL';
+  if (erro && canvas === 0 && ladrilhos === 0) return 'RECUSA_VISUAL_SEM_IMAGEM';
+  if (canvas > 0 || ladrilhos > 0) return 'IMAGEM_REQUER_CONFERENCIA';
+  return 'DESAFIO_SEM_IMAGEM_CLASSIFICAVEL';
+}
+export async function lerDesafioCertificadoSp(page) {
+  const visivel = await page.evaluate(() => [...document.querySelectorAll('iframe')].some(f => /hcaptcha/i.test(f.src)
+    && /challenge|desafio/i.test(f.title) && f.getBoundingClientRect().height > 120 && f.getBoundingClientRect().width > 120));
+  const frame = page.frames().find(f => /frame=challenge/.test(f.url()));
+  const dados = visivel && frame ? await frame.evaluate(() => {
+    const el = document.querySelector('.display-error'), r = el?.getBoundingClientRect();
+    return { erro: !!r && r.width > 0 && r.height > 0 && /Por favor, tentar novamente/i.test(el.textContent),
+      canvas: document.querySelectorAll('canvas').length, ladrilhos: document.querySelectorAll('.task-image').length };
+  }) : {};
+  return { ...dados, visivel, estado: classificarDesafioCertificadoSp({ ...dados, visivel }) };
+}
+export function retomarAntesDoCertificadoSp(resultado, tipos, codigo) {
+  return resultado?.estado === 'INDETERMINADO_SEM_REPETICAO' && resultado?.post_certificado === 0
+    && resultado?.emissao === false && codigo === 'LOGIN_NATIVO_NAO_ENCONTRADO'
+    && Array.isArray(tipos) && tipos.length === 1 && tipos[0] === 'ERRO_EXPERIMENTO';
+}
+export function intervencaoCaptchaCertificadoSp(resultado, postAnteriorReservado) {
+  return resultado?.estado === 'DESAFIO_VISUAL_IDENTIFICADO_SEM_RESOLVER' && resultado?.post_certificado === 0
+    && resultado?.emissao === false && postAnteriorReservado === false;
+}
 export function conferirPedidoCertificadoGovbrSp({ url, metodo, corpo }) {
   const u = new URL(url), p = new URLSearchParams(corpo);
   if (u.origin !== 'https://certificado.sso.acesso.gov.br' || u.pathname !== '/login' || u.username || u.password || u.hash

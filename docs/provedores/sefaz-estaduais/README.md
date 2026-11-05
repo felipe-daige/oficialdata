@@ -32,6 +32,15 @@ estão no catálogo operacional. Nenhuma homologação foi inventada por esta or
 
 ## Retomada para sessão nova — 03/11/2026
 
+**Atualização05/11,15h49:** [SP](../sefaz-sp/README.md) teve sonda06h05 executada: login200 no
+perfilnovo, wfresh0/max_age3600/promptvazio, semTTL/refresh comprovados. Experimentoe-CNPJ parou
+nohCaptcha gov.br recusado/semimagem, antes domTLS; zero solver/emissão/gasto, VNC encerrado.
+[SE](../sefaz-se/README.md) agora tem autenticador integrado validado: Chrome novo/A1/contexto204/
+refresh200→formulário próprio semhumano/semnovaemissão; init aplicado somenteSE, PDF719570 íntegro.
+Ainda falta emissão nova pelojobintegral; API20 anterior érecuperação. [Matriz27UFs](portais-uf.md)
+preserva demaispendências, perfis humanosSP/PE/gates/abertura conjunta e semfallbackpago.
+Log05/11,15h49 — quarentatestesNode locais; nenhum ato emissor novo ou mudança comercial.
+
 Começar pela [seção de retomada na spec](caminho-proprio.md#retomada-para-sessão-nova--03112026):
 objetivo, autorizações e limite histórico da preparação5fb4c4d2, matriz das 27 UFs, ordem e critérios
 de interrupção. Depois ler [MS](../sefaz-ms/README.md), [RO](../sefaz-ro/README.md),

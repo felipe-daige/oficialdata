@@ -9,6 +9,49 @@ tags: [provedor, sefaz-se, cnd-estadual, descoberta]
 
 [Origens](../origens.md) · [Matriz27UFs](../sefaz-estaduais/portais-uf.md)
 
+## Continuação05/11,15h49 — autenticador dojob validado sem nova emissão
+
+`autenticacao.mjs` integra A1 oficial → callbackbroker → grantauthorization_code → seleção
+do vínculo próprio “Empresa Não Inscrita” → POSTcontexto204 → refreshPOST200 **posterior**.
+`criarAtendimentoAutenticadoSe` compõe esse autenticador e o formulário com captura cifrada
+da própria intenção, dentro das travas existentes de pedido/navegador. Gate externo e autorização
+nominal continuam separados; runtime compartilhado continua **emitirfalse/recuperação**.
+
+**Prova real15:48:42→15:49:12 BRT,29,457s:** Chrome novo, uma chamada mTLS, umPOST de contexto,
+nenhum humano; formulárioCNPJ próprio63.112.970/0001-07 normalizado eConfirmar habilitado.
+Nenhum clique emissor/documento/solver nesta rodada. Não dependeu dos cookies do laboratório
+anterior nem de perfil humano. OPDF719570/2026 anterior permaneceu211289bytes/mesmohash após
+a manutenção; replay docheckpoint emprocesso novo, comrede/Chrome proibidos, devolveu o mesmo
+PDF. Recuperação **local**, não outroGET daorigem ou provaAPI nova. Não confundir autenticação comprovada
+com prova nova integral job→emissão→API, que ainda falta.
+
+Falhas anteriores preservadas e corrigidas com captura discriminante:
+
+- POSTRUM `/intake/v2/rum/events` nohostelastic era opcional; continuou bloqueado, mas deixou
+  de contaminar a autenticação. OutrosPOSTs desconhecidos continuam recusados.
+- `networkidle` terminou antes do redirectSSO; HTML final tinha o broker/login. Agora aguarda
+  DOMterminal antes de interpretar ausência do botão como sessão reutilizável.
+- RetornoOPTIONS não é confirmação; POSTcontexto204 não tem corpo. A captura não tenta mais
+  ler esse corpo e exige refreshPOST200 posterior, em vez de aceitar token obtido antes do vínculo.
+- Executor anterior acumulou207zumbis/limitePIDs atingido; semOOM observado. Laboratório antigo
+  próprio encerrado comPID/início/perfil conferidos, depois apenas ocontainerSE dedicado foi
+  recriado com **init:true**, mesmos mounts/checkpoints e A1readonly. Verificação posterior:
+  zerozumbis, pids.events.max0/oom0, saúde técnicahealthy. SP/PE humanos não reiniciados.
+  `init:true` entrou também no template fiscal; **não foi aplicado aoSP ativo** nesta manutenção.
+
+Sete execuções instrumentadas: quatroGETsmTLS reservados, doisPOSTscontexto; as demais pararam
+antes deautenticar. ZeroPOSTsemissores emtodas; erros não viraram sucesso nem produziram retry
+cego. QuarentatestesNode locais passaram, incluindo204/OPTIONS, grants, identidade, checkpoint,
+recuperação exclusiva, isolamento e duplicidade. Não ampliam capacidade daorigem.
+
+**Próximo bloqueio:** provisionar a composição nominal noexecutor dejob e comprovar uma nova
+intenção completa até odownloadAPI; recuperar report quando token expira, medir disponibilidade/
+capacidade, terceiros/outrosdesfechos e equivalência histórica continuam pendentes. A prova
+antiga de emissão e aAPI20 porrecuperação permanecem encerradas noescopo anterior.
+Gates fechados/abertura conjunta, semfallback. Log05/11,15h49 — autenticador integrado e formulário
+próprio reais semhumano; manutenção deórfãos aplicada somenteSE, gasto externo incrementalR$0.
+Evidências e limites no[ledger](smokes.md).
+
 ## Estado05/11,02h44 — certidão719570/2026 original e API20
 
 **Prova real nova:** A1/SSO e formulário nativo recuperados emRPA exclusivo; umPOST emissor

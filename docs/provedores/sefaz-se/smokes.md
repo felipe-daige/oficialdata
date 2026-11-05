@@ -94,3 +94,40 @@ Provas: `assets-privados/sefaz-se-api-sp-isolado-20261105`,610artefatos, manifes
 Anexo final: `assets-privados/sefaz-se-api-sp-isolado-20261105-verificacao`,31artefatos, manifestoSHA256
 `b8a28675afe08eb2eff10d219d0e9b81c4bcd519c6bcbf79911f5894ad14c9e3`.
 Gates públicos fechados/abertura conjunta, perfisSP/PE preservados; semfallbackpago/preços.
+
+## 05/11,15h37–15h49 — autenticador integrado e formulário sem nova certidão
+
+Sete execuções com captura cifrada/zero emissões: quatroGETsmTLS reservados, doisPOSTscontexto.
+Primeira autenticou A1/callback/token200, mas a guarda confundiu POSTRUM opcional com falha.
+Captura discriminante identificou exatamente hostelastic/`/intake/v2/rum/events`; permaneceu
+bloqueado sem invalidar oSSO. Duas execuções tiveram timeout deinfra com pids.events atingido;
+207zumbis/semOOM observados. Encerrado apenas oChrome SE antigo próprio com identidade conferida;
+recriado sócontainerSE dedicado cominit:true/mesmosbinds/A1readonly. Tentativa seguinte revelou
+corridaDOM: broker presente noHTML após a decisão prematura de reuso. EsperaDOMterminal corrigida.
+Outra atingiuPOSTcontexto, mas ler corpo do204 produziuProtocolError; corrigido sem converter
+OPTIONS em resposta funcional. Nenhum desses erros autorizou emissão ou sucesso fictício.
+
+**Prova positiva15:48:42.682→15:49:12.122 BRT/29,457s:** perfilChrome novo, A1 oficialGET302,
+callback→authorization_codePOST200, seleção doCNPJ63.112.970/0001-07/EmpresaNãoInscrita,
+contextoPOST204 e refreshPOST200 posterior; módulo emissor/CNPJ normalizado/Confirmar habilitado.
+Uma chamada mTLS/umPOSTcontexto na prova positiva, sem humano/solver/POSTemissor/documento.
+`criarAtendimentoAutenticadoSe` compõe autenticador/formulário/captura daintenção às guardas
+dejob existentes. Runtime padrão permaneceemitirfalse; ainda não é prova de novaemissão integral.
+
+Verificação pósmanutenção: zerozumbis/pids.events.max0/oom0, healthtécnicohealthy; original719570
+permanece211289bytes/SHA256`d9904378772be8cf37135f7393cfc3d51d34c680cee8e29993c858301a88451a`.
+Replay daintenção existente emprocesso novo apósrestart retornouSUCESSO/mesmohash, rede/Chrome
+proibidos: **recuperação local decheckpoint**, nenhumGET deorigem/API novo ou nova certidão.
+Provas anteriores de emissão e API20 porrecuperação preservadas, sem repetir por falta demotivo.
+
+Gasto externo incrementalR$0/zero solver emtodas as execuções.40Node locais passaram; não é
+teste decapacidade/vazão. Falta provisionar composição nominal dojob e comprovar uma nova
+intenção integral atéAPI, expiração/report, terceiros/desfechos/equivalênciahistórica/monitor.
+Perfis humanosSP/PE mesmosPIDs/inícios; gates fechados/abertura conjunta e semfallbackpago.
+Pacote `assets-privados/sefaz-sp-entrada-se-autenticacao-20261105-1515`,188artefatos,
+manifestoSHA256`e8a19bf7c3802b88a758fd1662108af1912bdcc0cc2f0dbe128f14bde9fe2390`.
+
+Anexo11artefatos `assets-privados/sefaz-sp-entrada-se-autenticacao-20261105-1515-verificacao`,
+manifestoSHA256`73314a0c65dae00f9c018a7e593a1c06e3fdcf5f600c7128be0e6bcccf170b7b`:
+replay local real apósrestart, código final, gates/perfis/CEpassivo conferidos. Nenhum segredo
+emclaro, perfil ou chave privada nospacotes.

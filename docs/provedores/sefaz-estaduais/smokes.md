@@ -799,3 +799,24 @@ Provas: `assets-privados/sefaz-se-api-sp-isolado-20261105`,610artefatos, manifes
 Verificação final: `assets-privados/sefaz-se-api-sp-isolado-20261105-verificacao`,31artefatos, manifestoSHA256
 `b8a28675afe08eb2eff10d219d0e9b81c4bcd519c6bcbf79911f5894ad14c9e3`.
 Gatesnovosfechados/aberturaconjunta, pendências27UFs eausênciadefallbackpago preservados.
+
+## 05/11,15h49 — SP06h05 executou; SE autenticador integrado real, zero nova emissão
+
+[SP](../sefaz-sp/smokes.md): journal/chain06h05 conferidos, perfilnovo→login200 com
+wfresh0/max_age3600/promptvazio; nãoTTL/causa. ExperimentoA1 abriu hCaptcha nogov.br e parou
+antes domTLS; widgetrecusado/zeroimagem,0POSTcertificado/solver/emissão, VNC encerrado.
+[SE](../sefaz-se/smokes.md): autenticadorcomponível aojob/A1 emChrome novo→contexto204/refreshPOST200→
+formulário próprio pronto,29,457s/semhumano. Corrigidos RUMopcional/esperaDOM/OPTIONS/204;
+init aplicado somenteSE após207zumbis/limitePIDs. Zerozumbis/novasrecusas/OOM apósmanutenção,
+original719570 íntegro/replaylocal semrede; novaemissão integral dojob permanecependente.
+
+40Node locais, sete execuçõesSE instrumentadas/quatroGETsmTLS/doisPOSTscontexto, nenhuma
+emissão nova ou solver. Custo externo incrementalR$0. Pacote privado188artefatos:
+`assets-privados/sefaz-sp-entrada-se-autenticacao-20261105-1515`, manifestoSHA256
+`e8a19bf7c3802b88a758fd1662108af1912bdcc0cc2f0dbe128f14bde9fe2390`.
+Matriz27UFs/perfis humanosSP/PE/CEpassivo preservados; gates fechados/abertura conjunta,
+semfallbackpago e sem trabalho comercial.
+
+Anexo final11artefatos `assets-privados/sefaz-sp-entrada-se-autenticacao-20261105-1515-verificacao`,
+manifestoSHA256`73314a0c65dae00f9c018a7e593a1c06e3fdcf5f600c7128be0e6bcccf170b7b`;
+replaySE local pósrestart, códigos e gates/perfis conferidos; pacote188anterior íntegro.

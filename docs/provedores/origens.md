@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-02
+atualizado: 2026-11-05
 owner: OficialData
 tags: [provedor, organizacao, catalogo]
 ---
@@ -706,3 +706,10 @@ porrecuperação atédownloadprivado200; jobintegralautônomo/equivalênciahist�
 [SP](sefaz-sp/README.md): mesma06h05aindafutura, RPAisolado/restart/A1readonly; fontesesclarecem
 e-CNPJoficial, clientemTLS preparado/nãoexecutado. Perfis/gates/pendências27UFs preservados,
 semfallbackpago ougastoexternonovo.
+
+05/11,15h49 — [SP](sefaz-sp/README.md): sonda06h05 executada/login200 no perfil novo,
+wfresh0/max_age3600/promptvazio semTTL medido; testeA1 parou emhCaptcha gov.br recusado/semimagem,
+0POSTcertificado/solver/emissão. [SE](sefaz-se/README.md): autenticador integrado emChrome novo
+A1/contexto204/refreshPOST200→formulário próprio, semhumano/novaemissão; init aplicado somenteSE,
+original719570 íntegro. Jobintegral/expiração/capacidade pendentes; demais27UFs/perfis/gates
+preservados, VNC encerrado, zero gasto novo/semfallbackpago.
