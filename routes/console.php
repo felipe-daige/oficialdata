@@ -356,3 +356,4 @@ Schedule::command('assinatura:encerrar-canceladas')->everyFiveMinutes()->without
 // e-mail + Telegram quando um job passa de `api.sonda.idade_maxima_minutos` esperando; 1 aviso/hora.
 Schedule::command('api:sonda-fila')->everyFiveMinutes()->withoutOverlapping();
 Schedule::command('analista:derivar-desistencias')->everyTenMinutes()->withoutOverlapping();
+Schedule::command('analista:classificar')->hourlyAt(5)->withoutOverlapping();
