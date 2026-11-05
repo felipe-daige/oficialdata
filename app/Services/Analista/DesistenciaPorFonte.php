@@ -25,13 +25,15 @@ class DesistenciaPorFonte
             ->where('tipo', EventoUso::CUSTO_SEM_EXECUTAR)
             ->where('criado_em', '>=', now()->subDays(self::JANELA_DIAS))
             ->whereNotNull('user_id')
-            ->get(['user_id', 'sessao_id', 'contexto', 'id']);
+            ->get(['user_id', 'sessao_id', 'contexto', 'id', 'criado_em']);
 
         $vistas = [];
         $sessoes = [];
         $pessoas = [];
         foreach ($eventos as $e) {
-            $chave = $e->user_id.'|'.($e->sessao_id ?? 'evento-'.$e->id);
+            // Sem sessão, colapsa por pessoa/dia — NUNCA por evento: uma pessoa hesitante
+            // recalculando doze vezes viraria doze "sessões", inflando o número que define preço.
+            $chave = $e->user_id.'|'.($e->sessao_id ?? 'dia-'.$e->criado_em?->format('Y-m-d'));
             if (isset($vistas[$chave])) {
                 continue;
             }

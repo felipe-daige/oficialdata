@@ -31,6 +31,7 @@ Pareceres do analista esperando a sua decisão, agrupados por estado. Nada é en
                     Nenhum crédito medido ainda (analista:medir roda às 07:40).
                 @endif
             </p>
+            <p class="text-sm text-gray-600">A janela medida é a dos 14 primeiros dias; o crédito vale 30. Quem gastou depois do dia 14 aparece aqui como se não tivesse gasto.</p>
         </section>
 
         <section class="ac-card mb-4">

@@ -247,6 +247,26 @@ Por parecer: quanto do crédito foi gasto em 14 dias (mensurável porque o balde
 pessoa voltou a comprar. Por fonte: quantas desistências no preço cada uma acumula — se vinte pessoas
 desistem na mesma fonte, o problema é o preço dela, e essa decisão vale mais que a campanha inteira.
 
+**O que `gasto_em_14d` significa, exatamente:** débitos de campanha menos os estornos que caíram
+DENTRO da janela, e não "líquido de todo estorno daquele gasto". Estorno carimba a data em que
+acontece, então um lote gasto no dia 2 e estornado no dia 20 fica contado como gasto para sempre —
+recalcular não desfaz. Aceito de propósito: atribuir o estorno à data do débito de origem é mudança
+maior do que este número merece, e a rota lenta (certidão, emolumento) não consome crédito de
+campanha. A janela medida é a dos 14 primeiros dias enquanto o crédito vale 30, então quem gasta no
+dia 20 aparece como quem não gastou; a tela diz isso em uma oração, para a leitura não inverter.
+
+**O concedido sai do extrato, nunca de `valor_proposto`.** O valor que o modelo propõe é limitado a
+[0, `credito_valor`] e não precisa ser positivo para a aprovação creditar, então somá-lo como
+dinheiro imprimia razão acima de 100% e contradizia o próprio cabeçalho da tela. O placar lê
+`credit_transactions` com `source_type = ParecerUso`, que é o dinheiro que de fato saiu — e sobrevive
+a mudar `ANALISTA_CREDITO_VALOR`, que multiplicar a config pelo número de pareceres reescreveria em
+silêncio.
+
+**Adiado, com dono:** a metade "quem voltou a comprar" desta seção NÃO foi implementada — a Task 13
+só pediu `gasto_em_14d` e o agregado por fonte. Fica registrado aqui para não se perder: exige
+comparar compras (`credit_transactions.type = 'purchase'`) antes e depois da concessão, e só faz
+sentido depois que houver concessões reais para medir.
+
 ## Decisões de desenho (minhas, para o Felipe vetar se quiser)
 
 - **Balde próprio para o crédito de campanha.** Usar o balde promocional atual faria a restrição de
@@ -318,3 +338,4 @@ desistem na mesma fonte, o problema é o preço dela, e essa decisão vale mais 
   admin, lista explícita de falha nossa, desistência por sessão. Nada implementado.
 - 05/11/2026 — Tela de aprovação: `/app/admin/analista` (fila por estado, sem `ativo`, ordem por prioridade dentro do estado), ficha `/app/admin/analista/{user}` e `POST .../{parecer}/decidir` (aprovar, aprovar editado, recusar). Credita R$ 20/30 dias só em `nunca_rodou` e `uma_vez_e_sumiu` com ação `credito`; teto de 20 aprovações/dia (SP) e R$ 1.400 de crédito em aberto; idempotente pela decisão gravada. Nunca envia mensagem. Item "Analista de uso" no grupo Comercial do `AdminNav`.
 - 05/11/2026 — LGPD: anonimização (admin e lote) e exportação cobrem eventos, estados, pareceres e anotações de contato via `LimpezaLgpdAnalista`; crédito de campanha expirado à força; ledger preservado.
+- 05/11/2026 — Medição: `pareceres_uso.gasto_em_14d` preenchido por `analista:medir` (07:40 SP, janela em PHP, congela após 17 dias), agregado de desistência no preço por fonte em 30 dias (uma por sessão) e bloco "Resultado da campanha" na tela. O concedido do placar vem do extrato por `source_type = ParecerUso`, não de `valor_proposto`; o gasto é lido no extrato do DONO da conta, que é onde todo lançamento nasce.

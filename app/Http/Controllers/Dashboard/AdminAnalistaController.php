@@ -6,6 +6,7 @@ use App\Http\Controllers\Concerns\RespondeAjax;
 use App\Http\Controllers\Controller;
 use App\Models\ContatoMarketing;
 use App\Models\ParecerUso;
+use App\Models\SaldoTransacao;
 use App\Models\User;
 use App\Models\UsuarioEstado;
 use App\Services\Admin\AdminAcaoService;
@@ -229,13 +230,35 @@ class AdminAnalistaController extends Controller
         return round((float) User::sum('credito_campanha_concedido'), 2);
     }
 
-    /** Placar da campanha: crédito aprovado x gasto em 14 dias (só pareceres já medidos). */
+    /**
+     * Placar da campanha: crédito CONCEDIDO x gasto em 14 dias (só pareceres já medidos).
+     *
+     * 🔴 O concedido sai do EXTRATO, nunca de `valor_proposto`. `valor_proposto` é o palpite do
+     * modelo, limitado a [0, credito_valor] em {@see AnalistaParecer}, e `estadoCredita()` não exige
+     * que seja positivo: "propõe R$ 0, concede R$ 20" é alcançável. Somá-lo como se fosse dinheiro
+     * imprimia razão acima de 100% e contradizia, na mesma página, o `creditoConcedido()` do
+     * cabeçalho. Pelo extrato a razão > 100% é impossível por construção, e o número sobrevive a
+     * mudar `ANALISTA_CREDITO_VALOR` — `config x n` reescreveria o histórico em silêncio.
+     */
     private function medicao(): array
     {
-        $m = ParecerUso::whereNotNull('creditado_em')->whereNotNull('gasto_em_14d')
-            ->selectRaw('count(*) as n, coalesce(sum(valor_proposto),0) as creditado, coalesce(sum(gasto_em_14d),0) as gasto')->first();
+        $medidos = ParecerUso::whereNotNull('creditado_em')->whereNotNull('gasto_em_14d')
+            ->get(['id', 'gasto_em_14d']);
 
-        return ['n' => (int) $m->n, 'creditado' => (float) $m->creditado, 'gasto' => (float) $m->gasto];
+        if ($medidos->isEmpty()) {
+            return ['n' => 0, 'creditado' => 0.0, 'gasto' => 0.0];
+        }
+
+        $creditado = (float) SaldoTransacao::where('type', 'credito_campanha')
+            ->where('source_type', ParecerUso::class)
+            ->whereIn('source_id', $medidos->pluck('id'))
+            ->sum('amount');
+
+        return [
+            'n' => $medidos->count(),
+            'creditado' => round($creditado, 2),
+            'gasto' => round((float) $medidos->sum('gasto_em_14d'), 2),
+        ];
     }
 
     /** Crédito de campanha ainda em aberto (não gasto, não expirado) na base inteira. */
