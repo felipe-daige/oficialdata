@@ -6,6 +6,13 @@
  * 🔴 NÃO registrar em window._cleanupFunctions: o spa.js executa e ZERA esse mapa a cada
  * navegação, o que removeria este listener na primeira troca de tela e o coletor morreria.
  * A proteção contra contagem em dobro é o flag `__analistaEventos` (script carregado 2x).
+ *
+ * LACUNAS DELIBERADAS (não são bug):
+ *  - Tela vista por menos de 300 ms (MIN_MS) não é enviada: é redirecionamento, não leitura.
+ *  - Só o PATHNAME vai: query e hash ficam de fora porque carregam busca com CPF/CNPJ.
+ *  - Navegação para o mesmo path (paginação, filtro) não abre tela nova; o tempo segue somando.
+ * ONDE OLHAR PRIMEIRO se `eventos_uso` ficar sem linhas de tela_vista: o sendBeacon não enxerga a
+ * resposta, então um 419 (token CSRF no corpo, `_token`, quebrou) ou um 422 passam em silêncio.
  */
 (function () {
     if (window.__analistaEventos) return;
@@ -27,7 +34,7 @@
         sessaoId = 'aba-' + Math.random().toString(36).slice(2, 12);
     }
 
-    var telaAtual = location.pathname + location.search;
+    var telaAtual = location.pathname;
     var entrada = Date.now();
     var fila = [];
 
@@ -45,6 +52,12 @@
         }
     }
 
+    function soPath(valor) {
+        return String(valor || '').split('#')[0].split('?')[0];
+    }
+
+    // Um lote por chamada, SEM recursão: falha persistente (419, offline) devolve o lote à fila e
+    // só tenta de novo no próximo evento, nunca em laço.
     function enviar() {
         if (!fila.length) return;
         var lote = fila.splice(0, MAX_LOTE);
@@ -55,14 +68,16 @@
                 fila = lote.concat(fila).slice(0, MAX_LOTE * 5);
             }
         } catch (e) { /* telemetria nunca atrapalha a tela */ }
-        if (fila.length) enviar();
     }
 
     document.addEventListener('spa:navegou', function (evento) {
+        var d = evento.detail || {};
+        // O SPA ora manda path, ora url completa; em ambos só o pathname interessa.
+        var destino = soPath(d.url ? String(d.url).replace(location.origin, '') : (d.path || location.pathname));
+        if (destino === telaAtual && entrada !== null) return; // paginação/filtro: mesma tela
         fecharTela();
         enviar();
-        var d = evento.detail || {};
-        telaAtual = d.url ? String(d.url).replace(location.origin, '') : (d.path || location.pathname) + (d.path && d.path.indexOf('?') === -1 && d.path === location.pathname ? location.search : '');
+        telaAtual = destino;
         entrada = Date.now();
     });
 

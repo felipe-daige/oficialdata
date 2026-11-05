@@ -32,7 +32,7 @@ it('recusa mais de 20 eventos numa chamada', function () {
 it('recusa tela fora de /app', function () {
     $user = User::factory()->create();
 
-    foreach (['https://evil.example/app', '/login', 'app/consultas', '/apple'] as $tela) {
+    foreach (['https://evil.example/app', '/login', 'app/consultas', '/apple', '/app/x?termo=02.457.884%2F0001-33', '/app/x#cpf'] as $tela) {
         $this->actingAs($user)->postJson('/app/eventos-uso', ['eventos' => [
             ['tela' => $tela, 'duracao_ms' => 1, 'sessao_id' => 'a'],
         ]])->assertStatus(422);
@@ -60,4 +60,13 @@ it('nao e excecao de CSRF e o coletor manda o token no corpo', function () {
     expect($excecao->call($mw, $request))->toBeFalse();
 
     expect(file_get_contents(public_path('js/analista-eventos.js')))->toContain('_token');
+});
+
+it('nao deixa documento da query chegar a tabela', function () {
+    $user = User::factory()->create();
+    $this->actingAs($user)->postJson('/app/eventos-uso', ['eventos' => [
+        ['tela' => '/app/consultas/alvos/ja-consultados?termo=02.457.884%2F0001-33', 'duracao_ms' => 5, 'sessao_id' => 'a'],
+    ]])->assertStatus(422);
+    expect(EventoUso::where('tela', 'like', '%0001-33%')->count())->toBe(0)
+        ->and(EventoUso::count())->toBe(0);
 });

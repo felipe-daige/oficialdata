@@ -27,8 +27,9 @@ class EventoUsoController extends Controller
     {
         $dados = $request->validate([
             'eventos' => ['required', 'array', 'max:20'],
-            // `(/|\?|$)` evita aceitar `/apple`, que apenas começa com os mesmos caracteres.
-            'eventos.*.tela' => ['required', 'string', 'max:120', 'regex:#^/app(/|\?|$)#'],
+            // Só pathname: query e hash carregam busca com CPF/CNPJ (`?termo=`, `?busca=`) e `tela`
+            // é coluna, fora da limpeza que o registrador faz no `contexto`. `(/|$)` evita `/apple`.
+            'eventos.*.tela' => ['required', 'string', 'max:120', 'regex:#^/app(/[^?\#]*)?$#'],
             'eventos.*.duracao_ms' => ['required', 'integer', 'min:0', 'max:3600000'],
             'eventos.*.sessao_id' => ['nullable', 'string', 'max:64'],
         ]);
