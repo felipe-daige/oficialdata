@@ -268,11 +268,15 @@ class SaldoService
             if ($fatiaCampanha > 0 && $freshUser->credito_campanha_expira_em !== null && now()->lt($freshUser->credito_campanha_expira_em)) {
                 $espacoCampanha = round((float) $freshUser->credito_campanha_concedido
                     - (float) $freshUser->credito_campanha_restante
-                    - (float) $freshUser->credito_campanha_expirado, 2);
+                    - (float) $freshUser->credito_campanha_expirado
+                    - (float) $freshUser->credito_campanha_estornado, 2);
                 $reporCampanha = min($fatiaCampanha, max(0.0, $espacoCampanha));
                 if ($reporCampanha > 0) {
                     $freshUser->credito_campanha_restante = round((float) $freshUser->credito_campanha_restante + $reporCampanha, 2);
                     $freshUser->save();
+                    // O estorno grava o que de fato voltou ao balde (não a fatia teórica): é o que
+                    // fecha a identidade concedido = restante + gasto líquido + expirado + estornado.
+                    $transacao->forceFill(['valor_campanha' => $reporCampanha])->save();
                 }
             }
 
@@ -328,10 +332,15 @@ class SaldoService
                 (float) $freshUser->trial_credits_remaining,
                 max(0.0, (float) $freshUser->credits)
             ), 2);
-            // Idem para a campanha, depois do trial: campanha + trial nunca passam do saldo. Só
-            // atribui se mudar, para não gravar coluna que o banco pode ainda não ter.
+            // Idem para a campanha, DEPOIS do trial — política deliberada: num chargeback o trial é
+            // aparado primeiro e a campanha em segundo, então o trial tem prioridade. Campanha +
+            // trial nunca passam do saldo. O que sai é lançado em `credito_campanha_estornado`
+            // (nem gasto, nem expirado). Só atribui se mudar, para não gravar coluna que o banco
+            // pode ainda não ter.
             $tetoCampanha = round(max(0.0, (float) $freshUser->credits - (float) $freshUser->trial_credits_remaining), 2);
             if ((float) $freshUser->credito_campanha_restante > $tetoCampanha) {
+                $freshUser->credito_campanha_estornado = round((float) $freshUser->credito_campanha_estornado
+                    + (float) $freshUser->credito_campanha_restante - $tetoCampanha, 2);
                 $freshUser->credito_campanha_restante = $tetoCampanha;
             }
             $freshUser->save();

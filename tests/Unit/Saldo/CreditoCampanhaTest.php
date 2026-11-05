@@ -237,3 +237,48 @@ it('credito_campanha_restante e float como os irmaos do trial', function () {
 
     expect($user->fresh()->credito_campanha_restante)->toBeFloat();
 });
+
+it('fecha a identidade contabil: concedido = restante + gasto liquido + expirado + estornado', function () {
+    $liquido = fn (User $u) => (float) SaldoTransacao::where('user_id', $u->id)->where('amount', '<', 0)->sum('valor_campanha')
+        - (float) SaldoTransacao::where('user_id', $u->id)->where('amount', '>', 0)->sum('valor_campanha');
+    $fecha = function (User $u) use ($liquido) {
+        $f = $u->fresh();
+
+        return round((float) $f->credito_campanha_concedido
+            - ((float) $f->credito_campanha_restante + $liquido($u) + (float) $f->credito_campanha_expirado + (float) $f->credito_campanha_estornado), 2);
+    };
+
+    $user = User::factory()->create(['credits' => 0]);
+    $origem = User::factory()->create();
+    $this->servico->concederCreditoCampanha($user, 20.00, 'Campanha');   // concedido 20
+    $this->servico->debitar($user, 12.00, 'consulta_lote', null, $origem); // gasto 12
+    $this->servico->add($user, 4.00, 'consulta_refund', null, $origem);    // volta 4 -> liquido 8
+    expect($fecha($user))->toBe(0.0);
+
+    $this->servico->estornarCompra($user, 5.00, 'chargeback', User::factory()->create()); // credits 12-5=7, campanha 12->7: estornado 5
+    $f = $user->fresh();
+    expect((float) $f->credito_campanha_estornado)->toBeGreaterThan(0.0)
+        ->and($fecha($user))->toBe(0.0);
+
+    $this->travelTo(now()->addDays(31));
+    $this->servico->expirarCreditoCampanha($user);
+    $f = $user->fresh();
+    expect((float) $f->credito_campanha_expirado)->toBeGreaterThan(0.0)
+        ->and((float) $f->credito_campanha_restante)->toBe(0.0)
+        ->and($fecha($user))->toBe(0.0);
+});
+
+it('um SEGUNDO estorno do mesmo debito nao repoe nada', function () {
+    $user = User::factory()->create(['credits' => 0]);
+    $origem = User::factory()->create();
+    $this->servico->concederCreditoCampanha($user, 20.00, 'Campanha');
+    $this->servico->debitar($user, 8.00, 'consulta_lote', null, $origem);
+
+    $this->servico->add($user, 8.00, 'consulta_refund', null, $origem);
+    expect((float) $user->fresh()->credito_campanha_restante)->toBe(20.0);
+
+    $this->servico->add($user, 8.00, 'consulta_refund', null, $origem);
+    $f = $user->fresh();
+    expect((float) $f->credito_campanha_restante)->toBe(20.0)
+        ->and((float) $f->credits)->toBe(28.0);
+});

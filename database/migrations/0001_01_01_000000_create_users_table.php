@@ -65,6 +65,10 @@ return new class extends Migration
             // de reposição de um estorno (concedido - restante - expirado).
             $table->decimal('credito_campanha_concedido', 10, 2)->default(0);
             $table->decimal('credito_campanha_expirado', 10, 2)->default(0);
+            // Campanha RETIRADA por chargeback/reembolso de compra (o aparo de `estornarCompra`).
+            // Nunca é crédito gasto nem expirado: "não pegou" e "o dinheiro nunca foi real" são
+            // histórias diferentes e a campanha é medida separando-as.
+            $table->decimal('credito_campanha_estornado', 10, 2)->default(0);
             $table->boolean('alertas_operacionais')->default(true);
             $table->boolean('alertas_monitoramento')->default(true);
             $table->boolean('resumo_periodico')->default(true);
