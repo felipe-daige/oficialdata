@@ -1,6 +1,6 @@
 ---
-status: pendente
-atualizado: 2026-11-04
+status: concluido
+atualizado: 2026-11-05
 owner: Felipe / Claude
 tags: [plataforma, telemetria, marketing, credito, classificador]
 ---
