@@ -11,7 +11,7 @@ tags: [provedor, catalogo, sefaz-sp]
 
 | Chave vendida | Executor atual | Caminho próprio |
 |---|---|---|
-| `cnd_estadual`, alvo `uf=SP` | Normal:`infosimples`,`sefaz/sp/certidao-debitos`;condicional:`sefaz_sp_certidao` | SIDEB em manutenção, gate fechado. Recuperação silenciosa04/11 falhou; autonomia sem login recorrente não atendida. Novo Chrome exclusivo05/11 com queda/reconexão/exclusão verificadas sem autenticação. Uma entrada diagnóstica própria agendada06h05, semlogin/emissão; causa/TTL, credencial oficial aplicável e fluxo autônomo pendentes. PerfisSP/PE preservados |
+| `cnd_estadual`, alvo `uf=SP` | Normal:`infosimples`,`sefaz/sp/certidao-debitos`;condicional:`sefaz_sp_certidao` | Gate fechado/autonomia pendente. Sonda05/11,06h05 ainda futura na conferência02h44; mesma ocorrência emRPA isolado, com análise sanitizada sem outra rede. Reinício/perfil/cookie sintético conferidos, sem autenticaçãoSIDEB. Fontes oficiais admitem e-CNPJ; A1 próprioreadonly provisionado/cliente mTLS preparado, teste real noSIDEB ainda não feito. Perfis humanosSP/PE preservados |
 
 ## Demais fontes preservadas — fotografia de07/10/2026
 

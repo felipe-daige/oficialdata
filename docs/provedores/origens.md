@@ -700,3 +700,9 @@ sessão autenticada; diagnóstico de uma entrada05/11,06h05 preparado, autonomia
 Targetcrashed, emissão não medida. RR piloto não provisionado/limite pago consumido, SC/AL
 correções locais sem gasto novo. [27UFs](sefaz-estaduais/portais-uf.md) preservam os demais bloqueios;
 gates públicos fechados, perfisSP/PE intactos e sem fallback pago.
+
+05/11,02h44 — [SE](sefaz-se/README.md):719570/2026 emitida, originalconferido eAPI20/contacomum
+porrecuperação atédownloadprivado200; jobintegralautônomo/equivalênciahistórica/capacidade pendentes.
+[SP](sefaz-sp/README.md): mesma06h05aindafutura, RPAisolado/restart/A1readonly; fontesesclarecem
+e-CNPJoficial, clientemTLS preparado/nãoexecutado. Perfis/gates/pendências27UFs preservados,
+semfallbackpago ougastoexternonovo.

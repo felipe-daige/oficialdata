@@ -11,7 +11,7 @@ tags: [provedor, sefaz-se, cnd-estadual, descoberta]
 
 | Chave | Origem institucional | Executor vigente | Caminho próprio |
 |---|---|---|---|
-| cnd_estadual,uf=SE | SEFAZ-SE/ServiçosOnline/SicEmissao | InfoSimples,slug sefaz/se/certidao-debitos conforme configuração | A1PJ próprio autenticou sem humano, reuso/refresh nativo e seleção de vínculo204 reais; portal/iframe emissor200. LeituraDOM posterior falhou comTargetcrashed; formulário/POST/documento/provider/API e autonomia sustentada não homologados. Gates fechados |
+| cnd_estadual,uf=SE | SEFAZ-SE/ServiçosOnline/SicEmissao | InfoSimples,slug sefaz/se/certidao-debitos conforme configuração | A1 próprio/formulário/umPOST201→719570/2026; recuperação real do report→PDF original211289bytes e API20/provider/arquivo privado/download200 conferidos. Emissão fora doworker e entrega porrecuperação: job integral autônomo ainda pendente. FamíliaPJnãoinscrita/30dias, sem ampliarPGE; semPDFhistórico. Gates fechados/emitirfalse no runtime padrão |
 
 WrapperSharePoint não é o contrato do emissor. Não altera fonte vendida ou abertura conjunta;
 sem fallback pago. HTTP200/login não homologa emissão.

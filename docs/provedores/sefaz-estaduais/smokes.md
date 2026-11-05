@@ -780,3 +780,22 @@ Pacote `assets-privados/sefaz-sp-dedicado-se-certificado-20261105`,376artefatos,
 manifestoSHA256 `cf791a64d77f6f36f6bf38bfd70bde07c4220b03b457a608326eac855f22d8f1`.
 Gasto externo incrementalR$0; novos gates públicos fechados/abertura conjunta, perfisSP/PE e
 pendências27UFs preservados, sem fallback pago ou mudanças comerciais.
+
+## 05/11,02h44 — SE719570 original/API20; SP06h05 ainda futuro
+
+[SE](../sefaz-se/smokes.md): umaemissão201 real, PDF original211289bytes/hash/identidade/escopo/
+datas conferidos. Recuperação real porGET (primeiro500 parâmetroindevido, corrigido200)→worker/
+provider/arquivo privado/downloadAPI20 porcontacomum/isolamento/replay, semreemissão. Emissão
+controladaforadoworker, nãojobintegral autônomo. CustonovoR$0/zero solver; outrasfamílias e
+capacidade/equivalência histórica pendentes.
+
+[SP](../sefaz-sp/smokes.md): às02h44 serviço06h05nãoiniciado, timeractive/mesmaocorrência. RPA
+separado/restart comcookiesintético eA1readonly, semnovalogin/emissão ouTTL. Cliente mTLS
+preparado/testado, nãoexecutado; FAQoficial confirma modalidadee-CNPJ. NenhumVNC solicitado.
+86Node/12PHP/46asserções finais; perfisSP/PE eCEpassivo conferidos.
+
+Provas: `assets-privados/sefaz-se-api-sp-isolado-20261105`,610artefatos, manifestoSHA256
+`af65be827bc44f8fe7326d56649f21534bb7edef94219ad602bffea14d26fb7c`.
+Verificação final: `assets-privados/sefaz-se-api-sp-isolado-20261105-verificacao`,31artefatos, manifestoSHA256
+`b8a28675afe08eb2eff10d219d0e9b81c4bcd519c6bcbf79911f5894ad14c9e3`.
+Gatesnovosfechados/aberturaconjunta, pendências27UFs eausênciadefallbackpago preservados.

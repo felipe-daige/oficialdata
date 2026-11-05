@@ -856,3 +856,41 @@ antigo pausado/emissor3018 intacto, público fechado e autonomia/monitor de admi
 Provas privadas: `assets-privados/sefaz-sp-dedicado-se-certificado-20261105`,376artefatos,
 manifestoSHA256 `cf791a64d77f6f36f6bf38bfd70bde07c4220b03b457a608326eac855f22d8f1`.
 Perfis Chrome/PFX/senhas não copiados. Custo externo novoR$0, sem fallback pago ouVNC.
+
+## 05/11,01h23→02h44 BRT — horário futuro, executor isolado e hipótese e-CNPJ corrigida
+
+Relógio02h44BRT antes de06h05: timeractive/messma ocorrência, serviço seminício/término e
+semresultado. Não houve falha de disparo ou reagendamento. Nenhum login/atoSIDEB novo.
+Continua a prova04/11 de recuperação silenciosa frustrada, sem conclusãoTTL/cause.
+
+RPA SP exclusivo1GiB/384PIDs, semportas públicas/perfis humanos, A1readOnly; SE isolado1280MiB.
+Código emimagem fiscal/supervisor/tmp efêmero; saúde doXvfb não é sessão autenticada. Restart
+completo preservou perfil e cookie sintético .invalid, sem autenticação deorigem. PID antes/depois
+417→42 no teste; apósprovisionarA1, PID66/início107420886. Não extrapolar para SIDEB.
+Laboratório antigo3113100/106754711 foi encerrado com identidade conferida, perfil preservado.
+SP humano2193895/80983903 ePE1943430/73636973 intactos nofecho; CEpassivo/arquivos íntegros sememitir.
+
+**Correção sustentada por fontes oficiais:** FAQLoginÚnico admite A1/A3 dePFouPJ; tutorialvínculo
+explica login peloe-CNPJ noCPF do representante. Não elevar nível/criarconta viae-CNPJ não é
+proibição dessa autenticação. Não exigir e-CPF como bloqueio antecipado. A1 próprio conferido
+somente emmetadados, válidoaté24/08/2027, chave não exportada; aceitaçãoSIDEB/2FA não medidas.
+
+HTML nativo anterior publicaformaction dePOST https://certificado.sso.acesso.gov.br/login,
+operação login-certificate. Cliente mTLS/testes e ferramenta explícita preparados, umPOST nativo
+comCSRF/captcha originais/checkpoint cifrado, semseguir redirects emNode/remover2FA ou enviar
+credencial a outrohost. Ferramenta ainda **não executada**; nenhum limite consumido/autenticação
+provada por ela. Exige resultado da sonda/janela/execução explícita; nãoagendada por conta própria.
+Resumo doformaction sanitizado, original sócifrado; nenhumcookie/token no relatório.
+
+Mesma sonda06h05 passa a rodar no perfilautonomia-20261105-2 do containerSP; ExecStartPost
+interpreta somentemetadados jácapturados e escreve diagnóstico-analise, semoutra rede. Tests
+recusam concluir refresh/TTL/autonomia comlogin200/cookies/scopeoffline ou formulárioisolado.
+86Node/12PHP/46asserções da rodada final, distintos da prova funcional de emissãoSE. AutonomiaSP,
+recuperação após expiração/reinício autenticado e monitor de admissão continuam pendentes.
+Nenhuma necessidade humana demonstrada, zeroVNC/solver/custoexternoSP.
+
+Provas: `assets-privados/sefaz-se-api-sp-isolado-20261105`,610artefatos, manifestoSHA256
+`af65be827bc44f8fe7326d56649f21534bb7edef94219ad602bffea14d26fb7c`.
+Anexo: `assets-privados/sefaz-se-api-sp-isolado-20261105-verificacao`,31artefatos, manifestoSHA256
+`b8a28675afe08eb2eff10d219d0e9b81c4bcd519c6bcbf79911f5894ad14c9e3`.
+Gates públicos fechados, abertura conjunta/semfallbackpago e perfis preservados.

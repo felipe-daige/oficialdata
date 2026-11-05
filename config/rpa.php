@@ -795,6 +795,11 @@ return [
         'piloto_admin' => (bool) env('RPA_SEFAZ_RR_PILOTO_ADMIN', false),
         'piloto_ocr' => env('RPA_SEFAZ_RR_PILOTO_OCR', ''),
     ],
+    // SE: nó fiscal isolado; URL vazia e gate público fechado até homologação.
+    'sefaz_se' => [
+        'base_url' => env('RPA_SEFAZ_SE_BASE_URL', ''),
+        'timeout' => (int) env('RPA_SEFAZ_SE_TIMEOUT', 180),
+    ],
 
     // CE: somente manutenção; original HTML e impressão derivada, nenhum fallback.
     'sefaz_ce' => [

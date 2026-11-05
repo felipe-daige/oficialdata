@@ -704,3 +704,22 @@ Pacote privado376artefatos, manifestoSHA256
 `assets-privados/sefaz-sp-dedicado-se-certificado-20261105`. Gasto externo incrementalR$0.
 Matriz27UFs atualizada; AM/MS concluídos no escopo anterior, RO/PE/demais pendências preservadas.
 Gates novos fechados, abertura conjunta e ausência de fallback pago mantidas, sem mudança comercial.
+
+## Avanço05/11,02h44 — SE emitiu e entregou porAPI; SP aguarda o mesmo06h05
+
+[SE](../sefaz-se/README.md) recuperou formulário emRPA isolado e emitiu719570/2026 porumPOST201,
+original211289bytes/identidade/escopo/datas conferidos. DoisGETs de report (500 parâmetroindevido,
+200 após transformação nativa corrigida), semreemissão. API20 conta comum concluiu worker→RPA→
+checkpoint→provider→arquivo privado→download200/replay/isolamento, tokens revogados/fila0.
+**Emissão controlada peloRPA eAPI porrecuperação**, não jobnovaemissãoautônomo; autenticador
+integrado/expiração/equivalência histórica/terceiros/monitor/capacidade permanecem pendentes.
+
+[SP](../sefaz-sp/README.md): às02h44 oexperimento06h05 ainda futuro/serviçonãoiniciado;
+mesmo timer, semreagendar ou autenticar. NovoRPA isolado/A1readonly/restart/cookiesintético
+conferidos; healthcheck sóprocesso/display. FAQoficial confirmae-CNPJ como modalidade de login,
+corrigindo a necessidade antecipada dee-CPF. ClientePOSTmTLS nativo preparado/testado, não
+executado; análise semrede ligada àmesmasonde06h05. AceitaçãoSIDEB/2FA/renovação ainda pendentes.
+
+86Node/12PHP/46asserções; originais/capturas cifradas e610artefatos +31deverificação noledger.
+Gasto externo novoR$0/zero solver. SP/PE humanos eCE monitor preservados; demais27UFs mantêm
+suas pendências/gates fechados/abertura conjunta, semfallbackpago ou alteraçõescomerciais.

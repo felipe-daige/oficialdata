@@ -1,6 +1,7 @@
 /** Chrome persistente exclusivo do laboratório SP. Não autentica nem acessa a origem por si. */
 import { mkdir, readFile, rename, realpath, open, chmod } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import { join } from 'node:path';
 import { adquirirTravaAl } from '../sefaz-al/trava.mjs';
 export function conferirBaseDedicadoSp(base, display) {
@@ -20,6 +21,12 @@ export function conferirEndpointDedicadoSp(arquivo, versao) {
       && Number(u.port) === porta && u.pathname === caminho && !u.username && !u.password && !u.search && !u.hash;
   } catch { return false; }
 }
+/** PID com outro início é processo novo: nunca matá-lo ou tomar sua conexão. */
+export function processoRegistradoSp(meta, atual, conferir) {
+  if (!atual || atual.inicio !== meta.inicio) return false;
+  if (!conferir(atual.argv)) throw Error('PROCESSO_SP_IDENTIDADE_DIVERGENTE');
+  return true;
+}
 async function processo(pid) {
   try {
     const stat = await readFile(`/proc/${pid}/stat`, 'utf8');
@@ -28,7 +35,7 @@ async function processo(pid) {
 }
 async function metadados(path) { try { return JSON.parse(await readFile(path, 'utf8')); } catch (e) { if (e.code === 'ENOENT') return null;throw e; } }
 async function salvar(base, nome, valor) {
-  const tmp = join(base, nome + '.' + process.pid + '.tmp'), f = await open(tmp, 'wx', 0o600);
+  const tmp = join(base, nome + '.' + randomUUID() + '.tmp'), f = await open(tmp, 'wx', 0o600);
   try { await f.writeFile(JSON.stringify(valor));await f.sync(); } finally { await f.close(); }
   await rename(tmp, join(base, nome));const d = await open(base, 'r');try { await d.sync(); } finally { await d.close(); }
 }
@@ -44,7 +51,7 @@ export async function comChromeDedicadoSp({ base, display = ':108', executar, co
     await mkdir(perfil, { recursive: true, mode: 0o700 });if (await realpath(perfil) !== perfil) throw Error('PERFIL_SP_SYMLINK_RECUSADO');
     await chmod(perfil, 0o700);
     let x = await metadados(join(base, 'xvfb.json')), px = x ? await processo(x.pid) : null;
-    if (px && (px.inicio !== x.inicio || !px.argv.includes(display))) throw Error('DISPLAY_SP_IDENTIDADE_DIVERGENTE');
+    if (px && !processoRegistradoSp(x, px, a => a[0].endsWith('Xvfb') && a.includes(display))) px = null;
     if (!px) {
       try { await readFile('/tmp/.X' + display.slice(1) + '-lock');throw Error('DISPLAY_SP_JA_OCUPADO'); } catch (e) { if (e.code !== 'ENOENT') throw e; }
       const fd = await open(join(base, 'xvfb.log'), 'a', 0o600);
@@ -53,7 +60,7 @@ export async function comChromeDedicadoSp({ base, display = ':108', executar, co
       x = { pid: p.pid, inicio: px.inicio, display };await salvar(base, 'xvfb.json', x);
     }
     let m = await metadados(join(base, 'chrome.json')), pc = m ? await processo(m.pid) : null;
-    if (pc && (pc.inicio !== m.inicio || !conferirChromeDedicadoSp(pc.argv, perfil))) throw Error('CHROME_SP_IDENTIDADE_DIVERGENTE');
+    if (pc && !processoRegistradoSp(m, pc, a => conferirChromeDedicadoSp(a, perfil))) pc = null;
     if (!pc) {
       const fd = await open(join(base, 'chrome.log'), 'a', 0o600);
       const p = spawn('/usr/bin/google-chrome', ['--user-data-dir=' + perfil, '--remote-debugging-port=0', '--remote-debugging-address=127.0.0.1',

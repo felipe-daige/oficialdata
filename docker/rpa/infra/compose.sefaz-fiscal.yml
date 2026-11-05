@@ -1,0 +1,57 @@
+# Aplicação descrita em docs/provedores/sefaz-sp/README.md. Não substitui o RPA humano.
+x-fiscal: &fiscal
+  image: oficialdata-rpa-fiscal:20261105-1
+  restart: unless-stopped
+  user: "33:33"
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  pids_limit: 384
+  cpus: 1.0
+  shm_size: 256m
+  tmpfs:
+    - /tmp:rw,nosuid,nodev,size=256m,mode=1777
+  healthcheck:
+    test: [CMD, node, /app/ferramentas/sefaz-fiscal-supervisor.mjs, --saude]
+    interval: 15s
+    timeout: 5s
+    retries: 3
+  networks: [oficialdata]
+
+services:
+  sp-autonomia:
+    <<: *fiscal
+    container_name: oficialdata-rpa-sp-autonomia-1
+    hostname: rpa-sefaz-sp-dedicado
+    mem_limit: 1g
+    memswap_limit: 1g
+    environment:
+      TZ: America/Sao_Paulo
+      DISPLAY: :99
+      RPA_CHROMIUM: /usr/bin/google-chrome
+      RPA_TOKEN: ${RPA_TOKEN:?token interno obrigatório}
+      RPA_A1_PFX: /run/certificado/empresa.pfx
+      RPA_A1_SENHA: ${RPA_A1_SENHA:?senha existente pelo ambiente seguro}
+    volumes:
+      - ${SEFAZ_SP_ESTADO_HOST:?estado SP exclusivo}:/estado
+      - ${SEFAZ_A1_HOST:?arquivo A1 existente}:/run/certificado/empresa.pfx:ro
+  se-autonomia:
+    <<: *fiscal
+    container_name: oficialdata-rpa-se-autonomia-1
+    hostname: rpa-sefaz-se-dedicado
+    mem_limit: 1280m
+    memswap_limit: 1280m
+    environment:
+      TZ: America/Sao_Paulo
+      DISPLAY: :99
+      RPA_CHROMIUM: /usr/bin/google-chrome
+      RPA_TOKEN: ${RPA_TOKEN:?token interno obrigatório}
+      RPA_A1_PFX: /run/certificado/empresa.pfx
+      RPA_A1_SENHA: ${RPA_A1_SENHA:?senha existente pelo ambiente seguro}
+    volumes:
+      - ${SEFAZ_SE_ESTADO_HOST:?estado SE exclusivo}:/estado
+      - ${SEFAZ_A1_HOST:?arquivo A1 existente}:/run/certificado/empresa.pfx:ro
+
+networks:
+  oficialdata:
+    external: true
+    name: ${SEFAZ_REDE_DOCKER:?rede interna existente}

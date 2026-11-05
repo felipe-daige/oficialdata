@@ -1041,3 +1041,23 @@ pareamentoCDP testadas sem tarefas pagas;RRjob19 preservado, piloto não habilit
 configuração. Base administrativa do card ainda fora doHEAD, hooks preservados separadamente.
 AM/MS/RO/PE/demais pendências da matriz mantidas; nenhum gasto externo novo, sem fallback pago.
 Gates públicos fechados e abertura conjunta permanecem; próxima leitura é o resultadoSP06h05.
+
+### Continuação05/11,02h44 — SE719570/API20 porrecuperação, SP semnovoresultado ainda
+
+SE: auditarcapturas antigas confirmouzeroPOST emissor; formulário recuperado noRPA isolado.
+Umaemissão201→719570/2026; guardasOPTIONS/201 corrigidas semreenviar. ReportGET500 porparâmetros
+indevidos eGET200 após contratoModalnativo corrigido. PDF original/CNPJ/escopo/05/11→05/12
+conferidos, provider/arquivo privado/downloadAPI20 porcontacomum/isolamento/replay comprovados.
+Emissão foradoworker eentrega porrecuperação, nãojobintegral autônomo; runtimeemitirfalse.
+Faltam integrarautenticador, expiração/token de report, equivalência histórica/terceiros/
+monitorfuncional/capacidade. Fontepublicada/contratonegativo comparados semchamada paga.
+
+SP: 06h05aindafuturoàs02h44; timeroriginalmantido/serviçonãoiniciado. Isolamento emcontainer,
+restart comcookiesintético eA1readonly comprovados; semloginSIDEB ouTTL. Fontesoficiais admitem
+e-CNPJ paraautenticação do representante, portanto e-CPF nãoé pré-requisito demonstrado.
+Cliente mTLS deumPOST nativo preparado/testado masnãoexecutado. Mesmasonde06h05 captura/análise
+sanitizada, semredeadicional; lerresultado antesdeautenticar. Nenhuma necessidadeVNC demonstrada.
+
+86Node/12PHP/46asserções finais, gastoexternonovoR$0. Provas emledgersSP/SE; gatepúblico/API,
+aberturaconjunta/perfisSP/PE preservados. AM/MS/RR encerrados sónoescopo anterior; RO/PE/SC/AL
+edemaisUFs comsuaspendências intactas, semfallbackpago ou trabalhocomercial.

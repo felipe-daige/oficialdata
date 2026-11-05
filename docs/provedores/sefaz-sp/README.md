@@ -9,6 +9,54 @@ tags: [provedor, origem, sefaz-sp, cnd-estadual, govbr]
 
 [Origens](../origens.md) · [Spec estadual](../sefaz-estaduais/caminho-proprio.md)
 
+## Continuação05/11,02h44 BRT — sonda ainda futura, e-CNPJ aplicável a investigar
+
+Conferência de relógio/unidade: **06h05 de05/11 ainda não ocorreu**; timeractive, sem início
+ou término do serviço. Não houve falha de disparo, resultado a interpretar ou reagendamento.
+É a mesma ocorrência reservada, agora no container exclusivo abaixo. O resultado de04/11
+continua válido no seu escopo; nenhuma sessão atual foi declarada válida porHTTP200.
+
+**Correção do diagnóstico anterior:** o
+[FAQ oficial](https://acesso.gov.br/faq/_perguntasdafaq/autenticacao.html) admite certificados
+de pessoas físicas **ou jurídicas** A1/A3. A
+[orientação de vínculo](https://www.gov.br/governodigital/pt-br/acessibilidade-e-usuario/atendimento-gov.br/duvidas-na-conta-gov.br/duvidas-na-vinculacao-de-cnpj-no-gov.br/como-vincular-cnpj)
+explica autenticação via e-CNPJ noCPF do representante. Não poder criar conta/aumentar nível
+com e-CNPJ não impede concluir que existe modalidade oficial de login. **Não é necessário
+obter e-CPF antes de testar o A1 existente.** Isso não prova aceitação peloSIDEB, prata/ouro,
+dispensa de2FA, refresh ou autonomia; esses requisitos continuam a medir sem contornar recusas.
+
+- Container `oficialdata-rpa-sp-autonomia-1`, perfil novo
+  `/estado/sefaz-sp/autonomia-20261105-2/perfil`; nenhum perfil humano montado. Memória1GiB,
+  PIDlimit384, sem portas publicadas/capacidades, A1 próprio emmountsomenteleitura.
+- Imagem fiscal reproduzível `Dockerfile.sefaz-fiscal` e configuração em
+  `docker/rpa/infra/compose.sefaz-fiscal.yml`. `/tmp` efêmero e supervisor doXvfb evitam a trava
+  antiga após restart. Supervisor/healthcheck medem só processo/display, nunca autenticação.
+  Código publicado naimagem é leitura; releases experimentais ficam noestado privado.
+- Reinício completo do novo container foi testado: PID mudou e cookie **sintético** de domínio
+  `.invalid` persistiu. A1 titular/prazo conferidos sem exportar chave. Não é recuperação
+  SIDEB autenticada. O laboratório anteriorPID3113100 foi encerrado com identidade conferida;
+  seu perfil preservado. Chromes humanosSP2193895 ePE1943430 mantêm inícios/perfis anteriores.
+- Timer06h05 mantém uma única entrada/zero login/emissão. `ExecStartPost` interpreta apenas
+  `diagnostico-rede.json`/resultado em `diagnostico-analise.json`, distinguindo login200,
+  parâmetros deautenticação e cookies enviados de refresh/TTL efetivos. Não faz outra rede.
+- Cliente `certificado-govbr.mjs` e ferramenta
+  `sefaz-sp-certificado-experimento.mjs` preparados/testados: **POST** nativo de
+  `certificado.sso.acesso.gov.br/login`, formaction medido noHTML anterior. Corpo/CSRF/captcha
+  são os doChrome, sem fabricar/alterar; checkpoint cifrado antes deumPOSTmTLS, nenhum redirect
+  seguido pelo clienteNode. Uma ação nativa, parada na recusa/2FA/consentimento, zero emissão.
+  Ferramenta exige execução explícita, janela útil e resultado da sonda analisável; **não foi
+  executada ou agendada automaticamente**. Após06h05 analisar cadeia antes de invocá-la com
+  `node --openssl-legacy-provider .../sefaz-sp-certificado-experimento.mjs <base> --executar-uma-vez`.
+  Não apagar reserva para tentar novamente; guardarURL/corpo/cookies somente cifrados.
+
+**Bloqueio atual:** evidência do clienteSIDEB e teste real do e-CNPJ ainda faltam. Nenhuma
+necessidade deVNC demonstrada nesta rodada. Se o experimento parar em2FA/consentimento, pedir
+somente essa ação com captura e critério preparados. Pedidos separados/expiração/reinício
+autenticado/checkpoint emissor/monitor de admissão/capacidade continuam abertos; infraestrutura
+e testes locais não encerram operação autônoma. [Ledger](smokes.md), público fechado e semfallback.
+Log05/11,02h44 — ambiente fiscal isolado/restart testado; interpretação do e-CNPJ corrigida,
+experimento mTLS preparado, mesma sonda06h05 futura, nenhum login/atoSP novo.
+
 ## Prioridade SP — executor dedicado e diagnóstico preparado em 05/11
 
 **Autonomia continua pendente.** A recuperação silenciosa de04/11,06h05 falhou mesmo com
@@ -68,11 +116,10 @@ aoSIDEB. Não foi encontrada concessão de refresh para oSIDEB; ausência na des
 não demonstra impossibilidade de modalidade institucional a confirmar com o órgão.
 
 A [orientação oficial de certificado](https://www.gov.br/governodigital/pt-br/acessibilidade-e-usuario/atendimento-gov.br/duvidas-na-conta-gov.br/duvidas-no-login-com-certificado-no-gov.br)
-descreve login porCPF/certificado de pessoa física e preserva2FA se ativado. Os36meses ali
-citados são duração do **nível ouro**, nãoTTL da sessão. Usuário confirmou em05/11 possuir
-somentee-CNPJ. O A1PJ já aceito emSE não comprova aplicabilidade ao gov.br/SP. Alternativas a
-validar: e-CPF provisionado com segurança, respeitando eventual2FA, ou integração/delegação
-oficial disponibilizada pela SEFAZ para a mesma certidãoSFP/PGE. Nenhuma está homologada;
+descreve login peloCPF do certificado e preserva2FA se ativado. Os36meses ali citados são
+duração do **nível ouro**, nãoTTL da sessão. Usuário possui e-CNPJ; as fontes complementares
+acima confirmam a modalidade oficialA1PJ para login de representante. Sua aceitação no cliente
+SIDEB/recuperação permanece não homologada, assim como integração/delegação institucional;
 não substituir por certidão de cobertura menor nem desativar2FA para obter autonomia.
 
 Navegação periódica só ajuda se renovar autenticação no servidor; mouse aleatório/troca de

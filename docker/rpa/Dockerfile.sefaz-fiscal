@@ -1,0 +1,9 @@
+ARG RPA_BASE
+FROM ${RPA_BASE}
+USER root
+COPY --chown=root:root src/ /app/src/
+COPY --chown=root:root ferramentas/sefaz-fiscal-supervisor.mjs /app/ferramentas/sefaz-fiscal-supervisor.mjs
+RUN find /app/src -type d -exec chmod 0555 {} \; && find /app/src -type f -exec chmod 0444 {} \;
+USER www-data
+ENTRYPOINT ["node", "/app/ferramentas/sefaz-fiscal-supervisor.mjs"]
+CMD []

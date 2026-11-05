@@ -5,9 +5,82 @@ owner: OficialData
 tags: [provedor, sefaz-se, cnd-estadual, descoberta]
 ---
 
-# SEFAZ-SE — autenticação própria por certificado medida, emissor pendente
+# SEFAZ-SE — emissão própria e API por recuperação comprovadas; autonomia do job pendente
 
 [Origens](../origens.md) · [Matriz27UFs](../sefaz-estaduais/portais-uf.md)
+
+## Estado05/11,02h44 — certidão719570/2026 original e API20
+
+**Prova real nova:** A1/SSO e formulário nativo recuperados emRPA exclusivo; umPOST emissor
+retornou201/cdRetorno201, certidão719570/2026/autenticação20261105HLQMWJ. PDF original211289bytes,
+SHA256`d9904378772be8cf37135f7393cfc3d51d34c680cee8e29993c858301a88451a`, visual/texto conferidos:
+CNPJ63.112.970/0001-07, emissão05/11/2026,02:25:22BRT, validade05/12/2026/30dias. Não há razão
+social noPDF; identidade conferida peloCNPJ, sem inventar nome ou ampliar para terceiros.
+
+**Cobertura medida:** negativa de débitos estaduais referentes a impostos, taxas ou multas
+administrativas; declara não inscrição noCadastro deContribuintes deSE e ressalva dívidas
+apuradas posteriormente. Não acrescentar coberturaPGE/dívidaativa por inferência.
+Templateoriginal SIC_CertidaoNegativaPNCNaoCad, não impressãoHTML derivada.
+
+**Cadeia comprovada:** emissão controlada peloRPA da intenção20 → recuperação real do report
+existente → jobLaravel/API da conta comum9390000000001 → provider conferiuPDF → arquivo privado →
+status/download200/mesmohash. Replay mesmo protocolo/ledgerintacto, conflito422, outra conta404
+emstatus/PDF, fila1→0, uma chamadaRPA e tokens temporários revogados. Novo processo recuperou
+somentearquivo comrede/Chrome proibidos e outro dono recusado. **Não é prova de emissão nova
+integral nojob**: o ato aconteceu no navegador de laboratório; worker entregou porrecuperação.
+Sem nova emissão para repetir validação já concluída.
+
+### Contrato medido e proteção
+
+Entrada oficialServiçosOnline → iframeprivadoSicEmissao; seletorIE/CPF/CNPJ, PJnãoinscrita
+`tpPessoa=PJN`, campo`cdPessoa`. PrimeNG envolve oinputnativo; aguardar seleçãoCNPJ ativa,
+inputnormalizado eConfirmar habilitado. Nenhumcaptcha noformulário emissor medido.
+
+UmPOST `https://sic.apps.sefaz.se.gov.br/api/v1/certidaoNegativa/emitirCertidaoNegativa`, JSON
+`{cdPessoa: "63112970000107", tpPessoa: "PJN"}`, autenticaçãoBearer nativa. Resposta201 contém
+controle, número/ano/datas/texto/template. A guarda inicialmente barrou oOPTIONS antes de
+qualquerPOST; prova cifrada post0/get0/sememissao.json autorizou uma retomada **da mesma intenção**,
+com novo marcador imutável. A emissão201 seguinte foi capturada antes de liberar aoChrome;
+guarda esperava200 e parou. Corrigido200/201; não reenviou emissão.
+
+ReportoficialGET `https://integracao-fazendario.apps.sefaz.se.gov.br/report/fazendario/sic/imprimirCertidao/SIC_CertidaoNegativaPNCNaoCad`,
+**somente `nrCertidao` e `anoCertidao`**, conformeModalVisualizarDadosPdf nochunkcommon.
+PrimeiroGET de recuperação enviou campos extras e retornou500/rsUnknownReportParameter/cdPessoa;
+segundoGET com a transformação nativa medida retornou200/PDF original. DoisGETs/umPOST no total,
+nenhumsolver/gastoexternoR$0. Respostas/reservas antigas preservadas, sem reset ou reemissão.
+
+Provider/parser/rotaRPA/API/fonte sobgate implementados; intençãoUUID/dono imutáveis, exclusão
+porpedido/navegador e checkpointAES-GCM antes de transmitir. Resposta deve ter o mesmo
+networkId/corpo; emissão indeterminada sem retorno só admite conferência/recuperação, nuncaPOST.
+Runtime padrão está em **recuperação, emitirfalse**. Nova emissão exige integrar/provisionar
+um autenticador oficial aojob; função de navegação não usa sessão humana implicitamente.
+
+### Recuperação do navegador, equivalência e limites
+
+O RPA compartilhado estava perto de3GiB e tinha contadores históricos deOOM; isso não determina
+sozinho a causa doTargetcrashed. Novoscontainers isolados SP1GiB/SE1280MiB, /tmpefêmero,
+supervisorXvfb, A1somenteleitura, zero perfis humanos/portas públicas. Nova coletaDOM seleciona
+contentDocument doiframe quando está no mesmo processo, sem tomar oDOMdoportalpai e sem forçar
+layout cominnerText. Formulário real foi lido e preenchido nesse ambiente; nofecho, zeroOOM
+noscontainersnovos. Primeirorestart expôs travaXvfbantiga e foi corrigido naimagem/supervisor.
+Healthcheck dessescontainers é técnico, não monitor de emissão funcional.
+
+A [fonte atual publicada](https://infosimples.com/consultas/sefaz-se-certidao-debitos/) emite
+CertidãoNegativaSE e aponta a mesma página institucional/entrada, admitindoCNPJ/CPF/IE.
+Família e campos da negativaPJ conferem com o contrato público; **não foi encontradoPDFhistórico
+SE do alvo noacervo pesquisado**, portanto equivalência histórica binária/desfechos/CPF/IE ainda
+não comprovados. Não chamar aAPI paga para descoberta. Não vender esta amostra como toda cobertura.
+
+- [x] Emissão própria719570/2026 e recuperação real deoriginal identificadas separadamente.
+- [x] Job/API porrecuperação, arquivo privado/download/isolamento/replay comprovados.
+- [ ] Job integral: autenticação/reautenticaçãoA1 → formulário → emissão → PDF sem operador técnico.
+- [ ] Expiração completa/reloginA1 nojob, recuperação report com token expirado, outros alvos/
+  desfechos/equivalência histórica, monitor funcional e capacidade sustentada.
+
+Regressões finais86Node/12PHP/46asserções; testes locais não substituem as provas acima.
+Gates novos/publicaçãoAPI fechados, abertura conjunta, perfisSP/PE preservados, semfallbackpago.
+Log05/11,02h44 — original719570 eAPI20 porrecuperação comprovados; autonomia integral dojob,
+capacidade e disponibilidade comercial permanecem pendentes. Provas no[ledger](smokes.md).
 
 ## Documentos neste diretório
 
@@ -47,20 +120,15 @@ Bundle e capturas completos preservados cifrados.
 
 ## Condição para implementar
 
-Continuar pela entradaServiçosOnline e pelo contexto próprio autenticado medido abaixo.
-Certificado A1PJ já autenticou sem humano e houve refresh nativo; faltam o formulário e a
-emissão, expiração completa, recuperação e capacidade. A primeira leituraDOM não permitia
-afirmar que só existe certificado ou que não há CPF/senha. Nenhum login humano solicitado.
-
-Faltam requisitos/captcha real, contratoPOST/retorno, original/identidade/escopo/datas e
-equivalência com `sefaz/se/certidao-debitos`; depois provider/API/fila/isolamento/duplicidade/
-recuperação/monitor/capacidade. Preparar reserva/checkpoint/recuperação antes de submeter quando
-houver contrato suficiente; não implementar provider como pronto apenas pelos bundles.
+Na descoberta04/11 faltavam formulário/POST/documento. A rodada05/11 acima mediu esses itens e
+entregou719570 porAPI/recuperação. Continuam pendentes autenticador integrado aojob, expiração
+completa/recuperação com token vencido, equivalência histórica e capacidade/monitor funcional.
+A1/refresh aceitos não encerram essas lacunas. Nenhum login humano solicitado.
 
 - [x] Página/iframe/rotas e entrada oficial medidas emChromium, zeroPOST/alvo/custo.
 - [x] Autenticação oficial por A1PJ próprio, contexto e refresh nativo medidos semVNC.
-- [ ] Formulário/POST emissor e recuperação após expiração completa.
-- [ ] Documento/equivalência/provider/API/download/capacidade.
+- [x] Formulário/POST201 emissor, documento próprio/provider/API/download porrecuperação.
+- [ ] Expiração completa, jobautônomo, equivalência histórica/desfechos e capacidade.
 
 Gates novos fechados, abertura conjunta/chave atual preservadas, sem fallback pago. SP/PE
 mantidos nos mesmos perfis. RJ conserva a recusa explícita histórica; RO/AM/MS e outras

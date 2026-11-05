@@ -2,6 +2,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { criarServidorEstadual } from '../src/sefaz-estaduais/servidor.mjs';
 const token = 'token-teste-interno-uf';
+test('SE isolado separa admissão pela fila e recuperação; outras UFs não são expostas',async t=>{
+ const passos=[],s=criarServidorEstadual({token,ufs:['SE'],se:async p=>{passos.push('consultar');return{estado:'SUCESSO'};},
+  recuperarSe:async p=>{passos.push('recuperar');return{estado:'SUCESSO',emissao:false};},fila:async(uf,_,f)=>{passos.push(uf);return f();}});
+ await new Promise(r=>s.listen(0,'127.0.0.1',r));t.after(async()=>{s.closeAllConnections();await new Promise(r=>s.close(r));});
+ const url='http://127.0.0.1:'+s.address().port,req=p=>fetch(url+p,{method:'POST',headers:{Authorization:'Bearer '+token},body:'{}'});
+ assert.equal((await req('/sefaz-se/certidao')).status,200);assert.deepEqual(passos,['sefaz-se','consultar']);
+ assert.equal((await req('/sefaz-se/recuperar')).status,200);assert.deepEqual(passos,['sefaz-se','consultar','recuperar']);
+ assert.equal((await req('/sefaz-sp/certidao')).status,404);
+});
 async function fixture(t) {
   const calls = [];
   const servico = nome => ({ estado: () => ({ estado: 'AGUARDANDO_HUMANO', nome }),

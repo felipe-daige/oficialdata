@@ -1,5 +1,12 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import { conferirBaseDedicadoSp, conferirChromeDedicadoSp, conferirEndpointDedicadoSp } from '../src/sefaz-sp/dedicado.mjs';
+import { conferirBaseDedicadoSp, conferirChromeDedicadoSp, conferirEndpointDedicadoSp, processoRegistradoSp } from '../src/sefaz-sp/dedicado.mjs';
+test('SP após reinício ignora PID reutilizado e recusa argv divergente no mesmo processo',()=>{
+ const m={inicio:'100'};
+ assert.equal(processoRegistradoSp(m,null,()=>assert.fail()),false);
+ assert.equal(processoRegistradoSp(m,{inicio:'200',argv:['outro']},()=>assert.fail()),false);
+ assert.throws(()=>processoRegistradoSp(m,{inicio:'100',argv:['outro']},()=>false),/IDENTIDADE_DIVERGENTE/);
+ assert(processoRegistradoSp(m,{inicio:'100',argv:['chrome']},()=>true));
+});
 test('SP recusa porta antiga ocupada por outro navegador ou socket externo', () => {
  const a='38539\n/devtools/browser/abc-123';
  assert(conferirEndpointDedicadoSp(a,{webSocketDebuggerUrl:'ws://127.0.0.1:38539/devtools/browser/abc-123'}));
