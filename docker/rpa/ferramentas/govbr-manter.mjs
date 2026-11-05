@@ -154,7 +154,9 @@ const visitar = async (browser, alvo, url) => {
         await page.goto(destino, { waitUntil: 'domcontentloaded', timeout: 45000 }).catch(() => undefined);
       }
     }
-    return { estado: fim, reentrou: fim === 'VIVO' && (tentativas.broker + tentativas.entrada) > 0, onde: caminhoSeguro(page.url()) };
+    const abas = page.resumoAbas ? await page.resumoAbas().catch(() => null) : null;
+    return { estado: fim, reentrou: fim === 'VIVO' && (tentativas.broker + tentativas.entrada) > 0,
+      onde: caminhoSeguro(page.url()), ...(abas ? { abas } : {}) };
   } finally {
     await comTeto(page.close().catch(() => undefined), 10000, undefined);
   }
@@ -169,7 +171,8 @@ const manterAlvo = async (browser, chave) => {
     // aos2min enquanto o núcleo ainda aguarda o operador e conserva o lease.
     const tetoVisita = browser.comPagina && process.env.RPA_INFRA_CONSENTIDO === '1' ? 300000 : 120000;
     const r = await comTeto(visitar(browser, alvo, url), tetoVisita, { estado: 'TRAVADA', reentrou: false, onde: caminhoSeguro(url) });
-    resultado = { estado: r.estado, reentrou: resultado.reentrou || r.reentrou, onde: r.onde };
+    resultado = { estado: r.estado, reentrou: resultado.reentrou || r.reentrou, onde: r.onde,
+      ...(r.abas ? { abas: r.abas } : {}) };
     if (r.estado !== 'VIVO') break;
   }
   return resultado;
@@ -181,7 +184,10 @@ export const manterRodada = async (browser, chaves, registrar, medir = manterAlv
   for (const alvo of chaves) {
     const resultado = browser
       ? await medir(browser, alvo).catch(e => ({ estado: e.message === 'INTERVENCAO_HUMANA' ? 'AGUARDANDO_INTERVENCAO_HUMANA' : 'INDEFINIDO', reentrou: false,
-        motivo: e.message === 'INTERVENCAO_HUMANA' ? 'PAUSA_OPERACIONAL' : (['CDP_TIMEOUT', 'CDP_NAVEGACAO'].includes(e.code) ? e.code : 'FALHA_TECNICA'),
+        motivo: e.message === 'INTERVENCAO_HUMANA' ? 'PAUSA_OPERACIONAL'
+          // Falta um clique em "Permitir", não é defeito: o sinal precisa dizer qual das duas.
+          : e.code === 'CDP_CONSENTIMENTO' ? 'CONSENTIMENTO_PENDENTE'
+            : (['CDP_TIMEOUT', 'CDP_NAVEGACAO'].includes(e.code) ? e.code : 'FALHA_TECNICA'),
         operacao: ['goto', 'content', 'lerUrl', 'avaliar', 'Page.navigate', 'Runtime.evaluate'].includes(e.operacao) ? e.operacao : null }))
       : { estado: 'SEM_CHROME', reentrou: false };
     const linha = { ts: new Date().toISOString(), alvo, ...resultado };
@@ -233,12 +239,15 @@ export const executar = async (argv) => {
       const atual = resumirManter([l])[l.alvo];
       resumo[l.alvo] = { ...atual, motivo: l.motivo ?? null, operacao: l.operacao ?? null, leituras: (anterior?.leituras ?? 0) + 1,
         reentradas: (anterior?.reentradas ?? 0) + (l.reentrou ? 1 : 0),
+        abas: l.abas ?? anterior?.abas ?? null,
         falhaDesde: l.estado === 'VIVO' ? null : (anterior?.falhaDesde ?? l.ts),
         vivoDesde: l.estado === 'VIVO' ? (anterior?.vivoDesde ?? l.ts) : null };
     }
     await persistir();
     const relato = await relatar(linhas);
-    console.log(`[manter] ${linhas.map((l) => `${l.alvo}=${l.estado}${l.reentrou ? '(reentrou)' : ''}`).join(' ')} · relato ${relato}`);
+    const abas = linhas.map((l) => l.abas?.total).filter((n) => Number.isInteger(n)).pop();
+    console.log(`[manter] ${linhas.map((l) => `${l.alvo}=${l.estado}${l.reentrou ? '(reentrou)' : ''}`).join(' ')}`
+      + `${abas === undefined ? '' : ` · abas ${abas}`} · relato ${relato}`);
   };
 
   for (;;) {

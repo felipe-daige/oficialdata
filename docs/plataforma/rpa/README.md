@@ -108,6 +108,15 @@ nenhum dos três tem conector comercial homologado. O que quase matou a migraç�
 atrasada em relação à árvore (`sessoes.mjs` de antes de 28/10 recusando `modo: externo`); detalhe,
 runbook e as lições em [handoff de 04/11](handoff-2026-11-04-sessoes-govbr-porta-automacao.md) § 4.1.1.
 
+Log 05/11/2026 — Teto medido para os três: **JUCEMG 9h52** (3ª confirmação do fixo de ~10 h) e
+**PDPJ/SEEU 11h54** (1ª medição; o `teto` era `null` no `CatalogoSessoes`), contados do login, com o
+keep-alive de 5 min rodando — ping não estende nenhum dos dois. 🔴 **A pausa de intervenção bloqueia
+o `adquirir` antes de conectar, então o diálogo de "Permitir" não nasce mais sozinho:** sessão caída
+por consentimento exige `cli.mjs … retomar-humano` ANTES de o humano clicar, ou ele espera em vão. A
+janela é de 180 s do início do ciclo. O sinal agora distingue `CONSENTIMENTO_PENDENTE` de
+`FALHA_TECNICA`, e o keep-alive publica contagem de abas por origem (6 no `:90` é o certo: 3 do robô,
+3 humanas). Detalhe em [handoff de 04/11](handoff-2026-11-04-sessoes-govbr-porta-automacao.md), Log.
+
 Log19/10/2026 — Confirmação visual independente por captura X11 do display93: MTE em `/Certidao/Emitir`, nome do titular, opção Sair, formulário de emissão e contador de sessão visíveis. Nenhuma confirmação humana pendente. Sem CDP, reabertura de VNC, emissão ou integração de atendente; outra sessão responsável pela reorganização avisada para preservar esse Chrome.
 
 > ✅ **F1 ENTREGUE E PROVADA em 2026-08-18.** Container `oficialdata-rpa` no ar, contrato do Web

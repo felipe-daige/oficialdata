@@ -132,6 +132,7 @@ final class CatalogoSessoes
                 'nome' => 'Juntas comerciais (JUCEES, JUCESE, JUCEMG)', 'conta' => 'gov.br', 'chrome' => null, 'modo' => 'encadeado_govbr',
                 'sinais' => ['jucees', 'jucese', 'jucemg'],
                 'mantem' => '`govbr-manter.mjs` a cada 5 min', 'teto' => 'fixo: JUCEMG 10 h, Sigfácil (JUCEES/JUCESE) 16h41',
+                // JUCEMG reconfirmada em 05/11/2026: 9h52 do login (04/11 04h15 → 14h07).
                 'religa_sozinho' => false, 'experimental' => false,
                 'recuperar' => [
                     'silencio' => 'Keep-alive parado: `scripts/rpa/govbr-manter-seguro.sh` (o religador do host faz isso sozinho em até 2 min). Sem `--relogar`, que usa 2Captcha pago.',
@@ -144,7 +145,10 @@ final class CatalogoSessoes
             'pdpj' => [
                 'nome' => 'PDPJ (processos e SEEU)', 'conta' => 'gov.br', 'chrome' => 'govbr_recuperacao', 'modo' => 'encadeado_govbr',
                 'sinais' => ['pdpjprocessos', 'pdpjseeu'],
-                'mantem' => '`govbr-manter.mjs` a cada 5 min, no Chrome `govbr-recuperacao`', 'teto' => null,
+                // Teto medido em 05/11/2026: login 04/11 04h15, os dois caíram juntos 16h09 =
+                // 11h54, com o keep-alive de 5 min rodando o tempo todo. Ping não estendeu.
+                'mantem' => '`govbr-manter.mjs` a cada 5 min, no Chrome `govbr-recuperacao`',
+                'teto' => 'fixo: ~11h54 (1 medição, 05/11/2026)',
                 'religa_sozinho' => false, 'experimental' => false,
                 'recuperar' => [
                     'silencio' => 'Keep-alive parado: `scripts/rpa/govbr-manter-seguro.sh` (o religador do host sobe sozinho em até 2 min).',

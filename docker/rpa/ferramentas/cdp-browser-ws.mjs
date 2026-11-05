@@ -35,7 +35,12 @@ export const conectarPorPerfil = async ({ perfil, tetoMs = 20000, consentimentoM
     m.error ? p.reject(new Error(m.error.message)) : p.resolve(m.result);
   };
   await new Promise((resolve, reject) => {
-    const timer = setTimeout(() => { fecharSocket(); reject(new Error('Tempo de consentimento CDP esgotado.')); }, consentimentoMs);
+    const timer = setTimeout(() => {
+      fecharSocket();
+      // Código próprio: quem mantém sessão precisa dizer "falta um clique" em vez de
+      // "falha técnica". Sem isso o :90 ficou 11h fora do ar em 05/11/2026 sem ninguém saber.
+      reject(Object.assign(new Error('Tempo de consentimento CDP esgotado.'), { code: 'CDP_CONSENTIMENTO' }));
+    }, consentimentoMs);
     ws.onopen = () => { clearTimeout(timer); resolve(); };
     ws.onerror = () => { clearTimeout(timer); falhar(); fecharSocket(); reject(new Error('Conexão CDP indisponível.')); };
   });

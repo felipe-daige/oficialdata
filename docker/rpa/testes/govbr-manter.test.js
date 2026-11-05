@@ -142,3 +142,22 @@ test('Chrome desconectado por varias rodadas continua relatando e pode recuperar
   assert.deepEqual(sinais.map((l) => l.estado), ['SEM_CHROME', 'SEM_CHROME', 'SEM_CHROME', 'SEM_CHROME', 'VIVO']);
 });
 
+
+// 05/11/2026: a sessão do :90 ficou 11h fora do ar porque o status dizia só `FALHA_TECNICA`.
+// A causa era um clique de "Permitir" pendente, e nada no sinal dizia isso.
+test('consentimento pendente tem motivo próprio, não FALHA_TECNICA genérica', async () => {
+  const sinais = [];
+  await manterRodada({}, ['jucemg'], async (l) => sinais.push(...l), async () => {
+    throw Object.assign(Error('Tempo de consentimento CDP esgotado.'), { code: 'CDP_CONSENTIMENTO' });
+  });
+  assert.equal(sinais[0].estado, 'INDEFINIDO');
+  assert.equal(sinais[0].motivo, 'CONSENTIMENTO_PENDENTE');
+});
+
+test('contagem de abas por origem acompanha a medição do alvo', async () => {
+  const sinais = [];
+  const abas = { total: 6, origens: { 'https://portaldeservicos.pdpj.jus.br': 2 } };
+  await manterRodada({}, ['jucemg'], async (l) => sinais.push(...l),
+    async () => ({ estado: 'VIVO', reentrou: false, abas }));
+  assert.deepEqual(sinais[0].abas, abas);
+});

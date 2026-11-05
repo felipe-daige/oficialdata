@@ -475,3 +475,22 @@ Commits: `b69ee1f7`, `e06a3c86`, `96dbadb5`, e os de 03/11 `28fb856c`, `bac649b2
   errada de dar Chrome próprio ao SIGEF: com a flag ele não pode ser logado, sem a flag suas chamadas
   HTTP morrem — Chrome com a flag GUARDA sessão gov.br mas não CRIA. `CatalogoSessoes` aponta o TJTO
   para o Chrome novo, com os invariantes do painel verdes.
+- 2026-11-05 — **Teto do PDPJ medido, e o custo real do consentimento por conexão.** As três sessões
+  do `:90` caíram sozinhas contadas do login de 04/11 04h15, com o keep-alive de 5 min rodando sem
+  falha: JUCEMG às 14h07 (**9h52**, 3ª confirmação do teto fixo de ~10 h) e PDPJ/SEEU às 16h09
+  (**11h54**, primeira medição — o `teto` do PDPJ era `null` no `CatalogoSessoes`). Ping não estende
+  nenhuma das duas. Religar custou 11 h a mais do que devia por um motivo de observabilidade, não de
+  código: às 00h27 a conexão CDP consentida caiu, a reconexão esgotou os 180 s de janela sem clique
+  humano e o `sessoes.mjs` gravou a pausa de intervenção — correto, é o que impede pedir "Permitir"
+  a cada 5 min para sempre (`testes/infra-sessoes.test.mjs`, "para evitar novo pedido automático").
+  O defeito é que o sinal dizia só `FALHA_TECNICA`, indistinguível de defeito, e **a pausa bloqueia
+  o `adquirir` antes de conectar, então o diálogo nunca mais nasce sozinho**: sem `retomar-humano`
+  manual a sessão não volta nem com o humano na frente da tela. Medido também que a janela é de
+  180 s contados do início do ciclo, e que um operador levou 117 s para achar e clicar o diálogo.
+  Dois aditivos: `cdp-browser-ws` marca o estouro de consentimento com `code: 'CDP_CONSENTIMENTO'` e
+  o `govbr-manter` o publica como `motivo: 'CONSENTIMENTO_PENDENTE'`; e `comLease` expõe
+  `resumoAbas()` pela conexão JÁ aberta (nível browser, sem attach), que o keep-alive registra por
+  ciclo em `status.json`/`medicoes.jsonl` e no log — contar aba não pode custar um clique humano.
+  Inventário do `:90` conferido por `Target.getTargets`: 6 abas é o certo, 3 do keep-alive (uma por
+  origem, reusadas por `targetId` dentro da geração) e 3 humanas do login; o robô nunca adota aba
+  humana, por causa do incidente de 09/10/2026.

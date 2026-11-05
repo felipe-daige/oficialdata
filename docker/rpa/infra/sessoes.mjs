@@ -108,6 +108,14 @@ export async function criarServicoSessoes({ catalogo, consumidor, tetoMs = 20000
           };
         }
         protegida.url = () => { if (!ativa) throw Error('LEASE_INATIVA'); return page.url(); };
+        // Contagem de abas por origem, pela conexão JÁ aberta: nível browser
+        // (Target.getTargets), sem attach em aba alheia. Existe para enxergar
+        // proliferação de aba sem abrir conexão nova — cada conexão consentida
+        // custa um clique humano, então medir não pode cobrar esse preço.
+        protegida.resumoAbas = async () => {
+          if (!ativa) throw Error('LEASE_INATIVA');
+          return browser.resumoAbas ? browser.resumoAbas() : null;
+        };
         const resultado = await callback(Object.freeze(protegida));
         await Promise.allSettled([...operacoes]);
         if (falha) throw falha;

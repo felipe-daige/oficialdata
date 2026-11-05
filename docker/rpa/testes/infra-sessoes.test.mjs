@@ -211,3 +211,27 @@ test('falha de operação consentida pausa antes de liberar para evitar novo ped
   assert.equal(a.stats().disconnects, 1);
   await s.encerrar();
 });
+
+test('resumo de abas usa a conexão existente e morre com o lease', async t => {
+  const a = await ambiente(t);
+  let chamadas = 0;
+  const conectarBase = a.opts.conectar;
+  a.opts.conectar = async () => Object.assign(await conectarBase(), {
+    resumoAbas: async () => { chamadas++; return { total: 2, origens: { 'https://a.test': 2 } }; },
+  });
+  const s = await criarServicoSessoes(a.opts);
+  let salva;
+  const r = await s.comLease('piloto', async p => { salva = p; return p.resumoAbas(); });
+  assert.deepEqual(r, { total: 2, origens: { 'https://a.test': 2 } });
+  assert.equal(chamadas, 1);
+  await assert.rejects(salva.resumoAbas(), /LEASE_INATIVA/);
+  // Contar abas não abre conexão nova: cada conexão consentida custa um clique humano.
+  assert.equal(a.stats().conexoes, 1);
+  await s.encerrar();
+});
+
+test('conexão sem resumoAbas não quebra o consumidor', async t => {
+  const a = await ambiente(t), s = await criarServicoSessoes(a.opts);
+  assert.equal(await s.comLease('piloto', p => p.resumoAbas()), null);
+  await s.encerrar();
+});
