@@ -141,6 +141,21 @@ class ExecutarLoteAvulsoService
         $frequenciaDias = $opcoes['frequencia_dias'] ?? null;
         $finalidadeSensivel = $opcoes['finalidade_sensivel'] ?? null;
 
+        // 🔴 O débito é AGREGADO (um valor só), então o crédito de campanha só pode cobrir a parte
+        // ORDINÁRIA: a parcela de repasse (emolumento de cartório) exige saldo próprio. Fonte de
+        // repasse se descobre pela interface `FontePrecoDinamico`, nunca por lista à mão. A
+        // operação não é bloqueada — só deixa de usar a cortesia nessa parcela.
+        $custosPorFonte = [];
+        foreach ($precosPorAlvo as $precoAlvo) {
+            foreach ($precoAlvo['precos'] as $fonteChave => $valor) {
+                $custosPorFonte[$fonteChave] = ($custosPorFonte[$fonteChave] ?? 0.0) + (float) $valor;
+            }
+        }
+        $parcelaSemCortesia = \App\Services\Analista\ParcelaSemCortesia::de($fontesAplicaveis, $custosPorFonte);
+        if ($parcelaSemCortesia > 0 && ! $this->saldo->saldoProprioSuficiente($user, $custoTotal, $parcelaSemCortesia)) {
+            throw new SaldoInsuficiente($custoTotal, (float) $this->saldo->getBalance($user), $this->saldo->motivoSaldoProprio());
+        }
+
         $lote = null;
         $debitado = false;
         $ciclosMonitoramento = [];
@@ -158,6 +173,7 @@ class ExecutarLoteAvulsoService
 
             if ($debitado === false) {
                 throw new \RuntimeException('Falha ao debitar o saldo.');
+                parcelaSemCortesia: $parcelaSemCortesia,
             }
 
             $lote = ConsultaLote::create([

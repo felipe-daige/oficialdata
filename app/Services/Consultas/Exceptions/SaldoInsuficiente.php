@@ -12,8 +12,8 @@ namespace App\Services\Consultas\Exceptions;
  */
 class SaldoInsuficiente extends \RuntimeException
 {
-    public function __construct(public readonly float $valorNecessario, public readonly float $saldoDisponivel)
+    public function __construct(public readonly float $valorNecessario, public readonly float $saldoDisponivel, public readonly ?string $motivo = null)
     {
-        parent::__construct('Saldo insuficiente.');
+        parent::__construct($motivo ?? 'Saldo insuficiente.');
     }
 }

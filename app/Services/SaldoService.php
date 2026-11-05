@@ -88,7 +88,7 @@ class SaldoService
      *
      * Devolve `true` para o caso degenerado do valor zero: não há linha, e não houve falha.
      */
-    public function debitar(User $user, float $amount, string $type = 'consulta_lote', ?string $description = null, ?Model $source = null): SaldoTransacao|bool
+    public function debitar(User $user, float $amount, string $type = 'consulta_lote', ?string $description = null, ?Model $source = null, float $parcelaSemCortesia = 0.0): SaldoTransacao|bool
     {
         $user = $user->accountOwner();
         $amount = round($amount, 2);
@@ -121,10 +121,25 @@ class SaldoService
             return false;
         }
 
-        $transacao = DB::transaction(function () use ($user, $amount, $type, $description, $source) {
+        $parcelaSemCortesia = round(max(0.0, $parcelaSemCortesia), 2);
+
+        $transacao = DB::transaction(function () use ($user, $amount, $type, $description, $source, $parcelaSemCortesia) {
             $freshUser = User::lockForUpdate()->find($user->id);
 
             if (! $freshUser || round($freshUser->credits, 2) < $amount) {
+                return false;
+            }
+
+            // Fonte de repasse (emolumento): a campanha não paga a parcela dela, então o saldo
+            // PRÓPRIO tem de cobri-la. Decidido aqui, já sob o lock — fora dele outro débito
+            // concorrente poderia gastar o saldo próprio entre a checagem e a escrita.
+            if ($parcelaSemCortesia > 0 && ! $this->proprioCobre($freshUser, $amount, $parcelaSemCortesia)) {
+                Log::warning('Débito recusado: '.self::MOTIVO_SALDO_PROPRIO, [
+                    'user_id' => $user->id,
+                    'amount_solicitado' => $amount,
+                    'parcela_sem_cortesia' => $parcelaSemCortesia,
+                ]);
+
                 return false;
             }
 
@@ -136,7 +151,9 @@ class SaldoService
             $restante = $amount;
             $campanhaConsumida = 0.0;
             if ((float) $freshUser->credito_campanha_restante > 0) {
-                $campanhaConsumida = min($restante, round((float) $freshUser->credito_campanha_restante, 2));
+                // A campanha cobre no máximo a parte ORDINÁRIA do débito; com parcela 0 isto é o
+                // próprio `$restante` e nada muda.
+                $campanhaConsumida = min(max(0.0, round($restante - $parcelaSemCortesia, 2)), round((float) $freshUser->credito_campanha_restante, 2));
                 $freshUser->credito_campanha_restante = round(max(0, (float) $freshUser->credito_campanha_restante - $campanhaConsumida), 2);
                 $restante = round($restante - $campanhaConsumida, 2);
             }
@@ -170,6 +187,37 @@ class SaldoService
         }
 
         return $transacao;
+    }
+
+    public const MOTIVO_SALDO_PROPRIO = 'Esta fonte exige saldo próprio: o crédito de campanha não paga emolumento de cartório.';
+
+    public function motivoSaldoProprio(): string
+    {
+        return self::MOTIVO_SALDO_PROPRIO;
+    }
+
+    /**
+     * O saldo PRÓPRIO (tudo que não é campanha) cobre o que a campanha não pode pagar?
+     * Com `$parcelaSemCortesia` 0 é só "o saldo total cobre o débito". Para a tela recusar antes
+     * de debitar, com o mesmo critério que `debitar()` aplica sob o lock.
+     */
+    public function saldoProprioSuficiente(User $user, float $amount, float $parcelaSemCortesia = 0.0): bool
+    {
+        $user = $user->accountOwner();
+        if ($parcelaSemCortesia <= 0) {
+            return $this->getBalance($user) >= round($amount, 2);
+        }
+
+        return $this->proprioCobre($user, round($amount, 2), round($parcelaSemCortesia, 2));
+    }
+
+    private function proprioCobre(User $user, float $amount, float $parcelaSemCortesia): bool
+    {
+        $campanha = round((float) $user->credito_campanha_restante, 2);
+        $fatiaCampanha = min($campanha, max(0.0, round($amount - $parcelaSemCortesia, 2)));
+        $proprio = round((float) $user->credits - $campanha, 2);
+
+        return $proprio >= round($amount - $fatiaCampanha, 2);
     }
 
     /**
