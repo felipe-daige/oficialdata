@@ -85,13 +85,24 @@ class OrcamentoCertidao
             $total = $o['total_centavos'] / 100;
             $saldo = app(SaldoService::class);
             $this->exigir($saldo->hasEnough($dono, $total), $saldo->motivoIndisponibilidade($dono, $total) ?? 'Saldo insuficiente.');
+
+            // 🔴 O total aprovado embute CUSTAS JUDICIAIS (`custas_centavos`): dinheiro nosso que sai
+            // para o tribunal e não volta, a mesma natureza do emolumento de cartório. Crédito de
+            // campanha não paga isso. Quem é fonte de repasse sai do registry, nunca de lista à mão,
+            // então fonte nova já nasce coberta e uma fonte que deixe de ser de repasse se corrige
+            // sozinha aqui.
+            $parcelaSemCortesia = \App\Services\Analista\ParcelaSemCortesia::de([$p->tipo], [$p->tipo => $total]);
+            $this->exigir(
+                $parcelaSemCortesia <= 0 || $saldo->saldoProprioSuficiente($dono, $total, $parcelaSemCortesia),
+                $saldo->motivoSaldoProprio()
+            );
             $lote = ConsultaLote::create([
                 'user_id' => $dono->id, 'cliente_id' => $p->cliente_id, 'plano_id' => null,
                 'status' => ConsultaLote::STATUS_CONCLUIDO, 'total_participantes' => 1,
                 'creditos_cobrados' => $total, 'tab_id' => (string) Str::uuid(),
                 'fontes_selecionadas' => [$p->tipo], 'processado_em' => now(),
             ]);
-            $this->exigir($saldo->deduct($dono, $total, 'consulta_lote', 'Certidão TJGO — orçamento #'.$p->id.' aprovado', $lote), 'Não foi possível debitar o saldo.');
+            $this->exigir((bool) $saldo->debitar($dono, $total, 'consulta_lote', 'Certidão TJGO — orçamento #'.$p->id.' aprovado', $lote, parcelaSemCortesia: $parcelaSemCortesia), 'Não foi possível debitar o saldo.');
             if ($p->participante_id) {
                 $lote->participantes()->attach($p->participante_id);
             }

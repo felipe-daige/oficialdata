@@ -46,6 +46,11 @@ class RegistrarAtividadeConta
         '/progresso', '/stream', '/balance', '/saldo/balance', '/todos-ids',
         '/precheck', '/calcular-custo', '/status', '/contador', '/ping',
         '/csrf-token', '/autocomplete', '/buscar-cnpj', '/sugestoes',
+        // Telemetria do analista de uso: um POST por navegação e outro a cada troca de aba. Sem
+        // isto, cada beacon virava `ACAO` na trilha (a dedupe de 5 min só vale para `PAGINA`) e
+        // oito "Eventos uso" enchiam o `trilhaRecente` de `/app/equipe`, que é tela de CLIENTE —
+        // a atividade real da equipe saía do painel. Medido em produção em 05/11/2026.
+        '/eventos-uso',
     ];
 
     /** Prefixos de NOME de rota cuja ESCRITA já é gravada com mais contexto em outro lugar. */

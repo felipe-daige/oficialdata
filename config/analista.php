@@ -24,11 +24,14 @@ return [
     // No máximo isto por resumo diário (o resto do teto do dia fica para o aviso imediato).
     'recomendacoes_resumo' => (int) env('ANALISTA_RECOMENDACOES_RESUMO', 2),
 
+    // Retenção do rastro de uso. Ninguém lê além disto: o classificador olha 30 dias, a derivação
+    // de desistência 7 e o agregado por fonte 30. Navegação de pessoa nomeada guardada além da
+    // utilidade é passivo, não ativo — por isso a poda é curta e diária (`analista:podar-eventos`).
+    'eventos_retencao_dias' => (int) env('ANALISTA_EVENTOS_RETENCAO_DIAS', 180),
+
     // 🔴 Interruptor do aviso AUTOMÁTICO (bloco no resumo das 08:00 e `analista:avisar` agendado).
     // Nasce desligado: o primeiro envio real é decisão do dono depois de ver o texto
     // (`resumo:operacao diario --analista` e `analista:avisar` imprimem sem enviar).
     'aviso_ativo' => (bool) env('ANALISTA_AVISO_ATIVO', false),
 
-    // Hora (São Paulo) do aviso diário.
-    'aviso_hora' => (int) env('ANALISTA_AVISO_HORA', 1),
 ];

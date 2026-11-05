@@ -471,7 +471,27 @@ class RetryConsultaService
 
         $custoTotal = (float) $pend['total_preco_creditos'];
         abort_unless($this->credits->hasEnough($lote->user, $custoTotal), 402, 'Saldo insuficiente para a reconsulta.');
-        $this->credits->deduct($lote->user, $custoTotal, 'consulta_retry', "Reconsulta lote #{$lote->id}", $lote);
+
+        // 🔴 A reconsulta re-cobra exatamente as fontes que falharam, e entre elas há fonte de
+        // REPASSE (certidão de óbito, cartório PJ, ambientais): emolumento, dinheiro nosso que sai
+        // para um terceiro e não volta. Crédito de campanha não pode pagá-lo — é o primeiro
+        // anti-objetivo do analista de uso. A operação não é bloqueada: só deixa de usar a cortesia
+        // nessa parcela. Lote de plano não traz `precos_por_fonte` e só usa fonte ordinária, então
+        // a parcela fica 0 por construção.
+        $custosPorFonte = [];
+        foreach ($pend['alvos'] as $alvo) {
+            foreach (($alvo['precos_por_fonte'] ?? []) as $fonteChave => $valor) {
+                $custosPorFonte[$fonteChave] = ($custosPorFonte[$fonteChave] ?? 0.0) + (float) $valor;
+            }
+        }
+        $parcelaSemCortesia = \App\Services\Analista\ParcelaSemCortesia::de(array_keys($custosPorFonte), $custosPorFonte);
+        abort_if(
+            $parcelaSemCortesia > 0 && ! $this->credits->saldoProprioSuficiente($lote->user, $custoTotal, $parcelaSemCortesia),
+            402,
+            $this->credits->motivoSaldoProprio()
+        );
+
+        $this->credits->debitar($lote->user, $custoTotal, 'consulta_retry', "Reconsulta lote #{$lote->id}", $lote, parcelaSemCortesia: $parcelaSemCortesia);
 
         // Tela de processamento: vira o lote p/ `processando` com tab_id novo (strip limpo). A view
         // já renderiza o card de progresso + SSE a partir do status; os jobs escrevem em

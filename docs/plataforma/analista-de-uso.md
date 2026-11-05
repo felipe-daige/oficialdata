@@ -7,9 +7,11 @@ tags: [plataforma, telemetria, marketing, credito, classificador]
 
 # Analista de uso
 
-> **Desenho aprovado em 04/11/2026, nada implementado.** Este documento é o desenho para planejar e
-> construir. Toda contagem citada foi medida na produção em 04/11/2026 — é afirmação datada, remeça
-> antes de usar como argumento.
+> **Desenho aprovado em 04/11/2026, ENTREGUE E NO AR em 05/11/2026.** Este documento nasceu como
+> desenho para planejar e construir, e as seções de desenho foram mantidas como estavam: elas
+> explicam POR QUE cada peça é como é. O que divergiu na construção está corrigido no corpo e
+> registrado no Log de progresso, que é a autoridade sobre o que existe. Toda contagem citada foi
+> medida na produção em 04/11/2026 — é afirmação datada, remeça antes de usar como argumento.
 
 ## O que isto é, em uma frase
 
@@ -304,13 +306,45 @@ sentido depois que houver concessões reais para medir.
 
 ## Gaps conhecidos
 
-- Volume e retenção de `eventos_uso`: decidir antes de ligar o evento de tela.
-- Jornada retroativa (04/09 → hoje) existe só por IP, para 65 dos 103. Vale um aproveitamento único,
-  declarado como estimativa e nunca misturado com evento instrumentado.
-- `CertidaoPedidoService` cobra em momento diferente da seleção (duas etapas). O ponto exato onde o
-  débito consciente de fonte entra nesse fluxo fica para a implementação.
-- Cartório ONR dentro da cota (27/10) paga emolumento **pela cota**, não pelo saldo. O gate de
-  cortesia não alcança esse caminho, e não precisa: quem tem cota é plano pago.
+Reescritos em 05/11/2026 depois da revisão final do ramo, que mediu cada um contra o código.
+
+**Fechados na entrega:**
+
+- ~~Volume e retenção de `eventos_uso`~~ — decidido: **180 dias**, podados por `analista:podar-eventos`
+  às 03:20 (`analista.eventos_retencao_dias`). Ninguém lê além disso: o classificador olha 30 dias, a
+  derivação de desistência 7, o agregado por fonte 30. Navegação de pessoa nomeada guardada além da
+  utilidade é passivo, não ativo.
+- ~~Cartório ONR dentro da cota não é alcançado pelo gate de cortesia~~ — **era falso**. A cota
+  mantém o preço da célula ONR (emolumento + taxa do degrau) e as fontes ONR implementam
+  `FontePrecoDinamico`, então `ParcelaSemCortesia` as inclui. O gate alcança, sim.
+- ~~`CertidaoPedidoService` cobra em momento diferente da seleção~~ — o gate entrou nos caminhos de
+  cliente que cobravam fonte de repasse sem ele: `RetryConsultaService` (a reconsulta re-cobra a
+  fonte que falhou, e ela pode ser de repasse) e `OrcamentoCertidao` do TJGO (o total embute custas
+  judiciais). Ambos passam por `ParcelaSemCortesia`, que descobre repasse pelo registry.
+
+**Abertos, com o que cada um custa:**
+
+- **Retenção do `laravel.log`.** A atribuição de usuário embarcou e grava id + e-mail em toda
+  requisição; a retenção não. O arquivo passou de 1 GB sem rotação — exatamente o "log que vira
+  passivo" que este desenho listou como anti-objetivo. Depende de `/etc/logrotate.d` no host, fora do
+  alcance do agente. **É o item aberto mais caro.**
+- **Estorno de certidão de 2 etapas não repõe o balde de campanha** (medido na revisão final): o
+  débito do lote é amarrado a `ConsultaLote` e `CertidaoPedidoService` estorna com `CertidaoPedido`,
+  então `fatiaCampanhaDoEstorno` não acha o débito de origem e devolve 0. A cortesia gasta volta como
+  saldo próprio, irrestrito e sem validade, e `gasto_em_14d` conta como gasto o que não foi. Só morde
+  certidão de preço ESTÁTICO de 2 etapas; ~R$ 1 por caso; a identidade contábil segue fechando.
+- **Estorno depois de expiração forçada por anonimização** re-credita o balde de quem foi anonimizado,
+  porque `expirarCreditoCampanha` não limpa `credito_campanha_expira_em`. Dinheiro não gastável (a
+  conta está bloqueada) e recolhido na data original, mas derrota a intenção do `forcar: true`.
+- **"Quem voltou a comprar"** — a outra metade da §6, não implementada (ver a nota naquela seção).
+- **Jornada retroativa** (04/09 → hoje) existe só por IP, para 65 dos 103. Vale um aproveitamento
+  único, declarado como estimativa e nunca misturado com evento instrumentado.
+- **`sessao_id` tem dois vocabulários:** `analista-eventos.js` gera `aba-xxxx` para `tela_vista`, e o
+  `custo_calculado` grava o `tab_id` do SPA. Hoje ninguém cruza os dois, então não há bug — mas um
+  join futuro entre jornada de tela e desistência no preço devolveria vazio em silêncio.
+- **`fonte_marcada`/`fonte_desmarcada`** estão prometidos na tabela de instrumentação e nunca foram
+  emitidos (a constante existe no model). Adiado: o `custo_calculado` já carrega as fontes da
+  tentativa, que é o sinal que importa.
 - Falta decidir se a recomendação vai também por e-mail, ou só WhatsApp.
 
 ## Testes

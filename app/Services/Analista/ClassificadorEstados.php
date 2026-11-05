@@ -192,12 +192,16 @@ class ClassificadorEstados
             $saldoParado = $saldo;
         } elseif ($totalLotes === 1 && /* com 1 lote, $ultimoLote é não nulo */ $ultimoLote <= $corteSumiu && ! $this->loteFalhou($lotes->first())) {
             $estado = UsuarioEstado::UMA_VEZ_E_SUMIU;
-        } elseif ($totalLotes === 0 && $user->created_at <= $agora->copy()->subDays(self::NUNCA_RODOU_MIN_DIAS)) {
+        } elseif ($totalLotes === 0 && $user->created_at !== null
+            && $user->created_at <= $agora->copy()->subDays(self::NUNCA_RODOU_MIN_DIAS)) {
             $estado = UsuarioEstado::NUNCA_RODOU;
         }
 
-        $ultimoSinal = collect([$ultimoLote, $ultimaFalha])->filter()->max() ?? $user->created_at;
-        $dias = max(0, (int) $ultimoSinal->diffInDays($agora));
+        // 🔴 `users.created_at` é NULLABLE (`$table->timestamps()`): conta inserida por seeder ou
+        // query builder pode ter NULL. Sem o fallback, uma única linha dessas aborta o
+        // `chunkById` e derruba o classificador inteiro, de hora em hora, sem ninguém notar.
+        $ultimoSinal = collect([$ultimoLote, $ultimaFalha, $user->created_at])->filter()->max();
+        $dias = $ultimoSinal === null ? 0 : max(0, (int) $ultimoSinal->diffInDays($agora));
 
         return [
             'estado' => $estado,

@@ -357,6 +357,11 @@ Schedule::command('assinatura:encerrar-canceladas')->everyFiveMinutes()->without
 Schedule::command('api:sonda-fila')->everyFiveMinutes()->withoutOverlapping();
 Schedule::command('analista:derivar-desistencias')->everyTenMinutes()->withoutOverlapping();
 Schedule::command('analista:classificar')->hourlyAt(5)->withoutOverlapping();
+// Poda do rastro de uso (retencao em `analista.eventos_retencao_dias`, 180 dias). O volume e o
+// unico risco real de infraestrutura desta feature, e navegacao de pessoa nomeada guardada alem da
+// utilidade e passivo. Madrugada, fora da janela em que alguem olha a tela.
+Schedule::command('analista:podar-eventos')->dailyAt('03:20')->timezone('America/Sao_Paulo')
+    ->withoutOverlapping();
 // O parecer da IA: SEM ele o analista nunca tem o que recomendar, e o aviso das linhas abaixo
 // fica mudo para sempre. `--limite=10` é o teto de custo por construção: a R$ 0,002 o parecer,
 // são ~R$ 0,60/mês. Subiu de 3 para 10 em 05/11 a pedido do Felipe: a 3/dia as 34 pessoas de
