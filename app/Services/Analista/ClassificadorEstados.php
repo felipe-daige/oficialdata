@@ -17,6 +17,11 @@ use Illuminate\Support\Carbon;
  * 🔴 A precedência é exclusiva e a ordem do `estadoDe()` É a regra: `ativo` primeiro, senão quem
  * se cadastrou e rodou o primeiro lote hoje seria classificado como "sumiu".
  *
+ * 🔴 `parou_pos_falha` NÃO tem janela de tempo, por decisão: estorno antigo sem retorno depois é
+ * cliente perdido, e é esse o sinal que o estado carrega (conta parada desde setembro continua
+ * valendo). O frescor é tratado pela fórmula de prioridade, não descartando o estado. Não "corrija"
+ * com uma janela.
+ *
  * 🔴 Todo corte de data é calculado no PHP (o PostgreSQL daqui roda em America/Sao_Paulo e as
  * colunas são `timestamp` sem fuso gravadas em UTC; `now()` do SQL erraria 3 horas).
  */
@@ -53,9 +58,11 @@ class ClassificadorEstados
     /**
      * A prioridade serve só para ORDENAR a fila de atenção humana; não é métrica nem previsão.
      * Valor em jogo = max(total pago, saldo parado, 1) (R$); frescor = 1/(1+dias desde o último
-     * sinal). O produto é achatado em escala logarítmica, senão uma conta de R$ 5 mil esmagaria
+     * sinal). O produto é achatado em ESCALA LOGARÍTMICA, senão uma conta de R$ 5 mil esmagaria
      * todas as outras a 0, e 67 pareceres a prioridade igual é fila que ninguém lê.
-     * VALOR_REFERENCIA é o valor em jogo, com sinal de hoje, que vale 100.
+     * VALOR_REFERENCIA (R$ 1.000) é o valor em jogo, com sinal de hoje, que vale 100. O número é
+     * ARBITRÁRIO (ordem de grandeza de uma compra grande de saldo) e isso basta: só ordena. Mudá-lo
+     * recalibra a escala inteira e embaralha a fila já vista; não troque às cegas.
      */
     public const VALOR_REFERENCIA = 1000.0;
 
@@ -74,13 +81,33 @@ class ClassificadorEstados
     {
         $entradas = 0;
 
-        User::query()->orderBy('id')->chunkById(100, function ($usuarios) use (&$entradas) {
+        $this->alvosDaCampanha(User::query())->orderBy('id')->chunkById(100, function ($usuarios) use (&$entradas) {
             foreach ($usuarios as $user) {
                 $entradas += $this->reconciliar($user) ? 1 : 0;
             }
         });
 
         return $entradas;
+    }
+
+    /**
+     * QUEM pode ser alvo de uma conversa, em um lugar só. Cada exclusão tem motivo; não readicione
+     * ninguém "por completude":
+     * - perfil != cliente: `marketing` é equipe interna com conta própria, não é cliente.
+     * - is_admin: os admins são internos; apareceriam como "nunca rodou" na fila comercial.
+     * - bloqueado_em: conta bloqueada não é conversa.
+     * - anonimizado_em: pessoa anonimizada (LGPD) nunca pode ser reabordada. Razão legal, não estética.
+     * - quem não é dono da conta: o membro não detém o saldo nem compra; o dono, sim. Falar com o
+     *   membro seria oferecer dinheiro a quem não decide.
+     */
+    public function alvosDaCampanha(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
+    {
+        return $query
+            ->where('perfil', User::PERFIL_CLIENTE)
+            ->where('is_admin', false)
+            ->whereNull('bloqueado_em')
+            ->whereNull('anonimizado_em')
+            ->whereHas('ownedAccount');
     }
 
     /** Devolve true quando abriu uma linha nova. */

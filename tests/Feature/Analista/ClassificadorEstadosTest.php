@@ -14,6 +14,7 @@ function usuarioComIdade(int $dias, float $saldo = 0): User
 {
     $user = User::factory()->create();
     $user->forceFill(['created_at' => now()->subDays($dias), 'credits' => $saldo])->saveQuietly();
+    \App\Models\Account::create(['owner_user_id' => $user->id, 'nome' => 'Conta '.$user->id]);
 
     return $user->fresh();
 }
@@ -175,3 +176,18 @@ it('ordena a prioridade por valor em jogo e frescor, entre 0 e 100', function ()
         ->and($pr($rico))->toBeLessThanOrEqual(100)
         ->and($pr($pobre))->toBeGreaterThanOrEqual(0);
 });
+
+it('exclui da campanha quem nao e alvo', function (string $motivo) {
+    $user = usuarioComIdade(10);
+    match ($motivo) {
+        'marketing' => $user->forceFill(['perfil' => User::PERFIL_MARKETING])->saveQuietly(),
+        'admin' => $user->forceFill(['is_admin' => true])->saveQuietly(),
+        'bloqueado' => $user->forceFill(['bloqueado_em' => now()])->saveQuietly(),
+        'anonimizado' => $user->forceFill(['anonimizado_em' => now()])->saveQuietly(),
+        'membro' => \App\Models\Account::where('owner_user_id', $user->id)->delete(),
+    };
+
+    Artisan::call('analista:classificar');
+
+    expect(UsuarioEstado::where('user_id', $user->id)->count())->toBe(0);
+})->with(['marketing', 'admin', 'bloqueado', 'anonimizado', 'membro']);
