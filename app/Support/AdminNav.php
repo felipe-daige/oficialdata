@@ -28,6 +28,7 @@ final class AdminNav
             'usuarios' => ['rotulo' => 'Contas e pessoas', 'href' => '/app/admin/usuarios', 'filhos' => [
                 'usuarios' => ['Contas', '/app/admin/usuarios'],
                 'pessoas' => ['Pessoas', '/app/admin/usuarios?aba=pessoas'],
+                'atalho-analista' => ['Analista de uso', '/app/admin/analista'],
             ]],
             'trilha-consultas' => ['rotulo' => 'Trilha de consultas', 'href' => '/app/admin/consultas', 'filhos' => []],
             'fontes' => ['rotulo' => 'Fontes e provedores', 'href' => '/app/admin/fontes', 'filhos' => [
@@ -69,6 +70,7 @@ final class AdminNav
                 // PDFs comerciais (27/10): propostas, portfólio e catálogo para baixar.
                 'materiais' => ['PDFs comerciais', '/app/marketing/materiais'],
                 'novidades' => ['Novidades', '/app/admin/novidades'],
+                'atalho-analista' => ['Analista de uso', '/app/admin/analista'],
             ]],
             'sistema' => ['rotulo' => 'Sistema', 'href' => '/app/admin/sistema', 'filhos' => [
                 'sistema-overview' => ['Visão geral', '/app/admin/sistema'],
@@ -188,7 +190,10 @@ final class AdminNav
                 continue;
             }
 
-            foreach ($grupo['filhos'] as [$rotulo, $href]) {
+            foreach ($grupo['filhos'] as $folha => [$rotulo, $href]) {
+                if (str_starts_with((string) $folha, 'atalho-')) {
+                    continue;
+                }
                 $telas[rtrim(parse_url($href, PHP_URL_PATH), '/')] ??= $rotulo;
             }
         }
@@ -204,12 +209,21 @@ final class AdminNav
      * @param  array{rotulo: string, href: string, filhos: array<string, array{0: string, 1: string}>}  $grupo
      * @return list<string>
      */
+    /**
+     * 🔴 Folha com chave `atalho-` NÃO entra aqui. Atalho é um link a mais para uma tela que mora em
+     * OUTRO grupo; se entrasse, `grupoDoCaminho` passaria a resolver o caminho pelo primeiro grupo do
+     * array (empate de comprimento resolve no primeiro) e a sidebar acenderia o grupo errado, em
+     * desacordo com o `grupoAtivo()` que a própria tela declara. O destino continua único; o que se
+     * duplica é o atalho.
+     */
     private static function destinosDoGrupo(string $chave, array $grupo): array
     {
         $hrefs = [$grupo['href']];
 
-        foreach ($grupo['filhos'] as [$rotulo, $href]) {
-            $hrefs[] = $href;
+        foreach ($grupo['filhos'] as $folha => [$rotulo, $href]) {
+            if (! str_starts_with((string) $folha, 'atalho-')) {
+                $hrefs[] = $href;
+            }
         }
 
         return $hrefs;
