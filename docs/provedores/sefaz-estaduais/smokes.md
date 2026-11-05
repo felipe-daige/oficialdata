@@ -837,3 +837,25 @@ emissão. Job721856/API21 anterior preservado; não confundir teste local com re
 `822b0f1d37072d2172d5d942e1bf821ef2cbd5e7a32ce4a0db37c82698218a1b`.
 Gasto externo incrementalR$0, gates públicos fechados/abertura conjunta, perfisSP/PE/demaisUFs
 preservados, semfallbackpago e sem alterações comerciais.
+
+
+## 2026-11-05,18h50 — recuperação SE e auditoria SP
+
+05/11,18h50 — SE concluiu recuperação real após401 por A1/contexto204/refresh200/GETreport
+719570→API22/arquivo privado/download; zero emissão nova/humano/solver. Bytes do report
+regenerados com apenas rodapé/data de impressão diferentes; certidão/identidade/datas fiscais
+preservadas. SP auditou contexto/pareamento: falha antes do certificado;400 é final da cadeia,
+não comprovadamente direto do POST. Captura futura preparada, rascunho de suporte não enviado.
+100Node/23arquivos passaram; custo externoR$0. Gates fechados/abertura conjunta, sem fallback;
+perfis SP/PE e demais UFs preservados. [SP](../sefaz-sp/README.md), [SE](../sefaz-se/README.md).
+
+Provas: `assets-privados/sefaz-sp-auditoria-se-recuperacao-20261105-1840`, 78 artefatos, manifesto SHA256
+`6c565289a9036dcc205e97211d37018da9676f4db65939d0f84829e2b7c592c1`.
+100 testes Node em 23 arquivos passaram; regressões locais não medem capacidade da origem.
+Zero emissão nova, solver ou gasto externo nesta rodada. Gates públicos fechados, abertura
+conjunta, perfis SP/PE e pendências das demais UFs preservados; sem fallback pago.
+
+SE: API22/719570 existente; arquivo/download200/isolamento404/replay/ledger conferidos,
+zeroPOSTemissor. Recuperação origem não é replay local posterior. SP: correção da atribuição
+HTTP400 final sem redirects capturados; sem novo captcha/login, suporte não enviado.
+Ledgers e limites completos nos diretórios dos órgãos; não amplia disponibilidade comercial.

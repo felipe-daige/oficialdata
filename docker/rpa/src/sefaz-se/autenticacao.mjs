@@ -39,6 +39,26 @@ export function retornoCertificadoSe(http, location, origem) {
     || u.username || u.password || u.hash) throw Error('CALLBACK_CERTIFICADO_SE_FORA_CONTRATO');
   return u.href;
 }
+/** Executada no DOM: o select pode ser readonly quando há um único vínculo próprio. */
+export function confirmacaoVinculoSeDom(acionar = false) {
+  const visivel = e => { const r = e.getBoundingClientRect();return r.width > 0 && r.height > 0; };
+  const sels = [...document.querySelectorAll('[data-cy="select-vinculo"] [role="combobox"]')].filter(visivel);
+  const botoes = [...document.querySelectorAll('[data-cy="botao-ok-selecionar-vinculo"] button')].filter(visivel);
+  if (sels.length !== 1 || botoes.length !== 1) return { pronto: false, motivo: 'CONTEXTO_AMBIGUO_OU_AUSENTE' };
+  const sel = sels[0], b = botoes[0];
+  if (sel.getAttribute('aria-label')?.replace(/\D/g, '') !== '63112970000107') return { pronto: false, motivo: 'VINCULO_DIVERGENTE' };
+  const dialog = b.closest('[role="dialog"]');
+  if (!dialog || sel.closest('[role="dialog"]') !== dialog || b.disabled || b.closest('[hidden],[inert],[aria-hidden="true"]'))
+    return { pronto: false, motivo: 'CONFIRMACAO_NAO_HABILITADA' };
+  const r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+  if (x < 0 || y < 0 || x >= window.innerWidth || y >= window.innerHeight) return { pronto: false, motivo: 'CONFIRMACAO_FORA_VIEWPORT' };
+  const acima = document.elementFromPoint(x, y);
+  if (!acima || (acima !== b && !b.contains(acima))) return { pronto: false, motivo: 'CONFIRMACAO_OBSTRUIDA' };
+  // Mesmo botão/evento do aplicativo, sem fabricar POST ou remover readonly/disabled.
+  if (acionar) b.click();
+  return { pronto: true, acionado: acionar, documento_proprio_conferido: true,
+    seletor_readonly: sel.getAttribute('aria-disabled') === 'true', viewport: { largura: window.innerWidth, altura: window.innerHeight } };
+}
 export function criarAutenticadorSe({ registrar, clienteCertificado, ...certificado } = {}) {
   if (typeof registrar !== 'function') throw Error('AUTENTICACAO_SE_SEM_CHECKPOINT');
   return async (page, p) => {
@@ -118,7 +138,17 @@ export function criarAutenticadorSe({ registrar, clienteCertificado, ...certific
       });
       if (!conferido) throw Error('VINCULO_SE_TITULAR_DIVERGENTE');
       await registrar('AUTENTICACAO_VINCULO_CONFERIDO', { documento: DOCUMENTO_SE, tipo: 'Empresa Não Inscrita', max_post: 1 });proprio = true;
-      await page.click('[data-cy="botao-ok-selecionar-vinculo"] button');
+      let ui;const limiteUi = Date.now() + 10000;
+      do {
+        ui = await page.evaluate(confirmacaoVinculoSeDom, false);
+        if (ui.pronto || ui.motivo === 'VINCULO_DIVERGENTE') break;
+        await new Promise(r => setTimeout(r, 250));
+      } while (Date.now() < limiteUi);
+      await registrar('CONFIRMACAO_VINCULO_UI', ui);
+      if (!ui.pronto) throw Error(ui.motivo);
+      await registrar('CONFIRMACAO_VINCULO_RESERVADA', { documento: DOCUMENTO_SE, max_cliques: 1, instante: new Date().toISOString() });
+      const clicado = await page.evaluate(confirmacaoVinculoSeDom, true);
+      if (!clicado.acionado) throw Error('CONFIRMACAO_VINCULO_MUDOU_ANTES_CLIQUE');
       const teto = Date.now() + 20000;
       while (!falha && !contextoRenovadoSe(respostas) && Date.now() < teto) await new Promise(r => setTimeout(r, 100));
       if (falha) throw falha;

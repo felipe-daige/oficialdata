@@ -9,6 +9,14 @@ tags: [provedor, sefaz-se, cnd-estadual, descoberta]
 
 [Contrato](README.md) · [Ledger](smokes.md)
 
+05/11,18h50 — SE concluiu recuperação real após401 por A1/contexto204/refresh200/GETreport
+719570→API22/arquivo privado/download; zero emissão nova/humano/solver. Bytes do report
+regenerados com apenas rodapé/data de impressão diferentes; certidão/identidade/datas fiscais
+preservadas. SP auditou contexto/pareamento: falha antes do certificado;400 é final da cadeia,
+não comprovadamente direto do POST. Captura futura preparada, rascunho de suporte não enviado.
+100Node/23arquivos passaram; custo externoR$0. Gates fechados/abertura conjunta, sem fallback;
+perfis SP/PE e demais UFs preservados. [SP](../sefaz-sp/README.md), [SE](../sefaz-se/README.md).
+
 05/11,17h58 — report719570 recusou credencial anunciada vencida com401. Recuperação A1
 integrada como opção fechada/testada; prova real autenticou mas não disparou POSTcontexto,
 sem GET adicional/PDF/reeemissão. Não altera a prova integral721856/API21 nem a disponibilidade;
@@ -20,7 +28,7 @@ fechados; expiração/report/noite/restart autenticado/capacidade/equivalência 
 
 | Chave | Origem institucional | Executor vigente | Caminho próprio |
 |---|---|---|---|
-| cnd_estadual,uf=SE | SEFAZ-SE/ServiçosOnline/SicEmissao | InfoSimples,slug sefaz/se/certidao-debitos conforme configuração | Original719570/2026 e API20 porrecuperação preservados. Autenticador integrado/A1 emChrome novo→contexto204/refreshPOST200→formulário próprio comprovados15h49, zero nova emissão. init aplicado somenteexecutorSE/zeroórfãos. Falta nova intenção integral dojob atéAPI, expiração/report e capacidade/equivalência histórica/terceiro. FamíliaPJnãoinscrita/30dias sem ampliarPGE. Gates fechados/emitirfalse no runtime padrão |
+| cnd_estadual,uf=SE | SEFAZ-SE/ServiçosOnline/SicEmissao | InfoSimples,slug sefaz/se/certidao-debitos conforme configuração | Original719570/2026 e API20 porrecuperação preservados. Autenticador integrado/A1 emChrome novo→contexto204/refreshPOST200→formulário próprio comprovados15h49, zero nova emissão. init aplicado somenteexecutorSE/zeroórfãos. Nova emissão721856/API21 e recuperação719570/API22 após401/A1/report comprovadas; noite/reinício completo autenticado, capacidade/equivalência histórica/terceiro pendentes. FamíliaPJnãoinscrita/30dias sem ampliarPGE. Gates fechados/emitirfalse no runtime padrão |
 
 WrapperSharePoint não é o contrato do emissor. Não altera fonte vendida ou abertura conjunta;
 sem fallback pago. HTTP200/login não homologa emissão.

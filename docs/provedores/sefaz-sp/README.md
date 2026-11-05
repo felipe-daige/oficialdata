@@ -9,6 +9,72 @@ tags: [provedor, origem, sefaz-sp, cnd-estadual, govbr]
 
 [Origens](../origens.md) · [Spec estadual](../sefaz-estaduais/caminho-proprio.md)
 
+## Auditoria 05/11,18h45 — etapa identificada; causa do HTTP400 ainda aberta
+
+**Retificação da atribuição HTTP abaixo:** a captura17h48 guardou a resposta final da cadeia,
+mas não os redirecionamentos imediatos. Portanto, a cadeia após o POST terminou em400;
+não está comprovado que o próprio POST recebeu400 em vez de um GET redirecionado.
+O formulário era `enter-account-id`: identificação por CPF **antes do envio do certificado,
+da autenticação concluída e do retorno ao SIDEB**. Não foi uma recusa mTLS do e-CNPJ.
+
+A auditoria dos checkpoints cifrados confirmou destino HTTPS, `client_id`/`authorization_id`
+únicos, iguais à página17h40, e action do formulário igual ao destino enviado. O contexto já
+existia havia ao menos7min49,467s; o prazo aceito pelo servidor não foi capturado. Token do
+widget aprovado/pareado, validade anunciada120s e envio imediato; não há evidência de token
+simplesmente ausente ou de expiração por espera após sua emissão. Oito cookies, incluindo o
+de sessão gov.br, persistiram entre capturas anteriores; isso **não prova quais cookies foram
+enviados17h48 nem sua validade no servidor**. CSRF estava presente, mas seu valor fora descartado:
+comparação com DOM é impossível retroativamente. Date do servidor e redirects não foram salvos.
+Relógio local conferido com NTP sincronizado; não determina o relógio do servidor naquela hora.
+
+As leituras autenticadas03/11,19h51/19h56 mostram formulário/Sair reais no SIDEB. São posteriores
+ao login, sem uma cadeia hCaptcha→gov.br comparável: não isolam a causa atual. Último autenticado
+20:17:04.799 e primeiro login20:22:07.260 delimitam perda, sem provar TTL, inatividade ou renovação.
+
+Consultadas por GET público as orientações oficiais de [navegador](https://acesso.gov.br/faq/_perguntasdafaq/navegador.html),
+[autenticação/certificado](https://acesso.gov.br/faq/_perguntasdafaq/autenticacao.html),
+[problemas com certificado](https://acesso.gov.br/faq/_perguntasdafaq/problemanacontadeacessocomertificadodogital.html)
+e [erro403](https://www.gov.br/governodigital/pt-br/acessibilidade-e-usuario/atendimento-gov.br/duvidas-na-conta-gov.br/erro-403-ao-fazer-o-login).
+Nenhuma dessas páginas explica especificamente ERL0000900/HTTP400. Orientações genéricas de
+limpeza/reinício ou VPN/IP para403 não diagnosticam este400 e não foram aplicadas. Automação,
+IP, CSRF inválido e contexto vencido continuam hipóteses, sem causa atribuída.
+
+`sp/diagnostico-suporte-govbr.txt` no pacote abaixo é rascunho sanitizado **não enviado**:
+domínio/etapa/horários/códigos e perguntas sobre validade do contexto e contrato oficial e-CNPJ;
+sem identidade, cookies, tokens, CSRF ou identificadores OAuth. Envio depende de autorização.
+
+### Próxima captura preparada, sem nova tentativa
+
+Código/testes `docker/rpa/src/sefaz-sp/diagnostico-captcha.mjs`, ferramenta homônima em
+`ferramentas/` e teste em `testes/`: snapshot de sessão/CSRF por hash, metadados de cookies
+associados/bloqueados, Origin/Referer, Date/expiração e cadeia de redirects/método final.
+Distingue desconhecido de ausente/divergente; valores secretos não são registrados em claro.
+**Preparado/testado, não publicado nem executado no SP nesta rodada.** Prefixo/reserva antigos
+consumidos permanecem intactos: não executar o comando antigo de novo.
+
+Experimento futuro, somente com hipótese discriminante: transação oficial recém-iniciada,
+mesmo perfil, observação passiva antes da ação, uma única confirmação delimitada, zero emissão.
+Distinguir continuidade DOM→POST e recusa inicial de recusa após redirect. Sucesso diagnóstico:
+headers/cookies/CSRF pareados, redirect e resposta atribuídos, ou falta explicitamente registrada;
+interromper em erro, 2FA/consentimento ou captura incompleta, sem retry/solver automático.
+Ainda não solicitado login/captcha nem autorizado novo gasto SP. Não prova por si só autonomia.
+
+Dedicado `oficialdata-rpa-sp-autonomia-1`, base `/estado/sefaz-sp/autonomia-20261105-2`, Chrome
+66/início107420886/perfil persistente preservados. Monitor release1747/timer240s continua com
+admissãofalse/AGUARDANDO_LOGIN_COMPROVADO; não renova autenticação nem comprova servidor válido.
+Supervisor mede processo/Xvfb, não sessão; não foi reiniciado. HumanoSP2193895/80983903 e
+PE1943430/73636973 mantidos, sem compartilhamento de perfil. Autonomia após expiração/noite/
+reinício e alternativa oficial e-CNPJ aceita pelo SIDEB continuam pendentes. Nenhum VNC aberto.
+
+Provas: `assets-privados/sefaz-sp-auditoria-se-recuperacao-20261105-1840`, 78 artefatos, manifesto SHA256
+`6c565289a9036dcc205e97211d37018da9676f4db65939d0f84829e2b7c592c1`.
+100 testes Node em 23 arquivos passaram; regressões locais não medem capacidade da origem.
+Zero emissão nova, solver ou gasto externo nesta rodada. Gates públicos fechados, abertura
+conjunta, perfis SP/PE e pendências das demais UFs preservados; sem fallback pago.
+
+Log05/11,18h50 — auditoria delimitou a falha antes do certificado, corrigiu a atribuição do400,
+preparou captura discriminante e rascunho de suporte; sem repetir captcha/login ou emitir.
+
 ## Diagnóstico de 05/11,17h48 — imagens aprovadas, token recusado pelo gov.br
 
 O usuário relatou **ERL0000900 após confirmar as imagens**. Inspeção da aba preservada:

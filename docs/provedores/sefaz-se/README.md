@@ -9,6 +9,56 @@ tags: [provedor, sefaz-se, cnd-estadual, descoberta]
 
 [Origens](../origens.md) · [Matriz27UFs](../sefaz-estaduais/portais-uf.md)
 
+## Recuperação 05/11,18h34–18h37 — A1 após401 até PDF e API22 comprovada
+
+- [x] Corrigida confirmação nativa do vínculo em `autenticacao.mjs`: um único CNPJ próprio no
+  mesmo diálogo, botão habilitado/visível/no viewport/sem obstrução, reserva antes de um clique.
+  Select readonly é normal quando há um vínculo; não se remove disabled nem se fabrica POST.
+  A falha17h53 permanece preservada: zero POSTcontexto, não uma recusa do servidor. A causa
+  exata do clique anterior não foi isolada; a nova captura comprova o disparo e a aceitação.
+- [x] **API22**, conta integradora comum9390000000021, banco/fila/storage privados existentes:
+  orçamento200→aceite202→fila1→uma chamada RPA→A1GET302→callback/grants200→POSTcontexto204→
+  refreshPOST200 posterior→**um GET real do report719570/2026**→arquivo privado→download200.
+  Sem humano/solver e **zero POSTemissor**; runtime nominal3036/sem porta pública, emitirfalse.
+- [x] A intenção de recuperação recebeu o retorno201 original e o401 real medido17h48, com
+  proveniência/checkpoints cifrados; não foram uma emissão ou um401 novos desta rodada nem
+  mock de resposta. O A1/contexto/refresh/GETreport desta execução foram reais. Reserva da
+  falha17h53 intacta, sem reexecutá-la. Fluxo após credencial recusada validado neste escopo.
+- [x] PDF nativo da origem **719570/2026**, CNPJ63.112.970/0001-07, autenticação20261105HLQMWJ,
+  emissão05/11/2026 **02:25:22**, validade05/12/2026/30dias. Texto e imagem conferidos: negativa
+  de impostos/taxas/multas administrativas, PJ não cadastrada, ressalva posterior; sem ampliarPGE.
+  Report regenerou bytes:211289bytes, SHA256
+  `fa1d9b6d9c0ad06d97c566978488c04b7274bd63755659d1f044ea615c068255`.
+  Comparação com original anterior: apenas rodapé de impressão02:27:44→18:37:09 e metadado de
+  criação; identidade, número, emissão, validade e escopo iguais. Não é hash idêntico nem nova
+  certidão. Arquivo anterior preservado; novos bytes arquivados sem sobrescrevê-lo.
+- [x] ReplayAPI mesmo protocolo/ledger intocado, conflito422; outra conta9390000000022 recebeu
+  404 emstatus/PDF, fila0, tokens temporários revogados. Laravel pelo Kernel da aplicação;
+  não é prova nova de transporte HTTPS externo. Processo novo com Chrome/rede proibidos
+  recuperou o checkpoint e recusou outro dono: **replay local**, não outro GET/novo login.
+
+`certidao.mjs` agora distingue `DOWNLOAD_ORIGEM_SEM_REEMISSAO` de `CHECKPOINT_SEM_REEMISSAO`
+e informa origem/reautenticação nesta execução; ambos preservam `emissao_nova:false`.
+Laboratório em `oficialdata-rpa-se-autonomia-1`, `/estado/sefaz-se/recuperacao-api-20261105-1840`,
+servidor3036 e checkpoints `/estado/sefaz-se-api/recuperacoes-20261105-1840`; restrito a intenção/
+dono, sem habilitar emissão geral ou alterar piloto3035. Não usar o servidor de prova como
+supervisor/monitor funcional. Ajuste local de permissão do arquivo novo precedeu a execução;
+falhas de preparação ocorreram antes da rede/reserva, sem atos adicionais na origem.
+
+**Limites restantes:** recuperação após noite/reinício completo do executor autenticado,
+provisionamento geral, terceiros/outros desfechos, PDFhistórico/equivalência, monitor e capacidade
+sustentada. O replay de processo não substitui esses experimentos. Emissão721856/API21 anterior
+continua concluída em seu escopo nominal;719570 nesta rodada é recuperação de documento existente.
+
+Provas: `assets-privados/sefaz-sp-auditoria-se-recuperacao-20261105-1840`, 78 artefatos, manifesto SHA256
+`6c565289a9036dcc205e97211d37018da9676f4db65939d0f84829e2b7c592c1`.
+100 testes Node em 23 arquivos passaram; regressões locais não medem capacidade da origem.
+Zero emissão nova, solver ou gasto externo nesta rodada. Gates públicos fechados, abertura
+conjunta, perfis SP/PE e pendências das demais UFs preservados; sem fallback pago.
+
+Log05/11,18h50 — recuperação A1 após401 comprovada até report/arquivo/API22, isolamento e replay;
+PDF nativo regenerado com mesmo conteúdo fiscal, sem emissão nova ou intervenção humana.
+
 ## Continuação 05/11,17h48–17h54 — report401 e recuperação A1 preparada, ainda sem PDF novo
 
 Uma sondagem GET do **report existente719570/2026**, sem emitir, usou a credencial cujo

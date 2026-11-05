@@ -9,6 +9,14 @@ tags: [provedor, catalogo, sefaz-sp]
 
 [Contrato e estado](README.md) · [Ledger](smokes.md)
 
+05/11,18h50 — SE concluiu recuperação real após401 por A1/contexto204/refresh200/GETreport
+719570→API22/arquivo privado/download; zero emissão nova/humano/solver. Bytes do report
+regenerados com apenas rodapé/data de impressão diferentes; certidão/identidade/datas fiscais
+preservadas. SP auditou contexto/pareamento: falha antes do certificado;400 é final da cadeia,
+não comprovadamente direto do POST. Captura futura preparada, rascunho de suporte não enviado.
+100Node/23arquivos passaram; custo externoR$0. Gates fechados/abertura conjunta, sem fallback;
+perfis SP/PE e demais UFs preservados. [SP](../sefaz-sp/README.md), [SE](../sefaz-se/README.md).
+
 05/11,17h58 — uma confirmação passiva pareou hCaptcha200/pass:true/token emitido com POST
 gov.br400/ERL0000900 usando o mesmo token, CPF/CSRF presentes. Causa interna ainda desconhecida;
 repetir solver não trata o fato medido. Monitor1747 corrigiu conexão/trava e registra recusa

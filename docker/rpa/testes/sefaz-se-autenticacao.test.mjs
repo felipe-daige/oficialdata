@@ -1,6 +1,22 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import { pedidoAutenticacaoSe, retornoCertificadoSe, criarAutenticadorSe, telemetriaOpcionalSe, contextoRenovadoSe, lerRetornoAutenticacaoSe } from '../src/sefaz-se/autenticacao.mjs';
+import { pedidoAutenticacaoSe, retornoCertificadoSe, criarAutenticadorSe, telemetriaOpcionalSe, contextoRenovadoSe, lerRetornoAutenticacaoSe, confirmacaoVinculoSeDom } from '../src/sefaz-se/autenticacao.mjs';
 const portal='https://portal.apps.sefaz.se.gov.br/auth/realms/fazendario/';
+test('SE confirmação respeita modal/identidade/visibilidade e aceita select readonly do vínculo único',()=>{
+ const antigoD=globalThis.document,antigoW=globalThis.window;let cliques=0;
+ const dialog={},rect={left:10,top:10,width:100,height:30};
+ const b={disabled:false,getBoundingClientRect:()=>rect,closest:s=>s==='[role="dialog"]'?dialog:null,contains:()=>false,click:()=>cliques++};
+ let cnpj='63.112.970/0001-07',hit=b;
+ const sel={getBoundingClientRect:()=>rect,getAttribute:k=>k==='aria-label'?cnpj:k==='aria-disabled'?'true':null,closest:()=>dialog};
+ globalThis.window={innerWidth:1440,innerHeight:1000};globalThis.document={querySelectorAll:s=>s.includes('select-vinculo')?[sel]:[b],elementFromPoint:()=>hit};
+ try{
+  assert.equal(confirmacaoVinculoSeDom(false).seletor_readonly,true);assert.equal(cliques,0);
+  assert.equal(confirmacaoVinculoSeDom(true).acionado,true);assert.equal(cliques,1);
+  b.disabled=true;assert.equal(confirmacaoVinculoSeDom(true).pronto,false);assert.equal(cliques,1);b.disabled=false;
+  hit={};assert.equal(confirmacaoVinculoSeDom(true).motivo,'CONFIRMACAO_OBSTRUIDA');hit=b;
+  rect.left=1500;assert.equal(confirmacaoVinculoSeDom(true).motivo,'CONFIRMACAO_FORA_VIEWPORT');rect.left=10;
+  cnpj='44.230.464/0001-60';assert.equal(confirmacaoVinculoSeDom(true).motivo,'VINCULO_DIVERGENTE');assert.equal(cliques,1);
+ }finally{globalThis.document=antigoD;globalThis.window=antigoW}
+});
 test('SE 204 não lê corpo ausente e OPTIONS nunca se torna confirmação funcional',async()=>{
  const r={url:()=>portal+'mudar-vinculo',request:()=>({method:()=> 'POST'}),status:()=>204,buffer:()=>assert.fail('204 não possui corpo')};
  assert.deepEqual(await lerRetornoAutenticacaoSe(r),{url:r.url(),http:204,bytes_base64:''});

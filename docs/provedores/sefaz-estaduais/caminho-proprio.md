@@ -9,6 +9,14 @@ tags: [provedor, sefaz-estaduais, cnd-estadual, caminho-proprio, spec]
 
 [Visão geral](README.md) · [Portais por UF](portais-uf.md) · [Catálogo operacional](catalogo-operacional.md) · [Ledger](smokes.md)
 
+05/11,18h50 — SE concluiu recuperação real após401 por A1/contexto204/refresh200/GETreport
+719570→API22/arquivo privado/download; zero emissão nova/humano/solver. Bytes do report
+regenerados com apenas rodapé/data de impressão diferentes; certidão/identidade/datas fiscais
+preservadas. SP auditou contexto/pareamento: falha antes do certificado;400 é final da cadeia,
+não comprovadamente direto do POST. Captura futura preparada, rascunho de suporte não enviado.
+100Node/23arquivos passaram; custo externoR$0. Gates fechados/abertura conjunta, sem fallback;
+perfis SP/PE e demais UFs preservados. [SP](../sefaz-sp/README.md), [SE](../sefaz-se/README.md).
+
 **Continuação05/11,17h58:** [SP](../sefaz-sp/README.md) capturou uma confirmação humana
 sem interceptação: hCaptcha200/pass:true/token emitido → POSTgov.br400 usando **o mesmo token**,
 identidade/CSRF presentes e envio imediato; DOMERL0000900. Recusa no consumo pelo gov.br,

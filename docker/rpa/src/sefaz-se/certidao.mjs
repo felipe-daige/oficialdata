@@ -27,7 +27,7 @@ export function criarAtendimentoSe({ base, token, emitir = false, autorizacao, c
     return e.post === 0 && e.get === 0 && e.falhou === true && f.post === 0 && f.get === 0 && f.codigo === 'PEDIDO_SE_DIVERGENTE';
   }
   async function finalizar(dir, p, recuperacao) {
-    const privado = registrarSe(dir, token);
+    const privado = registrarSe(dir, token);let origemConsultada = false, reautenticado = false;
     if (!await existeSe(dir, 'resultado.json')) {
       if (!await existeSe(dir, 'emissao.json')) throw Error('EMISSAO_SE_NAO_INICIADA');
       const r = await lerCapturaSe(dir, token, 'EMISSAO_RETORNO');if (![200, 201].includes(r.http)) throw Error('EMISSAO_SE_INDETERMINADA');
@@ -41,7 +41,7 @@ export function criarAtendimentoSe({ base, token, emitir = false, autorizacao, c
         if (typeof auth !== 'string' || !auth.startsWith('Bearer ')) throw Error('SESSAO_SE_AUSENTE');
         await privado('CHECKPOINT_PRE_RECUPERACAO', { url, headers: { Authorization: auth } });
         await gravarSe(dir, 'recuperacao-get.json', JSON.stringify({ ...p, max_get: 1, instante: new Date().toISOString() }));
-        const retorno = await baixar(url, { Authorization: auth, Accept: 'application/pdf' });await privado('DOWNLOAD_RETORNO', retorno);
+        const retorno = await baixar(url, { Authorization: auth, Accept: 'application/pdf' });origemConsultada = true;await privado('DOWNLOAD_RETORNO', retorno);
         pdf = { ...retorno, bytes_base64: retorno.bytes.toString('base64') };
       }
       if (corrigirReport && pdf.http === 500
@@ -56,7 +56,7 @@ export function criarAtendimentoSe({ base, token, emitir = false, autorizacao, c
           await privado('CHECKPOINT_REPORT_CORRIGIDO', { url });
           await gravarSe(dir, 'recuperacao-report-corrigido.json', JSON.stringify({ ...p, max_get: 1,
             hipotese: 'Modal nativo seleciona apenas nrCertidao e anoCertidao; GET anterior enviou cdPessoa indevido', instante: new Date().toISOString() }));
-          const retorno = await baixar(url, { Authorization: auth, Accept: 'application/pdf' });await privado('DOWNLOAD_CORRIGIDO_RETORNO', retorno);
+          const retorno = await baixar(url, { Authorization: auth, Accept: 'application/pdf' });origemConsultada = true;await privado('DOWNLOAD_CORRIGIDO_RETORNO', retorno);
           pdf = { ...retorno, bytes_base64: retorno.bytes.toString('base64') };
         }
       }
@@ -67,6 +67,7 @@ export function criarAtendimentoSe({ base, token, emitir = false, autorizacao, c
           if (await existeSe(dir, 'recuperacao-report-a1.json')) throw Error('REPORT_REAUTENTICADO_SE_INDETERMINADO');
           const retorno = await recuperarComA1({ p, retornoEmissao: JSON.parse(Buffer.from(r.bytes_base64, 'base64')), httpAnterior: 401, registrar: privado,
             reservar: () => gravarSe(dir, 'recuperacao-report-a1.json', JSON.stringify({ ...p, instante: new Date().toISOString(), max_certificado_get: 1, max_report_get: 1, max_emissoes: 0 })) });
+          origemConsultada = true;reautenticado = true;
           pdf = { ...retorno, bytes_base64: retorno.bytes.toString('base64') };
         }
       }
@@ -79,7 +80,9 @@ export function criarAtendimentoSe({ base, token, emitir = false, autorizacao, c
     }
     const meta = JSON.parse(await readFile(join(dir, 'resultado.json'), 'utf8')), bytes = await readFile(join(dir, 'original.pdf'));
     if (shaSe(bytes) !== meta.sha256) throw Error('PDF_SE_DIVERGENTE');
-    return { ...meta, pdf_base64: bytes.toString('base64'), emissao_nova: !recuperacao, recuperacao: recuperacao ? 'CHECKPOINT_SEM_REEMISSAO' : null };
+    return { ...meta, pdf_base64: bytes.toString('base64'), emissao_nova: !recuperacao,
+      recuperacao: recuperacao ? origemConsultada ? 'DOWNLOAD_ORIGEM_SEM_REEMISSAO' : 'CHECKPOINT_SEM_REEMISSAO' : null,
+      origem_consultada_nesta_execucao: origemConsultada, reautenticacao_nesta_execucao: reautenticado };
   }
   const recuperar = async corpo => {
     let liberar, navegador;

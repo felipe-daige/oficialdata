@@ -45,7 +45,9 @@ test('SE report401 permite uma recuperação A1 nominal, preserva intenção e r
   const r={http:200,bytes:Buffer.from('%PDF-1.7 recuperação teste')};await o.registrar('DOWNLOAD_REAUTENTICADO_RETORNO',r);return r;
  }});
  const r=await a.recuperar(p);assert.equal(r.estado,'SUCESSO');assert.equal(r.emissao_nova,false);
- assert.equal((await a.recuperar(p)).sha256,r.sha256);assert.equal(n,1);
+ assert.equal(r.recuperacao,'DOWNLOAD_ORIGEM_SEM_REEMISSAO');assert(r.reautenticacao_nesta_execucao);
+ const replay=await a.recuperar(p);assert.equal(replay.sha256,r.sha256);assert.equal(replay.recuperacao,'CHECKPOINT_SEM_REEMISSAO');
+ assert.equal(replay.origem_consultada_nesta_execucao,false);assert.equal(replay.reautenticacao_nesta_execucao,false);assert.equal(n,1);
  assert.equal((await a.recuperar({...p,responsavel_id:'9390000000002'})).estado,'FALHA');assert.equal(n,1);
 });
 test('SE queda após reserva de recuperação A1 ou403 não repete autenticação nem emissão',async()=>{

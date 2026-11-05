@@ -18,6 +18,14 @@ tags: [provedor, origem, sefaz-estaduais]
 - [CND estadual própria, UF a UF](caminho-proprio.md): spec do caminho próprio — invariantes, peças por UF, conhecimentos adquiridos e ordem proposta.
 - [Portais de emissão por UF](portais-uf.md): matriz atual das27UFs/pendência concreta e URLs oficiais, preservando a sondagem pública datada de29/10.
 
+05/11,18h50 — SE concluiu recuperação real após401 por A1/contexto204/refresh200/GETreport
+719570→API22/arquivo privado/download; zero emissão nova/humano/solver. Bytes do report
+regenerados com apenas rodapé/data de impressão diferentes; certidão/identidade/datas fiscais
+preservadas. SP auditou contexto/pareamento: falha antes do certificado;400 é final da cadeia,
+não comprovadamente direto do POST. Captura futura preparada, rascunho de suporte não enviado.
+100Node/23arquivos passaram; custo externoR$0. Gates fechados/abertura conjunta, sem fallback;
+perfis SP/PE e demais UFs preservados. [SP](../sefaz-sp/README.md), [SE](../sefaz-se/README.md).
+
 ## Contrato e autoridade
 
 05/11,17h58 — SP pareou captcha aprovado/token nativo com recusa400/ERL0000900 no gov.br;

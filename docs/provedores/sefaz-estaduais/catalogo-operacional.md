@@ -19,6 +19,14 @@ Preços, custo de captcha e reservas não são inferidos: autoridade em catálog
 | [cnd_estadual](../../../app/Services/Consultas/Fontes/CndEstadualFonte.php) | `infosimples` | Terceiro | sim | sim / sim | → `cnd_estadual_direta_mg` (condicional ao alvo/config) |
 | [sintegra](../../../app/Services/Consultas/Fontes/SintegraFonte.php) | `infosimples` | Terceiro | sim | fora da vitrine / sim | — |
 
+05/11,18h50 — SE concluiu recuperação real após401 por A1/contexto204/refresh200/GETreport
+719570→API22/arquivo privado/download; zero emissão nova/humano/solver. Bytes do report
+regenerados com apenas rodapé/data de impressão diferentes; certidão/identidade/datas fiscais
+preservadas. SP auditou contexto/pareamento: falha antes do certificado;400 é final da cadeia,
+não comprovadamente direto do POST. Captura futura preparada, rascunho de suporte não enviado.
+100Node/23arquivos passaram; custo externoR$0. Gates fechados/abertura conjunta, sem fallback;
+perfis SP/PE e demais UFs preservados. [SP](../sefaz-sp/README.md), [SE](../sefaz-se/README.md).
+
 ## Evidência e regras compartilhadas
 
 05/11,15h49 — SP permanece bloqueado para autonomia: sonda06h05 executou e o experimentoA1
