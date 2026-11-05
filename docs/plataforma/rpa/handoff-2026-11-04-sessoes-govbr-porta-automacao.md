@@ -527,3 +527,27 @@ Commits: `b69ee1f7`, `e06a3c86`, `96dbadb5`, e os de 03/11 `28fb856c`, `bac649b2
   já estavam `CAIU`, então não custou clique humano nenhum. Confirmado no ar depois do login:
   `abas 6` no log e o inventário por origem no `status.json`, com os três em página autenticada
   (`selecionarCertidao.seam`, `/home`, `/tela-consulta`).
+- 2026-11-05 (noite) — **O CCC tem DOIS processos, e quem pede consentimento não é o atendente.**
+  Restaurar o CCC falhou duas vezes seguidas com o operador na frente da tela, e o motivo não era o
+  clique: `ccc-atendente.mjs` consente **uma vez só, no start**, no bloco `if (central) { await
+  servico.comLease(...) }` que roda ANTES do `for(;;)`; o laço depois apenas relê um arquivo de
+  monitor a cada 30 s e deriva o estado por `sessaoDoMonitor()`. Processo de pé há 39 h portanto
+  nunca mais abriria diálogo. Quem abre é um **segundo** processo, o produtor isolado do cutover
+  `ccc-central-adotado`: `manter.mjs --manter --perfil /estado/sessao/perfil --alvos ccc --intervalo
+  2 --status-compartilhado /estado/govbr-manter/espelho-pos-reboot.json`, em `rpa-humano-ccc`. O
+  atendente é só espelho dele. **Ciclo de 2 min, não 5**, e `consentimentoMs: 180000` está fixo no
+  fonte do atendente (não vem de `RPA_INFRA_CONSENTIDO`), então a janela é de 180 s aqui também.
+  Sequência que funciona: `cli.mjs … ccc-humano retomar-humano` → operador JÁ no VNC do `:94` →
+  diálogo em ≤2 min → clique → `ccc` vira `VIVO` no `status.json` do produtor e o atendente espelha
+  `VIVA` em ≤30 s. Medido: pausa solta 17h03m47, `VIVO` 17h05m25, atendente `VIVA` 17h05m46.
+  ⚠️ **Clique humano é recurso SERIAL.** A primeira tentativa de hoje queimou a janela do CCC porque
+  o operador foi mandado para dois VNCs ao mesmo tempo e estava no login gov.br do MTE (que leva
+  minutos, com captcha) quando o diálogo do CCC nasceu e morreu — 16h50m07 + 180 s = 16h53m07, o
+  timestamp exato da pausa regravada. Um alvo por vez.
+  🔴 **Corrigido um erro de leitura meu sobre o religador:** `pausa-govbr_manter` não era decisão
+  permanente de ninguém. `pausado()` lê o conteúdo do arquivo como **validade**
+  (`[ "$fim" -gt "$agora" ]`), e o valor era `1792560153` = 21/10/2026 02h22 — vencido há 15 dias.
+  O keep-alive esteve protegido todo esse tempo: o log do religador mostra religamento em 21/10
+  02h24 (2 min após a pausa vencer), 23/10 duas vezes e 04/11. Arquivo morto removido. A lição é a
+  mesma das outras duas leituras erradas de hoje: não concluir estado pelo NOME de um arquivo, e sim
+  pela função que o consome.
