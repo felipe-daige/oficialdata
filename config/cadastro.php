@@ -56,7 +56,49 @@ return [
     ],
 
     /*
-     * O que o titular quer fazer primeiro, por persona.
+     * Intenções da etapa 2 — o PRIMEIRO nível da pergunta "o que você quer fazer primeiro".
+     *
+     * A tela mostra um cartão por intenção e só revela os subtipos (os `objetivos` abaixo) do
+     * cartão escolhido: é o que mantém o peso visual de uma pergunta com a granularidade de
+     * duas. A ordem daqui é a ordem dos cartões.
+     *
+     * `icone` é um slug desenhado em SVG no blade (`criar-conta.blade.php`), não um emoji nem
+     * um glifo — glifo unicode muda de desenho em cada sistema.
+     *
+     * Intenção NÃO persiste em coluna própria: o que a conta guarda é o subtipo
+     * (`users.objetivo_inicial`), e a intenção se deduz dele por este mapa. Uma coluna a mais
+     * seria um segundo lugar para a mesma verdade.
+     */
+    'intencoes' => [
+        'consultar' => [
+            'label' => 'Consultar um documento',
+            'ajuda' => 'Certidões e regularidade de um CPF ou CNPJ',
+            'icone' => 'lupa',
+            'pergunta' => 'Que tipo de consulta?',
+        ],
+        'investigar' => [
+            'label' => 'Investigar alguém',
+            'ajuda' => 'Patrimônio, sociedades e vínculos',
+            'icone' => 'rede',
+            'pergunta' => 'Investigar o quê?',
+        ],
+        'acompanhar' => [
+            'label' => 'Acompanhar processos',
+            'ajuda' => 'Movimentações, prazos e vigilância',
+            'icone' => 'processo',
+            'pergunta' => 'Começar por onde?',
+        ],
+        'rotina' => [
+            'label' => 'Rotina do escritório',
+            'ajuda' => 'Agenda, cálculos e notas fiscais',
+            'icone' => 'agenda',
+            'pergunta' => 'O que primeiro?',
+        ],
+    ],
+
+    /*
+     * O que o titular quer fazer primeiro, por persona — o SEGUNDO nível, agrupado por
+     * `intencao`.
      *
      * Cada opção aponta para um destino REAL da área autenticada; o backend lê este mapa para
      * montar o redirect pós-cadastro (whitelist — o cliente nunca manda URL). Slug fora do
@@ -64,106 +106,172 @@ return [
      *
      * `destino` é caminho relativo dentro de /app. Manter assim: o redirect do signup não aceita
      * outra coisa.
+     *
+     * `intencao` diz sob qual cartão a opção aparece. Objetivo SEM `intencao` não entra em
+     * cartão nenhum: é saída de escape da tela (hoje só "Ainda estou explorando", que vira um
+     * link discreto embaixo dos cartões). Persona sem nenhum objetivo numa intenção recebe a
+     * união das outras personas naquela intenção — cartão aberto e vazio seria beco sem saída.
      */
     'objetivos' => [
         'contador' => [
             'regularidade-cliente' => [
-                'label' => 'Checar a regularidade de um cliente',
+                'label' => 'Regularidade de um cliente',
                 'ajuda' => 'CNDs federal, estadual e municipal, FGTS e CNDT em uma consulta só.',
                 'destino' => '/app/consultas?kit=fiscal-compliance',
+                'intencao' => 'consultar',
             ],
             'importar-efd' => [
                 'label' => 'Importar EFD/SPED ou XML',
                 'ajuda' => 'Sobe o arquivo e monta o acervo de notas do cliente.',
                 'destino' => '/app/importacao/efd',
+                'intencao' => 'rotina',
             ],
             'clearance-nota' => [
-                'label' => 'Conferir notas fiscais na SEFAZ',
+                'label' => 'Conferir notas na SEFAZ',
                 'ajuda' => 'Compara o que foi declarado com o que a SEFAZ responde.',
                 'destino' => '/app/notas',
+                'intencao' => 'rotina',
             ],
             'bi-fiscal' => [
                 'label' => 'Ver o BI fiscal',
                 'ajuda' => 'Apuração, carga tributária e cruzamentos do acervo importado.',
                 'destino' => '/app/bi/dashboard',
+                'intencao' => 'rotina',
             ],
         ],
 
         'advogado' => [
             'certidoes-judiciais' => [
-                'label' => 'Tirar certidões da parte contrária',
+                'label' => 'Certidões da parte contrária',
                 'ajuda' => 'Kit Contencioso: certidões judiciais, trabalhistas, protestos e falência.',
                 'destino' => '/app/consultas?kit=contencioso',
+                'intencao' => 'consultar',
             ],
             'monitorar-processo' => [
-                'label' => 'Monitorar processos',
+                'label' => 'Por número de processo',
                 'ajuda' => 'Movimentações, prazos e vigilância da parte, com alerta por e-mail.',
                 'destino' => '/app/processos',
+                'intencao' => 'acompanhar',
+            ],
+            'processos-por-oab' => [
+                'label' => 'Pela minha OAB',
+                'ajuda' => 'Traz os processos em que você figura como advogado e passa a vigiá-los.',
+                'destino' => '/app/oab',
+                'intencao' => 'acompanhar',
             ],
             'busca-de-bens' => [
-                'label' => 'Procurar bens de um CPF/CNPJ',
+                'label' => 'Bens de um CPF/CNPJ',
                 'ajuda' => 'Imóveis da União, parcelas rurais, marcas no INPI e valores a receber.',
                 'destino' => '/app/consultas?kit=busca-de-bens',
+                'intencao' => 'investigar',
+            ],
+            'socios-vinculos' => [
+                'label' => 'Sócios e vínculos',
+                'ajuda' => 'Quem se liga a quem — a rede do documento antes de pedir a penhora.',
+                'destino' => '/app/investigacao',
+                'intencao' => 'investigar',
+            ],
+            'acervo-de-bens' => [
+                'label' => 'Patrimônio já levantado',
+                'ajuda' => 'O acervo de bens que a conta já reuniu, por documento.',
+                'destino' => '/app/bens',
+                'intencao' => 'investigar',
+            ],
+            'prazos-audiencias' => [
+                'label' => 'Prazos e audiências',
+                'ajuda' => 'Agenda do escritório, com assinatura .ics e alerta por e-mail.',
+                'destino' => '/app/prazos',
+                'intencao' => 'rotina',
             ],
             'calculo-judicial' => [
-                'label' => 'Calcular atualização ou custo de processo',
+                'label' => 'Cálculos judiciais',
                 'ajuda' => 'Atualização de débito e custo estimado antes de propor a ação.',
                 'destino' => '/app/calculos',
+                'intencao' => 'rotina',
             ],
         ],
 
         'imobiliaria' => [
             'due-diligence-vendedor' => [
-                'label' => 'Analisar um vendedor antes da escritura',
+                'label' => 'Vendedor antes da escritura',
                 'ajuda' => 'Dívida ativa, execução federal e trabalhista, integridade. PF ou PJ.',
                 'destino' => '/app/consultas?kit=imobiliaria-vendedor-pf',
+                'intencao' => 'consultar',
             ],
             'triagem-inquilino' => [
-                'label' => 'Triar um candidato à locação',
+                'label' => 'Candidato à locação',
                 'ajuda' => 'Dívida ativa federal, débitos trabalhistas e situação cadastral.',
                 'destino' => '/app/consultas?kit=imobiliaria-locacao-inquilino',
+                'intencao' => 'consultar',
             ],
             'matricula-imovel' => [
-                'label' => 'Puxar matrícula de imóvel',
+                'label' => 'Matrícula de um imóvel',
                 'ajuda' => 'Certidão de matrícula pelo registro de imóveis, sem ir ao cartório.',
                 'destino' => '/app/consultas',
+                'intencao' => 'investigar',
+            ],
+            'acompanhar-partes' => [
+                'label' => 'Processos de uma parte',
+                'ajuda' => 'Vigia o vendedor, o comprador ou o inquilino e avisa a cada movimentação.',
+                'destino' => '/app/processos',
+                'intencao' => 'acompanhar',
             ],
         ],
 
         'empresa' => [
             'regularidade-propria' => [
-                'label' => 'Ver a regularidade da minha empresa',
+                'label' => 'Regularidade da minha empresa',
                 'ajuda' => 'Situação cadastral e as certidões negativas em uma consulta só.',
                 'destino' => '/app/consultas?kit=fiscal-compliance',
+                'intencao' => 'consultar',
             ],
             'documentos-licitacao' => [
-                'label' => 'Reunir documentos para licitação ou contrato',
+                'label' => 'Documentos de licitação',
                 'ajuda' => 'CND Federal, FGTS e CNDT no formato que o edital pede.',
                 'destino' => '/app/consultas?kit=fiscal-licitacao',
+                'intencao' => 'consultar',
             ],
             'avaliar-terceiro' => [
-                'label' => 'Avaliar um fornecedor ou cliente',
+                'label' => 'Fornecedor ou cliente',
                 'ajuda' => 'Consulta avulsa sobre o CPF/CNPJ da outra parte.',
                 'destino' => '/app/consultas',
+                'intencao' => 'consultar',
+            ],
+            'processos-da-empresa' => [
+                'label' => 'Processos da empresa',
+                'ajuda' => 'Movimentações e prazos dos processos em que a empresa é parte.',
+                'destino' => '/app/processos',
+                'intencao' => 'acompanhar',
             ],
         ],
 
         'outro' => [
             'consulta-avulsa' => [
-                'label' => 'Consultar um CPF ou CNPJ',
+                'label' => 'Um CPF ou CNPJ qualquer',
                 'ajuda' => 'Catálogo aberto de fontes: você escolhe o que consultar.',
                 'destino' => '/app/consultas',
+                'intencao' => 'consultar',
             ],
             'certidoes-judiciais' => [
-                'label' => 'Tirar certidões de alguém',
+                'label' => 'Certidões de alguém',
                 'ajuda' => 'Certidões judiciais, trabalhistas, protestos e falência.',
                 'destino' => '/app/consultas?kit=contencioso',
+                'intencao' => 'consultar',
             ],
             'monitorar-processo' => [
-                'label' => 'Acompanhar processos judiciais',
+                'label' => 'Por número de processo',
                 'ajuda' => 'Movimentações e prazos, com alerta por e-mail.',
                 'destino' => '/app/processos',
+                'intencao' => 'acompanhar',
             ],
+            'socios-vinculos' => [
+                'label' => 'Sócios e vínculos',
+                'ajuda' => 'Quem se liga a quem — a rede societária e patrimonial do documento.',
+                'destino' => '/app/investigacao',
+                'intencao' => 'investigar',
+            ],
+            // Sem `intencao` de propósito: é a saída de escape da tela, renderizada como link
+            // discreto embaixo dos cartões. Ver `objetivosSemIntencao()`.
             'ainda-explorando' => [
                 'label' => 'Ainda estou explorando',
                 'ajuda' => 'Abre o painel com o saldo de teste liberado.',

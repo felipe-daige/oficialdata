@@ -131,14 +131,124 @@ class CadastroOpcoesService
         $daPersona = ($this->tabela()[CadastroOpcao::TIPO_OBJETIVO] ?? collect())->where('persona', $persona);
 
         if ($daPersona->isNotEmpty()) {
-            return $daPersona->where('ativo', true)->mapWithKeys(fn (CadastroOpcao $o) => [$o->slug => [
+            return $daPersona->where('ativo', true)->mapWithKeys(fn (CadastroOpcao $o) => [$o->slug => array_filter([
                 'label' => $o->label,
                 'ajuda' => $o->ajuda,
                 'destino' => $o->destino ?: '/app/dashboard',
-            ]])->all();
+                // Objetivo cadastrado pelo painel sem intenção nenhuma não entra em cartão: cai
+                // na mesma lista de escape do "ainda estou explorando". `array_filter` tira a
+                // chave em vez de deixá-la nula, para `objetivosSemIntencao()` ler os dois
+                // mundos (painel e config) com o mesmo teste.
+                'intencao' => $o->intencao,
+            ], fn ($valor) => $valor !== null)])->all();
         }
 
         return config('cadastro.objetivos.'.$persona, []);
+    }
+
+    /**
+     * Intenções da etapa 2 — o primeiro nível da pergunta, na ordem dos cartões.
+     *
+     * Vocabulário FECHADO, só do código: ao contrário de persona e objetivo, intenção não é
+     * lista que a operação ajusta sem deploy, porque cada cartão precisa de desenho de ícone no
+     * blade e de pelo menos um objetivo que caia nele.
+     *
+     * @return array<string, array{label: string, ajuda: string, icone: string, pergunta: string}>
+     */
+    public function intencoes(): array
+    {
+        return config('cadastro.intencoes', []);
+    }
+
+    /**
+     * Subtipos que aparecem sob um cartão de intenção, na ordem da tela.
+     *
+     * Persona sem objetivo próprio naquela intenção recebe a UNIÃO das outras personas (primeiro
+     * slug vence): cartão aberto e vazio seria beco sem saída — o contador que clica em
+     * "Investigar alguém" tem de ver o que a investigação faz, mesmo sem objetivo de contador ali.
+     *
+     * @return array<string, array{label: string, ajuda: ?string, destino: string, intencao: string}>
+     */
+    public function objetivosDaIntencao(string $persona, string $intencao): array
+    {
+        $daPersona = $this->filtrarPorIntencao($this->objetivos($persona), $intencao);
+
+        if ($daPersona !== []) {
+            return $daPersona;
+        }
+
+        $uniao = [];
+        foreach ($this->objetivosPorPersona() as $outros) {
+            foreach ($this->filtrarPorIntencao($outros, $intencao) as $slug => $objetivo) {
+                $uniao[$slug] ??= $objetivo;
+            }
+        }
+
+        return $uniao;
+    }
+
+    /**
+     * Subtipos de uma persona por intenção, prontos para a tela montar os cartões.
+     *
+     * @return array<string, array<string, array{label: string, ajuda: ?string, destino: string}>>
+     */
+    public function objetivosPorIntencao(string $persona): array
+    {
+        return collect($this->intencoes())
+            ->map(fn (array $intencao, string $slug) => $this->objetivosDaIntencao($persona, $slug))
+            ->filter(fn (array $objetivos) => $objetivos !== [])
+            ->all();
+    }
+
+    /**
+     * Objetivos que NÃO entram em cartão nenhum — a saída de escape da tela (hoje só "ainda
+     * estou explorando"). A tela os renderiza como link discreto embaixo dos cartões.
+     *
+     * @return array<string, array{label: string, ajuda: ?string, destino: string}>
+     */
+    public function objetivosSemIntencao(string $persona): array
+    {
+        $daPersona = $this->filtrarSemIntencao($this->objetivos($persona));
+
+        if ($daPersona !== []) {
+            return $daPersona;
+        }
+
+        // Mesma união dos cartões: só 'outro' declara "ainda estou explorando", e as demais
+        // personas herdam a saída. Sem isso, escolher um caminho seria obrigatório para quem
+        // ainda não sabe o que vai fazer — e o cadastro é justamente onde ninguém sabe.
+        $uniao = [];
+        foreach ($this->objetivosPorPersona() as $outros) {
+            foreach ($this->filtrarSemIntencao($outros) as $slug => $objetivo) {
+                $uniao[$slug] ??= $objetivo;
+            }
+        }
+
+        return $uniao;
+    }
+
+    /** @param  array<string, array<string, mixed>>  $objetivos */
+    private function filtrarSemIntencao(array $objetivos): array
+    {
+        return array_filter(
+            $objetivos,
+            fn (array $objetivo) => ! isset($objetivo['intencao']) || $objetivo['intencao'] === '',
+        );
+    }
+
+    /**
+     * Primeiro subtipo de uma intenção — o que vale quando a pessoa escolhe o cartão e não toca
+     * no segundo nível. Nunca bloqueamos o cadastro por causa do subtipo.
+     */
+    public function primeiroObjetivoDaIntencao(string $persona, string $intencao): ?string
+    {
+        return array_key_first($this->objetivosDaIntencao($persona, $intencao));
+    }
+
+    /** @param  array<string, array<string, mixed>>  $objetivos */
+    private function filtrarPorIntencao(array $objetivos, string $intencao): array
+    {
+        return array_filter($objetivos, fn (array $objetivo) => ($objetivo['intencao'] ?? null) === $intencao);
     }
 
     /** Objetivos de todas as personas, para a tela (que renderiza um bloco por persona). */

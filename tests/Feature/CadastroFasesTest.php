@@ -43,10 +43,12 @@ it('serve o cadastro em duas etapas com os campos novos', function () {
 
     expect($html)->toContain('data-fase="1"')->toContain('data-fase="2"')->not->toContain('data-fase="3"');
     expect($html)->toContain('name="form_versao" value="2"');
-    foreach (['nome', 'email', 'telefone', 'senha', 'senha_confirmation', 'cpf', 'documento', 'sem_cnpj', 'oab_numero', 'oab_uf', 'origem_cadastro', 'origem_utm', 'perfil_conta', 'terms_aceitos'] as $campo) {
+    // `intencao` + `objetivo_inicial` voltaram em 2026-11-05 como os dois níveis da etapa 2
+    // (cartão e subtipo). `volume_consultas_mes`, `sobrenome` e `cargo` seguem fora.
+    foreach (['nome', 'email', 'telefone', 'senha', 'senha_confirmation', 'cpf', 'documento', 'sem_cnpj', 'oab_numero', 'oab_uf', 'origem_cadastro', 'origem_utm', 'perfil_conta', 'intencao', 'objetivo_inicial', 'terms_aceitos'] as $campo) {
         expect($html)->toContain('name="'.$campo.'"');
     }
-    foreach (['sobrenome', 'cargo', 'volume_consultas_mes', 'objetivo_inicial'] as $campo) {
+    foreach (['sobrenome', 'cargo', 'volume_consultas_mes'] as $campo) {
         expect($html)->not->toContain('name="'.$campo.'"');
     }
     expect($html)->not->toContain('id="mobile-menu-btn"');

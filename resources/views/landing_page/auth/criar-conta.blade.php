@@ -50,6 +50,34 @@
         : null;
     $origens = config('cadastro.origens', []);
 
+    // Etapa 2 em dois níveis (2026-11-05): cartão de INTENÇÃO e, dentro dele, o SUBTIPO. Só o
+    // subtipo persiste (`users.objetivo_inicial`); a intenção é a pergunta que agrupa, e o
+    // destino da primeira visita sai do subtipo pela whitelist do controller.
+    $intencoes = $opcoes->intencoes();
+
+    // Antes de a pessoa marcar a área, a lista genérica de 'outro' é a que faz sentido — ela cai
+    // na união das outras personas nas intenções em que não tem objetivo próprio.
+    $personaDosObjetivos = $personaSelecionada ?: 'outro';
+    $objetivosDaTela = $opcoes->objetivosPorIntencao($personaDosObjetivos);
+    $escapesDaTela = $opcoes->objetivosSemIntencao($personaDosObjetivos);
+
+    // Mapa completo para o JS repintar os chips quando a área mudar (ou quando o CNAE do CNPJ
+    // sugerir uma). Só rótulo e slug: destino é decisão do servidor, nunca do navegador.
+    $mapaObjetivos = collect($opcoes->slugsDePersona())
+        ->mapWithKeys(fn (string $slug) => [$slug => [
+            'intencoes' => collect($opcoes->objetivosPorIntencao($slug))
+                ->map(fn (array $objetivos) => collect($objetivos)
+                    ->map(fn (array $objetivo, string $chave) => ['slug' => $chave, 'label' => $objetivo['label']])
+                    ->values()
+                    ->all())
+                ->all(),
+            'escapes' => collect($opcoes->objetivosSemIntencao($slug))
+                ->map(fn (array $objetivo, string $chave) => ['slug' => $chave, 'label' => $objetivo['label']])
+                ->values()
+                ->all(),
+        ]])
+        ->all();
+
     $totalEtapas = 2;
     $marca = \App\Support\Marca::nome();
 @endphp
@@ -219,6 +247,66 @@
                             <label for="persona_outro" class="rotulo">Qual é a sua área?</label>
                             <input type="text" id="persona_outro" name="persona_outro" value="{{ old('persona_outro') }}" maxlength="120" class="campo" placeholder="Ex.: banco, seguradora, RH, cartório">
                             <p class="field-error empty:hidden erro" data-error="persona_outro">@error('persona_outro'){{ $message }}@enderror</p>
+                        </div>
+
+                        {{-- ───── O que você quer fazer primeiro (2026-11-05) ─────
+                             Quatro cartões de intenção; o segundo nível (que tipo de consulta,
+                             investigar o quê) abre SÓ embaixo do cartão escolhido. É o que
+                             mantém o peso de uma pergunta com a granularidade de duas.
+
+                             Vem depois da área de propósito, embora o mockup aprovado mostrasse
+                             os cartões no topo: os chips do segundo nível são filtrados pela
+                             persona, e é o CNPJ (CNAE) logo acima que a pré-marca. Perguntar a
+                             intenção primeiro faria o segundo nível trocar de rótulo debaixo da
+                             mão de quem já tinha lido.
+
+                             Nada aqui é obrigatório: sem JS, ou com a aba aberta durante o
+                             deploy, o POST chega sem os dois campos e o destino volta a ser o
+                             primeiro objetivo da persona. --}}
+                        <div data-bloco-intencao data-objetivos="{{ json_encode($mapaObjetivos) }}">
+                            <p class="rotulo">O que você quer fazer primeiro</p>
+                            <div class="intencao-grid" role="radiogroup" aria-label="O que você quer fazer primeiro">
+                                @foreach($intencoes as $slugIntencao => $intencao)
+                                    <label class="opt-card intencao-card" data-intencao="{{ $slugIntencao }}" data-selecionado="0">
+                                        <input type="radio" name="intencao" value="{{ $slugIntencao }}" @checked(old('intencao') === $slugIntencao)>
+                                        <span class="intencao-icone" aria-hidden="true">
+                                            @include('landing_page.partials.icone-intencao', ['icone' => $intencao['icone']])
+                                        </span>
+                                        <span class="min-w-0">
+                                            <span class="opt-titulo">{{ $intencao['label'] }}</span>
+                                            <span class="opt-ajuda">{{ $intencao['ajuda'] }}</span>
+                                        </span>
+                                    </label>
+                                @endforeach
+                            </div>
+
+                            @foreach($intencoes as $slugIntencao => $intencao)
+                                <div class="subtipos" data-subtipos="{{ $slugIntencao }}" hidden>
+                                    <p class="subtipos__pergunta">{{ $intencao['pergunta'] }}</p>
+                                    <div class="flex flex-wrap gap-2" role="radiogroup" aria-label="{{ $intencao['pergunta'] }}">
+                                        @foreach($objetivosDaTela[$slugIntencao] ?? [] as $slugObjetivo => $objetivo)
+                                            <label class="opt-card opt-card--chip subtipo-opt" data-selecionado="0">
+                                                <input type="radio" name="objetivo_inicial" value="{{ $slugObjetivo }}" @checked(old('objetivo_inicial') === $slugObjetivo)>
+                                                <span class="opt-titulo">{{ $objetivo['label'] }}</span>
+                                            </label>
+                                        @endforeach
+                                    </div>
+                                </div>
+                            @endforeach
+
+                            @if($escapesDaTela !== [])
+                                <div class="escape-linha" data-escapes>
+                                    @foreach($escapesDaTela as $slugEscape => $escape)
+                                        <label class="escape-opt" data-selecionado="0">
+                                            <input type="radio" name="objetivo_inicial" value="{{ $slugEscape }}" @checked(old('objetivo_inicial') === $slugEscape)>
+                                            <span>{{ $escape['label'] }}</span>
+                                        </label>
+                                    @endforeach
+                                </div>
+                            @endif
+
+                            <p class="field-error empty:hidden erro" data-error="objetivo_inicial">@error('objetivo_inicial'){{ $message }}@enderror</p>
+                            <p class="field-error empty:hidden erro" data-error="intencao">@error('intencao'){{ $message }}@enderror</p>
                         </div>
 
                         <div>

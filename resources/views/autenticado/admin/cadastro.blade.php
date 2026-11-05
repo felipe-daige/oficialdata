@@ -161,7 +161,7 @@
                                         <th class="text-left px-3 py-1.5">Slug</th>
                                         @if($tipo === \App\Models\CadastroOpcao::TIPO_OBJETIVO)<th class="text-left px-3 py-1.5">Perfil</th>@endif
                                         <th class="text-left px-3 py-1.5">Rótulo</th>
-                                        @if($tipo === \App\Models\CadastroOpcao::TIPO_OBJETIVO)<th class="text-left px-3 py-1.5">Destino</th>@endif
+                                        @if($tipo === \App\Models\CadastroOpcao::TIPO_OBJETIVO)<th class="text-left px-3 py-1.5">Destino</th><th class="text-left px-3 py-1.5">Cartão</th>@endif
                                         <th class="text-right px-3 py-1.5">Ordem</th>
                                         <th class="text-right px-3 py-1.5">Ações</th>
                                     </tr>
@@ -176,7 +176,7 @@
                                                 @unless($opcao->ativo)<span class="ml-1 text-sm text-gray-500">inativa</span>@endunless
                                                 @if($opcao->ajuda)<span class="block text-sm text-gray-500">{{ $opcao->ajuda }}</span>@endif
                                             </td>
-                                            @if($tipo === \App\Models\CadastroOpcao::TIPO_OBJETIVO)<td class="px-3 py-2 font-mono text-sm text-gray-600">{{ $opcao->destino }}</td>@endif
+                                            @if($tipo === \App\Models\CadastroOpcao::TIPO_OBJETIVO)<td class="px-3 py-2 font-mono text-sm text-gray-600">{{ $opcao->destino }}</td><td class="px-3 py-2 text-sm text-gray-600">{{ data_get(config('cadastro.intencoes'), $opcao->intencao.'.label', $opcao->intencao ? $opcao->intencao : '— fora dos cartões') }}</td>@endif
                                             <td class="px-3 py-2 text-right tabular-nums text-gray-600">{{ $opcao->ordem }}</td>
                                             <td class="px-3 py-2 text-right">
                                                 <details class="inline-block text-left">
@@ -193,6 +193,13 @@
                                                         @if($tipo === \App\Models\CadastroOpcao::TIPO_OBJETIVO)
                                                             <label class="block text-sm text-gray-500">Destino (/app/…)</label>
                                                             <input name="destino" value="{{ $opcao->destino }}" class="w-full rounded border border-gray-300 px-2 py-1.5 text-sm font-mono">
+                                                            <label class="block text-sm text-gray-500">Cartão da etapa 2</label>
+                                                            <select name="intencao" class="w-full rounded border border-gray-300 px-2 py-1.5 text-sm">
+                                                                <option value="">— fora dos cartões (saída de escape)</option>
+                                                                @foreach(config('cadastro.intencoes', []) as $slugIntencao => $cartao)
+                                                                    <option value="{{ $slugIntencao }}" @selected($opcao->intencao === $slugIntencao)>{{ $cartao['label'] }}</option>
+                                                                @endforeach
+                                                            </select>
                                                         @endif
                                                         <label class="block text-sm text-gray-500">Ordem</label>
                                                         <input name="ordem" type="number" min="0" max="999" value="{{ $opcao->ordem }}" class="w-full rounded border border-gray-300 px-2 py-1.5 text-sm">
@@ -262,6 +269,15 @@
                             <div>
                                 <label class="block text-sm text-gray-500">Destino (só objetivo)</label>
                                 <input name="destino" class="w-full rounded border border-gray-300 px-2 py-1.5 text-sm font-mono" placeholder="/app/consultas?kit=contencioso">
+                            </div>
+                            <div>
+                                <label class="block text-sm text-gray-500">Cartão da etapa 2 (só objetivo)</label>
+                                <select name="intencao" class="w-full rounded border border-gray-300 px-2 py-1.5 text-sm">
+                                    <option value="">— fora dos cartões (saída de escape)</option>
+                                    @foreach(config('cadastro.intencoes', []) as $slugIntencao => $cartao)
+                                        <option value="{{ $slugIntencao }}">{{ $cartao['label'] }}</option>
+                                    @endforeach
+                                </select>
                             </div>
                             <div>
                                 <label class="block text-sm text-gray-500">Ordem</label>

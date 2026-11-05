@@ -337,6 +337,12 @@ class AuthController extends Controller
                 'oab_uf' => ['nullable', 'string', 'size:2', Rule::in(\App\Support\Uf::TODAS), 'required_with:oab_numero'],
                 'origem_cadastro' => ['required', 'string', Rule::in(array_keys(config('cadastro.origens', [])))],
                 'origem_utm' => 'nullable|string|max:4000',
+                // Etapa 2, dois níveis. Os dois são opcionais de propósito: aba aberta durante o
+                // deploy e JS desligado continuam criando conta, e aí o destino volta a ser o
+                // primeiro objetivo da persona. Vocabulário fechado nos dois, porque daqui sai o
+                // redirect — slug forjado é 422, nunca um caminho que o cliente escolheu.
+                'intencao' => ['nullable', 'string', Rule::in(array_keys($this->opcoes->intencoes()))],
+                'objetivo_inicial' => ['nullable', 'string', Rule::in($this->opcoes->objetivosConhecidos())],
             ] : $regrasComuns + [
                 'nome' => 'required|string|max:255',
                 'sobrenome' => 'required|string|max:255',
@@ -641,6 +647,16 @@ class AuthController extends Controller
     private function createTrialAccount(Request $request, array $validated): JsonResponse|\Illuminate\Http\RedirectResponse
     {
         $persona = $this->personaDoPedido($request);
+        // Etapa 2 pergunta em dois níveis: o cartão de INTENÇÃO e, dentro dele, o SUBTIPO. O
+        // subtipo nunca bloqueia o cadastro — quem escolheu o cartão e não tocou nos chips cai
+        // no primeiro subtipo daquela intenção, que é o que a tela já mostrava marcado. O
+        // subtipo vence a intenção quando os dois vêm e discordam: ele é o mais específico, e é
+        // ele que persiste em `users.objetivo_inicial` (intenção não tem coluna — deduz-se dele).
+        if (empty($validated['objetivo_inicial']) && ! empty($validated['intencao'])) {
+            $validated['objetivo_inicial'] = $this->opcoes
+                ->primeiroObjetivoDaIntencao($persona, $validated['intencao']);
+        }
+
         // Destino da primeira visita: o que ele respondeu que queria fazer. Sai de whitelist —
         // ver CadastroOpcoesService::destino().
         $destino = $this->opcoes->destino($persona, $validated['objetivo_inicial'] ?? null);

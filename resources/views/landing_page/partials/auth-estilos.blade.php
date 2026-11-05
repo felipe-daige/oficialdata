@@ -137,6 +137,40 @@
         .opt-titulo { font-size: .9375rem; font-weight: 600; color: var(--auth-texto); }
         .opt-ajuda { display: block; font-size: 0.875rem; color: var(--auth-suave); margin-top: .125rem; }
 
+        /* ───── Etapa 2: cartões de intenção + chips do subtipo (2026-11-05) ─────
+           Duas colunas a partir de 480px e uma só no celular estreito, para o rótulo do cartão
+           nunca quebrar no meio. O radio é escondido por posicionamento, não por `display:none`
+           — este último tira o controle da ordem de tabulação e o teclado perde o grupo. */
+        .intencao-grid { display: grid; grid-template-columns: 1fr; gap: .625rem; }
+        @media (min-width: 480px) { .intencao-grid { grid-template-columns: 1fr 1fr; } }
+        .intencao-card { display: flex; align-items: flex-start; gap: .625rem; text-align: left; }
+        .intencao-card input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+        .intencao-card:has(input:focus-visible) { outline: 2px solid var(--auth-tinta); outline-offset: 2px; }
+        .intencao-icone { flex: none; margin-top: .0625rem; color: var(--auth-tinta); }
+        .subtipo-opt input, .escape-opt input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+        .subtipo-opt:has(input:focus-visible),
+        .escape-opt:has(input:focus-visible) { outline: 2px solid var(--auth-tinta); outline-offset: 2px; }
+        /* A barra à esquerda amarra os chips ao cartão que os abriu. */
+        .subtipos {
+            margin-top: .75rem;
+            padding-left: .75rem;
+            border-left: 2px solid var(--auth-tinta);
+            animation: subtipos-entra .18s ease-out both;
+        }
+        .subtipos[hidden] { display: none; }
+        .subtipos__pergunta { font-size: .8125rem; font-weight: 600; color: var(--auth-texto); margin-bottom: .5rem; }
+        .escape-linha { margin-top: .75rem; }
+        .escape-opt {
+            display: inline-flex; align-items: center; min-height: 32px;
+            font-size: .875rem; color: var(--auth-suave);
+            text-decoration: underline; text-underline-offset: 2px; cursor: pointer;
+        }
+        .escape-opt[data-selecionado="1"] { color: var(--auth-tinta); font-weight: 600; }
+        @keyframes subtipos-entra {
+            from { opacity: 0; transform: translateY(-3px); }
+            to { opacity: 1; transform: none; }
+        }
+
         /* Fase visível x escondida: `hidden` puro cortaria a animação de entrada. */
         .fase[hidden] { display: none; }
         .fase { animation: fase-entra .18s ease-out both; }
@@ -145,7 +179,7 @@
             to { opacity: 1; transform: none; }
         }
         @media (prefers-reduced-motion: reduce) {
-            .fase, .btn-principal, .campo, .opt-card { animation: none; transition: none; }
+            .fase, .btn-principal, .campo, .opt-card, .subtipos { animation: none; transition: none; }
         }
     </style>
 @endonce

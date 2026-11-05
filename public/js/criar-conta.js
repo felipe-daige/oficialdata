@@ -495,6 +495,10 @@ function initCriarConta() {
      * Persona: pinta o chip escolhido e mostra/esconde o campo livre de 'outro'. O backend
      * revalida tudo — aqui é empacotamento.
      */
+    // Atribuída pelo bloco de intenção mais abaixo. Fica declarada aqui porque trocar de área
+    // tem de repintar os chips do subtipo: eles são filtrados pela persona.
+    let repintarSubtipos = () => {};
+
     function aplicarPersona(persona) {
         // Seleção pintada por data-attribute (CSS em layouts/auth.blade.php): o script diz o
         // estado, a folha de estilo diz a cor.
@@ -502,6 +506,8 @@ function initCriarConta() {
             const input = opt.querySelector('input[name="perfil_conta"]');
             opt.dataset.selecionado = input && input.checked ? '1' : '0';
         });
+
+        repintarSubtipos();
 
         // Campo livre da área: só existe em 'outro' e é limpo ao sair, para não mandar resto
         // de digitação de uma escolha abandonada.
@@ -555,6 +561,142 @@ function initCriarConta() {
         });
     });
     campo('oab_numero')?.addEventListener('input', sugerirPersona);
+
+    /* ──────────────────── intenção + subtipo (etapa 2, 2026-11-05) ────────────────────
+     *
+     * Dois níveis na mesma pergunta: o cartão de INTENÇÃO e, dentro dele, o SUBTIPO. Só os
+     * chips do cartão escolhido ficam visíveis — é isso que mantém o peso de uma pergunta.
+     *
+     * Os dois radios compartilham o grupo `objetivo_inicial` (chips + "ainda estou
+     * explorando"), então marcar um desmarca o outro de graça: não existe estado em que dois
+     * subtipos viajem no POST.
+     *
+     * O que o servidor faz com isso: subtipo vence intenção; só intenção cai no primeiro
+     * subtipo dela; nenhum dos dois cai no primeiro objetivo da persona. Nada aqui é
+     * obrigatório, de propósito.
+     */
+    const blocoIntencao = form.querySelector('[data-bloco-intencao]');
+    if (blocoIntencao) {
+        // Persona genérica: é a lista que faz sentido antes de a área estar marcada, e é a que
+        // o servidor usa para montar a tela no primeiro render.
+        const PERSONA_GENERICA = 'outro';
+
+        let mapaObjetivos = {};
+        try {
+            mapaObjetivos = JSON.parse(blocoIntencao.dataset.objetivos || '{}');
+        } catch (_) {
+            // Mapa ilegível não pode derrubar a etapa: sem ele os chips do primeiro render
+            // continuam valendo e o servidor segue decidindo o destino.
+            mapaObjetivos = {};
+        }
+
+        const cartoes = () => Array.from(blocoIntencao.querySelectorAll('[data-intencao]'));
+        const intencaoMarcada = () => blocoIntencao.querySelector('input[name="intencao"]:checked')?.value || '';
+        const objetivoMarcado = () => blocoIntencao.querySelector('input[name="objetivo_inicial"]:checked')?.value || '';
+
+        function listaDaIntencao(intencao) {
+            const persona = personaAtual() || PERSONA_GENERICA;
+            return mapaObjetivos[persona]?.intencoes?.[intencao]
+                || mapaObjetivos[PERSONA_GENERICA]?.intencoes?.[intencao]
+                || [];
+        }
+
+        function marcarEscolhas() {
+            blocoIntencao.querySelectorAll('.subtipo-opt, .escape-opt').forEach((opt) => {
+                const input = opt.querySelector('input');
+                opt.dataset.selecionado = input && input.checked ? '1' : '0';
+            });
+        }
+
+        // Repinta os chips de uma intenção com o vocabulário da persona atual. O primeiro nasce
+        // marcado: é ele que vale quando a pessoa escolhe o cartão e não toca no segundo nível.
+        function pintarSubtipos(intencao, manterEscolha) {
+            const caixa = blocoIntencao.querySelector(`[data-subtipos="${intencao}"] [role="radiogroup"]`);
+            if (!caixa) {
+                return;
+            }
+
+            const lista = listaDaIntencao(intencao);
+            const anterior = manterEscolha ? objetivoMarcado() : '';
+            const mantem = lista.some((item) => item.slug === anterior);
+
+            caixa.textContent = '';
+            lista.forEach((item, i) => {
+                const label = document.createElement('label');
+                label.className = 'opt-card opt-card--chip subtipo-opt';
+                label.dataset.selecionado = '0';
+
+                const radio = document.createElement('input');
+                radio.type = 'radio';
+                radio.name = 'objetivo_inicial';
+                radio.value = item.slug;
+                radio.checked = mantem ? item.slug === anterior : i === 0;
+
+                const texto = document.createElement('span');
+                texto.className = 'opt-titulo';
+                texto.textContent = item.label;
+
+                label.append(radio, texto);
+                caixa.appendChild(label);
+            });
+
+            marcarEscolhas();
+        }
+
+        function abrirIntencao(intencao, manterEscolha) {
+            cartoes().forEach((cartao) => {
+                const aberta = cartao.dataset.intencao === intencao;
+                cartao.dataset.selecionado = aberta ? '1' : '0';
+                const chips = blocoIntencao.querySelector(`[data-subtipos="${cartao.dataset.intencao}"]`);
+                if (chips) {
+                    chips.hidden = !aberta;
+                }
+            });
+
+            if (intencao) {
+                pintarSubtipos(intencao, manterEscolha);
+            } else {
+                marcarEscolhas();
+            }
+        }
+
+        blocoIntencao.querySelectorAll('input[name="intencao"]').forEach((radio) => {
+            radio.addEventListener('change', () => {
+                limparErro('intencao');
+                abrirIntencao(radio.value, false);
+            });
+        });
+
+        blocoIntencao.addEventListener('change', (e) => {
+            if (e.target?.name !== 'objetivo_inicial') {
+                return;
+            }
+            limparErro('objetivo_inicial');
+
+            // "Ainda estou explorando" é saída de escape: fecha os cartões em vez de conviver
+            // com um cartão marcado cujo chip ninguém escolheu.
+            if (e.target.closest('.escape-opt')) {
+                blocoIntencao.querySelectorAll('input[name="intencao"]').forEach((r) => {
+                    r.checked = false;
+                });
+                abrirIntencao('', false);
+                return;
+            }
+
+            marcarEscolhas();
+        });
+
+        // Trocar de área (no chip ou pela sugestão do CNAE/OAB) repinta o cartão aberto.
+        repintarSubtipos = () => {
+            const aberta = intencaoMarcada();
+            if (aberta) {
+                pintarSubtipos(aberta, true);
+            }
+        };
+
+        // Volta de um 422: o cartão que a pessoa tinha escolhido reabre com o chip dela.
+        abrirIntencao(intencaoMarcada(), true);
+    }
 
     /* ─────────────────────────── não tenho CNPJ ─────────────────────────── */
 

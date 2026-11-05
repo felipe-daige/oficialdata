@@ -582,6 +582,18 @@ html[data-theme="dark"] body {
 [data-theme="dark"] .opt-card:hover { border-color: var(--ui-border-strong); }
 [data-theme="dark"] .opt-card[data-selecionado="1"] { border-color: var(--ui-focus); background-color: #14243b; box-shadow: 0 0 0 1px var(--ui-focus); }
 [data-theme="dark"] .opt-titulo { color: var(--ui-text); }
+/* Etapa 2 do cadastro: cartões de intenção e chips do subtipo. Regra por COMPONENTE, não por
+   variável — o `:root` do parcial `auth-estilos` é declarado depois deste arquivo, então
+   redefinir `--auth-tinta` aqui não alcança: o ícone saía azul-marinho sobre fundo escuro e a
+   pergunta do subtipo, quase preta. Medido em 2026-11-05 nos prints de celular escuro. */
+[data-theme="dark"] .intencao-icone { color: var(--ui-focus); }
+[data-theme="dark"] .subtipos { border-left-color: var(--ui-focus); }
+[data-theme="dark"] .subtipos__pergunta { color: var(--ui-text); }
+[data-theme="dark"] .escape-opt { color: var(--ui-text-muted); }
+[data-theme="dark"] .escape-opt[data-selecionado="1"] { color: var(--ui-focus); }
+[data-theme="dark"] .intencao-card:has(input:focus-visible),
+[data-theme="dark"] .subtipo-opt:has(input:focus-visible),
+[data-theme="dark"] .escape-opt:has(input:focus-visible) { outline-color: var(--ui-focus); }
 [data-theme="dark"] .opt-ajuda,
 [data-theme="dark"] .ajuda,
 [data-theme="dark"] .btn-voltar { color: var(--ui-text-muted); }

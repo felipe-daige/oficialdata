@@ -123,7 +123,7 @@ class AdminCadastroController extends Controller
                 foreach ($opcoes as $slug => $opcao) {
                     $criados += (int) CadastroOpcao::firstOrCreate(
                         ['tipo' => CadastroOpcao::TIPO_OBJETIVO, 'persona' => $persona, 'slug' => $slug],
-                        ['label' => $opcao['label'], 'ajuda' => $opcao['ajuda'] ?? null, 'destino' => $opcao['destino'], 'ordem' => $ordem++]
+                        ['label' => $opcao['label'], 'ajuda' => $opcao['ajuda'] ?? null, 'destino' => $opcao['destino'], 'intencao' => $opcao['intencao'] ?? null, 'ordem' => $ordem++]
                     )->wasRecentlyCreated;
                 }
             }
@@ -160,7 +160,7 @@ class AdminCadastroController extends Controller
     public function update(Request $request, CadastroOpcao $opcao)
     {
         $dados = $this->validar($request, $opcao);
-        $antes = $opcao->only(['slug', 'label', 'ajuda', 'destino', 'ordem', 'ativo']);
+        $antes = $opcao->only(['slug', 'label', 'ajuda', 'destino', 'intencao', 'ordem', 'ativo']);
 
         $opcao->update($dados);
 
@@ -210,6 +210,11 @@ class AdminCadastroController extends Controller
             // Destino é caminho do próprio app, nunca URL: é o mesmo contrato do redirect
             // pós-cadastro, checado aqui para o erro aparecer na hora de salvar e não em produção.
             'destino' => [Rule::requiredIf($tipo === CadastroOpcao::TIPO_OBJETIVO), 'nullable', 'string', 'max:120', 'regex:#^/app/[^/]#'],
+            // Sob qual cartão da etapa 2 o objetivo aparece. Vocabulário fechado do código
+            // (`cadastro.intencoes`): cada cartão tem desenho de ícone próprio no blade, então
+            // intenção inventada aqui não teria onde ser renderizada. Vazio é opção legítima —
+            // o objetivo vira saída de escape, fora dos cartões.
+            'intencao' => ['nullable', 'string', Rule::in(array_keys(config('cadastro.intencoes', [])))],
             'ordem' => ['nullable', 'integer', 'min:0', 'max:999'],
             'ativo' => ['nullable', 'boolean'],
             'motivo' => ['nullable', 'string', 'max:500'],
@@ -218,10 +223,12 @@ class AdminCadastroController extends Controller
             'slug.max' => 'O slug é gravado no cadastro do titular e não pode passar do tamanho da coluna.',
             'slug.unique' => 'Já existe uma opção com este slug nesta lista.',
             'destino.regex' => 'O destino precisa ser um caminho do app, começando em /app/.',
+            'intencao.in' => 'Escolha um dos cartões da etapa 2 (ou deixe em branco).',
         ]);
 
         $dados['persona'] = $tipo === CadastroOpcao::TIPO_OBJETIVO ? $dados['persona'] : null;
         $dados['destino'] = $tipo === CadastroOpcao::TIPO_OBJETIVO ? $dados['destino'] : null;
+        $dados['intencao'] = $tipo === CadastroOpcao::TIPO_OBJETIVO ? ($dados['intencao'] ?? null) : null;
         $dados['ordem'] = $dados['ordem'] ?? 0;
         // Checkbox desmarcado não vem na request: com `?? true` o formulário de edição não
         // conseguia desativar nada e, pior, republicava sozinho uma opção já desativada assim

@@ -50,6 +50,9 @@ return new class extends Migration
             // Só objetivo usa: destino da primeira visita. Validado como caminho /app/... na
             // gravação; o redirect nunca aceita URL vinda do cliente.
             $table->string('destino', 120)->nullable();
+            // Só objetivo usa: sob qual cartão da etapa 2 a opção aparece (config
+            // `cadastro.intencoes`). NULL = fora dos cartões, na saída de escape da tela.
+            $table->string('intencao', 20)->nullable();
             $table->smallInteger('ordem')->default(0);
             $table->boolean('ativo')->default(true);
             $table->timestamps();

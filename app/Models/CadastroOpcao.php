@@ -28,7 +28,7 @@ class CadastroOpcao extends Model
 
     protected $table = 'cadastro_opcoes';
 
-    protected $fillable = ['tipo', 'persona', 'slug', 'label', 'ajuda', 'destino', 'ordem', 'ativo'];
+    protected $fillable = ['tipo', 'persona', 'slug', 'label', 'ajuda', 'destino', 'intencao', 'ordem', 'ativo'];
 
     protected function casts(): array
     {
@@ -43,7 +43,7 @@ class CadastroOpcao extends Model
     {
         return [
             self::TIPO_PERSONA => 'Perfil (etapa 1)',
-            self::TIPO_OBJETIVO => 'Objetivo inicial (etapa 5)',
+            self::TIPO_OBJETIVO => 'Objetivo inicial (etapa 2)',
             self::TIPO_VOLUME => 'Consultas por mês (etapa 4)',
             self::TIPO_FATURAMENTO => 'Faturamento anual (etapa 4)',
         ][$tipo] ?? $tipo;
