@@ -357,6 +357,12 @@ Schedule::command('assinatura:encerrar-canceladas')->everyFiveMinutes()->without
 Schedule::command('api:sonda-fila')->everyFiveMinutes()->withoutOverlapping();
 Schedule::command('analista:derivar-desistencias')->everyTenMinutes()->withoutOverlapping();
 Schedule::command('analista:classificar')->hourlyAt(5)->withoutOverlapping();
+// O parecer da IA: SEM ele o analista nunca tem o que recomendar, e o aviso das linhas abaixo
+// fica mudo para sempre. `--limite=3` é o teto de custo por construção: a R$ 0,002 o parecer,
+// são ~R$ 0,18/mês. Antes do `analista:medir` (07:40) e do resumo das 08:00, para o bloco do dia
+// sair com parecer novo. Idempotente: não repete quem já tem pendente no mesmo estado.
+Schedule::command('analista:parecer --limite=3')->dailyAt('07:30')->timezone('America/Sao_Paulo')
+    ->withoutOverlapping(30);
 // Aviso imediato do analista ao WhatsApp do dono: só classe quente, 1 por hora, dentro do teto do dia.
 // Depois da classificação (hh:05) para ver o estado do momento.
 Schedule::command('analista:avisar --enviar')->hourlyAt(20)->timezone('America/Sao_Paulo')->withoutOverlapping(30)
