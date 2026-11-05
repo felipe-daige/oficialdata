@@ -1,0 +1,15 @@
+# Delta — SÓ acrescenta a ponte de proxy local (`src/proxy-local.js`) à imagem que JÁ serve o rpa-1.
+#
+# 🔴 Nunca trocar por um rebuild do `Dockerfile` principal: a imagem no ar tem `src/pje/`, que a
+# árvore não tem, e o rebuild reverteria produção (docker-compose.yml §rpa e a memória
+# project-rpa-imagem-diverge-working-tree).
+#
+# Por que o arquivo faltava: a imagem nasceu em 2026-09-23 e o `proxy-local.js` entrou na árvore
+# depois. Sem ele, só o nó `rpa-ceat` sabia falar com o proxy residencial (ponte própria em
+# `src/ceat/comum.js`), e o `rpa-1` ficava preso ao egresso do datacenter — foi o que travou a
+# medição do ES em 2026-11-03.
+#
+# Build (não recria contêiner nenhum):
+#   docker build -f docker/rpa/Dockerfile.proxy-local -t felipedaige/oficialdata:rpa-20261105-proxylocal-amd64 docker/rpa
+FROM felipedaige/oficialdata:rpa-20260923-a-amostra-amd64
+COPY src/proxy-local.js /app/src/proxy-local.js

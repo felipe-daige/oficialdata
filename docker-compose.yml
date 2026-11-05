@@ -670,7 +670,18 @@ services:
     # `pgrep -f govbr-sonda` no `rpa-1` antes de recriar — sem sonda rodando (coordenação com a
     # sessão `rpa`/juntas, que pode deixar 1-2 dias de medição em curso). Rollback:
     # `rpa-20260922-d-fix-http-amd64` (linha acima) + `docker compose up -d --force-recreate rpa`.
-    image: felipedaige/oficialdata:rpa-20260923-a-amostra-amd64
+    #
+    # 2026-11-05 — DELTA `rpa-20261105-proxylocal-amd64` (`docker/rpa/Dockerfile.proxy-local`):
+    # imagem no ar + `src/proxy-local.js`, e nada mais (21 → 22 arquivos em `/app/src`, `src/pje/`
+    # intacto). A ponte é o que deixa o Chrome falar com o proxy residencial — sem ela o `rpa-1`
+    # só tinha o egresso do datacenter, e foi o que travou a medição do ES em 2026-11-03.
+    #
+    # 🔴 O contêiner NÃO foi recriado para isto: o arquivo entrou no `rpa-1` em voo
+    # (`docker cp`, `/app` não é bind-mount) justamente para não derrubar os Chromes de login
+    # gov.br `:90`/`:92`, que são dispositivo confiável — recriar custa volta de 2FA no celular do
+    # dono. A tag aqui existe para o PRÓXIMO recreate planejado já nascer com o arquivo.
+    # Rollback: `rpa-20260923-a-amostra-amd64` (a imagem base, intacta no host).
+    image: felipedaige/oficialdata:rpa-20261105-proxylocal-amd64
     restart: unless-stopped
     init: true
     # Três perfis preservados (:90, :92 e :93); limite ampliado sem recriar o container.
