@@ -9,6 +9,56 @@ tags: [provedor, origem, sefaz-sp, cnd-estadual, govbr]
 
 [Origens](../origens.md) · [Spec estadual](../sefaz-estaduais/caminho-proprio.md)
 
+## 05/11,19h03 — primeira falha disponível e diagnóstico para revisão
+
+A sequência cifrada17h46–17h48 foi reordenada sem novo acesso. **Estado falho anterior confirmado:
+17:40:34.235BRT**, snapshot já registravaERL0000900/“Captcha inválido. Tente novamente.”
+O mesmo authorization_id chegou à confirmação17h48; o erro não surgiu pela primeira vez na captura.
+Dentro da observação passiva, hCaptcha aprovou e a **primeira resposta falha gravada** é a final400
+às17:48:24.107. Não há `redirectResponse`/ExtraInfo intermediários: não é possível descobrir
+retroativamente uma resposta anterior não registrada ou atribuir400 diretamente aoPOST.
+Horários de gravação do corpo podem suceder eventos do pedido seguinte; não inferir causalidade
+pela ordem de gravação dos arquivos. Falha continua antes de certificado/autenticação/retornoSIDEB.
+
+**Hipótese verificável, não conclusão:** transação de identificação já recusada pode não aceitar
+nova confirmação no mesmo contexto. Experimento discriminante preparado: iniciar **uma nova
+transação pelo fluxo oficial** no mesmo perfil, capturar entrada/redirects/DOM antes de uma ação,
+comparar CSRF/cookies/client/authorization entre DOM ePOST por hashes cifrados, registrar primeira
+resposta e método. Se a transação já começar emerro, não consumir captcha. Se começar normal,
+uma confirmação delimitada e parar no primeiro erro/2FA/consentimento; zero emissão/solver.
+Comparar novo contexto com o recusado e primeira resposta da cadeia distingue reutilização de
+contexto de outra recusa; um eventual sucesso único não comprova autonomia. Nenhum login/captcha
+novo foi solicitado/executado nesta rodada, nem há orçamento pagoSP novo.
+
+### Diagnóstico sanitizado — pronto para revisão, não enviado
+
+> SIDEB/EmitirECND encaminha à identificação em sso.acesso.gov.br/login. Em05/11,17h48:23–24BRT,
+> confirmação humana hCaptcha recebeu200/pass:true; o formulário nativo enter-account-id enviou
+> imediatamente o mesmo token. A cadeia terminou400/ERL0000900 antes de senha, certificado e
+> retornoSIDEB. O contexto já exibia o erro17h40. Cookies enviados, CSRF pareado e redirects
+> imediatos não foram preservados; causa interna desconhecida. Solicita-se esclarecer as condições
+> desse código, validade/vínculo da transação e metadados não sensíveis necessários para correlação.
+
+Versão integral para revisão: `sp/diagnostico-para-revisao.txt` no pacote abaixo. Sem CPF/CNPJ,
+tokens, cookies, CSRF, identificadores OAuth, PFX ou senha. Identificadores dinâmicos do caminho
+hCaptcha foram removidos do resumo derivado antes de selar o pacote; capturas originais seguem cifradas.
+
+**Canal oficial conferido nesta rodada:** [Atendimento gov.br](https://www.gov.br/governodigital/pt-br/acessibilidade-e-usuario/atendimento-gov.br),
+botão **“Falar com Atendente”**. Botão não acionado e nenhuma mensagem enviada. Não há diagnóstico
+oficial recebido nem explicação específicaERL0000900 nas páginas já consultadas. Revisão/autorização
+de envio são etapas separadas; não atribuir a detecção de automação, IP, TTL ou certificado.
+
+Enquanto isso SE avançou na recuperação após reinício; SP permanece bloqueado para autonomia,
+monitor com admissãofalse, perfis/Chrome preservados. Não tratar captura/testes como resolução.
+
+Evidências: `assets-privados/sefaz-se-reinicio-sp-cadeia-20261105-1920`,126artefatos, manifestoSHA256
+`60614f53b86cc41f89358ff79539209c1af038908853749870eb7af54a998ef9`.
+31testesNode/8arquivos na release final passaram. Zero emissão nova/solver/gasto externo.
+Gates públicos fechados/abertura conjunta, semfallbackpago; perfis SP/PE e demais pendências preservados.
+
+Log05/11,19h15 — cadeia auditada: erro já existia17h40; primeira resposta falha registrada na
+observação é400final17h48. Hipótese de contexto inválido e canal oficial apresentados, sem novo login/envio.
+
 ## Auditoria 05/11,18h45 — etapa identificada; causa do HTTP400 ainda aberta
 
 **Retificação da atribuição HTTP abaixo:** a captura17h48 guardou a resposta final da cadeia,

@@ -3,7 +3,7 @@ import { get, Agent } from 'node:https';
 import { readFile } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
 import { X509Certificate } from 'node:crypto';
-import { rootCertificates } from 'node:tls';
+import { rootCertificates, createSecureContext } from 'node:tls';
 export const DOCUMENTO_SE = '63112970000107';
 export function conferirDestinoCertificadoSe(endereco) {
   const u = new URL(endereco);
@@ -32,6 +32,13 @@ export async function lerCertificadoPublicoSe(pfx, senha, { legado = false } = {
     c.on('close', code => { clearTimeout(timer);code === 0 && n <= 256 * 1024 ? resolve(Buffer.concat(partes)) : reject(Error('CERTIFICADO_SE_LEITURA')); });
   });
   return new X509Certificate(pem);
+}
+/** Valida o suporte local ao PFX antes de consumir destino SSO; não faz rede. */
+export async function conferirTlsCertificadoSe(pfx, senha, intermediaria) {
+  try {
+    createSecureContext({ pfx: await readFile(pfx), passphrase: senha,
+      ...(intermediaria ? { ca: [...rootCertificates, intermediaria] } : {}) });
+  } catch { throw Error('A1_SE_TLS_LOCAL_INDISPONIVEL'); }
 }
 export function criarClienteCertificadoSe({ certificado, pfx, senha, registrar, transporte, intermediaria } = {}) {
   if (!certificado || !conferirTitularSe(certificado.subject, certificado.validFrom, certificado.validTo)

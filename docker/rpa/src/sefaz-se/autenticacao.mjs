@@ -72,7 +72,12 @@ export function criarAutenticadorSe({ registrar, clienteCertificado, ...certific
       try {
         const u = new URL(q.url());
         if (u.hostname === 'portal-cert.apps.sefaz.se.gov.br') {
-          if (destino) throw Error('CERTIFICADO_SE_DESTINO_REPETIDO');
+          if (destino) {
+            await registrar('CERTIFICADO_DESTINO_ADICIONAL_BLOQUEADO', { url: q.url(), metodo: q.method(),
+              recurso: q.resourceType(), navegacao: q.isNavigationRequest(),
+              frame_principal: q.frame() === page.mainFrame(), frame_url: q.frame()?.url() });
+            throw Error('CERTIFICADO_SE_DESTINO_REPETIDO');
+          }
           destino = u.href;await registrar('AUTENTICACAO_DESTINO_NATIVO', { url: destino });await q.abort();return;
         }
         if (u.hostname === 'sic.apps.sefaz.se.gov.br' || u.hostname === 'integracao-fazendario.apps.sefaz.se.gov.br') {
@@ -98,6 +103,13 @@ export function criarAutenticadorSe({ registrar, clienteCertificado, ...certific
     const pedido = q => acompanhar(tratar(q));
     const resposta = r => {
       const u = new URL(r.url());
+      if (['portal.apps.sefaz.se.gov.br', 'portais-fazendario.apps.sefaz.se.gov.br'].includes(u.hostname)
+        && (r.request().isNavigationRequest() || r.status() >= 400)) {
+        acompanhar(registrar('AUTENTICACAO_NAVEGACAO_RETORNO', { url: r.url(), http: r.status(),
+          metodo: r.request().method(), recurso: r.request().resourceType(),
+          frame_principal: r.request().frame() === page.mainFrame(),
+          cadeia: r.request().redirectChain().map(q => ({ url: q.url(), metodo: q.method(), http: q.response()?.status() })) }));
+      }
       if (u.origin !== PORTAL || ![TOKEN, VINCULO].includes(u.pathname) || r.request().method() !== 'POST') return;
       acompanhar((async () => {
         await registrar('AUTENTICACAO_RETORNO', await lerRetornoAutenticacaoSe(r));

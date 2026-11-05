@@ -9,6 +9,13 @@ tags: [provedor, catalogo, sefaz-sp]
 
 [Contrato e estado](README.md) · [Ledger](smokes.md)
 
+05/11,19h15 — snapshot17h40 já tinhaERL0000900 no mesmo contexto da confirmação17h48.
+Primeira resposta falha preservada na captura:400final17:48:24.107; redirects intermediários
+não gravados impedem ir além. Hipótese: contexto já recusado; não é causa comprovada.
+Diagnóstico sanitizado/canal oficial para revisão noREADME, sem envio/login/captcha novo.
+Autonomia permanece bloqueada, perfis preservados e gates públicos fechados.
+Detalhes e critérios atuais no[README](README.md).
+
 05/11,18h50 — SE concluiu recuperação real após401 por A1/contexto204/refresh200/GETreport
 719570→API22/arquivo privado/download; zero emissão nova/humano/solver. Bytes do report
 regenerados com apenas rodapé/data de impressão diferentes; certidão/identidade/datas fiscais

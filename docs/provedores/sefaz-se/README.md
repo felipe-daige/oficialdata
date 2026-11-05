@@ -9,6 +9,83 @@ tags: [provedor, sefaz-se, cnd-estadual, descoberta]
 
 [Origens](../origens.md) · [Matriz27UFs](../sefaz-estaduais/portais-uf.md)
 
+## 05/11,19h08 — recuperação A1 após reinício completo comprovada; noite programada
+
+**Emissão nova pelo job já comprovada:** relida offline a reserva/captura daAPI21:
+POST201/umPOST/umGET, **721856/2026**, original SHA256
+`8dcc618b4cce730a078c2e364869a2d036493c161c8e919eca051af8910c6509`.
+A prova não usa719570. Não foi necessária outra emissão nesta rodada. API22 permanece prova
+anterior de recuperação de719570 até Laravel/arquivo/download privado e isolamento.
+
+- [x] Reiniciado somente `oficialdata-rpa-se-autonomia-1`, mesmo container/mount/A1readonly/
+  checkpoints/init. Reinício final **05/11,19:05:20.418BRT**, supervisor/Xvfb recuperados.
+  SP dedicado e RPA humano mantiveram início/PIDs; humanoSP2193895/80983903 e
+  PE1943430/73636973 conferidos. Nenhum perfil compartilhado, limpo ou reiniciado.
+- [x] Três observações limitadas, sem reexecutar reservas anteriores: `reinicio-20261105-1910`
+  recebeu401 e falhou localmente `Unsupported PKCS12 PFX data` antes de HTTPmTLS; faltava
+  compatibilidade legada por processo. Verificado offline: mesmoPFX falha sem a opção e
+  funciona com `node --openssl-legacy-provider`. Não se desativa validaçãoTLS/hostname/CA.
+  `conferirTlsCertificadoSe` valida suporte antes da rede; unidade reproduz a opção.
+- [x] `...1915`:401→A1HTTP302→grants200, mas reentrada ao destino certificado antes de contexto.
+  Guarda interrompeu `CERTIFICADO_SE_DESTINO_REPETIDO`, sem segundoA1/sem GETfinal. Instrumentada
+  captura de tipo/frame/cadeia para distinguir navegação principal, iframe ou outra requisição.
+  **A causa desta reentrada continua aberta**: sucesso seguinte não comprova sua correção.
+- [x] `...1920`: **19:07:49.769401→A1HTTP302→grants200→contexto204→refresh200 posterior→
+  report20019:08:14.670**, fim19:08:15.053. Chrome novo após reinício, nenhum humano/solver,
+  uma autenticação real e doisGETs nesta observação. Recuperou o documento existente719570;
+  não foi emissão nova nem replay local. Esta prova foi pelo executor RPA controlado, **sem
+  nova chamadaAPI/Laravel**; a integraçãoAPI22 continua prova distinta anterior.
+- [x] PDF nativo211289bytes, SHA256
+  `dcd13bbe5c180bc9c1b9b6e0368ca35065fc5a013997f5f7ebf2a3fa46860c4f`, salvo no checkpoint.
+  ParserLaravel existente conferiu CNPJ63.112.970/0001-07,719570/2026, autenticação20261105HLQMWJ,
+  emissão05/11/2026 **02:25:22** e validade05/12/2026. Mesmo escopo/PJnãoinscrita e conteúdo
+  fiscal; só rodapé de impressão passou para19:08:14. Não sobrescreve originais anteriores.
+
+Total da rodada:4GETreport(3×401+1×200),2HTTPmTLS reais e1reserva local sem envio;0POSTemissor.
+Portas nominais3035/3036 não são relançadas pelo supervisor de display após reinício; não
+prometer retomada automática geral dos servidoresAPI. A ferramenta nova é executada uma vez
+sob comando/unidade, com emitirfalse, travas e reservas duráveis; o piloto geral permanece fechado.
+
+### Observação noturna — 06/11,06h10 BRT, ainda sem resultado
+
+Timer `oficialdata-sefaz-se-observacao.timer` habilitado/ativo, próxima execução conferida:
+**06/11/2026,06:10BRT**, uma ocorrência, Persistentfalse/Restartno; janela de plano06h10–06h25.
+Não existe tráfego SE de manutenção durante a espera. Plano exige ao menos8h desde a conclusão
+19h08 (intervalo esperado cerca11h02), usa **o bearer obtido19h08**, não o antigo da madrugada,
+e abre Chrome novo se o servidor o recusar com401. Não inferir TTL pelo JWT ou pela espera.
+
+- Limites: uma observação, máximo2GETreport/umA1/zeroemissão, solver ou humano; timeout interno210s,
+  externo240s, sem retry.401 pode autorizar A1;403/recusa/indeterminado interrompem e exigem diagnóstico.
+- Sucesso funcional: credencial após ociosidade medida na origem; se401, A1/contexto204/refresh200 e
+  GET200 do mesmo719570, original/hash, identidade/escopo/datas pelo parser. SeGET200 direto, comprova
+  reuso naquele intervalo, **não** reautenticação. Só processoativo ou200 de login não satisfazem.
+- Resultado `SUCESSO` do RPA ainda exige conferência documental pelo provider/parser; não tomar
+  magicPDF isolado como homologação. Conferir depois da execução os envelopes e documento.
+- Se não executar/gerar resultado até06h25, registrar observação perdida/falha do agendamento,
+  sem reagendar automaticamente. Comandos: `systemctl status oficialdata-sefaz-se-observacao.timer`,
+  `journalctl -u oficialdata-sefaz-se-observacao.service`; nenhum desses emite. Sem alarme externo.
+
+Release`/estado/sefaz-se/observacao-release-20261105-1920`, manifesto
+`2b7904be44d86e85037ba68f3d54c77546c933e33292e3662d1b97329cc3a22e`.
+Plano`/estado/sefaz-se/observacao-noite-20261106.json`; resultado esperado em
+`/estado/sefaz-se-api/observacoes/noite-20261106-0610/resultado-observacao.json`.
+Código: `src/sefaz-se/observacao.mjs`, `certificado.mjs`, `autenticacao.mjs` e ferramenta
+`ferramentas/sefaz-se-observar-recuperacao.mjs`; unidades reproduzíveis em`docker/rpa/infra/`.
+Paths relativos de código acima partem de`docker/rpa/`. Reserva existente impede repetir a sonda.
+
+**Autonomia observada:** uma recuperação A1 bem-sucedida após reinício, uma reentradaSSO falha
+preservada; noite futura, sem disponibilidade contínua/TTL/capacidade demonstrados. Provisionamento
+geral/reinício dos servidores de jobs, terceiros/desfechos, equivalência histórica e monitor funcional
+continuam pendentes. Recuperação de documento não substitui nova emissãoAPI21 já comprovada.
+
+Evidências: `assets-privados/sefaz-se-reinicio-sp-cadeia-20261105-1920`,126artefatos, manifestoSHA256
+`60614f53b86cc41f89358ff79539209c1af038908853749870eb7af54a998ef9`.
+31testesNode/8arquivos na release final passaram. Zero emissão nova/solver/gasto externo.
+Gates públicos fechados/abertura conjunta, semfallbackpago; perfis SP/PE e demais pendências preservados.
+
+Log05/11,19h15 — PFX local diagnosticado/corrigido, recuperação real após reinício até original
+validado, observação noturna única instalada; falha intermitenteSSO preservada, nenhuma emissão nova.
+
 ## Recuperação 05/11,18h34–18h37 — A1 após401 até PDF e API22 comprovada
 
 - [x] Corrigida confirmação nativa do vínculo em `autenticacao.mjs`: um único CNPJ próprio no

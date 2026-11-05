@@ -1106,3 +1106,17 @@ conjunta, perfis SP/PE e pendências das demais UFs preservados; sem fallback pa
 
 Log05/11,18h50 — auditoria delimitou a falha antes do certificado, corrigiu a atribuição do400,
 preparou captura discriminante e rascunho de suporte; sem repetir captcha/login ou emitir.
+
+
+## 2026-11-05,19h15 — reinício SE e cadeia SP
+
+05/11,19h15 — snapshot17h40 já tinhaERL0000900 no mesmo contexto da confirmação17h48.
+Primeira resposta falha preservada na captura:400final17:48:24.107; redirects intermediários
+não gravados impedem ir além. Hipótese: contexto já recusado; não é causa comprovada.
+Diagnóstico sanitizado/canal oficial para revisão noREADME, sem envio/login/captcha novo.
+Autonomia permanece bloqueada, perfis preservados e gates públicos fechados.
+
+Evidências: `assets-privados/sefaz-se-reinicio-sp-cadeia-20261105-1920`,126artefatos, manifestoSHA256
+`60614f53b86cc41f89358ff79539209c1af038908853749870eb7af54a998ef9`.
+31testesNode/8arquivos na release final passaram. Zero emissão nova/solver/gasto externo.
+Gates públicos fechados/abertura conjunta, semfallbackpago; perfis SP/PE e demais pendências preservados.

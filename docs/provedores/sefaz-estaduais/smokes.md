@@ -859,3 +859,24 @@ SE: API22/719570 existente; arquivo/download200/isolamento404/replay/ledger conf
 zeroPOSTemissor. Recuperação origem não é replay local posterior. SP: correção da atribuição
 HTTP400 final sem redirects capturados; sem novo captcha/login, suporte não enviado.
 Ledgers e limites completos nos diretórios dos órgãos; não amplia disponibilidade comercial.
+
+
+## 2026-11-05,19h15 — recuperação após reinício e observação noturna
+
+**05/11,19h15:** [SE](../sefaz-se/README.md) confirmou offline a emissão nova721856/API21
+anterior e recuperou719570 porA1 após reinício completo às19h08, sem humano; PFX local corrigido,
+reentradaSSO falha preservada. Observação noturna única06/11,06h10 preparada/ativa, ainda futura,
+sem tráfego de manutenção nem emissão. [SP](../sefaz-sp/README.md): erro já existia17h40; primeira
+resposta falha capturada é400final17h48, sem redirects intermediários. Hipótese discriminante e
+diagnóstico/canal oficial apresentados, sem novo captcha/login/envio.31Node,0novaemissão/solver/
+gasto; gates públicos fechados, abertura conjunta/perfis/pendências restantes preservados.
+
+SE: três observações preservadas,4GETreport/2HTTPmTLS reais/0POSTemissor; sucesso final com
+PDF719570 conferido, não nova emissão.1910 falhou suportePFX local,1915 reentradaSSO não
+explicada,1920 sucesso; não inferir taxa/capacidade dessas amostras. API21/721856201 relida
+offline. SP: cadeia auditada sem rede e suporte preparado não enviado.
+
+Evidências: `assets-privados/sefaz-se-reinicio-sp-cadeia-20261105-1920`,126artefatos, manifestoSHA256
+`60614f53b86cc41f89358ff79539209c1af038908853749870eb7af54a998ef9`.
+31testesNode/8arquivos na release final passaram. Zero emissão nova/solver/gasto externo.
+Gates públicos fechados/abertura conjunta, semfallbackpago; perfis SP/PE e demais pendências preservados.

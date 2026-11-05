@@ -2083,3 +2083,5 @@ tags: [backlog]
 - 2026-11-05 — SP: login humano inicial autorizado após diagnóstico dos preflights; observador/timer persistente240s instalados, sessão válida ainda pendente. SE721856/API21 integral pelojobA1 semhumano/solver, isolamento/replay conferidos;86Node/gatesfechados ([provas](provedores/sefaz-sp/README.md)).
 
 - 2026-11-05 — CNDs: SE recuperou719570 após401 viaA1 atéAPI22/arquivo/download; SP auditou falha anterior ao certificado e preparou captura/rascunho de suporte,100Node, zero nova emissão/gasto/gatesfechados ([provas](provedores/sefaz-se/README.md)).
+
+- 2026-11-05 — CNDs: SE recuperou719570 após reinício completo/A1 semhumano, preservou falhaSSO e programou noite06/11,06h10 semkeepalive; SP cadeia/hipótese/canal de suporte para revisão, gatesfechados ([provas](provedores/sefaz-se/README.md)).

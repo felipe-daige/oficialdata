@@ -19,6 +19,14 @@ Preços, custo de captcha e reservas não são inferidos: autoridade em catálog
 | [cnd_estadual](../../../app/Services/Consultas/Fontes/CndEstadualFonte.php) | `infosimples` | Terceiro | sim | sim / sim | → `cnd_estadual_direta_mg` (condicional ao alvo/config) |
 | [sintegra](../../../app/Services/Consultas/Fontes/SintegraFonte.php) | `infosimples` | Terceiro | sim | fora da vitrine / sim | — |
 
+**05/11,19h15:** [SE](../sefaz-se/README.md) confirmou offline a emissão nova721856/API21
+anterior e recuperou719570 porA1 após reinício completo às19h08, sem humano; PFX local corrigido,
+reentradaSSO falha preservada. Observação noturna única06/11,06h10 preparada/ativa, ainda futura,
+sem tráfego de manutenção nem emissão. [SP](../sefaz-sp/README.md): erro já existia17h40; primeira
+resposta falha capturada é400final17h48, sem redirects intermediários. Hipótese discriminante e
+diagnóstico/canal oficial apresentados, sem novo captcha/login/envio.31Node,0novaemissão/solver/
+gasto; gates públicos fechados, abertura conjunta/perfis/pendências restantes preservados.
+
 05/11,18h50 — SE concluiu recuperação real após401 por A1/contexto204/refresh200/GETreport
 719570→API22/arquivo privado/download; zero emissão nova/humano/solver. Bytes do report
 regenerados com apenas rodapé/data de impressão diferentes; certidão/identidade/datas fiscais

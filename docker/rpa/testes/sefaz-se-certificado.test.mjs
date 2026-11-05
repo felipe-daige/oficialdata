@@ -1,8 +1,11 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import { conferirDestinoCertificadoSe, conferirTitularSe, criarClienteCertificadoSe } from '../src/sefaz-se/certificado.mjs';
+import { conferirDestinoCertificadoSe, conferirTitularSe, criarClienteCertificadoSe, conferirTlsCertificadoSe } from '../src/sefaz-se/certificado.mjs';
 const url = new URL('https://portal-cert.apps.sefaz.se.gov.br/auth/realms/fazendario/protocol/openid-connect/auth');
 for (const [k,v] of Object.entries({ scope:'openid',state:'estado-teste',response_type:'code',client_id:'broker',redirect_uri:'https://portal.apps.sefaz.se.gov.br/auth/realms/fazendario/broker/login-certificado/endpoint',nonce:'nonce-teste' })) url.searchParams.set(k,v);
 const certificado = { subject:'O=ICP-Brasil\nCN=F D D SERVICOS LTDA:63112970000107', validFrom:'2026-01-01',validTo:'2027-12-01' };
+test('SE preflight TLS recusa PFX ausente antes da rede, sem expor caminho ou senha', async () => {
+ await assert.rejects(conferirTlsCertificadoSe('/tmp/a1-se-ausente-nao-usar','SEGREDO_SE_TESTE'),e=>e.message==='A1_SE_TLS_LOCAL_INDISPONIVEL');
+});
 test('SE certificado só aceita destino oficial, callback correto e parâmetros únicos', () => {
  assert.equal(conferirDestinoCertificadoSe(url.href).hostname,url.hostname);
  for(const u of [url.href.replace('portal-cert.apps.sefaz.se.gov.br','outro.gov.br'),url.href+'&state=repetido',url.href.replace('https:','http:'),url.href+'#x']) assert.throws(()=>conferirDestinoCertificadoSe(u));

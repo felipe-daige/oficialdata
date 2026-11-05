@@ -1,0 +1,8 @@
+[Unit]
+Description=SE observacao unica apos noite sem manter sessao
+[Timer]
+OnCalendar=@INSTANTE_BRT@ America/Sao_Paulo
+Persistent=false
+Unit=oficialdata-sefaz-se-observacao.service
+[Install]
+WantedBy=timers.target

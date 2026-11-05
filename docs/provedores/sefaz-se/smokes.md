@@ -244,3 +244,17 @@ conjunta, perfis SP/PE e pendências das demais UFs preservados; sem fallback pa
 
 Log05/11,18h50 — recuperação A1 após401 comprovada até report/arquivo/API22, isolamento e replay;
 PDF nativo regenerado com mesmo conteúdo fiscal, sem emissão nova ou intervenção humana.
+
+
+## 2026-11-05,19h15 — reinício SE e cadeia SP
+
+05/11,19h15 — nova emissão721856/API21 relida e confirmada (201/umPOST/umGET), sem repetir.
+Recuperação719570 após reinício completoSE chegou ao original19h08 por401→A1→contexto204→
+refresh200→GET200, semhumano. PFX legado corrigido/verificado offline; reentradaSSO falha anterior
+preservada, causa aberta. Noite06/11,06h10 única programada/semkeepalive; ainda futura.
+31Node passaram,0emissão nova/solver/gasto; geral/API contínua/capacidade não homologados.
+
+Evidências: `assets-privados/sefaz-se-reinicio-sp-cadeia-20261105-1920`,126artefatos, manifestoSHA256
+`60614f53b86cc41f89358ff79539209c1af038908853749870eb7af54a998ef9`.
+31testesNode/8arquivos na release final passaram. Zero emissão nova/solver/gasto externo.
+Gates públicos fechados/abertura conjunta, semfallbackpago; perfis SP/PE e demais pendências preservados.
