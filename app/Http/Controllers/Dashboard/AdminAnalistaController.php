@@ -73,8 +73,16 @@ class AdminAnalistaController extends Controller
 
         $grupos = collect(self::ORDEM_ESTADOS)->mapWithKeys(fn ($estado) => [$estado => $abertos->where('estado', $estado)->values()])->all();
 
+        // Quantas PESSOAS estão em cada estado, com parecer ou sem. Sem isto a tela dizia "ninguém
+        // neste estado" com 34 pessoas em `nunca_rodou` esperando o analista escrever — a fila mostra
+        // pareceres, e o parecer sai no máximo 3 por dia (`analista:parecer --limite=3`, 07:30).
+        $pessoasPorEstado = UsuarioEstado::query()->whereNull('saiu_em')
+            ->whereIn('estado', self::ORDEM_ESTADOS)
+            ->selectRaw('estado, count(*) as total')->groupBy('estado')->pluck('total', 'estado')->all();
+
         $data = [
             'grupos' => $grupos,
+            'pessoasPorEstado' => $pessoasPorEstado,
             'rotulos' => self::ROTULO_ESTADO,
             'cores' => $this->cores(),
             'total' => $abertos->count(),

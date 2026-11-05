@@ -27,7 +27,7 @@ Pareceres do analista esperando a sua decisão, agrupados por estado. Nada é en
                 <section class="ac-card mb-4">
                     <h2 class="flex items-center gap-2">
                         <span class="px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color:{{ $cores[$estado] }}">{{ $rotulos[$estado] }}</span>
-                        <span class="text-sm text-gray-600">{{ $linhas->count() }}</span>
+                        <span class="text-sm text-gray-600">{{ $linhas->count() }} com parecer · {{ $pessoasPorEstado[$estado] ?? 0 }} no estado</span>
                     </h2>
                     @forelse($linhas as $p)
                         <a class="ac-row" data-link href="/app/admin/analista/{{ $p->user_id }}">
@@ -39,7 +39,13 @@ Pareceres do analista esperando a sua decisão, agrupados por estado. Nada é en
                             </small>
                         </a>
                     @empty
-                        <p class="ac-empty">Ninguém neste estado.</p>
+                        <p class="ac-empty">
+                            @if(($pessoasPorEstado[$estado] ?? 0) > 0)
+                                {{ $pessoasPorEstado[$estado] }} {{ $pessoasPorEstado[$estado] === 1 ? 'pessoa neste estado ainda espera' : 'pessoas neste estado ainda esperam' }} o analista escrever. Ele escreve até 3 por dia, às 07:30 (analista:parecer --limite=3).
+                            @else
+                                Ninguém neste estado.
+                            @endif
+                        </p>
                     @endforelse
                 </section>
             @endforeach
