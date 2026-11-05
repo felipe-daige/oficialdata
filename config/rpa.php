@@ -787,10 +787,13 @@ return [
         'base_url' => env('RPA_SEFAZ_SC_BASE_URL', ''),
         'timeout' => (int) env('RPA_SEFAZ_SC_TIMEOUT', 150),
     ],
-    // RR: recuperação privada do original; emissão autônoma pelo job ainda pendente.
+    // RR: job nominal comprovado; piloto administrativo exige runtime próprio configurado.
+    // Não reaproveita a autorização 2Captcha consumida nem abre o gate público.
     'sefaz_rr' => [
         'base_url' => env('RPA_SEFAZ_RR_BASE_URL', ''),
         'timeout' => (int) env('RPA_SEFAZ_RR_TIMEOUT', 150),
+        'piloto_admin' => (bool) env('RPA_SEFAZ_RR_PILOTO_ADMIN', false),
+        'piloto_ocr' => env('RPA_SEFAZ_RR_PILOTO_OCR', ''),
     ],
 
     // CE: somente manutenção; original HTML e impressão derivada, nenhum fallback.

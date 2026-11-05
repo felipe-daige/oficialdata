@@ -1,11 +1,11 @@
 ---
 status: em-andamento
-atualizado: 2026-11-04
+atualizado: 2026-11-05
 owner: OficialData
 tags: [provedor, sefaz-se, cnd-estadual, descoberta]
 ---
 
-# SEFAZ-SE — entrada oficial/SSO medidos, contrato emissor pendente
+# SEFAZ-SE — autenticação própria por certificado medida, emissor pendente
 
 [Origens](../origens.md) · [Matriz27UFs](../sefaz-estaduais/portais-uf.md)
 
@@ -47,10 +47,9 @@ Bundle e capturas completos preservados cifrados.
 
 ## Condição para implementar
 
-Continuar pela entradaServiçosOnline e medir autenticação permitida da conta/certificado com
-titular/escopo conhecidos, sessão no servidor e formulário emissor. Certificado é alternativa
-oficial a investigar, sem prova de login automático, renovação ou dispensa de intervenção.
-Os componentes do login não foram atravessados pela primeira leituraDOM; ela não permite
+Continuar pela entradaServiçosOnline e pelo contexto próprio autenticado medido abaixo.
+Certificado A1PJ já autenticou sem humano e houve refresh nativo; faltam o formulário e a
+emissão, expiração completa, recuperação e capacidade. A primeira leituraDOM não permitia
 afirmar que só existe certificado ou que não há CPF/senha. Nenhum login humano solicitado.
 
 Faltam requisitos/captcha real, contratoPOST/retorno, original/identidade/escopo/datas e
@@ -59,9 +58,52 @@ recuperação/monitor/capacidade. Preparar reserva/checkpoint/recuperação ante
 houver contrato suficiente; não implementar provider como pronto apenas pelos bundles.
 
 - [x] Página/iframe/rotas e entrada oficial medidas emChromium, zeroPOST/alvo/custo.
-- [ ] Autenticação/sessão e formulário/POST emissor.
+- [x] Autenticação oficial por A1PJ próprio, contexto e refresh nativo medidos semVNC.
+- [ ] Formulário/POST emissor e recuperação após expiração completa.
 - [ ] Documento/equivalência/provider/API/download/capacidade.
 
 Gates novos fechados, abertura conjunta/chave atual preservadas, sem fallback pago. SP/PE
 mantidos nos mesmos perfis. RJ conserva a recusa explícita histórica; RO/AM/MS e outras
 pendências intactas. Log04/11 — apósRR integral, SE avançou do wrapper para entrada oficial/SSO.
+
+## A1 próprio e sessão nativa — 04/11,22h27 a 05/11,01h
+
+O login oferece gov.br e “Certificado Digital”. A opção oficial redirecionou ao broker
+`login-certificado` e ao host `portal-cert.apps.sefaz.se.gov.br`; handshakeTLS pediu certificado
+cliente. No RPAprincipal, o A1 existente da própria OficialData foi conferido sem exportar chave
+privada ou imprimir senha, válido até24/08/2027. Não houve uso dos perfis humanosSP/PE.
+
+`src/sefaz-se/certificado.mjs` valida destino/callback/titular/prazo, reserva cifrada durável
+antes de umGET mTLS, não segue redirects no cliente certificado e recusa segundo uso.
+Primeiro preparo falhou por PKCS12/RC2 legado antes de rede; suporte legado foi limitado ao
+processo leitor/cliente. TentativaTLS seguinte falhou por cadeia incompleta da origem:
+`UNABLE_TO_VERIFY_LEAF_SIGNATURE`. A correção sustentada foi incluir **só nesse cliente** a
+intermediária públicaSectigoR36 já existente, mantendo raízes/hostname/TLS verificados;
+nenhuma alteração global deTLS/NSS ou 2FA.
+
+Na tentativa3, umGET mTLS retornou302 ao callback nativo; Chrome completou broker/login e
+trocaauthorization_code200. Servidor retornou200 emdetalhes/vínculos da própria empresa.
+Em processos/Chromes descartáveis novos, cookies cifrados da **mesma autenticação** permitiram
+reuso e POSTsnativosrefresh_token200. O servidor concedeu refresh_token/expires_in3600;
+é duração anunciada do token, não duração observada máxima nem garantia de renovação ilimitada.
+
+Seleção do vínculo existente “Empresa Não Inscrita” foi conferida peloCNPJ próprio e reservada
+antes doPOST nativo `mudar-vinculo`:204, seguido derefresh200/detalhes-vínculo/perfis/sistemas200.
+Não houve criação de vínculo. Uma primeira seleção foi barrada pela nossa guarda, e outra
+parou antes doPOST por seletor ainda não pronto; não são recusas de credencial do órgão.
+PortalServiçosOnline abriu móduloEmissão/CertidãoNegativa e iframeprivadoSicEmissao200.
+
+Coleta posterior `form1` confirmou novamente token/detalhes/vínculo/menu/iframe200, mas a
+avaliaçãoDOM do iframe terminou em **Target crashed** e não produziu o inventário de campos.
+Preservar as respostas já capturadas: não chamar isso de expiração/autenticação recusada ou
+contrato emissor comprovado. Próxima leitura precisa de capturaDOM limitada/instrumentação de
+falha do renderer antes de outro ato. ZeroPOST emissor, zero documento, solver ou custo externo.
+
+**Prova separada:** autenticação A1/reuso/refresh/contexto reais, sem intervenção humana;
+emissão/provider/Laravel/API/identidade/escopo/datas/equivalência permanecem não homologados.
+O A1PJ aceito aqui não prova aplicabilidade ao fluxo gov.br deSP. Segredos/URLsOAuth/cookies e
+corpos preservadosAES-GCM; artefatos em `/estado/sefaz-se/mtls-20261105-{1,2,3}` e cópia privada
+referenciada noledger. Três testes locais do cliente certificado aprovados; não são prova de
+autonomia24/7. SP volta a ser prioridade; a sessãoSE não será mantida por emissões.
+Log05/11 — alternativa oficial A1 autenticou semVNC e refresh nativo foi aceito; formulário
+continua pendente após falha do renderer, gates fechados e pendências nacionais preservadas.

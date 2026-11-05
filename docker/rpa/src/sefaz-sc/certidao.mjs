@@ -122,7 +122,8 @@ export function criarAtendimentoSc({ base, token, emitir = false, autorizacao, c
         try {
           etapa = 'FORMULARIO';await preparar(page, p.documento);let captcha;
           etapa = 'DESAFIO';await g.iniciar(async () => { captcha = await resolver(page,
-            { registrar: privado, classificar: classificar ? d => classificar(d, privado) : null }); });
+            { registrar: privado, classificar: classificar ? d => classificar(d, privado) : null,
+              limiteRodadas: pago ? autorizacao.maximo_tarefas : 2 }); });
           await gravarSc(dir, 'captcha.json', JSON.stringify(captcha));
           if (captcha.estado !== 'TOKEN_NATIVO') return falha('SC_DESAFIO_NAO_CONCLUIDO_SEM_SUBMISSAO');
           if (typeof page.evaluate === 'function') await privado('ANTES_BUSCAR', await page.evaluate(() => {

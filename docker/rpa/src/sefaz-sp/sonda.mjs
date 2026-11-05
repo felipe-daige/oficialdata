@@ -26,10 +26,11 @@ export async function protegerSondaSp(page) {
 }
 
 /** Usável pelo atendente ou pela sonda isolada; fecha somente a aba criada aqui. */
-export async function sondarBrowserSp(browser) {
+export async function sondarBrowserSp(browser, { instrumentar = async () => {} } = {}) {
   let page, etapa = 'ABRIR_ABA';const inicio = Date.now();
   try {
     page = await browser.newPage();
+    await instrumentar(page);
     const bloqueados = await protegerSondaSp(page);etapa = 'ENTRADA_REGULAR';
     const resposta = await page.goto(ORIGEM + BASE + '/EmitirECND', { waitUntil: 'domcontentloaded', timeout: 30000 });
     etapa = 'AGUARDAR_DOM_TERMINAL';

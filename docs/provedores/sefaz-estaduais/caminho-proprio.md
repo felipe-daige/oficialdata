@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-04
+atualizado: 2026-11-05
 owner: OficialData
 tags: [provedor, sefaz-estaduais, cnd-estadual, caminho-proprio, spec]
 ---
@@ -1021,3 +1021,23 @@ O portal pai é a entrada regular a prosseguir; não pedir login para corrigir a
 Falta medir autenticação permitida/sessão e formulário/POST emissor, depois equivalência/provider/
 API. ZeroPOST/alvo/solver/emissãoSE, R$0. Diretório institucionalSE criado com contrato parcial,
 catálogo e ledger. RJ/RO/AM/MS e demais pendências preservadas; SP/PE intactos, CE monitor ativo.
+
+### Continuação05/11 — SP prioritário e certificado SE medido
+
+[SP](../sefaz-sp/README.md) recebeu Chrome/RPA dedicado autorizado com perfil novo, sem copiar
+cookies/perfil humano. Queda do executor/reconexão/exclusão verificadas de fato, sem sessão
+autenticada; não satisfaz autonomia.28JSONs históricos auditados não preservam assertion/prazos;
+novos metadadosOAuth/WS-Fed preparados. Experimento único05/11,06h05BRT no perfil novo medirá
+parâmetros do clienteSIDEB/etapa terminal, zero login/emissão, reserva antes da entrada e
+indeterminação sem repetição. Timer04/11 consumido/mantenedor pausado/perfisSP/PE preservados.
+Sóe-CNPJ disponível; e-CPF/renovação institucional oficial ainda sem alternativa homologada.
+Nenhum novo login humano solicitado, nenhuma navegação aleatória para sustentar sessão.
+
+Enquanto SP aguarda janela, [SE](../sefaz-se/README.md) autenticou viaA1 próprio, broker/callback
+nativos, refresh200/reuso entre processos e contexto204. Portal/iframeEmissão200; avaliaçãoDOM
+posteriorTargetcrashed, logo formulário/POST/provider/API/documento/equivalência não concluídos.
+Não ampliar essa prova à autonomia24/7 ou ao gov.br deSP. CorreçõesSC de orçamento eAL de
+pareamentoCDP testadas sem tarefas pagas;RRjob19 preservado, piloto não habilitado por falta de
+configuração. Base administrativa do card ainda fora doHEAD, hooks preservados separadamente.
+AM/MS/RO/PE/demais pendências da matriz mantidas; nenhum gasto externo novo, sem fallback pago.
+Gates públicos fechados e abertura conjunta permanecem; próxima leitura é o resultadoSP06h05.

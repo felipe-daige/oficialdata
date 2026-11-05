@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-04
+atualizado: 2026-11-05
 owner: OficialData
 tags: [provedor, sefaz-rr, cnd-estadual, descoberta]
 ---
@@ -10,6 +10,17 @@ tags: [provedor, sefaz-rr, cnd-estadual, descoberta]
 Estado vigente: [prova integral de 04/11,21h48](#job-corrigido-integral--04112026-21h48-brt).
 Protocolo19 emitiu e entregou PDF original pela API sem intervenção manual, com uma tarefa2Captcha.
 Terceiro, confiabilidade sustentada, capacidade e disponibilidade comercial continuam pendentes.
+
+**Conferência05/11:** prova integral00131E preservada, nenhuma tarefa/emissão nova. Piloto
+administrativo recebeu critério explícito `prontaParaPilotoAdministrativo()`: URL/token,
+flagpiloto e OCRlocal provisionado; não reutiliza limite2Captcha consumido nem gate público.
+Configuração efetiva não satisfaz esses requisitos: **RR não foi habilitada no piloto**.
+No card em desenvolvimento aparece emhomologação; adaptação ao card/resolver foi testada na
+workingtree, cuja base administrativa ainda contém alterações fora doHEAD. Não tomar essa
+validação local por publicação completa dessa base. TestesPHP38/235asserções, inclusive conta
+comum isolada/duplicidade/download privado e recusa de configuração, sem chamada real nova.
+Revisão visualdesktop/celular nos temasclaro/escuro concluída; não muda oferta pública.
+Log05/11 — prova consolidada e guardas de provisionamento preparadas; limite pago1/1 preservado.
 
 [Origens](../origens.md) · [Matriz27UFs](../sefaz-estaduais/portais-uf.md)
 

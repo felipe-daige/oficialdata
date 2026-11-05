@@ -30,6 +30,16 @@ class CndEstadualDiretaRrFonte extends CndEstadualDiretaPortalFonteBase implemen
         return parent::pronta() && trim((string) config('rpa.sefaz_rr.base_url', '')) !== '';
     }
 
+    /** Independente do gate público: requer provisionamento explícito do runtime local.
+     * A autorização nominal 2Captcha consumida não habilita pedidos do piloto.
+     */
+    public function prontaParaPilotoAdministrativo(): bool
+    {
+        return config('rpa.sefaz_rr.piloto_admin', false)
+            && config('rpa.sefaz_rr.piloto_ocr') === 'local'
+            && filled(config('rpa.sefaz_rr.base_url')) && filled(config('rpa.token'));
+    }
+
     public function aplicavelPara(array $alvo): bool
     {
         return parent::aplicavelPara($alvo) && $this->documento($alvo) === '63112970000107';

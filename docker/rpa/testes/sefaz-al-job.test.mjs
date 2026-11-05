@@ -13,29 +13,29 @@ const p = { documento: '63112970000107', pedido_id: 'ef180093-3f79-4042-9e14-c15
 const token = 'CHAVE_LOCAL_EXCLUSIVA_DO_TESTE';
 async function fixture(t, cenario = '') {
   const base = await mkdtemp(tmpdir() + '/al-job-');t.after(() => rm(base, { recursive: true, force: true }));
-  const { dir } = diretorioAl(base, p), cdp = new EventEmitter();let browser = 0, posts = 0, fechado = 0, seq = 0;
+  const { dir } = diretorioAl(base, p), cdp = new EventEmitter();let browser = 0, posts = 0, fechado = 0, transmitido = false;
   const bytes = Buffer.from(JSON.stringify({ conteudo: pdf.toString('base64') }));
   cdp.send = async (m, d) => {
     if (m === 'Fetch.getResponseBody') return { body: (d.requestId.startsWith('e') ? bytes : Buffer.from(JSON.stringify({ success: cenario !== 'validacao_recusada' }))).toString('base64'), base64Encoded: true };
-    if (m === 'Fetch.continueRequest' && d.requestId === 'e1') {
+    if (m === 'Fetch.continueRequest' && d.requestId === 'e1' && !transmitido) {
       await access(dir + '/emissao.json');
-      const nomes = await (await import('node:fs/promises')).readdir(dir);assert.ok(nomes.some(n => n.endsWith('-CHECKPOINT_PRE_EMISSAO.enc')));posts++;
+      const nomes = await (await import('node:fs/promises')).readdir(dir);assert.ok(nomes.some(n => n.endsWith('-CHECKPOINT_PRE_EMISSAO.enc')));posts++;transmitido = true;
     }
     return {};
   };cdp.detach = async () => {};
   const page = { target: () => ({ createCDPSession: async () => cdp }), close: async () => { fechado++; }, browserContext: () => ({ cookies: async () => [{ name: 'teste', value: 'SEGREDO_NUNCA_EM_CLARO' }] }) };
   let guarda;
   const evento = async (url, method, postData, response = false) => {
-    cdp.emit('Fetch.requestPaused', { requestId: (url === EMISSAO_AL ? 'e' : 'v') + (++seq), request: { url, method, postData }, ...(response ? { responseStatusCode: 200 } : {}) });
+    cdp.emit('Fetch.requestPaused', { requestId: url === EMISSAO_AL ? 'e1' : 'v1', request: { url, method, postData }, ...(response ? { responseStatusCode: 200 } : {}) });
     await guarda.drenar();
   };
   // RequestId fixo emissor para conferir persistência anterior à transmissão.
   const emitir = async response => {
-    cdp.emit('Fetch.requestPaused', { requestId: response ? 'e2' : 'e1', request: { url: EMISSAO_AL, method: 'POST', postData: JSON.stringify({ numeroDocumento: p.documento, tipoDocumento: 'CNPJ' }) }, ...(response ? { responseStatusCode: 200 } : {}) });await guarda.drenar();
+    cdp.emit('Fetch.requestPaused', { requestId: 'e1', request: { url: EMISSAO_AL, method: 'POST', postData: JSON.stringify({ numeroDocumento: p.documento, tipoDocumento: 'CNPJ' }) }, ...(response ? { responseStatusCode: 200 } : {}) });await guarda.drenar();
   };
   const opts = { base, token, emitir: true, autorizacao: { ...p, maximo_tarefas: 2 }, classificar: async () => assert.fail('classificador real proibido no teste'),
     comChrome: async (_rotulo, f) => { browser++;return f(page); }, preparar: async () => {},
-    resolver: async () => { await evento(VALIDACAO_AL, 'POST', 'TOKEN_LOCAL_NATIVO_COM_VINTE_CARACTERES');await evento(VALIDACAO_AL, 'POST', '', true);return { estado: 'TOKEN_NATIVO', custo_usd: '0.012', tarefas: 2 }; },
+    resolver: async () => { await evento(VALIDACAO_AL, 'POST', 'TOKEN_LOCAL_NATIVO_COM_VINTE_CARACTERES');await evento(VALIDACAO_AL, 'POST', 'TOKEN_LOCAL_NATIVO_COM_VINTE_CARACTERES', true);return { estado: 'TOKEN_NATIVO', custo_usd: '0.012', tarefas: 2 }; },
     submeter: async () => { await emitir(false);if (cenario !== 'sem_resposta') await emitir(true);if (cenario === 'crash_apos_resposta') throw Error('CRASH_LOCAL'); }, limiteEsperaMs: 20,
     vigiar: async (...args) => { guarda = await (await import('../src/sefaz-al/medicao.mjs')).vigiarAl(...args);return guarda; } };
   return { base, dir, opts, chamar: () => criarAtendimentoAl(opts), contagens: () => ({ browser, posts, fechado }) };

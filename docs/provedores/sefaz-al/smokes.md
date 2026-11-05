@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-04
+atualizado: 2026-11-05
 owner: OficialData
 tags: [provedor, sefaz-al, cnd-estadual, piloto]
 ---
@@ -150,3 +150,15 @@ entregouPDF apesar do callback negativo, sem comprovar validação/autonomia; qu
 04/11/US$0,024 continuam preservadas. Código/testes/provas em `/var/www/html/assets-privados/sefaz-rr-sc-al-sp-20261104-1750`; manifesto`360d4b1e38f8de5770d9368c3c8644dfbb43cd57c2dc750c7fb33b0a2b659bf6`.
 
 Verificação final20h14:93Node/91PHP/1792asserções e gates/perfis preservados; anexo`/var/www/html/assets-privados/sefaz-rr-sc-al-sp-20261104-1750-anexo-grid`, manifesto`421f5fe4e660da666babca73f1892cb0d7d0f419cf7bb83245602cb2c130ea0c`. EtapaSC separada, nenhuma emissão adicionalRR/AL/SP.
+
+## 05/11 — resposta pareada ao pedido reservado, sem tarefa real
+
+Guarda exige requestId/corpo/método iguais entre reserva/captura e respostaCDP da validação ou
+emissão. Teste novo entrega success:true de outro requestId: RETORNO_AL_NAO_PAREADO encerra
+antes de emitir. Não atribui recusa histórica a este erro; HTTP200/success:false continuafalha.
+Mocks corrigidos para o requestId/corpo reais nas duas fases, sem contar continuação da resposta
+como segunda transmissão.7testes deguarda+8job aprovados. Nenhuma nova tarefa, validação ou
+emissão; gasto externo incrementalR$0 e limite anterior preservado. Emissor não habilitado.
+
+Provas locais em `assets-privados/sefaz-sp-dedicado-se-certificado-20261105`, manifestoSHA256
+`cf791a64d77f6f36f6bf38bfd70bde07c4220b03b457a608326eac855f22d8f1`.

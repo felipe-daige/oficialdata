@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-04
+atualizado: 2026-11-05
 owner: OficialData
 tags: [provedor, sefaz-rr, cnd-estadual, descoberta]
 ---
@@ -86,3 +86,20 @@ Pacoteprivado `assets-privados/sefaz-rr-pago-se-20261104-1`,138artefatos,
 manifestoSHA256`005045185544cb5a73c70738c2a963f3ec74b0e2c74fedaa5c1287f8d8455c79`.
 Gates/API pública fechados e perfisSP/PE conferidos21h52; CEpassivo21h51/HTTP200/arquivos própria+
 terceiro íntegros, sem emissão. Nenhuma outra tarefa paga comprada; SE recebeu apenasGETs.
+
+## 05/11 — consolidação da prova e guardas do piloto administrativo
+
+Job19/00131E anterior preservado como emissão autônoma integral própria; zero nova tarefa ou
+emissão. Limite2Captcha1/1 continua consumido. GuardaprontaParaPilotoAdministrativo exige
+URL/token/flagpiloto/OCRlocal; não usa autorização paga anterior. Configuração efetiva: URL
+vazia/flagfalse/OCRvazio/prontafalse, portanto **nenhuma habilitação**. Público segue fechado.
+
+38testesPHP/235asserções na base isolada, incluindo integração ao card em desenvolvimento,
+conta comum/privacidade/duplicidade/download/recusa antes de cobrar. Card emhomologação;
+hooksresolver/card na workingtree sobre base administrativa ainda fora doHEAD, não publicada
+junto desta frente. Guardatracked/config/teste preparados no commit; snapshot da base/hook
+privado preservado. Revisão visualdesktop1440/celular390 ×claro/escuro, semoverflow.
+
+Prova/testes/visual/gates em `assets-privados/sefaz-sp-dedicado-se-certificado-20261105`,
+manifestoSHA256 `cf791a64d77f6f36f6bf38bfd70bde07c4220b03b457a608326eac855f22d8f1`.
+Custo externo incrementalR$0; não homologa novos alvos/capacidade/OCRsustentado.

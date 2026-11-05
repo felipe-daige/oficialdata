@@ -19,13 +19,13 @@ test('AL contrato distingue validação de emissão e só aceita identidade/JSON
 });
 test('AL reserva antes do captcha, uma validação e uma emissão, nunca segunda', async t => {
  const f = await fixture(t);await f.g.iniciarDesafio(async () => assert.equal(f.reservas(), 1));
- await f.evento(valida('v'));await f.evento({ ...valida('vr'), responseStatusCode: 200 });assert.equal((await f.g.validacao).ok, true);
+ await f.evento(valida('v'));await f.evento({ ...valida('v'), responseStatusCode: 200 });assert.equal((await f.g.validacao).ok, true);
  await f.g.emitir(async () => {});await f.evento(emitir('p'));await f.evento(emitir('p2'));
  assert.equal(f.posts(), 1);assert.ok(f.cmds.some(([m, d]) => m === 'Fetch.failRequest' && d.requestId === 'p2'));
 });
 test('AL HTTP200/success:false recusa callback e bloqueia POST mesmo se a interface habilitar Emitir', async t => {
  const f = await fixture(t, null, '{"success":false}');await f.g.iniciarDesafio(async () => {});
- await f.evento(valida('v'));await f.evento({ ...valida('vr'), responseStatusCode: 200 });
+ await f.evento(valida('v'));await f.evento({ ...valida('v'), responseStatusCode: 200 });
  assert.deepEqual(await f.g.validacao, { ok: false, http: 200, criterio: 'BACKEND_SUCCESS_TRUE', success_backend: false });
  await assert.rejects(f.g.emitir(async () => assert.fail('não pode clicar')));
  await f.evento(emitir('p'));assert.equal(f.posts(), 0);
@@ -34,9 +34,16 @@ test('AL HTTP200/success:false recusa callback e bloqueia POST mesmo se a interf
 test('AL corpo ausente, inválido ou success não booleano não comprova validação', async t => {
  for (const retorno of ['{}', 'não JSON', '{"success":"true"}']) {
   const f = await fixture(t, null, retorno);await f.g.iniciarDesafio(async () => {});
-  await f.evento(valida('v'));await f.evento({ ...valida('vr'), responseStatusCode: 200 });
+  await f.evento(valida('v'));await f.evento({ ...valida('v'), responseStatusCode: 200 });
   assert.equal((await f.g.validacao).ok, false);assert.equal(f.g.estado().encerrado, true);
  }
+});
+test('AL success:true de outra requisição não valida a tentativa reservada', async t => {
+ const f = await fixture(t);await f.g.iniciarDesafio(async () => {});
+ await f.evento(valida('atual'));await f.evento({ ...valida('anterior'), responseStatusCode: 200 });
+ assert.equal((await f.g.validacao).ok, false);assert.equal(f.g.estado().encerrado, true);
+ await assert.rejects(f.g.emitir(async () => assert.fail('não emitir com resposta de outro pedido')));
+ await f.evento(emitir('p'));assert.equal(f.posts(), 0);
 });
 test('AL bloqueia emissão antes da validação e recusa validação repetida', async t => {
  const f = await fixture(t);await f.evento(emitir('precoce'));assert.equal(f.posts(), 0);

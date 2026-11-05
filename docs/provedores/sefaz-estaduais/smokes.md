@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-04
+atualizado: 2026-11-05
 owner: OficialData
 tags: [provedor, evidencias, sefaz-estaduais]
 ---
@@ -763,3 +763,20 @@ consumido, nenhuma compra adicional. Gates fechados; capacidade/terceiro/monitor
 emissão/solver/custo; provider aguarda autenticação/contrato suficiente. RJ conserva a recusa,
 SP/PE perfis preservados, CE passivo ativo. Pacote `assets-privados/sefaz-rr-pago-se-20261104-1`,
 138artefatos/manifestoSHA256`005045185544cb5a73c70738c2a963f3ec74b0e2c74fedaa5c1287f8d8455c79`.
+
+## 05/11 — SP dedicado e autenticação SE, nenhuma nova emissão
+
+[SP](../sefaz-sp/smokes.md): novo perfil/processo exclusivo, queda/reconexão/exclusão reais sem
+sessão autenticada; telemetria e diagnóstico único05/11,06h05 preparados, semlogin/emissão.
+28registros antigos não contêm prazosSAML. Sóe-CNPJ disponível, autonomiaSIDEB ainda pendente.
+[SE](../sefaz-se/smokes.md): A1PJ próprio/broker/callback/refresh/contexto medidos realmente;
+iframeEmissão200, coletaDOMTargetcrashed. SemPOST emissor/documento/provider/API homologados.
+[RR](../sefaz-rr/smokes.md): nenhuma nova tarefa/ato; guardas de provisionamento testadas, piloto
+não configurado. Basecard/resolver em workingtree fora doHEAD preservada separadamente.
+SC limite propagado/AL resposta pareada: testes locais, zero gasto/ato novo.127Node e38PHP/
+235asserções, visualRRclaro/escurodesktop/celular. CE monitor ativo, sem emissão para sustentar sessão.
+
+Pacote `assets-privados/sefaz-sp-dedicado-se-certificado-20261105`,376artefatos,
+manifestoSHA256 `cf791a64d77f6f36f6bf38bfd70bde07c4220b03b457a608326eac855f22d8f1`.
+Gasto externo incrementalR$0; novos gates públicos fechados/abertura conjunta, perfisSP/PE e
+pendências27UFs preservados, sem fallback pago ou mudanças comerciais.

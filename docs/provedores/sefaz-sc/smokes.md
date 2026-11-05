@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-04
+atualizado: 2026-11-05
 owner: OficialData
 tags: [provedor, sefaz-sc, cnd-estadual, descoberta]
 ---
@@ -134,3 +134,15 @@ Emissãoassistida01h57 não foi repetida. Código do job suporta orçamento nomi
 sem inventarR$; só captcha não autorizaemissão. Local:63NodeUFs+30motor e91PHP/1792asserções.
 Anexo `/var/www/html/assets-privados/sefaz-rr-sc-al-sp-20261104-1750-anexo-grid`,65artefatos, manifesto`421f5fe4e660da666babca73f1892cb0d7d0f419cf7bb83245602cb2c130ea0c`.
 Autonomia/monitor/capacidade permanecem pendentes; errointermitente deiframe não é veto.
+
+## 05/11 — limite nominal propagado ao resolvedor, sem tarefa real
+
+Job corrigido transmite maximo_tarefas como limiteRodadas ao resolvedor visual pago. Antes,
+limite1 poderia entrar no padrão2rodadas e terminar por exceção de orçamento sem registrar
+resultado estruturado. Teste local: uma tarefa/US$0,006 simulados, LIMITE_VISUAL_SEM_TOKEN,
+captcha.json preservado, zeroPOST/GET e replay sem solver. **Valor simulado não é gasto real.**
+15testes dejob aprovados; zero tarefa/validação/emissãoSC nova, gasto externo incrementalR$0.
+Não repete prova assistida nem consome outro limite. Correção preparada; autonomia continua
+pendente. Evidências127Node da rodada no pacote
+`assets-privados/sefaz-sp-dedicado-se-certificado-20261105`, manifestoSHA256
+`cf791a64d77f6f36f6bf38bfd70bde07c4220b03b457a608326eac855f22d8f1`.

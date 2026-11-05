@@ -22,6 +22,7 @@ export async function vigiarAl(page, plano, { reservar, marcarValidacao, marcarE
   if (![reservar, marcarValidacao, marcarEmissao, privado].every(f => typeof f === 'function')) throw Error('PERSISTENCIA_AL_OBRIGATORIA');
   const cdp = await page.target().createCDPSession(), pendentes = new Set();
   let reservada = false, desafio = false, valida = false, habilitada = false, encerrado = false, validacoes = 0, emissoes = 0, rv, re;
+  let pedidoValidacao, pedidoEmissao;
   const validacao = new Promise(r => { rv = r; }), resultado = new Promise(r => { re = r; });
   const falhar = codigo => { encerrado = true;rv({ ok: false, codigo });re({ estado: 'INDETERMINADO_SEM_REPETICAO', codigo, emissoes }); };
   cdp.on('Fetch.requestPaused', e => {
@@ -36,11 +37,13 @@ export async function vigiarAl(page, plano, { reservar, marcarValidacao, marcarE
               || typeof e.request.postData !== 'string' || e.request.postData.length < 20 || e.request.postData.length > 25000) throw Error('VALIDACAO_AL_NAO_AUTORIZADA_OU_REPETIDA');
             validacoes++;await marcarValidacao({ ...plano, iniciado_em: new Date().toISOString() });
             await privado('VALIDACAO_PEDIDO', { url: e.request.url, corpo: e.request.postData, headers: e.request.headers });
+            pedidoValidacao = { id: e.requestId, corpo: e.request.postData };
           } else if (rota === EMISSAO_AL) {
             if (e.request.method !== 'POST' || u.search || encerrado || !habilitada || !valida || emissoes !== 0) throw Error('EMISSAO_AL_NAO_AUTORIZADA_OU_REPETIDA');
             conferirPedidoAl(e.request.postData ?? '', plano);emissoes++;
             await marcarEmissao({ ...plano, iniciado_em: new Date().toISOString() });
             await privado('EMISSAO_PEDIDO', { url: e.request.url, corpo: e.request.postData, headers: e.request.headers });
+            pedidoEmissao = { id: e.requestId, corpo: e.request.postData };
           } else if (u.origin === ORIGEM && (/\/api\/private\//.test(u.pathname) || /\/reimprimir|\/emitirCertidao/.test(u.pathname))) throw Error('ROTA_AL_FORA_CONTRATO');
           else if (!['GET', 'HEAD', 'OPTIONS'].includes(e.request.method)) {
             const captcha = u.protocol === 'https:' && (u.hostname === 'hcaptcha.com' || u.hostname.endsWith('.hcaptcha.com'))
@@ -51,6 +54,9 @@ export async function vigiarAl(page, plano, { reservar, marcarValidacao, marcarE
             }
           }
         } else if ([VALIDACAO_AL, EMISSAO_AL].includes(rota)) {
+          const pareado = rota === VALIDACAO_AL ? pedidoValidacao : pedidoEmissao;
+          if (!pareado || e.requestId !== pareado.id || e.request.method !== 'POST'
+            || e.request.postData !== pareado.corpo || u.search) throw Error('RETORNO_AL_NAO_PAREADO');
           const r = await cdp.send('Fetch.getResponseBody', { requestId: e.requestId });
           const bytes = Buffer.from(r.body, r.base64Encoded ? 'base64' : 'utf8');
           if (bytes.length > 8 * 1024 * 1024) throw Error('RETORNO_AL_EXCESSIVO');

@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-04
+atualizado: 2026-11-05
 owner: OficialData
 tags: [provedor, sefaz-sc, cnd-estadual, piloto]
 ---
@@ -244,3 +244,9 @@ Anexo privado imutável `/var/www/html/assets-privados/sefaz-rr-sc-al-sp-2026110
 Preserva as duas tarefas, preparo semiframe, imagens/retornos cifrados, código/testes e gates.
 Log04/11 — automática local/paga integrada com orçamento e protocolo dinâmico corrigido;
 autonomia não homologada, limite pago encerrado e gates/abertura conjunta/perfis preservados.
+
+Log05/11 — corrigida a propagação do limite nominal de tarefas do job para o resolvedor:
+uma autorização de1tarefa não pode cair no padrão de2rodadas e perder o resultado estruturado
+de custo/interrupção. Teste local conserva `LIMITE_VISUAL_SEM_TOKEN`, gasto já registrado e
+zeroPOST/GET; replay não compra tarefa.15testes dojob aprovados. Nenhuma tarefa/emissão nova,
+nenhuma repetição da prova assistida; autonomiaSC e limite pago consumido preservados.

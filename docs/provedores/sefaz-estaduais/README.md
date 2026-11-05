@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-04
+atualizado: 2026-11-05
 owner: OficialData
 tags: [provedor, origem, sefaz-estaduais]
 ---
@@ -674,3 +674,33 @@ sessão e contrato emissor/documento/equivalência antes de implementar provider
 histórica, sem nova sondagem sem hipótese. SC/AL sem novos gastos; SP sem novo login/reagenda,
 CE monitorado sem emissão e perfisSP/PE preservados. PendênciasAM/MS/RO/PE e demaisUFs intactas.
 Provas/custos e matriz27UFs atualizados; abertura conjunta permanece decisão separada.
+
+## Avanço05/11 — SP dedicado, autenticação SE e guardas sem novas emissões
+
+Prioridade[SP](../sefaz-sp/README.md): Chrome/perfil novo exclusivo implantado, queda do executor,
+reconexão ao mesmo Chrome e exclusão mútua reais, **sem autenticação nesse teste**. PerfisSP/PE
+anteriores intactos.28registros antigos auditados não contêm prazosSAML; telemetria passa a
+capturar parâmetrosOAuth/WS-Fed e somente datas anunciadas da federação, sem segredos.
+Uma entrada diagnóstica nova05/11,06h05BRT agendada, semlogin/emissão, para o clienteSIDEB;
+não reexecuta o timer04/11 nem retoma mantenedor pausado. Requisito autônomo continua aberto.
+Usuário possui sóe-CNPJ; certificadoCPF/modalidade institucional e renovaçãoSIDEB não homologados.
+Navegação periódica não garante superar limite fixo; não pedir login só para restabelecimento.
+
+[SE](../sefaz-se/README.md): A1PJ próprio autenticou pelo broker oficial semVNC, reuso entre
+processos/refresh nativo200/contexto próprio204/iframeEmissão200 comprovados. LeituraDOM
+posterior terminouTargetcrashed; formulário/emissão/provider/API/equivalência ainda pendentes.
+LinkSE confereREADME.md existente; nenhumREDME.md encontrado. Não transferir sucessoA1 paraSP.
+
+[RR](../sefaz-rr/README.md): prova00131E/job19 preservada. Guarda de provisionamento do piloto
+preparada/testada, configuração efetiva insuficiente, portanto não habilitado. Hooks do card
+conferidos na workingtree/base administrativa ainda fora doHEAD, explicitamente separados.
+[SC](../sefaz-sc/README.md) propaga limite nominal ao resolvedor;[AL](../sefaz-al/README.md)
+confere respostaCDP contra pedido reservado. Correções locais, sem tarefa/validação/emissão nova.
+127Node/38PHP/235asserções e visualRRclaro/escurodesktop/celular registrados; não substituem
+validação funcional. CE monitor ativo/arquivos própria+terceiro íntegros, sem ato de manutenção.
+
+Pacote privado376artefatos, manifestoSHA256
+`cf791a64d77f6f36f6bf38bfd70bde07c4220b03b457a608326eac855f22d8f1`:
+`assets-privados/sefaz-sp-dedicado-se-certificado-20261105`. Gasto externo incrementalR$0.
+Matriz27UFs atualizada; AM/MS concluídos no escopo anterior, RO/PE/demais pendências preservadas.
+Gates novos fechados, abertura conjunta e ausência de fallback pago mantidas, sem mudança comercial.

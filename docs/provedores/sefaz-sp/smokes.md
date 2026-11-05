@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-04
+atualizado: 2026-11-05
 owner: OficialData
 tags: [provedor, evidencias, sefaz-sp]
 ---
@@ -824,3 +824,35 @@ zero novo login/token/emissão. Capturas públicas e estado em `/var/www/html/as
 manifesto`360d4b1e38f8de5770d9368c3c8644dfbb43cd57c2dc750c7fb33b0a2b659bf6`. PerfisSP/PE com mesmosPIDs/inícios conferidos19h51; sem prometersessão permanente.
 
 Verificação final20h14:93Node/91PHP/1792asserções e gates/perfis preservados; anexo`/var/www/html/assets-privados/sefaz-rr-sc-al-sp-20261104-1750-anexo-grid`, manifesto`421f5fe4e660da666babca73f1892cb0d7d0f419cf7bb83245602cb2c130ea0c`. EtapaSC separada, nenhuma emissão adicionalRR/AL/SP.
+
+## 05/11,00h49–01h10 BRT — dedicado exclusivo, diagnóstico de uma entrada preparado
+
+Chrome novoPID3113100/início106754711/perfilautonomia-20261105/display108; antigosSP2193895/
+80983903 ePE1943430/73636973 preservados por/proc. Perfil/base0700, CDPloopback/porta dinâmica,
+PID/argv e endpoint conferidos, capturas sensíveisAES-GCM. QuedaSIGKILL apenas do executor novo
+seguida de reconexão ao mesmo Chrome; segunda posse recusada porflock. **Sem autenticação
+nesse teste: não comprova recuperação de sessão autenticada nem da emissão.**
+
+Auditoria de28JSONs de5pacotes antigos não encontrouwresult/prazosSAML;max_age encontrado era
+atributo deSet-Cookie. Cadeia04/11 já demonstra cookiesSIDEB/SSO enviados/guarda sem bloqueios,
+sem recuperação silenciosa; não demonstraTTL, limite fixo ou política de login periódico.
+Nova telemetria captura valores limitadosprompt/max_age/wfresh e datasSAML sem assertion,
+identidade ou segredo. Metadados de prazo não validam assinatura nem garantemTTLSIDEB.
+
+Entrada de contasgov.br primeiro teve inicialização bloqueada pela nossa guarda. JavaScript
+público medido permitiu corrigir o contrato da inicialização nativa, uma vez, chegando ao
+login200/CPF/certificado. Seleção posterior de certificado não enviouPOST de seleção nemA1:
+auxiliareshCaptcha foram barrados pela guarda; não é recusa do e-CNPJ nem prova de inviabilidade.
+Nenhuma autenticação concluída, emissão, solver ou gasto externo. Oficialgov.br descreveCPF/
+certificado pessoa física e2FA;36meses referem-se ao nívelouro. Usuário só teme-CNPJ, alternativa
+por e-CPF não provisionada; A1 aceito emSE não transfere homologação paraSP.
+
+Sonda nova com reserva/replay/indeterminação sem repetição implantada. Execução fora da janela
+retornouAGUARDANDO_JANELA_BRT semrede. Timer único novo05/11,06h05BRT ativo, separado do04/11
+consumido, no perfilnovo: medir parâmetros nativos do clienteSIDEB, zero login/emissão e parada
+na tela de login. Não medeTTL nem recupera sessão antiga.43testesNodeSP aprovados; mantenedor
+antigo pausado/emissor3018 intacto, público fechado e autonomia/monitor de admissão pendentes.
+
+Provas privadas: `assets-privados/sefaz-sp-dedicado-se-certificado-20261105`,376artefatos,
+manifestoSHA256 `cf791a64d77f6f36f6bf38bfd70bde07c4220b03b457a608326eac855f22d8f1`.
+Perfis Chrome/PFX/senhas não copiados. Custo externo novoR$0, sem fallback pago ouVNC.

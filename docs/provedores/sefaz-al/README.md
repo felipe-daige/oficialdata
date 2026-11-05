@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-04
+atualizado: 2026-11-05
 owner: OficialData
 tags: [provedor, sefaz-al, cnd-estadual, piloto]
 ---
@@ -234,3 +234,10 @@ manutenção, sem habilitar emissor. Próxima prova exige hipótese explícita/l
 aplicação destas guardas antes da compra; ausência de success:true mantém bloqueio funcional.
 Log04/11 — recusa do backend passa a impedir emissão; pareamento de imagem antes do clique e
 interrupção verificadas, gates fechados/abertura conjunta, sem fallback pago.
+
+Log05/11 — guarda passa a conferir também requestIdCDP/corpo/método das respostas de validação
+e emissão contra o pedido reservado/capturado. Resposta de outro pedido, mesmo success:true,
+encerra com `RETORNO_AL_NAO_PAREADO` antes de emitir. Sete testes de guarda e oito dojob
+aprovados; mocks corrigidos para usar o mesmo requestId/corpo nas duas fasesCDP. Isso não
+atribui a recusa antiga a pareamento incorreto: causa antiga não foi fechada. Zero nova tarefa,
+validação ou emissão; release de entrega existente não reiniciada, autonomia permanece pendente.

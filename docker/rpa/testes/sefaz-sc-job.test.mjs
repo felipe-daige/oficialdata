@@ -107,6 +107,19 @@ test('SC job local conserva custoUSD sem inventar conversão em reais, inclusive
  const r = await a.consultar(p);assert.equal(r.estado, 'SUCESSO');assert.equal(r.custo_externo_reais, null);assert.equal(r.custo_captcha_usd, .006);
  const x = await a.recuperar(p);assert.equal(x.custo_captcha_usd, .006);assert.equal(x.emissao_nova, false);assert.deepEqual(f.counts(), { browsers: 1, posts: 1, gets: 1 });
 });
+test('SC orçamento de uma tarefa chega ao resolver: grade reposta encerra com custo sem pedir segunda tarefa', async t => {
+ const f = await fixture(t), classificar = async () => assert.fail('não comprar no teste');
+ classificar.pago = true;classificar.limite = 1;let chamadas = 0;
+ const a = criarAtendimentoSc({ ...f.opts, classificar,
+  autorizacao: { ...f.opts.autorizacao, solver_pago: true, maximo_tarefas: 1, emissao: true },
+  resolver: async (_page, opts) => { chamadas++;assert.equal(opts.limiteRodadas, 1);
+   return { estado: 'LIMITE_VISUAL_SEM_TOKEN', tarefas: 1, custo_usd: .006, custo_externo_reais: null }; } });
+ const r = await a.consultar(p);assert.equal(r.codigo, 'SC_DESAFIO_NAO_CONCLUIDO_SEM_SUBMISSAO');
+ const captura = JSON.parse(await readFile(f.dir + '/captcha.json', 'utf8'));
+ assert.equal(captura.custo_usd, .006);assert.equal(captura.tarefas, 1);
+ assert.equal((await a.consultar(p)).estado, 'FALHA');assert.equal(chamadas, 1);
+ assert.deepEqual(f.counts(), { browsers: 1, posts: 0, gets: 0 });
+});
 test('SC cookies somente host/path válidos, renovação e exclusão nativas; nunca cookie alheio', () => {
  const cookies = [{ domain: '.sef.sc.gov.br', path: '/', name: 'pai', value: 'ok' },
   { domain: 'outro.sef.sc.gov.br', path: '/', name: 'outro', value: 'NUNCA' },

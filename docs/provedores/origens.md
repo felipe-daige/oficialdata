@@ -693,3 +693,10 @@ uma2Captcha/US$0,0055, replay/isolamento/recuperação conferidos; oferta/capaci
 gates fechados. [SE](sefaz-se/README.md): wrapper/iframe corrigidos na memória, entradaServiçosOnline
 oficial→SSO/login200; sem autenticar/emitir/gastar. Contrato parcial/catálogo/ledger do órgão criados.
 [27UFs](sefaz-estaduais/portais-uf.md) mantêm pendências deSP/PE/RO e demais estados, sem fallback pago.
+
+05/11 — [SP](sefaz-sp/README.md) dedicado exclusivo implantado/queda/exclusão verificadas sem
+sessão autenticada; diagnóstico de uma entrada05/11,06h05 preparado, autonomia pendente.
+[SE](sefaz-se/README.md) A1PJ próprio/refresh/contexto reais sem humano, iframe200/coletaDOM
+Targetcrashed, emissão não medida. RR piloto não provisionado/limite pago consumido, SC/AL
+correções locais sem gasto novo. [27UFs](sefaz-estaduais/portais-uf.md) preservam os demais bloqueios;
+gates públicos fechados, perfisSP/PE intactos e sem fallback pago.

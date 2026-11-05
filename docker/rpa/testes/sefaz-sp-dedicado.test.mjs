@@ -1,0 +1,17 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import { conferirBaseDedicadoSp, conferirChromeDedicadoSp, conferirEndpointDedicadoSp } from '../src/sefaz-sp/dedicado.mjs';
+test('SP recusa porta antiga ocupada por outro navegador ou socket externo', () => {
+ const a='38539\n/devtools/browser/abc-123';
+ assert(conferirEndpointDedicadoSp(a,{webSocketDebuggerUrl:'ws://127.0.0.1:38539/devtools/browser/abc-123'}));
+ for(const url of ['ws://127.0.0.1:38539/devtools/browser/abc-456','ws://externo.example:38539/devtools/browser/abc-123','ws://127.0.0.1:38540/devtools/browser/abc-123','wss://127.0.0.1:38539/devtools/browser/abc-123']) assert(!conferirEndpointDedicadoSp(a,{webSocketDebuggerUrl:url}));
+});
+test('SP laboratório recusa perfis humanos, caminhos relativos e displays compartilhados', () => {
+ assert.equal(conferirBaseDedicadoSp('/estado/sefaz-sp/autonomia-20261105', ':108').perfil, '/estado/sefaz-sp/autonomia-20261105/perfil');
+ for (const b of ['/estado/chromes/sefaz-sp-isolado-20261102/perfil','/estado/chromes/sefaz-humano-20261101-2','/tmp/sp','/estado/sefaz-sp/autonomia-20261105/../perfil']) assert.throws(()=>conferirBaseDedicadoSp(b,':108'));
+ for(const d of [':90',':0','localhost:108',':108;echo x']) assert.throws(()=>conferirBaseDedicadoSp('/estado/sefaz-sp/autonomia-20261105',d));
+});
+test('SP reconexão exige perfil exato, porta loopback e processo principal do Chrome', () => {
+ const p='/estado/sefaz-sp/autonomia-20261105/perfil',a=['/usr/bin/google-chrome','--user-data-dir='+p,'--remote-debugging-port=0','--remote-debugging-address=127.0.0.1'];
+ assert(conferirChromeDedicadoSp(a,p));assert(!conferirChromeDedicadoSp(a,p+'-outro'));
+ assert(!conferirChromeDedicadoSp(a.map(x=>x.replace('127.0.0.1','0.0.0.0')),p));assert(!conferirChromeDedicadoSp([...a,'--type=renderer'],p));
+});

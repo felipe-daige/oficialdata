@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-04
+atualizado: 2026-11-05
 owner: OficialData
 tags: [provedor, origem, sefaz-sp, cnd-estadual, govbr]
 ---
@@ -8,6 +8,85 @@ tags: [provedor, origem, sefaz-sp, cnd-estadual, govbr]
 # SEFAZ-SP — SIDEB em piloto, autonomia24/7 pendente, gate fechado
 
 [Origens](../origens.md) · [Spec estadual](../sefaz-estaduais/caminho-proprio.md)
+
+## Prioridade SP — executor dedicado e diagnóstico preparado em 05/11
+
+**Autonomia continua pendente.** A recuperação silenciosa de04/11,06h05 falhou mesmo com
+cookies SIDEB/SSO enviados e zero bloqueios da guarda. Não há prova de perda do jar, reinício
+do Chrome ou bloqueio do coletor naquela execução. A passagem autenticado20h17→login20h22
+da véspera só delimita a perda; faltam os parâmetros/cadeia completos daquele instante para
+atribuir inatividade, teto fixo, políticaSSO ou falha de renovação. Realm comrefresh anunciado
+não prova concessão ao clienteSIDEB. O mantenedor continua pausado: timer vivo não é observação
+funcional nem renovação. Não pedir login apenas para recolocar o serviço no ar.
+
+Auditoria adicional de28JSONs emcinco pacotes de recuperação/manutenção antigos: não há
+`wresult` nem prazosSAML (`NotOnOrAfter`/`AuthnInstant`/`SessionNotOnOrAfter`) nessas capturas.
+O único `max_age` encontrado é atributo deSet-Cookie, não parâmetroOAuth. Não é possível
+reconstituir esses prazos a partir desses registros; a telemetria nova preserva somente datas
+anunciadas da federação, sem assertion/identidade, e não as trata comoTTL efetivo doSIDEB.
+
+- [x] Chrome exclusivo novo: `/estado/sefaz-sp/autonomia-20261105/perfil`, display`:108`,
+  PID3113100/início106754711 na implantação. Nenhuma cópia de perfil/cookies de SP/PE.
+  Diretórios0700, capturas de autenticação cifradasAES-GCM, CDPloopback/porta dinâmica;
+  confere PID/início/argv/perfil e identidade do endpointCDP antes de conectar.
+- [x] Queda controlada somente do novo executor (`SIGKILL`) e reconexão por outro processo
+  ao mesmo Chrome/PID/início; segunda posse simultânea recusada porflock do kernel.
+  **Teste sem sessão autenticada: não prova recuperação de autenticação após reinício.**
+- [x] Entrada normal de gestão de conta gov.br chegou ao login200/CPF e opção
+  “Seu certificado digital”, sem enviar identidade/credenciais ou resolvercaptcha. O erro
+  inicial de comunicação foi causado pela nossa guarda noPOST de inicialização; após medir
+  oJavaScript público, permitiu-se uma única inicialização nativa com retorno à raiz.
+  Isso não é recusa de credencial nem teste do clienteSIDEB; auxiliareshCaptcha bloqueados
+  não são prova de inviabilidade. Zero autenticações/emissões/custo externo.
+- [x] Telemetria passou a registrar somente valores permitidos de `prompt`, `max_age`,
+  `wfresh`, tipo de resposta e presença deopenid/offline_access. Identificadores livres,
+  códigos, state, nonce, tokens e valores de cookies continuam omitidos do resumo.
+- [x] Sonda exclusiva preparada/testada e implantada; fora da janela retorna
+  `AGUARDANDO_JANELA_BRT` sem abrir conexão/navegar. Reserva durável antes da entrada,
+  replay do resultado e reserva sem conclusão impedem repetir experimento indeterminado.
+- [ ] Única entradaSIDEB agendada para **05/11 às06h05BRT**, unidade
+  `oficialdata-sefaz-sp-diagnostico-dedicado-20261105.timer`. **Experimento novo, distinto do
+  timer04/11 já consumido**, no perfil novo, semlogin/emissão. Hipótese: descobrir se a cadeia
+  nativa do clienteSIDEB exige autenticação recente/forçada (`wfresh`/`prompt`/`max_age`) e em
+  qual camada termina. Não altera parâmetrosOAuth/WS-Fed. Login terminal encerra a sonda;
+  sem loop, semVNC automático, sem retomar mantenedor ou apagar reserva.
+
+Aplicação: release em `/estado/sefaz-sp/autonomia-20261105/release`, ferramenta
+`docker/rpa/ferramentas/sefaz-sp-diagnostico-dedicado.mjs`; resultado em
+`diagnostico-resultado.json`, cadeia sanitizada em `diagnostico-rede.json`, corpos/URLs/cookies
+somente nos checkpoints cifrados. Conferir resultado/manifesto antes de qualquer próximo ato;
+reinício da ferramenta recupera apenas a conclusão existente. O timer transitório não é
+supervisor de produção nem monitor de admissão. A rota emissora3018 não foi substituída.
+
+### Mecanismos oficiais e limites atuais
+
+A [página oficialSP](https://portal.fazenda.sp.gov.br/servicos/certidoes/Paginas/Certidao-Unica-de-Debitos-Sefaz-PGE.aspx)
+publicaSIDEB comgov.br prata ou superior, sem contratoM2M nessa página. O
+[roteiroLoginÚnico](https://acesso.gov.br/roteiro-tecnico/iniciarintegracao.html) descreve
+authorization_code e tokens do cliente integrado; criar outro cliente não concede sessão
+aoSIDEB. Não foi encontrada concessão de refresh para oSIDEB; ausência na descoberta/manual
+não demonstra impossibilidade de modalidade institucional a confirmar com o órgão.
+
+A [orientação oficial de certificado](https://www.gov.br/governodigital/pt-br/acessibilidade-e-usuario/atendimento-gov.br/duvidas-na-conta-gov.br/duvidas-no-login-com-certificado-no-gov.br)
+descreve login porCPF/certificado de pessoa física e preserva2FA se ativado. Os36meses ali
+citados são duração do **nível ouro**, nãoTTL da sessão. Usuário confirmou em05/11 possuir
+somentee-CNPJ. O A1PJ já aceito emSE não comprova aplicabilidade ao gov.br/SP. Alternativas a
+validar: e-CPF provisionado com segurança, respeitando eventual2FA, ou integração/delegação
+oficial disponibilizada pela SEFAZ para a mesma certidãoSFP/PGE. Nenhuma está homologada;
+não substituir por certidão de cobertura menor nem desativar2FA para obter autonomia.
+
+Navegação periódica só ajuda se renovar autenticação no servidor; mouse aleatório/troca de
+páginas não é mecanismo de renovação. As13leituras autenticadas anteriores terminaram em
+login apesar da cadência5min. Separar expiração por inatividade de limite fixo exigirá sinal
+do servidor ou experimento comparativo preparado, não outro login de restabelecimento.
+
+**Critérios ainda abertos:** autenticação automática aplicável; pedidos reais em momentos
+separados; expiração/recuperação/reinício autenticado; checkpoint de emissão/download sem
+reemissão; fila/isolamento do novo executor; monitor funcional que recuse sessão inválida
+antes de aceitar pedido; capacidade/sustentação. Os43testesNodeSP e o teste real do executor
+não substituem essas provas. Perfis antigosSP/PE e gates públicos permanecem preservados.
+Log05/11 — dedicado implantado, queda/exclusão verificadas, diagnóstico oficial de uma entrada
+preparado para janela; nenhuma nova autenticação/emissão e nenhum gasto externo.
 
 ## Retomada para sessão nova — 03/11/2026
 

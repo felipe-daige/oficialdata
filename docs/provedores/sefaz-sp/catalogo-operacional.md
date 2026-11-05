@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-04
+atualizado: 2026-11-05
 owner: OficialData
 tags: [provedor, catalogo, sefaz-sp]
 ---
@@ -11,7 +11,7 @@ tags: [provedor, catalogo, sefaz-sp]
 
 | Chave vendida | Executor atual | Caminho próprio |
 |---|---|---|
-| `cnd_estadual`, alvo `uf=SP` | Normal:`infosimples`,`sefaz/sp/certidao-debitos`;condicional:`sefaz_sp_certidao` | SIDEB em manutenção, gate fechado. Originais históricos de dois alvos/replay preservados; recuperação silenciosa04/11,06h05 falhou. Autonomia24/7 não atendida; refresh do realmIDP-SP não prova concessãoSIDEB/renovação upstream. Nenhum novo login ou reagendamento; causa/TTL e contrato autônomo pendentes |
+| `cnd_estadual`, alvo `uf=SP` | Normal:`infosimples`,`sefaz/sp/certidao-debitos`;condicional:`sefaz_sp_certidao` | SIDEB em manutenção, gate fechado. Recuperação silenciosa04/11 falhou; autonomia sem login recorrente não atendida. Novo Chrome exclusivo05/11 com queda/reconexão/exclusão verificadas sem autenticação. Uma entrada diagnóstica própria agendada06h05, semlogin/emissão; causa/TTL, credencial oficial aplicável e fluxo autônomo pendentes. PerfisSP/PE preservados |
 
 ## Demais fontes preservadas — fotografia de07/10/2026
 

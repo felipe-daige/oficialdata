@@ -2069,3 +2069,5 @@ tags: [backlog]
 - 2026-11-04 — CND própriaRR: job17 emitiu015134 porOCR local, entrega recuperada pelo GET→API/arquivo/download; cliqueCDP corrigido, prova direta/OCR/escala pendentes, gates fechados ([provas](provedores/sefaz-rr/smokes.md)).
 
 - [x] 2026-11-04 — RR: job19 integral/00131E, uma2Captcha/US$0,0055, arquivo/API/isolamento/recuperação conferidos; SE descoberta da entrada oficial/SSO após wrapper404, contrato emissor pendente, gates fechados ([provas](provedores/sefaz-rr/smokes.md)).
+
+- 2026-11-05 — CNDs: SP dedicado/queda/exclusão e diagnóstico único06h05 preparados; autonomia pendente/sóe-CNPJ disponível. SE A1/refresh/contexto reais, formulário pendente; RR piloto não configurado e SC/AL corrigidos localmente, gates fechados ([estado](provedores/sefaz-sp/README.md)).

@@ -52,3 +52,21 @@ it('RR sem nó dono ou intenção não envia consulta nem usa fallback', functio
         ->and($p->consultar('', ['documento' => '63112970000107', 'pedido_id' => (string) Str::uuid(), 'responsavel_api_id' => '42'])->status)->toBe('retry');
     Http::assertNothingSent();
 });
+
+it('RR prontidão do piloto é independente do gate público e recusa reutilização do solver pago', function () {
+    $f = new CndEstadualDiretaRrFonte;
+    config(['rpa.sefaz_rr.base_url' => 'http://rr-piloto.test', 'rpa.token' => 'token-local-teste',
+        'rpa.sefaz_rr.piloto_admin' => true, 'rpa.sefaz_rr.piloto_ocr' => 'local']);
+    expect($f->prontaParaPilotoAdministrativo())->toBeTrue()->and($f->pronta())->toBeFalse();
+    foreach (['' => 'ausente', '2captcha' => 'limite nominal consumido'] as $modo => $motivo) {
+        config(['rpa.sefaz_rr.piloto_ocr' => $modo]);
+        expect($f->prontaParaPilotoAdministrativo())->toBeFalse($motivo);
+    }
+    config(['rpa.sefaz_rr.piloto_ocr' => 'local', 'rpa.sefaz_rr.piloto_admin' => false]);
+    expect($f->prontaParaPilotoAdministrativo())->toBeFalse();
+    config(['rpa.sefaz_rr.piloto_admin' => true, 'rpa.sefaz_rr.base_url' => '']);
+    expect($f->prontaParaPilotoAdministrativo())->toBeFalse();
+    config(['rpa.sefaz_rr.base_url' => 'http://rr-piloto.test', 'rpa.token' => '']);
+    expect($f->prontaParaPilotoAdministrativo())->toBeFalse();
+    Http::assertNothingSent();
+});

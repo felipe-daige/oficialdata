@@ -1,5 +1,19 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {cookiesRecebidosSp,rotaPublicaSp,observarRedeManutencaoSp}from'../src/sefaz-sp/rede-manutencao.mjs';
+import {cookiesRecebidosSp,rotaPublicaSp,observarRedeManutencaoSp,parametrosAutenticacaoSp,metadadosFederacaoSp}from'../src/sefaz-sp/rede-manutencao.mjs';
+test('SP preserva só prazos SAML anunciados e nunca conteúdo da assertion',()=>{
+ const xml='<Assertion segredo="SEGREDO"><NameID>CPF_PRIVADO</NameID><Conditions NotBefore="2026-11-05T10:00:00Z" NotOnOrAfter="2026-11-05T11:00:00Z"/><AuthnStatement AuthnInstant="2026-11-05T09:59:00Z" SessionNotOnOrAfter="SEGREDO"/></Assertion>';
+ const corpo=new URLSearchParams({wresult:xml,wctx:'SEGREDO'}).toString(),r=metadadosFederacaoSp(corpo);
+ assert.deepEqual(r.prazos.NotOnOrAfter,['2026-11-05T11:00:00.000Z']);assert.equal(r.assinatura_validada,false);
+ assert(!JSON.stringify(r).includes('SEGREDO'));assert(!JSON.stringify(r).includes('CPF_PRIVADO'));assert(!r.prazos.SessionNotOnOrAfter);
+ assert.equal(metadadosFederacaoSp(corpo+'&wresult=OUTRO'),null);assert.equal(metadadosFederacaoSp('x'.repeat(1024*1024+1)),null);
+});
+test('SP distingue pedido de autenticação nova e silenciosa sem vazar parâmetros livres',()=>{
+ const u='https://idp.sp.gov.br/auth/realms/idpsp/protocol/openid-connect/auth?prompt=none&max_age=0&wfresh=0&scope=openid%20offline_access%20SEGREDO&client_id=SEGREDO&state=SEGREDO&redirect_uri='+encodeURIComponent('https://www4.fazenda.sp.gov.br/SIDEB/CertidaoNegativaDebitos/signin-wsfed?code=SEGREDO');
+ const r=rotaPublicaSp(u);assert.equal(r.autenticacao.prompt,'none');assert.equal(r.autenticacao.max_age,0);assert.equal(r.autenticacao.wfresh,0);
+ assert.deepEqual(r.autenticacao.escopos,['openid','offline_access']);assert.equal(r.autenticacao.retorno.rota,'/SIDEB/CertidaoNegativaDebitos/signin-wsfed');assert(!JSON.stringify(r).includes('SEGREDO'));
+ const ruim=parametrosAutenticacaoSp('https://sso.acesso.gov.br/authorize?prompt=CPF_PRIVADO&max_age=CPF_PRIVADO&wa=CPF_PRIVADO');
+ assert(!JSON.stringify(ruim).includes('CPF_PRIVADO'));assert.equal(ruim.prompt,'VALOR_OMITIDO');
+});
 test('SP atributos de renovação não expõem cookies tokens ou query do SSO',()=>{
  const r=cookiesRecebidosSp({'Set-Cookie':'FedAuth=SEGREDO; Path=/; Expires=Wed, 04 Nov 2026 00:00:00 GMT; HttpOnly; Secure\nKEYCLOAK_SESSION=SEGREDO; Max-Age=3600; Secure\nCPF_PRIVADO=SEGREDO'});
  assert.equal(r.length,2);assert.equal(r[0].expires,'2026-11-04T00:00:00.000Z');assert.equal(r[1].max_age,3600);assert.equal(JSON.stringify(r).includes('SEGREDO'),false);

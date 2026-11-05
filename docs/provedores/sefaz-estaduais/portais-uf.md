@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-04
+atualizado: 2026-11-05
 owner: OficialData
 tags: [provedor, origem, sefaz-estaduais, cnd-estadual, caminho-proprio]
 ---
@@ -64,7 +64,7 @@ achados posteriores e o [handoff](caminho-proprio.md#próxima-frente--ac-genexus
 
 ## Matriz atual das 27 UFs
 
-Atualização04/11/2026,17h40 BRT; provas reais e verificações locais discriminadas por órgão.
+Atualização05/11/2026,01h10 BRT; provas reais e verificações locais discriminadas por órgão.
 
 A tabela de URLs acima preserva o GET de29/10. Esta matriz reúne a prova mais recente e a
 próxima lacuna concreta. **Piloto não é oferta aberta**: todos os gates novos continuam
@@ -98,11 +98,11 @@ na origem são identificados separadamente. Disponibilidade refere-se ao caminho
 | RJ | DescobertaSPA/captcha/WAF | Não comprovada | Não comprovado | Fechada/abertura conjunta | Medir navegação e submit nativos, resultado/PDF e escopo unificado; sem contrato emissor próprio completo |
 | RN | Timeout em GET histórico | Não comprovada | Não comprovado | Fechada/abertura conjunta | Medir acesso Chromium e domínio final daUVT, depois formulário; timeout isolado não prova inviabilidade |
 | RO | Dois POSTs→302/erro semPDF, pareamento conferido; capturaNetworkExtraInfo preparada/testada localmente | Não comprovada | Não comprovado | Fechada/abertura conjunta | Causa verificável/referência funcional antes de terceiroPOST; instrumentação não explica erro antigo. Provider/API ainda sem original/contrato suficiente |
-| RR | Novo00131E/7033bytes pelo job19 integral: origem→provider→arquivo privado→downloadAPI200 sem intervenção manual; identidade/escopo/datas conferidos. Uma ImageToTextTask/US$0,0055 | Comprovada uma amostra própria com2Captcha; não comprova24/7/escala/taxaOCR | Job19 direto; replay posterior semrede/outro dono recusado. Job17/015134 foi recuperaçãoGET; protocolo9/0170E6 permanece reuso | Fechada/abertura conjunta | Terceiro/desfechos/monitor/lote/concorrência e operação sustentada. Limite pagoRR1/1 consumido, sem compra/reemissão automática. Gate/URL fechados e card indisponível; não ampliar escopo/validação cadastral |
+| RR | Job19/00131E integral preservado, sem nova tarefa/emissão. Guarda explícita de provisionamento do piloto administrativo implementada/testada | Comprovada uma amostra própria com2Captcha; não comprova24/7/escala/taxaOCR | Job19 direto; replay posterior semrede/outro dono recusado. Job17/015134 foi recuperaçãoGET; protocolo9/0170E6 permanece reuso | Fechada/abertura conjunta; piloto não habilitado | URL/token/flag/OCRlocal não provisionados; limite pago1/1 consumido não habilita piloto. Card emhomologação na workingtree, base administrativa ainda fora doHEAD. Terceiro/desfechos/monitor/capacidade/sustentação pendentes |
 | RS | Caminho web existente ativo/Altcha; API privada conta comum e original | Web existente; continuidade não ampliada aqui | Original+API privada | Web existente; API conjunta fechada | Sustentação operacional/desfechos e liberação API conjunta separada; não confundir CSF com sessãoCCC |
 | SC | Nova260140514072741 pelo job assistido já comprovada; automática local/GridTask integrada, protocolo de imagens dinâmicas corrigido.2GridTask/US$0,012 sem token, zeroPOSTSEF/emissão no novo experimento | Pendente; nenhum token final automático nas amostras novas | Novo original/API assistida+recuperação local; reuso anterior separado | Fechada/abertura conjunta | Completar desafio e validar emissão automática no job com orçamento nominal;2/2tarefas consumidas. Modelo local insuficiente e iframe intermitente sem causa fechada. Terceiro/desfechos/monitor/capacidade pendentes; card emhomologação |
-| SE | Chromium04/11: SharePoint200 contém iframeSicEmissao; rota antiga→404. Rota publicada/private→SSO400/redirect_uri inválido; entrada oficialServiçosOnline→login200/CertificadoDigital | Não comprovada | Sem documento/POST emissor | Fechada/abertura conjunta | Usar entrada oficial, medir autenticação permitida/sessão e formulário emissor. Não herdar contratoSharePoint/reCAPTCHA da página externa; sem provider/contratoPOST suficiente. [Provas](../sefaz-se/README.md), custoR$0 |
-| SP | Recuperação silenciosa06h05 falhou: cookies enviados, SIDEB/SSO→gov.br/login. Discovery público IDP-SP anunciarefresh/offline_access; gov.br não anunciarefresh_token | Requisito24/7 não atendido | Provas anteriores; sem restauração nova | Fechada/abertura conjunta | Falta contrato/concessão de renovação ou credencial oficial utilizável peloSIDEB; opções do realm/certificado não provam autonomia. Sem novo login/reagendamento, causa/TTL original abertos; ambiente dedicado só isola |
+| SE | A1PJ próprio autenticou semVNC; reuso entre processos/refresh nativo200/contexto próprio204 e iframeEmissão200. ColetaDOM posterior terminouTargetcrashed | Login/refresh comprovados; emissão não comprovada | Sem documento/POST emissor | Fechada/abertura conjunta | Ler formulário com captura limitada após falha do renderer; medir emissão/identidade/escopo/equivalência/provider/API, expiração completa/capacidade. Não herdar contratoSharePoint; [provas](../sefaz-se/README.md), custoR$0 |
+| SP | Recuperação silenciosa04/11 falhou comcookies enviados. Novo Chrome exclusivo05/11: queda/reconexão e exclusão reais sem sessão autenticada; telemetriaOAuth/WS-Fed ampliada | Requisito autônomo não atendido | Provas anteriores; recuperação autenticada nova não comprovada | Fechada/abertura conjunta | Uma entrada diagnóstica no perfil novo05/11,06h05, semlogin/emissão, para parâmetros nativos. Usuário possui sóe-CNPJ; e-CPF/modalidade institucional e concessão de renovaçãoSIDEB não homologados. Causa/TTL original abertos; monitor de admissão/checkpoint emissor/capacidade do dedicado pendentes |
 | TO | Rota GeneXus/campos/finalidade/reCAPTCHA localizados | Não comprovada | Não comprovado | Fechada/abertura conjunta | Medir emissão nativa e original; reimpressão semcaptcha exige controle prévio e não substitui emissor |
 
 DF/MA agora têm leituras de alcance HTTP no timer passivo5min, estado técnicoDF3020 e
