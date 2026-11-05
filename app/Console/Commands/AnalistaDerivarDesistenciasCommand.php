@@ -16,6 +16,9 @@ use Illuminate\Support\Facades\DB;
  * 🔴 Uma desistência por SESSÃO, nunca por evento: o recálculo emite `custo_calculado` a cada
  * clique de checkbox, e contar por evento transformaria o agregado por fonte em contagem de clique.
  *
+ * 🔴 A quietude de 30 min conta a partir do ÚLTIMO cálculo da sessão, não do primeiro (o brief
+ * original dizia "mais velho que 30 min"): sessão que ainda recalcula no minuto 29 não desistiu.
+ *
  * 🔴 A data de corte é calculada no PHP. O PostgreSQL daqui roda em America/Sao_Paulo e as colunas
  * são `timestamp` sem fuso gravadas em UTC; comparar com `now()` do SQL erraria 3 horas.
  */
@@ -52,8 +55,13 @@ class AnalistaDerivarDesistenciasCommand extends Command
                 continue;
             }
 
+            // O lote pertence à sessão pelo tab_id (o sessao_id do cálculo É o tab_id da aba): quem
+            // precifica uma combinação cara numa aba e roda uma barata em outra abandonou a cara.
+            // Só lote SEM tab_id (antigo/API) cai na regra frouxa de usuário + tempo.
             $executou = ConsultaLote::where('user_id', $s->user_id)
-                ->where('created_at', '>=', $s->primeiro)->exists();
+                ->where(fn ($q) => $q->where('tab_id', $s->sessao_id)
+                    ->orWhere(fn ($q2) => $q2->whereNull('tab_id')->where('created_at', '>=', $s->primeiro)))
+                ->exists();
             if ($executou) {
                 continue;
             }

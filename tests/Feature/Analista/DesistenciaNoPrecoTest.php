@@ -94,3 +94,44 @@ it('nao duplica na segunda passada', function () {
 
     expect(EventoUso::where('tipo', EventoUso::CUSTO_SEM_EXECUTAR)->count())->toBe(1);
 });
+
+it('mantem a desistencia da aba A quando o lote saiu na aba B', function () {
+    $user = User::factory()->create();
+    calculos($user, 'aba-A', 3, 40, ['cnd_federal', 'cndt']);
+    ConsultaLote::create([
+        'user_id' => $user->id, 'status' => ConsultaLote::STATUS_FINALIZADO, 'total_participantes' => 1,
+        'creditos_cobrados' => 0, 'tab_id' => 'aba-B',
+    ]);
+
+    derivar();
+
+    $evento = EventoUso::where('tipo', EventoUso::CUSTO_SEM_EXECUTAR)->sole();
+    expect($evento->sessao_id)->toBe('aba-A');
+});
+
+it('lote da mesma aba cancela a desistencia mesmo com outra aba ativa', function () {
+    $user = User::factory()->create();
+    calculos($user, 'aba-A', 2, 40);
+    ConsultaLote::create([
+        'user_id' => $user->id, 'status' => ConsultaLote::STATUS_FINALIZADO, 'total_participantes' => 1,
+        'creditos_cobrados' => 0, 'tab_id' => 'aba-A',
+    ]);
+
+    derivar();
+
+    expect(EventoUso::where('tipo', EventoUso::CUSTO_SEM_EXECUTAR)->count())->toBe(0);
+});
+
+it('lote sem tab_id depois do calculo cancela a desistencia (fallback)', function () {
+    $user = User::factory()->create();
+    calculos($user, 'aba-A', 2, 40);
+    $lote = ConsultaLote::create([
+        'user_id' => $user->id, 'status' => ConsultaLote::STATUS_FINALIZADO, 'total_participantes' => 1,
+        'creditos_cobrados' => 0, 'tab_id' => null,
+    ]);
+    $lote->forceFill(['created_at' => now()->subMinutes(20)])->saveQuietly();
+
+    derivar();
+
+    expect(EventoUso::where('tipo', EventoUso::CUSTO_SEM_EXECUTAR)->count())->toBe(0);
+});
