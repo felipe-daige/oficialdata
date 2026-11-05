@@ -135,3 +135,52 @@ it('lote sem tab_id depois do calculo cancela a desistencia (fallback)', functio
 
     expect(EventoUso::where('tipo', EventoUso::CUSTO_SEM_EXECUTAR)->count())->toBe(0);
 });
+
+function loteEm(User $user, ?string $tab, int $minutosAtras): void
+{
+    $lote = ConsultaLote::create([
+        'user_id' => $user->id, 'status' => ConsultaLote::STATUS_FINALIZADO, 'total_participantes' => 1,
+        'creditos_cobrados' => 0, 'tab_id' => $tab,
+    ]);
+    $lote->forceFill(['created_at' => now()->subMinutes($minutosAtras)])->saveQuietly();
+}
+
+it('lote da mesma aba anterior ao calculo nao cancela a desistencia', function () {
+    $user = User::factory()->create();
+    loteEm($user, 'aba-A', 120);
+    calculos($user, 'aba-A', 2, 40);
+
+    derivar();
+
+    expect(EventoUso::where('tipo', EventoUso::CUSTO_SEM_EXECUTAR)->count())->toBe(1);
+});
+
+it('lote sem tab_id anterior ao calculo nao cancela a desistencia', function () {
+    $user = User::factory()->create();
+    loteEm($user, null, 120);
+    calculos($user, 'aba-A', 2, 40);
+
+    derivar();
+
+    expect(EventoUso::where('tipo', EventoUso::CUSTO_SEM_EXECUTAR)->count())->toBe(1);
+});
+
+it('aba B que calcula e executa nao desiste, aba A sim', function () {
+    $user = User::factory()->create();
+    calculos($user, 'aba-A', 2, 40);
+    calculos($user, 'aba-B', 2, 38);
+    loteEm($user, 'aba-B', 35);
+
+    derivar();
+
+    expect(EventoUso::where('tipo', EventoUso::CUSTO_SEM_EXECUTAR)->sole()->sessao_id)->toBe('aba-A');
+});
+
+it('ignora sessao mais velha que a janela de varredura', function () {
+    $user = User::factory()->create();
+    calculos($user, 'aba-velha', 2, 60 * 24 * 8);
+
+    derivar();
+
+    expect(EventoUso::where('tipo', EventoUso::CUSTO_SEM_EXECUTAR)->count())->toBe(0);
+});
