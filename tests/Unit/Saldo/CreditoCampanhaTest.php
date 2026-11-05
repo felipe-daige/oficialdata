@@ -133,3 +133,12 @@ it('nao depende de trial.aprovacao_manual e nao afrouxa a guarda do bonus antigo
     expect(fn () => $this->servico->concederBonusQualificacao($user, 5.00, 'x'))->toThrow(RuntimeException::class);
     expect(fn () => $this->servico->grantTrial($user, 5.00, now()->addDay()))->toThrow(LogicException::class);
 });
+
+it('o comando conclui sem consultar a coluna quando o delta ainda nao foi aplicado', function () {
+    \Illuminate\Support\Facades\Schema::table('users', function ($t) {
+        $t->dropColumn(['credito_campanha_restante', 'credito_campanha_expira_em']);
+    });
+    expect(\Illuminate\Support\Facades\Schema::hasColumn('users', 'credito_campanha_restante'))->toBeFalse();
+
+    $this->artisan('trial:expirar-saldo')->assertSuccessful();
+});

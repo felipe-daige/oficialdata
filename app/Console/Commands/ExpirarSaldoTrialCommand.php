@@ -41,21 +41,26 @@ class ExpirarSaldoTrialCommand extends Command
         // Crédito de campanha: balde e relógio próprios, bloco separado do trial.
         $campanhaUsuarios = 0;
         $campanhaExpirada = 0.0;
-        User::query()
-            ->where('credito_campanha_restante', '>', 0)
-            ->whereNotNull('credito_campanha_expira_em')
-            ->where('credito_campanha_expira_em', '<=', $agora)
-            ->chunkById(100, function ($users) use ($saldoService, &$campanhaUsuarios, &$campanhaExpirada) {
-                foreach ($users as $user) {
-                    $expirado = $saldoService->expirarCreditoCampanha($user);
+        // 🔴 Guarda permanente: a coluna chega por delta manual (a migration só vale para banco
+        // novo). Ambiente que ainda não o recebeu quebraria aqui com 42703 toda noite.
+        $temCampanha = \Illuminate\Support\Facades\Schema::hasColumn('users', 'credito_campanha_restante');
+        if ($temCampanha) {
+            User::query()
+                ->where('credito_campanha_restante', '>', 0)
+                ->whereNotNull('credito_campanha_expira_em')
+                ->where('credito_campanha_expira_em', '<=', $agora)
+                ->chunkById(100, function ($users) use ($saldoService, &$campanhaUsuarios, &$campanhaExpirada) {
+                    foreach ($users as $user) {
+                        $expirado = $saldoService->expirarCreditoCampanha($user);
 
-                    if ($expirado > 0) {
-                        $campanhaUsuarios++;
-                        $campanhaExpirada += $expirado;
-                        $this->info("Usuário {$user->id}: crédito de campanha expirado.");
+                        if ($expirado > 0) {
+                            $campanhaUsuarios++;
+                            $campanhaExpirada += $expirado;
+                            $this->info("Usuário {$user->id}: crédito de campanha expirado.");
+                        }
                     }
-                }
-            });
+                });
+        }
 
         $this->newLine();
         $this->info("Usuários com crédito de campanha expirado: {$campanhaUsuarios}");
