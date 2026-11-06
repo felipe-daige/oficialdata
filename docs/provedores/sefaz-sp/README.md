@@ -9,6 +9,65 @@ tags: [provedor, origem, sefaz-sp, cnd-estadual, govbr]
 
 [Origens](../origens.md) · [Spec estadual](../sefaz-estaduais/caminho-proprio.md)
 
+## 06/11,00h30 — ERL0000900 é CAPTCHA, e a revenda precisa da NOSSA credencial
+
+Duas descobertas que mudam o diagnóstico; nenhuma chamada à origem, nenhum gasto, janela fechada
+(SIDEB atende dias úteis 06h–21h; eram 00h30).
+
+### 1. `ERL0000900` = "Captcha inválido. Tente novamente."
+
+O código não é de credencial nem de certificado: relatos públicos de usuários do gov.br mostram a
+mensagem literal **"Captcha inválido. Tente novamente. (ERL0000900)"** ([Reclame
+Aqui](https://www.reclameaqui.com.br/gov-br/erro-ao-acessar-o-site-gov-br-problemas-com-captcha-e-login_W7F_Xj3w3_xUIvrQ/),
+[fórum contábil](https://www.contabeis.com.br/forum/tecnologia-contabil/401151/gov-br-verificacao-em-duas-etapas-erro/)).
+É relato de terceiro, não documentação oficial — mas casa exatamente com o medido em 05/11,17h48:
+hCaptcha devolveu `200`/`pass:true`/token e o POST **com esse token** levou `400`/ERL0000900. Logo o
+gov.br recusou o token no servidor, e as seções anteriores que registram "causa interna
+desconhecida" ficam restritas à razão da recusa, não à etapa. `ERL0039300` do QR segue sem leitura.
+Candidatos não decididos: token expirado pela demora da instrumentação, token já consumido no
+contexto que o snapshot 17h40 mostrava poluído, ou reprovação por reputação do egresso.
+
+🔴 **Prior art que fecha o atalho:** no `cadastro_pf` (Receita, hCaptcha) o token de solver foi
+recusado em IP de datacenter, em proxy ISP e com a flag forçada — é o siteverify reprovando solve
+automatizado, não o IP. E residencial/mobile IPRoyal **não alcançam `.gov`** (403 no CONNECT). Então
+comprar solve de hCaptcha não é caminho para o gov.br; memory [[project_cadastro_pf_robo_bloqueio_captcha]].
+
+### 2. A revenda não resolve o gov.br — ela injeta a credencial do solicitante
+
+A [página pública do serviço](https://infosimples.com/consultas/sefaz-sp-certidao-debitos/) publica
+como parâmetros de `sefaz/sp/certidao-debitos` exatamente `login_cpf`/`login_senha` **ou**
+`pkcs12_cert`/`pkcs12_pass`, além da janela 06h–21h. Mesma forma de MG (lote 432) e PE (lote 1014).
+Consequências:
+
+- **SP estava sem credencial no nosso lado.** `consultas.cnd_estadual.ufs_govbr` era `MG,PE`: toda
+  chamada de SP sairia sem login e o provedor faturaria a recusa sem certidão. Nenhuma chamada de
+  `sefaz/sp/certidao-debitos` consta em `provedor_custos` desde 01/10, então não houve queima — o
+  guard de janela e a cobertura seguraram; mas a primeira chamada em horário útil teria queimado.
+- **Login gov.br por A1 (PKCS12) é automatizável** e um fornecedor o faz em escala, sem captcha no
+  payload. Isso sustenta a hipótese nova do caminho próprio (abaixo), que não é mais "talvez o órgão
+  permita": alguém já permite.
+
+Aplicado em 06/11: `CONSULTA_CND_ESTADUAL_UFS_GOVBR=MG,PE,SP` (e o mesmo default embarcado em
+`config/consultas.php`), `config:cache` em app/worker×3/worker-api/scheduler + `queue:restart` com
+os 4 PIDs conferidos novos. Testes: `tests/Feature/Advocacia/CndEstadualGovBrSpTest.php` (5 casos) e
+o controle do teste de MG migrado de SP para RJ, porque SP deixou de ser exemplo de UF sem login.
+**Ainda NÃO medido:** a exigência em SP é deduzida da página pública do provedor + do requisito
+gov.br do SIDEB, nunca de uma resposta. O smoke pago de prova fica para a janela
+(06h05, CNPJ próprio `63112970000107`, `consulta:smoke-fonte cnd_estadual --cnpj=… --uf=SP`,
+~R$ 0,24, sem debitar saldo e sem persistir). Desfecho esperado `200`; `620` significaria
+autorização manual do login no portal, como em MG.
+
+### Hipótese nova para o caminho próprio: mTLS em HTTP puro, sem navegador
+
+Nossas três tentativas abriram o hCaptcha porque o login acontece **dentro do Chrome**: a página
+carrega o widget e o `#login-certificate` só submete depois dele. O POST do certificado, capturado
+na origem, não leva campo de captcha nenhum (`operation=login-certificate`, `_csrf`, `accountId`
+vazio — ver `conferirPedidoCertificadoGovbrSp`). Se a cadeia OAuth for percorrida em Node com
+cookie jar e o POST sair por mTLS com o A1, o widget nunca entra em cena. Não medido, e pode cair
+por exigência de captcha no servidor para essa operação — o que seria, ele sim, um limite do órgão.
+Autonomia 24/7 segue **bloqueada** e o gate próprio segue **fechado**; 24/7 literal é impossível na
+origem (06h–21h em dia útil), então o alvo honesto é autonomia dentro da janela.
+
 ## 05/11,23h09–23h23 — captura passiva real; QR separado deCPF, recuperação no monitor
 
 Horário conferido:05/11,23h; **SE06/11,06h10 ainda futuro**, timer ativo e nenhuma nova provaSE.

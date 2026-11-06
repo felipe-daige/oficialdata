@@ -2099,3 +2099,5 @@ tags: [backlog]
 - 2026-11-05 — SP:403 antigo discriminado, controles novos comprometidos por captura/guarda; passivo preparado, reinício Chrome/perfil mediu perda deSessionGovProd e corrigiu Z/X no monitor; autonomia pendente/SEaguarda06h10/gatesfechados ([provas](provedores/sefaz-sp/README.md)).
 
 - 2026-11-05 — SP: passivo discriminou pollingQR/401semstatus, CPFseparado semenvio; monitor2335integra recuperaçãooficial porrestart/cookie comreservaúnica/semloops, autenticação pendente; SEaguarda06h10/gatesfechados ([provas](provedores/sefaz-sp/README.md)).
+
+- 2026-11-06 — SP: ERL0000900 = captcha inválido no gov.br (solver descartado por prior art do `cadastro_pf`); revenda exige credencial do solicitante, SP entrou em `ufs_govbr` com teste e config:cache, smoke pago pendente na janela 06h05; caminho próprio ganha hipótese de mTLS sem navegador ([estado](provedores/sefaz-sp/README.md)).

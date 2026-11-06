@@ -2849,6 +2849,7 @@ return [
         'cndt' => 'certidoes_federais',
         'crf_fgts' => 'certidoes_federais',
         'cnd_estadual' => 'certidoes_estaduais',
+        'cnd_estadual_propria' => 'certidoes_estaduais',
         'cnd_municipal' => 'certidoes_estaduais',
         'sintegra' => 'certidoes_estaduais',
         'ccc_ie' => 'certidoes_estaduais',
@@ -3149,7 +3150,8 @@ return [
         'cnd_federal_direta' => 'CND Federal (Receita/PGFN)',
         'cndt' => 'CNDT (débitos trabalhistas)',
         'crf_fgts' => 'CRF FGTS (Caixa)',
-        'cnd_estadual' => 'CND Estadual (SEFAZ)',
+        'cnd_estadual' => 'CND Estadual — InfoSimples',
+        'cnd_estadual_propria' => 'CND Estadual — própria',
         'cnd_municipal' => 'CND Municipal',
         'sintegra' => 'SINTEGRA',
         'ccc_ie' => 'Inscrição Estadual (CCC)',
@@ -3663,10 +3665,19 @@ return [
         // Quem lê é `CndEstadualFonte`: nas UFs desta lista ela injeta a credencial de sistema
         // (`consultas.govbr`) e, sem credencial, fica INDISPONÍVEL em vez de queimar o 606.
         // PE também medida: lote 1014 (18/10/2026), 606 billable sem credencial.
-        // Produção: CONSULTA_CND_ESTADUAL_UFS_GOVBR=MG,PE; presença não homologa login.
+        //
+        // 🔴 SP entrou em 06/11/2026, pelo SIDEB. A SEFAZ-SP e a PGE-SP consolidaram a certidão
+        // única em 14/10/2026 no SIDEB (`www4.fazenda.sp.gov.br/SIDEB/CertidaoNegativaDebitos`),
+        // que exige conta GOV.BR prata ou superior — e a REVENDA não resolve esse login: a página
+        // pública de `sefaz/sp/certidao-debitos` publica como parâmetros exatamente
+        // `login_cpf`/`login_senha` **ou** `pkcs12_cert`/`pkcs12_pass`, ou seja, a credencial é do
+        // solicitante, igual a MG e PE. Sem SP aqui a chamada sai sem credencial e o provedor
+        // fatura a recusa de login sem certidão. A janela 06h–21h de `janelas_portal` continua
+        // valendo: ela é que impede a chamada fora do horário de atendimento do portal.
+        // Produção: CONSULTA_CND_ESTADUAL_UFS_GOVBR=MG,PE,SP; presença não homologa login.
         'ufs_govbr' => array_values(array_filter(array_map(
             'trim',
-            explode(',', (string) env('CONSULTA_CND_ESTADUAL_UFS_GOVBR', 'MG'))
+            explode(',', (string) env('CONSULTA_CND_ESTADUAL_UFS_GOVBR', 'MG,PE,SP'))
         ))),
     ],
 

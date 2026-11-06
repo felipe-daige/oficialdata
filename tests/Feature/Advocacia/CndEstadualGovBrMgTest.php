@@ -23,14 +23,16 @@ use App\Services\Consultas\Fontes\CndEstadualFonte;
  *  3. Sem credencial, MG fica INDISPONÍVEL — que custa R$ 0 — em vez de queimar o `606` faturado.
  */
 beforeEach(function () {
-    config()->set('consultas.cnd_estadual.ufs_cobertas', ['MG', 'SP']);
+    config()->set('consultas.cnd_estadual.ufs_cobertas', ['MG', 'RJ']);
     config()->set('consultas.cnd_estadual.ufs_govbr', ['MG']);
     config()->set('consultas.govbr.login_cpf', '111.444.777-35');
     config()->set('consultas.govbr.login_senha', 'senha-de-sistema');
 });
 
 $alvoMg = ['documento' => '07464960000151', 'cnpj' => '07464960000151', 'uf' => 'MG', 'municipio' => 'Piumhi'];
-$alvoSp = ['documento' => '07464960000151', 'cnpj' => '07464960000151', 'uf' => 'SP', 'municipio' => 'São Paulo'];
+// Controle: UF SEM exigência medida de login. Era SP até 06/11/2026, quando o SIDEB passou a
+// exigir GOV.BR e SP entrou em `ufs_govbr` — ver CndEstadualGovBrSpTest.
+$alvoControle = ['documento' => '07464960000151', 'cnpj' => '07464960000151', 'uf' => 'RJ', 'municipio' => 'Rio de Janeiro'];
 
 it('em MG a credencial GOV.BR vai nos params, sem mexer no alvo', function () use ($alvoMg) {
     $params = (new CndEstadualFonte)->params($alvoMg);
@@ -43,10 +45,10 @@ it('em MG a credencial GOV.BR vai nos params, sem mexer no alvo', function () us
         ->and($params['cnpj'] ?? null)->toBe('07464960000151');
 });
 
-it('nas demais UFs nada muda — a lista e medida, nao deduzida', function () use ($alvoSp) {
-    $params = (new CndEstadualFonte)->params($alvoSp);
+it('nas demais UFs nada muda — a lista e medida, nao deduzida', function () use ($alvoControle) {
+    $params = (new CndEstadualFonte)->params($alvoControle);
 
-    expect($params['uf'])->toBe('SP')
+    expect($params['uf'])->toBe('RJ')
         ->and($params)->not->toHaveKey('login_cpf')
         ->and($params)->not->toHaveKey('login_senha');
 });
@@ -61,11 +63,11 @@ it('sem credencial MG fica indisponivel em vez de queimar o 606 faturado', funct
         ->and($fonte->motivoIndisponivel($alvoMg))->toContain('login GOV.BR');
 });
 
-it('sem credencial as demais UFs seguem consultaveis', function () use ($alvoSp) {
+it('sem credencial as demais UFs seguem consultaveis', function () use ($alvoControle) {
     config()->set('consultas.govbr.login_cpf', '');
     config()->set('consultas.govbr.login_senha', '');
 
-    expect((new CndEstadualFonte)->aplicavelPara($alvoSp))->toBeTrue();
+    expect((new CndEstadualFonte)->aplicavelPara($alvoControle))->toBeTrue();
 });
 
 it('o slug de MG e o standalone por UF, nao a unificada', function () use ($alvoMg) {
@@ -125,8 +127,8 @@ it('620 que nao fala de autorizacao nao vira estado acionavel', function () {
         ->and($saida['cnd_estadual']['status'] ?? null)->not->toBe('AUTORIZACAO_PENDENTE');
 });
 
-it('PE medida envia credencial e sem ela fica indisponivel sem alterar SP', function () {
-    config(['consultas.cnd_estadual.ufs_cobertas' => ['MG', 'PE', 'SP'],
+it('PE medida envia credencial e sem ela fica indisponivel sem alterar UF fora da lista', function () {
+    config(['consultas.cnd_estadual.ufs_cobertas' => ['MG', 'PE', 'RJ'],
         'consultas.cnd_estadual.ufs_govbr' => ['MG', 'PE'],
         'consultas.certificado_a1.ativo' => false]);
     $fonte = new CndEstadualFonte;
@@ -134,7 +136,7 @@ it('PE medida envia credencial e sem ela fica indisponivel sem alterar SP', func
     expect($fonte->params($alvo))->toHaveKeys(['login_cpf', 'login_senha'])
         ->and($fonte->params($alvo)['cnpj'])->toBe('04648053000174')
         ->and($fonte->aplicavelPara($alvo))->toBeTrue();
-    expect($fonte->params(array_replace($alvo, ['uf' => 'SP'])))->not->toHaveKey('login_cpf');
+    expect($fonte->params(array_replace($alvo, ['uf' => 'RJ'])))->not->toHaveKey('login_cpf');
     config(['consultas.govbr.login_cpf' => '', 'consultas.govbr.login_senha' => '']);
     expect($fonte->aplicavelPara($alvo))->toBeFalse()
         ->and($fonte->motivoIndisponivel($alvo))->toContain('SEFAZ-PE')->toContain('não está configurada');

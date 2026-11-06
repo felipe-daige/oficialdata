@@ -9,6 +9,14 @@ tags: [provedor, catalogo, sefaz-sp]
 
 [Contrato e estado](README.md) · [Ledger](smokes.md)
 
+06/11,00h30 — ERL0000900 identificado como **captcha inválido** no gov.br (relato público, casa com
+o par pass:true→400 de 17h48); solver de hCaptcha descartado por prior art do `cadastro_pf`. Página
+pública da revenda mostra `login_cpf`/`login_senha` ou `pkcs12_cert`/`pkcs12_pass` em
+`sefaz/sp/certidao-debitos`: a credencial é do SOLICITANTE. SP entrou em
+`consultas.cnd_estadual.ufs_govbr` (env + default), config:cache nos 6 contêineres e queue:restart
+conferido; 14 testes verdes. Exigência em SP ainda **não medida** — smoke pago na janela 06h05 com
+CNPJ próprio. Gate próprio segue fechado. [Estado](README.md).
+
 05/11,23h25 — captura passiva executada; doisPOSTsQR auxiliares encerraram contador incorreto,
 200/401semJSONstatus não homologam falhaCPF. RelatoQR0039300→CPF0000900 preservado; novaCPF2315
 encerrou semPOST. ClassificadorQR e continuaçãoA1passiva corrigidos; autenticação seguependente.
