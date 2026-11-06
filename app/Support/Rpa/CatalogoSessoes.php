@@ -152,8 +152,10 @@ final class CatalogoSessoes
                 'nome' => 'Juntas comerciais (JUCEES, JUCESE, JUCEMG)', 'conta' => 'gov.br', 'chrome' => null, 'modo' => 'encadeado_govbr',
                 'sinais' => ['jucees', 'jucese', 'jucemg'],
                 'mantem' => '`govbr-manter.mjs` a cada 5 min', 'teto' => 'fixo: JUCEMG 10 h, Sigfácil (JUCEES/JUCESE) 16h41',
-                // JUCEMG medida duas vezes em 05/11/2026 e o teto é fixo: 9h52 (login 04/11 04h15 →
-                // queda 14h07) e 10h03 (login 05/11 01h09 → queda 11h12). Ping não estende.
+                // JUCEMG medida TRÊS vezes e o teto é fixo em ~10h03: 9h52 (login 04/11 04h15 →
+                // queda 14h07), 10h03 (login 05/11 01h09 → queda 11h12) e 10h02m58s (login 05/11
+                // 16h42 → queda 06/11 02h45, medida ao vivo). Duas das três caem no mesmo minuto,
+                // então a previsão boa é 10h03 contados do login, não uma faixa. Ping não estende.
                 'religa_sozinho' => false, 'experimental' => false,
                 'recuperar' => [
                     'silencio' => 'Keep-alive parado: `scripts/rpa/govbr-manter-seguro.sh` (o religador do host faz isso sozinho em até 2 min). Sem `--relogar`, que usa 2Captcha pago.',

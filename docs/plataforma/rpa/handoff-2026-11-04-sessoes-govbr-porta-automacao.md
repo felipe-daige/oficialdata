@@ -766,3 +766,10 @@ Commits: `b69ee1f7`, `e06a3c86`, `96dbadb5`, e os de 03/11 `28fb856c`, `bac649b2
   com o cookie de sessão lido do perfil — remove a dependência do Chrome inteiro, mas põe um cookie
   de sessão em processo/arquivo nosso, o que contraria a postura de nunca materializar token; só com
   decisão explícita. E, antes das duas, a causa real das quedas desta noite: memória do host.
+- 2026-11-06 02:45 (terceira medição do teto da JUCEMG, ao vivo) — **10h02m58s**, de
+  `vivoDesde` 05/11 19:42:12.571Z a `falhaDesde` 06/11 05:45:11.036Z. Com as anteriores: 9h52 e
+  10h03. **Duas das três caem no mesmo minuto**, então a previsão boa é **10h03 contados do
+  login**, não uma faixa larga — e a de 9h52 é que está fora da curva, não esta. O `pdpjprocessos`
+  e o `pdpjseeu` seguiram VIVOS no mesmo Chrome e com o mesmo login, confirmando de novo que o
+  teto é do PORTAL e não do IdP (PDPJ ~11h30). Ninguém consome JUCEMG nem PDPJ hoje — o conector
+  comercial está pendente desde 15/10 — então esta queda não tira nada da venda.
