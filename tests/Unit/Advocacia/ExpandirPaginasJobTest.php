@@ -61,7 +61,7 @@ function providerDePaginas(array $falhasNasPaginas = []): void
     {
         public function __construct(private ConsultaProvider $fake) {}
 
-        public function resolver(string $nome): ConsultaProvider
+        public function resolver(string $nome, ?\App\Services\Provedores\RegistroCustoProvedor $contextoTecnico = null): ConsultaProvider
         {
             return $this->fake;
         }
@@ -99,7 +99,7 @@ function providerDePaginasSigef(): void
     {
         public function __construct(private ConsultaProvider $fake) {}
 
-        public function resolver(string $nome): ConsultaProvider
+        public function resolver(string $nome, ?\App\Services\Provedores\RegistroCustoProvedor $contextoTecnico = null): ConsultaProvider
         {
             return $this->fake;
         }
