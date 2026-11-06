@@ -746,6 +746,15 @@ Commits: `b69ee1f7`, `e06a3c86`, `96dbadb5`, e os de 03/11 `28fb856c`, `bac649b2
   fica entre 30 e 60 min à frente, parar de renovar mata a sessão em 30 min no pior caso. A queda
   de hoje pegou 35 min de folga e levou 57 — morreu no meio.
 
+  ✅ **Modelo testado ao vivo às 05:02:07Z e afinado — o pavio é PIOR do que eu disse: 24 a 55 min.**
+  Previ que renovaria perto dos 30 min restantes; não renovou aos 28,98 (sonda de 04:57:07) e
+  renovou aos 23,98 (sonda de 05:02:07), com o prazo indo de 05:26:06Z para 05:57:07Z —
+  exatamente `ts + 55 min`, e `renovacoes_observadas` de 64 para 65. Confere com as duas renovações
+  de madrugada: 02:37:54 e 03:07:56 também renovaram com 24,97 min restantes, nunca com 29,97.
+  **Regra:** janela de 55 min, renovada quando restam menos de ~25. Logo o piso real de folga é
+  ~24 min, não os 29,5 que a amostragem sugeriu — se o renovador morre no pior instante, há 24 min
+  para o clique; no melhor, 55.
+
   **Contornar trocando de página: não.** O que renova é qualquer requisição autenticada ao app, que
   a sonda já faz; o prazo é configuração de sessão do servidor, não da página. Sondar mais vezes
   também não ajuda, porque a extensão só ocorre depois da metade da janela.
