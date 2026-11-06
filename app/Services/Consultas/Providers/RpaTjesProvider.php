@@ -68,6 +68,26 @@ class RpaTjesProvider implements ConsultaProvider
             return $this->resposta($this->falha($r));
         }
 
+        /*
+         * 🔴 O IMPEDIMENTO é o desfecho POSITIVO do TJES: a origem achou registros e por isso não
+         * emite a negativa online (medido em 2026-11-05: "identificou registros em 26 processos").
+         * É `sucesso` porque a pergunta foi respondida — o que falta é o PDF, não a informação.
+         */
+        if (($r['impedimento'] ?? false) === true) {
+            return $this->resposta([
+                'status_consulta' => 'sucesso',
+                'impedimento' => true,
+                'processos_encontrados' => $r['processos_encontrados'] ?? null,
+                'mensagem_origem' => $r['mensagem_origem'] ?? null,
+                'instancia' => $r['instancia'] ?? ($params['instancia'] ?? '1'),
+                'natureza' => $r['natureza'] ?? ($params['natureza'] ?? '99'),
+                'natureza_rotulo' => $r['natureza_rotulo'] ?? null,
+                'nome' => $r['nome'] ?? $nome,
+                'documento' => $r['documento'] ?? $documento,
+                'texto' => $r['texto'] ?? null,
+            ]);
+        }
+
         return $this->resposta([
             'status_consulta' => 'sucesso',
             // 🔴 O número é a PROCEDÊNCIA: é com ele que o destinatário confere a certidão em

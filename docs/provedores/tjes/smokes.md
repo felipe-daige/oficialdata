@@ -75,3 +75,37 @@ evidência privada, não aqui.
    antiga — sintoma certo).
 2. **A imagem do `rpa-1` não tem `src/navegador-honesto.js`** (existe só no contêiner). O delta do
    TJES nasce da imagem do `rpa-ceat`. Conferir `ls` na IMAGEM, não no contêiner.
+
+## 2026-11-05 (noite) — PF homologado e os TRÊS desfechos do ES medidos
+
+| Alvo | Pedido | Desfecho | Tempo |
+|---|---|---|---|
+| CPF do dono (PF) | 1ª inst · todas exceto família | 🟢 certidão **2026626560**, NADA CONSTA | 13,5 s |
+| PJ de terceiro, 2016 arquivado | 1ª inst · todas | certidão **2026626567**, NADA CONSTA | 42 s |
+| PJ de terceiro, processo de 2026 | 1ª inst · todas | 🔴 **IMPEDIMENTO: 26 processos** (Positiva, sem PDF) | 39–44 s |
+| PJ de milhares de registros (banco) | 1ª inst · todas | 🔴 a ORIGEM encerra a conexão (`ERR_CONNECTION_CLOSED`) após ~4 min → `TIMEOUT`, sem cobrar | 248 s |
+
+**PF só passou na segunda grafia.** O cadastro aceita **"Samira Devecchi"** e recusa "Samira Devecchi
+Daige" — a origem compara o nome da mãe com o cadastro oficial e devolve o motivo escrito. Nome na
+evidência privada, não aqui.
+
+🔴 **O "positivo" do TJES é o IMPEDIMENTO, e vem SEM PDF:**
+
+> ⚠ IMPEDIMENTO ENCONTRADO — O sistema identificou registros em 26 processos que impossibilitam a
+> emissão online de certidão negativa para [razão social].
+
+Virou desfecho de sucesso com `processos_encontrados`; o veredito é **Positiva com contagem** e
+**INDETERMINADO sem contagem** (a própria tela pede para "revisar os dados informados", então
+impedimento sem número pode ser identificação fraca — e aí não se acusa ninguém).
+
+⚠️ **Limite medido: "NADA CONSTA" não prova ausência histórica.** Um CNPJ com processo de 2016 no ES
+(intimação pública no DJEN) recebeu negativa; outro, com processo de 2026, recebeu impedimento. O
+corte parece ser registro ATIVO, não histórico — está escrito no card da fonte.
+
+⚠️ **Alvo bank-scale não recebe veredito nenhum:** o portal desiste antes de se pronunciar. Tratado
+como `TIMEOUT` recuperável, sem cobrança.
+
+**Como os alvos positivos foram achados, de graça:** API pública do **DJEN**
+(`comunicaapi.pje.jus.br/api/v1/comunicacao?siglaTribunal=TJES`), que devolve as intimações com os
+nomes das partes; o CNPJ saiu do TEXTO da própria intimação e foi conferido no minhareceita. Zero
+chamada paga.

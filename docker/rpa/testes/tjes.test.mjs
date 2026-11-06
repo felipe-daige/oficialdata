@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 
 import { connect, createServer } from 'node:net';
 
-import { NATUREZAS_1G, NATUREZAS_2G, classificarRecusa, extrairCertidao, validarPedido } from '../src/tjes/pedido.mjs';
+import { NATUREZAS_1G, NATUREZAS_2G, classificarRecusa, ehQuedaDeTransporte, extrairCertidao, extrairImpedimento, validarPedido } from '../src/tjes/pedido.mjs';
 import { criarServidor } from '../src/tjes/servidor.mjs';
 import { abrirPonte, ehFundoDoChrome } from '../src/tjes/ponte.mjs';
 
@@ -178,4 +178,36 @@ test('tela sem recusa conhecida não inventa classificação', () => {
 
 test('campo obrigatório em branco é recusa de entrada, não divergência de cadastro', () => {
   assert.equal(classificarRecusa('Preencha o campo Nome da Mãe').codigo, 'ENTRADA_RECUSADA');
+});
+
+test('🔴 IMPEDIMENTO é o POSITIVO do TJES, com a contagem de processos', () => {
+  // Tela real, medida em 2026-11-05 com um CNPJ que o DJEN mostra como parte em processo do ES.
+  const tela = 'Certidão Negativa de Nada Consta ✓ Dados ✓ Resultado ⚠ IMPEDIMENTO ENCONTRADO '
+    + 'O sistema identificou registros em 26 processos que impossibilitam a emissão online de '
+    + 'certidão negativa para TRANSPORTADORA JOLIVAN LTDA. Revise os dados informados e realize '
+    + 'uma nova consulta.';
+  const r = extrairImpedimento(tela);
+
+  assert.equal(r.impedimento, true);
+  assert.equal(r.processos, 26);
+  assert.match(r.mensagem, /identificou registros em 26 processos/);
+});
+
+test('tela de nada consta NÃO é impedimento, e a de impedimento não traz número de certidão', () => {
+  assert.equal(extrairImpedimento('✓ NADA CONSTA CERTIFICA que ... Nº da Certidão * 2026626318'), null);
+  assert.equal(extrairCertidao('⚠ IMPEDIMENTO ENCONTRADO O sistema identificou registros em 3 processos.').numero, null);
+});
+
+test('impedimento sem contagem legível ainda é impedimento', () => {
+  const r = extrairImpedimento('⚠ IMPEDIMENTO ENCONTRADO Não foi possível emitir pela internet.');
+  assert.equal(r.impedimento, true);
+  assert.equal(r.processos, null);
+});
+
+test('🔴 alvo gigante: a ORIGEM encerra a conexão, e isso não é defeito nosso', () => {
+  // Medido em 2026-11-05 com um banco: ~4 min montando a resposta e ERR_CONNECTION_CLOSED.
+  assert.equal(ehQuedaDeTransporte('chrome-error://chromewebdata/', 'ERR_CONNECTION_CLOSED'), true);
+  assert.equal(ehQuedaDeTransporte('https://sistemas.tjes.jus.br/certidao-negativa/emitir',
+    'sistemas.tjes.jus.br encerrou a conexão inesperadamente'), true);
+  assert.equal(ehQuedaDeTransporte('https://sistemas.tjes.jus.br/certidao-negativa/resultado', '✓ NADA CONSTA'), false);
 });

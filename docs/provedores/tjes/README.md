@@ -25,7 +25,19 @@ Chromes de login gov.br. Provas de ponta a ponta pelo nó, com o nosso CNPJ: cer
 `comprovantes/`. Consumo do proxy: **53–66 KB por emissão** (a home crua tem 5,9 MB — o filtro de
 tráfego de fundo e o aborto de imagem/CSS/fonte são o que fazem a diferença).
 
-🔴 **PF está no catálogo mas FALTA UM DADO, não código.** A origem **confere o nome da mãe contra o
+🟢 **PF HOMOLOGADO em 05/11 (noite): certidão 2026626560, NADA CONSTA, 13,5 s.** Só passou na
+segunda grafia do nome da mãe — o cadastro aceita a forma curta e recusa a longa. Confirma que a
+origem **compara com o cadastro oficial**, e é por isso que a recusa é `fatal` com a frase dela.
+
+🔴 **Os TRÊS desfechos do ES, medidos:** (1) negativa com PDF; (2) **IMPEDIMENTO** — o positivo do
+tribunal, sem PDF, com a contagem de processos ("identificou registros em 26 processos"), que vira
+`Positiva` com contagem e `INDETERMINADO` sem ela; (3) **queda da origem** em alvo de milhares de
+registros (`ERR_CONNECTION_CLOSED` após ~4 min), tratada como `TIMEOUT` sem cobrança.
+
+⚠️ **"NADA CONSTA" não prova ausência histórica.** Medido no mesmo dia: CNPJ com processo de 2016
+recebeu negativa; CNPJ com processo de 2026 recebeu impedimento. O corte parece ser registro ATIVO.
+
+🔴 **Histórico do dado de PF (resolvido):** A origem **confere o nome da mãe contra o
 cadastro** e recusa divergência com texto próprio: *"O nome da mãe informado não corresponde ao
 cadastro. Verifique a grafia e tente novamente."* (medido com o CPF do dono em 05/11). Isso virou
 código `CADASTRO_DIVERGENTE`, **`fatal` e sem cobrança**, com a frase da origem indo à tela — repetir

@@ -1044,7 +1044,7 @@ services:
   # Precisa de `/dados` (o PDF é impresso por nós e adotado pelo `ProcessarConsultaJob`) e NÃO
   # precisa de `rpa_estado`: não há sessão a preservar.
   rpa-tjes:
-    image: felipedaige/oficialdata:rpa-20261105-tjes-c-amd64   # delta FROM rpa-ceat-b + src/tjes/ (b: ponte fecha com túnel vivo; c: recusa de cadastro é fatal, não retry)
+    image: felipedaige/oficialdata:rpa-20261105-tjes-f-amd64   # delta FROM rpa-ceat-b + src/tjes/ (b: ponte fecha com túnel vivo; c: recusa de cadastro é fatal; d: IMPEDIMENTO é desfecho; e/f: alvo gigante = queda da origem, TIMEOUT honesto sem cobrar)
     restart: unless-stopped
     init: true
     mem_limit: 1g

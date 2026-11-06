@@ -120,3 +120,40 @@ test('as três chaves saem no catálogo com UF ES, preço único e custo zero', 
     expect(config('relatorios.certidoes_dossie.ES'))
         ->toBe(['certidao_tjes', 'certidao_tjes_civel_2g', 'certidao_tjes_criminal_2g']);
 });
+
+test('🔴 impedimento COM contagem é Positiva, sem PDF e sem vigência', function () {
+    // Medido em 2026-11-05: o "positivo" do TJES é a recusa de emitir online, com o número de
+    // registros achados. Jogar isso fora como erro perderia a única informação que o cliente quer.
+    $bloco = (new CertidaoTjesFonte)->normalizar([
+        'impedimento' => true,
+        'processos_encontrados' => 26,
+        'mensagem_origem' => 'O sistema identificou registros em 26 processos que impossibilitam a emissão online de certidão negativa para TRANSPORTADORA JOLIVAN LTDA.',
+        'instancia' => '1',
+        'natureza_rotulo' => 'Todas exceto família',
+        'nome' => 'TRANSPORTADORA JOLIVAN LTDA',
+    ])['certidao_tjes'];
+
+    expect($bloco['status'])->toBe('Positiva')
+        ->and($bloco['nada_consta'])->toBeFalse()
+        ->and($bloco['processos_encontrados'])->toBe(26)
+        ->and($bloco['certidao_codigo'])->toBeNull()
+        ->and($bloco['arquivo_rpa'])->toBeNull()
+        ->and($bloco['mensagem'])->toContain('26 processos')
+        ->and($bloco['mensagem'])->toContain('balcão')
+        // Sem documento não existe certidão vigente: nada vai para o alerta de vencimento.
+        ->and((new CertidaoTjesFonte)->blocoCertidao($bloco))->toBe([]);
+});
+
+test('🔴 impedimento SEM contagem é INDETERMINADO — pode ser identificação fraca, não acusação', function () {
+    $bloco = (new CertidaoTjesCivel2gFonte)->normalizar([
+        'impedimento' => true,
+        'processos_encontrados' => null,
+        'mensagem_origem' => '',
+        'instancia' => '2',
+    ])['certidao_tjes_civel_2g'];
+
+    expect($bloco['status'])->toBe('INDETERMINADO')
+        ->and($bloco['processos_encontrados'])->toBeNull()
+        ->and($bloco['instancia'])->toBe('2ª instância (Tribunal)')
+        ->and($bloco['mensagem'])->toContain('identificação insuficiente');
+});

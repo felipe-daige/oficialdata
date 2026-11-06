@@ -122,6 +122,10 @@ abstract class CertidaoTjesFonteBase implements Fonte, FonteDocumentoVigente
             return [];
         }
 
+        if (($raw['impedimento'] ?? false) === true) {
+            return [$this->chave() => $this->blocoImpedimento($raw)];
+        }
+
         $texto = (string) ($raw['texto'] ?? '');
         $veredito = $this->vereditoNadaConsta($raw['nada_consta'] ?? null, $texto);
         $arquivo = trim((string) ($raw['arquivo_rpa'] ?? ''));
@@ -147,6 +151,47 @@ abstract class CertidaoTjesFonteBase implements Fonte, FonteDocumentoVigente
                         .'que existe processo.'
                     : null,
             ],
+        ];
+    }
+
+    /**
+     * 🔴 **O "positivo" do TJES é o IMPEDIMENTO**, e ele vem SEM PDF: o portal recusa a emissão
+     * online quando acha registros, e diz quantos (medido em 2026-11-05: 26 processos para um CNPJ
+     * que o DJEN mostra como parte em processo do ES).
+     *
+     * ⚠️ `Positiva` **só com a contagem**. Sem o número, o impedimento pode ser identificação fraca
+     * — a própria tela pede para "revisar os dados informados" — e aí o veredito é `INDETERMINADO`,
+     * nunca acusação. A contagem é o que diferencia "achou registros" de "não consegui decidir".
+     *
+     * ⚠️ Não há documento, então nada vai para `certidoes` nem para o alerta de vencimento: o que o
+     * cliente recebe é o fato e o caminho (pedido presencial ou com mais dados de identificação).
+     */
+    protected function blocoImpedimento(array $raw): array
+    {
+        $processos = (int) ($raw['processos_encontrados'] ?? 0);
+        $daOrigem = trim((string) ($raw['mensagem_origem'] ?? ''));
+
+        return [
+            'status' => $processos > 0 ? 'Positiva' : 'INDETERMINADO',
+            'nada_consta' => false,
+            'impedimento' => true,
+            'processos_encontrados' => $processos > 0 ? $processos : null,
+            'certidao_codigo' => null,
+            'emissao_data' => null,
+            'data_validade' => null,
+            'instancia' => (string) ($raw['instancia'] ?? $this->instancia()) === '2'
+                ? '2ª instância (Tribunal)'
+                : '1ª instância (Fóruns)',
+            'natureza' => $raw['natureza_rotulo'] ?? null,
+            'nome' => $raw['nome'] ?? null,
+            'arquivo_rpa' => null,
+            'arquivo_path' => null,
+            'mensagem' => ($daOrigem !== '' ? $daOrigem.' ' : '')
+                .($processos > 0
+                    ? 'O TJES não emite a certidão negativa online nesse caso: há registros a verificar. '
+                        .'A certidão com teor positivo é pedida no balcão do tribunal.'
+                    : 'O TJES não emitiu a certidão online e não informou quantos registros encontrou — '
+                        .'pode ser identificação insuficiente. Confira os dados e, se persistir, peça no balcão.'),
         ];
     }
 

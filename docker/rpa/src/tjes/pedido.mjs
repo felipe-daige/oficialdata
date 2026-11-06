@@ -119,3 +119,46 @@ export const classificarRecusa = (texto) => {
 
   return null;
 };
+
+/**
+ * 🔴 **O "positivo" do TJES é o IMPEDIMENTO**, e ele não vem na tela de resultado normal.
+ *
+ * Medido em 2026-11-05 com um CNPJ que o DJEN mostra como parte em processo do ES:
+ *
+ * > ⚠ IMPEDIMENTO ENCONTRADO — O sistema identificou registros em 26 processos que impossibilitam
+ * > a emissão online de certidão negativa para TRANSPORTADORA JOLIVAN LTDA.
+ *
+ * Não é erro de formulário nem instabilidade: é a origem dizendo que ACHOU registros. Tratar isso
+ * como falha técnica jogava fora a única informação que o cliente queria e ainda mandava repetir.
+ *
+ * ⚠️ A própria tela pede para "revisar os dados informados", ou seja, ADMITE identificação fraca —
+ * por isso o robô devolve o fato e a contagem, e quem decide o veredito é o Laravel.
+ *
+ * @returns {{impedimento: true, processos: number|null, mensagem: string}|null}
+ */
+export const extrairImpedimento = (texto) => {
+  const t = String(texto ?? '').replace(/\s+/g, ' ').trim();
+  if (!/IMPEDIMENTO ENCONTRADO/i.test(t)) return null;
+
+  const processos = Number((t.match(/registros em (\d+)\s+processos?/i) ?? [])[1] ?? 0) || null;
+  const frase = (t.match(/(O sistema identificou[^.]{0,200}\.)/i) ?? [])[1]
+    ?? 'O TJES encontrou registros que impedem a emissão da certidão negativa online.';
+
+  return { impedimento: true, processos, mensagem: frase };
+};
+
+/**
+ * A origem DESISTE em alvo gigante. Medido em 2026-11-05 com um banco: depois de ~4 minutos
+ * montando a resposta, `sistemas.tjes.jus.br` encerrou a conexão e o Chrome mostrou
+ * `ERR_CONNECTION_CLOSED` em `chrome-error://chromewebdata/`.
+ *
+ * 🔴 Isso não é "forma inesperada" nem defeito nosso: é o portal não conseguindo responder àquele
+ * alvo. Classificar certo evita caçar bug no nosso código e evita cobrar por consulta sem resposta.
+ */
+export const ehQuedaDeTransporte = (url, texto) => {
+  const u = String(url ?? '');
+  const t = String(texto ?? '');
+
+  return u.startsWith('chrome-error://')
+    || /ERR_CONNECTION_CLOSED|ERR_EMPTY_RESPONSE|ERR_CONNECTION_RESET|encerrou a conex/i.test(t);
+};

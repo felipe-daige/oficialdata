@@ -38,9 +38,13 @@ tem "todas": são duas certidões. Família (`3`) fica fora, por ser dado sensí
 - **Varredura processual.** Nenhuma classe para `8.08`, e não é por falta de trabalho nosso: a
   consulta pública do TJES devolve `300` e manda para o **PDPJ/JUSBR**, com login gov.br. A
   descoberta por documento do ES mora lá — medir no JUSBR antes de prometer cobertura.
-- **PF homologado.** O catálogo aceita PF, mas a origem confere o nome da mãe contra o cadastro;
-  sem a grafia exata, a resposta é `CADASTRO_DIVERGENTE` (fatal, sem cobrança).
-- **Veredito positivo.** Nosso alvo não tem processo no ES, então só o "NADA CONSTA" foi medido.
+- ~~PF homologado~~ ✅ **feito em 05/11** (certidão 2026626560). A origem confere o nome da mãe
+  contra o cadastro: grafia divergente devolve `CADASTRO_DIVERGENTE`, fatal e sem cobrança.
+- ~~Veredito positivo~~ ✅ **medido em 05/11**: o positivo do ES é o **IMPEDIMENTO**, sem PDF, com a
+  contagem de processos — `Positiva` com contagem, `INDETERMINADO` sem ela. Alvo de milhares de
+  registros não recebe veredito (a origem encerra a conexão; `TIMEOUT`, sem cobrar).
+- **Cobrança no impedimento é decisão comercial aberta:** hoje entra como `sucesso` (a pergunta foi
+  respondida, só não há papel). Se a regra for não cobrar sem PDF, muda no preço da fonte.
 - **Certidão de família e execução penal (SEEU)** seguem fora do produto.
 
 Fontes nacionais não são automaticamente homologação local.

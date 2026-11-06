@@ -20,10 +20,16 @@ import { CODIGO, ESTADO, FalhaRpa } from '../erros.js';
 import { log } from '../log.js';
 import { comChromeHonesto } from '../navegador-honesto.js';
 import { comPonte } from './ponte.mjs';
-import { classificarRecusa, extrairCertidao } from './pedido.mjs';
+import { classificarRecusa, ehQuedaDeTransporte, extrairCertidao, extrairImpedimento } from './pedido.mjs';
 
 const FORMULARIO = 'https://sistemas.tjes.jus.br/certidao-negativa/emitir';
 const RESULTADO = /\/certidao-negativa\/resultado$/;
+
+/**
+ * Teto de espera do desfecho. Medido em 2026-11-05: 12–45 s no caso comum, mas um CNPJ de milhares
+ * de processos passou de 2 minutos antes de se pronunciar.
+ */
+const ESPERA_RESULTADO_MS = Number(process.env.RPA_TJES_ESPERA_MS ?? 240000);
 
 /**
  * Flags que tiram o tráfego de fundo do Chrome do túnel pago. O filtro da ponte já desvia o que
@@ -117,19 +123,104 @@ export const emitirCertidao = async (pedido) => comPonte((argsProxy) =>
         { recuperavel: false, contexto: escolhida });
     }
 
-    await Promise.all([
-      page.waitForNavigation({ waitUntil: 'networkidle2', timeout: 120000 }).catch(() => {}),
-      page.evaluate(() => {
-        const b = [...document.querySelectorAll('button,input[type=submit],a')]
-          .find((x) => /emitir certid/i.test(x.textContent || x.value || ''));
-        if (!b) throw new Error('botão de emissão ausente');
-        b.click();
-      }),
-    ]);
-    await dorme(1500);
+    await page.evaluate(() => {
+      const b = [...document.querySelectorAll('button,input[type=submit],a')]
+        .find((x) => /emitir certid/i.test(x.textContent || x.value || ''));
+      if (!b) throw new Error('botão de emissão ausente');
+      b.click();
+    });
 
-    const url = page.url();
-    const texto = (await page.evaluate(() => document.body?.innerText ?? '')).replace(/\s+/g, ' ').trim();
+    /*
+     * 🔴 Espera por LEITURA, não por `waitForNavigation`.
+     *
+     * Medido em 2026-11-05 com um CNPJ de milhares de processos: a origem levou mais de 2 minutos e
+     * navegou mais de uma vez, e o `page.evaluate` morreu com "Execution context was destroyed,
+     * most likely because of a navigation" — uma falha NOSSA, de ferramenta, que chegaria ao cliente
+     * como "o tribunal não respondeu". Aqui cada leitura é tentada de novo até o teto: contexto
+     * destruído durante navegação é estado passageiro, não desfecho.
+     */
+    const ler = async () => {
+      for (let i = 0; i < 3; i++) {
+        try {
+          return {
+            url: page.url(),
+            texto: (await page.evaluate(() => document.body?.innerText ?? '')).replace(/\s+/g, ' ').trim(),
+          };
+        } catch (e) {
+          /*
+           * Dois transitórios conhecidos, os dois medidos em 2026-11-05:
+           * - contexto destruído por navegação (a origem navega mais de uma vez);
+           * - `Runtime.callFunctionOn timed out` num alvo ENORME (um banco levou 96 s só para o
+           *   `innerText` do corpo). A segunda tentativa lê uma fatia, que é mais barata.
+           */
+          if (!/context was destroyed|Execution context|detached|timed out|protocolTimeout/i.test(e.message)) throw e;
+          await dorme(1500);
+          try {
+            return {
+              url: page.url(),
+              texto: (await page.evaluate(() => (document.body?.innerText ?? '').slice(0, 6000))).replace(/\s+/g, ' ').trim(),
+            };
+          } catch { /* segue para a próxima volta */ }
+        }
+      }
+
+      return { url: page.url(), texto: '' };
+    };
+
+    let leitura = { url: '', texto: '' };
+    const limite = Date.now() + ESPERA_RESULTADO_MS;
+    while (Date.now() < limite) {
+      leitura = await ler();
+      if (RESULTADO.test(leitura.url) || /IMPEDIMENTO ENCONTRADO/i.test(leitura.texto)
+        || classificarRecusa(leitura.texto)) {
+        break;
+      }
+      await dorme(2000);
+    }
+
+    const { url, texto } = leitura;
+
+    /*
+     * O IMPEDIMENTO é o desfecho POSITIVO da origem: ela achou registros e por isso não emite a
+     * negativa online. Devolver como sucesso (sem arquivo) preserva a informação; tratar como erro
+     * a jogaria fora e mandaria repetir uma consulta que vai dar o mesmo.
+     */
+    const impedimento = extrairImpedimento(texto);
+    if (impedimento) {
+      log.info('tjes: impedimento encontrado', { processos: impedimento.processos, documento: pedido.documento });
+
+      return {
+        estado: ESTADO.SUCESSO,
+        impedimento: true,
+        processos_encontrados: impedimento.processos,
+        mensagem_origem: impedimento.mensagem,
+        numero: null,
+        nada_consta: false,
+        instancia: pedido.instancia,
+        natureza: pedido.natureza,
+        natureza_rotulo: pedido.naturezaAux,
+        documento: pedido.documento,
+        nome: pedido.pessoa === 'PJ' ? pedido.razaoSocial : pedido.nome,
+        arquivo: null,
+        texto: texto.slice(0, 8000),
+      };
+    }
+
+    if (ehQuedaDeTransporte(url, texto)) {
+      throw new FalhaRpa(CODIGO.TIMEOUT,
+        'O TJES encerrou a conexão ao montar a resposta para este alvo. Acontece com parte de '
+        + 'milhares de registros; o portal desiste antes de se pronunciar. Nada foi cobrado.',
+        { recuperavel: true, contexto: { url, amostra: texto.slice(0, 200) } });
+    }
+
+    if (texto === '' && !RESULTADO.test(url)) {
+      // Alvo com muitos registros pode estourar o teto sem a origem se pronunciar. É TIMEOUT
+      // explícito, não "forma inesperada": não houve resposta a classificar, e nada se cobra.
+      throw new FalhaRpa(CODIGO.TIMEOUT,
+        'O TJES não concluiu a emissão no tempo para este alvo. Alvos com muitos registros podem '
+        + 'exceder o teto; tente de novo mais tarde.',
+        { recuperavel: true, contexto: { url } });
+    }
 
     if (!RESULTADO.test(url)) {
       /*
