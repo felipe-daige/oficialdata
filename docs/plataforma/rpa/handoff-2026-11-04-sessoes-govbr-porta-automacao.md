@@ -824,3 +824,13 @@ Commits: `b69ee1f7`, `e06a3c86`, `96dbadb5`, e os de 03/11 `28fb856c`, `bac649b2
   92,43% de 1 GiB matando renderer a cada poucos minutos. Tentei `docker update --memory 2g` nele e
   o classificador barrou — contêiner de outra sessão, e com razão. Enquanto aquele teto não subir,
   cada noite custa cliques.
+- 2026-11-06 04:41 (terceira medição do PDPJ, e os dois sinais caem juntos mesmo) —
+  **`pdpjprocessos` 11h58m42s e `pdpjseeu` 11h59m00s**, de `vivoDesde` 05/11 19:42Z às falhas de
+  06/11 07:40:58.786Z e 07:41:21.007Z. Com as anteriores (11h54 e 11h26), **duas das três passam de
+  11h54**, então a previsão boa é **~11h55**, não os ~11h30 que o catálogo dizia; a de 11h26 é o
+  ponto fora da curva. Atualizado o `teto` do PDPJ e o comentário.
+  ⚠️ **Quase registrei uma contradição que não existia:** o alerta do vigia pegou o instante entre
+  as duas quedas e mostrou `pdpjprocessos=CAIU pdpjseeu=VIVO`, o que parecia desmentir o "caem
+  juntos". São **23 segundos** de diferença. É o mesmo engano de ler um retrato de meio de ciclo
+  como estado final que já custou caro em 05/11 com o `resumoAbas()` — a regra que funcionou foi
+  conferir o `falhaDesde` dos dois antes de escrever qualquer conclusão.

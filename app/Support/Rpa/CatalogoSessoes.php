@@ -173,14 +173,16 @@ final class CatalogoSessoes
             'pdpj' => [
                 'nome' => 'PDPJ (processos e SEEU)', 'conta' => 'gov.br', 'chrome' => 'govbr_recuperacao', 'modo' => 'encadeado_govbr',
                 'sinais' => ['pdpjprocessos', 'pdpjseeu'],
-                // Teto medido duas vezes em 05/11/2026, com o keep-alive de 5 min rodando o tempo
-                // todo e sem que o ping estendesse nada: 11h54 (login 04/11 04h15 → queda 16h09)
-                // e 11h26 (login 05/11 01h09 → queda 12h35). Os dois sinais caem JUNTOS, no mesmo
+                // Teto medido TRÊS vezes, com o keep-alive de 5 min rodando o tempo todo e sem que o
+                // ping estendesse nada: 11h54 (login 04/11 04h15 → queda 16h09), 11h26 (login 05/11
+                // 01h09 → queda 12h35) e 11h58m42s/11h59m00s (login 05/11 16h42 → queda 06/11
+                // 04h41, medida ao vivo). Duas das três passam de 11h54, então ~11h55 prevê melhor
+                // que ~11h30, e a de 11h26 é o ponto fora da curva. Os dois sinais caem JUNTOS, no mesmo
                 // ciclo, porque compartilham o login gov.br. É ~1h30 mais que a JUCEMG, e a
                 // hipótese é a cadeia mais longa: o PDPJ atravessa dois IdPs em série
                 // (gov.br → sso.cloud.pje.jus.br → portal), visto no inventário de abas de 05/11.
                 'mantem' => '`govbr-manter.mjs` a cada 5 min, no Chrome `govbr-recuperacao`',
-                'teto' => 'fixo: ~11h30 (2 medições, 05/11/2026)',
+                'teto' => 'fixo: ~11h55 (3 medições, 04 a 06/11/2026; faixa 11h26 a 11h59)',
                 'religa_sozinho' => false, 'experimental' => false,
                 'recuperar' => [
                     'silencio' => 'Keep-alive parado: `scripts/rpa/govbr-manter-seguro.sh` (o religador do host sobe sozinho em até 2 min).',
