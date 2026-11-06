@@ -924,3 +924,30 @@ vendido (`consultar` por número) leva o recorte até `dadosProcessoDe()['extras
 
 Nada ligado, pausado ou repreçado. Gate de `tjba_projudi_primeiro_grau` inalterado; o `502`
 intermitente da origem segue mantendo o canário `fora` — e segue sendo outra coisa que a lacuna.
+
+## 2026-11-06 (6ª rodada) — eproc 1º LÊ: o `retry` anterior era só OCR
+
+Autorizado pelo Felipe nesta data ("ok" ao item 2 da ordem: repetir o eproc). Alvo = **nosso**
+CNPJ `63112970000107`. Uma chamada paga, conferida em `provedor_custos`: linha de 2026-11-06
+20:38:54, `eproc` / `eproc/tjba/primeiro-grau` / `tjba_eproc_primeiro_grau`, **R$ 0,0400**.
+
+| Comando | Desfecho |
+|---|---|
+| `consulta:conferir-tribunal tjba_eproc_primeiro_grau --cnpj=63112970000107 --permitir-paga` | `nao_encontrado` / **Negativa** — `origem declara 0`, `entregues 0`, sem aviso de mais páginas |
+
+🟢 **O `retry` da 4ª rodada ("Código da imagem (captcha) incorreto") era o leitor de imagem, não a
+origem.** Na repetição o captcha passou de primeira e a fonte respondeu normalmente, com a mensagem
+de produto: *"Nenhum processo localizado neste tribunal para o que foi consultado. Implantação
+gradativa: cobre somente o acervo disponível no eproc do TJBA."*
+
+⚠️ **E isto NÃO homologa positivo por documento.** O alvo é nosso, de Mato Grosso do Sul; o próprio
+comando avisa que vazio × vazio com alvo de outro estado não prova nada. O que a rodada fecha é a
+SAÚDE da fonte (autentica, resolve captcha, lê a relação e sabe declarar ausência); o que falta
+segue sendo alvo com processo conhecido no eproc da Bahia — o mesmo buraco da SAJ, e o motivo pelo
+qual "negativa" aqui é leitura válida e não promessa de cobertura.
+
+Para referência de positivo nesta fonte, a prova viva continua a de 2026-10-03/04 (CNPJ INSS
+`29979036000140`, 34 processos, ficha com 29/29 eventos) — anterior à escada atual e por script
+isolado, não pelo caminho vendido.
+
+Nada ligado, pausado ou repreçado. Gate de `tjba_eproc_primeiro_grau` inalterado.
