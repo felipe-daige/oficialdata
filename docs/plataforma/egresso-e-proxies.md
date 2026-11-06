@@ -39,6 +39,49 @@ por certificado em SP.
 por IP/30 dias). Um IP BR seria melhor que o UK atual para portais brasileiros, pelo par
 fingerprint × egresso: IP inglês em login gov.br tende a piorar o score do hCaptcha.
 
+## 🔴 2026-11-06,18h50 — ISP BR comprado e ligado; e o Azion recusa o IP residencial brasileiro
+
+Trocado o IP inglês expirado por **um IP brasileiro dedicado premium**: `200.234.132.153:12323`,
+Rio de Janeiro, **AS10704 ML Telecom**, US$ 5,40/mês. Escolhas: 1 IP (os fluxos são sequenciais),
+dedicado (IP compartilhado herda a reputação alheia), *premium zero fraud score* (é a variável que
+estamos comprando), **sem** “fresh IPs every renewal” (trocar o IP todo mês zera a reputação que ele
+acumula) e sem multi-device (tudo sai de um servidor só).
+
+Auditoria do IP, antes de usar: **Scamalytics 0/100, risco Low**, sem flag de proxy, VPN, Tor, web
+proxy ou residential proxy; `Server: No`. Egresso conferido por controle neutro: o mundo vê
+`200.234.132.153`.
+
+Aplicado: `.env` editado **no lugar, com o inode preservado** (bind-mount não solta), `rpa-crf`
+recriado para pegar o `RPA_CRF_PROXY_*` novo, `config:cache` em app/worker×3/worker-api/scheduler e
+`queue:restart` com os 4 PIDs conferidos novos. `egresso:tabela` mostra `crf_fgts → isp`.
+
+### 🔴 O CRF FGTS continua barrado, e agora com prova de que não é fingerprint
+
+Chrome **honesto** (binário real, sem stealth, `page.authenticate` no ISP) saindo pelo IP brasileiro,
+lendo o DOM em laço de 15 s — método de [[feedback-recon-navegador-honesto-sem-rebuild]], não o corpo
+da primeira resposta:
+
+```
+http 403 · titulo "Azion - Default error page"
+"Forbidden … Your IP 200.234.132.153 … Status Code 403 Edge Location CGH"
+0 campos, 0 captcha, URL final igual à pedida
+```
+
+O par completo (navegador honesto **+** egresso residencial BR) falhou, então a recusa **não** é do
+nosso cliente HTTP nem do fingerprint: o Azion recusa **este IP**. Hipótese não medida: as faixas do
+IPRoyal estão nas listas de proxy que o Azion consulta. Fica como está — o CRF FGTS segue pela
+revenda, e o caminho próprio não depende de mais uma tentativa daqui.
+
+Isto também corrige a linha anterior deste doc que dizia que o ISP “é o que o `rpa-crf` usa para
+falar com caixa.gov.br”: **ele nunca falou**. O ISP foi comprado em 09/2026 justamente para testar
+isso, e o teste só aconteceu agora — com resposta negativa.
+
+### O que o IP BR ainda pode destravar
+
+A medição que importa (hCaptcha do gov.br no login por certificado de SP) **não roda fora da janela
+do SIDEB**: a URL de login sem `authorization_id` válido cai no portal do `idp.sp.gov.br`, sem widget
+nenhum — conferido às 18h55. Fica para a janela de **segunda, 06h**.
+
 ## 1. Os quatro egressos, que não são a mesma coisa
 
 Confundi-los custa tempo: cada um serve uma camada, tem variáveis próprias no `.env` e passa (ou
@@ -48,12 +91,12 @@ mesmo quando o host é o mesmo.
 | | **Navegador** | **IPRoyal residencial** | **IPRoyal mobile** | **IPRoyal ISP (estático)** |
 |---|---|---|---|---|
 | Variáveis | `RPA_PROXY_ATIVO`, `RPA_PROXY_SERVIDOR` | `RPA_PROXY_RESIDENCIAL_*` | `RPA_PROXY_MOBILE_*` | `RPA_PROXY_ISP_*` |
-| Endereço | nó Oracle de IP fixo em SP | `geo.iproyal.com:12321`, IP rotativo | `geo.iproyal.com:12321`, IP de operadora 4G/5G | **IP fixo** `85.120.13.46:12323` (1 IP shared, Reino Unido) |
+| Endereço | nó Oracle de IP fixo em SP | `geo.iproyal.com:12321`, IP rotativo | `geo.iproyal.com:12321`, IP de operadora 4G/5G | **IP fixo** `200.234.132.153:12323` (1 IP **dedicado premium, Rio de Janeiro, AS10704 ML Telecom**; o UK `85.120.13.46` expirou em 28/10) |
 | Quem usa | o Chrome do contêiner de RPA (navegador inteiro) | o cliente HTTP do Laravel (`App\Support\ProxyResidencial`), por requisição | **ninguém ainda**, sem chave em `config/` | o nó `rpa-crf` (CRF FGTS), via `RPA_CRF_PROXY_*` no compose |
 | País/sessão | — | sufixo da senha (`_country-br_session-…`) | sufixo da senha, igual ao residencial | não tem: o IP é fixo |
 | `.gov` / banco | — | 🔴 `.gov` barrado (nível 2: KYC + US$ 500); bancos liberados pelo KYC | 🔴 igual ao residencial | ✅ **o KYC sozinho libera `.gov` e bancos** |
 | Chrome com senha | — | ❌ derruba o CONNECT anônimo: exige a ponte `proxy-local.js` | não medido (mesmo host do residencial: provavelmente igual) | ✅ `page.authenticate` funciona |
-| Estado hoje | **DESLIGADO** desde 2026-09-06 | **LIGADO** (CNDT, TRTs — §3) | reserva, sem consumidor | **LIGADO** (CRF FGTS — §3.4); renova em 2026-10-27 |
+| Estado hoje | **DESLIGADO** desde 2026-09-06 | **LIGADO** (CNDT, TRTs — §3) | reserva, sem consumidor | **LIGADO** com IP BR novo desde 06/11,18h50 (US$ 5,40/mês, renova 06/12); 🔴 **não resolve o CRF FGTS** — ver abaixo |
 
 **O que assinar (2026-09-28):** residencial ✅ (45 pontos) e ISP ✅ (CRF FGTS). Mobile ❌ — sem
 consumidor, só custo. Vencimento e consumo dos dois ficam em `/app/admin/provedores` (cartões de
