@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-17
+atualizado: 2026-11-06
 owner: Felipe + Claude
 tags: [produtos, consulta-cnpj, investigacao, cadastro]
 ---
@@ -15,6 +15,7 @@ tags: [produtos, consulta-cnpj, investigacao, cadastro]
 - Novo Cliente usa `EntitlementService::firstOrCreateClienteComCap`, trilha LGPD e `FichaAlvoDescoberto::aplicarFicha`/`DocumentosNomeados::ficha`. Aproveita os dados efetivamente retornados: logradouro, número, complemento, bairro, município/UF, CEP e telefone. Cliente existente mantém os valores manuais e recebe apenas lacunas. A consolidação de participante existente segue os triggers já usados ao promover CPF a Cliente; não se cria outro Cliente para o mesmo documento na conta.
 - Resultado passa a `cliente_id`/`alvo_documento` do titular, com contexto correspondente; contexto provisório é guardado apenas como trilha da solicitação. Sem documento/nome suficientes ou no limite do plano, mantém o resultado pago e informa a pendência, sem vincular a linha ao solicitante nem inventar cliente. Reprocessar a conclusão não repete compra, lote nem cadastro.
 - `cadastro_titular` aparece na ficha do resultado. Não equivale a confirmação oficial de titularidade: permanece a ressalva do dado privado.
+- 🔴 **O cadastro grátis roda no SOLICITANTE, e sai do nível de cima quando a linha troca de dono** (`App\Support\Consultas\PayloadSolicitanteTelefone`, 06/11/2026). A fonte `titular_telefone` exige UF, município, logradouro e início de atividade de quem pede a busca, e isso vem da fonte `cadastro` executada no alvo original — o CNPJ do próprio escritório. Como `ResultadoDetalhePresenter::blocoCadastro()` abre o card só de ver `razao_social`/`situacao_cadastral`/`cnaes`/`qsa`, e `HistoricoConsultaPresenter` rotula a linha por `razao_social` do payload, o resultado do CPF da titular exibia situação cadastral ATIVA, QSA, regime e endereço do escritório (lote #1081; 4 de 4 lotes `telefone_direto` da base). O payload não é apagado: vira `_solicitacao_telefone.cadastro`, e `consultas_realizadas`, `_fontes_meta` e `_rede_execucao.fontes` passam a listar só `titular_telefone` — a tela deixa de anunciar "Situação Cadastral e Análise Fiscal" entregue para aquele CPF. Vale também no caminho de pendência, em que a linha fica sem alvo nenhum. Sem efeito em dinheiro: o `cadastro` é R$ 0 e `billable: false`.
 
 Log: 17/10/2026 — Telefone sem associação no modal e titular salvo automaticamente como Cliente, com resultado vinculado ao documento retornado. Testes isolados de cadastro, endereço, duplicidade, conta alheia, documento inválido, limite e fechamento/estorno aprovados; revisão desktop/celular claro/escuro sem chamada paga. Os itens abaixo registram o contrato anterior, ainda aplicável às consultas combinadas/placa.
 
@@ -127,6 +128,7 @@ No canvas do titular aparece o nó do telefone/placa ligado a ele, com a explica
   outra conta.
 - Presenter: linha "guardada como…" com Desfazer; e-mail sem seletor.
 - Canvas: titular mostra o telefone vindo de uma busca feita para outro alvo.
+- Quarentena do solicitante: cadastro do CNPJ sai do nível de cima e vira `_solicitacao_telefone.cadastro`; `consultas_realizadas`/`_fontes_meta`/`_rede_execucao` ficam só com `titular_telefone`; o card `cadastro` não aparece no detalhe do titular; vale também quando o titular não pode ser cadastrado; o histórico não rotula CPF com razão social de payload (inclusive em linha legada).
 
 ## Log de progresso
 
@@ -138,6 +140,7 @@ No canvas do titular aparece o nó do telefone/placa ligado a ele, com a explica
   alvo no mesmo arquivo): gancho no `ProcessarConsultaJob`, delegação dos 3 métodos do
   `ConsultaController`, presenter ("guardada como… · Desfazer", `umClique`), blade e testes de
   tela. Workers reiniciados (PIDs trocados).
+- 2026-11-06 — o cadastro do solicitante vazava na linha do titular (ver o bullet 🔴 acima). Quarentena em `PayloadSolicitanteTelefone`, chamada nos dois caminhos do `ConcluirTelefoneDireto`, e guarda no `HistoricoConsultaPresenter` para a linha legada. 5 testes novos em `tests/Feature/Consultas/TelefoneDiretoClienteTest.php`. Backfill das 4 linhas gravadas: pendente de autorização do Felipe (o script roda `PayloadSolicitanteTelefone::quarentenar` por linha, sem chamada à origem).
 - Desvios do desenho (rulings): o endpoint `guardarDocumentoDoResultado` NÃO virou adaptador fino
   — segue com corpo próprio e só a criação passa pela porta única, para mexer menos no controller
   com WIP alheio; o canvas cobre o **telefone**, a placa segue pelo caminho de bens (rodada

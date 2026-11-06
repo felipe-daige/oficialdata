@@ -49,9 +49,18 @@ class HistoricoConsultaPresenter
                 $payload = is_array($resultado->resultado_dados) ? $resultado->resultado_dados : [];
                 $contexto = is_array($payload['_alvo_contexto'] ?? null) ? $payload['_alvo_contexto'] : [];
 
+                // 🔴 `razao_social` do payload é de quem a FONTE respondeu, e nem sempre é o alvo
+                // da linha: na busca direta por telefone o cadastro grátis rodou no solicitante
+                // (PJ) enquanto a linha já pertence ao titular (PF), então o histórico do lote
+                // #1081 rotulava o CPF da pessoa com a razão social do escritório. Pessoa física
+                // não tem razão social — num alvo PF o payload não opina. Vale para a linha
+                // legada, anterior à quarentena do `PayloadSolicitanteTelefone`.
+                $documentoDaLinha = (string) ($entidade?->documento ?: ($contexto['documento'] ?? ''));
+                $razaoDoPayload = Documento::ehCpf($documentoDaLinha) ? null : ($payload['razao_social'] ?? null);
+
                 return [
                     'nome' => $this->primeiroNome([
-                        $payload['razao_social'] ?? null,
+                        $razaoDoPayload,
                         $entidade?->razao_social,
                         $entidade?->nome_fantasia,
                         // 🔴 PF guarda o nome em `clientes.nome`; `razao_social` fica NULO. Sem

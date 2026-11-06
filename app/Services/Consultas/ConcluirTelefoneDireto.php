@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\Entitlements\EntitlementService;
 use App\Support\Cnpj;
 use App\Support\Consultas\FichaAlvoDescoberto;
+use App\Support\Consultas\PayloadSolicitanteTelefone;
 use App\Support\Cpf;
 use App\Support\Documento;
 use Illuminate\Support\Facades\DB;
@@ -79,6 +80,9 @@ class ConcluirTelefoneDireto
                     'documento' => $doc, 'tipo_pessoa' => $tipo, 'nome' => $cliente->razao_social ?: $cliente->nome,
                     'telefone' => $bloco['telefone'] ?? ($dados['_alvo_contexto']['telefone'] ?? null),
                 ]);
+                // Depois do `aplicarFicha`, que lê o payload inteiro: o cadastro do solicitante sai
+                // do nível de cima junto com a identidade que ele descrevia.
+                $dados = PayloadSolicitanteTelefone::quarentenar($dados);
                 $criadoAqui = $novo || (($dados['_titular_cliente']['status'] ?? '') === 'criado' && (int) ($dados['_titular_cliente']['id'] ?? 0) === $cliente->id);
                 $dados['_titular_cliente'] = ['id' => $cliente->id, 'status' => $criadoAqui ? 'criado' : 'existente'];
                 $dados['titular_telefone']['cadastro_titular'] = $criadoAqui ? 'Titular cadastrado automaticamente como cliente.' : 'Titular associado ao cliente já cadastrado.';
@@ -97,6 +101,9 @@ class ConcluirTelefoneDireto
         $dados['_solicitacao_telefone'] ??= $dados['_alvo_contexto'] ?? [];
         $telefone = $dados['titular_telefone']['telefone'] ?? ($dados['_alvo_contexto']['telefone'] ?? '');
         $dados['_alvo_contexto'] = ['telefone' => $telefone, 'nome' => 'Telefone '.$telefone];
+        // A linha fica SEM alvo — então o cadastro do solicitante aqui enganaria ainda mais: seria
+        // uma situação cadastral sem ninguém a quem pertencer.
+        $dados = PayloadSolicitanteTelefone::quarentenar($dados);
         // A referência provisória do motor não afirma que a linha pertence ao solicitante.
         $resultado->forceFill(['cliente_id' => null, 'participante_id' => null,
             'alvo_tipo' => null, 'alvo_documento' => null, 'resultado_dados' => $dados])->save();

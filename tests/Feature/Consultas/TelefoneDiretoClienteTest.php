@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Http;
 uses(RefreshDatabase::class);
 beforeEach(fn () => Http::preventStrayRequests());
 
-function telefoneDiretoResultado(array $bloco = [], array $loteExtra = []): ConsultaResultado
+function telefoneDiretoResultado(array $bloco = [], array $loteExtra = [], array $dadosExtra = []): ConsultaResultado
 {
     $user = User::factory()->create();
     $propria = Cliente::forceCreate(['user_id' => $user->id, 'nome' => 'Solicitante', 'documento' => '39053344705', 'tipo_pessoa' => 'PF', 'is_empresa_propria' => true]);
@@ -24,9 +24,39 @@ function telefoneDiretoResultado(array $bloco = [], array $loteExtra = []): Cons
 
     return ConsultaResultado::forceCreate(['consulta_lote_id' => $lote->id, 'cliente_id' => $propria->id,
         'alvo_tipo' => 'cliente', 'alvo_documento' => $propria->documento, 'status' => 'sucesso', 'consultado_em' => now(),
-        'resultado_dados' => ['_alvo_contexto' => ['documento' => $propria->documento, 'nome' => 'Solicitante', 'telefone' => '11987654321'],
+        'resultado_dados' => array_replace(['_alvo_contexto' => ['documento' => $propria->documento, 'nome' => 'Solicitante', 'telefone' => '11987654321'],
             'titular_telefone' => array_replace(['titular_documento' => '52998224725', 'titular_nome' => 'Maria Titular', 'telefone' => '11987654321',
-                'logradouro' => 'Rua das Flores', 'numero' => '15', 'complemento' => 'Casa', 'bairro' => 'Centro', 'municipio' => 'Campinas', 'uf' => 'SP', 'cep' => '13010000'], $bloco)]]);
+                'logradouro' => 'Rua das Flores', 'numero' => '15', 'complemento' => 'Casa', 'bairro' => 'Centro', 'municipio' => 'Campinas', 'uf' => 'SP', 'cep' => '13010000'], $bloco)], $dadosExtra)]);
+}
+
+/** O cadastro grátis que roda no SOLICITANTE antes de o telefone revelar o titular. */
+function cadastroDoSolicitante(): array
+{
+    return [
+        'razao_social' => 'ESCRITORIO SOLICITANTE LTDA',
+        'nome_fantasia' => 'ESCRITORIO',
+        'situacao_cadastral' => 'ATIVA',
+        'motivo_situacao_cadastral' => 'SEM MOTIVO',
+        'natureza_juridica' => 'Sociedade Simples Pura',
+        'regime_tributario' => 'Lucro Real',
+        'capital_social' => 1607708,
+        'porte' => 'DEMAIS',
+        'telefone_1' => '1636034400',
+        'qsa' => [['nome' => 'Socio Um', 'tipo' => 'PF']],
+        'cnaes' => [['codigo' => '6911701', 'descricao' => 'Advocacia', 'principal' => true]],
+        'endereco' => ['uf' => 'SP', 'municipio' => 'RIBEIRAO PRETO', 'logradouro' => 'AVENIDA COSTABILE ROMANO'],
+        'simples_nacional' => false,
+        'mei' => false,
+        'consultas_realizadas' => ['situacao_cadastral', 'dados_cadastrais', 'endereco', 'cnaes', 'qsa', 'regime_tributario', 'titular_telefone'],
+        '_fontes_meta' => [
+            'cadastro' => ['status' => 'sucesso', 'codigo' => 200, 'custo' => 0, 'billable' => false],
+            'titular_telefone' => ['status' => 'sucesso', 'codigo' => 200, 'custo' => 1, 'billable' => true],
+        ],
+        '_rede_execucao' => ['ativa' => 'titular_telefone', 'fontes' => [
+            ['chave' => 'cadastro', 'nome' => 'Situação Cadastral e Análise Fiscal (grátis)', 'atributos' => ['situacao_cadastral', 'qsa'], 'executada' => 'cadastro'],
+            ['chave' => 'titular_telefone', 'nome' => 'Titular e endereço pelo telefone', 'atributos' => ['titular_telefone'], 'executada' => 'titular_telefone'],
+        ]],
+    ];
 }
 
 it('telefone direto nao cria participante antes do fechamento', function () {
@@ -113,4 +143,69 @@ it('fechamento preserva marcador, settle estorno e somente depois associa titula
     expect($r->fresh()->cliente_id)->not->toBe($original)
         ->and($r->lote->fresh()->resultado_resumo['telefone_direto'])->toBeTrue()
         ->and((float) app(\App\Services\SaldoService::class)->getBalance($r->lote->user->fresh()))->toBe((float) $antes + 0.5);
+});
+
+it('cadastro do solicitante sai da linha quando ela passa a ser do titular', function () {
+    $r = telefoneDiretoResultado([], [], cadastroDoSolicitante());
+    app(ConcluirTelefoneDireto::class)->execute($r->consulta_lote_id);
+    $dados = $r->fresh()->resultado_dados;
+
+    // Nada do CNPJ do solicitante no nível de cima: é dali que `blocoCadastro()` monta o card.
+    foreach (['razao_social', 'nome_fantasia', 'situacao_cadastral', 'natureza_juridica', 'regime_tributario',
+        'capital_social', 'porte', 'qsa', 'cnaes', 'endereco', 'simples_nacional', 'mei', 'telefone_1'] as $chave) {
+        expect($dados)->not->toHaveKey($chave);
+    }
+
+    expect($dados['_solicitacao_telefone']['nome'])->toBe('Solicitante')
+        ->and($dados['_solicitacao_telefone']['cadastro']['razao_social'])->toBe('ESCRITORIO SOLICITANTE LTDA')
+        ->and($dados['_solicitacao_telefone']['cadastro']['situacao_cadastral'])->toBe('ATIVA')
+        ->and($dados['_solicitacao_telefone']['cadastro']['qsa'])->toHaveCount(1)
+        ->and($dados['_solicitacao_telefone']['fontes_meta']['cadastro']['status'])->toBe('sucesso')
+        ->and($dados['consultas_realizadas'])->toBe(['titular_telefone'])
+        ->and(array_keys($dados['_fontes_meta']))->toBe(['titular_telefone'])
+        ->and(array_column($dados['_rede_execucao']['fontes'], 'chave'))->toBe(['titular_telefone'])
+        // O que a linha realmente entregou continua intacto.
+        ->and($dados['titular_telefone']['titular_nome'])->toBe('Maria Titular')
+        ->and($dados['_alvo_contexto']['documento'])->toBe('52998224725');
+});
+
+it('card de cadastro nao aparece no detalhe do titular', function () {
+    $r = telefoneDiretoResultado([], [], cadastroDoSolicitante());
+    app(ConcluirTelefoneDireto::class)->execute($r->consulta_lote_id);
+    $blocos = app(\App\Services\Consultas\ResultadoDetalhePresenter::class)->blocos($r->fresh());
+    expect(collect($blocos)->pluck('chave')->all())->not->toContain('cadastro')
+        ->and(json_encode($blocos, JSON_UNESCAPED_UNICODE))->not->toContain('ESCRITORIO SOLICITANTE')
+        ->and(json_encode($blocos, JSON_UNESCAPED_UNICODE))->not->toContain('RIBEIRAO PRETO');
+});
+
+it('cadastro do solicitante tambem sai quando o titular nao pode ser cadastrado', function () {
+    $r = telefoneDiretoResultado(['titular_documento' => '11111111111'], [], cadastroDoSolicitante());
+    app(ConcluirTelefoneDireto::class)->execute($r->consulta_lote_id);
+    $dados = $r->fresh()->resultado_dados;
+    expect($dados)->not->toHaveKey('razao_social')->not->toHaveKey('qsa')
+        ->and($dados['_solicitacao_telefone']['cadastro']['razao_social'])->toBe('ESCRITORIO SOLICITANTE LTDA')
+        ->and($dados['titular_telefone']['cadastro_titular'])->toContain('não devolveu');
+});
+
+it('historico nao rotula o CPF do titular com a razao social do solicitante', function () {
+    $r = telefoneDiretoResultado([], [], cadastroDoSolicitante());
+    app(ConcluirTelefoneDireto::class)->execute($r->consulta_lote_id);
+    $lote = ConsultaLote::with(['resultados.cliente', 'resultados.participante', 'plano'])->find($r->consulta_lote_id);
+    $linha = app(\App\Services\Consultas\HistoricoConsultaPresenter::class)->paraLote($lote);
+    expect($linha['alvo']['nome'])->toBe('Maria Titular')
+        ->and($linha['alvo']['tipo'])->toBe('PF')
+        ->and($linha['alvo']['documento'])->toBe('529.982.247-25');
+});
+
+it('historico de linha antiga ignora razao social de payload quando o alvo e CPF', function () {
+    // Linha legada (anterior à quarentena): o payload do solicitante ainda está no nível de cima.
+    $r = telefoneDiretoResultado([], [], cadastroDoSolicitante());
+    $cliente = Cliente::forceCreate(['user_id' => $r->lote->user_id, 'tipo_pessoa' => 'PF',
+        'documento' => '52998224725', 'nome' => 'Maria Titular']);
+    $dados = $r->resultado_dados;
+    $dados['_alvo_contexto'] = ['documento' => '52998224725', 'nome' => 'Maria Titular'];
+    $r->forceFill(['cliente_id' => $cliente->id, 'alvo_documento' => '52998224725', 'resultado_dados' => $dados])->save();
+    $lote = ConsultaLote::with(['resultados.cliente', 'resultados.participante', 'plano'])->find($r->consulta_lote_id);
+    $linha = app(\App\Services\Consultas\HistoricoConsultaPresenter::class)->paraLote($lote);
+    expect($linha['alvo']['nome'])->toBe('Maria Titular')->and($linha['alvo']['tipo'])->toBe('PF');
 });
