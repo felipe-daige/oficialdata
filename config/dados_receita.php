@@ -200,6 +200,14 @@ return [
     | `tambem_leem`, então o teste 🔴 do `DispensaCadastralTest` prova que não leem campo nenhum do
     | cadastro — tirar a chamada não remove insumo, só o card.
     |
+    | ⚠️ AS SEIS ENTRADAS NÃO TÊM O MESMO PESO, e isto importa na hora de mexer. Só `titular_telefone`
+    | era DEFEITO: o card falava de outra pessoa (#1081). As duas de matrícula eram incoerência de
+    | assunto (#971/#1060). Nas outras três — `titular_email`, `confirmacao_veicular`,
+    | `busca_cpf_por_nome` — a linha conserva o alvo investigado, então o card estava CORRETO, só
+    | fora de assunto; dispensá-las foi decisão de produto, confirmada pelo Felipe em 2026-11-06
+    | ("desliga"), e não correção de bug. Volume medido em 90 dias: 3 lotes de `busca_cpf_por_nome`,
+    | 2 de `confirmacao_veicular`, 1 de `titular_email`. Religar qualquer uma é apagar a linha.
+    |
     */
     'alvo_nao_e_assunto' => [
         'titular_telefone',
