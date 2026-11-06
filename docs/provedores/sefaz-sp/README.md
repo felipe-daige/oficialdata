@@ -9,6 +9,63 @@ tags: [provedor, origem, sefaz-sp, cnd-estadual, govbr]
 
 [Origens](../origens.md) · [Spec estadual](../sefaz-estaduais/caminho-proprio.md)
 
+## 06/11,16h32 — a cadeia própria AUTENTICA: o formulário do certificado no gov.br NÃO tem captcha
+
+Resposta à pergunta que estava aberta desde 05/11, e ela é boa.
+
+### 🔴 O achado principal
+
+Na execução de **16h25** a cadeia em HTTP puro atravessou tudo, chegou a
+`sso.acesso.gov.br/login?client_id=idp.sp.gov.br&authorization_id=…`, **leu o formulário do login
+por certificado, extraiu o `_csrf` e montou o POST** — `post_certificado: 1`.
+
+Isso derruba a hipótese que vinha desde 05/11: `extrairEntradaCertificadoSp` só monta o pedido
+quando **não** encontra campo de captcha perto da entrada do certificado (senão lança
+`CAPTCHA_EXIGIDO_NA_ENTRADA_CERTIFICADO`). Ela montou. Logo **o formulário de login por certificado
+do gov.br não traz captcha** — o hCaptcha das três tentativas de 05/11 era do fluxo de CPF/senha
+dentro do Chrome, não uma exigência do login por certificado. O caminho próprio por gov.br **não
+morreu**.
+
+### O que faltou naquela execução: o nosso PKCS12, não a origem
+
+O POST morreu em `Unsupported PKCS12 PFX data`, **antes de sair**: o Node 22 roda OpenSSL 3, que
+recusa a cifra antiga do `empresa.pfx` quando o arquivo vai como `pfx` para o TLS. Corrigido em
+`src/sefaz-sp/credencial-a1.mjs`: o par chave+cadeia sai do MESMO arquivo pelo `openssl pkcs12
+-legacy`, em memória, e o TLS recebe `{ key, cert }`. Não converte, não regrava e não toca o arquivo
+montado somente para leitura; a senha vai por descritor, nunca em `argv`.
+
+### E o `500` do login era falta de identidade
+
+O `500` de 16h15 e 16h16 caiu quando o pedido passou a levar identidade de navegador honesto (o
+Google Chrome 153.0.8010.36 realmente instalado no contêiner) e descompressão de corpo. Cliente HTTP
+sem `user-agent` não é cliente que aquela aplicação saiba atender.
+
+### 🔴 Onde parou agora: F5 Shape, disparado pela NOSSA cadência
+
+Na execução de **16h32**, com o PKCS12 já corrigido, o `sso.acesso.gov.br/authorize` devolveu `200`
+com `window["bobcmn"]` e cookies `TS*` de `Max-Age=30`: é o desafio JavaScript do **F5 Shape**, o
+mesmo muro registrado no Projudi do TJAM. A cadeia parou antes do `/login`, então
+`post_certificado: 0`.
+
+Não é recusa do A1 nem captcha no certificado: é anti-bot de borda, e **nós o acordamos** — cinco
+execuções em vinte minutos do mesmo egresso. A prova de que não é permanente é a própria execução de
+16h25, que passou pelo mesmo caminho sem desafio nenhum.
+
+Próximo passo é **uma** tentativa espaçada, não repetição: insistir em cadência treina a borda
+contra o nosso IP. Enquanto isso o POST do certificado segue sem resposta medida da origem.
+
+| Execução | Onde parou | Leitura |
+|---|---|---|
+| 06h02 | `431` no `idp.sp.gov.br` | teto de cabeçalho, defeito nosso |
+| 16h12 | `431`, agora em h2 | protocolo não era a causa |
+| 16h15 | `500` no login do gov.br | teto de cookie corrigido, cadeia chega ao gov.br |
+| 16h16 | `500`, afinidade de pod de pé | `Domain` repetido corrigido |
+| 16h25 | **formulário do certificado lido**, POST montado, morreu no nosso PKCS12 | **sem captcha no formulário** |
+| 16h32 | F5 Shape no `/authorize` | anti-bot acordado pela nossa cadência |
+
+Testes: 126 Node verdes em 22 arquivos de SP. Zero emissão, zero solver, zero gasto externo. O gate
+próprio segue fechado.
+
 ## 06/11,16h25 — o 431 era NOSSO: dois defeitos de cookie corrigidos, cadeia chega ao gov.br e para em 500
 
 Quatro execuções da cadeia A1 em HTTP puro na janela, R$ 0, zero emissão, zero solver, **zero POST

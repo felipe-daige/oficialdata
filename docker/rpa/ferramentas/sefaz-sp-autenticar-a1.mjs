@@ -11,7 +11,7 @@
  * Exige dia útil entre 06h e 21h BRT: é a janela de atendimento do SIDEB, e fora dela a cadeia
  * mede indisponibilidade do portal, não autenticação.
  */
-import { readFile, mkdir, open } from 'node:fs/promises';
+import { mkdir, open } from 'node:fs/promises';
 import { request, Agent } from 'node:https';
 import { createHash, createCipheriv, randomBytes } from 'node:crypto';
 import { comExclusaoSp } from '../src/sefaz-sp/exclusao.mjs';
@@ -21,6 +21,7 @@ import { conferirPedidoCertificadoGovbrSp } from '../src/sefaz-sp/certificado-go
 import { percorrerCadeiaSp } from '../src/sefaz-sp/autenticacao-a1.mjs';
 import { enviarPorH2, criarEnvioSp, alpnDoHost, cabecalhosNavegadorSp,
   descomprimirSp } from '../src/sefaz-sp/transporte-h2.mjs';
+import { lerParTlsSp, resumoParTlsSp } from '../src/sefaz-sp/credencial-a1.mjs';
 
 /** Identidade do navegador instalado aqui; sem isto o login do gov.br devolveu 500 (06/11,16h16). */
 const IDENTIDADE = cabecalhosNavegadorSp(process.env.RPA_CHROME_VERSAO || '153.0.8010.36');
@@ -87,7 +88,12 @@ const postCertificado = async pedido => {
   // A mesma guarda de forma que a captura no navegador usava: operação, CSRF e nada além disso.
   const u = conferirPedidoCertificadoGovbrSp({ url: pedido.url, metodo: 'POST', corpo: pedido.corpo });
   if (postsCertificado++ >= 1) throw Error('CERTIFICADO_SP_SEM_REPETICAO');
-  const bytesPfx = await readFile(pfx);
+  // 🔴 `{ key, cert }` e não `{ pfx }`: o OpenSSL 3 do Node recusa a cifra antiga do nosso A1 como
+  // PKCS12 (`Unsupported PKCS12 PFX data`, medido em 06/11,16h25 com o POST já montado). O par sai
+  // do MESMO arquivo pelo `openssl pkcs12 -legacy`, em memória, sem converter nem regravar nada.
+  const par = await lerParTlsSp(pfx, senha);
+  await registrar('CERTIFICADO_PAR_TLS', resumoParTlsSp(par));
+  const tls = { key: par.chave, cert: par.certificado, rejectUnauthorized: true };
   // `sec-fetch-*` do POST é o de um formulário submetido na própria origem, não de navegação solta.
   const headers = { ...IDENTIDADE, 'sec-fetch-site': 'same-site', 'sec-fetch-mode': 'navigate',
     ...pedido.headers, 'content-length': Buffer.byteLength(pedido.corpo) };
@@ -101,13 +107,13 @@ const postCertificado = async pedido => {
 
   if (protocolo === 'h2') {
     const r = await enviarPorH2({ url: u.href, metodo: 'POST', corpo: pedido.corpo, headers,
-      opcoesTls: { pfx: bytesPfx, passphrase: senha, rejectUnauthorized: true } });
+      opcoesTls: tls });
     await registrar('POST_CERTIFICADO', { url: u.href, http: r.http, headers: r.headers, bytes_base64: r.bytes.toString('base64') });
 
     return r;
   }
 
-  const agent = new Agent({ pfx: bytesPfx, passphrase: senha, rejectUnauthorized: true, keepAlive: false });
+  const agent = new Agent({ ...tls, keepAlive: false });
   try {
     const r = await enviar(u, { metodo: 'POST', corpo: pedido.corpo, agent, headers });
     await registrar('POST_CERTIFICADO', { url: u.href, http: r.http, headers: r.headers, bytes_base64: r.bytes.toString('base64') });
