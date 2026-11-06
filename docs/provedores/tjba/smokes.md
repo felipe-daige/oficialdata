@@ -708,9 +708,9 @@ com o que o `busca_cpf_por_nome` havia devolvido.
 
 | Fonte | O que aconteceu |
 |---|---|
-| `tjba_projudi_primeiro_grau` | `retry` nas DUAS corridas: "O Projudi TJBA não confirmou uma consulta completa. Histórico público incompleto: sequência de eventos não contínua". Casa com o canário de 22/10, que mantém a fonte `fora` |
-| `tjba_saj_primeiro_grau` | `nao_encontrado` para os DOIS CPFs que o PJe 2º imprimiu como partes do `0517770-72.2016.8.05.0001`. Acervo histórico; inconclusivo, não disprova PF |
-| `tjba_saj_segundo_grau` | não testado |
+| `tjba_projudi_primeiro_grau` | `retry` em **TRÊS** corridas: "O Projudi TJBA não confirmou uma consulta completa. Histórico público incompleto: sequência de eventos não contínua". Casa com o canário de 22/10, que mantém a fonte `fora` — a origem é que está degradada, não a fonte |
+| `tjba_saj_primeiro_grau` | `nao_encontrado` para os DOIS CPFs que o PJe 2º imprimiu como partes do `0517770-72.2016.8.05.0001` — mas o **controle por CNPJ deu `retry`**: "A API do TJBA não respondeu à pesquisa". Com a origem respondendo assim, o zero de PF **não é leitura confiável**: inconclusivo nos dois ramos |
+| `tjba_saj_segundo_grau` | `nao_encontrado` para os mesmos dois CPFs, com o mesmo controle de CNPJ em `retry`. Idem: inconclusivo |
 | `tjba_eproc_primeiro_grau` | não testado (piloto de competência delegada previdenciária, recorte estreito) |
 
 ### ⚠️ O PJe 1º responde por documento só na era PJe

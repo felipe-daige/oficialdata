@@ -25,9 +25,11 @@ movimentações e dá 0 por documento; os três positivos são todos `8xxxxxx`. 
 índices diferentes — a mesma leitura que o TJAM produziu nesta data.
 
 Continuam sem homologação PF, e nenhum é veredito de ausência: `tjba_projudi_primeiro_grau`
-(`retry` nas duas corridas, coerente com o canário de 22/10 que a mantém `fora`),
-`tjba_saj_primeiro_grau` (0 para os dois CPFs que o PJe 2º imprimiu como partes do mesmo auto —
-acervo histórico), `tjba_saj_segundo_grau` e `tjba_eproc_primeiro_grau` (não testados).
+(`retry` em TRÊS corridas, coerente com o canário de 22/10 que a mantém `fora` — a origem está
+degradada, não a fonte), `tjba_saj_primeiro_grau` e `tjba_saj_segundo_grau` (`nao_encontrado` para
+os dois CPFs que o PJe 2º imprimiu como partes do mesmo auto, mas o **controle por CNPJ deu `retry`,
+"A API do TJBA não respondeu à pesquisa"** — com a origem assim, o zero de PF não é leitura
+confiável) e `tjba_eproc_primeiro_grau` (não testado).
 Nenhum gate foi alterado. [Provas](smokes.md#2026-11-06--pf-por-documento-homologada-no-pje-nos-dois-graus).
 
 ## Certidões PF no dossiê — revisão local de 02/11/2026

@@ -124,3 +124,31 @@ campo mistura advogado e intimado. Conferir a parte na ficha antes de pagar por 
 O acervo vivo do TJAM está no **Projudi** (`projudi.tjam.jus.br`). O motor já tem três providers
 Projudi (`ProjudiPublicoProvider`, `ProjudiTjgoProvider`, `TjbaProjudiProvider`), então é um quarto
 variante, não obra nova. Nenhum gate foi alterado nesta medição.
+
+### 🔴 Reconhecimento do Projudi do TJAM — travado no F5, 06/11/2026
+
+Mapeado de graça, sem nenhuma chamada paga:
+
+| Alvo | Resultado |
+|---|---|
+| `projudi.tjam.jus.br/projudi/` | `200`, 1.884 b, 0,27 s — Projudi clássico, frameset, iso-8859-1 |
+| `projudi.tjam.jus.br/projudi/usuario/logon.do?actionType=inicio` | `200`, 22.901 b — é daqui que sai o endereço da consulta pública |
+| 🟢 **`projudi-consulta.tjam.jus.br/publica`** | o host REAL da consulta pública (`<a id="consultaPublica">`), resolve em `179.127.125.59` |
+| `projudi.tjam.jus.br/projudi/processo/consultaPublica.do` | **`200` com "Request Rejected"** e `support ID` — F5 ASM |
+| `projudi-consulta.tjam.jus.br/publica` pelo nosso egresso | **mesma recusa do F5**, 244 b |
+
+O portal não está fora: ele **recusa o nosso acesso direto**. Os dois caminhos que o projeto já usa
+para esse tipo de borda são o **navegador honesto** no nó RPA e a **saída residencial** — o padrão
+de TJES, TJRJ e TJPR. Nenhum dos dois foi exercido nesta sessão:
+
+🔴 **O nó RPA vem da IMAGEM** (`build: ./docker/rpa` no compose, sem bind-mount de `src/`), então
+rota nova lá exige `docker compose build` + recreate — e recreate do `rpa-1` **derruba os Chromes
+com login gov.br** (memória `project_rpa_imagem_diverge_working_tree`). Não é um passo que se dá de
+passagem: ou entra junto de uma janela de relogin planejada, ou espera.
+
+Também não há host `consulta.tjam.jus.br` (sem registro A): o nome que aparece solto no HTML é
+`projudi-consulta`, e confundir os dois queima tentativa.
+
+Decisão pendente do Felipe: abrir a janela de rebuild do `rpa` (com relogin gov.br previsto) para
+pôr o Projudi do TJAM no navegador honesto, ou deixar a frente parada com este reconhecimento
+registrado. Nada foi pausado, nada foi ligado, R$ 0,00.

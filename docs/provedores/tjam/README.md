@@ -32,6 +32,14 @@ A origem não era o eixo certo: por número o portal abre auto migrado, por docu
 motor já tem três providers Projudi (`ProjudiPublicoProvider`, `ProjudiTjgoProvider`,
 `TjbaProjudiProvider`) — é um quarto variante, não obra nova. Nada foi pausado nem repreçado.
 
+🔴 **O reconhecimento dessa frente está TRAVADO no F5 (06/11/2026).** A consulta pública existe e o
+host é `projudi-consulta.tjam.jus.br/publica` (não `consulta.tjam.jus.br`, que não tem registro A);
+o portal responde `200` com "Request Rejected" + `support ID` ao nosso acesso direto. O caminho é
+navegador honesto no nó RPA — mas o `rpa` vem da **imagem** (`build: ./docker/rpa`, sem bind-mount
+de `src/`), e recreate derruba os Chromes com login gov.br. Precisa de janela de rebuild com
+relogin previsto; decisão do Felipe.
+[Reconhecimento](smokes.md#-reconhecimento-do-projudi-do-tjam--travado-no-f5-06112026).
+
 ⚠️ **`destinatarios` do DJEN não é lista de partes** (mistura advogado e intimado): dois nomes
 colhidos por lá não eram parte dos autos em que apareciam. Conferir a parte na ficha antes de pagar
 por CPF.
