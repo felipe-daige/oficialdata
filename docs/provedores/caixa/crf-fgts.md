@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-17
+atualizado: 2026-11-06
 owner: OficialData
 tags: [rpa, crf-fgts, caixa, certidao, caminho-direto, custo-zero, proxy]
 ---
@@ -13,6 +13,18 @@ troca, por `consultas.crf_fgts_provider` (`infosimples` | `rpa_crf_fgts`), como 
 
 ## Estado
 
+- [ ] 🔴 **2026-11-06,19h — fonte DE VOLTA NA REVENDA; o robô está sem egresso.** O IP ISP inglês
+  (`85.120.13.46`), que era o acesso provado à origem, **expirou em 28/10** e a CRF passou 9 dias
+  falhando calada: em 06/11 às 13:05 um pedido real devolveu `"O formulário da consulta do CRF não
+  apareceu"`, que é a página de bloqueio do **Azion** vista pelo robô. O ISP **brasileiro** comprado
+  em 06/11 (`200.234.132.153`, Rio, AS10704 ML Telecom, Scamalytics 0/100, dedicado premium) **não
+  substitui**: `403` do Azion até com Chrome honesto, com a página citando o próprio IP, 0 captcha e
+  0 campos. Quadro medido: **a origem aceita a faixa UK e recusa a faixa BR do IPRoyal** — não é
+  fingerprint nosso. Por decisão do Felipe, `CONSULTAS_CRF_FGTS_PROVIDER=infosimples` (R$ 0,24 por
+  consulta), `config:cache` nos seis contêineres e `queue:restart` com PIDs novos conferidos;
+  `CrfFgtsFonte::pronta()` = `true`. **Para religar o robô:** 1 IP ISP do Reino Unido (US$ 2,70–3,65)
+  e só quando o volume pagar — a CRF não teve chamada paga entre 25/09 e 06/11. Egresso:
+  [`docs/plataforma/egresso-e-proxies.md`](../../plataforma/egresso-e-proxies.md).
 - [x] 2026-10-17 — Acompanhamento: CRF regular renova no primeiro dia útil **após** o vencimento
   (`certidoes.renovacao.antecedencia_por_fonte.crf_fgts=-1`). Enquanto vigente, a origem pode devolver
   a mesma CRF (observação de 16/10 nos lotes de renovação; ver

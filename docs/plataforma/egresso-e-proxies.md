@@ -68,13 +68,22 @@ http 403 · titulo "Azion - Default error page"
 ```
 
 O par completo (navegador honesto **+** egresso residencial BR) falhou, então a recusa **não** é do
-nosso cliente HTTP nem do fingerprint: o Azion recusa **este IP**. Hipótese não medida: as faixas do
-IPRoyal estão nas listas de proxy que o Azion consulta. Fica como está — o CRF FGTS segue pela
-revenda, e o caminho próprio não depende de mais uma tentativa daqui.
+nosso cliente HTTP nem do fingerprint: o Azion recusa **este IP**. Hipótese não medida: as faixas
+brasileiras do IPRoyal estão nas listas de proxy que o Azion consulta.
 
-Isto também corrige a linha anterior deste doc que dizia que o ISP “é o que o `rpa-crf` usa para
-falar com caixa.gov.br”: **ele nunca falou**. O ISP foi comprado em 09/2026 justamente para testar
-isso, e o teste só aconteceu agora — com resposta negativa.
+🔴 **E o IP INGLÊS funcionava.** `docs/provedores/caixa/crf-fgts.md` registra, desde 27/09, acesso
+destravado com o ISP + Chrome real e emissão **ponta a ponta com número, validade e PDF**; a produção
+atende a `crf_fgts` pelo robô próprio (`CONSULTAS_CRF_FGTS_PROVIDER=rpa_crf_fgts`), e é por isso que
+`provedor_custos` não tem chamada paga de `crf_fgts` desde 25/09. Logo o quadro é **a Caixa aceita a
+faixa UK e recusa esta faixa BR** — não "o ISP nunca serviu", afirmação que uma versão anterior desta
+seção trazia e que estava errada.
+
+**Consequência operacional:** com o IP UK vencido em 28/10, a CRF ficou quebrada **9 dias, calada** —
+um pedido real falhou em 06/11 às 13:05 com `"O formulário da consulta do CRF não apareceu"`, que é a
+página de bloqueio do Azion vista pelo robô. Por decisão do Felipe em 06/11,19h, a fonte voltou para
+a revenda (`CONSULTAS_CRF_FGTS_PROVIDER=infosimples`, R$ 0,24/consulta), com `config:cache` nos seis
+contêineres e `queue:restart` conferido; `CrfFgtsFonte::pronta()` = `true`. Retomar o robô exige **um
+IP ISP do Reino Unido de novo** (US$ 2,70–3,65) e só quando o volume pagar — não há fila de CRF hoje.
 
 ### O que o IP BR ainda pode destravar
 
