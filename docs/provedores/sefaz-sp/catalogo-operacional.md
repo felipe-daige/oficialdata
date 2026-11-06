@@ -9,6 +9,13 @@ tags: [provedor, catalogo, sefaz-sp]
 
 [Contrato e estado](README.md) · [Ledger](smokes.md)
 
+05/11,21h50 —403 visto noVNC era reload do contexto17h40; entrada nova21h13→login200.
+Duas tentativas novas tiveramERL0000900 visível, porém timeout nointerceptor2115 e operação
+recusada/semcorpo preservado2120 comprometem ocontrole. RelatoCPF/QR nãofecha causa. Captura
+passivaGov.br preparada, nãoexecutada; nãobloqueia login/captcha. Reinício sóChrome preservouperfil,
+perdeu cookieSessionGovProd(16→3cookies), novoPID82025. Zumbi66 diagnosticado/corrigido noexecutor/
+monitor2150; leitura pós-restart→login200 nãoéautenticação. SEaguarda06h10, gatesfechados. [Estado](README.md).
+
 05/11,21h05 — suporte retirado dos próximos passos. Entrada oficial para experimento humano
 preparada; janela21h encerrou com0POSTidentificação/0confirmação/0certificado, sem diagnóstico
 pós-captcha. Próxima preparação só cria transação após conexãoVNC efetiva, mesma sessão/perfil,

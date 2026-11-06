@@ -1152,3 +1152,26 @@ Provas: `assets-privados/sefaz-sp-transacao-nova-20261105-2055`,224artefatos, ma
 `c6d920ea35488e17adf43f4d3c36380a7d9c0fae6e1a59ab88a8fe734ebbbabb`.
 16testesNode/3arquivos passaram.0POSTidentificação/0confirmaçãohCaptcha/0certificado/0emissão/
 0solver/gasto externoR$0. PerfisSP/PE e gates públicosfechados/abertura conjunta preservados.
+
+
+## 2026-11-05,21h50 — contexto403, controles comprometidos e reinícioSP
+
+403 atual matched authorization17h40; GET novo21h13→login200/semERL. AutenticaçãoGov.br separada
+do emissor após21h, sem sondar/emissõesSIDEB.2115: umcheckcaptcha200/pass:true, POSTobservado,
+interceptorRuntime.callFunctionOn timeout;token/CSRF não pareados, inspeção posterior HTTP400/
+ERL0000900 no contexto novo.2120: confirmação adicional autorizada, captura guardouoperação
+recusada semcorpo; contadoresaceitos0 não significamzeroPOST nativo. Usuário relatouCPF/QR,
+DOMqrcode-login não prova operação enviada. Não repetir automaticamente ou declarar causa remota.
+Correção deobservação síncrona→pilotoChromium loopback/POST303/CSRFpareado1289ms; passivoGov
+semFetch preparado e testado, ainda não executado no órgão. Script público oficial conferido,
+sem alteração deJS, pagamento, solver ou envio asuporte.
+Browser.close sóChromeSP66→Z/semCDP; antiga detecção confundiaZ comativo. Corrigida e retomou
+Chrome82025/início114286556 no mesmo perfil/Xvfb, container ePEpreservados.16→3cookies,
+SessionGovProd ausente após encerramentonormal; nenhuma limpeza manual. Leitura apósrestart→
+login200, semtestepós-captcha/autenticação. Monitor2150aplicado:21h46admissãofalse/0rede.
+
+Provas: `assets-privados/sefaz-sp-403-govbr-20261105-2120`,483artefatos, manifestoSHA256
+`47b62eb1545f7e2d80d9a7556dc69e8faad01bcf8f8860089d9d29e1dd5bc00b`.
+24testesNode/4arquivos passaram; pilotoChromium local separado, não prova login gov.br.
+Zero emissões, solver, proxy ou gasto externo. Suporte retirado; gates públicos fechados,
+abertura conjunta, perfis humanosSP/PE e pendências das demaisUFs preservados. SE aguarda06/11,06h10.

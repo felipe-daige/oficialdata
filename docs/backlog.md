@@ -2095,3 +2095,5 @@ tags: [backlog]
 - 2026-11-05 — CNDs: SE recuperou719570 pelojob/API25 após diagnosticar navegação/favicon; SP entrada completa atélogin200/contexto novo e suporte para revisão; RN conectividade pendente, noiteSE futura/gatesfechados ([provas](provedores/sefaz-se/README.md)).
 
 - 2026-11-05 — SP: suporte retirado, experimento novo capturado masjanela21h encerrou semsubmissão; preparada esperaVNC antesdetransação/16testes, perfis/gatespreservados eSEaguarda06h10 ([estado](provedores/sefaz-sp/README.md)).
+
+- 2026-11-05 — SP:403 antigo discriminado, controles novos comprometidos por captura/guarda; passivo preparado, reinício Chrome/perfil mediu perda deSessionGovProd e corrigiu Z/X no monitor; autonomia pendente/SEaguarda06h10/gatesfechados ([provas](provedores/sefaz-sp/README.md)).

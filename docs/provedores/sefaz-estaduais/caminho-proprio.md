@@ -9,6 +9,14 @@ tags: [provedor, sefaz-estaduais, cnd-estadual, caminho-proprio, spec]
 
 [Visão geral](README.md) · [Portais por UF](portais-uf.md) · [Catálogo operacional](catalogo-operacional.md) · [Ledger](smokes.md)
 
+**05/11,21h50:** [SP](../sefaz-sp/README.md) identificou403 emaba antiga e confirmou entrada
+nova200. ERL0000900 foi visto emcontextos novos, mas as duas tentativas monitoradas tiveram
+interferência local(timeoutDOM noPOST/operaçãorecusada semcorpo): controle ainda inconclusivo.
+Captura passiva gov.br preparada, nãoexecutada. Chrome dedicado reiniciado no mesmo perfil;
+SessionGovProd não sobreviveu(16→3cookies); bugdetecçãoZ/X corrigido/aplicado ao monitor2150.
+Entrada pós-restart→login200, sem autenticação/emissão. PE/SP humanos preservados; SEsegue
+aguardando06/11,06h10.24Node+pilotoChromium local;0emissão/solver/gasto, gatesfechados/semfallback.
+
 **Direção vigente05/11,21h05:** suporte externo retirado dos próximos passos por instrução
 do usuário. ExperimentoSP preparado desde entrada oficial, perfil preservado; encerrou21h por
 janela com0POSTidentificação/0confirmaçãocaptcha/0certificado. A hipótese de contexto antigo ainda

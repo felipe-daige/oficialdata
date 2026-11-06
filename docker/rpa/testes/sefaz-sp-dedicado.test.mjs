@@ -7,6 +7,10 @@ test('SP após reinício ignora PID reutilizado e recusa argv divergente no mesm
  assert.throws(()=>processoRegistradoSp(m,{inicio:'100',argv:['outro']},()=>false),/IDENTIDADE_DIVERGENTE/);
  assert(processoRegistradoSp(m,{inicio:'100',argv:['chrome']},()=>true));
 });
+test('SP processo zumbi ou morto não ocupa navegador, mesmo com PID e início antigos',()=>{
+ for(const estado of['Z','X'])assert.equal(processoRegistradoSp({inicio:'100'},{inicio:'100',estado,argv:[]},()=>assert.fail('zumbi não possui argv ativo')),false);
+ assert(processoRegistradoSp({inicio:'100'},{inicio:'100',estado:'S',argv:['chrome']},()=>true));
+});
 test('SP recusa porta antiga ocupada por outro navegador ou socket externo', () => {
  const a='38539\n/devtools/browser/abc-123';
  assert(conferirEndpointDedicadoSp(a,{webSocketDebuggerUrl:'ws://127.0.0.1:38539/devtools/browser/abc-123'}));

@@ -9,6 +9,104 @@ tags: [provedor, origem, sefaz-sp, cnd-estadual, govbr]
 
 [Origens](../origens.md) · [Spec estadual](../sefaz-estaduais/caminho-proprio.md)
 
+## 05/11,21h10–21h46 —403 antigo, tentativas novas e reinício controlado
+
+**Objetivo permanece:** autenticação oficial e recuperação autônomas atéSIDEB, sem login humano
+recorrente; não encerrar porHTTP200 de login, Chrome aberto ou correção apenas local. Suporte
+continua excluído. Nenhuma emissão foi feita nem solicitada nesta rodada.
+
+### Fatos pareados e limites das tentativas
+
+- **403 relatado21h10:** aba em`sso.acesso.gov.br/login`, navegação`reload`, HTTP403/“Erro:403
+  Forbidden”, semERL visível. authorization_id igual ao contexto17h40 e diferente do20h57,
+  conferido internamente. VNC havia reaberto nessa aba antiga; isso não prova a causa do403.
+- **Entrada nova21h13:** uma navegação oficialSIDEB→SSOestadual→gov.br/login200, semerro,
+  contexto novo e0bloqueios. Somente leitura, semCPF/captcha/certificado; a aba criada foi fechada.
+  O403 não foi reproduzido nessa entrada. Não é prova de emissão disponível ou autenticação.
+- **Limite21h corrigido:** era guarda local do experimento integral, não recusa observada do
+  gov.br. `--somente-autenticacao-govbr` permite diagnósticoSSO separado após21h, mantendo
+  **zeroemissão e nenhuma sonda/conferênciaSIDEB fora da janela**. Se houver retorno aoSIDEB,
+  registraDOM e aguarda horário para validar servidor; não inferir disponibilidade/TTL.
+- **Tentativa2115, fim21:14:54.410BRT:** umPOST nativo observado pela guarda/umcheckcaptcha200,
+  `pass:true`,0certificado. O interceptor tentou`page.evaluate` enquanto a navegação estava
+  pausada e recebeu`Runtime.callFunctionOn timed out`; abortou. Comparação dotoken/CSRF doPOST
+  não foi preservada, pois o checkpoint ficava depois dessa leitura. Inspeção passiva posterior
+  confirmou **HTTP400/ERL0000900 visível no mesmo contexto novo**. Não é um controle limpo:
+  a instrumentação interferiu, e esse400 não pode ser atribuído com segurança aoPOST inicial.
+- Correção concreta: remover consultaDOM e espera de gravação do interceptor; observação nativa
+  síncrona usa somente dados já disponíveis/snapshot anterior. Guarda não lê renderer pausado.
+  PilotoChromium real emloopback confirmou umPOST fictício→303→página final/CSRFpareado em1289ms;
+  nenhum login/captcha deorigem. Isso valida a regressão local, não oERL remoto.
+- Usuário autorizou explicitamente **uma confirmação corrigida adicional**, uma identificação/
+  umcaptcha/atéumA1 seoferecido,0emissão/solver/custo. Esperas porVNC encerraram semreserva/rede;
+  nova transação foi criada sóapós conexão efetiva21h32.
+- **Tentativa2120, fim21:32:23.436BRT:** guarda recusou`IDENTIFICACAO_SP_LIMITE_OU_OPERACAO`.
+  Contadores de identificação aceita/captcha/certificado ficaram0, mas houve **POST nativo
+  observado**: não chamar de “zeroPOST” nem de login recusado pelo órgão sem distinguir o aborto.
+  Operação/corpo não tinham sido registrados antes da guarda; recuperação`getRequestPostData`
+  por outra sessãoCDP ficou indisponível. Inspeção confirmou contexto2120 àfrente comHTTP400/
+  ERL0000900 e`qrcode-login` noDOM. Esse campo pode pertencer aformulário oculto: não comprova
+  sozinho a operação enviada. Usuário **relatou ter tentado CPF eQR**; não são duas provas pareadas.
+
+**Conclusão:** ERL apareceu em contextos novos, porém ambas as tentativas monitoradas tiveram
+interferência da captura/guarda. Não fechar causa como contexto antigo, automação, IP, certificado
+ou bug doChrome. Falha ocorreu antes de envioA1 comprovado. Os retornos antigos17h48 e novos
+2115/2120 continuam preservados, sem reapresentar tokens ou repetir àscegas.
+
+### Captura corrigida preparada — não executada no gov.br
+
+Release`<base>/release-transacao-20261105-2145`, manifesto
+`0a6981de7f1cb7f0d96296700b8c7d87d53afc52e3672c88b158b4784b956dd4`.
+`--observacao-passiva-govbr` deixa **gov.br/login/authorize e hCaptcha fora de qualquerFetch ou
+interceptação**. Guardas ficam somente no emissorSIDEB e na eventual delegaçãoA1, que continua
+limitada/nativa/comTLSvalidado. CPF/QR/operação desconhecida são observados sem abortar gov.br.
+Nesse modo, uma ação humana é limite operacional observado; não declarar bloqueio técnico
+preventivo dePOSTsGov.br. Contagem inclui`gov_posts_observados`, separada de aceites da guarda.
+Não preenche senha,2FA/consentimento, não compra solver e não emite. Se houver mais deuma
+submissão, encerra observação sem criar repetição automática. Só testar origem com nova ação
+humana delimitada, contexto/reserva novos e captura pronta; modo passivo ainda não homologado.
+
+SnapshotCSRF anterior/cookies porhash, redirects/Date/tempos e metadados antesdaguarda ficaram
+preparados; corpo indisponível é explícito. Códigos emHTML200 não são erro visível automaticamente.
+Contrato público`operations-strategy.js` conferido porGET semcookies: botão defineoperation/action,
+formulário usa`form.submit()`. Script daorigem não foi alterado. Não fabricar payload/token.
+Código/testes: `docker/rpa/src/sefaz-sp/transacao-nova.mjs`, ferramenta homônima em`ferramentas/`
+e teste em`testes/`, todos sob`docker/rpa/`. Versões executadas2115/2120 separadas da preparação2145.
+
+### Reinício controlado — recuperação do executor, sem provar login
+
+Por sugestão dousuário, só oChrome dedicado recebeu`Browser.close`, sobexecutor.lock, comPID66/
+início107420886/argv/perfil conferidos. Antes: cookies/targets cifrados e reserva durável; nenhuma
+limpeza ou substituição deperfil. O processo encerrou em **Z(zumbi)**, CDP indisponível; o primeiro
+controlador não o distinguiu deprocesso ativo e parou, semforçar outroprocesso ou repetir login.
+`processoRegistradoSp` agora recusaZ/X comoatividade, antes deconferirargv; PIDreutilizado/argv
+divergente continuam protegidos. Teste e recuperação real confirmaram novoChrome **PID82025/
+início114286556**, mesmo caminho deperfil eXvfb108. Container eSP/PE humanos não reiniciados.
+
+**Cookies após encerramento normal:**16→3;`Session_Gov_Br_Prod` existia antes e estava ausente
+logo após reabrir, antesdequalquer navegação. Não houveclear/cookieimport manual. Perfil persistido
+não garante sobrevivência decookie desessão. Não inferir TTL/validade noservidor destes atributos.
+Entrada oficial de leitura21h45 novamente chegou a login200/semERL, não autenticado,0captcha/A1.
+Não houve teste pós-captcha depois desse reinício; não chamar reinício de solução doERL.
+
+Monitor efetivamente atualizado para`<base>/release-monitor-20261105-2150`, manifesto
+`44ce14ff0a7d015739965ea413bc2222fef6cea0ff8156f282c09b1f78bbb52b`, unidade reproduzível em
+`docker/rpa/infra/oficialdata-sp-monitor-dedicado.service`. SódetecçãoZ/X alterada; cadência240s
+preservada. Rodada21:46:36BRT:AGUARDANDO_LOGIN_COMPROVADO/servidorfalse/admissãofalse/**zero rede**.
+Não é monitor funcional deemissão nem renovação deautenticação. OcontainerSP ainda não teminit:
+a correção não coleta zumbis nem substitui manutenção futura doPID1. Perfil apósreabrir inspecionável;
+SP humano2193895/80983903 ePE1943430/73636973 conferidos intactos. VNC temporário expirou21h36.
+
+Provas: `assets-privados/sefaz-sp-403-govbr-20261105-2120`,483artefatos, manifestoSHA256
+`47b62eb1545f7e2d80d9a7556dc69e8faad01bcf8f8860089d9d29e1dd5bc00b`.
+24testesNode/4arquivos passaram; pilotoChromium local separado, não prova login gov.br.
+Zero emissões, solver, proxy ou gasto externo. Suporte retirado; gates públicos fechados,
+abertura conjunta, perfis humanosSP/PE e pendências das demaisUFs preservados. SE aguarda06/11,06h10.
+
+Log05/11,21h50 —403 identificado emcontexto antigo; tentativas novas comERL preservadas como
+controle comprometido; captura passiva preparada,Chrome reaberto comperfil e bugZ corrigido no
+monitor. Autenticação/recuperação semhumano seguem pendentes; nenhuma emissão/solver/gasto.
+
 ## Direção vigente05/11,20h58 — diagnóstico próprio, sem suporte externo
 
 Por instrução do usuário, **suporte retirado dos próximos passos**. Textos antigos de rascunho

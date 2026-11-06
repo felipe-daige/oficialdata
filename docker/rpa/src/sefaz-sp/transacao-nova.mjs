@@ -2,6 +2,24 @@
 import { preflightCaptchaCertificadoSp } from './captura-certificado.mjs';
 import { pedidoPermitidoNaSonda } from './sonda.mjs';
 import { createHash } from 'node:crypto';
+import { metadadosPedidoCaptchaSp, compararContinuidadeGovSp } from './diagnostico-captcha.mjs';
+/** Somente dados já disponíveis: nunca consulta DOM/CDP com a navegação pausada. */
+export function observarFormularioNativoSp(url, corpo, snapshot) {
+  const pedido = metadadosPedidoCaptchaSp(corpo);
+  const op = typeof corpo === 'string' ? new URLSearchParams(corpo).get('operation') : null;
+  return { url, pedido, corpo_disponivel: typeof corpo === 'string',
+    operacao_nativa: ['enter-account-id', 'enter-password', 'login-certificate', 'qrcode-login'].includes(op) ? op : 'AUSENTE_OU_OUTRA_OMITIDA', instante: Date.now(), snapshot,
+    ...compararContinuidadeGovSp(snapshot, pedido, {}), sem_consulta_dom_no_interceptor: true };
+}
+export function autorizarEtapaTransacaoSp(janelaEmissor, somenteGovbr = false) {
+  return { autenticar: janelaEmissor || somenteGovbr, conferirSideb: janelaEmissor };
+}
+export function padroesIntercepcaoPassivaSp() {
+  return [
+    { urlPattern: 'https://www4.fazenda.sp.gov.br/SIDEB/CertidaoNegativaDebitos/*', requestStage: 'Request' },
+    { urlPattern: 'https://certificado.sso.acesso.gov.br/*', requestStage: 'Request' },
+  ];
+}
 export function cookiesTransacaoSp(associados = []) {
   return associados.map(c => ({ nome: c.cookie.name, dominio: c.cookie.domain, caminho: c.cookie.path,
     secure: c.cookie.secure, httpOnly: c.cookie.httpOnly, sameSite: c.cookie.sameSite,

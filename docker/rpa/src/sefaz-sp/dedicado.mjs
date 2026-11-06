@@ -23,14 +23,15 @@ export function conferirEndpointDedicadoSp(arquivo, versao) {
 }
 /** PID com outro início é processo novo: nunca matá-lo ou tomar sua conexão. */
 export function processoRegistradoSp(meta, atual, conferir) {
-  if (!atual || atual.inicio !== meta.inicio) return false;
+  if (!atual || ['Z', 'X'].includes(atual.estado) || atual.inicio !== meta.inicio) return false;
   if (!conferir(atual.argv)) throw Error('PROCESSO_SP_IDENTIDADE_DIVERGENTE');
   return true;
 }
 async function processo(pid) {
   try {
     const stat = await readFile(`/proc/${pid}/stat`, 'utf8');
-    return { inicio: stat.split(') ')[1].split(' ')[19], argv: (await readFile(`/proc/${pid}/cmdline`, 'utf8')).split('\0') };
+    const campos = stat.split(') ')[1].split(' ');
+    return { inicio: campos[19], estado: campos[0], argv: (await readFile(`/proc/${pid}/cmdline`, 'utf8')).split('\0') };
   } catch (e) { if (e.code === 'ENOENT' || e.code === 'ESRCH') return null;throw e; }
 }
 async function metadados(path) { try { return JSON.parse(await readFile(path, 'utf8')); } catch (e) { if (e.code === 'ENOENT') return null;throw e; } }
