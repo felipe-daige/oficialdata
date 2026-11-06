@@ -1027,3 +1027,25 @@ relação por OAB de 133 processos chega com documento em todas as linhas.
 Testes: `tests/Unit/Advocacia/TjbaProcessosTest.php` — documento conservado com CPF mascarado;
 **nenhum** vazamento de RG/nome da mãe/endereço no registro nem nos `extras` persistidos; documento
 presente com `somente_relacao` e uma única requisição. Nada ligado, pausado ou repreçado.
+
+## 2026-11-06 (8ª rodada) — 🟢 VEREDITO E2E: o caminho vendido do Projudi entrega o positivo
+
+Verificação em produção da correção da guarda (commit `655e3804`), não em teste. Uma chamada paga,
+conferida em `provedor_custos`: 2026-11-06 21:35:22, `tjba-projudi/primeiro-grau`, **R$ 0,0400**.
+Alvo: o mesmo CPF da 4ª rodada (`assets-privados/pf-am-ba-20261106/alvos.md`), autorizado pelo Felipe.
+
+| | antes (4ª rodada) | agora |
+|---|---|---|
+| `consulta:conferir-tribunal tjba_projudi_primeiro_grau --cpf=…` | `retry` — "Histórico público incompleto: sequência de eventos não contínua", `processos: 0` | 🟢 **`sucesso` / Positiva**, `origem declara 1`, `entregues 1`, página 1 de 1 |
+
+Auto `0241834-44.2024.8.05.0001`, `Cumprimento de Sentença`, 5ª VSJE DE CAUSAS COMUNS, com as partes
+na linha (`Exequente` / `Executado`). A mensagem ao cliente traz o recorte **escrito**:
+
+> 1 processo(s) localizado(s). Pesquisa pública do Projudi restrita aos processos ativos. Não cobre
+> sigilosos, arquivados ou outros sistemas. 1 documento(s) público(s) ainda sem texto confirmado. Os
+> eventos permanecem disponíveis; anexos completos não estão comprovados. **A origem não publica os
+> eventos 1 a 13 deste processo; os demais vieram em sequência contínua.**
+
+🟢 Logo a ficha ABRE (a guarda deixou de descartá-la), a trilha é servida e o limite é declarado em
+vez de o achado ser jogado fora — e o `retry` que virava pendência e queimava captcha em loop por este
+auto deixa de existir. Nada ligado, pausado ou repreçado.
