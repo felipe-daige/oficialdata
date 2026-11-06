@@ -783,3 +783,32 @@ Commits: `b69ee1f7`, `e06a3c86`, `96dbadb5`, e os de 03/11 `28fb856c`, `bac649b2
   recarregar. O passo `sem_chrome` do catálogo passou a dizer isso na primeira linha.
   **Detalhe que afina o modelo:** a reconexão deu `prazo = ts + 59,9 min`, janela CHEIA, enquanto a
   renovação no meio da janela dá `ts + 55`. Então reconectar vale um pouco mais do que renovar.
+- 2026-11-06 03:10 (CAUSA RAIZ das três quedas da noite, medida) — 🔴 **O cgroup do
+  `oficialdata-rpa-1` estava matando renderers do Chrome por OOM. Não era memória do host.**
+  `dmesg` mostra `oom-kill:constraint=CONSTRAINT_MEMCG` no cgroup
+  `docker-b1d4a78f…` (= `oficialdata-rpa-1`) às **03:07:55** e **03:08:43**, matando `chrome`
+  com `oom_score_adj=300` — o valor que o Chrome dá a RENDERER. Minutos depois, `FALHA_CDP` no MTE
+  às 06:09:30Z. No momento da medição o contêiner estava em **2,78 GiB de 3 GiB (92,78%)**,
+  enquanto o host tinha ~4,2 GiB livres. Renderer morto = aba na tela "Ah, não!" = diálogo de
+  consentimento que não nasce = F5 + clique humano. Fecha a cadeia das três quedas (CCC 23:01Z,
+  MTE 03:33Z e MTE 06:09Z).
+  **Por que o teto foi alcançado:** o comentário do compose falava em "três perfis preservados
+  (:90, :92 e :93)", mas hoje o contêiner hospeda **sete** perfis de Chrome: govbr-recuperacao
+  397 MB, tjsp-eproc 390 MB, tjto-humano 368 MB, pje-tjes 259 MB, govbr-diagnostico/MTE 215 MB,
+  sefaz-humano 213 MB e sefaz-sp-isolado 210 MB.
+  **Ação, autorizada pelo Felipe:** `docker update --memory 4.5g --memory-swap 4.5g
+  oficialdata-rpa-1`, ao vivo e **sem recreate** — o contêiner segue `Up 13 days` e nenhum login
+  gov.br foi perdido. Uso caiu de 92,78% para **62,32%**. `mem_limit: 4.5g` + `memswap_limit: 4.5g`
+  registrados no compose para que um recreate futuro não volte aos 3g. `--memory-swap` igual a
+  `--memory` deixa o contêiner sem swap de propósito: o swap do host está 100% cheio, então a
+  franquia anterior de 1 GiB só comprava thrash.
+  **Pendência que NÃO é minha para resolver:** três daqueles sete Chromes (`pje-tjes`,
+  `sefaz-humano`, `sefaz-sp-isolado`, 682 MB juntos) têm contêiner próprio com folga —
+  `rpa-tjes-1` 304 MB/1 GiB, `rpa-se-autonomia-1` 245 MB/1,25 GiB, `rpa-sp-autonomia-1`
+  329 MB/1 GiB. Movê-los levaria o `rpa-1` a ~44% do novo teto, mas matar esses Chromes derruba o
+  login das sessões que os abriram — combinar antes, nunca por iniciativa de agente.
+  ✅ **Cruzamento que confirma o diagnóstico do gerenciador de janelas:** a frente do TJES
+  registrou no compose, no mesmo dia, uma imagem com "`x11vnc + WM` (sem ele o diálogo Java abre em
+  branco)". Dois diálogos diferentes, o Java do PJe Office e o de consentimento CDP, quebrando pelo
+  mesmo motivo — displays Xvfb sem WM. **Candidato a correção de verdade do clique do MTE: pôr um WM
+  nos displays do `rpa-1`**, em vez de depender de F5 para o diálogo aparecer.

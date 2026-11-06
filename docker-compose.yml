@@ -686,7 +686,21 @@ services:
     restart: unless-stopped
     init: true
     # Três perfis preservados (:90, :92 e :93); limite ampliado sem recriar o container.
-    mem_limit: 3g
+    # 🔴 3g → 4.5g em 06/11/2026, com causa medida: o cgroup DESTE contêiner matou renderers do
+    # Chrome por OOM às 03:07:55 e 03:08:43 (`CONSTRAINT_MEMCG`, `oom_score_adj=300`), e cada
+    # morte dessas derrubou a aba do MTE — três quedas numa noite, cada uma custando um F5 e um
+    # clique humano dentro da janela de 24 a 55 min. Não era memória do host (havia ~4,2 GiB
+    # livres), era o teto daqui: 2,78 GiB de 3 GiB, 92,78%. Hoje o contêiner hospeda SETE perfis
+    # de Chrome, não os três do comentário acima — govbr-recuperacao 397 MB, tjsp-eproc 390 MB,
+    # tjto-humano 368 MB, pje-tjes 259 MB, govbr-diagnostico/MTE 215 MB, sefaz-humano 213 MB e
+    # sefaz-sp-isolado 210 MB. Aplicado ao vivo com `docker update --memory 4.5g --memory-swap
+    # 4.5g oficialdata-rpa-1`, SEM recreate, porque recriar este contêiner apaga os logins
+    # gov.br (memory project-rpa-imagem-diverge-working-tree). Este valor existe para que um
+    # recreate futuro não volte silenciosamente aos 3g.
+    # ⚠️ `--memory-swap` igual a `--memory` deixa o contêiner SEM swap, de propósito: o swap do
+    # host está 100% cheio, então a franquia anterior de 1 GiB só comprava thrash.
+    mem_limit: 4.5g
+    memswap_limit: 4.5g
     shm_size: 512m
     networks:
       - postgres-internal

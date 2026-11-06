@@ -39,14 +39,8 @@ num Chrome real ele **não completa** — nenhum cookie `TSPD` em 60 s, e os coo
 sinal de desafio falhando e reiniciando. Coerente com o teto de 40% de CPU da VPS.
 
 🔴 **O gargalo é o desafio, não a rota que falta no nó RPA** — exercido por `docker exec` com
-`comChromeHonesto`, sem rebuild e sem derrubar os Chromes com login gov.br.
-
-⚠️ **E falta exercer a metade decisiva:** o Chrome real saiu pelo egresso de **datacenter**. No TJES
-o que abre é navegador honesto **+ IP residencial juntos**, cada metade sozinha em 403. A ponte
-`proxy-local.js` já está na imagem e `comChromeHonesto` aceita `--proxy-server`, então o teste é de
-uma corrida — próximo passo, antes de código. Nó `rpa-tjam` dedicado é viável a custo zero de sessão
-(imagem DELTA + serviço próprio, precedente `rpa-cjf`); `build` não derruba nada, só o
-`--force-recreate` do `rpa-1` derruba.
+`comChromeHonesto`, sem rebuild e sem derrubar os Chromes com login gov.br. Rebuild não resolveria.
+Quem retomar começa pelo Shape (CPU/GPU do nó ou saída de rede), não por escrever módulo.
 [Medição](smokes.md#-é-f5-shapetspd-e-o-navegador-honesto-não-passa-daqui-medido).
 
 ⚠️ **`destinatarios` do DJEN não é lista de partes** (mistura advogado e intimado): dois nomes
