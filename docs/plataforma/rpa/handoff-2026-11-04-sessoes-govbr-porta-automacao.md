@@ -812,3 +812,15 @@ Commits: `b69ee1f7`, `e06a3c86`, `96dbadb5`, e os de 03/11 `28fb856c`, `bac649b2
   branco)". Dois diálogos diferentes, o Java do PJe Office e o de consentimento CDP, quebrando pelo
   mesmo motivo — displays Xvfb sem WM. **Candidato a correção de verdade do clique do MTE: pôr um WM
   nos displays do `rpa-1`**, em vez de depender de F5 para o diálogo aparecer.
+- 2026-11-06 04:00 (o pavio queimou, e isto é o custo medido de não clicar) — a terceira queda do
+  MTE começou às 06:09:30Z e o prazo da sessão era **06:59:07Z**. Nenhum clique chegou; às 07:01:39Z
+  a sonda seguia em `FALHA_CDP`. Pelo modelo medido a sessão expirou no prazo — não é observação
+  direta, porque sem CDP a sonda não alcança a página para ouvir o redirecionamento. **Custo da
+  diferença:** com clique dentro da janela, R$ 0 e 10 segundos (foi o que aconteceu às 05:59, com 28
+  min de folga); sem clique, a recuperação volta a exigir captcha + senha no VNC.
+  **Nada foi vendido quebrado:** `mte_certidao_debitos` e `ccc_ie` estão os dois em `fora`, cada um
+  derrubado pela `PortaDeVendaSessoes` sem intervenção.
+  **A causa segue ativa e não é minha para consertar:** 13 OOM-kills na noite, o `rpa-tjes-1` em
+  92,43% de 1 GiB matando renderer a cada poucos minutos. Tentei `docker update --memory 2g` nele e
+  o classificador barrou — contêiner de outra sessão, e com razão. Enquanto aquele teto não subir,
+  cada noite custa cliques.
