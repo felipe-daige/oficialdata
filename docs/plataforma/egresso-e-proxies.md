@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-10-14
+atualizado: 2026-11-06
 owner: OficialData
 tags: [plataforma, rede, proxy, rpa, consultas, migracao]
 ---
@@ -14,6 +14,30 @@ tags: [plataforma, rede, proxy, rpa, consultas, migracao]
 >
 > Foi exatamente o que a migração de 2026-09-06 (Hetzner/Alemanha → Hostinger/São Paulo) provou, e
 > as duas surpresas vieram em direções opostas.
+
+## 🔴 2026-11-06,18h — o ISP estático está FORA: `407` na porta, assinatura vencida em 28/10
+
+Medido do host com a credencial que o `oficialdata-rpa-crf-1` usa (`RPA_CRF_PROXY_*`, idêntica à
+`RPA_PROXY_ISP_*` do `.env` — conferido por comparação, sem imprimir segredo):
+
+| Teste | Resultado |
+|---|---|
+| TCP em `85.120.13.46:12323` | **porta aberta** |
+| `CONNECT` com usuário/senha atuais | **`407`** (auth recusada), em todos os alvos |
+| Controle neutro sem proxy | `179.199.144.223` (datacenter, como esperado) |
+| `sso.acesso.gov.br` direto | `302` — o alvo está no ar; o problema é o proxy |
+
+Porta aberta + credencial recusada = **assinatura caída**, não bloqueio de alvo. A renovação era
+**2026-10-28** (US$ 2,80, automática) e hoje é 06/11.
+
+🔴 **Consequência imediata: o CRF FGTS está sem egresso `.gov`.** Ele é o único consumidor do ISP
+(`Egresso::para('crf_fgts')` → `isp`), e residencial/mobile IPRoyal **barram `.gov`** no `CONNECT`.
+Religar o ISP é pré-requisito de qualquer medição de `.gov` por saída própria — inclusive a do login
+por certificado em SP.
+
+**Brasil existe no catálogo de ISP da IPRoyal** (10.482 IPs, 39 países; preço a partir de US$ 2,70
+por IP/30 dias). Um IP BR seria melhor que o UK atual para portais brasileiros, pelo par
+fingerprint × egresso: IP inglês em login gov.br tende a piorar o score do hCaptcha.
 
 ## 1. Os quatro egressos, que não são a mesma coisa
 
