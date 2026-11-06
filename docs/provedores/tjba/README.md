@@ -28,7 +28,8 @@ movimentações e dá 0 por documento; os três positivos são todos `8xxxxxx`. 
 origem** — era guarda nossa. Por documento o Projudi 1º **devolve positivo** (1 auto,
 `0241834-44.2024.8.05.0001`, `status: Positiva`), o que supera o "CPF positivo ainda sem prova" do
 contrato; mas o caminho vendido abre a ficha e a guarda declarada "sequência contínua de eventos"
-descarta o achado inteiro (`processos: 0`). Descoberta funciona, venda não — e como `retry` vira
+descarta o achado inteiro (`processos: 0`) — e a **premissa dela é falsa**: a ficha traz 130 eventos
+CONTÍNUOS do 14 ao 143, e a origem simplesmente não publica os 13 primeiros. Descoberta funciona, venda não — e como `retry` vira
 pendência, cada tentativa da escada queima outro captcha pago com desfecho igual.
 [Provas](smokes.md#2026-11-06-4ª-rodada--cpf-positivo-no-projudi-1º-e-a-guarda-da-ficha-não-entrega).
 

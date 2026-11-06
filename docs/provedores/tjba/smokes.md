@@ -862,3 +862,35 @@ lacuna de eventos é determinística para este auto, cada tentativa da escada re
 nada sobre o acervo. Alvo foi o NOSSO CNPJ. Segue sem homologação.
 
 Nada ligado, pausado ou repreçado.
+
+### A ficha é legível: 130 eventos CONTÍNUOS, começando no 14 (medido, R$ 0,00)
+
+A ficha pública do `0241834-44.2024.8.05.0001` foi baixada pelo mesmo caminho do
+`CompletarFichasProcessuaisJob` (`/projudi/AcessoPublico` → `/projudi/buscas/ProcessosParte` →
+`/projudi/listagens/DadosProcesso?numeroProcesso=…`), **sem captcha e sem custo**, por script isolado
+em `/tmp` do contêiner (nada adicionado ao repositório).
+
+| Medida | Valor |
+|---|---|
+| ficha | HTTP `200`, 456.832 bytes, contém "Eventos do Processo" |
+| eventos aceitos pelo filtro do provider | **130** |
+| sequência | **14 → 143**, **zero lacunas** |
+| linhas com sequencial 1..13, em qualquer formato | **0** |
+| paginação da tabela de eventos | **não existe** (um único link `DadosProcesso`, sem "próxima/exibir todos") |
+| larguras de linha no HTML | `{1:274, 2:9, 3:130, 4:32, 5:131, 6:3}` — as 131 de 5 células são os 130 eventos + cabeçalho |
+
+🔴 **Logo o parser está certo e a guarda está errada na premissa.** A regra é
+`count($eventos) === max(keys) && min(keys) === 1`; aqui `count=130`, `max=143`, `min=14`, e as duas
+condições falham **sem que falte nada do que a origem publica**. A origem simplesmente não publica os
+13 primeiros eventos (coerente com o próprio aviso dela: "Não cobre sigilosos"). Não é truncamento
+nosso, não é mudança de forma, não é paginação não seguida.
+
+**Correção que isto sugere** (segue sendo decisão do Felipe): exigir **contiguidade** (nenhum buraco
+entre o menor e o maior), que é o que protege hash e alerta, e **deixar o menor ser > 1**, declarando
+o recorte (`eventos_nao_publicados: 1..13`, além de `movimentacoes_nao_servidas`/`leitura_rasa` que já
+existem). Com isso o positivo é entregue com o limite escrito, em vez de descartado — e o teste de
+regressão natural é uma ficha que comece no 1 continuar passando.
+
+⚠️ **Origem oscila:** nas quatro buscas da ficha, duas vieram `200` e duas `502` em poucos minutos —
+o `502` é a origem, não a guarda, e é o que mantém o canário do Projudi `fora`. Distinguir os dois na
+leitura do ledger: `502` = "Origem indisponível"; lacuna = mensagem de "sequência de eventos".

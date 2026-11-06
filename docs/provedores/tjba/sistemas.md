@@ -282,12 +282,19 @@ Normalizador não oferece compra de páginas já coletadas; acervo persiste a re
 Monitoramento mantém origem Projudi, consulta fichas não abertas por número e tenta todos os
 acervos atuais alternativos após ausência confirmada, sem usar SAJ congelado como acompanhamento.
 Fichas exigem sequência contínua de eventos desde 1 até o maior número; lacuna é retry.
-🔴 **Medido em 06/11/2026 o preço desta guarda:** auto real com lacuna (`0241834-44.2024.8.05.0001`,
-achado por CPF) é **descartado inteiro** — por número a ficha é sempre aberta, então o positivo
-válido vira `retry` com `processos: 0`. E `retry` não estorna: vira pendência, e cada tentativa da
-escada re-chama a origem e consome **outro captcha pago** com desfecho determinístico igual. Decisão
-pendente do Felipe: servir a relação com `leitura_rasa`/`movimentacoes_nao_servidas` declarados, ou
-manter a recusa e tirar o caso da escada de pendência. Não alterar a guarda sem essa decisão.
+🔴 **Medido em 06/11/2026: a premissa "desde 1" é FALSA, e a guarda descarta ficha íntegra.** A ficha
+pública do `0241834-44.2024.8.05.0001` (achado por CPF) traz **130 eventos CONTÍNUOS, do 14 ao 143**,
+456.832 bytes, e **nenhuma** linha com sequencial 1..13 em formato algum — sem paginação a seguir. A
+origem não publica os 13 primeiros (ela mesma avisa "Não cobre sigilosos"). Como a regra exige
+`min === 1` **e** `count === max`, o positivo válido é descartado inteiro: por número a ficha é
+sempre aberta, então vira `retry` com `processos: 0`. E `retry` não estorna — vira pendência, e cada
+tentativa da escada re-chama a origem e consome **outro captcha pago** com desfecho determinístico
+igual. Correção sugerida, pendente de decisão do Felipe: manter a exigência de **contiguidade** (é
+ela que protege hash e alerta) e **permitir menor > 1**, declarando o recorte
+(`eventos_nao_publicados`, ao lado de `leitura_rasa`/`movimentacoes_nao_servidas`, que já existem).
+Não alterar a guarda sem essa decisão. ⚠️ Não confundir com o `502` intermitente da origem (duas de
+quatro buscas da ficha no mesmo minuto): `502` = "Origem indisponível"; lacuna = mensagem de
+"sequência de eventos".
 Persistência Projudi distingue eventos com data/texto iguais pela sequência oficial, conservando
 o hash legado do menor evento. Exemplos reais: 81/140 eventos tinham só 76/134 hashes antigos.
 Revarredura idempotente; recuperação de duplicatas antigas entra como histórica, sem alerta novo.
