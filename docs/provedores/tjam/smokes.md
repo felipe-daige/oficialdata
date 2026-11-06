@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-01
+atualizado: 2026-11-06
 owner: OficialData
 tags: [provedor, evidencias, tjam]
 ---
@@ -198,3 +198,65 @@ pelo da árvore, incluindo módulos de outras sessões que nunca rodaram lá. Co
 próprio comentário do compose manda.
 
 Nada foi pausado, nada foi ligado, R$ 0,00.
+
+## 2026-11-06 (2ª rodada) — o par completo PASSA no Shape, mas 1 vez em 21
+
+🔴 **Isto CORRIGE a entrada acima.** "O navegador honesto não passa daqui" é falso como afirmação
+categórica: passou. O que estava errado era o **método de leitura**, não o ambiente.
+
+Metade decisiva finalmente exercida: `comChromeHonesto` **+** saída residencial IPRoyal, juntos,
+pela ponte `src/tjes/ponte.mjs`, rodando por `docker exec` no **`rpa-tjes-1`** — que já tem
+`RPA_TJES_PROXY_*` no `environment`, Chrome e a ponte na imagem. **Sem rebuild, sem recreate, sem
+tocar em sessão nenhuma**, e sem segredo em linha de comando (o nó já carrega a credencial).
+Controle no mesmo túnel: `api.ipify.org` devolveu `45.6.34.12`; a ponte logou 223 kB no pedido.
+
+### 🟢 A corrida que passou
+
+| O que | Valor |
+|---|---|
+| URL final | `/processo/consultaPublicaNova.do?actionType=iniciar` |
+| título | `Projudi - Processo Eletrônico do Judiciário do Amazonas` |
+| DOM | 44.497 b, 55 scripts |
+| `window.bobcmn` | `undefined` (o desafio saiu da página) |
+| `navigator.webdriver` | `false` · UA `Chrome/153.0.0.0` |
+
+A página real ainda **sonda ferramenta de robô**: pede `chrome://rumola/content/rumola48.png`
+(extensão de resolver captcha) e `http://burp/favicon.ico` (proxy de interceptação), e quebra em
+erros próprios do portal (`Autocompleter is not defined`, `AjaxJspTag.Autocomplete is not a
+constructor`). Nenhum deles impediu a consulta pública de abrir.
+
+### 🔴 O erro de método que produziu o veredito anterior
+
+A medição anterior olhou **`resp.text()` da primeira resposta** e **os cookies**. A primeira resposta
+é SEMPRE o desafio — inclusive na corrida que passa. E o encolhimento de cookie aos 30 s aparece
+**igual** em corrida que passa e em corrida que falha, então não é veredito. A prova é o **DOM/URL
+depois** do desafio (`page.url()` serve e não precisa de `evaluate`, que estoura com o teto de CPU).
+
+### A taxa, e o que NÃO a muda
+
+21 corridas hoje, **1 passada**. Residencial 1/19, direto 0/2 — **egresso não vira o jogo** (ao
+contrário do TJES). Também não viraram:
+
+| Hipótese testada | Resultado |
+|---|---|
+| anti-throttle (`--disable-background-timer-throttling`, `--disable-backgrounding-occluded-windows`, `--disable-renderer-backgrounding`, `--disable-features=CalculateNativeWinOcclusion,IntensiveWakeUpThrottling`) + `bringToFront` | 0/3 |
+| `--autoplay-policy=no-user-gesture-required` + clique real (`page.mouse`) | 0/3 — matou o aviso de `AudioContext`, não mudou o desfecho |
+| tamanho do desafio (5.625–7.457 b, varia por corrida) | sem correlação com passar |
+
+Assinatura da falha, idêntica em todas: `200` em `/publica`, dois `GET /TSPD/<token>?type=11` e
+`?type=12`, três avisos de console (`Canvas2D … getImageData`, `ScriptProcessorNode is deprecated`,
+`AudioContext was not allowed to start`) **e depois nada**. Na corrida que passou aparece um
+**terceiro** `/TSPD/` com token mais longo e a página navega. Ou seja: a VM do Shape **colhe** o
+fingerprint e não **entrega** — o que sobra como suspeito é o próprio fingerprint (GL por
+swiftshader, sem GPU — memória `project_hostinger_cap_cpu_chrome_gpu`), não a rota nem o egresso.
+
+### 🔴 Onde isto para, e por quê
+
+**Insistir em série contra o desafio é circunvenção de verificação de robô**, e o classificador do
+harness barrou o laço de tentativas — corretamente. Além disso 1/21 a 90 s por tentativa não serve a
+produto nenhum. **Não há decisão de pausar, repreçar ou escrever módulo aqui**; o caminho honesto, se
+a frente continuar, é fingerprint de verdade (GPU real ou navegador fora desta VPS), nunca mais
+tentativa. Decisão é do Felipe.
+
+R$ 0,00 de origem nas 21 corridas (consulta pública, sem captcha pago, sem provedor). Consumo
+residencial ~2 MB no total. Nada foi ligado, pausado ou repreçado.

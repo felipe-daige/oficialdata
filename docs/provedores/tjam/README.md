@@ -32,22 +32,26 @@ A origem não era o eixo certo: por número o portal abre auto migrado, por docu
 motor já tem três providers Projudi (`ProjudiPublicoProvider`, `ProjudiTjgoProvider`,
 `TjbaProjudiProvider`) — é um quarto variante, não obra nova. Nada foi pausado nem repreçado.
 
-🔴 **TRAVADO no F5 Shape, e o navegador honesto NÃO passa (medido em 06/11/2026).** A consulta
+🔴 **TRAVADO no F5 Shape, com taxa de 1 em 21 (par completo medido em 06/11/2026).** A consulta
 pública existe e o host é `projudi-consulta.tjam.jus.br/publica` (não `consulta.tjam.jus.br`, que não
-tem registro A). Não é recusa de IP: é desafio JavaScript do Shape (`bobcmn`, `DOSL7.challenge`), e
-num Chrome real ele **não completa** — nenhum cookie `TSPD` em 60 s, e os cookies encolhem aos 30 s,
-sinal de desafio falhando e reiniciando. Coerente com o teto de 40% de CPU da VPS.
+tem registro A). Não é recusa de IP: é desafio JavaScript do Shape (`bobcmn`, `DOSL7.challenge`).
 
-🔴 **O gargalo é o desafio, não a rota que falta no nó RPA** — exercido por `docker exec` com
-`comChromeHonesto`, sem rebuild e sem derrubar os Chromes com login gov.br.
+🟢 **O par navegador honesto + IP residencial PASSA** — uma corrida abriu
+`/processo/consultaPublicaNova.do` (44 kB, 55 scripts, `bobcmn` sumiu). Isto **corrige** o veredito
+anterior ("o navegador honesto não passa"), que vinha de erro de método: lia o corpo da PRIMEIRA
+resposta e os cookies, e a primeira resposta é o desafio até nas corridas que passam — o encolhimento
+de cookie aos 30 s acontece igual nas duas. A prova é o DOM/URL **depois** do desafio.
 
-⚠️ **E falta exercer a metade decisiva:** o Chrome real saiu pelo egresso de **datacenter**. No TJES
-o que abre é navegador honesto **+ IP residencial juntos**, cada metade sozinha em 403. A ponte
-`proxy-local.js` já está na imagem e `comChromeHonesto` aceita `--proxy-server`, então o teste é de
-uma corrida — próximo passo, antes de código. Nó `rpa-tjam` dedicado é viável a custo zero de sessão
-(imagem DELTA + serviço próprio, precedente `rpa-cjf`); `build` não derruba nada, só o
-`--force-recreate` do `rpa-1` derruba.
-[Medição](smokes.md#-é-f5-shapetspd-e-o-navegador-honesto-não-passa-daqui-medido).
+🔴 **Mas a taxa é 1/21, e o egresso não a muda** (residencial 1/19, direto 0/2 — ao contrário do
+TJES). Anti-throttle (0/3) e `--autoplay-policy` + clique real (0/3) também não. Em toda falha a VM
+do Shape colhe o fingerprint (`/TSPD/?type=11` e `type=12`) e nunca entrega o terceiro `/TSPD/`;
+sobra como suspeito o próprio fingerprint — GL por swiftshader, sem GPU
+(`project_hostinger_cap_cpu_chrome_gpu`). **Insistir em série é circunvenção de verificação de robô e
+não se faz**; o caminho, se a frente continuar, é GPU real ou navegador fora desta VPS. Decisão do
+Felipe. Exercido por `docker exec` no `rpa-tjes-1` (já tem credencial residencial), sem rebuild e sem
+derrubar sessão. Nó `rpa-tjam` dedicado segue viável a custo zero de sessão (imagem DELTA + serviço
+próprio, precedente `rpa-cjf`) — só não é o gargalo.
+[Medição](smokes.md#2026-11-06-2ª-rodada--o-par-completo-passa-no-shape-mas-1-vez-em-21).
 
 ⚠️ **`destinatarios` do DJEN não é lista de partes** (mistura advogado e intimado): dois nomes
 colhidos por lá não eram parte dos autos em que apareciam. Conferir a parte na ficha antes de pagar

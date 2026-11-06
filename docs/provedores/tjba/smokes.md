@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-02
+atualizado: 2026-11-06
 owner: OficialData
 tags: [provedor, tjba, smokes]
 ---
@@ -725,3 +725,27 @@ CNPJ `60746948000112`: **514 processos declarados**, o mais antigo de 1976, com 
 possivelmente incompleta e **511 fichas não abertas na passagem**. A relação vem inteira, mas as
 partes (e portanto os CPFs) só saem das fichas que a passagem abre — três, as mais antigas. Para
 colher alvo PF, usar contraparte cujo acervo seja da era PJe.
+
+## 2026-11-06 (2ª rodada) — SAJ segue degradada, e Projudi/eproc agora recusam sem autorização
+
+Tentativa de fechar os inconclusivos da manhã. Instrumento:
+`php artisan consulta:conferir-tribunal` (não debita saldo, não persiste, não cria lote), **sem**
+`--permitir-paga`.
+
+| Fonte | Alvo | Desfecho |
+|---|---|---|
+| `tjba_saj_primeiro_grau` | CNPJ `60746948000112` (controle) | `retry` — "A API do TJBA não respondeu à pesquisa", **3 corridas** |
+| `tjba_saj_segundo_grau` | CNPJ `60746948000112` (controle) | `retry`, mesma mensagem |
+| `tjba_projudi_primeiro_grau` | CPF da manhã | **recusada antes de chamar**: a fonte cobra R$ 0,04 do provedor |
+| `tjba_eproc_primeiro_grau` | CNPJ `60746948000112` | **recusada antes de chamar**: cobra R$ 0,04 do provedor |
+
+🔴 **O controle por CNPJ do SAJ continua em `retry` 10 h depois**, agora em três corridas seguidas.
+Então os zeros PF do SAJ da manhã **seguem ilegíveis** — não são "nada consta", e nada do SAJ pode ser
+homologado ou negado enquanto a origem estiver assim. Isto é medição de origem, não da fonte.
+
+⚠️ **E apareceu um fato de custo que a entrada da manhã não registra:** `tjba_projudi_primeiro_grau` e
+`tjba_eproc_primeiro_grau` **cobram R$ 0,04 de provedor** e o comando recusa sem `--permitir-paga`.
+As corridas `retry` da manhã não custaram nada porque `retry` não fatura, mas uma corrida que
+complete custa — então fechar esses dois exige OK do Felipe por chamada, como qualquer ato pago.
+
+Nenhum gate, preço ou oferta mudou. R$ 0,00 gastos nesta rodada.

@@ -32,6 +32,13 @@ os dois CPFs que o PJe 2º imprimiu como partes do mesmo auto, mas o **controle 
 confiável) e `tjba_eproc_primeiro_grau` (não testado).
 Nenhum gate foi alterado. [Provas](smokes.md#2026-11-06--pf-por-documento-homologada-no-pje-nos-dois-graus).
 
+🔴 **Remedido no fim de 06/11: a SAJ continua degradada** — o controle por CNPJ deu `retry` em três
+corridas novas, 10 h depois, nos dois graus. Os zeros PF do SAJ seguem **ilegíveis**, nem homologados
+nem negados. ⚠️ E `tjba_projudi_primeiro_grau` e `tjba_eproc_primeiro_grau` **cobram R$ 0,04 de
+provedor**: o `conferir-tribunal` recusa sem `--permitir-paga`, então fechá-los exige OK do Felipe por
+chamada (as corridas `retry` da manhã não custaram porque `retry` não fatura).
+[Provas](smokes.md#2026-11-06-2ª-rodada--saj-segue-degradada-e-projudieproc-agora-recusam-sem-autorização).
+
 ## Certidões PF no dossiê — revisão local de 02/11/2026
 
 Dados: `CPF`, `nome`, `endereco`, `RG`, `orgao_expedidor`, `nacionalidade`, `nome_mae`.
