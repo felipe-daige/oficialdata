@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-05
+atualizado: 2026-11-06
 owner: OficialData
 tags: [provedor, evidencias, sefaz-sp]
 ---
@@ -1194,3 +1194,49 @@ Provas: `assets-privados/sefaz-sp-passivo-recuperacao-20261105-2305`,495artefato
 manifestoSHA256`5ceef6b231bed1b2d97fe7c82b6762335bbb94d8d703d24db5558ddcc4cdd15d`.
 36testesNode/6arquivos passaram.0emissão/solver/proxy/gasto externo e nenhum novo reinício.
 PerfisSP/PE preservados, gates públicos fechados/abertura conjunta e suporte externo excluído.
+
+
+## 2026-11-06,06h04 — revenda SP ponta a ponta com a NOSSA credencial gov.br: 200, R$ 0,28, 32,85 s
+
+Chamada paga única, autorizada pelo Felipe em 06/11 ~00h55 na janela do SIDEB (dias úteis
+06h–21h BRT). Alvo próprio: CNPJ `63112970000107`.
+
+- Execução: `php artisan consulta:smoke-fonte cnd_estadual --cnpj=63112970000107 --uf=SP --force`,
+  06:04:45 BRT, sem lote, sem débito de saldo e sem persistir. Slug `sefaz/sp/certidao-debitos`,
+  params montados pela própria `CndEstadualFonte` — `cnpj`, `uf` e o par `login_cpf`/`login_senha`.
+- Resultado: `code=200`, `billable=true`, `header.price="0.28"`, `data_count=1`. Certidão
+  **negativa** nº `69D7A3EF3FB6C`, emissão 06/11/2026, validade 04/02/2027, "não constam débitos",
+  com `site_receipt` em PDF. `remote_ip=179.199.144.223` (o nosso).
+- 🔴 **O preço real do slug é R$ 0,28, não os R$ 0,24 autorizados.** A autorização foi dada em cima
+  da estimativa antiga; o cobrado veio no `header.price` da própria resposta. Diferença de R$ 0,04
+  numa chamada única, registrada aqui para não virar premissa errada na próxima conta.
+- Tempo: **32,85 s** de parede, dos quais `elapsed_time_in_milliseconds=30989` dentro da
+  InfoSimples. É o custo de autenticar no gov.br E emitir, por pedido.
+- 🔴 Isto fecha a pergunta de qual credencial a revenda usa: ela aceitou a NOSSA, sem `606`
+  (credencial ausente) e sem `620` (autorização manual pendente, como o MG exigiu). A exigência de
+  login em SP está **medida**, e o caminho pago está homologado para SP.
+- Evidência privada: `assets-privados/smokes/2026-11-06-sefaz-sp-revenda-cnpj-proprio/resposta.json`
+  (`sha256 498b66a492370ce2f50d8622aa295c5c39815fed2b441743915c62a253e02693`), com
+  `login_cpf_md5`/`login_senha_md5` redigidos — MD5 de credencial viva não fica em artefato.
+
+## 2026-11-06,06h02 — cadeia A1 em HTTP puro parou em 431, antes do gov.br; R$ 0
+
+Execução única, R$ 0, zero rede paga: `ferramentas/sefaz-sp-autenticar-a1.mjs`, dentro de
+`oficialdata-rpa-sp-autonomia-1` (contêiner preservado, Chrome logado intacto).
+
+- Desfecho `INDETERMINADO_SEM_REPETICAO`, `http=431`, `post_certificado=0`, `total_ms=249`,
+  7 saltos. **Nenhuma emissão, nenhum solver, nenhum POST de certificado.**
+- Marcos: `www4.fazenda.sp.gov.br` 302 (90 ms) → `www.identityprd.fazenda.sp.gov.br` 302×4
+  (43/35/15/14 ms) → `idp.sp.gov.br` 303 (39 ms) → `idp.sp.gov.br` **431** (11 ms).
+- 🔴 O 431 é "Request Header Fields Too Large" e a causa está medida nos artefatos cifrados: o
+  Keycloak do `idp.sp.gov.br` devolve `KC_RESTART` com **5.888 bytes**; com `AUTH_SESSION_ID` e o
+  cookie de afinidade o header `Cookie` fica em **6.036 bytes**, e o `location` do mesmo 303 traz
+  uma URL de **3.422 bytes** (o `client_data` carrega o estado inteiro). ~9,5 KB de requisição em
+  **HTTP/1.1** — acima do buffer de cabeçalho da borda, que respondeu sem `server` e com corpo
+  vazio.
+- 🔴 **Não é limite do órgão e não responde a pergunta do captcha.** A cadeia nem chegou ao
+  `sso.acesso.gov.br/login`, logo `CAPTCHA_EXIGIDO_NA_ENTRADA_CERTIFICADO` segue **não medido**. O
+  navegador passa por essa mesma camada porque negocia HTTP/2, onde o cabeçalho vai comprimido por
+  HPACK e os limites são outros. É defeito do nosso transporte, não recusa da origem.
+- Artefatos cifrados (aes-256-gcm) em `/estado/sefaz-sp/a1-20261106-0605` dentro do contêiner:
+  8 arquivos, um por salto. Chave derivada do `RPA_TOKEN`; nada em claro, nenhum valor de cookie.

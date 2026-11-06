@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-05
+atualizado: 2026-11-06
 owner: OficialData
 tags: [provedor, origem, sefaz-sp, cnd-estadual, govbr]
 ---
@@ -8,6 +8,58 @@ tags: [provedor, origem, sefaz-sp, cnd-estadual, govbr]
 # SEFAZ-SP — SIDEB em piloto, autonomia24/7 pendente, gate fechado
 
 [Origens](../origens.md) · [Spec estadual](../sefaz-estaduais/caminho-proprio.md)
+
+## 06/11,06h04 — MEDIDO: revenda SP emite por R$ 0,28 em 32,85 s; a sessão própria faz em 2,6 s
+
+Duas medições na janela do SIDEB, uma paga e autorizada, uma de graça. É a resposta direta à
+pergunta da eficiência: a revenda faz o login gov.br por pedido com maestria, **e cobra 32,85 s por
+isso**.
+
+### 1. Revenda ponta a ponta com a NOSSA credencial — homologada
+
+`code=200`, certidão **negativa** nº `69D7A3EF3FB6C`, validade 04/02/2027, `billable=true`,
+`header.price="0.28"`, `elapsed_time_in_milliseconds=30989`, 32,85 s de parede. Sem `606`
+(credencial ausente) e sem `620` (autorização manual pendente, que o MG exigiu): o par
+`login_cpf`/`login_senha` injetado pela `CndEstadualFonte` foi aceito de primeira. **SP está
+atendido pelo caminho pago, hoje, dentro da janela.**
+
+🔴 **O preço é R$ 0,28, não R$ 0,24.** A autorização do Felipe foi dada sobre a estimativa antiga; o
+valor real veio no `header.price` da resposta. Corrigir a premissa onde ela aparecer.
+
+### 2. Cadeia A1 em HTTP puro — parou em 431, e o 431 é nosso
+
+`desfecho=INDETERMINADO_SEM_REPETICAO`, `http=431`, `post_certificado=0`, 7 saltos em 249 ms. A
+cadeia andou `www4` → `identityprd` (4 saltos) → `idp.sp.gov.br` e morreu no salto seguinte dentro
+do Keycloak, **antes do `sso.acesso.gov.br/login`**.
+
+Causa medida nos artefatos cifrados: o Keycloak emite `KC_RESTART` com **5.888 bytes**, o header
+`Cookie` fecha em **6.036 bytes** e o `location` do mesmo 303 traz URL de **3.422 bytes** — ~9,5 KB
+de requisição em **HTTP/1.1**, acima do buffer de cabeçalho da borda (que respondeu sem `server` e
+com corpo vazio). O navegador atravessa a mesma camada porque negocia **HTTP/2**, onde o cabeçalho
+vai comprimido por HPACK.
+
+🔴 **Consequência para o critério escrito antes de medir: ele não se aplica ainda.**
+`CAPTCHA_EXIGIDO_NA_ENTRADA_CERTIFICADO` **não foi medido** — a cadeia não chegou ao formulário do
+certificado. Não se pode afirmar que o captcha é o limite do órgão, nem que não é. O que está
+provado é que o transporte precisa falar HTTP/2 com o `idp.sp.gov.br` antes de a pergunta voltar a
+ser respondível. Pendência nomeada, não conclusão.
+
+### 3. O que a comparação de tempo diz
+
+| Caminho | Tempo | Custo por certidão |
+|---|---|---|
+| Revenda (autentica no gov.br a cada pedido) | **32,85 s** | R$ 0,28 |
+| Própria, com sessão humana já quente (02/11) | **2,58 s / 2,60 s** | R$ 0 |
+
+A sessão quente é **~12× mais rápida** que a revenda e não custa nada. Autenticar por pedido, que
+era a hipótese de 06/11,00h30 para escapar do TTL, carrega um custo de ~31 s medido na própria
+InfoSimples — então ele é o **plano de contingência**, não a arquitetura-alvo. Manter a sessão viva
+continua sendo o caminho de melhor tempo; a autenticação por pedido entra quando a sessão cair.
+Nada disso abre o gate próprio: `// 'cnd_estadual_direta_sp'` segue fechado, abertura conjunta
+pela decisão de 30/10.
+
+Provas no [ledger](smokes.md); artefatos da cadeia em `/estado/sefaz-sp/a1-20261106-0605` dentro de
+`oficialdata-rpa-sp-autonomia-1` (contêiner e Chrome logado preservados).
 
 ## 06/11,00h30 — ERL0000900 é CAPTCHA, e a revenda precisa da NOSSA credencial
 
@@ -57,7 +109,7 @@ gov.br do SIDEB, nunca de uma resposta. O smoke pago de prova fica para a janela
 ~R$ 0,24, sem debitar saldo e sem persistir). Desfecho esperado `200`; `620` significaria
 autorização manual do login no portal, como em MG.
 
-### Protocolo de medição da eficiência — a rodar na janela de 06/11
+### Protocolo de medição da eficiência — RODADO em 06/11, 06h02 e 06h04
 
 Implementado e testado em loopback (`docker/rpa/src/sefaz-sp/autenticacao-a1.mjs`, 10 testes Node,
 ferramenta `ferramentas/sefaz-sp-autenticar-a1.mjs`). A máquina recebe transporte injetado, então a
@@ -71,9 +123,9 @@ host-only (RFC 6265), e `Domain` que não é sufixo do host é descartado.
 
 | Medida | Custo | Estado |
 |---|---|---|
-| Revenda ponta a ponta: `cnd_estadual`, CNPJ próprio, `uf=SP` — tempo total e `code` | R$ 0,24 | a medir |
-| Cadeia A1 em HTTP puro: marcos por camada até sessão SIDEB | R$ 0 | a medir |
-| Emissão própria com a sessão nova (se a cadeia autenticar) | R$ 0 | a medir |
+| Revenda ponta a ponta: `cnd_estadual`, CNPJ próprio, `uf=SP` — tempo total e `code` | R$ 0,28 cobrado (0,24 era estimativa) | **medido**: `200`, certidão negativa, **32,85 s** (30,99 s dentro da InfoSimples) |
+| Cadeia A1 em HTTP puro: marcos por camada até sessão SIDEB | R$ 0 | **medido**: parou em **431** no `idp.sp.gov.br`, 249 ms, 0 POST de certificado — teto de cabeçalho nosso, não recusa da origem |
+| Emissão própria com a sessão nova (se a cadeia autenticar) | R$ 0 | segue a medir: a cadeia não autenticou |
 | Emissão própria com sessão humana já pronta | — | **medido**: 2,58 s e 2,60 s (02/11, dois alvos) |
 
 Critério de decisão, escrito antes de medir: se (cadeia + emissão) entregar PDF conferível em tempo

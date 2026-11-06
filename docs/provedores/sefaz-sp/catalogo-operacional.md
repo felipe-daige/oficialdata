@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-05
+atualizado: 2026-11-06
 owner: OficialData
 tags: [provedor, catalogo, sefaz-sp]
 ---
@@ -8,6 +8,14 @@ tags: [provedor, catalogo, sefaz-sp]
 # SEFAZ-SP — catálogo operacional
 
 [Contrato e estado](README.md) · [Ledger](smokes.md)
+
+06/11,06h04 — MEDIDO na janela: revenda SP com a NOSSA credencial devolveu `200`, certidão
+negativa `69D7A3EF3FB6C`, `billable`, **R$ 0,28** (não 0,24) em **32,85 s**, sem `606`/`620` — SP
+homologada no caminho pago. Cadeia A1 em HTTP puro parou em **431** no `idp.sp.gov.br` (Cookie de
+6.036 B com `KC_RESTART` de 5.888 B + URL de 3.422 B em HTTP/1.1), 0 POST de certificado: é teto de
+cabeçalho nosso, e o captcha no login por certificado segue **não medido**. Sessão própria quente
+faz a mesma certidão em 2,6 s, ~12× mais rápido que a revenda — autenticar por pedido é
+contingência, não arquitetura-alvo. Gate próprio fechado. [Estado](README.md) · [Ledger](smokes.md).
 
 06/11,00h30 — ERL0000900 identificado como **captcha inválido** no gov.br (relato público, casa com
 o par pass:true→400 de 17h48); solver de hCaptcha descartado por prior art do `cadastro_pf`. Página
