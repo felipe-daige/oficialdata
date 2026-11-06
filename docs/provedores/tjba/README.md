@@ -24,9 +24,15 @@ acervo — sem busca de CPF por nome e sem risco de homônimo.
 movimentações e dá 0 por documento; os três positivos são todos `8xxxxxx`. Número e documento são
 índices diferentes — a mesma leitura que o TJAM produziu nesta data.
 
-Continuam sem homologação PF, e nenhum é veredito de ausência: `tjba_projudi_primeiro_grau`
-(`retry` em TRÊS corridas, coerente com o canário de 22/10 que a mantém `fora` — a origem está
-degradada, não a fonte), `tjba_saj_primeiro_grau` e `tjba_saj_segundo_grau` (`nao_encontrado` para
+🔴 **Corrigido no fim de 06/11 sobre o `tjba_projudi_primeiro_grau`:** aqueles `retry` **não eram a
+origem** — era guarda nossa. Por documento o Projudi 1º **devolve positivo** (1 auto,
+`0241834-44.2024.8.05.0001`, `status: Positiva`), o que supera o "CPF positivo ainda sem prova" do
+contrato; mas o caminho vendido abre a ficha e a guarda declarada "sequência contínua de eventos"
+descarta o achado inteiro (`processos: 0`). Descoberta funciona, venda não — e como `retry` vira
+pendência, cada tentativa da escada queima outro captcha pago com desfecho igual.
+[Provas](smokes.md#2026-11-06-4ª-rodada--cpf-positivo-no-projudi-1º-e-a-guarda-da-ficha-não-entrega).
+
+Continuam sem homologação PF, e nenhum é veredito de ausência: `tjba_saj_primeiro_grau` e `tjba_saj_segundo_grau` (`nao_encontrado` para
 os dois CPFs que o PJe 2º imprimiu como partes do mesmo auto, mas o **controle por CNPJ deu `retry`,
 "A API do TJBA não respondeu à pesquisa"** — com a origem assim, o zero de PF não é leitura
 confiável) e `tjba_eproc_primeiro_grau` (não testado).

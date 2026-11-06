@@ -805,3 +805,60 @@ real**. Não há medição nova deles hoje. Para fechá-los: o Felipe roda a cha
 explicitamente a flag.
 
 Nada ligado, pausado ou repreçado. R$ 0,00 gastos nas nove corridas.
+
+## 2026-11-06 (4ª rodada) — 🟢 CPF POSITIVO no Projudi 1º, e a guarda da ficha não entrega
+
+Autorizado pelo Felipe em 06/11/2026 ("pode testar o tjba de novo"), com `--permitir-paga`.
+Captcha pago: **3 chamadas, ~R$ 0,12** de custo interno estimado.
+
+### 🟢 A prova que faltava desde sempre
+
+O contrato dizia, na seção do Projudi: *"CPF positivo ainda sem prova"*. Agora tem.
+
+| Eixo | Comando | Desfecho |
+|---|---|---|
+| CPF, só relação | `tjba:processos --sistema=projudi --cpf=<CPF> --somente-relacao` | 🟢 **`sucesso`, 1 processo**, `status: Positiva`, `nada_consta: false` |
+
+Auto: **`0241834-44.2024.8.05.0001`**. `fichas_truncadas: 1`, `total_detalhados: 0`, mensagem da
+própria origem: *"1 processo(s) localizado(s). … Pesquisa pública do Projudi restrita aos processos
+ativos. Não cobre sigilosos, arquivados ou outros sistemas."* Identidade é do **índice da origem**:
+a busca foi por DOCUMENTO, não nominal (`busca_nominal` não se aplica), então não há risco de
+homônimo aqui. CPF em `assets-privados/pf-am-ba-20261106/alvos.md` (é o mesmo alvo que dava `retry`).
+
+### 🔴 E o caminho do cliente NÃO entrega esse positivo
+
+A mesma consulta pelo caminho vendido morre:
+
+| Comando | Desfecho |
+|---|---|
+| `consulta:conferir-tribunal tjba_projudi_primeiro_grau --cpf=<CPF> --permitir-paga` | `retry` — "Histórico público incompleto: sequência de eventos não contínua" |
+| `tjba:processos --sistema=projudi --processo=0241834-44.2024.8.05.0001` | `retry`, **`processos: 0`** |
+
+A mensagem **não** vem da pesquisa: vem de `TjbaProjudiProvider::ficha()`
+(`app/Services/Consultas/Providers/TjbaProjudiProvider.php:350`), que exige
+`count($eventos) === max(array_keys($eventos))` e `min === 1`. É a guarda **declarada** em
+[sistemas.md](sistemas.md) ("Fichas exigem sequência contínua de eventos desde 1 até o maior número;
+lacuna é retry") — e por número a ficha é sempre aberta, então o positivo inteiro é descartado.
+
+🔴 **Logo a descoberta funciona e a venda não.** As três corridas anteriores deste CPF (06/11 manhã e
+tarde) foram lidas como "origem degradada": **eram a guarda**. O ledger as registrava como `retry` de
+origem, e isso estava errado.
+
+🔴 **E o `retry` custa em loop.** `retry` não estorna: a fonte vira **pendência**
+(`ProcessarConsultaJob::pendurarFontes`, valor retido até entregar ou expirar a escada). Como a
+lacuna de eventos é determinística para este auto, cada tentativa da escada re-chama a origem e
+**queima outro captcha pago** com desfecho garantido igual.
+
+**Decisão do Felipe, não tocada aqui** — as duas saídas honestas:
+1. servir a relação com o recorte declarado (`leitura_rasa`, `movimentacoes_nao_servidas`,
+   `fichas_truncadas` já existem e já aparecem no retorno) em vez de descartar o achado; ou
+2. manter a recusa, mas tirar esse caso da escada de pendência, para não pagar captcha em loop por
+   algo que nunca vai completar.
+
+### eproc 1º — `retry` de OCR, não veredito
+
+`consulta:conferir-tribunal tjba_eproc_primeiro_grau --cnpj=63112970000107 --permitir-paga` →
+`retry`: **"Código da imagem (captcha) incorreto"**. O OCR errou a imagem; é retentável e não diz
+nada sobre o acervo. Alvo foi o NOSSO CNPJ. Segue sem homologação.
+
+Nada ligado, pausado ou repreçado.

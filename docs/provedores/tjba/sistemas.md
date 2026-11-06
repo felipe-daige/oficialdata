@@ -265,7 +265,9 @@ não publicadas sem homologação. Busca nominal do INSS comprovou 63 CNJs únic
 com filtro/contagem preservados e um captcha no conector final. São candidatos: `busca_nominal=true`,
 `identidade_confirmada=false`, ressalva de homônimos no resultado. Não unir automaticamente os
 63 ao CNPJ, cuja busca devolve 5: os índices têm resultados diferentes, e o primeiro candidato
-adicional não confirmou o CNPJ do INSS na API pública. CPF positivo ainda sem prova.
+adicional não confirmou o CNPJ do INSS na API pública. 🟢 **CPF positivo provado em 06/11/2026**:
+busca por documento devolveu 1 auto (`0241834-44.2024.8.05.0001`, `status: Positiva`,
+`fichas_truncadas: 1`), identidade pelo índice da própria origem — ver [ledger](smokes.md#2026-11-06-4ª-rodada--cpf-positivo-no-projudi-1º-e-a-guarda-da-ficha-não-entrega).
 Testes atualizados do Projudi: 14 testes/49 asserções; Pint aprovado.
 Persistência mantém `busca_nominal=true`/`identidade_confirmada=false` ao completar ou varrer
 um candidato pelo CNJ; leitura por número não confirma vínculo com o alvo nominal. Busca documental
@@ -280,6 +282,12 @@ Normalizador não oferece compra de páginas já coletadas; acervo persiste a re
 Monitoramento mantém origem Projudi, consulta fichas não abertas por número e tenta todos os
 acervos atuais alternativos após ausência confirmada, sem usar SAJ congelado como acompanhamento.
 Fichas exigem sequência contínua de eventos desde 1 até o maior número; lacuna é retry.
+🔴 **Medido em 06/11/2026 o preço desta guarda:** auto real com lacuna (`0241834-44.2024.8.05.0001`,
+achado por CPF) é **descartado inteiro** — por número a ficha é sempre aberta, então o positivo
+válido vira `retry` com `processos: 0`. E `retry` não estorna: vira pendência, e cada tentativa da
+escada re-chama a origem e consome **outro captcha pago** com desfecho determinístico igual. Decisão
+pendente do Felipe: servir a relação com `leitura_rasa`/`movimentacoes_nao_servidas` declarados, ou
+manter a recusa e tirar o caso da escada de pendência. Não alterar a guarda sem essa decisão.
 Persistência Projudi distingue eventos com data/texto iguais pela sequência oficial, conservando
 o hash legado do menor evento. Exemplos reais: 81/140 eventos tinham só 76/134 hashes antigos.
 Revarredura idempotente; recuperação de duplicatas antigas entra como histórica, sem alerta novo.
@@ -413,7 +421,9 @@ somente até 2010/2020: prova de consulta histórica, **não de atualização co
 censo estadual ou limite de paginação comprovado. **Eproc 2º grau não existe por desenho**
 (2026-10-05): o Decreto Judiciário 835/2025 restringe o eproc à competência delegada
 (previdenciário contra o INSS) nas 2ª e 3ª Varas Cíveis de Santo Antônio de Jesus, e o art. 6º
-manda os recursos ao PJe do **TRF1** — tribunal sem leitura no projeto desde 2026-09-14. [Cronograma oficial](https://www.tjba.jus.br/portaleproc/cronograma/)
+manda os recursos ao PJe do **TRF1** — atualmente fonte independente, com contrato e limites na
+[ficha TRF1](../trf1/README.md), sem inclusão automática no escopo desta fonte TJBA.
+[Cronograma oficial](https://www.tjba.jus.br/portaleproc/cronograma/)
 declara implantação gradativa e lista competência delegada em Santo Antônio de Jesus.
 
 ## Contrato eproc medido
