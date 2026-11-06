@@ -673,3 +673,30 @@ Commits: `b69ee1f7`, `e06a3c86`, `96dbadb5`, e os de 03/11 `28fb856c`, `bac649b2
   «falha técnica»", e o consumidor o joga fora — foi por isso que a queda de hoje apareceu como
   `FALHA_TECNICA` no `medicoes.jsonl`. Consertar é incluir o código na lista; exige relançar o
   keep-alive, então fica para uma janela em que as sessões já estejam caídas.
+- 2026-11-06 00:33 (MTE caiu, e a forma da falha é OUTRA) — 🔴 **O `mte-atendente` não tem o latch
+  que o CCC tem, então uma falha de consentimento vira um diálogo "Permitir" por MINUTO,
+  indefinidamente.** Medido: sondas `200 FORMULARIO_CONFIRMADO` de 5 em 5 min até 03:27:57Z; `502`
+  às 03:32:57Z (origem, não sessão); daí `FALHA_CDP` às 03:33:57Z e a cada ~60 s desde então, todas
+  com `duracao_ms` ≈ **20 000** — o teto de consentimento desse atendente, isto é, o diálogo nasce
+  e ninguém clica. Às 04:01 já eram ~29 rodadas.
+  **Causa da forma:** `atendente.mjs:309-315` chama `conexao.falha()` no `catch` e zera a página, e
+  a rodada seguinte reconecta — conexão nova, consentimento novo. O CCC não faz isso porque passa
+  pelo gestor de leases, e `sessoes.mjs` grava a pausa humana justamente para que "falha de
+  consentimento não autorize novas janelas a cada rodada". O MTE não passa pelo gestor (usa
+  `--browser-ws-perfil` direto), então não tem pausa para destravar — e também não tem freio.
+  **Consequência prática, nos dois sentidos:** a favor, basta o operador aparecer no VNC `:93` que
+  em até 60 s há um diálogo para clicar, sem a ordem especial que o CCC exige. Contra, enquanto
+  ninguém aparece ele empilha diálogos numa máquina que esta noite estava com swap em 4095/4095 MB
+  e 42 Chromes — desperdício exatamente onde dói.
+  **O Chrome está vivo** (PID 698780, 9,6 dias, perfil `/tmp/govbr-diagnostico-20261019/perfil`),
+  sem `--remote-debugging-port`, escutando na 9222 só por `devtools.remote_debugging.user-enabled`.
+  **A venda se protegeu sozinha:** o vigia classificou `mte` como `SEM_CHROME`, que está em
+  `JuntasSessaoVigia::QUEDA`, e a `PortaDeVendaSessoes` pôs `mte_certidao_debitos` em `fora`.
+  **Padrão da noite:** duas quedas de CDP (CCC 23:01Z, MTE 03:33Z) nas duas únicas sessões cujo
+  acesso depende de conexão consentida, as duas num host com swap esgotado e load subindo de 4,67
+  para 6,53 enquanto o número de Chromes ia de 35 a 42. Correlação medida, causa não provada —
+  nenhum OOM-kill nos horários.
+  **Pendência de desenho que isto expõe:** ou o MTE ganha o mesmo freio do CCC (uma pausa que
+  segura a reconexão até o humano chegar), ou o CCC perde o seu (e volta a oferecer diálogo
+  periódico). Hoje a frota tem as duas políticas ao mesmo tempo, por acidente de histórico, não por
+  decisão.
