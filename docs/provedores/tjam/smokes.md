@@ -260,3 +260,42 @@ tentativa. Decisão é do Felipe.
 
 R$ 0,00 de origem nas 21 corridas (consulta pública, sem captcha pago, sem provedor). Consumo
 residencial ~2 MB no total. Nada foi ligado, pausado ou repreçado.
+
+## 2026-11-06 (2ª rodada) — 🟢 o acervo MIGRADO se lê e se acompanha por número, de graça
+
+Autorizado pelo Felipe nesta data ("ok pra tudo"). **Custo R$ 0,00**: o DataJud é API pública do CNJ
+(`DataJudHistoricoFonte::custoCreditos() = 0`) e a leitura por número no e-SAJ do TJAM voltou
+`price = 0`. Nenhuma linha nova em `provedor_custos`.
+
+Os três autos migrados para o Projudi que a 1ª rodada achou pela ficha (e que o índice `DOCPARTE`
+perde) foram lidos pelos dois caminhos, por NÚMERO:
+
+| auto | e-SAJ por nº | DataJud | janela do DataJud | graus |
+|---|---|---|---|---|
+| `0635409-07.2017.8.04.0001` | 119 | **214** | 2017-10-02 → 2026-10-29 | G1 179 · TR 35 |
+| `0683491-64.2020.8.04.0001` | 122 | **313** | 2020-07-07 → 2026-10-28 | G1 184 · G2 129 |
+| `0598633-61.2024.8.04.0001` | 39 | **76** | 2024-12-03 → 2026-10-28 | G1 53 · G2 23 |
+
+🟢 **O DataJud não para na migração.** Os três migraram em 31/10/2025, 26/06/2025 e 26/09/2025, e a
+base do CNJ traz ato de **28–29/10/2026** nos três — ou seja, leitura e acompanhamento sob demanda do
+acervo migrado **já estão cobertos hoje**, sem fonte nova e sem gasto, desde que se tenha o número.
+Ela também entrega quase o DOBRO do que o e-SAJ mostra nesses autos, porque une os graus (G1/G2/TR).
+
+🔴 **E ela expõe um silêncio de 12 MESES no caminho ao vivo.** Medido no `0635409-07.2017.8.04.0001`:
+a trilha do e-SAJ termina **exatamente** no ato da migração —
+
+```
+31/10/2025 | Processo transferido para o PROJUDI
+27/10/2025 | Expedição de tipo de documento. Certidão de Leitura de Intimação Eletrônica
+```
+
+— e de lá para cá o DataJud registrou atos até 29/10/2026. Para quem monitora por e-SAJ, o auto
+migrado **para de se mover e parece "nada aconteceu"**, que é justamente a afirmação que o produto
+não pode fazer (ver `EsajProcessosFonteBase::linha()`: "`0` é uma AFIRMAÇÃO").
+
+⚠️ **O conserto NÃO é tornar o DataJud fonte de monitoramento** — o docblock de
+`DataJudHistoricoFonte` explica por que (2 a 4 semanas de atraso; alertar em cima disso avisaria o
+cliente depois do ato, e o atraso aqui aparece: último ato 28–29/10 lido em 06/11). O conserto é
+**declarar**: quando a trilha do e-SAJ contém "Processo transferido para o PROJUDI", marcar o
+processo como migrado, dizer na tela que a trilha ao vivo acaba ali e oferecer o histórico do CNJ.
+Anotado no backlog; nada ligado, pausado ou repreçado nesta rodada.

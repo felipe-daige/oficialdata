@@ -39,10 +39,14 @@ pendência e queimava captcha pago em loop. Nenhum gate ligado, nenhum preço me
 Continuam sem homologação PF, e nenhum é veredito de ausência: `tjba_saj_primeiro_grau` e `tjba_saj_segundo_grau` (`nao_encontrado` para
 os dois CPFs que o PJe 2º imprimiu como partes do mesmo auto, mas o **controle por CNPJ deu `retry`,
 "A API do TJBA não respondeu à pesquisa"** — com a origem assim, o zero de PF não é leitura
-confiável) e `tjba_eproc_primeiro_grau` — este **remedido no fim de 06/11: a fonte LÊ** (o `retry`
-anterior era o leitor de captcha, não a origem), devolvendo `nao_encontrado`/Negativa sobre o nosso
-CNPJ, R$ 0,04. Saúde provada, cobertura não: alvo de outro estado não homologa positivo por
-documento. [Provas](smokes.md#2026-11-06-6ª-rodada--eproc-1º-lê-o-retry-anterior-era-só-ocr).
+confiável) — o `tjba_eproc_primeiro_grau` saiu desta lista: ver abaixo.
+
+🟢 **`tjba_eproc_primeiro_grau` HOMOLOGADO por documento (PJ) no fim de 06/11.** Duas chamadas pagas,
+R$ 0,04 cada: o `retry` da 4ª rodada era o leitor de captcha, não a origem (nosso CNPJ devolveu
+`nao_encontrado`/Negativa, leitura limpa), e o CNPJ INSS `29979036000140` devolveu **35 processos**,
+página 1 de 1, com classe, órgão, autor e advogado por linha. ⚠️ **PF segue sem prova:** os autores
+são PF baianos, mas a relação publica nome e não documento, e resolver CPF por nome está barrado.
+[Provas](smokes.md#2026-11-06-6ª-rodada--eproc-1º-lê-o-retry-anterior-era-só-ocr).
 Nenhum gate foi alterado. [Provas](smokes.md#2026-11-06--pf-por-documento-homologada-no-pje-nos-dois-graus).
 
 🟢 **Remedido no fim de 06/11: a SAJ NÃO está degradada — o `retry` é teto de volume.** Alvo esparso

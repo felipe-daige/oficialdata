@@ -951,3 +951,23 @@ Para referência de positivo nesta fonte, a prova viva continua a de 2026-10-03/
 isolado, não pelo caminho vendido.
 
 Nada ligado, pausado ou repreçado. Gate de `tjba_eproc_primeiro_grau` inalterado.
+
+### 🟢 Mesma data, segunda chamada: POSITIVO por documento no caminho vendido
+
+Autorizado pelo Felipe ("segue ok pra tudo"). Alvo CNPJ INSS `29979036000140`, uma chamada paga —
+`provedor_custos` 2026-11-06 20:43:40, `eproc/tjba/primeiro-grau`, **R$ 0,0400**.
+
+| Comando | Desfecho |
+|---|---|
+| `consulta:conferir-tribunal tjba_eproc_primeiro_grau --cnpj=29979036000140 --permitir-paga` | 🟢 `sucesso` — **35 processos**, página 1 de 1, 25 na tabela da conferência, `10 fichas não abertas nesta passagem` |
+
+Mensagem da origem: *"35 processo(s) localizado(s). 10 ficha(s) não foram abertas nesta passagem.
+Implantação gradativa: cobre somente o acervo disponível no eproc do TJBA."* Autos de 2025–2026 na
+origem **0229**, `PROCEDIMENTO COMUM CÍVEL`, 2ª e 3ª Varas — a relação traz classe, órgão, autor e
+advogado por linha. Identidade é do índice da origem: a busca foi por DOCUMENTO.
+
+🟢 **Isto homologa `tjba_eproc_primeiro_grau` por documento (PJ) pelo caminho vendido** — supera o
+"não testado" do contrato e o `retry` de OCR da 4ª rodada. ⚠️ **PF continua sem prova:** os autores
+das 35 linhas são PF com processo conhecido na Bahia, mas a relação publica **nome, não documento**, e
+resolver CPF pelo nome segue barrado como dado pessoal de terceiro. Falta parte cuja própria origem
+imprima o documento, ou alvo autorizado.
