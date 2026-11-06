@@ -5,5 +5,5 @@ Requires=docker.service
 
 [Service]
 Type=oneshot
-ExecStart=/usr/bin/docker exec oficialdata-rpa-sp-autonomia-1 timeout --signal=TERM --kill-after=5s 55s node /estado/sefaz-sp/autonomia-20261105-2/release-monitor-20261105-2150/ferramentas/sefaz-sp-monitor-dedicado.mjs /estado/sefaz-sp/autonomia-20261105-2 --rodada
+ExecStart=/usr/bin/docker exec oficialdata-rpa-sp-autonomia-1 timeout --signal=TERM --kill-after=5s 55s node /estado/sefaz-sp/autonomia-20261105-2/release-monitor-20261105-2335/ferramentas/sefaz-sp-monitor-dedicado.mjs /estado/sefaz-sp/autonomia-20261105-2 --rodada
 TimeoutStartSec=75

@@ -9,6 +9,90 @@ tags: [provedor, origem, sefaz-sp, cnd-estadual, govbr]
 
 [Origens](../origens.md) · [Spec estadual](../sefaz-estaduais/caminho-proprio.md)
 
+## 05/11,23h09–23h23 — captura passiva real; QR separado deCPF, recuperação no monitor
+
+Horário conferido:05/11,23h; **SE06/11,06h10 ainda futuro**, timer ativo e nenhuma nova provaSE.
+Chrome dedicado continuaPID82025/início114286556; não foi reiniciado nesta rodada. PE eSP humano
+conferidos intactos. Perfil/cookies preservados, nenhum token reapresentado.
+
+### Medições na origem e o que ainda falta
+
+- **2305, captura passiva executada:** rede/redirects/atributos de cookies eCSRF porhash desde
+  EmitirECND; gov.br/login/authorize e hCaptcha fora dos padrõesFetch, sem pausa ou aborto local.
+  VNC conectado antes da entrada, contexto novo inicialmente semERL. Entrada de leitura não
+  comprova autenticação nem disponibilidade de emissão fora da janela.
+- O contador observou2POSTs e encerrou23:09:30BRT. Auditoria posterior identificou exatamente
+  `generate-qrcode`→200 e`verify-qrcode-status`→401: **chamadas auxiliaresQR**, não duas ações
+  humanas nemPOSTCPF/checkcaptcha. Retificação preservada ao lado da primeira análise.
+  Código público noHTML confirma ambas as operaçõesJSON e trata`AUTHORIZATION_PENDING` e
+  `SLOW_DOWN` como espera; oJSONstatus daquele401 **não foi preservado**, logo401 isolado não
+  prova falha deautenticação nem primeira divergência do captcha.
+- Inspeção posterior da mesma aba mostroudocumentoHTTP400/ERL0039300, QR presente. Usuário
+  relatou **QR→ERL0039300 e depoisCPF→ERL0000900**; etapaCPF posterior não estava mais sob
+  captura. Preservar como relato, sem declarar duas provas pareadas ou a causa interna.
+- Correção concreta classificaQRauxiliar separadamente, sem contar como submissão de login ou
+  interromper fluxo porpolling. Guarda de emissão/A1 continua separada; no gov.br é observação.
+  **2315, nova transaçãoCPF separada**, preparada com operador conectado, terminou
+  **23:22:42.609BRT por tempo,0POSTgov.br/0certificado/0captcha capturado**, sem falhas de captura.
+  Leitura durante a espera confirmoulogin semERL,CPF vazio/Continuar habilitado. **Não foi
+  executada a etapa pós-captchaCPF nessa transação**; a hipótese do contexto antigo segue aberta.
+  Performance das abas não registroupollingQR nos5min amostrados; não prova ausência histórica.
+- VNC temporário e somente a aba da intenção2315 encerrados ao final; contexto/reserva consumidos,
+  não reusar. Demais abas/perfis preservados. Nenhuma tentativaA1, emissão ou solver nesta rodada.
+
+Primeira resposta não2xx observada2305:401da consultaQR. Seu significado não foi determinado
+semJSONstatus; não confundir comERL pós-captcha. Não há primeira resposta divergente daidentificação
+CPF para2315, pois não houve envio. Não fechar causa como contexto antigo, automação ouIP.
+
+### Captura e continuação corrigidas
+
+`classificarPedidoGovbrSp` diferenciaPOSTsJSON auxiliares, entregaQR eidentificaçãoCPF. Próxima
+versão preserva statusQR porallowlist/presença de token semvalor; erro emJSON/HTML desconhecido
+fica indeterminado. Cliente oficialQR consultado somente peloHTML cifrado já obtido, semnovas
+chamadas de login. `podeContinuarCertificadoSp` corrige o modo passivo: ele antes lia ocontador
+ativo(0), oque impediria avançar mesmo apósCPF aceito. Agora exige **umCPF identificado, senha
+oferecida e botão nativo de certificado**, semclique anterior. QR/corpo ausente/envios adicionais
+não autorizamA1; nunca digita senha/2FA ou fabricaOAuth. Essa continuação ainda não foi medida
+na origem, porque não houveCPF aceito. NovaA1 exige esse pré-requisito; semrepetição automática.
+
+Releases executadas`<base>/release-transacao-20261105-2305`/manifesto
+`15516699915e6ba5899ea785bb0c4ab31810230d5390761b61238b7e6cae956f` e2315/manifesto
+`b50722c061df85db648956ff9b6257987d9241835eb6de11e751052114c97ecc`.
+Preparação final2330, manifesto`7b7f02f5c1883a3ddaf54f90c67f356c2154546498d7a6d0028766af30f86cd6`,
+classifica também respostaQR(statusespera/tokenpresente), **não executada na origem**.
+Código/testes em`docker/rpa/src/sefaz-sp/transacao-nova.mjs`, ferramenta homônima em
+`ferramentas/` e teste em`testes/`, todos sob`docker/rpa/`. Não reexecutar2305/2315.
+
+### Reinício/perda de cookie passam a exigir recuperação oficial, não sessão permanente
+
+Implementado`recuperacao-executor.mjs` e integrado ao monitor implantado. RegistraPID/início e
+**apenas presença** deSessionGovProd; processo alterado oucookie que desaparece cria necessidade
+de recuperação. Presença docookie/processo isolados nunca admitempedido nem provam servidor.
+Sem reimportar cookies antigos oulimparperfil. Não houve outro reinício para repetir a prova.
+
+- Uma reentrada oficial GET pode ser acionada automaticamente na janela06h–21h, comarquivo
+  exclusivo`monitor/reentrada-<pid>-<inicio>.json` efsync antes darede. EEXIST impede loop; queda
+  após reserva não vira reenvio. Fora dajanela a pendência persiste semrede, sem inventar novo
+  reinício. Essa nova política foi testada localmente, **sem forçar novo reinício ouGET deorigem**.
+- Reentrada só libera estado técnico após conteúdo autenticado novo no servidor. Sevoltar ao
+  login, pausa; falta comprovar oautenticador oficial e-CNPJ/SSO para acionar nova autenticação
+  autônoma. `autenticador_autonomo_homologado:false`/`autenticar_automaticamente:false` são explícitos:
+  implementação de diagnóstico/recuperação nãoé homologação deautonomia. Sinal do monitor ainda
+  não é integração de admissão dojob/API; gates públicos continuamfechados.
+- Release implantada`<base>/release-monitor-20261105-2335`, manifesto
+  `3a0783bbc01c5f49e946f232b0e64a506af015995ec48cbff5f3c30f6bfce8a1`, unidade reproduzível
+  `docker/rpa/infra/oficialdata-sp-monitor-dedicado.service`; cadência240s preservada.
+  Rodada23:23:02BRT:admissãofalse/servidorfalse/zero rede, recuperaçãoAUTENTICACAO_NAO_COMPROVADA.
+  ERL0000900 agregado no monitor vinha deaba anterior, não éERL novo da2315 semsubmissão.
+
+Provas: `assets-privados/sefaz-sp-passivo-recuperacao-20261105-2305`,495artefatos,
+manifestoSHA256`5ceef6b231bed1b2d97fe7c82b6762335bbb94d8d703d24db5558ddcc4cdd15d`.
+36testesNode/6arquivos passaram.0emissão/solver/proxy/gasto externo e nenhum novo reinício.
+PerfisSP/PE preservados, gates públicos fechados/abertura conjunta e suporte externo excluído.
+
+Log05/11,23h25 — captura passiva executada/QRauxiliar discriminado, CPFseparado encerrou semenvio;
+política de recuperação porrestart/cookie implantada sem repetir prova nemprometer sessão eterna.
+
 ## 05/11,21h10–21h46 —403 antigo, tentativas novas e reinício controlado
 
 **Objetivo permanece:** autenticação oficial e recuperação autônomas atéSIDEB, sem login humano

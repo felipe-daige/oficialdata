@@ -946,3 +946,22 @@ Provas: `assets-privados/sefaz-sp-403-govbr-20261105-2120`,483artefatos, manifes
 24testesNode/4arquivos passaram; pilotoChromium local separado, não prova login gov.br.
 Zero emissões, solver, proxy ou gasto externo. Suporte retirado; gates públicos fechados,
 abertura conjunta, perfis humanosSP/PE e pendências das demaisUFs preservados. SE aguarda06/11,06h10.
+
+
+## 2026-11-05,23h25 — passivo real, QRauxiliar e recuperação doexecutor
+
+2305: captura desdeSIDEB sem interceptaçãoGov/hCaptcha; doisPOSTs foramgenerate-qrcode200 e
+verify-qrcode-status401, não duas submissões humanas. Contador encerrou23:09:30; classificador
+corrigido. Código nativo usaAUTHORIZATION_PENDING/SLOW_DOWN comoespera;JSONstatus daquele401
+não foi salvo. Inspeção posterior mostrou400/ERL0039300; usuário relatouCPFposterior0000900,
+fora dacaptura. Não atribuir causa remota nemtratar comoCPFpareado.
+2315: nova transaçãoCPF inicialmentesemERL, conectadaVNC,0POSTaté23:22:42.609; terminou portempo,
+sem captchaconfirmado/certificado. VNC/aba daintenção encerrados; perfis/abas antigas preservados.
+RecuperaçãoExecutorSP implantada2335: restart/perdacookie exigem GET/reentradaoficial única e
+reserva durável najanela, semloop/reimportarcookies; autenticador nãohomologado continua false.
+Rodada23h23admissãofalse/0rede; semnovo restartouemissão.36Node passaram,SEaguarda06h10.
+
+Provas: `assets-privados/sefaz-sp-passivo-recuperacao-20261105-2305`,495artefatos,
+manifestoSHA256`5ceef6b231bed1b2d97fe7c82b6762335bbb94d8d703d24db5558ddcc4cdd15d`.
+36testesNode/6arquivos passaram.0emissão/solver/proxy/gasto externo e nenhum novo reinício.
+PerfisSP/PE preservados, gates públicos fechados/abertura conjunta e suporte externo excluído.

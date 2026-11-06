@@ -9,6 +9,12 @@ tags: [provedor, catalogo, sefaz-sp]
 
 [Contrato e estado](README.md) · [Ledger](smokes.md)
 
+05/11,23h25 — captura passiva executada; doisPOSTsQR auxiliares encerraram contador incorreto,
+200/401semJSONstatus não homologam falhaCPF. RelatoQR0039300→CPF0000900 preservado; novaCPF2315
+encerrou semPOST. ClassificadorQR e continuaçãoA1passiva corrigidos; autenticação seguependente.
+Monitor2335integra detecçãoRestart/perdacookie e reservaúnica deGETna janela, semloop/importação
+cookies; baseline real23h23admissãofalse/0rede. Perfis/gates/SEaguarda06h10. [Provas](README.md).
+
 05/11,21h50 —403 visto noVNC era reload do contexto17h40; entrada nova21h13→login200.
 Duas tentativas novas tiveramERL0000900 visível, porém timeout nointerceptor2115 e operação
 recusada/semcorpo preservado2120 comprometem ocontrole. RelatoCPF/QR nãofecha causa. Captura

@@ -1,5 +1,22 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import { criarLimitesTransacaoSp, operadorVncConectadoSp, cookiesTransacaoSp, autorizarEtapaTransacaoSp, observarFormularioNativoSp, padroesIntercepcaoPassivaSp } from '../src/sefaz-sp/transacao-nova.mjs';
+import { criarLimitesTransacaoSp, operadorVncConectadoSp, cookiesTransacaoSp, autorizarEtapaTransacaoSp, observarFormularioNativoSp, padroesIntercepcaoPassivaSp, podeContinuarCertificadoSp, classificarPedidoGovbrSp, interpretarRetornoQrSp } from '../src/sefaz-sp/transacao-nova.mjs';
+test('401 auxiliarQR não é falha de login quando cliente publica espera; token nunca entra no resumo',()=>{
+ assert.equal(interpretarRetornoQrSp(401,'{"status":"AUTHORIZATION_PENDING"}').estado,'ESPERA_PREVISTA_PELO_CLIENTE_NATIVO');
+ assert.equal(interpretarRetornoQrSp(401,'{"status":"SLOW_DOWN"}').estado,'ESPERA_PREVISTA_PELO_CLIENTE_NATIVO');
+ assert.equal(interpretarRetornoQrSp(401,'semjson').estado,'INDETERMINADO');
+ const r=interpretarRetornoQrSp(200,'{"token":"SEGREDO_QR","status":"PRIVADO"}');assert(r.token_presente);assert(!JSON.stringify(r).includes('SEGREDO_QR'));assert(!JSON.stringify(r).includes('PRIVADO'));
+});
+test('POSTs JSON nativos de QR não se confundem com identificaçãoCPF ou entregaQR',()=>{
+ const u='https://sso.acesso.gov.br/login';
+ for(const op of['generate-qrcode','verify-qrcode-status'])assert.equal(classificarPedidoGovbrSp(u+'?operation='+op,'POST','{}'),'QR_AUXILIAR');
+ assert.equal(classificarPedidoGovbrSp(u,'POST','operation=enter-account-id&_csrf=ficticio'),'IDENTIFICACAO_CPF');
+ assert.equal(classificarPedidoGovbrSp(u,'POST','operation=qrcode-login'),'LOGIN_QR');
+ assert.equal(classificarPedidoGovbrSp(u,'POST',undefined),'OPERACAO_NAO_CLASSIFICADA');
+});
+test('modo passivo só continua certificado após uma identificaçãoCPF comprovada e oferta nativa',()=>{
+ const r={senha:true,certificado:true,operacao:'enter-account-id',envios:1,jaClicou:false};assert(podeContinuarCertificadoSp(r));
+ for(const e of[{senha:false},{certificado:false},{operacao:'qrcode-login'},{operacao:undefined},{envios:0},{envios:2},{jaClicou:true}])assert(!podeContinuarCertificadoSp({...r,...e}));
+});
 test('modo passivo não intercepta govbr/login/authorize ou hCaptcha, preservando guardas emissor/A1',()=>{
  const p=padroesIntercepcaoPassivaSp(), intercepta=u=>p.some(x=>u.startsWith(x.urlPattern.slice(0,-1)));
  for(const u of['https://sso.acesso.gov.br/login','https://sso.acesso.gov.br/authorize','https://api.hcaptcha.com/checkcaptcha/teste','https://newassets.hcaptcha.com/widget'])assert(!intercepta(u));

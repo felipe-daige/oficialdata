@@ -3,6 +3,21 @@ import { preflightCaptchaCertificadoSp } from './captura-certificado.mjs';
 import { pedidoPermitidoNaSonda } from './sonda.mjs';
 import { createHash } from 'node:crypto';
 import { metadadosPedidoCaptchaSp, compararContinuidadeGovSp } from './diagnostico-captcha.mjs';
+export function classificarPedidoGovbrSp(url, metodo, corpo) {
+  const u = new URL(url);
+  if (u.origin !== 'https://sso.acesso.gov.br' || u.pathname !== '/login' || metodo !== 'POST') return 'OUTRO';
+  if (['generate-qrcode', 'verify-qrcode-status'].includes(u.searchParams.get('operation'))) return 'QR_AUXILIAR';
+  const p = typeof corpo === 'string' ? new URLSearchParams(corpo) : null;
+  if (p?.get('operation') === 'enter-account-id') return 'IDENTIFICACAO_CPF';
+  if (p?.get('operation') === 'qrcode-login') return 'LOGIN_QR';
+  return 'OPERACAO_NAO_CLASSIFICADA';
+}
+export function interpretarRetornoQrSp(http, corpo) {
+  let j;try { j = JSON.parse(corpo); } catch { return { http, json_disponivel: false, estado: 'INDETERMINADO' }; }
+  const status = ['AUTHORIZATION_PENDING', 'SLOW_DOWN'].includes(j.status) ? j.status : 'OUTRO_OU_AUSENTE_OMITIDO';
+  return { http, json_disponivel: true, status, token_presente: typeof j.token === 'string' && j.token.length > 0,
+    estado: status === 'AUTHORIZATION_PENDING' || status === 'SLOW_DOWN' ? 'ESPERA_PREVISTA_PELO_CLIENTE_NATIVO' : 'CONFERIR_DESFECHO_NATIVO' };
+}
 /** Somente dados já disponíveis: nunca consulta DOM/CDP com a navegação pausada. */
 export function observarFormularioNativoSp(url, corpo, snapshot) {
   const pedido = metadadosPedidoCaptchaSp(corpo);
@@ -13,6 +28,9 @@ export function observarFormularioNativoSp(url, corpo, snapshot) {
 }
 export function autorizarEtapaTransacaoSp(janelaEmissor, somenteGovbr = false) {
   return { autenticar: janelaEmissor || somenteGovbr, conferirSideb: janelaEmissor };
+}
+export function podeContinuarCertificadoSp({ senha, certificado, operacao, envios, jaClicou }) {
+  return senha === true && certificado === true && operacao === 'enter-account-id' && envios === 1 && !jaClicou;
 }
 export function padroesIntercepcaoPassivaSp() {
   return [

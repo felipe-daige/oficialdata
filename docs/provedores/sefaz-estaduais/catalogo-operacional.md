@@ -19,6 +19,14 @@ Preços, custo de captcha e reservas não são inferidos: autoridade em catálog
 | [cnd_estadual](../../../app/Services/Consultas/Fontes/CndEstadualFonte.php) | `infosimples` | Terceiro | sim | sim / sim | → `cnd_estadual_direta_mg` (condicional ao alvo/config) |
 | [sintegra](../../../app/Services/Consultas/Fontes/SintegraFonte.php) | `infosimples` | Terceiro | sim | fora da vitrine / sim | — |
 
+**05/11,23h25:** [SP](../sefaz-sp/README.md) executou captura passiva sempausarGov/hCaptcha.
+2305foiQR:generate200/verify401, contador encerrava cedopor confundirpolling comlogin;JSONstatus
+não preservado,401pode serespera. RelatoQR0039300→CPF0000900 nãoéprova pareada.2315separadaCPF
+encerrou por tempo com0POST, hipótesepós-captcha ainda aberta. ClassificaçãoQR/continuaçãoA1
+corrigidas; monitor2335implantado exige recuperação oficial apósrestart/perdacookie, uma reentrada
+reservada najanela/semloops, autenticador ainda nãohomologado.36Node,0emissão/solver/gasto/restart.
+SEaguarda06/11,06h10, semnovasprovas; perfis/gates/abertura conjunta/semfallback preservados.
+
 **05/11,21h50:** [SP](../sefaz-sp/README.md) identificou403 emaba antiga e confirmou entrada
 nova200. ERL0000900 foi visto emcontextos novos, mas as duas tentativas monitoradas tiveram
 interferência local(timeoutDOM noPOST/operaçãorecusada semcorpo): controle ainda inconclusivo.
