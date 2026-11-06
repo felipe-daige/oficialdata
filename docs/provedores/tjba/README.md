@@ -36,10 +36,17 @@ positivo fora. Contrato novo em [sistemas.md](sistemas.md); isso também encerra
 pendência e queimava captcha pago em loop. Nenhum gate ligado, nenhum preço mexido.
 [Provas](smokes.md#2026-11-06-4ª-rodada--cpf-positivo-no-projudi-1º-e-a-guarda-da-ficha-não-entrega).
 
-Continuam sem homologação PF, e nenhum é veredito de ausência: `tjba_saj_primeiro_grau` e `tjba_saj_segundo_grau` (`nao_encontrado` para
-os dois CPFs que o PJe 2º imprimiu como partes do mesmo auto, mas o **controle por CNPJ deu `retry`,
-"A API do TJBA não respondeu à pesquisa"** — com a origem assim, o zero de PF não é leitura
-confiável) — o `tjba_eproc_primeiro_grau` saiu desta lista: ver abaixo.
+🟢 **`tjba_saj_primeiro_grau` HOMOLOGADA por documento, PJ E PF, no fim de 06/11 — R$ 0,00.** Caiu com
+ela a frase "nenhum positivo por documento saiu da SAJ em data nenhuma": 2 CNPJs (4 e 1 processos) e
+3 CPFs (1 cada) deram `sucesso`. A chave estava na própria ficha — `{id}/detalhes` **imprime o
+`cpfCnpj` da parte**, e `TjbaSajProvider::partes()` o descartava, que é por que faltava "alvo cujo
+documento a origem publique". `retry` segue sendo litigante massivo (Amil, Banco Original), não saúde.
+⚠️ A origem oscila: o CNPJ de 4 processos devolveu `nao_encontrado` minutos depois — negativa da SAJ é
+leitura do momento, não veredito. 🔴 Conservar o `cpfCnpj` no parser está em DECISÃO no backlog, porque
+a mesma ficha traz RG, nome da mãe e endereço de terceiro.
+[Provas](smokes.md#2026-11-06-7ª-rodada--a-saj-entrega-por-documento-pj-e-pf-e-a-chave-estava-na-própria-ficha).
+
+Segue sem homologação PF, e não é veredito de ausência: `tjba_saj_segundo_grau` — o `tjba_eproc_primeiro_grau` saiu desta lista: ver abaixo.
 
 🟢 **`tjba_eproc_primeiro_grau` HOMOLOGADO por documento (PJ) no fim de 06/11.** Duas chamadas pagas,
 R$ 0,04 cada: o `retry` da 4ª rodada era o leitor de captcha, não a origem (nosso CNPJ devolveu

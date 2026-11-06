@@ -971,3 +971,51 @@ advogado por linha. Identidade é do índice da origem: a busca foi por DOCUMENT
 das 35 linhas são PF com processo conhecido na Bahia, mas a relação publica **nome, não documento**, e
 resolver CPF pelo nome segue barrado como dado pessoal de terceiro. Falta parte cuja própria origem
 imprima o documento, ou alvo autorizado.
+
+## 2026-11-06 (7ª rodada) — 🟢 a SAJ ENTREGA por documento, PJ e PF, e a chave estava na própria ficha
+
+Autorizado pelo Felipe ("segue ok pra tudo"). **Custo R$ 0,00** — `TjbaSajPrimeiroGrauFonte::custoCreditos()`
+é zero e nenhuma linha entrou em `provedor_custos`. Sem persistência, sem lote, sem débito.
+
+### O que destravou
+
+🔴 **A ficha da SAJ (`{id}/detalhes`) IMPRIME o documento da parte, e o nosso parser joga fora.**
+As chaves reais de cada parte no corpo da origem:
+
+```
+nomeParte, tipoParte, nomeMae, nomeAdvogado, classeCnj, sistema, nivelSigilo,
+segredoJustica, rg, cpfCnpj, endereco, cep, bairro, codMunicipio, cidade, complemento, uf
+```
+
+`TjbaSajProvider::partes()` mapeia só `nome`, `tipo` e `representantes` — então `cpfCnpj` (e também
+`rg`, `nomeMae`, `endereco`) são descartados. Era por isso que faltava "alvo cujo documento a própria
+origem imprima": ele vinha em toda ficha, e nós o apagávamos na entrada. **Nenhum documento de parte
+é citado neste ledger, por ser dado pessoal de terceiro.**
+
+### Positivos por documento — os primeiros em qualquer data
+
+| eixo | alvo (origem imprimiu na ficha) | desfecho |
+|---|---|---|
+| CNPJ | `R COSTA MONTAGENS INDUSTRIA…` (AUTOR) | 🟢 `sucesso`, **4 processos** |
+| CNPJ | `MINDOM PROMOTORA LTDA` (RÉU) | 🟢 `sucesso`, **1 processo** |
+| CPF | parte RÉ de ficha da OAB `BA040895` | 🟢 `sucesso`, **1 processo** |
+| CPF | parte AUTORA, idem | 🟢 `sucesso`, **1 processo** |
+| CPF | parte AUTORA, idem | 🟢 `sucesso`, **1 processo** |
+| CNPJ | `AMIL ASSISTENCIA MÉDICA`, `BANCO ORIGINAL` | `retry` — litigante massivo, o teto de volume da 3ª rodada |
+
+🟢 **Supera o "nenhum positivo por documento saiu da SAJ em data nenhuma"** da 3ª/4ª rodadas: sai, nos
+dois tipos de pessoa, e a identidade é da ORIGEM (o documento foi lido da ficha dela, não casado por
+nome). O `retry` continua sendo volume, não saúde.
+
+⚠️ **E a origem oscila no mesmo eixo:** o CNPJ que devolveu 4 processos com `somente_relacao`
+devolveu `nao_encontrado` na chamada seguinte, sem `somente_relacao`, minutos depois. Mesmo índice,
+mesma sessão de testes, respostas diferentes — então "negativa" da SAJ segue sendo leitura do momento,
+não veredito de ausência. Medir de novo antes de prometer cobertura.
+
+### O que isto coloca em decisão (não feito aqui)
+
+Fazer o `partes()` conservar o `cpfCnpj` daria à SAJ o mesmo `partes_documentos` que Projudi e eproc
+já têm, e é o que permite conferir homônimo. 🔴 **Mas a mesma ficha traz `rg`, `nomeMae` e endereço
+completo de terceiro** — persistir isso é decisão de privacidade, não de parser. Proposta registrada
+no backlog: conservar **somente** `cpfCnpj`, nunca RG/nome da mãe/endereço, e sob a mesma regra de
+mascaramento das outras fontes. Nada ligado, pausado ou repreçado nesta rodada.
