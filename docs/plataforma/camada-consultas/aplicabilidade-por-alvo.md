@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-04
+atualizado: 2026-11-06
 owner: Felipe / Claude
 tags: [consultas, aplicabilidade, matriz, preco, pf-pj, requisitos-alternativos]
 ---
@@ -182,6 +182,25 @@ digita. Quem recusa a venda é o `executarFontes`, com a entrada já final e o d
   CND Estadual (a UF vem do seletor multi-UF, obrigatório) e, na API, o que `api.dispensa_cadastro`
   declara; e **quem está declarado em `config/dados_receita.php` nunca dispensa**, mesmo constando
   nessas listas — a lista medida é a fonte única, não uma segunda lista à mão.
+  🔴 **E desde 2026-11-06 a pergunta é MEDIDA, não uma lista de dispensáveis (regra nova).** Das 306
+  fontes PJ do catálogo, **130 não leem nada** do cadastro; em 90 dias, **185 dos 266 lotes** que o
+  rodaram não precisavam de campo nenhum dele. `dispensaCadastral()` passou a perguntar *alguém
+  nesta seleção lê o cadastro?*, com duas listas medidas e guardadas por teste
+  (`DispensaCadastralTest`): `dados_receita.fontes` (município/endereço/abertura, as do selo) e
+  `dados_receita.tambem_leem` (as 45 que dependem só de razão social ou UF — insumo real, sem selo
+  por decisão de produto). Três desfechos, e são diferentes de propósito:
+  **(a)** alguém lê → o cadastral entra, como sempre;
+  **(b)** ninguém lê e o canal é a **API** → dispensa, porque lá não existe card de situação para
+  justificar a chamada: é só latência numa fonte que o integrador não pediu (e, no modo API,
+  dependência só de UF também não conta, porque a spec exige o parâmetro na requisição);
+  **(c)** ninguém lê, é a **TELA** e o **alvo não é o assunto** da consulta
+  (`dados_receita.alvo_nao_e_assunto`: telefone, e-mail, placa, nome) → dispensa, porque ali o card
+  descreveria OUTRA pessoa — foi o lote #1081, com situação cadastral, QSA e regime do CNPJ do
+  escritório na linha do CPF da titular de um telefone.
+  Na tela, para as demais fontes, o cadastral **continua**: ele é grátis e rende o card de situação,
+  que é produto. E quem **marcou** `cadastro` na seleção nunca dispensa — ali ele é o que se compra.
+  Efeito medido sobre os 266 lotes de 90 dias: 44 dispensariam (19 já eram cobertos pela regra
+  antiga e rodaram só por serem anteriores a ela), 222 seguem rodando.
 - **Preço = soma das células.** `precificar($matriz->fontesDe($alvo), …)` por alvo. Efeito aceito:
   `kitPara()` exige match EXATO do conjunto, então alvo que perdeu uma fonte **perde o desconto do
   kit** e paga a soma cheia do que sobrou — mesma regra já aplicada aos kits do monitoramento.

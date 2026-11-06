@@ -2211,6 +2211,11 @@ class CatalogoFontesAvulsas
             return false;
         }
 
+        // Quem MARCOU a consulta cadastral comprou o card: ela é o produto, não insumo.
+        if (in_array('cadastro', $chaves, true)) {
+            return false;
+        }
+
         $dispensaveis = array_diff(
             array_merge(
                 \App\Services\Consultas\CndEstadualMultiUf::CHAVES,
@@ -2219,7 +2224,40 @@ class CatalogoFontesAvulsas
             array_keys((array) config('dados_receita.fontes', [])),
         );
 
-        return array_diff($chaves, $dispensaveis) === [];
+        if (array_diff($chaves, $dispensaveis) === []) {
+            return true;
+        }
+
+        // 🔴 Dispensa por MEDIÇÃO (2026-11-06): a pergunta deixou de ser "está na lista de
+        // dispensáveis?" e passou a ser "alguém nesta seleção LÊ o cadastro?". Das 306 fontes PJ,
+        // 130 não leem nada dele, e em 90 dias 185 dos 266 lotes que o rodaram não precisavam de
+        // campo nenhum — chamada a uma origem de terceiro, ~0,9 s no lote, e um payload que já
+        // descreveu a empresa errada (lote #1081).
+        //
+        // Quem lê é `dados_receita.fontes` (município/endereço/abertura, as do selo) MAIS
+        // `dados_receita.tambem_leem` (razão social e UF, que não ganham selo mas são insumo). As
+        // duas listas são medidas por teste; não há terceira lista à mão.
+        $tambemLeem = (array) config('dados_receita.tambem_leem', []);
+        if ($modoApi) {
+            // Na API o parâmetro é obrigatório na requisição: a UF declarada na spec nunca falta,
+            // então depender só dela não justifica a chamada. Na tela ela é opcional e o cadastral
+            // a completa — ali continua.
+            $tambemLeem = array_filter($tambemLeem, fn ($grupos) => (array) $grupos !== ['uf']);
+        }
+        $leem = array_merge(
+            array_keys((array) config('dados_receita.fontes', [])),
+            array_keys($tambemLeem),
+        );
+
+        if (array_intersect($chaves, $leem) !== []) {
+            return false;
+        }
+
+        // Ninguém lê. Na API não existe card de situação para justificar a chamada, então dispensa
+        // sempre. Na tela o card é produto e fica — menos onde o alvo não é o assunto da consulta,
+        // caso em que ele descreve outra pessoa.
+        return $modoApi
+            || array_diff($chaves, (array) config('dados_receita.alvo_nao_e_assunto', [])) === [];
     }
 
     /**

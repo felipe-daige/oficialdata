@@ -5,8 +5,15 @@ namespace App\Support\Consultas;
 /**
  * Na busca direta por telefone a LINHA troca de dono no fim: o alvo que pediu a consulta é o
  * SOLICITANTE, e o titular que o telefone revelou é quem passa a ocupar o resultado
- * (`ConcluirTelefoneDireto`). O cadastro grátis, porém, rodou no solicitante — ele é que fornece
- * UF, município, logradouro e início de atividade que a origem exige no pedido.
+ * (`ConcluirTelefoneDireto`). O cadastro grátis, porém, rodou no solicitante, porque
+ * `CatalogoFontesAvulsas::fontesExecutaveisPara()` o injeta em TODO alvo PJ.
+ *
+ * ⚠️ E ele não alimenta nada aqui: `TitularTelefoneFonte::params()` manda à origem apenas
+ * `argumento` (o telefone). A UF, o município e o logradouro do solicitante só ficavam no
+ * `_alvo_contexto` porque o allowlist do `PersistenciaCnpj` os guarda para o "consultar
+ * novamente" — nunca foram insumo do pedido. Medido em 2026-11-06: nesta seleção o cadastral é
+ * chamada à toa, e o certo é o motor DISPENSÁ-LO (ver `dispensaCadastral()`). Enquanto ele roda,
+ * esta quarentena é que impede o resultado de descrever a empresa errada.
  *
  * 🔴 Esse payload tem de sair do nível de cima junto com a identidade antiga.
  * `ResultadoDetalhePresenter::blocoCadastro()` abre o card só de ver `razao_social`,

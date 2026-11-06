@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Suíte das consultas (telefone direto e vizinhança) num banco PRÓPRIO (`oficialdata_test_telefone`).
+
+  🔴 Não é preciosismo: `RefreshDatabase` derruba e recria o schema inteiro; duas sessões
+  rodando ao mesmo tempo no `oficialdata_test` se atropelam no meio do `drop table` uma da
+  outra. O sintoma é `relation "migrations" does not exist` num teste que não tem nada a ver com migration. Rodar esta suíte com a configuração própria isola.
+
+  🔴 Mora em `tests/` porque a RAIZ do projeto não é bind-mount no container: só
+  `resources/ routes/ app/ config/ database/ tests/ public/...` são. Arquivo novo na raiz
+  simplesmente não existe lá dentro ("Could not read XML from file"). Por morar aqui, todo
+  caminho relativo sobe um nível (`../vendor`, `../app`).
+
+  Uso: docker exec oficialdata-app-test-1 sh -c "./vendor/bin/pest -c tests/phpunit-telefone.xml"
+-->
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="../vendor/phpunit/phpunit/phpunit.xsd"
+         bootstrap="../vendor/autoload.php"
+         colors="true"
+>
+    <testsuites>
+        <testsuite name="Consultas">
+            <directory>Feature</directory>
+            <directory>Unit</directory>
+        </testsuite>
+    </testsuites>
+    <source>
+        <include>
+            <directory>../app</directory>
+        </include>
+    </source>
+    <php>
+        <!--
+          force="true" é OBRIGATÓRIO: o container de produção define APP_ENV,
+          DB_CONNECTION, DB_DATABASE etc. como variáveis de ambiente REAIS, que
+          sobrescrevem <env> simples. Sem force, os testes rodam contra o banco de
+          PRODUÇÃO (oficialdata) com RefreshDatabase — risco de wipe. Ver memory
+          feedback_phpunit_server_vars. O banco de teste é oficialdata_test (pgsql).
+        -->
+        <server name="APP_ENV" value="testing" force="true"/>
+        <server name="DB_CONNECTION" value="pgsql" force="true"/>
+        <server name="DB_DATABASE" value="oficialdata_test_telefone" force="true"/>
+        <server name="CACHE_STORE" value="array" force="true"/>
+        <server name="QUEUE_CONNECTION" value="sync" force="true"/>
+        <server name="SESSION_DRIVER" value="array" force="true"/>
+        <server name="MAIL_MAILER" value="array" force="true"/>
+        <server name="BCRYPT_ROUNDS" value="4" force="true"/>
+        <!-- Isola os toggles de consultas do .env de prod (allowlist/flag) p/ testes determinísticos -->
+        <server name="CONSULTAS_INFOSIMPLES_ATIVO" value="false" force="true"/>
+        <server name="CONSULTAS_INFOSIMPLES_TESTE_CNPJS" value="" force="true"/>
+        <!-- Fontes pausadas na origem é toggle OPERACIONAL de prod; testes assumem nada pausado -->
+        <server name="CONSULTAS_FONTES_PAUSADAS" value="" force="true"/>
+        <!-- Auto-retry sem cooldown: teste não dorme os 30s de prod entre falha e re-tentativa -->
+        <server name="CONSULTAS_AUTO_RETRY_COOLDOWN" value="0" force="true"/>
+        <!--
+          Dump da RFB: o teste não pode depender de a carga mensal ter rodado nesta máquina, nem
+          pode ir perguntar ao banco `rfb` de produção se a view existe. `true` fixa a fonte como
+          disponível; quem testa o caminho "base vazia" injeta o próprio duplo.
+        -->
+        <server name="RFB_SOCIOS_DISPONIVEL" value="true" force="true"/>
+        <env name="APP_MAINTENANCE_DRIVER" value="file"/>
+        <env name="BROADCAST_CONNECTION" value="null"/>
+        <env name="PULSE_ENABLED" value="false"/>
+        <env name="TELESCOPE_ENABLED" value="false"/>
+        <env name="NIGHTWATCH_ENABLED" value="false"/>
+    </php>
+</phpunit>

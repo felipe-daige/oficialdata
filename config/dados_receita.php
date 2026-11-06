@@ -103,4 +103,97 @@ return [
         'sivisa_sp' => ['municipio'],
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Quem mais lê o cadastro — sem selo na vitrine
+    |--------------------------------------------------------------------------
+    |
+    | Razão social e UF da sede TAMBÉM vêm da consulta cadastral grátis, e os blocos de cabeçalho
+    | acima explicam por que não ganham selo: o alvo quase sempre já tem a razão social, e a UF tem
+    | campo na tela. Mas "não merece selo" não é "não usa" — e essa diferença custou dinheiro
+    | antes: o motor dispensa a consulta cadastral quando a seleção inteira não lê nada dela
+    | (`CatalogoFontesAvulsas::fontesExecutaveisPara`), e dispensar para quem lê a razão social
+    | tiraria o insumo da fonte, que sairia `nao_aplicavel` DEPOIS de o cliente esperar o lote —
+    | o desfecho dos lotes #653/#658.
+    |
+    | 🔴 **Também é MEDIDA, pelo mesmo método**: `DispensaCadastralTest` tira cada grupo de campo do
+    | alvo e pergunta `aplicavelPara()`. Fonte nova que passe a depender e não seja declarada
+    | quebra o teste. Quem já está em `fontes` acima não se repete aqui.
+    |
+    | 45 entradas medidas em 2026-11-06: 36 dependem só da razão social, 9 só da UF.
+    |
+    */
+    'tambem_leem' => [
+        'ccc_ie' => ['uf'],
+        'certidao_mpsp_civel' => ['razao_social'],
+        'certidao_mpsp_criminal' => ['razao_social'],
+        'certidao_mpt' => ['uf'],
+        'certidao_mpt_direta' => ['uf'],
+        'certidao_tjal_civel' => ['razao_social'],
+        'certidao_tjal_criminal' => ['razao_social'],
+        'certidao_tjal_falencia' => ['razao_social'],
+        'certidao_tjes' => ['razao_social'],
+        'certidao_tjes_civel_2g' => ['razao_social'],
+        'certidao_tjes_criminal_2g' => ['razao_social'],
+        'certidao_tjgo_civel_2g_pj' => ['razao_social'],
+        'certidao_tjgo_criminal_2g_pj' => ['razao_social'],
+        'certidao_tjms_crime_militar' => ['razao_social'],
+        'certidao_tjms_criminal' => ['razao_social'],
+        'certidao_tjms_direta' => ['razao_social'],
+        'certidao_tjms_falencia' => ['razao_social'],
+        'certidao_tjms_inventarios' => ['razao_social'],
+        'certidao_tjsp_civel' => ['razao_social'],
+        'certidao_tjsp_civel_direta' => ['razao_social'],
+        'certidao_tjsp_criminal' => ['razao_social'],
+        'certidao_tjsp_criminal_direta' => ['razao_social'],
+        'certidao_tjsp_execucao_penal' => ['razao_social'],
+        'certidao_tjsp_execucao_penal_direta' => ['razao_social'],
+        'certidao_tjsp_falencias' => ['razao_social'],
+        'certidao_tjsp_falencias_direta' => ['razao_social'],
+        'certidao_tjto_civel_1g' => ['razao_social'],
+        'certidao_tjto_civel_2g' => ['razao_social'],
+        'certidao_tjto_criminal_1g' => ['razao_social'],
+        'certidao_tjto_criminal_2g' => ['razao_social'],
+        'certidao_tjto_geral_1g' => ['razao_social'],
+        'certidao_tjto_geral_2g' => ['razao_social'],
+        'certidao_tjto_tutela_curatela_1g' => ['razao_social'],
+        'cetesb_areas_contaminadas' => ['razao_social'],
+        'cnd_estadual' => ['uf'],
+        'cnd_estadual_direta_mg' => ['uf'],
+        'ibama_debitos' => ['razao_social'],
+        'icij_offshore_leaks' => ['razao_social'],
+        'jucesp_completa' => ['uf'],
+        'jucesp_simplificada' => ['uf'],
+        'ofac_sancoes' => ['razao_social'],
+        'onu_sancoes' => ['razao_social'],
+        'pesquisa_previa_bens' => ['uf'],
+        'sintegra' => ['uf'],
+        'tjto_sproc_historico' => ['razao_social'],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Consultas em que o ALVO NÃO É O ASSUNTO
+    |--------------------------------------------------------------------------
+    |
+    | 🔴 Aqui o cadastral não é só desnecessário: ele MENTE. O alvo do lote é quem pede a busca, e
+    | quem a consulta responde é outra pessoa — o titular do telefone, o dono da placa, o cadastro
+    | ligado ao e-mail, o CPF achado pelo nome. `advocacia.requisitos_alvo` já registra isso: o
+    | requisito dessas quatro é o ARGUMENTO (telefone, placa, e-mail, nome), não o documento.
+    |
+    | Com o cadastral ligado, o lote #1081 (2026-11-06) exibiu situação cadastral ATIVA, QSA de 212
+    | sócios, regime Lucro Real e endereço em Ribeirão Preto do CNPJ do escritório na linha do CPF
+    | da titular do telefone — 4 de 4 lotes de busca direta por telefone estavam assim. Por isso a
+    | dispensa vale também na TELA, onde para as outras fontes o cadastral permanece por ser o card
+    | de situação. Ver `App\Support\Consultas\PayloadSolicitanteTelefone`, que limpa o que já foi
+    | gravado.
+    |
+    */
+    'alvo_nao_e_assunto' => [
+        'titular_telefone',
+        'titular_email',
+        'confirmacao_veicular',
+        'busca_cpf_por_nome',
+    ],
+
 ];
