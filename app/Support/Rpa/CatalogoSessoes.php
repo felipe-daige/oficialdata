@@ -127,7 +127,12 @@ final class CatalogoSessoes
                 'mantem' => '`mte-atendente` (renova a cada 600 s, batimento 30 s)', 'teto' => 'sessão deslizante de ~1 h',
                 'religa_sozinho' => false, 'experimental' => false,
                 'recuperar' => [
-                    'sem_chrome' => 'Abrir o VNC do Chrome do e-CNPJ e clicar Permitir (o atendente pede de novo a cada minuto); se o gov.br caiu, login pelo e-CNPJ.',
+                    // 🔴 Medido DUAS vezes em 06/11/2026 (01:25 e 02:59): se a aba estiver na tela de
+                    // crash do Chrome ("Ah, não! … código de erro 9"), o diálogo de consentimento NÃO
+                    // aparece — e estes displays não têm gerenciador de janelas, então não há Alt+Tab
+                    // para procurá-lo. Recarregar a aba é o que faz o pedido nascer. Nas duas vezes o
+                    // F5 resolveu em segundos depois de minutos procurando um diálogo inexistente.
+                    'sem_chrome' => 'No VNC do Chrome do e-CNPJ: se a aba mostrar a tela de crash ("Ah, não!"), dar F5 PRIMEIRO — sem isso o diálogo de consentimento não nasce. Depois clicar Permitir (o atendente pede de novo a cada minuto). 🔴 Prazo: o teto é deslizante e quem renova é a conexão, então há de 24 a 55 min entre a queda e a expiração; passou disso, é login gov.br pelo e-CNPJ.',
                     'processo_parado' => 'Atendente parado: subir com `login-humano-vnc.sh atendente --qual mte --browser-ws-perfil /tmp/govbr-diagnostico-20261019/perfil` e clicar Permitir no VNC.',
                     'caiu' => 'Sessão do eProcesso expirou: login gov.br pelo e-CNPJ no VNC do Chrome do e-CNPJ; o atendente percebe em até 60 s.',
                     '*' => 'Conferir `/estado/mte-atendente/status.json` e o log do atendente; não reiniciar o Chrome do e-CNPJ.',

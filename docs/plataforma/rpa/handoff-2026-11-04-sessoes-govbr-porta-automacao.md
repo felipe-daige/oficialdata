@@ -773,3 +773,13 @@ Commits: `b69ee1f7`, `e06a3c86`, `96dbadb5`, e os de 03/11 `28fb856c`, `bac649b2
   e o `pdpjseeu` seguiram VIVOS no mesmo Chrome e com o mesmo login, confirmando de novo que o
   teto é do PORTAL e não do IdP (PDPJ ~11h30). Ninguém consome JUCEMG nem PDPJ hoje — o conector
   comercial está pendente desde 15/10 — então esta queda não tira nada da venda.
+- 2026-11-06 02:59 (segunda queda do MTE na mesma noite, salva com folga) — **F5 é o PRIMEIRO
+  passo, não o último.** Última sonda OK 05:52:09Z (35 min de folga), `FALHA_CDP` às 05:57:29Z,
+  expiração marcada para 06:27:08Z. O operador deu F5 na aba e clicou: `VIVA` às 05:59:10Z, com
+  **~28 min de pavio ainda por gastar**. Confirma pela segunda vez na noite (01:25 e 02:59) que,
+  com a aba na tela de crash do Chrome, o diálogo de consentimento **não nasce** — e que recarregar
+  é o que o faz aparecer. Como estes displays não têm gerenciador de janelas, não há Alt+Tab para
+  procurar um diálogo que não existe; foram minutos perdidos nas duas vezes antes de alguém
+  recarregar. O passo `sem_chrome` do catálogo passou a dizer isso na primeira linha.
+  **Detalhe que afina o modelo:** a reconexão deu `prazo = ts + 59,9 min`, janela CHEIA, enquanto a
+  renovação no meio da janela dá `ts + 55`. Então reconectar vale um pouco mais do que renovar.
