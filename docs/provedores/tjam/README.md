@@ -32,13 +32,16 @@ A origem não era o eixo certo: por número o portal abre auto migrado, por docu
 motor já tem três providers Projudi (`ProjudiPublicoProvider`, `ProjudiTjgoProvider`,
 `TjbaProjudiProvider`) — é um quarto variante, não obra nova. Nada foi pausado nem repreçado.
 
-🔴 **O reconhecimento dessa frente está TRAVADO no F5 (06/11/2026).** A consulta pública existe e o
-host é `projudi-consulta.tjam.jus.br/publica` (não `consulta.tjam.jus.br`, que não tem registro A);
-o portal responde `200` com "Request Rejected" + `support ID` ao nosso acesso direto. O caminho é
-navegador honesto no nó RPA — mas o `rpa` vem da **imagem** (`build: ./docker/rpa`, sem bind-mount
-de `src/`), e recreate derruba os Chromes com login gov.br. Precisa de janela de rebuild com
-relogin previsto; decisão do Felipe.
-[Reconhecimento](smokes.md#-reconhecimento-do-projudi-do-tjam--travado-no-f5-06112026).
+🔴 **TRAVADO no F5 Shape, e o navegador honesto NÃO passa (medido em 06/11/2026).** A consulta
+pública existe e o host é `projudi-consulta.tjam.jus.br/publica` (não `consulta.tjam.jus.br`, que não
+tem registro A). Não é recusa de IP: é desafio JavaScript do Shape (`bobcmn`, `DOSL7.challenge`), e
+num Chrome real ele **não completa** — nenhum cookie `TSPD` em 60 s, e os cookies encolhem aos 30 s,
+sinal de desafio falhando e reiniciando. Coerente com o teto de 40% de CPU da VPS.
+
+🔴 **O gargalo é o desafio, não a rota que falta no nó RPA** — exercido por `docker exec` com
+`comChromeHonesto`, sem rebuild e sem derrubar os Chromes com login gov.br. Rebuild não resolveria.
+Quem retomar começa pelo Shape (CPU/GPU do nó ou saída de rede), não por escrever módulo.
+[Medição](smokes.md#-é-f5-shapetspd-e-o-navegador-honesto-não-passa-daqui-medido).
 
 ⚠️ **`destinatarios` do DJEN não é lista de partes** (mistura advogado e intimado): dois nomes
 colhidos por lá não eram parte dos autos em que apareciam. Conferir a parte na ficha antes de pagar

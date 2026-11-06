@@ -149,6 +149,40 @@ passagem: ou entra junto de uma janela de relogin planejada, ou espera.
 Também não há host `consulta.tjam.jus.br` (sem registro A): o nome que aparece solto no HTML é
 `projudi-consulta`, e confundir os dois queima tentativa.
 
-Decisão pendente do Felipe: abrir a janela de rebuild do `rpa` (com relogin gov.br previsto) para
-pôr o Projudi do TJAM no navegador honesto, ou deixar a frente parada com este reconhecimento
-registrado. Nada foi pausado, nada foi ligado, R$ 0,00.
+### 🔴 É F5 Shape/TSPD, e o navegador honesto NÃO passa daqui (medido)
+
+Autorizada a janela de rebuild em 06/11, o teste foi feito **antes** dela e por isso ela não foi
+usada: `comChromeHonesto` sobe Chrome próprio em perfil de `/tmp` e o mata no fim, então deu para
+exercer o navegador honesto por `docker exec` na imagem que já serve, **sem rebuild e sem tocar nos
+Chromes com login gov.br**.
+
+O que o Chrome real recebeu não é recusa de IP: é **desafio JavaScript do F5 Shape** —
+`window["bobcmn"]`, `failureConfig` com `DOSL7.challenge.support_id`, 6,7 kB, HTTP `200`.
+
+Acompanhando os cookies de 10 em 10 s por 60 s, o desafio **não completa**:
+
+| t | cookies |
+|---|---|
+| 10 s | `TS00000000076` · `TS782ab8a0029` · `TS782ab8a0078` · `TSf5ecc520027` |
+| 20 s | iguais |
+| 30 s | **encolhe** para `TS00000000076` · `TSf5ecc520027` |
+| 40–60 s | idem; nenhum `TSPD*` em momento nenhum |
+
+Nenhum `TSPD_101`, e a recarga volta o mesmo `bobcmn`. Cookie que DESAPARECE no meio é desafio
+falhando e reiniciando, não desafio em progresso. `page.evaluate` também estourou
+`Runtime.callFunctionOn timed out` numa das corridas — coerente com o teto de 40% de CPU da VPS e o
+Chrome de GPU presa (memória `project_hostinger_cap_cpu_chrome_gpu`), que é justamente o ambiente que
+o Shape mede.
+
+🔴 **Conclusão operacional: o gargalo não é a rota que falta no nó RPA — é o desafio.** Rebuild do
+`rpa` não resolveria, e teria custado o relogin do gov.br por nada. Quem retomar começa pelo Shape
+(ambiente de CPU/GPU ou saída de rede), não por escrever módulo.
+
+⚠️ **Risco achado de passagem, que vale para QUALQUER rebuild do `rpa`:** a imagem que serve é bem
+mais velha que a working tree. `/app/src` na imagem não tem `tjpa/`, `tjrj/`, `cadastro-pf/`,
+`crf-fgts/`, `cjf/`, `duc/`, `mpf/`, `sefaz-*/`, `hcaptcha-canvas.js` nem `em-paralelo.js`. Um
+`docker compose build rpa` hoje não publica só a mudança pretendida: troca o código RPA de produção
+pelo da árvore, incluindo módulos de outras sessões que nunca rodaram lá. Conferir antes, como o
+próprio comentário do compose manda.
+
+Nada foi pausado, nada foi ligado, R$ 0,00.
