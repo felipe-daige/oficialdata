@@ -9,6 +9,11 @@ tags: [provedor, catalogo, sefaz-sp]
 
 [Contrato e estado](README.md) · [Ledger](smokes.md)
 
+05/11,21h05 — suporte retirado dos próximos passos. Entrada oficial para experimento humano
+preparada; janela21h encerrou com0POSTidentificação/0confirmação/0certificado, sem diagnóstico
+pós-captcha. Próxima preparação só cria transação após conexãoVNC efetiva, mesma sessão/perfil,
+sem solver/emissão e sem repetir contexto consumido. Estado/limites no[README](README.md).
+
 05/11,20h35 — nova entrada oficial capturada desdeSIDEB atégov.br/login200, contexto diferente,
 semERL/sem bloqueios locais;0clique login/captcha/certificado. Hipótese de contexto antigo recusado
 permanece parcial, sem consumo novo do token ou autonomia. Texto sanitizado/canal de suporte no

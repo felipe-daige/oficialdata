@@ -1,0 +1,106 @@
+/** Uma entrada desde a origem; CPF/captcha humanos, A1 nativo possível, zero emissão. */
+import { readFile, open } from 'node:fs/promises';
+import { createHash, createCipheriv, randomBytes } from 'node:crypto';
+import { createRequire } from 'node:module';
+import { comChromeDedicadoSp } from '../src/sefaz-sp/dedicado.mjs';
+import { janelaExperimentoSp } from '../src/sefaz-sp/experimento.mjs';
+import { EMISSOR_SP } from '../src/sefaz-sp/manter.mjs';
+import { sondarBrowserSp } from '../src/sefaz-sp/sonda.mjs';
+import { criarClienteCertificadoGovbrSp } from '../src/sefaz-sp/certificado-govbr.mjs';
+import { criarLimitesTransacaoSp, operadorVncConectadoSp, cookiesTransacaoSp } from '../src/sefaz-sp/transacao-nova.mjs';
+import { lerCertificadoPublicoSe, conferirTlsCertificadoSe } from '../src/sefaz-se/certificado.mjs';
+import { metadadosPedidoCaptchaSp, respostaCaptchaSp, snapshotSessaoGovSp, metadadosHeadersGovSp, metadadosRetornoGovSp, compararContinuidadeGovSp } from '../src/sefaz-sp/diagnostico-captcha.mjs';
+const base = process.argv[2], prefixo = process.argv[3];
+if (!process.argv.includes('--uma-transacao-sem-emissao') || !/^transacao-nova-\d{8}-\d{4}$/.test(prefixo) || !janelaExperimentoSp()) throw Error('ESCOPO_OU_JANELA');
+const key = createHash('sha256').update('sefaz-sp-transacao-v1:' + base + ':' + process.env.RPA_TOKEN).digest();let seq = 0;
+async function salvar(nome, dados) { const f = await open(base + '/' + nome, 'wx', 0o600);try { await f.writeFile(JSON.stringify(dados));await f.sync(); } finally { await f.close(); } }
+async function reg(tipo, dados) { const iv = randomBytes(12), c = createCipheriv('aes-256-gcm', key, iv), b = Buffer.concat([c.update(JSON.stringify(dados)), c.final()]);await salvar(prefixo + '-' + (++seq) + '-' + tipo + '.enc', { iv: iv.toString('base64'), tag: c.getAuthTag().toString('base64'), bytes: b.toString('base64') }); }
+await comChromeDedicadoSp({ base, conectar: async url => {
+  // Abas antigas ficam preservadas e fora desta conexão; só alvos criados depois entram.
+  let novos = false;const b = await createRequire('/app/package.json')('puppeteer-core').connect({ browserURL: url, defaultViewport: null, protocolTimeout: 12000, targetFilter: () => novos });novos = true;return b;
+}, executar: async browser => {
+  console.log('SP_AGUARDANDO_CONEXAO_VNC_ANTES_DE_CRIAR_TRANSACAO');
+  const ateOperador = Date.now() + 120000;
+  while (!operadorVncConectadoSp(await readFile('/proc/net/tcp', 'utf8'))) {
+    if (Date.now() >= ateOperador || !janelaExperimentoSp()) throw Error('SEM_OPERADOR_VNC_NA_JANELA_SEM_ENTRADA');
+    await new Promise(r => setTimeout(r, 500));
+  }
+  const certificado = await lerCertificadoPublicoSe(process.env.RPA_A1_PFX, process.env.RPA_A1_SENHA, { legado: true });
+  await conferirTlsCertificadoSe(process.env.RPA_A1_PFX, process.env.RPA_A1_SENHA);
+  await salvar(prefixo + '-reserva.json', { iniciado_em: new Date().toISOString(), entrada_max: 1, identificacao_max: 1, captcha_confirmacao_max: 1, certificado_max: 1, emissoes: 0, solver: 0 });
+  const page = await browser.newPage(), cdp = await page.createCDPSession(), pendentes = new Set(), urls = new Map(), pedidos = new Map(), extras = new Map();
+  const limites = criarLimitesTransacaoSp();let falhas = 0, terminal, snapshot, clicouCert = false, hcaptcha, gov, pedidoEnviado, inicio = Date.now();
+  const guardar = p => { pendentes.add(p);p.catch(() => falhas++).finally(() => pendentes.delete(p)); };
+  const registrarExtra = async (id, p) => {
+    const url = urls.get(id);
+    if (!url) { if (extras.size < 200) extras.set(id, p);return; }
+    await reg('COOKIES_PEDIDO', { id, url, cookies: cookiesTransacaoSp(p.associatedCookies), observado_em: new Date().toISOString() });
+    if (url.startsWith('https://sso.acesso.gov.br/login')) {
+      const headers = metadadosHeadersGovSp(url, p.headers, p.associatedCookies);
+      await reg('CONTINUIDADE', { id, ...headers, ...compararContinuidadeGovSp(snapshot, pedidos.get(url) ?? {}, headers) });
+    }
+  };
+  const cliente = criarClienteCertificadoGovbrSp({ certificado, pfx: process.env.RPA_A1_PFX, senha: process.env.RPA_A1_SENHA, registrar: reg });
+  for (const tipo of ['requestWillBeSent', 'requestWillBeSentExtraInfo', 'responseReceived', 'responseReceivedExtraInfo', 'loadingFailed']) cdp.on('Network.' + tipo, p => {
+    guardar((async () => {
+      if (tipo === 'requestWillBeSent') {
+        urls.set(p.requestId, p.request.url);
+        if (extras.has(p.requestId)) { const x = extras.get(p.requestId);extras.delete(p.requestId);await registrarExtra(p.requestId, x); }
+        if (p.redirectResponse) await reg('REDIRECT', { id: p.requestId, origem: p.redirectResponse.url, http: p.redirectResponse.status, destino: p.request.url, metodo: p.request.method, ...metadadosRetornoGovSp(p.redirectResponse.headers) });
+        await reg('PEDIDO', { id: p.requestId, url: p.request.url, metodo: p.request.method, instante_monotonico: p.timestamp, wallTime: p.wallTime });
+      }
+      if (tipo === 'requestWillBeSentExtraInfo') {
+        await registrarExtra(p.requestId, p);
+      }
+      if (tipo === 'responseReceived') await reg('HTTP', { id: p.requestId, url: p.response.url, http: p.response.status, ...metadadosRetornoGovSp(p.response.headers) });
+      if (tipo === 'responseReceivedExtraInfo') await reg('HTTP_EXTRA', { id: p.requestId, http: p.statusCode, ...metadadosRetornoGovSp(p.headers) });
+      if (tipo === 'loadingFailed') await reg('FALHA_TRANSPORTE', { id: p.requestId, erro: p.errorText, abortado: p.canceled });
+    })());
+  });
+  await cdp.send('Network.enable');await page.setRequestInterception(true);
+  page.on('request', q => guardar((async () => {
+    try {
+      const acao = limites.permitir(q.url(), q.method(), q.postData(), q.headers());
+      if (q.method() === 'POST' && q.url().startsWith('https://sso.acesso.gov.br/login')) {
+        const d = await page.evaluate(() => ({ url: location.href, csrf: document.querySelector('input[name="_csrf"]')?.value }));
+        snapshot = snapshotSessaoGovSp({ ...d, cookies: await browser.defaultBrowserContext().cookies() });
+        const p = metadadosPedidoCaptchaSp(q.postData());pedidoEnviado = p;pedidos.set(q.url(), p);await reg('FORMULARIO_NATIVO', { url: q.url(), pedido: p, instante: Date.now(), snapshot,
+          ...compararContinuidadeGovSp(snapshot, p, metadadosHeadersGovSp(q.url(), q.headers())) });
+      }
+      if (acao === 'CERTIFICADO') { const r = await cliente({ url: q.url(), metodo: q.method(), corpo: q.postData(), headers: q.headers() });await q.respond({ status: r.http, headers: r.headers, body: r.bytes }); }
+      else if (acao === 'CONTINUAR') await q.continue();else { await reg('BLOQUEIO', { url: q.url(), metodo: q.method() });await q.abort(); }
+    } catch (e) { terminal = 'GUARDA_INTERROMPEU';await reg('ERRO_GUARDA', { mensagem: e.message });await q.abort().catch(() => {}); }
+  })()));
+  page.on('response', r => guardar((async () => {
+    const u = new URL(r.url()), etapa = u.hostname === 'sso.acesso.gov.br' && u.pathname === '/login' && (r.request().method() === 'POST' || r.request().redirectChain().some(q => q.method() === 'POST')) ? 'CONSUMO_GOVBR'
+      : ['api.hcaptcha.com', 'hcaptcha.com'].includes(u.hostname) && u.pathname.startsWith('/checkcaptcha/') ? 'VALIDACAO_HCAPTCHA' : null;
+    if (!etapa) return;const corpo = await r.text().catch(() => '');const a = respostaCaptchaSp(etapa, r.status(), corpo);await reg('RETORNO_PAREADO', a);
+    if (etapa === 'VALIDACAO_HCAPTCHA') hcaptcha = a;else gov = { ...a, pedido: pedidos.get(r.url()) };
+    if (a.erros_govbr?.length || a.aprovado === false) terminal = 'RECUSA_NA_TRANSACAO_NOVA';
+  })()));
+  try {
+    await page.goto(EMISSOR_SP, { waitUntil: 'domcontentloaded', timeout: 40000 });
+    await page.waitForFunction(() => location.hostname === 'sso.acesso.gov.br' && location.pathname === '/login' || !!document.querySelector('#formEmitir #tipoDocumento'), { timeout: 15000 });
+    const antes = await page.evaluate(() => ({ url: location.href, csrf: document.querySelector('input[name="_csrf"]')?.value, erros: [...new Set((document.body?.innerText ?? '').match(/ERL\d{7}/g) ?? [])] }));
+    if (antes.erros.length) { terminal = 'ERRO_ANTES_DA_CONFIRMACAO';await reg('ERRO_ENTRADA', antes); }
+    else { snapshot = snapshotSessaoGovSp({ ...antes, cookies: await browser.defaultBrowserContext().cookies() });await reg('SNAPSHOT_INICIAL', snapshot);await page.bringToFront();console.log('SP_TRANSACAO_NOVA_PRONTA_CPF_CONTINUAR_UMA_CONFIRMACAO'); }
+    while (!terminal && Date.now() - inicio < 10 * 60000 && janelaExperimentoSp()) {
+      await new Promise(r => setTimeout(r, 500));
+      const d = await page.evaluate(() => ({ url: location.href, csrf: document.querySelector('input[name="_csrf"]')?.value, erros: [...new Set((document.body?.innerText ?? '').match(/ERL\d{7}/g) ?? [])], senha: !!document.querySelector('input[type=password]'), cert: !!document.querySelector('#login-certificate'), formulario: !!document.querySelector('#formEmitir #tipoDocumento'), sair: [...document.querySelectorAll('button')].some(b => b.innerText.trim() === 'Sair'), humano: /verifica.{0,20}duas etapas|segundo fator/i.test(document.body?.innerText ?? '') || !!document.querySelector('#confirmationFormId') })).catch(() => null);
+      if (!d) continue;
+      if (d.erros.length) { await reg('ERRO_DOM', d);terminal = 'RECUSA_NA_TRANSACAO_NOVA'; }
+      else if (d.formulario && d.sair) { const r = await sondarBrowserSp(browser);await reg('VALIDACAO_SIDEB', r);terminal = r.estado === 'FORMULARIO_AUTENTICADO' ? 'SIDEB_CONFIRMADO_APOS_EXPERIMENTO' : 'SIDEB_SEM_CONFIRMACAO'; }
+      else if (d.humano) terminal = 'INTERVENCAO_SEGURANCA_NECESSARIA';
+      else if (d.senha && limites.estado().identificacoes) {
+        if (d.cert && !clicouCert) { clicouCert = true;await reg('CONTINUACAO_CERTIFICADO', { nativo: true });await page.click('#login-certificate'); }
+        else if (!d.cert) terminal = 'IDENTIFICACAO_AVANCOU_CERTIFICADO_NAO_OFERECIDO_NESTA_TELA';
+      }
+    }
+  } catch (e) { terminal = 'INDETERMINADO_SEM_REPETICAO';await reg('FALHA', { nome: e.name, mensagem: e.message }); }
+  finally {
+    await Promise.race([Promise.allSettled([...pendentes]), new Promise(r => setTimeout(r, 3000))]);
+    await reg('FINAL', { url: page.url(), html: await page.content().catch(() => null) });await page.setRequestInterception(false).catch(() => {});await cdp.detach().catch(() => {});
+    await salvar(prefixo + '-resultado.json', { estado: terminal ?? 'TEMPO_OU_JANELA_ENCERRADOS', ...limites.estado(), hcaptcha_aprovado: hcaptcha?.aprovado, token_pareado: hcaptcha?.token_sha256 && pedidoEnviado?.captcha_sha256 ? hcaptcha.token_sha256 === pedidoEnviado.captcha_sha256 : null, falhas_captura: falhas, emissoes: 0, solver: 0, custo_externo_reais: 0, concluido_em: new Date().toISOString() });
+    console.log('SP_TRANSACAO_FINALIZADA_SEM_REPETICAO');
+  }
+} });

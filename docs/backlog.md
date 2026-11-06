@@ -2091,3 +2091,5 @@ tags: [backlog]
 - 2026-11-05 — CNDs: SE recuperou719570 após reinício completo/A1 semhumano, preservou falhaSSO e programou noite06/11,06h10 semkeepalive; SP cadeia/hipótese/canal de suporte para revisão, gatesfechados ([provas](provedores/sefaz-se/README.md)).
 
 - 2026-11-05 — CNDs: SE recuperou719570 pelojob/API25 após diagnosticar navegação/favicon; SP entrada completa atélogin200/contexto novo e suporte para revisão; RN conectividade pendente, noiteSE futura/gatesfechados ([provas](provedores/sefaz-se/README.md)).
+
+- 2026-11-05 — SP: suporte retirado, experimento novo capturado masjanela21h encerrou semsubmissão; preparada esperaVNC antesdetransação/16testes, perfis/gatespreservados eSEaguarda06h10 ([estado](provedores/sefaz-sp/README.md)).

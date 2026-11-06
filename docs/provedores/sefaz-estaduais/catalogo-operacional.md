@@ -19,6 +19,14 @@ Preços, custo de captcha e reservas não são inferidos: autoridade em catálog
 | [cnd_estadual](../../../app/Services/Consultas/Fontes/CndEstadualFonte.php) | `infosimples` | Terceiro | sim | sim / sim | → `cnd_estadual_direta_mg` (condicional ao alvo/config) |
 | [sintegra](../../../app/Services/Consultas/Fontes/SintegraFonte.php) | `infosimples` | Terceiro | sim | fora da vitrine / sim | — |
 
+**Direção vigente05/11,21h05:** suporte externo retirado dos próximos passos por instrução
+do usuário. ExperimentoSP preparado desde entrada oficial, perfil preservado; encerrou21h por
+janela com0POSTidentificação/0confirmaçãocaptcha/0certificado. A hipótese de contexto antigo ainda
+não foi testada apóscaptcha. VNC/aba daintenção encerrados; contexto não reutilizável. Próxima
+preparação aguarda conexãoVNC real antes de criar transação, uma confirmação nova em janela útil,
+sem solver/emissão; não presume causa. SE aguarda06/11,06h10, sem repetir provas. Gates/abertura
+conjunta/perfis/pendências das demaisUFs preservados. [Estado](../sefaz-sp/README.md).
+
 **05/11,20h35:** [SE](../sefaz-se/README.md) discriminou reentrada(GETdocument idêntico durante
 mTLS) e favicon indevidamente fatal; correções seguidas de **API25 normal**401→A1→contexto204→
 report200→arquivo privado/download/isolamento, sem nova emissão. API23/24 falhas preservadas.

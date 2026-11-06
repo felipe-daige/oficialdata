@@ -18,6 +18,14 @@ tags: [provedor, origem, sefaz-estaduais]
 - [CND estadual própria, UF a UF](caminho-proprio.md): spec do caminho próprio — invariantes, peças por UF, conhecimentos adquiridos e ordem proposta.
 - [Portais de emissão por UF](portais-uf.md): matriz atual das27UFs/pendência concreta e URLs oficiais, preservando a sondagem pública datada de29/10.
 
+**Direção vigente05/11,21h05:** suporte externo retirado dos próximos passos por instrução
+do usuário. ExperimentoSP preparado desde entrada oficial, perfil preservado; encerrou21h por
+janela com0POSTidentificação/0confirmaçãocaptcha/0certificado. A hipótese de contexto antigo ainda
+não foi testada apóscaptcha. VNC/aba daintenção encerrados; contexto não reutilizável. Próxima
+preparação aguarda conexãoVNC real antes de criar transação, uma confirmação nova em janela útil,
+sem solver/emissão; não presume causa. SE aguarda06/11,06h10, sem repetir provas. Gates/abertura
+conjunta/perfis/pendências das demaisUFs preservados. [Estado](../sefaz-sp/README.md).
+
 **05/11,20h35:** [SE](../sefaz-se/README.md) discriminou reentrada(GETdocument idêntico durante
 mTLS) e favicon indevidamente fatal; correções seguidas de **API25 normal**401→A1→contexto204→
 report200→arquivo privado/download/isolamento, sem nova emissão. API23/24 falhas preservadas.

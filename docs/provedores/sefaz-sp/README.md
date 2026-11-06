@@ -9,6 +9,74 @@ tags: [provedor, origem, sefaz-sp, cnd-estadual, govbr]
 
 [Origens](../origens.md) · [Spec estadual](../sefaz-estaduais/caminho-proprio.md)
 
+## Direção vigente05/11,20h58 — diagnóstico próprio, sem suporte externo
+
+Por instrução do usuário, **suporte retirado dos próximos passos**. Textos antigos de rascunho
+abaixo são histórico não enviado; não acionar canal externo, preparar envio ou usar suporte
+como dependência. Próxima prova é técnica, na transação oficial nova, sem presumir a causa.
+
+Experimento`transacao-nova-20261105-2055`: uma entradaEmitirECND no mesmo perfil, identificação
+nativaCPF comparável à operação antiga`enter-account-id`, um desafio novo/uma confirmação;
+CSRF/cookies pareados porhash, redirects/headers/Date e tempos cifrados antes da ação humana.
+Sem token reaproveitado, senha/2FA/consentimento automático, solver ou emissão. Se identificação
+avançar e a tela oferecer certificado, uma continuação nativaA1 pode ser medida, preservando
+limites e parando no primeiro erro/desafio adicional ou fim da janela21h. Não declarar autonomia
+por login inicial. No máximo umGET novo de conferênciaSIDEB se formulário/Sair forem alcançados.
+
+ConexãoPuppeteer inicial ficou presa **antes de reserva/navegação**; PID77216/argv e ausência
+da reserva conferidos antes de encerrar só o cliente. Não foi recusa da origem ou tentativa
+nova de login. Conexão corrigida ignora targets antigos durante a inicialização e instrumenta
+apenas alvos novos depois; Chrome66/perfil/abas antigas preservados. Release executada
+`<base>/release-transacao-20261105-2058`, manifesto
+`7c7b38fa7a23c101794ffa2c55d83ea0581b5fac0f81d3e2240c9a142358a255`.
+Captura anunciou prontidão20h57; operador confirmou disponibilidade, VNC temporário5912/IP
+restrito e fechamento automático preparados. Resultado consolidado abaixo.
+SE segue aguardando06/11,06h10, sem repetir provas, emissão ou tráfego de manutenção.
+
+### Desfecho às21h — sem submissão; hipótese ainda não testada apóscaptcha
+
+- Entrada oficial e redirects foram capturados; novo formulário de identificação gov.br preparado.
+  Captura pronta às20h57, sem erro visível inicial pelo critérioDOM; nenhuma ação automáticaCPF.
+- Às**21:00:00.727BRT** o experimento parou por fim da janela: **0identificações,0confirmações,
+  0certificados**, falhas de captura0. Não há resultado de consumo pós-captcha; não atribuir a
+  falha antiga ao contexto, nem declarar nova recusa/correção/autonomia. VNC não registrou conexão
+  de cliente no período; a disponibilidade informada no chat não substitui essa medição.
+- VNC/regras temporárias encerrados ao fim da janela; só a aba desta intenção foi fechada21h01,
+  identificada pelaURL exata guardada no envelope cifrado. Chrome/perfil/abas anteriores preservados.
+  Contexto e reserva`transacao-nova-20261105-2055` consumidos, **não reexecutar nem reusar token**.
+- HTML final contémERL0010000, mas presença emHTML não comprova exibição; o loop não registrou
+  erro visível como término. Não chamar isso de repetição doERL0000900 apóscaptcha, pois não houvePOST.
+
+### Preparação da próxima janela — sem nova navegação executada
+
+Código `src/sefaz-sp/transacao-nova.mjs`, `ferramentas/sefaz-sp-transacao-nova.mjs` e teste
+`testes/sefaz-sp-transacao-nova.test.mjs`, relativos a`docker/rpa/`. Agora a ferramenta espera
+**conexãoTCP VNC efetivamente estabelecida antes de reservar/criar a transação**, até120s dentro
+da janela útil; listener aberto/disponibilidade no chat não bastam. Não presume que TCP comprove
+senha aceita ou ação humana concluída. Evita abrir/aguardar contexto enquanto o operador conecta.
+Puppeteer ignora alvos antigos só na conexão inicial e captura todos os novos depois, sem tocar
+perfil nem reiniciar navegador. Snapshot CSRF/cookies atualizado imediatamente antes do únicoPOST;
+metadados de cookies entre camadas guardam atributos/bloqueios/hash, jamais valor bruto no resumo.
+ExtraInfo antecipado é aguardado para correlação. Redirects e tempos ficam cifrados; não se altera
+CSRF/token/operação nativos. Sem senha/2FA/consentimento automatizados ou solver.
+
+Release preparada`<base>/release-transacao-20261105-2105`, manifesto
+`ef999b4540e61d8ea888be9a0f9f8a4bbd95e54624d10e510449615a6f2c9737`.
+Testada localmente, **não executada na origem**; difere da2058 que produziu a captura real.
+Próximo ato requer janela útil06h–21h e operadorVNC conectado, prefixo/reserva novos, mesma
+identificaçãoCPF nativa para comparar a etapa antiga. Uma confirmação nova; se avançar e certificado
+for oferecido, umA1 nativo e conferênciaSIDEB sememissão. Se novo desafio/erro/2FA aparecer,
+interromper e diagnosticar antes de repetir. Não presumir causa nem pedir login para mero restabelecimento.
+
+Provas: `assets-privados/sefaz-sp-transacao-nova-20261105-2055`,224artefatos, manifestoSHA256
+`c6d920ea35488e17adf43f4d3c36380a7d9c0fae6e1a59ab88a8fe734ebbbabb`.
+16testesNode/3arquivos passaram.0POSTidentificação/0confirmaçãohCaptcha/0certificado/0emissão/
+0solver/gasto externoR$0. PerfisSP/PE e gates públicosfechados/abertura conjunta preservados.
+
+Log05/11,21h05 — suporte retirado; entrada preparada terminou porjanela semsubmissão, hipótese
+pós-captcha permanece aberta. Conexão local corrigida e gate de presençaVNC preparado/testado,
+sem nova emissão/solver; SE segue somente aguardando a observação06h10.
+
 ## 05/11,20h23 — entrada oficial nova capturada até login, sem erro inicial
 
 **Experimento executado** no mesmo Chrome66/início107420886/perfil dedicado preservado:
@@ -45,7 +113,7 @@ partem de`docker/rpa/`. Release`<base>/release-entrada-20261105-2025`, manifesto
 Reserva`entrada-completa-20261105-2025` consumida, não reexecutar. Captura não altera monitor/
 executor/gates; monitor continua sem prova atual de conteúdoSIDEB autenticado.
 
-### Texto sanitizado para revisão — não enviado
+### Histórico: texto sanitizado não enviado; suporte retirado da frente
 
 > **Assunto: ERL0000900 após hCaptcha aprovado no acesso ao SIDEB.** Em05/11/2026,17h48:23–24BRT,
 > no sso.acesso.gov.br/login, uma confirmação humana hCaptcha retornou200/pass:true. O formulário

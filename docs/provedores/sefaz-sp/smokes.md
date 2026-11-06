@@ -1133,3 +1133,22 @@ Provas: `assets-privados/sefaz-sp-entrada-se-job-20261105-2035`,225artefatos, ma
 `fa3aeb5bf3104a048bc6fc8f04a98cf97d7bbb5dd2e30a9e9bf0121d7b9a877a`.
 38testesNode/10arquivos (36SE+2SP) passaram. Nenhuma emissão nova, solver, proxy ou gasto externo.
 Gates públicos fechados, abertura conjunta, perfisSP/PE e demais pendências preservados.
+
+
+## 2026-11-05,21h05 — experimento novo preparado, janela encerrou sem submissão
+
+Suporte externo retirado por instrução do usuário; nenhum contato enviado. Experimento único
+SP partiu da entrada oficial na mesma sessão/perfil, captura pronta20h57. ConexãoPuppeteer
+inicial travou antes dereserva/rede e foi corrigida sem reiniciarChrome; primeiro cliente próprio
+encerrado porPID/argv/ausência dereserva conferidos. Release2058 executou a entrada e parou
+**21:00:00.727BRT**:0POSTCPF/0confirmaçãocaptcha/0A1/0emissão/0solver, falhascaptura0. Não é
+prova de recusa/correção apóscaptcha nem de autonomia; não atribuir a causa ao contexto antigo.
+HTML comERL0010000 não comprova exibição. VNC semconexão de cliente registrada foi fechado junto
+àsregras temporárias; apenasaba própriadaintenção encerrada, Chrome/perfis/abas anteriores intactos.
+Preparação2105 agoraaguardaVNC efetivo antesdecriar transação; testada, semnovaentrada deorigem.
+SEaguarda06/11,06h10, semrepetirprovas. Não reexecutar reserva2055nemreutilizar contexto/token.
+
+Provas: `assets-privados/sefaz-sp-transacao-nova-20261105-2055`,224artefatos, manifestoSHA256
+`c6d920ea35488e17adf43f4d3c36380a7d9c0fae6e1a59ab88a8fe734ebbbabb`.
+16testesNode/3arquivos passaram.0POSTidentificação/0confirmaçãohCaptcha/0certificado/0emissão/
+0solver/gasto externoR$0. PerfisSP/PE e gates públicosfechados/abertura conjunta preservados.
