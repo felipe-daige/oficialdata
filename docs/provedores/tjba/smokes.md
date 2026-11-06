@@ -894,3 +894,33 @@ regressão natural é uma ficha que comece no 1 continuar passando.
 ⚠️ **Origem oscila:** nas quatro buscas da ficha, duas vieram `200` e duas `502` em poucos minutos —
 o `502` é a origem, não a guarda, e é o que mantém o canário do Projudi `fora`. Distinguir os dois na
 leitura do ledger: `502` = "Origem indisponível"; lacuna = mensagem de "sequência de eventos".
+
+## 2026-11-06 (5ª rodada) — 🟢 guarda da ficha corrigida: contiguidade, com recorte declarado
+
+Decisão do Felipe nesta data, sobre a medição da 4ª rodada: **afrouxar para contiguidade**. Sem
+chamada externa, sem captcha e **sem custo** — mudança de código e teste sobre a ficha já baixada.
+
+| Antes | Depois |
+|---|---|
+| `count($eventos) !== max(keys) \|\| min(keys) !== 1` → `retry` | `count($eventos) !== $maior - $menor + 1` → `retry` |
+| ficha 14→143 (130 eventos, zero buraco) descartada, `processos: 0` | **servida**, com `eventos_nao_publicados: {de: 1, ate: 13}` |
+| lacuna no meio → `retry` | lacuna no meio → `retry` (inalterado, inclusive começando acima de 1) |
+
+O que o recorte grava, persistido por `chavesExtras()` do `TjbaProjudiPrimeiroGrauFonte`:
+`eventos_nao_publicados: {de, ate}` · `janela_movimentacoes: eventos_publicos_parciais` ·
+`eventos_janela: {menor, maior, visiveis}`. A mensagem do normalizador passa a dizer "A origem não
+publica os eventos 1 a 13 deste processo; os demais vieram em sequência contínua."
+
+⚠️ **`eventos_janela` sai SEM `total`, de propósito.** `LinhaDoTempoProcesso::horizonte()` e
+`processos/show.blade.php`, ao verem `total > visiveis`, afirmam *"o tribunal só os entrega mediante
+login"* — verdade na porta do eproc e **falsa** no Projudi, que não publica estes eventos a ninguém na
+consulta pública. Sem `total`, a frase que sai é a de `eventos_publicos_parciais` ("sequência parcial
+… números de eventos não apresentados pelo tribunal"), que é o que foi medido.
+
+Prova: `tests/Unit/Advocacia/TjbaProjudiTest.php` — 24 passam, 1 skip (ata PDF privada), 95
+asserções, Pint limpo. Casos novos: ficha 14→143 declara o recorte e devolve 130 movimentações;
+ficha 1→112 **não** declara nada (regressão); lacuna no meio recusa também acima de 1; o caminho
+vendido (`consultar` por número) leva o recorte até `dadosProcessoDe()['extras']` e até a mensagem.
+
+Nada ligado, pausado ou repreçado. Gate de `tjba_projudi_primeiro_grau` inalterado; o `502`
+intermitente da origem segue mantendo o canário `fora` — e segue sendo outra coisa que a lacuna.

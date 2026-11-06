@@ -24,13 +24,16 @@ acervo — sem busca de CPF por nome e sem risco de homônimo.
 movimentações e dá 0 por documento; os três positivos são todos `8xxxxxx`. Número e documento são
 índices diferentes — a mesma leitura que o TJAM produziu nesta data.
 
-🔴 **Corrigido no fim de 06/11 sobre o `tjba_projudi_primeiro_grau`:** aqueles `retry` **não eram a
-origem** — era guarda nossa. Por documento o Projudi 1º **devolve positivo** (1 auto,
-`0241834-44.2024.8.05.0001`, `status: Positiva`), o que supera o "CPF positivo ainda sem prova" do
-contrato; mas o caminho vendido abre a ficha e a guarda declarada "sequência contínua de eventos"
-descarta o achado inteiro (`processos: 0`) — e a **premissa dela é falsa**: a ficha traz 130 eventos
-CONTÍNUOS do 14 ao 143, e a origem simplesmente não publica os 13 primeiros. Descoberta funciona, venda não — e como `retry` vira
-pendência, cada tentativa da escada queima outro captcha pago com desfecho igual.
+🟢 **PF por documento no Projudi 1º passa a ser VENDÁVEL — guarda corrigida no fim de 06/11.**
+Aqueles `retry` **não eram a origem**: era guarda nossa. Por documento o Projudi 1º **devolve
+positivo** (1 auto, `0241834-44.2024.8.05.0001`, `status: Positiva`), o que supera o "CPF positivo
+ainda sem prova" do contrato; o caminho vendido abre a ficha, e a guarda "sequência contínua desde 1"
+descartava o achado inteiro (`processos: 0`) sobre **premissa falsa** — a ficha traz 130 eventos
+CONTÍNUOS do 14 ao 143, e a origem simplesmente não publica os 13 primeiros. Decisão do Felipe em
+06/11: exigir só **contiguidade**, deixar o menor ser > 1 e **declarar o recorte**
+(`eventos_nao_publicados: 1..13`, `janela_movimentacoes`, `eventos_janela`), em vez de jogar o
+positivo fora. Contrato novo em [sistemas.md](sistemas.md); isso também encerra o `retry` que virava
+pendência e queimava captcha pago em loop. Nenhum gate ligado, nenhum preço mexido.
 [Provas](smokes.md#2026-11-06-4ª-rodada--cpf-positivo-no-projudi-1º-e-a-guarda-da-ficha-não-entrega).
 
 Continuam sem homologação PF, e nenhum é veredito de ausência: `tjba_saj_primeiro_grau` e `tjba_saj_segundo_grau` (`nao_encontrado` para

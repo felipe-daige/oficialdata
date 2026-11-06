@@ -347,12 +347,39 @@ class TjbaProjudiProvider implements ConsultaProvider
                 }
             }
         }
-        if ($eventos === [] || count($eventos) !== max(array_keys($eventos)) || min(array_keys($eventos)) !== 1) {
+        // 🔴 CONTIGUIDADE, não "começa em 1". A regra antiga exigia `min === 1` e descartava ficha
+        // íntegra: medido em 06/11/2026 no `0241834-44.2024.8.05.0001`, a ficha pública traz **130
+        // eventos contínuos, do 14 ao 143**, 456.832 bytes, zero linhas com sequencial 1..13 em
+        // formato algum e nenhuma paginação a seguir — a origem não publica os 13 primeiros (ela
+        // mesma avisa "Não cobre sigilosos"). Não é truncamento nosso nem mudança de forma.
+        //
+        // Quem protege hash e alerta é o buraco NO MEIO (dois eventos com data/texto iguais
+        // distinguidos pela sequência oficial); começar acima de 1 não ameaça nenhum dos dois.
+        // Com a regra antiga, o positivo válido virava `retry` com `processos: 0` — e `retry` não
+        // estorna, vira pendência, então cada tentativa da escada queimava outro captcha pago com
+        // desfecho determinístico igual.
+        if ($eventos === []) {
+            throw new RuntimeException('Histórico público incompleto: sequência de eventos não contínua.');
+        }
+        $menor = min(array_keys($eventos));
+        $maior = max(array_keys($eventos));
+        if (count($eventos) !== $maior - $menor + 1) {
             throw new RuntimeException('Histórico público incompleto: sequência de eventos não contínua.');
         }
         krsort($eventos);
         $p['ultimas_movimentacoes'] = array_values($eventos);
         $p['movimentacoes_nao_servidas'] = false;
+        if ($menor > 1) {
+            // O recorte DECLARADO, ao lado de `leitura_rasa`/`movimentacoes_nao_servidas` que já
+            // existem: entregar o achado com o limite escrito, em vez de jogá-lo fora.
+            $p['eventos_nao_publicados'] = ['de' => 1, 'ate' => $menor - 1];
+            $p['janela_movimentacoes'] = 'eventos_publicos_parciais';
+            // ⚠️ SEM `total` de propósito. `LinhaDoTempoProcesso` e a ficha, quando veem
+            // `total > visiveis`, afirmam "o tribunal só os entrega mediante login" — verdade na
+            // porta do eproc e FALSA aqui: o Projudi não publica estes eventos a ninguém pela
+            // consulta pública. Sem `total`, a frase que sai é a de `eventos_publicos_parciais`.
+            $p['eventos_janela'] = ['menor' => $menor, 'maior' => $maior, 'visiveis' => count($eventos)];
+        }
 
         return $p;
     }

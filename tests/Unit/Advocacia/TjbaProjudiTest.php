@@ -240,3 +240,44 @@ it('lê ata PDF real oferecida na ficha pública pelo conector final', function 
         ->and($p['documentos_publicos_pendentes'])->toBe(0)
         ->and($p['ultimas_movimentacoes'][0]['teor'])->toContain('0011261-07.2024.8.05.0001');
 })->skip(! getenv('TJBA_SMOKE_ATA_PDF_FILE'), 'Ata real privada fornecida somente na homologação.');
+
+it('aceita ficha contígua que começa acima de 1 e declara o recorte da origem', function () {
+    // Medido em 06/11/2026 no `0241834-44.2024.8.05.0001`: 130 eventos CONTÍNUOS do 14 ao 143,
+    // zero linhas com sequencial 1..13 e nenhuma paginação a seguir. A origem não publica os 13
+    // primeiros; descartar a ficha jogava fora um positivo íntegro.
+    $p = (new TjbaProjudiProvider)->ficha(projudiFichaTeste(range(143, 14)), '00112610720248050001');
+    expect($p['ultimas_movimentacoes'])->toHaveCount(130)
+        ->and($p['ultimas_movimentacoes'][0]['evento'])->toBe(143)
+        ->and($p['eventos_nao_publicados'])->toBe(['de' => 1, 'ate' => 13])
+        ->and($p['janela_movimentacoes'])->toBe('eventos_publicos_parciais')
+        ->and($p['eventos_janela'])->toBe(['menor' => 14, 'maior' => 143, 'visiveis' => 130])
+        ->and($p['movimentacoes_nao_servidas'])->toBeFalse();
+    // 🔴 Sem `total` de propósito: a frase do horizonte que ele liga afirma "o tribunal só os
+    // entrega mediante login", verdade no eproc e falsa aqui — o Projudi simplesmente não publica.
+    expect($p['eventos_janela'])->not->toHaveKey('total');
+});
+
+it('não declara recorte em ficha que começa no evento 1', function () {
+    $p = (new TjbaProjudiProvider)->ficha(projudiFichaTeste(range(112, 1)), '00112610720248050001');
+    expect($p['ultimas_movimentacoes'])->toHaveCount(112)
+        ->and($p)->not->toHaveKey('eventos_nao_publicados')
+        ->and($p)->not->toHaveKey('janela_movimentacoes')
+        ->and($p)->not->toHaveKey('eventos_janela');
+});
+
+it('rejeita lacuna no meio mesmo quando a ficha começa acima de 1', function () {
+    expect(fn () => (new TjbaProjudiProvider)->ficha(projudiFichaTeste([20, 18, 17]), '00112610720248050001'))
+        ->toThrow(RuntimeException::class, 'sequência');
+});
+
+it('persiste e declara o recorte pelo caminho vendido da fonte', function () {
+    Http::fakeSequence()->push('público')->push(projudiFormTeste())->push(projudiFichaTeste(range(143, 14)));
+    $r = (new TjbaProjudiProvider)->consultar('tjba-projudi/primeiro-grau', ['processo' => '00112610720248050001']);
+    $fonte = new TjbaProjudiPrimeiroGrauFonte;
+    $registro = $r->raw['data'][0]['processos'][0];
+    expect($r->status)->toBe('sucesso')
+        ->and($registro['eventos_nao_publicados'])->toBe(['de' => 1, 'ate' => 13])
+        ->and($fonte->dadosProcessoDe($registro)['extras']['eventos_nao_publicados'])->toBe(['de' => 1, 'ate' => 13])
+        ->and($fonte->dadosProcessoDe($registro)['extras']['janela_movimentacoes'])->toBe('eventos_publicos_parciais');
+    expect($fonte->normalizar($r->raw)[$fonte->chave()]['mensagem'])->toContain('não publica os eventos 1 a 13');
+});

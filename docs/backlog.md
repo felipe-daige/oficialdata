@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 2026-11-06 — 🟢 **Projudi BA passa a ENTREGAR o positivo por CPF:** a guarda da ficha (`TjbaProjudiProvider::ficha()`) exigia eventos "desde 1" e descartava ficha íntegra — medido no `0241834-44.2024.8.05.0001`, 130 eventos CONTÍNUOS do 14 ao 143, sem paginação a seguir. Agora exige só **contiguidade**, deixa o menor ser > 1 e **declara o recorte** (`eventos_nao_publicados: 1..13`, `janela_movimentacoes`, `eventos_janela` sem `total`). Fecha também o `retry` que virava pendência e queimava captcha pago em loop. Decisão do Felipe nesta data; nenhum gate ou preço mexido. [TJBA](provedores/tjba/smokes.md#2026-11-06-5ª-rodada--guarda-da-ficha-corrigida-contiguidade-com-recorte-declarado).
+
 - [x] 2026-11-06 — 🟢 **PF por documento homologada no TJAM (e-SAJ 1º/2º) e no TJBA (PJe 1º/2º)**, R$ 0,00 registrados em `provedor_custos`. 🔴 No caminho caiu a leitura de 02/11: o que o e-SAJ do AM perde por documento é o auto **migrado para o Projudi**, não a origem 0001 — e isso vale igual para PJ. 🟢 O PJe do TJBA **imprime o CPF das partes na relação**, então o alvo PF do estado se colhe do próprio acervo. Seguem sem PF, sem veredito de ausência: Projudi BA (`retry`), SAJ BA 1º/2º e eproc BA. [TJAM](provedores/tjam/smokes.md#2026-11-06--pf-por-documento-homologada-nos-dois-graus-e-o-que-sai-do-índice-é-o-auto-migrado) · [TJBA](provedores/tjba/smokes.md#2026-11-06--pf-por-documento-homologada-no-pje-nos-dois-graus).
 
 - [ ] 2026-11-05 — CND própria: SP06h05 analisado/experimentoA1 parado emhCaptcha gov.br antes domTLS; SE autenticador integrado→formulário próprio semhumano validado/init aplicado, emissão nova integral nojob ainda pendente; gates fechados. [Matriz e provas](provedores/sefaz-estaduais/portais-uf.md).

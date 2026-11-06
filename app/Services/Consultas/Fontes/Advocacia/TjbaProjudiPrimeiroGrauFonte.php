@@ -99,7 +99,9 @@ class TjbaProjudiPrimeiroGrauFonte extends EsajProcessosFonteBase implements \Ap
 
     protected function chavesExtras(): array
     {
-        return array_merge(parent::chavesExtras(), ['advogados', 'ficha_url', 'sistema_origem', 'busca_nominal', 'identidade_confirmada', 'documentos_publicos', 'documentos_publicos_pendentes']);
+        // `janela_movimentacoes` e `eventos_janela` já vêm do pai; `eventos_nao_publicados` é o
+        // recorte NOMEADO desta origem (1..13 no caso medido), o que torna o corte auditável.
+        return array_merge(parent::chavesExtras(), ['advogados', 'ficha_url', 'sistema_origem', 'busca_nominal', 'identidade_confirmada', 'documentos_publicos', 'documentos_publicos_pendentes', 'eventos_nao_publicados']);
     }
 
     public function enderecoDaFicha(array $extras): ?string
@@ -123,6 +125,18 @@ class TjbaProjudiPrimeiroGrauFonte extends EsajProcessosFonteBase implements \Ap
         $pendentes = array_sum(array_map(fn ($p) => (int) ($p['documentos_publicos_pendentes'] ?? 0), $raw['data'][0]['processos'] ?? []));
         if ($pendentes > 0) {
             $out[$this->chave()]['mensagem'] .= ' '.$pendentes.' documento(s) público(s) ainda sem texto confirmado. Os eventos permanecem disponíveis; anexos completos não estão comprovados.';
+        }
+        // 🔴 O recorte vai na frase, não só no `extras`: a ficha do Projudi pode começar acima do
+        // evento 1 e o cliente precisa ler isso onde lê o resultado. Medido em 06/11/2026.
+        $recortes = array_values(array_filter(array_map(
+            fn ($p) => is_array($p['eventos_nao_publicados'] ?? null) ? $p['eventos_nao_publicados'] : null,
+            $raw['data'][0]['processos'] ?? []
+        )));
+        if ($recortes !== []) {
+            $faixas = array_unique(array_map(fn ($r) => $r['de'].' a '.$r['ate'], $recortes));
+            $out[$this->chave()]['mensagem'] .= count($recortes) === 1
+                ? ' A origem não publica os eventos '.reset($faixas).' deste processo; os demais vieram em sequência contínua.'
+                : ' Em '.count($recortes).' processo(s) a origem não publica os eventos iniciais ('.implode('; ', $faixas).'); os demais vieram em sequência contínua.';
         }
         if ($raw['data'][0]['busca_nominal'] ?? false) {
             $out[$this->chave()]['mensagem'] .= ' Busca por nome: confirme a identidade das partes; homônimos podem aparecer.';
