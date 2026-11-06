@@ -630,3 +630,46 @@ Commits: `b69ee1f7`, `e06a3c86`, `96dbadb5`, e os de 03/11 `28fb856c`, `bac649b2
   invertido, a pausa engole a tentativa e o diálogo não nasce. Enquanto o operador não estiver na
   frente do VNC, deixar a pausa em paz: limpá-la antes só queima uma janela de 180 s e o latch
   volta a cair na rodada seguinte.
+- 2026-11-05 21:30 (medido, fecha a pergunta "dá pra configurar o Chrome e não precisar do clique?")
+  — 🔴 **Não dá. O único interruptor que dispensa o consentimento é a porta de automação, que é
+  exatamente a que o gov.br recusa.** Experimento em perfil descartável, display `:98` do `rpa-1`,
+  Chrome 153.0.8010.36, nenhuma sessão logada tocada (`/tmp/teste-consentimento.sh`). Sinal binário
+  do próprio `conectarPorPerfil`: `ws.onopen` dentro da janela = não pediu clique; estouro =
+  `CDP_CONSENTIMENTO`.
+
+  | Variante | `DevToolsActivePort` | Conexão |
+  |---|---|---|
+  | A · só `user-enabled`, sem feature | 43473 | ❌ `CDP_CONSENTIMENTO` em 8193 ms |
+  | B · `--enable-features=DevToolsAcceptDebuggingConnections` | 44169 | ❌ `CDP_CONSENTIMENTO` em 8170 ms |
+  | C · `--enable-features=CloneDevToolsConnectionOnlyIfRequested` | 42621 | ❌ `CDP_CONSENTIMENTO` em 8193 ms |
+  | D · controle, `--remote-debugging-port=0` | 45305 | ✅ **conectou em 210 ms**, sem diálogo |
+
+  As duas features foram achadas varrendo o binário (`kDevToolsAcceptDebuggingConnections`,
+  `kCloneDevToolsConnectionOnlyIfRequested`); o prefixo `k` já dizia que são feature de compilação,
+  não policy. `RemoteDebuggingAllowed` existe como policy mas só PROÍBE, e `DevToolsAvailability`
+  não existe nesta versão. D fecha o assunto por construção: a porta mata o clique e o §1 deste
+  handoff mediu que ela mata o login (`ERL0000900`/`ERL0039300`).
+
+  ✅ **De quebra, o §4 está resolvido.** O que faz o perfil do CCC escutar CDP **sem**
+  `--remote-debugging-port` é uma preferência que o clique humano grava no `Local State`:
+  `devtools.remote_debugging.user-enabled: true`. Está `true` nos três perfis já consentidos (CCC,
+  `govbr-recuperacao`, `tjto-humano`) e, no experimento, só esse arquivo fez o `DevToolsActivePort`
+  nascer nas variantes A/B/C. Ela é o interruptor mestre "este perfil aceita depuração" — a
+  aprovação POR CONEXÃO continua em memória, e é por isso que o diálogo volta a cada reconexão.
+  Corrige a medição de 04/11 ("não persiste nada"): persiste isto, uma vez, no primeiro clique.
+
+  **Onde está o ganho real, então:** não em configuração, e sim em não deixar a conexão cair —
+  ela durou 43 h e depois 2h56. E a reconexão de dentro da lease que o keep-alive já mantém, que
+  esta frente já apontou como o único caminho de autonomia.
+- 2026-11-05 21:15 (um clique, não dois) — **o `ccc-atendente` não precisa de consentimento
+  próprio para voltar.** Ele DERIVA o campo `sessao` do arquivo de monitor do keep-alive
+  (`ccc-atendente.mjs:107-115`, `sessaoDoMonitor`): `AGUARDANDO_INTERVENCAO_HUMANA`, `INDEFINIDO` e
+  `SEM_CHROME` viram `SEM_CONEXAO`, e `VIVO` vira `VIVA`. Medido na recuperação de hoje: ccc VIVO
+  00:13:43Z, atendente VIVA 00:14:03Z — 20 s depois, sem reiniciar nada, e `ccc_ie` voltou a
+  `operacional`. Então o custo de uma queda de CDP no CCC é UM clique, não um por processo.
+- 2026-11-05 (dívida pequena, achada no mesmo experimento) — `manter.mjs:189` só traduz
+  `CDP_TIMEOUT` e `CDP_NAVEGACAO`; `CDP_CONSENTIMENTO` cai em `FALHA_TECNICA`. O comentário do
+  `conectarPorPerfil` diz que esse código existe justamente para "dizer «falta um clique» em vez de
+  «falha técnica»", e o consumidor o joga fora — foi por isso que a queda de hoje apareceu como
+  `FALHA_TECNICA` no `medicoes.jsonl`. Consertar é incluir o código na lista; exige relançar o
+  keep-alive, então fica para uma janela em que as sessões já estejam caídas.
