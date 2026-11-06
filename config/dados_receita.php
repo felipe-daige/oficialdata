@@ -188,12 +188,26 @@ return [
     | de situação. Ver `App\Support\Consultas\PayloadSolicitanteTelefone`, que limpa o que já foi
     | gravado.
     |
+    | 🔴 AMPLIADO EM 2026-11-06 (decisão do Felipe) para as duas de REGISTRO DE IMÓVEIS. Aqui o alvo
+    | não é um intermediário humano, é um VEÍCULO: a consulta é endereçada pela matrícula
+    | (`imovel_matricula` + `imovel_cartorio` + `imovel_municipio` + `imovel_uf`, em
+    | `advocacia.requisitos_alvo`), o assunto é o IMÓVEL, e o documento do alvo serve só para
+    | pendurar o pedido numa conta. O card descrevia o escritório do usuário ao lado da matrícula de
+    | um terceiro — lotes #971 e #1060. A API já as dispensava desde 2026-10-16 por
+    | `api.dispensa_cadastro` (lote #976); isto alinha a TELA à mesma leitura.
+    |
+    | A medição que autoriza as duas entradas: nenhuma delas aparece em `fontes` nem em
+    | `tambem_leem`, então o teste 🔴 do `DispensaCadastralTest` prova que não leem campo nenhum do
+    | cadastro — tirar a chamada não remove insumo, só o card.
+    |
     */
     'alvo_nao_e_assunto' => [
         'titular_telefone',
         'titular_email',
         'confirmacao_veicular',
         'busca_cpf_por_nome',
+        'registradores_matricula',
+        'registradores_certidao',
     ],
 
 ];

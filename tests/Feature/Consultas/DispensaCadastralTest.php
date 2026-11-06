@@ -12,9 +12,10 @@ use Illuminate\Support\Carbon;
  * 90 dias 185 dos 266 lotes que o rodaram não precisavam de nenhum campo dele.
  *
  * Na TELA a chamada ainda rende o card de situação cadastral, que é produto — então ela continua,
- * menos onde o alvo não é o assunto da consulta (telefone, placa, e-mail, nome), em que o card
- * descreve OUTRA pessoa: foi o lote #1081, que mostrou situação cadastral, QSA e regime do CNPJ do
- * escritório na linha do CPF da titular de um telefone.
+ * menos onde o alvo não é o assunto da consulta (telefone, placa, e-mail, nome, matrícula), em que
+ * o card descreve OUTRA pessoa ou outra coisa: foi o lote #1081, que mostrou situação cadastral,
+ * QSA e regime do CNPJ do escritório na linha do CPF da titular de um telefone, e foram os lotes
+ * #971/#1060, em que o card falava do escritório ao lado da matrícula de um imóvel de terceiro.
  *
  * Na API não existe card: ou a chamada alimenta a fonte pedida, ou é só latência numa fonte que o
  * integrador não pediu.
@@ -61,10 +62,20 @@ it('mantém o cadastral quando a seleção tem quem lê o município, o endereç
 
 it('dispensa na tela onde o alvo NÃO é o assunto da consulta', function (string $chave) {
     expect(cadastralRoda([$chave]))->toBeFalse();
-})->with(['titular_telefone', 'titular_email', 'confirmacao_veicular', 'busca_cpf_por_nome']);
+})->with([
+    'titular_telefone', 'titular_email', 'confirmacao_veicular', 'busca_cpf_por_nome',
+    // 🔴 2026-11-06, decisão do Felipe: nas duas de registro de imóveis o alvo é VEÍCULO. A
+    // consulta é endereçada pela matrícula e o assunto é o imóvel — o card descrevia o escritório
+    // do usuário ao lado da matrícula de um terceiro (lotes #971 e #1060). A API já dispensava
+    // desde 2026-10-16; isto alinha a tela.
+    'registradores_matricula', 'registradores_certidao',
+]);
 
-it('volta a rodar quando a busca por contato vem acompanhada de uma fonte do alvo', function () {
-    expect(cadastralRoda(['titular_telefone', 'cndt']))->toBeTrue();
+it('volta a rodar quando o alvo-veículo vem acompanhado de uma fonte do próprio alvo', function () {
+    // A dispensa é da SELEÇÃO, não da fonte: pedir a matrícula E a CNDT do alvo é perguntar sobre o
+    // alvo também, e aí o card volta a ter assunto.
+    expect(cadastralRoda(['titular_telefone', 'cndt']))->toBeTrue()
+        ->and(cadastralRoda(['registradores_matricula', 'cndt']))->toBeTrue();
 });
 
 it('dispensa na API toda fonte que não lê nada do cadastro', function (string $chave) {

@@ -194,13 +194,27 @@ digita. Quem recusa a venda é o `executarFontes`, com a entrada já final e o d
   justificar a chamada: é só latência numa fonte que o integrador não pediu (e, no modo API,
   dependência só de UF também não conta, porque a spec exige o parâmetro na requisição);
   **(c)** ninguém lê, é a **TELA** e o **alvo não é o assunto** da consulta
-  (`dados_receita.alvo_nao_e_assunto`: telefone, e-mail, placa, nome) → dispensa, porque ali o card
-  descreveria OUTRA pessoa — foi o lote #1081, com situação cadastral, QSA e regime do CNPJ do
-  escritório na linha do CPF da titular de um telefone.
+  (`dados_receita.alvo_nao_e_assunto`: telefone, e-mail, placa, nome e, desde 2026-11-06,
+  **matrícula**) → dispensa, porque ali o card descreveria outra pessoa ou outra coisa — foi o lote
+  #1081, com situação cadastral, QSA e regime do CNPJ do escritório na linha do CPF da titular de um
+  telefone, e foram os lotes #971/#1060, em que o card falava do escritório do usuário ao lado da
+  matrícula de um imóvel de terceiro. Nas duas de registro de imóveis o alvo é **veículo**: a
+  consulta é endereçada por `imovel_matricula`+`imovel_cartorio`+`imovel_municipio`+`imovel_uf` e o
+  assunto é o imóvel; a API já as dispensava desde 2026-10-16 (`api.dispensa_cadastro`, lote #976) e
+  a tela passou a ler igual.
   Na tela, para as demais fontes, o cadastral **continua**: ele é grátis e rende o card de situação,
   que é produto. E quem **marcou** `cadastro` na seleção nunca dispensa — ali ele é o que se compra.
   Efeito medido sobre os 266 lotes de 90 dias: 44 dispensariam (19 já eram cobertos pela regra
   antiga e rodaram só por serem anteriores a ela), 222 seguem rodando.
+  🔴 **Os 222 foram auditados um a um em 2026-11-06, e nenhum era bug:** 60 usam o dado como insumo,
+  119 mostram o card do terceiro investigado (produto grátis coerente), 10 são o usuário consultando
+  a própria empresa de propósito, 31 são alvo avulso digitado na hora — sem `cliente_id`, com o
+  documento no `_alvo_contexto`, e o cadastral descrevendo exatamente esse CNPJ (conferido nos lotes
+  #724 e #946). Sobravam **2** incoerentes, os da matrícula, fechados pela ampliação de (c). A
+  garantia de fundo: `ConcluirTelefoneDireto` é o único ponto do sistema que reescreve a identidade
+  de uma linha de `consulta_resultados` — os outros escritores de `alvo_documento` são outras
+  tabelas (`CertidaoPedido`, `Certidao`, `ConsultaPendencia`) —, então não existe um segundo #1081
+  trocando o assunto do card por baixo.
 - **Preço = soma das células.** `precificar($matriz->fontesDe($alvo), …)` por alvo. Efeito aceito:
   `kitPara()` exige match EXATO do conjunto, então alvo que perdeu uma fonte **perde o desconto do
   kit** e paga a soma cheia do que sobrou — mesma regra já aplicada aos kits do monitoramento.
@@ -415,6 +429,20 @@ Agora monta a matriz em `Modo::OFERTA` sobre o `_alvo_contexto` persistido de ca
   não foi unificado: se um dia ele também passar a ler a matriz, o vocabulário fecha.
 
 ## Log
+
+- **2026-11-06** — 🔴 **A consulta cadastral grátis passou a ser MEDIDA, e a auditoria provou que o
+  resto é coerente** (seção "a pergunta é MEDIDA" acima). Partiu do lote #1081, em que a linha do
+  CPF da titular de um telefone exibia situação cadastral, QSA de 212 sócios e regime do CNPJ do
+  escritório: `ConcluirTelefoneDireto` troca a identidade da linha depois de a cadastral do
+  solicitante já estar gravada nela. Três frentes no mesmo dia: a quarentena do payload
+  (`PayloadSolicitanteTelefone`, 4 linhas de produção corrigidas); a troca da lista à mão de
+  dispensáveis por duas listas medidas e guardadas por teste (`dados_receita.tambem_leem`, 45
+  entradas; `alvo_nao_e_assunto`), que tira 44 dos 266 lotes de 90 dias; e a auditoria um a um dos
+  222 que seguem rodando — 60 insumo, 119 card do terceiro investigado, 10 da própria empresa de
+  propósito, 31 de alvo avulso digitado na hora, **nenhum bug**. Os 2 incoerentes que restaram eram
+  as duas de registro de imóveis, e a decisão do Felipe foi dispensá-las também na tela: ali o alvo
+  é veículo, o assunto é o imóvel. Provado que não há um segundo #1081: `ConcluirTelefoneDireto` é o
+  único escritor que reescreve a identidade de uma linha de `consulta_resultados`.
 
 - **2026-09-21** — **`requisitos_pf_alternativos`: o OU exclusivo (RG × CIN) que `falta_dado` não
   sabia expressar** (seção acima). Achado no lote 704 (`certidao_tjsp_criminal` cobrou e estornou

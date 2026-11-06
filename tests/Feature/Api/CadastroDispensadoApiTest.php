@@ -5,7 +5,8 @@ use App\Services\Advocacia\CatalogoFontesAvulsas;
 /**
  * Lote 976 (2026-10-16): a visualização de matrícula pela API rodava também a "Situação Cadastral"
  * (`cadastro`, ~0,9 s) — fonte que ninguém pediu e que não alimenta nada quando a consulta é
- * endereçada pelo IMÓVEL. Na tela e nas APIs que dependem da UF/município da sede ela continua.
+ * endereçada pelo IMÓVEL. Nas APIs que dependem da UF/município da sede ela continua — e desde
+ * 2026-11-06 a matrícula dispensa também na TELA, pelo mesmo motivo (ver o 2º teste).
  */
 it('API endereçada pelo imóvel não roda o cadastro', function () {
     $catalogo = app(CatalogoFontesAvulsas::class);
@@ -28,10 +29,17 @@ it('o cadastro segue na tela, e na API só para quem depende dele', function () 
 
     // TELA: o cadastral continua, porque ali ele é o card de situação cadastral — produto, não
     // insumo.
+    expect($catalogo->fontesExecutaveisPara(['cndt'], 'PJ'))->toBe(['cadastro', 'cndt']);
+
+    // 🔴 EXCEÇÃO AMPLIADA EM 2026-11-06 (decisão do Felipe), e de novo o que mudou foi a REGRA.
+    // Até aqui a matrícula era o exemplo de "na tela o card fica": a auditoria dos 222 lotes que
+    // seguiam rodando o cadastral mostrou que ela era o ÚNICO caso incoerente que restava — a
+    // consulta é endereçada pelo imóvel e o card descrevia o escritório do usuário (#971, #1060).
+    // Agora ela entra em `dados_receita.alvo_nao_e_assunto` e dispensa nos dois canais.
     expect($catalogo->fontesExecutaveisPara(['registradores_matricula'], 'PJ'))
-        ->toBe(['cadastro', 'registradores_matricula'])
-        ->and($catalogo->fontesExecutaveisPara(['cndt'], 'PJ'))
-        ->toBe(['cadastro', 'cndt']);
+        ->toBe(['registradores_matricula'])
+        ->and($catalogo->fontesExecutaveisPara(['registradores_certidao'], 'PJ'))
+        ->toBe(['registradores_certidao']);
 
     // API: a CNDT não lê nada do cadastro, então ele sai — com ou sem a matrícula ao lado.
     expect($catalogo->fontesExecutaveisPara(['cndt'], 'PJ', modoApi: true))
