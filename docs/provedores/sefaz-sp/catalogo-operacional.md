@@ -9,6 +9,14 @@ tags: [provedor, catalogo, sefaz-sp]
 
 [Contrato e estado](README.md) · [Ledger](smokes.md)
 
+06/11,18h — **o teto de 1 h é do protocolo**: `idp.sp.gov.br/.../auth?max_age=3600` (lido no tráfego
+de 17h32) e `wfresh=0` nas pernas WS-Fed. A série do mantenedor confirma: 839 rodadas de 5 min desde
+03/11, só **13 ativas (51min14s)**, recusa às 23:22:07Z e 826 rodadas pausadas sem rede — **GET de
+manutenção NÃO renova**. Autonomia por sessão humana custaria ~15 logins por QR/dia na janela de 15 h.
+Sem humano, sobra a revenda. `manter.mjs` corrigido: `tentado_em`/`observado_em`/`sem_observacao_desde`
+separados (antes o eco de pausa fingia observação nova e inflou o ledger em 826 linhas).
+[Estado](README.md).
+
 06/11,17h32 — **login de máquina no gov.br FECHADO**: o POST do certificado saiu por mTLS
 (`certificado.sso.acesso.gov.br`), devolveu `302` sem `set-cookie` de sessão e o retorno veio `400`
 com `FERL0010000` (“Não foi possível validar o hCaptcha”) + `ERL0033600`. A página do

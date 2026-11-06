@@ -123,6 +123,41 @@ export async function manterAplicacaoSp({ cdp, pagina, salvarPagina, esperar = m
   }
 }
 
+/**
+ * Sela o estado persistido de uma rodada.
+ *
+ * 🔴 Rodada pausada ou adiada NÃO observa nada: `executarRodadaSp` devolve o estado anterior com
+ * `requisicoes_nesta_rodada: 0` e nenhuma rede acontece. Reescrever `observado_em` com a hora de
+ * agora fazia uma observação de 03/11,20h22 parecer de hoje — e é justamente o campo em que um
+ * alarme de silêncio olharia, então o alarme leria frescor inexistente. A hora da tentativa do
+ * timer passa a ser `tentado_em`; `observado_em` só anda quando houve rede, e
+ * `sem_observacao_desde` diz desde quando ninguém mais olhou de verdade.
+ */
+export function selarEstadoManterSp({ r, anterior, agora = new Date() }) {
+  const em = agora.toISOString();
+  const observou = r.requisicoes_nesta_rodada !== 0 && !String(r.estado ?? '').startsWith('ADIADO_');
+  const ativo = r.estado === 'APLICACAO_ATIVA';
+  return { ...r, tentado_em: em,
+    observado_em: observou ? em : anterior?.observado_em ?? null,
+    sem_observacao_desde: observou ? null : anterior?.sem_observacao_desde ?? em,
+    ultimo_sucesso_em: ativo ? em : anterior?.ultimo_sucesso_em ?? null,
+    verificacao_rede_em: observou ? em : anterior?.verificacao_rede_em ?? null,
+    vivo_desde: ativo ? anterior?.vivo_desde ?? em : null, gate_aberto: false,
+    intervalo_experimental_segundos: 300,
+    // Medido no próprio tráfego de 06/11,17h32: o IdP de SP pede `max_age=3600` ao gov.br, então a
+    // sessão tem teto de uma hora por PROTOCOLO. GET de manutenção não renova nada: 13 leituras
+    // autenticadas em 51min14s e a sessão caiu igual (03/11,20h17→20h22).
+    vigencia_conhecida: 'TETO_DECLARADO_PELO_IDP_SP_max_age_3600; GET_DE_MANUTENCAO_NAO_RENOVA; INTERVALO_E_EXPERIMENTO_NAO_SLA',
+    concorrencia_emissora: 'NAO_HOMOLOGADA_EXECUTAR_SOMENTE_COM_EMISSOR_OCIOSO' };
+}
+
+/** O ledger guarda transição e observação real; eco de pausa não vira linha (826 iguais, 1,1 MB). */
+export function deveRegistrarObservacaoSp(estado, anterior) {
+  if (!anterior) return true;
+  if (estado.estado !== anterior.estado) return true;
+  return estado.observado_em !== (anterior.observado_em ?? null);
+}
+
 export async function executarRodadaSp({ anterior, estadoAtendente, verificarProcesso, executar }) {
   if (anterior?.pausado) return { ...anterior, requisicoes_nesta_rodada: 0 };
   const a = await estadoAtendente();
@@ -157,20 +192,14 @@ async function main() {
         return ticks === inicio && processoSpConfere(args, '/estado/chromes/sefaz-sp-isolado-20261102/perfil', '9346');
       }, executar: async () => { cdp = await conectarCdpManterSp();return manterAplicacaoSp({ cdp, pagina: await ler('pagina.json'), salvarPagina: p => salvar('pagina.json', p) }); },
     });
-    const agora = new Date().toISOString();
-    const ativo = r.estado === 'APLICACAO_ATIVA';
-    const estado = { ...r, observado_em: agora, ultimo_sucesso_em: ativo ? agora : anterior?.ultimo_sucesso_em ?? null,
-      verificacao_rede_em: r.requisicoes_nesta_rodada === 0 || r.estado.startsWith('ADIADO_')
-        ? anterior?.verificacao_rede_em ?? null : agora,
-      vivo_desde: ativo ? anterior?.vivo_desde ?? agora : null, gate_aberto: false, intervalo_experimental_segundos: 300,
-      vigencia_conhecida: 'TTL_SERVIDOR_NAO_PUBLICADO; INTERVALO_E_EXPERIMENTO, NAO_SLA',
-      concorrencia_emissora: 'NAO_HOMOLOGADA_EXECUTAR_SOMENTE_COM_EMISSOR_OCIOSO' };
-    await salvar('estado.json', estado);await appendFile(dir + '/observacoes.jsonl', JSON.stringify(estado) + '\n', { mode: 0o600 });
+    const estado = selarEstadoManterSp({ r, anterior });
+    await salvar('estado.json', estado);
+    if (deveRegistrarObservacaoSp(estado, anterior)) await appendFile(dir + '/observacoes.jsonl', JSON.stringify(estado) + '\n', { mode: 0o600 });
     console.log(JSON.stringify(estado));
   } catch {
     const estado = { estado: 'VERIFICACAO_INDETERMINADA', pausado: true, emissao: false,
-      login_automatico: false, observado_em: new Date().toISOString(), gate_aberto: false,
-      motivo: 'FALHA_TECNICA_SEM_REPETICAO_DE_LOGIN; CONFERIR_ANTES_DE_RETOMAR' };
+      login_automatico: false, observado_em: new Date().toISOString(), tentado_em: new Date().toISOString(),
+      gate_aberto: false, motivo: 'FALHA_TECNICA_SEM_REPETICAO_DE_LOGIN; CONFERIR_ANTES_DE_RETOMAR' };
     await salvar('estado.json', estado);await appendFile(dir + '/observacoes.jsonl', JSON.stringify(estado) + '\n', { mode: 0o600 });
     console.log(JSON.stringify(estado));
   } finally { cdp?.fechar();await fd.close();await unlink(lock); }

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { metadadosCookiesSp, classificarManutencaoSp, executarRodadaSp, manterAplicacaoSp, EMISSOR_SP } from '../src/sefaz-sp/manter.mjs';
+import { metadadosCookiesSp, classificarManutencaoSp, executarRodadaSp, manterAplicacaoSp, EMISSOR_SP,
+  selarEstadoManterSp, deveRegistrarObservacaoSp } from '../src/sefaz-sp/manter.mjs';
 
 const vivo = { http: 200, mesma_rota: true, formulario: true, sair: true, erro: false };
 const estado = ocupado => ({ sp: { estado: 'CONEXAO_EXISTENTE', ocupado } });
@@ -70,6 +71,41 @@ test('erro20 ou verificação sem prova pausa a rotina sem declarar nova autenti
   const r = await executarRodadaSp({ estadoAtendente: async () => estado(false), verificarProcesso: async () => true,
     executar: async () => ({ estado: 'VERIFICACAO_INDETERMINADA', emissao: false }) });
   assert.equal(r.pausado, true);assert.equal(r.emissao, false);
+});
+test('eco de pausa não finge observação nova: observado_em fica, tentado_em anda', () => {
+  const anterior = { estado: 'AGUARDANDO_INTERVENCAO_HUMANA', pausado: true, observado_em: '2026-11-03T23:22:07.260Z',
+    verificacao_rede_em: '2026-11-03T23:22:07.260Z', ultimo_sucesso_em: '2026-11-03T23:17:04.799Z', vivo_desde: null };
+  const r = selarEstadoManterSp({ r: { ...anterior, requisicoes_nesta_rodada: 0 }, anterior,
+    agora: new Date('2026-11-06T20:39:46.070Z') });
+  assert.equal(r.observado_em, '2026-11-03T23:22:07.260Z');
+  assert.equal(r.tentado_em, '2026-11-06T20:39:46.070Z');
+  assert.equal(r.sem_observacao_desde, '2026-11-06T20:39:46.070Z');
+  assert.equal(r.verificacao_rede_em, '2026-11-03T23:22:07.260Z');
+  assert.equal(r.ultimo_sucesso_em, '2026-11-03T23:17:04.799Z');
+  assert.equal(deveRegistrarObservacaoSp(r, anterior), false);
+});
+test('rodada adiada pelo atendente também não conta como observação', () => {
+  const anterior = { estado: 'APLICACAO_ATIVA', observado_em: '2026-11-06T12:00:00.000Z' };
+  const r = selarEstadoManterSp({ r: { estado: 'ADIADO_ATENDENTE', emissao: false }, anterior,
+    agora: new Date('2026-11-06T12:05:00.000Z') });
+  assert.equal(r.observado_em, '2026-11-06T12:00:00.000Z');
+  assert.equal(r.sem_observacao_desde, '2026-11-06T12:05:00.000Z');
+  assert.equal(deveRegistrarObservacaoSp(r, anterior), true); // transição de estado entra no ledger
+});
+test('observação real anda o relógio, acende vivo_desde e entra no ledger', () => {
+  const primeira = selarEstadoManterSp({ r: { estado: 'APLICACAO_ATIVA', requisicoes_nesta_rodada: 1 },
+    anterior: null, agora: new Date('2026-11-06T12:00:00.000Z') });
+  assert.equal(primeira.observado_em, '2026-11-06T12:00:00.000Z');
+  assert.equal(primeira.vivo_desde, '2026-11-06T12:00:00.000Z');
+  assert.equal(primeira.sem_observacao_desde, null);
+  assert.equal(deveRegistrarObservacaoSp(primeira, null), true);
+  const segunda = selarEstadoManterSp({ r: { estado: 'APLICACAO_ATIVA', requisicoes_nesta_rodada: 1 },
+    anterior: primeira, agora: new Date('2026-11-06T12:05:00.000Z') });
+  assert.equal(segunda.vivo_desde, '2026-11-06T12:00:00.000Z');
+  assert.equal(segunda.ultimo_sucesso_em, '2026-11-06T12:05:00.000Z');
+  assert.equal(deveRegistrarObservacaoSp(segunda, primeira), true);
+  assert.equal(segunda.gate_aberto, false);
+  assert.match(segunda.vigencia_conhecida, /max_age_3600/);
 });
 test('guarda do mantenedor bloqueia emissão e download antes de transmitir', async () => {
   const f = fixture(), original = f.cdp.send;

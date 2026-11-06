@@ -9,6 +9,81 @@ tags: [provedor, origem, sefaz-sp, cnd-estadual, govbr]
 
 [Origens](../origens.md) · [Spec estadual](../sefaz-estaduais/caminho-proprio.md)
 
+## 06/11,18h — o teto de 1 h é do PROTOCOLO: o IdP de SP pede `max_age=3600`
+
+Fecha a hipótese que estava aberta desde 03/11,20h22 (“teto fixo da sessão/credencial” *versus*
+“GET sem renovação”, sem escolher). Nenhum contato novo com a origem: é a série do mantenedor que já
+existia mais o tráfego capturado às 17h32.
+
+### A série do mantenedor, lida inteira
+
+`/estado/sefaz-sp/manter/observacoes.jsonl` em `oficialdata-rpa-1`: **839 rodadas** de 5 min, de
+03/11 22:25:50Z a 06/11 20:39:46Z, com **duas** transições de estado em tudo isso.
+
+| Medido | Valor |
+|---|---|
+| Rodadas `APLICACAO_ATIVA` | **13**, de 22:25:50Z a 23:17:04Z = **51min14s** |
+| Primeira recusa (chegou ao login) | 23:22:07Z, `http=200`, `login=true`, sem erro do serviço |
+| Rodadas desde então | **826** pausadas, `requisicoes_nesta_rodada=0`, zero rede |
+| Último sucesso emissor | 03/11 23:17:04Z — a sessão está morta há 3 dias |
+
+🔴 **O keep-alive não renova nada.** Treze GETs autenticados dentro de 51 min e a sessão caiu do
+mesmo jeito. Casa com a perda de 02/11 (entre 12h26 e 13h22) — duas observações independentes
+batendo perto de uma hora.
+
+### A causa, agora nomeada
+
+No tráfego de 17h32, o salto do Keycloak de SP para o gov.br sai assim:
+
+```
+idp.sp.gov.br/auth/realms/idpsp/protocol/openid-connect/auth
+  ?client_id=sefaz.identity&response_type=code&prompt=&max_age=3600
+  &scope=openid profile govbr_confiabilidades ip_address phone
+```
+
+**`max_age=3600`**: o IdP de SP exige autenticação com no máximo 3.600 s de idade. As pernas WS-Fed
+do STS da SEFAZ (`identityprd`) levam `wfresh=0` no mesmo sentido. O teto de uma hora não é TTL de
+cookie nosso nem inatividade — é **exigência declarada do protocolo**, e renovar passa
+obrigatoriamente pelo gov.br, que exige hCaptcha (seção das 17h32), que exige humano.
+
+### Consequência para “autonomia dentro da janela”
+
+Janela de 06h–21h são 15 h. Com teto de 1 h por autenticação, autonomia por sessão humana custaria
+**~15 logins por QR por dia**. Isso não é autonomia; é plantão. O keep-alive segue útil para a
+sessão que o operador abrir (evita cair por inatividade dentro da hora e detecta a queda), mas não
+estende o teto, e nenhum ajuste nosso estende.
+
+**Sobra, para SP sem humano: a revenda.** R$ 0,28, 32,85 s, credencial injetada, já no ar.
+
+### Defeito de observabilidade corrigido no mesmo passo
+
+`manter.mjs` reescrevia `observado_em` com a hora de **agora** em toda rodada, inclusive nas pausadas
+— que não observam nada. Resultado: `estado.json` às 17h39 de hoje exibia uma observação de
+03/11,23h22 com data de hoje, e o ledger ganhou **826 linhas idênticas (1,1 MB)**. É exatamente o
+campo em que um alarme de silêncio olharia, então o alarme leria frescor inexistente.
+
+Agora `selarEstadoManterSp` separa as três coisas: `tentado_em` (o timer rodou), `observado_em` (teve
+rede) e `sem_observacao_desde` (desde quando ninguém olhou de verdade). `deveRegistrarObservacaoSp`
+grava no `observacoes.jsonl` só transição ou observação real. `vigencia_conhecida` passa a dizer
+`TETO_DECLARADO_PELO_IDP_SP_max_age_3600; GET_DE_MANUTENCAO_NAO_RENOVA`. Testes: 12 no arquivo do
+mantenedor, 129 nos `*.test.mjs` de SP, todos verdes no host.
+
+### Implantado às 17h59, sem tocar no Chrome logado
+
+O mantenedor roda por release imutável em `/estado` (`ExecStart` do
+`oficialdata-sefaz-sp-manter.service`, timer de 5 min), não pelo código da imagem — então o conserto
+entrou como **release nova `601736825d44e717`**, cópia da `261934f12724de9b` com o `manter.mjs`
+trocado e `SHA256SUMS` regerado e conferido. A unit passou a apontar para ela (`.bak-20261106`
+guardado ao lado), `daemon-reload`, e uma rodada manual provou o comportamento: `tentado_em`
+17:59:10, `observado_em` congelado, `sem_observacao_desde` preenchido e **nenhuma linha nova** no
+`observacoes.jsonl` (842 → 842). Nada de `docker cp` para dentro de `/estado` (é volume) e nenhum
+contêiner recriado: o Chrome do perfil `sefaz-sp-isolado-20261102` (PID 2193895, 4,7 dias de pé)
+ficou intacto.
+
+O `observado_em` que o campo herdou ainda era o reescrito pelo código antigo (06/11 20:55Z), então
+foi corrigido à mão para a observação real — **03/11 23:22:07.260Z** — com o timer parado durante a
+troca. `estado.json` agora não afirma nenhuma observação que não aconteceu.
+
 ## 06/11,17h32 — MEDIDO: o POST do certificado saiu, e o gov.br recusou por hCaptcha
 
 A pergunta que estava sem medição desde 05/11 foi respondida numa única execução espaçada, 64 min
