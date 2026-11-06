@@ -43,8 +43,12 @@ tem "todas": são duas certidões. Família (`3`) fica fora, por ser dado sensí
 - ~~Veredito positivo~~ ✅ **medido em 05/11**: o positivo do ES é o **IMPEDIMENTO**, sem PDF, com a
   contagem de processos — `Positiva` com contagem, `INDETERMINADO` sem ela. Alvo de milhares de
   registros não recebe veredito (a origem encerra a conexão; `TIMEOUT`, sem cobrar).
-- **Cobrança no impedimento é decisão comercial aberta:** hoje entra como `sucesso` (a pergunta foi
-  respondida, só não há papel). Se a regra for não cobrar sem PDF, muda no preço da fonte.
+- **Cobrança no impedimento: DECIDIDA em 05/11.** Com contagem (ex.: "26 processos") a origem disse
+  algo conclusivo sobre o alvo → **cobra**, mesmo sem PDF; é a regra da casa de 2026-10-15 e é o que
+  a InfoSimples também faz (ela fatura pelo `header.billable`, inclusive no `611` da CND federal,
+  que é resposta sem certidão). Sem contagem → `IMPEDIMENTO_SEM_CONTAGEM`, `fatal` com
+  `origemRespondeu: true`, **sem cobrar**: pode ser homônimo, e cobrar recusa sem veredito vende
+  nada.
 - **Certidão de família e execução penal (SEEU)** seguem fora do produto.
 
 Fontes nacionais não são automaticamente homologação local.

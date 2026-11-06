@@ -85,6 +85,12 @@ precisar economizar GB deve preferir aquela.
 | **PJe logado** (`pje.tjes.jus.br/pje/login.seam`) | 🔴 parede `Human Verification` antes do login |
 | **e-Jud** (`sistemas.tjes.jus.br/ejud/`) | 🔴 `200`, mas redireciona para `autenticacao02.tjes.jus.br` (CPF + senha) |
 
+🟢 **Descoberta por NOME não precisa de gov.br (medido 05/11):** a API pública do DJEN aceita
+`nomeParte` — `?siglaTribunal=TJES&nomeParte=<razão social>` devolveu 486 publicações do alvo
+testado, sem login e sem custo. ⚠️ `numeroDocumento` e `cpfCnpjParte` são **ignorados** (devolvem o
+total sem filtro), então busca por CPF/CNPJ continua fora: ou se cruza nome→documento no nosso
+cadastro, ou se usa o JUSBR logado.
+
 **Consequência para a varredura processual:** descoberta por CPF/CNPJ no estadual do ES **não existe
 em portal do próprio tribunal** — ela mora no PDPJ/JUSBR, que exige sessão gov.br. Já temos esse
 tipo de sessão viva (keep-alive PDPJ/SEEU no Chrome `govbr-recuperacao`), então o próximo passo é

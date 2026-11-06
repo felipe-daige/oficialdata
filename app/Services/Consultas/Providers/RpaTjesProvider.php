@@ -74,6 +74,23 @@ class RpaTjesProvider implements ConsultaProvider
          * É `sucesso` porque a pergunta foi respondida — o que falta é o PDF, não a informação.
          */
         if (($r['impedimento'] ?? false) === true) {
+            /*
+             * 🔴 Impedimento SEM contagem não é veredito — pode ser identificação fraca (a própria
+             * tela pede para revisar os dados). Regra da casa (2026-10-15): cobra quando a origem
+             * diz algo CONCLUSIVO sobre o alvo, estorna quando não diz. Então sem o número a
+             * resposta é `fatal` com `origemRespondeu` — a origem está viva (não é queda), e nada
+             * é cobrado. É o mesmo desenho do TJRS "não fornecido por meio eletrônico".
+             */
+            if ((int) ($r['processos_encontrados'] ?? 0) <= 0) {
+                return new RespostaProvider('fatal', 0, [
+                    'status_consulta' => 'fatal',
+                    'codigo' => 'IMPEDIMENTO_SEM_CONTAGEM',
+                    'mensagem' => trim((string) ($r['mensagem_origem'] ?? ''))
+                        ?: 'O TJES não emitiu a certidão online e não informou quantos registros encontrou. '
+                            .'Pode ser identificação insuficiente; confira os dados. Nada foi cobrado.',
+                ], null, billable: false, price: 0.0, origemRespondeu: true);
+            }
+
             return $this->resposta([
                 'status_consulta' => 'sucesso',
                 'impedimento' => true,

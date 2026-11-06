@@ -3,6 +3,8 @@
 use App\Services\Consultas\Fontes\Advocacia\CertidaoTjesCivel2gFonte;
 use App\Services\Consultas\Fontes\Advocacia\CertidaoTjesCriminal2gFonte;
 use App\Services\Consultas\Fontes\Advocacia\CertidaoTjesFonte;
+use App\Services\Consultas\Providers\RpaTjesProvider;
+use App\Services\Rpa\RpaClient;
 
 beforeEach(function () {
     config()->set('advocacia.fontes_publicas_liberadas', ['certidao_tjes', 'certidao_tjes_civel_2g', 'certidao_tjes_criminal_2g']);
@@ -156,4 +158,42 @@ test('🔴 impedimento SEM contagem é INDETERMINADO — pode ser identificaçã
         ->and($bloco['processos_encontrados'])->toBeNull()
         ->and($bloco['instancia'])->toBe('2ª instância (Tribunal)')
         ->and($bloco['mensagem'])->toContain('identificação insuficiente');
+});
+
+test('🔴 impedimento COM contagem cobra; SEM contagem estorna e não cobra', function () {
+    // Regra da casa (2026-10-15): cobra quando a origem diz algo conclusivo sobre o alvo, estorna
+    // quando não diz. 26 processos é conclusivo; impedimento sem número pode ser homônimo.
+    $comContagem = new class extends RpaClient
+    {
+        public function tjesCertidao(string $documento, string $nome, string $instancia = '1', string $natureza = '99',
+            string $pessoa = 'PJ', ?string $nomeMae = null, ?string $nomePai = null): array
+        {
+            return ['estado' => 'SUCESSO', 'impedimento' => true, 'processos_encontrados' => 26,
+                'mensagem_origem' => 'O sistema identificou registros em 26 processos...', 'texto' => 'IMPEDIMENTO'];
+        }
+    };
+
+    $semContagem = new class extends RpaClient
+    {
+        public function tjesCertidao(string $documento, string $nome, string $instancia = '1', string $natureza = '99',
+            string $pessoa = 'PJ', ?string $nomeMae = null, ?string $nomePai = null): array
+        {
+            return ['estado' => 'SUCESSO', 'impedimento' => true, 'processos_encontrados' => null,
+                'mensagem_origem' => '', 'texto' => 'IMPEDIMENTO ENCONTRADO'];
+        }
+    };
+
+    $params = ['pessoa' => 'PJ', 'documento' => '63112970000107', 'nome' => 'F. D. D. SERVICOS LTDA',
+        'instancia' => '1', 'natureza' => '99'];
+
+    $cobrado = (new RpaTjesProvider($comContagem))->consultar('tjes/certidao', $params);
+    expect($cobrado->status)->toBe('sucesso')
+        ->and($cobrado->raw['processos_encontrados'])->toBe(26);
+
+    $estornado = (new RpaTjesProvider($semContagem))->consultar('tjes/certidao', $params);
+    expect($estornado->status)->toBe('fatal')
+        ->and($estornado->raw['codigo'])->toBe('IMPEDIMENTO_SEM_CONTAGEM')
+        // `origemRespondeu` mantém o breaker quieto: a origem está viva, só não se pronunciou.
+        ->and($estornado->origemRespondeu)->toBeTrue()
+        ->and($estornado->foiFaturada())->toBeFalse();
 });
