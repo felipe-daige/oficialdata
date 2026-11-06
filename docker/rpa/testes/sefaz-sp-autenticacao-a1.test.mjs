@@ -27,6 +27,65 @@ test('SP pote de cookies acumula por dominio, apaga o expirado e nao vaza valor'
   assert.equal(JSON.stringify(pote.resumo()).includes('SEGREDO'), false);
 });
 
+test('SP descarta cookie acima de 4096 B, como qualquer navegador faz', () => {
+  // 🔴 Medido em 06/11,16h12: o Keycloak do idp.sp.gov.br emite KC_RESTART com 5.930 B. A RFC 6265
+  // §6.1 só obriga o cliente a guardar 4096 B por cookie, e os navegadores DESCARTAM o que passa
+  // disso — é por isso que o Chrome atravessa a camada e nós levávamos 431: nosso pote guardava um
+  // cookie que navegador nenhum guarda, e o pedido ia a ~9,6 KB contra um teto de 8 KB da borda.
+  const pote = criarPoteCookies();
+  pote.guardar('idp.sp.gov.br', [
+    'AUTH_SESSION_ID=abc; Version=1;Path=/auth/realms/idpsp/;Secure;HttpOnly;SameSite=None',
+    'KC_RESTART=' + 'z'.repeat(5930) + '; Version=1;Path=/auth/realms/idpsp/;Secure;HttpOnly',
+    'afinidade=xyz; path=/',
+  ]);
+  const cabecalho = pote.cabecalho('idp.sp.gov.br');
+  assert.equal(cabecalho.includes('KC_RESTART'), false, 'KC_RESTART de 5.930 B nao pode ser guardado');
+  assert.match(cabecalho, /AUTH_SESSION_ID=abc/);
+  assert.match(cabecalho, /afinidade=xyz/);
+  assert.ok(Buffer.byteLength(cabecalho) < 4096, 'cabecalho cabe no teto da borda: ' + Buffer.byteLength(cabecalho));
+});
+
+test('SP guarda cookie exatamente no limite e recusa o primeiro byte acima', () => {
+  const pote = criarPoteCookies();
+  const nome = 'C';
+  pote.guardar('idp.sp.gov.br', [nome + '=' + 'z'.repeat(4096 - nome.length - 1)]);
+  assert.match(pote.cabecalho('idp.sp.gov.br'), /^C=z+$/);
+
+  const outro = criarPoteCookies();
+  outro.guardar('idp.sp.gov.br', [nome + '=' + 'z'.repeat(4096 - nome.length)]);
+  assert.equal(outro.cabecalho('idp.sp.gov.br'), null);
+});
+
+test('SP cookie grande nao apaga o que ja estava guardado', () => {
+  // Recusar o novo valor nao pode virar remocao silenciosa do anterior.
+  const pote = criarPoteCookies();
+  pote.guardar('idp.sp.gov.br', ['KC_RESTART=pequeno']);
+  pote.guardar('idp.sp.gov.br', ['KC_RESTART=' + 'z'.repeat(5000)]);
+  assert.match(pote.cabecalho('idp.sp.gov.br'), /KC_RESTART=pequeno/);
+});
+
+test('SP honra o ULTIMO Domain quando a origem manda o atributo duas vezes', () => {
+  // 🔴 Linha real do gov.br, medida em 06/11,16h15 — dois `domain=` no mesmo Set-Cookie:
+  // `INGRESSCOOKIE=...; path=/; domain=certificado.sso.acesso.gov.br; domain=sso.acesso.gov.br; ...`
+  // A RFC 6265 §5.3 processa os atributos em ordem e o último sobrescreve; ler o PRIMEIRO fazia o
+  // cookie parecer de terceiro e ser descartado. Sem ele a afinidade de pod do ingress se perde e o
+  // login do gov.br devolve 500 — foi exatamente o que aconteceu.
+  const pote = criarPoteCookies();
+  pote.guardar('sso.acesso.gov.br', [
+    'INGRESSCOOKIE=1c144a70a0d61fe0; path=/; domain=certificado.sso.acesso.gov.br; domain=sso.acesso.gov.br; HttpOnly; Secure; SameSite=None',
+  ]);
+  assert.match(pote.cabecalho('sso.acesso.gov.br'), /INGRESSCOOKIE=1c144a70a0d61fe0/);
+  // E o mesmo cookie precisa chegar ao host do POST do certificado, que é subdomínio do declarado.
+  assert.match(pote.cabecalho('certificado.sso.acesso.gov.br'), /INGRESSCOOKIE=1c144a70a0d61fe0/);
+});
+
+test('SP ainda descarta Domain de terceiro quando o ultimo tambem nao casa', () => {
+  const pote = criarPoteCookies();
+  pote.guardar('sso.acesso.gov.br', ['X=1; domain=sso.acesso.gov.br; domain=exemplo.com']);
+  assert.equal(pote.cabecalho('sso.acesso.gov.br'), null);
+  assert.equal(pote.cabecalho('exemplo.com'), null);
+});
+
 test('SP extrai a entrada nativa do certificado sem fabricar nada', () => {
   const pedido = extrairEntradaCertificadoSp(htmlLogin(), LOGIN);
   assert.equal(pedido.url, 'https://certificado.sso.acesso.gov.br/login?client_id=sideb.fazenda.sp.gov.br&authorization_id=abc123');

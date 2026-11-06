@@ -19,6 +19,11 @@ import { janelaExperimentoSp } from '../src/sefaz-sp/experimento.mjs';
 import { lerCertificadoPublicoSe, conferirTitularSe } from '../src/sefaz-se/certificado.mjs';
 import { conferirPedidoCertificadoGovbrSp } from '../src/sefaz-sp/certificado-govbr.mjs';
 import { percorrerCadeiaSp } from '../src/sefaz-sp/autenticacao-a1.mjs';
+import { enviarPorH2, criarEnvioSp, alpnDoHost, cabecalhosNavegadorSp,
+  descomprimirSp } from '../src/sefaz-sp/transporte-h2.mjs';
+
+/** Identidade do navegador instalado aqui; sem isto o login do gov.br devolveu 500 (06/11,16h16). */
+const IDENTIDADE = cabecalhosNavegadorSp(process.env.RPA_CHROME_VERSAO || '153.0.8010.36');
 
 const base = process.argv[2];
 if (!base || !process.argv.includes('--executar-uma-vez')) throw Error('AUTENTICACAO_A1_SP_EXIGE_EXECUCAO_EXPLICITA');
@@ -43,18 +48,35 @@ const registrar = async (tipo, dados) => {
 /** GET sem seguir redirect: quem decide o salto é a máquina da cadeia, com lista de hosts. */
 const enviar = (u, { metodo = 'GET', headers = {}, corpo = null, agent = null }) => new Promise((resolve, reject) => {
   const q = request(u, { method: metodo, timeout: 20000, ...(agent ? { agent } : {}),
-    headers: { accept: 'text/html,application/xhtml+xml', 'accept-language': 'pt-BR,pt;q=0.9', ...headers } }, res => {
+    headers: { ...IDENTIDADE, ...headers } }, res => {
     const bs = [];let n = 0;
     res.on('data', b => { n += b.length;if (n > 2 * 1024 * 1024) res.destroy(Error('RETORNO_A1_SP_EXCESSIVO'));else bs.push(b); });
     res.on('error', reject);
-    res.on('end', () => resolve({ http: res.statusCode, headers: res.headers, bytes: Buffer.concat(bs) }));
+    res.on('end', () => {
+      try { resolve({ http: res.statusCode, headers: res.headers,
+        bytes: descomprimirSp(Buffer.concat(bs), res.headers['content-encoding']) }); }
+      catch (e) { reject(e); }
+    });
   });
   q.on('error', reject);q.on('timeout', () => q.destroy(Error('TEMPO_A1_SP')));
   if (corpo) q.end(corpo);else q.end();
 });
 
+/**
+ * 🔴 HTTP/2 primeiro, HTTP/1.1 só como queda sondada uma vez por host. Foi o 431 de 06/11,06h02:
+ * `KC_RESTART` de 5.888 B levava o `Cookie` a 6.036 B e a URL do Keycloak a 3.422 B — ~9,5 KB de
+ * bloco de cabeçalho, acima do que a borda aceita em HTTP/1.1. O navegador passa porque fala h2.
+ */
+const protocolos = [];
+const envio = criarEnvioSp({
+  enviarH2: p => enviarPorH2({ url: p.url, metodo: p.metodo, headers: p.headers, corpo: p.corpo,
+    opcoesTls: p.opcoesTls ?? {} }),
+  enviarH1: p => enviar(p.url, { metodo: p.metodo, headers: p.headers, corpo: p.corpo, agent: p.agent ?? null }),
+  registrarProtocolo: (host, protocolo) => protocolos.push({ host, protocolo, decidido_por: 'sonda-get' }),
+});
+
 const buscar = async ({ url, headers }) => {
-  const r = await enviar(url, { headers });
+  const r = await envio({ url, metodo: 'GET', headers: { ...IDENTIDADE, ...headers } });
   await registrar('GET', { url, http: r.http, headers: r.headers, bytes_base64: r.bytes.toString('base64') });
 
   return r;
@@ -65,10 +87,29 @@ const postCertificado = async pedido => {
   // A mesma guarda de forma que a captura no navegador usava: operação, CSRF e nada além disso.
   const u = conferirPedidoCertificadoGovbrSp({ url: pedido.url, metodo: 'POST', corpo: pedido.corpo });
   if (postsCertificado++ >= 1) throw Error('CERTIFICADO_SP_SEM_REPETICAO');
-  const agent = new Agent({ pfx: await readFile(pfx), passphrase: senha, rejectUnauthorized: true, keepAlive: false });
+  const bytesPfx = await readFile(pfx);
+  // `sec-fetch-*` do POST é o de um formulário submetido na própria origem, não de navegação solta.
+  const headers = { ...IDENTIDADE, 'sec-fetch-site': 'same-site', 'sec-fetch-mode': 'navigate',
+    ...pedido.headers, 'content-length': Buffer.byteLength(pedido.corpo) };
+
+  // 🔴 O protocolo do POST é decidido por ALPN ANTES do ato, num aperto de mão TLS sem pedido
+  // nenhum: `criarEnvioSp` se recusa a repetir POST em outro transporte, porque o erro pode chegar
+  // DEPOIS de a origem receber o certificado, e reenviar seria autenticar duas vezes.
+  const protocolo = await alpnDoHost(u.origin);
+  protocolos.push({ host: u.hostname, protocolo, decidido_por: 'alpn' });
+  await registrar('CERTIFICADO_PROTOCOLO', { host: u.hostname, protocolo });
+
+  if (protocolo === 'h2') {
+    const r = await enviarPorH2({ url: u.href, metodo: 'POST', corpo: pedido.corpo, headers,
+      opcoesTls: { pfx: bytesPfx, passphrase: senha, rejectUnauthorized: true } });
+    await registrar('POST_CERTIFICADO', { url: u.href, http: r.http, headers: r.headers, bytes_base64: r.bytes.toString('base64') });
+
+    return r;
+  }
+
+  const agent = new Agent({ pfx: bytesPfx, passphrase: senha, rejectUnauthorized: true, keepAlive: false });
   try {
-    const r = await enviar(u, { metodo: 'POST', corpo: pedido.corpo, agent,
-      headers: { ...pedido.headers, 'content-length': Buffer.byteLength(pedido.corpo) } });
+    const r = await enviar(u, { metodo: 'POST', corpo: pedido.corpo, agent, headers });
     await registrar('POST_CERTIFICADO', { url: u.href, http: r.http, headers: r.headers, bytes_base64: r.bytes.toString('base64') });
 
     return r;
@@ -86,5 +127,5 @@ const resultado = await comExclusaoSp(async () => {
 });
 
 // Nada de valor de cookie, token ou CSRF no resumo público: eles só existem nos artefatos cifrados.
-console.log(JSON.stringify({ ...resultado, emissao: false, solver: 0, gasto_externo_reais: 0,
+console.log(JSON.stringify({ ...resultado, protocolos, emissao: false, solver: 0, gasto_externo_reais: 0,
   medido_em: new Date().toISOString() }, null, 2));

@@ -46,6 +46,20 @@ export function conferirSaltoSp(endereco, hosts = HOSTS_CADEIA_SP) {
  * saltos entre cinco hosts conhecidos, então `Domain`/`Path` completos de RFC seriam superfície
  * sem uso. Valor de cookie nunca sai daqui — `resumo()` conta nomes, e é ele que vai ao registro.
  */
+/**
+ * Teto por cookie da RFC 6265 §6.1 — o mínimo que um cliente precisa guardar, e o que os
+ * navegadores tratam como MÁXIMO: acima disso o cookie é descartado inteiro, não truncado. Medido
+ * em `nome=valor`, como o Chrome faz; 4096 B passa, 4097 B não.
+ *
+ * 🔴 Medido em 06/11,16h12 e é a causa do 431: o Keycloak do `idp.sp.gov.br` emite `KC_RESTART`
+ * com 5.930 B. O Chrome não guarda esse cookie, então nunca o manda, e o pedido seguinte dele fica
+ * em ~3,5 KB. O nosso pote não tinha teto: guardava, mandava, e o pedido ia a ~9,6 KB contra um
+ * limite de bloco de cabeçalho de **8 KB** na borda do `idp.sp.gov.br` (medido por sonda de leitura
+ * em endpoint público: 7 KB passa com 406, 8 KB devolve 431, com ou sem `user-agent`, em HTTP/1.1 e
+ * em HTTP/2 — não é protocolo, não é `Path`, não é reputação).
+ */
+export const TETO_COOKIE_SP = 4096;
+
 export function criarPoteCookies() {
   // 🔴 Dois mapas de propósito. Cookie SEM `Domain` é host-only (RFC 6265) e vale só para o host
   // exato que o emitiu; tratar o sufixo registrável como domínio padrão mandaria o `FedAuth` do
@@ -58,14 +72,22 @@ export function criarPoteCookies() {
       const corte = par.indexOf('=');
       if (corte <= 0) continue;
       const nome = par.slice(0, corte).trim(), valor = par.slice(corte + 1).trim();
-      const declarado = (atributos.find(a => /^\s*domain=/i.test(a)) ?? '').split('=')[1]?.trim()
+      // Cookie acima do teto é descartado inteiro, e descartar o NOVO não mexe no que já estava
+      // guardado: recusa não é remoção. Valor vazio continua sendo remoção legítima, logo entra.
+      if (valor !== '' && Buffer.byteLength(nome + '=' + valor) > TETO_COOKIE_SP) continue;
+      // 🔴 Atributo repetido: a RFC 6265 §5.3 percorre a lista em ordem e o ÚLTIMO sobrescreve. O
+      // gov.br manda `domain=certificado.sso.acesso.gov.br; domain=sso.acesso.gov.br` no
+      // `INGRESSCOOKIE`; ler o primeiro descartava o cookie como se fosse de terceiro, a afinidade
+      // de pod do ingress se perdia e o login devolvia 500 (medido em 06/11,16h15).
+      const ultimo = (padrao) => atributos.filter(a => padrao.test(a)).at(-1) ?? '';
+      const declarado = ultimo(/^\s*domain=/i).split('=')[1]?.trim()
         .replace(/^\./, '').toLowerCase();
       // `Domain` que não é sufixo do próprio host é cookie para terceiro: descarta sem usar.
       if (declarado && host.toLowerCase() !== declarado && !host.toLowerCase().endsWith('.' + declarado)) continue;
       const mapa = declarado ? porDominio : porExato, chave = declarado || host.toLowerCase();
       const atual = mapa.get(chave) ?? new Map();
       // Expiração no passado é remoção, e é assim que a origem desloga de verdade.
-      const expira = (atributos.find(a => /^\s*expires=/i.test(a)) ?? '').split('=').slice(1).join('=').trim();
+      const expira = ultimo(/^\s*expires=/i).split('=').slice(1).join('=').trim();
       if (valor === '' || (expira && Date.parse(expira) < Date.now())) atual.delete(nome);
       else atual.set(nome, valor);
       mapa.set(chave, atual);

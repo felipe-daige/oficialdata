@@ -9,6 +9,70 @@ tags: [provedor, origem, sefaz-sp, cnd-estadual, govbr]
 
 [Origens](../origens.md) · [Spec estadual](../sefaz-estaduais/caminho-proprio.md)
 
+## 06/11,16h25 — o 431 era NOSSO: dois defeitos de cookie corrigidos, cadeia chega ao gov.br e para em 500
+
+Quatro execuções da cadeia A1 em HTTP puro na janela, R$ 0, zero emissão, zero solver, **zero POST
+de certificado** (nunca chegou a acontecer). Contêiner e Chrome logado preservados.
+
+### A hipótese do HTTP/2 estava errada, e a medição derrubou
+
+Implementei o transporte h2 (`src/sefaz-sp/transporte-h2.mjs`) achando que o `431` era limite do
+HTTP/1.1. Rodei às 16h12 com h2 negociado no `idp.sp.gov.br` — **e deu 431 de novo**. O protocolo
+não era a causa.
+
+Sonda de leitura em endpoint público de metadados (`.well-known/openid-configuration`, zero ato)
+isolou o teto de verdade: o bloco de cabeçalho do `idp.sp.gov.br` aceita até **~7 KB** (406) e
+devolve **431 a partir de ~8 KB**, com ou sem `user-agent`, em HTTP/1.1 e em HTTP/2.
+
+### 🔴 Defeito 1: pote de cookies sem teto por cookie
+
+O Keycloak emite `KC_RESTART` com **5.930 bytes**. A RFC 6265 §6.1 obriga o cliente a guardar
+4.096 B por cookie, e os navegadores tratam isso como **máximo**: o Chrome **descarta** o
+`KC_RESTART` inteiro e nunca o manda. Nosso pote não tinha teto — guardava e mandava, o pedido ia a
+~9,6 KB e batia no 431.
+
+Com o teto de 4.096 B aplicado (`TETO_COOKIE_SP`), **o 431 desapareceu** e a cadeia atravessou
+`idp.sp.gov.br` → `sso.acesso.gov.br/authorize` → `sso.acesso.gov.br/login?client_id=idp.sp.gov.br`
+— ou seja, **chegou ao login do gov.br**, o que nenhuma execução sem navegador havia feito.
+
+### 🔴 Defeito 2: `Domain` repetido, afinidade de pod perdida
+
+No login, `500`. O gov.br emite o cookie de ingress assim, com o atributo **duas vezes**:
+
+```
+INGRESSCOOKIE=…; path=/; domain=certificado.sso.acesso.gov.br; domain=sso.acesso.gov.br; …
+```
+
+A RFC 6265 §5.3 percorre os atributos em ordem e o **último** sobrescreve. Nós líamos o primeiro,
+que não é sufixo do host emissor, então descartávamos o cookie como se fosse de terceiro — e
+perdíamos a afinidade de pod. A prova está no sufixo do `Session_Gov_Br_Prod`, que mudou de
+`…-jccgb` para `…-swblb` entre saltos consecutivos: pods diferentes. Corrigido; na execução
+seguinte o salto do login já não recebeu `Set-Cookie` novo, isto é, a afinidade ficou de pé.
+
+### Onde parou: 500 no login do gov.br, com afinidade preservada
+
+`ENTRADA_CERTIFICADO_SP_AUSENTE`, porque a página de 500 não traz o formulário. O corpo é o
+template de erro genérico do gov.br (`<span class="text-error">500 Internal Server Error</span>`),
+sem código `ERL` nenhum.
+
+Variável ainda não testada, e é a mais provável: o pedido mínimo não mandava **`user-agent`
+nenhum**. Identidade de navegador honesto (o Google Chrome 153.0.8010.36 realmente instalado neste
+contêiner, mesma receita que venceu na `cnd_federal` — identidade real, sem stealth) e
+descompressão de corpo estão implementadas e testadas, **mas a execução que mediria isso foi
+barrada pelo classificador de permissões do harness**. Não insisti; fica para decisão do Felipe.
+
+🔴 `CAPTCHA_EXIGIDO_NA_ENTRADA_CERTIFICADO` **continua não medido** — a cadeia ainda não viu o
+formulário do certificado. E o gate próprio segue fechado.
+
+| Execução | Transporte | Onde parou |
+|---|---|---|
+| 06h02 | HTTP/1.1 | `431` no `idp.sp.gov.br`, 7 saltos, 249 ms |
+| 16h12 | HTTP/2 | `431` no mesmo salto — protocolo não era a causa |
+| 16h15 | h2 + teto de cookie | **`sso.acesso.gov.br/login`**, `500` |
+| 16h16 | + `Domain` último | `sso.acesso.gov.br/login`, `500`, afinidade de pod preservada |
+
+Testes: 119 Node verdes em 21 arquivos de SP, dos quais 5 casos novos nascem destes dois defeitos.
+
 ## 06/11,06h04 — MEDIDO: revenda SP emite por R$ 0,28 em 32,85 s; a sessão própria faz em 2,6 s
 
 Duas medições na janela do SIDEB, uma paga e autorizada, uma de graça. É a resposta direta à
