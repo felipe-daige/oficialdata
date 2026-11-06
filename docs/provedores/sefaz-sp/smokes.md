@@ -1240,3 +1240,27 @@ Execução única, R$ 0, zero rede paga: `ferramentas/sefaz-sp-autenticar-a1.mjs
   HPACK e os limites são outros. É defeito do nosso transporte, não recusa da origem.
 - Artefatos cifrados (aes-256-gcm) em `/estado/sefaz-sp/a1-20261106-0605` dentro do contêiner:
   8 arquivos, um por salto. Chave derivada do `RPA_TOKEN`; nada em claro, nenhum valor de cookie.
+
+## 2026-11-06,16h02–17h15 — cadeia A1 própria: 5 execuções, R$ 0, zero POST respondido
+
+Todas sem emissão, sem solver, sem gasto externo e com o contêiner `oficialdata-rpa-sp-autonomia-1`
+e o Chrome logado preservados. Artefatos cifrados (aes-256-gcm) em `/estado/sefaz-sp/a1-2026110
+6-{0605,h2,1615,1620,1632}` dentro do contêiner; chave derivada do `RPA_TOKEN`, nada em claro.
+
+| Hora | Transporte | Onde parou | O que provou |
+|---|---|---|---|
+| 06h02 | HTTP/1.1 | `431` no `idp.sp.gov.br` | teto de cabeçalho; defeito nosso, não recusa da origem |
+| 16h12 | HTTP/2 | `431` no mesmo salto | protocolo NÃO era a causa; hipótese derrubada pela medição |
+| 16h15 | + teto de cookie | `500` no login do gov.br | `431` resolvido; cadeia alcança o gov.br |
+| 16h16 | + `Domain` último | `500`, afinidade de pod de pé | ingress preservado (sem `Set-Cookie` novo no salto) |
+| 16h25 | + identidade de navegador | **formulário do certificado LIDO**, POST montado | 🔴 **não há captcha no login por certificado**; morreu no nosso PKCS12 |
+| 16h32 | + A1 em PEM | F5 Shape no `/authorize` | anti-bot acordado pela nossa própria cadência |
+
+Sonda auxiliar de leitura (endpoint público `.well-known/openid-configuration`, zero ato, R$ 0):
+o bloco de cabeçalho do `idp.sp.gov.br` passa com ~7 KB (`406`) e devolve `431` a partir de ~8 KB,
+com e sem `user-agent`, em HTTP/1.1 e em HTTP/2.
+
+🔴 **O POST do certificado nunca foi respondido pela origem.** Em 16h25 falhou localmente antes de
+sair (`Unsupported PKCS12 PFX data`); em 16h32 a cadeia parou antes do `/login`. Uma sexta tentativa
+espaçada estava agendada para ~17h21 e foi **encerrada sem rodar** com a decisão de parar a frente.
+Não registrar aceitação do A1 como medida: ela não existe.

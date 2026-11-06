@@ -9,6 +9,14 @@ tags: [provedor, catalogo, sefaz-sp]
 
 [Contrato e estado](README.md) · [Ledger](smokes.md)
 
+06/11,17h15 — FRENTE ENCERRADA por ROI. Revenda homologada para SP (`200`, negativa, R$ 0,28,
+~33 s, sem 606/620). Robô próprio PARADO: CND estadual das 27 UFs custa **R$ 12,41/30 dias** (1,3%
+do gasto de provedor), contra passivo permanente de sessão/2FA/WAF. Reabrir só acima de ~R$ 300/mês.
+Ganho guardado: **login por certificado do gov.br não tem captcha**, mais quatro defeitos nossos
+corrigidos (teto de cookie RFC, `Domain` repetido, identidade de navegador, A1 legado em memória),
+126 testes Node. 24/7 é impossível na origem (dias úteis 06h–21h). Resposta da origem ao POST do
+certificado segue **sem medição**. Gate fechado. [Estado](README.md) · [Ledger](smokes.md).
+
 06/11,06h04 — MEDIDO na janela: revenda SP com a NOSSA credencial devolveu `200`, certidão
 negativa `69D7A3EF3FB6C`, `billable`, **R$ 0,28** (não 0,24) em **32,85 s**, sem `606`/`620` — SP
 homologada no caminho pago. Cadeia A1 em HTTP puro parou em **431** no `idp.sp.gov.br` (Cookie de

@@ -5,9 +5,72 @@ owner: OficialData
 tags: [provedor, origem, sefaz-sp, cnd-estadual, govbr]
 ---
 
-# SEFAZ-SP — SIDEB em piloto, autonomia24/7 pendente, gate fechado
+# SEFAZ-SP — revenda homologada, robô próprio PARADO por ROI (06/11), gate fechado
 
 [Origens](../origens.md) · [Spec estadual](../sefaz-estaduais/caminho-proprio.md)
+
+## 06/11,17h15 — CONCLUSÃO da frente: a revenda resolve SP, o robô próprio para por ROI
+
+Fechamento do dia. Três perguntas foram feitas em 06/11 e as três têm resposta medida.
+
+### 1. "Como ter SP funcionando 24/7?" — não tem, e o limite é do órgão
+
+O SIDEB atende **dias úteis, 06h–21h** (America/Sao_Paulo). Nenhum robô muda isso: fora da janela
+não existe emissão por caminho nenhum, nem próprio nem pago. A `janelas_portal.cnd_estadual.SP` já
+reflete a janela e deixa a fonte INDISPONÍVEL sem cobrar. **A premissa de 24/7 está morta na
+origem**, e isso não é pendência técnica.
+
+### 2. "Tem teto de limite depois do login gov.br, ou dá para logar de outra forma?"
+
+Teto fixo de sessão **nunca foi provado** em medição nenhuma. E a forma alternativa existe e foi
+medida hoje: o **login por certificado (A1 e-CNPJ) não pede captcha** — ver a seção de 16h32. Era a
+dúvida que travava a frente desde 05/11, e ela caiu.
+
+### 3. "Como disponibilizar?" — já está disponível, pelo caminho pago
+
+`cnd_estadual` com `uf=SP` sai pela revenda com a NOSSA credencial gov.br: `200`, certidão negativa,
+**R$ 0,28**, ~33 s (seção de 06h04). Sem `606` e sem `620`. O que destravou isso foi entrar SP em
+`consultas.cnd_estadual.ufs_govbr` — e esse era um **bug que custava dinheiro**: sem a credencial
+injetada, a primeira consulta de SP seria cobrada como recusa de login e devolveria nada.
+
+### 🔴 A decisão: parar o robô próprio da CND estadual
+
+Medido em `provedor_custos`, 30 dias:
+
+| Linha | Chamadas | Custo |
+|---|---|---|
+| CND estadual, **todas as 27 UFs somadas** | ~57 | **R$ 12,41** |
+| SP isolada | 2 | R$ 0,52 |
+| Gasto total de provedor no mês | — | R$ 920,73 |
+
+O teto de economia do robô próprio para esta chave, com as 27 UFs em 100%, é **R$ 12 por mês** —
+1,3% do gasto de provedor. O que pesa de verdade é emolumento de cartório
+(`emolumento/pesquisa_previa_bens` R$ 121,10; `emolumento/registradores_certidao` R$ 115,14+), que é
+dinheiro de terceiro e nenhum robô nosso torna grátis.
+
+Contra R$ 12/mês existe um passivo permanente: sessão que morre, 2FA humano para restaurar, WAF que
+muda e o F5 Shape que acorda com cadência. **Não paga.** A vantagem de tempo é real (2,6 s da sessão
+quente contra 33 s da revenda) mas não é o que decide venda numa certidão.
+
+**Gatilho para reabrir:** CND estadual passar de ~**R$ 300/mês** de provedor (~25× o volume de
+hoje), ou cliente com volume que a revenda não aguente. Antes disso, não.
+
+### O que fica de ganho reaproveitável
+
+- SP destravada para o cliente, com o bug de cobrança-sem-entrega fechado.
+- **O login por certificado do gov.br não tem captcha** — serve a qualquer portal gov.br que a gente
+  queira automatizar depois, não só SP.
+- Transporte h2, teto de cookie da RFC, `Domain` repetido e extração do A1 legado em memória:
+  quatro defeitos nossos corrigidos, com 126 testes Node, úteis a qualquer cadeia gov.br.
+
+### O que fica SEM medição, de propósito
+
+A **resposta da origem ao POST do certificado**. A cadeia monta o POST, mas o gov.br nunca respondeu
+a ele: a execução de 16h25 morreu no nosso PKCS12 antes de enviar, e a de 16h32 bateu no F5 Shape.
+Uma tentativa espaçada estava agendada para ~17h21 e foi **encerrada sem rodar** junto com esta
+decisão — contato novo com a origem numa frente que para não se justifica.
+
+Gate próprio `// 'cnd_estadual_direta_sp'` segue fechado, abertura conjunta pela decisão de 30/10.
 
 ## 06/11,16h32 — a cadeia própria AUTENTICA: o formulário do certificado no gov.br NÃO tem captcha
 
