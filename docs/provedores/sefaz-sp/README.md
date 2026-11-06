@@ -57,6 +57,36 @@ gov.br do SIDEB, nunca de uma resposta. O smoke pago de prova fica para a janela
 ~R$ 0,24, sem debitar saldo e sem persistir). Desfecho esperado `200`; `620` significaria
 autorização manual do login no portal, como em MG.
 
+### Protocolo de medição da eficiência — a rodar na janela de 06/11
+
+Implementado e testado em loopback (`docker/rpa/src/sefaz-sp/autenticacao-a1.mjs`, 10 testes Node,
+ferramenta `ferramentas/sefaz-sp-autenticar-a1.mjs`). A máquina recebe transporte injetado, então a
+mecânica foi provada sem tocar a origem; cada salto grava host, status e milissegundos. A ferramenta
+recusa fora da janela (conferido: `FORA_JANELA_SP` às 01h40, zero rede) e o POST do certificado é
+único, validado pela mesma guarda de forma da captura no navegador.
+
+🔴 O teste pegou um vazamento real antes de qualquer rede: tratar o sufixo registrável como domínio
+padrão mandaria o `FedAuth` do SIDEB para o `idp.sp.gov.br`. Cookie sem `Domain` passou a ser
+host-only (RFC 6265), e `Domain` que não é sufixo do host é descartado.
+
+| Medida | Custo | Estado |
+|---|---|---|
+| Revenda ponta a ponta: `cnd_estadual`, CNPJ próprio, `uf=SP` — tempo total e `code` | R$ 0,24 | a medir |
+| Cadeia A1 em HTTP puro: marcos por camada até sessão SIDEB | R$ 0 | a medir |
+| Emissão própria com a sessão nova (se a cadeia autenticar) | R$ 0 | a medir |
+| Emissão própria com sessão humana já pronta | — | **medido**: 2,58 s e 2,60 s (02/11, dois alvos) |
+
+Critério de decisão, escrito antes de medir: se (cadeia + emissão) entregar PDF conferível em tempo
+igual ou menor que a revenda, o caminho próprio ganha em dinheiro e em tempo, e aí a discussão passa
+a ser capacidade. Se a cadeia parar em `CAPTCHA_EXIGIDO_NA_ENTRADA_CERTIFICADO`, o captcha é limite
+do órgão no login por certificado, o caminho próprio por gov.br morre e a revenda com credencial
+fica sendo a resposta. Desfecho nenhum dos dois não decide nada e não autoriza repetir às cegas.
+
+⚠️ A imagem do nó `oficialdata-rpa-sp-autonomia-1` está defasada da árvore (11 arquivos em
+`src/sefaz-sp` contra 20). A medição entra por `docker cp` + `exec`, **nunca recriando o contêiner**:
+é nele que vive o Chrome com a sessão humana do gov.br (PID 82025). Virar caminho de produto exige
+rebuild da imagem, não a cópia.
+
 ### Hipótese nova para o caminho próprio: mTLS em HTTP puro, sem navegador
 
 Nossas três tentativas abriram o hCaptcha porque o login acontece **dentro do Chrome**: a página
