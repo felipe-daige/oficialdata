@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-20
+atualizado: 2026-11-06
 owner: OficialData
 tags: [judicial, tribunal, tjba]
 ---
@@ -8,6 +8,58 @@ tags: [judicial, tribunal, tjba]
 > **Catálogo e execução (07/10/2026):** [inventário operacional](catalogo-operacional.md), com chaves comerciais e caminhos próprios/revenda. [Todas as origens](../origens.md).
 
 # TJBA — memória de cobertura
+
+## 🟢 PF por documento HOMOLOGADA no PJe, nos dois graus — 06/11/2026
+
+`tjba_pje_segundo_grau` devolveu o auto esperado por CPF; `tjba_pje_primeiro_grau` devolveu três
+autos de um mesmo titular. Isto **supera**, para estas duas capacidades, a revisão de 01/11 que as
+mantinha "sem admissão automática até prova documental específica". `provedor_custos` do dia:
+R$ 0,00 em 6 chamadas `tjba_pje` e 2 `tjba_projudi`.
+
+🟢 **O PJe do TJBA imprime o CPF das partes na relação**, e o JSON cru do `--salvar` o traz inteiro.
+A identidade do alvo passa a ser confirmada pela ORIGEM, e o alvo PF do estado se colhe do próprio
+acervo — sem busca de CPF por nome e sem risco de homônimo.
+
+⚠️ **O PJe 1º responde por documento só na era PJe:** auto de 2008 abre por NÚMERO com 87
+movimentações e dá 0 por documento; os três positivos são todos `8xxxxxx`. Número e documento são
+índices diferentes — a mesma leitura que o TJAM produziu nesta data.
+
+Continuam sem homologação PF, e nenhum é veredito de ausência: `tjba_projudi_primeiro_grau`
+(`retry` nas duas corridas, coerente com o canário de 22/10 que a mantém `fora`),
+`tjba_saj_primeiro_grau` (0 para os dois CPFs que o PJe 2º imprimiu como partes do mesmo auto —
+acervo histórico), `tjba_saj_segundo_grau` e `tjba_eproc_primeiro_grau` (não testados).
+Nenhum gate foi alterado. [Provas](smokes.md#2026-11-06--pf-por-documento-homologada-no-pje-nos-dois-graus).
+
+## Certidões PF no dossiê — revisão local de 02/11/2026
+
+Dados: `CPF`, `nome`, `endereco`, `RG`, `orgao_expedidor`, `nacionalidade`, `nome_mae`.
+
+Nove modelos PF; inventário/interdição/eleitoral 2º/juizado criminal são exclusivos PF. Nome/endereço informados não são validação cadastral. Veredito vem de situacao, não da lista vazia; ambos os polos ou degradação passiva devem ser declarados. Modelo criminal PF de juizado não valida o ramo PJ defeituoso.
+
+Prova revisada: Contrato registra PDFs PF dos nove modelos em 18/09/2026, sobre alvo limpo. Relações populadas de PF e completude não comprovadas; eleitoral 2º pode ser positivo sem relação de processos.
+
+Referências: [contrato dos modelos](../../verticais/advocacia/certidoes-distribuicao-tjba.md), `TjbaDistribuicaoFonteBase` e [ledger](smokes.md). Inspeção local de parâmetros/chaves, com alvos sintéticos e HTTP bloqueado; não mede saúde externa nem libera PF no preset. Nenhuma emissão ou gasto novo.
+
+## Revisão processual PF para o kit — 01/11/2026
+
+Eproc 1º tem CPF autorizado com vazio explícito, sem positivo; sua competência delegada não é o acervo estadual. A resposta SAJ unificada 204 não homologa positivo por grau. PJe 1º/2º têm positivos CNPJ, e Projudi nominal não confirma identidade CPF. As seis capacidades PF ficam sem admissão automática até prova documental específica.
+
+Referências: [sistemas e contratos](sistemas.md) e provas deste ledger. Sem nova consulta, emissão, gasto, credencial ou ativação PF.
+
+**Certidões CNPJ — revisão 01/11/2026:** `TjbaDistribuicaoFonteBase`, provider
+`tjba_certidoes`, modelos separados por natureza/instância/juizado. Portal é estadual e
+pede ambos os polos; fallback passivo deve declarar o recorte. 1º/2º/juizado são acervos
+distintos; `situacao` é veredito e lista vazia não o substitui. Identidade/natureza do PDF
+conferidas; documento de juizado cível não valida juizado criminal. Validade medida 30 dias.
+Contrato em [sistemas](sistemas.md), provas no [ledger](smokes.md). Complemento independente;
+lista derivada de certidão não comprova carteira integral nem bloqueia busca quando negativa.
+
+**Kit CNPJ, 01/11/2026:** `tjba_eproc_primeiro_grau` é candidato pelo positivo INSS de
+34 processos em 03/10 (SP), com ficha 29/29 eventos. Recorte restrito ao piloto de competência
+delegada previdenciária em Santo Antônio de Jesus; recursos seguem ao TRF1. Contrato em
+[sistemas.md](sistemas.md#contrato-eproc-medido), prova no [ledger](smokes.md).
+Não confundir com a carteira estadual nem com SAJ histórico, cujo positivo CNPJ segue pendente.
+Seleção depende do catálogo/gates/preço da conta; kit desabilitado e sem nova chamada externa.
 
 [Estados](../tribunais/estados.md) · [Convenções e índice](../tribunais/README.md) · [Fontes nacionais](../tribunais/fontes-nacionais.md)
 

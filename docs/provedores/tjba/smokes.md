@@ -543,6 +543,37 @@ Smokes autorizados pelo usuário em 19/10, sem cobrança/persistência de client
 O 2Captcha respondeu `520` a todas as tarefas de imagem a partir de 21:59 SP; o desfecho do eproc
 para número alheio fica medido só pelas chamadas do próprio job (`retry`), sem HTML preservado.
 
+## 2026-11-01 — revisão documental eproc para o kit CNPJ
+
+Positivo INSS `29.979.036/0001-40` de 03/10/2026 SP, 34 processos e primeira ficha 29/29 eventos,
+referenciado nos registros acima e conferido contra `TjbaEprocPrimeiroGrauFonte`/base eproc.
+Candidato PJ restrito ao piloto previdenciário delegado de Santo Antônio de Jesus; recursos
+ao TRF1. Sem nova chamada, custo ou prova criminal. Falhas de solver históricas não viram
+ausência de processo; catálogo/gates atuais continuam necessários. SAJ CNPJ positivo não
+foi demonstrado pelas provas examinadas; número/OAB não substituem essa operação.
+
+## 2026-11-01 — revisão contratual da família de certidões PJ
+
+Base/filhas e leitor documental revisados com o contrato [sistemas.md](sistemas.md),
+`TjbaCertidoesProviderDocumentoTest` e fixtures. Separação natureza/instância/juizado,
+documento certificado, polos e parcialidade preservados; lista vazia não é negativa por
+inferência. Provas históricas de modelos não ampliam juizado criminal PJ, cujo PDF pode
+responder cível. Sem emissão ou custo novo; não é revalidação externa de todos os modelos.
+
+## 2026-11-01 — classificação documental PF do kit
+
+Eproc 1º tem CPF autorizado com vazio explícito, sem positivo; sua competência delegada não é o acervo estadual. A resposta SAJ unificada 204 não homologa positivo por grau. PJe 1º/2º têm positivos CNPJ, e Projudi nominal não confirma identidade CPF. As seis capacidades PF ficam sem admissão automática até prova documental específica.
+
+Referências: [sistemas e contratos](sistemas.md) e provas deste ledger. Revisão local; nenhuma nova chamada/consulta/emissão ou gasto. Preset PF não foi habilitado.
+
+## 2026-11-02 — revisão local de certidões PF, sem emissão
+
+Nove modelos PF; inventário/interdição/eleitoral 2º/juizado criminal são exclusivos PF. Nome/endereço informados não são validação cadastral. Veredito vem de situacao, não da lista vazia; ambos os polos ou degradação passiva devem ser declarados. Modelo criminal PF de juizado não valida o ramo PJ defeituoso.
+
+Contrato registra PDFs PF dos nove modelos em 18/09/2026, sobre alvo limpo. Relações populadas de PF e completude não comprovadas; eleitoral 2º pode ser positivo sem relação de processos.
+
+Referências: [contrato dos modelos](../../verticais/advocacia/certidoes-distribuicao-tjba.md), `TjbaDistribuicaoFonteBase` e [ledger](smokes.md). Métodos de contrato/params e caminho efetivo inspecionados localmente; nenhum HTTP, CPF novo, protocolo, emissão, solver, gasto ou ativação. Provas citadas são históricas, não smokes novos.
+
 ## 2026-11-02 — CPF continua sem prova no eproc e no PJe
 
 Duas corridas vazias (eproc 1º grau e PJe 1º grau) com CPF de parte publicada no DJEN em vara de
@@ -651,3 +682,46 @@ instrumentação, não gasto escondido. Ledgerado hoje em TJBA: R$ 0,46.
 Alvos de 1º grau colhidos no DJEN do CNJ; os CNJs são públicos e ficam aqui, nome e CPF em
 `assets-privados/varredura-pf-20261102/`. Nenhuma emissão, protocolo ou débito de cliente.
 Autorização do Felipe em 02/11/2026, com teto de R$ 1,00 de captcha.
+
+## 2026-11-06 — PF por documento HOMOLOGADA no PJe, nos dois graus
+
+Instrumento: `php artisan consulta:conferir-tribunal --permitir-paga`. Autorização do Felipe em
+06/11/2026, teto de R$ 1,20. `provedor_custos` do dia: **R$ 0,00** registrados em 6 chamadas
+`tjba_pje` e 2 `tjba_projudi` — o R$ 0,04 das fontes é custo DECLARADO de captcha, e o caminho com
+sessão não o consumiu. CNJs são públicos e ficam aqui; nome e CPF em
+`assets-privados/pf-am-ba-20261106/`.
+
+### 🟢 Positivos PF
+
+| Fonte | Autos devolvidos |
+|---|---|
+| `tjba_pje_segundo_grau` | 0517770-72.2016.8.05.0001 (Apelação Cível 198) |
+| `tjba_pje_primeiro_grau` | 8000238-65.2020.8.05.0227 · 8001430-91.2024.8.05.0227 · 8001603-18.2024.8.05.0227 |
+
+🟢 **O PJe do TJBA imprime o CPF das partes na própria relação** (`NOME - CPF: nnn.nnn.nnn-nn`), e o
+JSON cru do `--salvar` o traz inteiro. Duas consequências: (1) a identidade do alvo é confirmada pela
+ORIGEM, não por inferência nossa; (2) o alvo PF do estado se colhe do próprio acervo — não precisa de
+busca de CPF por nome nem corre risco de homônimo. O CPF que a origem imprimiu coincidiu exatamente
+com o que o `busca_cpf_por_nome` havia devolvido.
+
+### Não homologados nesta rodada — nenhum é veredito de ausência
+
+| Fonte | O que aconteceu |
+|---|---|
+| `tjba_projudi_primeiro_grau` | `retry` nas DUAS corridas: "O Projudi TJBA não confirmou uma consulta completa. Histórico público incompleto: sequência de eventos não contínua". Casa com o canário de 22/10, que mantém a fonte `fora` |
+| `tjba_saj_primeiro_grau` | `nao_encontrado` para os DOIS CPFs que o PJe 2º imprimiu como partes do `0517770-72.2016.8.05.0001`. Acervo histórico; inconclusivo, não disprova PF |
+| `tjba_saj_segundo_grau` | não testado |
+| `tjba_eproc_primeiro_grau` | não testado (piloto de competência delegada previdenciária, recorte estreito) |
+
+### ⚠️ O PJe 1º responde por documento só na era PJe
+
+A desapropriação `0000054-19.2008.8.05.0212` (Riacho de Santana) abre por NÚMERO com 87
+movimentações, mas a parte deu **0** por documento. Os três positivos do PJe 1º são todos de autos
+`8xxxxxx`. Mesma leitura do TJAM nesta data: número e documento são índices diferentes.
+
+### Colheita por CNPJ no PJe 1º
+
+CNPJ `60746948000112`: **514 processos declarados**, o mais antigo de 1976, com aviso de lista
+possivelmente incompleta e **511 fichas não abertas na passagem**. A relação vem inteira, mas as
+partes (e portanto os CPFs) só saem das fichas que a passagem abre — três, as mais antigas. Para
+colher alvo PF, usar contraparte cujo acervo seja da era PJe.

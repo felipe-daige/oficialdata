@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-02
+atualizado: 2026-11-06
 owner: OficialData
 tags: [judicial, tribunal, tjam]
 ---
@@ -8,6 +8,39 @@ tags: [judicial, tribunal, tjam]
 > **Catálogo e execução (07/10/2026):** [inventário operacional](catalogo-operacional.md), com chaves comerciais e caminhos próprios/revenda. [Todas as origens](../origens.md).
 
 # TJAM — memória de cobertura
+
+## 🟢 PF por documento HOMOLOGADA nos dois graus — 06/11/2026
+
+Cinco autos positivos com CPF, dois CPFs por grau, cada um devolvendo o auto do próprio titular,
+identidade confirmada pela coluna de partes da relação. R$ 0,00, sem captcha. PF nunca foi o limite:
+`EsajProcessosFonteBase::aceitaPessoa()` já declarava `['PF','PJ']` e o campo é o mesmo `DOCPARTE`.
+[Provas](smokes.md#2026-11-06--pf-por-documento-homologada-nos-dois-graus-e-o-que-sai-do-índice-é-o-auto-migrado).
+
+## 🔴 O que sai do índice por documento é o auto MIGRADO, não a origem — 06/11/2026
+
+Isto **corrige** a medição de 02/11, que lia "base cobre só a origem 0001, 9,3%". Os positivos de
+06/11 são das origens **4600** (Iranduba) e **4900**; nenhum da 0001. Três partes confirmadas na
+ficha deram 0 por documento, e os três autos abrem por NÚMERO com 119/122/39 movimentações, todos
+com o movimento **"Processo transferido para o PROJUDI"**; o auto administrativo que não migrou
+(1.118 movimentos) segue indexado. Controle no mesmo minuto: um CNPJ devolve 8 no 1º grau e 1.857 no
+2º — **o limite não é de pessoa física, é do acervo migrado, e vale igual para PJ.**
+
+A origem não era o eixo certo: por número o portal abre auto migrado, por documento não. A nota
+âmbar "Base parcial do tribunal" continua correta no card; o que muda é a explicação do limite.
+
+🔴 **Frente aberta: fonte PROJUDI do TJAM** (`projudi.tjam.jus.br`), onde está o acervo vivo. O
+motor já tem três providers Projudi (`ProjudiPublicoProvider`, `ProjudiTjgoProvider`,
+`TjbaProjudiProvider`) — é um quarto variante, não obra nova. Nada foi pausado nem repreçado.
+
+⚠️ **`destinatarios` do DJEN não é lista de partes** (mistura advogado e intimado): dois nomes
+colhidos por lá não eram parte dos autos em que apareciam. Conferir a parte na ficha antes de pagar
+por CPF.
+
+## Revisão processual PF para o kit — 01/11/2026 (superada em 06/11)
+
+Dois graus e-SAJ aceitam busca documental, mas as provas examinadas por grau foram CNPJ/número. Positivo CPF não localizado; não herdar o positivo de outro tribunal que usa o mesmo parser. Homônimo, grau, paginação e limites continuam exigindo prova específica.
+
+Referências: [e-SAJ direto](../../produtos/monitoramento-processos/esaj-direto.md) e classes e-SAJ deste tribunal. Sem nova consulta, emissão, gasto, credencial ou ativação PF.
 
 [Estados](../tribunais/estados.md) · [Convenções e índice](../tribunais/README.md) · [Fontes nacionais](../tribunais/fontes-nacionais.md)
 
@@ -38,14 +71,8 @@ Há fontes específicas no inventário abaixo. Revisar contrato, fixture e ledge
 
 - 2026-10-07 — Memória separada por tribunal; inventário de código/runtime e referências consolidados, sem nova consulta externa.
 
-## Base do e-SAJ cobre só a origem 0001 — 02/11/2026
+## Auditoria do kit CNPJ — 01/11/2026
 
-🔴 Medido por leitura por número: a origem **0001** (Fórum de Manaus) está na base (2 de 2, uma em
-segredo de justiça); origem **1000** e comarcas do interior, **0 de 5**. Em amostra de 300
-publicações recentes do tribunal no DJEN, a origem coberta é **9,3%**. Não existe fonte PJe do TJAM,
-então o resto do acervo não é alcançável nem por descoberta nem por número.
-
-Declarado no `limite` do kit e no card, com nota âmbar "Base parcial do tribunal". Nada foi pausado
-nem repreçado — decisão do Felipe. Frente aberta: **fonte PJe do TJAM**. Em PF, três corridas deram
-vazio e nada foi liberado.
-[Medição](smokes.md#2026-11-02--a-base-do-e-saj-responde-só-pela-origem-0001-medição).
+CNPJ positivo e-SAJ 1º (8) e cposgcr (318 na revalidação).
+Referência e limites registrados no [ledger](smokes.md#2026-11-01--auditoria-documental-do-kit-cnpj).
+Não homologa CPF ou criminal; sem consulta nova e sem mudança das fontes avulsas.

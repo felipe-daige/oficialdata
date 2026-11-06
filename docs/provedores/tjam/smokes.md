@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-02
+atualizado: 2026-11-01
 owner: OficialData
 tags: [provedor, evidencias, tjam]
 ---
@@ -22,6 +22,21 @@ não autoriza afirmar que o serviço nunca foi testado.
 
 Acrescentar, sem reescrever entradas anteriores: data, operação e escopo, referência de evidência
 privada, resultado, custo de origem/solver e limitações. Nunca salvar segredo ou sessão aqui.
+
+## 2026-11-01 — auditoria documental do kit CNPJ
+
+CNPJ positivo e-SAJ 1º (8) e cposgcr (318 na revalidação).
+Prova histórica em [e-SAJ direto](../../produtos/monitoramento-processos/esaj-direto.md),
+seções da expansão de 02/09 e revalidação de 10/09. Contagens são das medições, não expectativa
+atual. Consulta documental não prova cobertura criminal, identidade de cada registro ou
+completude do tribunal; outros sistemas, sigilo e paginação mantêm limites próprios.
+Sem consulta externa, gasto ou alteração de oferta nesta revisão. CPF fica para etapa posterior.
+
+## 2026-11-01 — classificação documental PF do kit
+
+Dois graus e-SAJ aceitam busca documental, mas as provas examinadas por grau foram CNPJ/número. Positivo CPF não localizado; não herdar o positivo de outro tribunal que usa o mesmo parser. Homônimo, grau, paginação e limites continuam exigindo prova específica.
+
+Referências: [e-SAJ direto](../../produtos/monitoramento-processos/esaj-direto.md) e classes e-SAJ deste tribunal. Revisão local; nenhuma nova chamada/consulta/emissão ou gasto. Preset PF não foi habilitado.
 
 ## 2026-11-02 — CPF continua sem prova no e-SAJ
 
@@ -62,3 +77,50 @@ tribunal"). **Nada foi pausado**: a decisão de manter, repreçar ou pausar é d
 
 Pendência aberta: fonte PJe do TJAM (descoberta por documento + leitura por número).
 Sem consulta paga, emissão ou alteração de gate nesta medição.
+
+## 2026-11-06 — PF por documento HOMOLOGADA nos dois graus; e o que sai do índice é o auto MIGRADO
+
+Instrumento: `php artisan consulta:conferir-tribunal` (não debita saldo, não persiste, não cria
+lote). `provedor_custos` do dia: **R$ 0,00** nas chamadas e-SAJ, sem captcha. CNJs abaixo são
+públicos e ficam aqui; nome e CPF dos alvos em `assets-privados/pf-am-ba-20261106/`.
+
+### 🟢 Positivos PF
+
+| Fonte | Autos devolvidos |
+|---|---|
+| `tjam_esaj_primeiro_grau` | 0601233-37.2021.8.04.4600 · 0600682-23.2022.8.04.4600 |
+| `tjam_esaj_segundo_grau` | 0600826-96.2024.8.04.4900 · 0601415-93.2021.8.04.4900 · 0600824-29.2024.8.04.4900 |
+
+Dois CPFs por grau, cada um devolvendo o auto do próprio titular. Identidade confirmada pela coluna
+de partes da própria relação: o nome que volta é o nome do CPF pesquisado. PF nunca foi o limite —
+`EsajProcessosFonteBase::aceitaPessoa()` já declarava `['PF','PJ']` e o campo é o mesmo `DOCPARTE`.
+
+### 🔴 O índice DOCPARTE perde o auto migrado para o Projudi — e isso vale também para PJ
+
+Três partes **confirmadas na ficha** deram `nao_encontrado` por documento. Os três autos
+(`0635409-07.2017.8.04.0001`, `0683491-64.2020.8.04.0001`, `0598633-61.2024.8.04.0001`) abrem por
+NÚMERO com 119, 122 e 39 movimentações, e os três carregam o movimento **"Processo transferido para
+o PROJUDI"** (31/10/2025, 26/06/2025 e 26/09/2025).
+
+Controle no mesmo portal, no mesmo minuto: CNPJ `60746948000112` devolve **8** no 1º grau e
+**1.857** no 2º; CNPJ `02558157000162` (o próprio TJAM) devolve **1** —
+`0209970-30.2016.8.04.0022`, auto administrativo de 1.118 movimentos que **não** tem o movimento de
+migração e segue indexado. Logo o índice por documento descreve o acervo **não migrado**.
+
+### 🔴 Correção da medição de 02/11: a cobertura não é "só a origem 0001"
+
+Os cinco autos positivos de hoje são das origens **4600** (Iranduba) e **4900**, nenhum da 0001.
+A medição de 02/11 mediu origem por leitura por NÚMERO, que é outro índice: por número o portal abre
+auto migrado, por documento não. A conclusão "base cobre só a origem 0001, 9,3%" não se sustenta
+como descrição da busca por documento.
+
+### ⚠️ Armadilha de método: `destinatarios` do DJEN não é lista de partes
+
+Dois nomes colhidos como destinatários de publicações destes autos **não eram parte** deles — o
+campo mistura advogado e intimado. Conferir a parte na ficha antes de pagar por CPF.
+
+### Próximo passo que isto nomeia
+
+O acervo vivo do TJAM está no **Projudi** (`projudi.tjam.jus.br`). O motor já tem três providers
+Projudi (`ProjudiPublicoProvider`, `ProjudiTjgoProvider`, `TjbaProjudiProvider`), então é um quarto
+variante, não obra nova. Nenhum gate foi alterado nesta medição.

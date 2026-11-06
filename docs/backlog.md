@@ -1,9 +1,11 @@
 ---
 status: em-andamento
-atualizado: 2026-11-05
+atualizado: 2026-11-06
 owner: OficialData
 tags: [backlog]
 ---
+
+- [x] 2026-11-06 — 🟢 **PF por documento homologada no TJAM (e-SAJ 1º/2º) e no TJBA (PJe 1º/2º)**, R$ 0,00 registrados em `provedor_custos`. 🔴 No caminho caiu a leitura de 02/11: o que o e-SAJ do AM perde por documento é o auto **migrado para o Projudi**, não a origem 0001 — e isso vale igual para PJ. 🟢 O PJe do TJBA **imprime o CPF das partes na relação**, então o alvo PF do estado se colhe do próprio acervo. Seguem sem PF, sem veredito de ausência: Projudi BA (`retry`), SAJ BA 1º/2º e eproc BA. [TJAM](provedores/tjam/smokes.md#2026-11-06--pf-por-documento-homologada-nos-dois-graus-e-o-que-sai-do-índice-é-o-auto-migrado) · [TJBA](provedores/tjba/smokes.md#2026-11-06--pf-por-documento-homologada-no-pje-nos-dois-graus).
 
 - [ ] 2026-11-05 — CND própria: SP06h05 analisado/experimentoA1 parado emhCaptcha gov.br antes domTLS; SE autenticador integrado→formulário próprio semhumano validado/init aplicado, emissão nova integral nojob ainda pendente; gates fechados. [Matriz e provas](provedores/sefaz-estaduais/portais-uf.md).
 
@@ -193,7 +195,7 @@ tags: [backlog]
 
 - [x] 2026-11-02 — Cobertura medida de TJAM e TJCE: o e-SAJ do AM responde só pela origem 0001 (9,3% da publicação recente do tribunal, 0 de 5 fora dela) e o 1º grau do CE está partido entre e-SAJ e PJe, com descoberta por documento só no e-SAJ. Restrição declarada no kit e no card em nota âmbar; nada pausado. [Medição](produtos/consulta-cnpj/README.md#cobertura-real-de-tjam-e-tjce--02112026).
 
-- [ ] TJAM: criar fonte do PJe (descoberta por documento e leitura por número). Hoje 90,7% da publicação recente do tribunal não é alcançável por caminho nenhum. [Contexto](provedores/tjam/smokes.md#2026-11-02--a-base-do-e-saj-responde-só-pela-origem-0001-medição).
+- [ ] TJAM: criar fonte do **PROJUDI** (`projudi.tjam.jus.br`) — descoberta por documento e leitura por número. ⚠️ Em 06/11 a medição corrigiu o sistema e o motivo: não é PJe, e o que o e-SAJ perde por documento é o auto **migrado para o Projudi**, não a origem 0001. O motor já tem três providers Projudi, então é um quarto variante. [Contexto](provedores/tjam/smokes.md#2026-11-06--pf-por-documento-homologada-nos-dois-graus-e-o-que-sai-do-índice-é-o-auto-migrado).
 
 - [ ] TJCE: descoberta por documento no PJe de 1º grau. A leitura por número já funciona; sem isso, processo novo de Fortaleza não aparece na varredura. [Contexto](provedores/tjce/smokes.md#2026-11-02--1º-grau-partido-entre-e-saj-e-pje-descoberta-só-no-e-saj-medição).
 
