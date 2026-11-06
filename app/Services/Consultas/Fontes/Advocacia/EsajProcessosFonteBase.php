@@ -333,6 +333,11 @@ abstract class EsajProcessosFonteBase implements Fonte, FonteAutoDescrita, Fonte
             // Os números do eproc: `maior` é o total de eventos do processo, `visiveis` o que a
             // porta pública mostrou. É o que troca "não sei o que falta" por "10 de 71".
             'eventos_janela',
+            // 🔴 O processo SAIU desta origem: `{sistema, data}`, declarado pelo parser só quando a
+            // transferência é o ato mais novo da trilha. É o que impede a tela de mostrar um feito
+            // imóvel há meses como se nada tivesse acontecido (medido no TJAM em 06/11/2026: 12
+            // meses de silêncio no e-SAJ contra 214 movimentações no DataJud).
+            'sistema_migrado',
         ]);
     }
 

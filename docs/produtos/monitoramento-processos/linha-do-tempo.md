@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-10-26
+atualizado: 2026-11-06
 owner: Felipe
 tags: [produtos, monitoramento-processos, linha-do-tempo]
 ---
@@ -314,6 +314,32 @@ docker exec -u www-data -e HOME=/tmp oficialdata-app-test-1 sh -c './vendor/bin/
 
 Render com dado real de produção (processo 85, TJSP): 27 eventos — 5 prazos, 3 alterações de
 classe, 17 petições, 2 marcos.
+
+### O auto MIGRADO declara o corte, como o horizonte declara o de baixo (2026-11-06)
+
+🔴 **Medido no TJAM `0635409-07.2017.8.04.0001`:** a trilha do e-SAJ tem 119 movimentações e termina
+no próprio ato `31/10/2025 Processo transferido para o PROJUDI`, enquanto o DataJud do CNJ tem o mesmo
+auto até **29/10/2026**, com 214 (une G1 e TR). Sem declaração, a tela mostrava um feito imóvel há doze
+meses, e a leitura honesta dela é "nada aconteceu" — a afirmação que esta trilha existe para não
+fazer. Ver [medição](../../provedores/tjam/smokes.md#2026-11-06-2ª-rodada--o-acervo-migrado-se-lê-e-se-acompanha-por-número-de-graça).
+
+Quem decide é o PARSER: `ProcessoParser::migracao()` grava `extras.sistema_migrado = {sistema, data}`
+**somente quando a transferência é o ato mais novo da trilha**. Havendo ato posterior, a origem seguiu
+publicando e não há corte — declarar seria o defeito espelho do horizonte inventado.
+
+`LinhaDoTempoProcesso::migracao()` desenha o marco `tipo: migracao`, `peso: -99` (PRIMEIRO do dia,
+acima do próprio ato de transferência, porque dali para cima não há vista), badge **"Mudou de
+sistema"**, na cor da trava. O texto diz que a trilha desta origem não cresce mais, que a ausência de
+atos novos **não** é ausência de movimentação, e onde está o resto (sistema novo + DataJud por número).
+
+⚠️ **Não reaproveita `janela_movimentacoes`**, pelo motivo já escrito em `ProcessoParser::ficha()`:
+aquele campo liga o bloco que vende a CHAVE DO EPROC, e aqui não há chave que compre nada.
+⚠️ **E não torna o DataJud fonte de monitoramento** — ela tem 2 a 4 semanas de atraso (o docblock de
+`DataJudHistoricoFonte` explica), então alertar por ela avisaria o cliente depois do ato.
+
+Testes: `tests/Unit/Advocacia/EsajProcessosFonteTest.php` (declara quando a transferência é o topo;
+não declara com ato posterior; não morde petição que só menciona o outro sistema) e
+`tests/Feature/Monitoramento/LinhaDoTempoTest.php` (marco presente/ausente).
 
 ## Em aberto
 

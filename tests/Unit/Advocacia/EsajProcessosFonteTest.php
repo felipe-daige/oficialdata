@@ -625,3 +625,46 @@ it('não inventa distribuição no 2º grau — a origem não serve, a coluna so
         // E o 1º grau, onde a distribuição EXISTE, continua entregando.
         ->and((new TjspEsajPrimeiroGrauFonte)->chave())->toBe('tjsp_esaj_primeiro_grau');
 });
+
+// 🔴 Medido em 06/11/2026 no TJAM `0635409-07.2017.8.04.0001`: a trilha do e-SAJ termina no
+// próprio ato "Processo transferido para o PROJUDI" (31/10/2025, 119 movimentações), enquanto o
+// DataJud do CNJ tem o mesmo auto até 29/10/2026 com 214. Sem declarar isso, o monitoramento mostra
+// um auto que parou de se mover e o cliente lê "nada aconteceu" — por 12 meses.
+function esajFichaComMovimentacoes(array $movs): string
+{
+    $linhas = '';
+    foreach ($movs as [$data, $texto]) {
+        $linhas .= '<tr><td>'.$data.'</td><td></td><td>'.$texto.'</td></tr>';
+    }
+
+    return '<html><body><table id="tabelaTodasMovimentacoes"><tbody>'.$linhas.'</tbody></table></body></html>';
+}
+
+it('declara a migração quando a trilha do e-SAJ termina no ato de transferência', function () {
+    $ficha = (new ProcessoParser)->ficha(esajFichaComMovimentacoes([
+        ['31/10/2025', 'Processo transferido para o PROJUDI'],
+        ['27/10/2025', 'Expedição de tipo de documento. Certidão de Leitura de Intimação Eletrônica'],
+    ]));
+
+    expect($ficha['sistema_migrado'])->toBe(['sistema' => 'PROJUDI', 'data' => '31/10/2025'])
+        ->and($ficha['ultimas_movimentacoes'])->toHaveCount(2);
+});
+
+it('não declara migração quando a origem seguiu publicando depois da transferência', function () {
+    // Se houver ato mais novo que a transferência, a trilha ao vivo NÃO acabou ali — declarar
+    // seria afirmar um corte que não houve, o mesmo defeito do horizonte inventado.
+    $ficha = (new ProcessoParser)->ficha(esajFichaComMovimentacoes([
+        ['12/02/2026', 'Juntada de petição'],
+        ['31/10/2025', 'Processo transferido para o PROJUDI'],
+    ]));
+
+    expect($ficha)->not->toHaveKey('sistema_migrado');
+});
+
+it('não confunde texto que só menciona outro sistema com transferência', function () {
+    $ficha = (new ProcessoParser)->ficha(esajFichaComMovimentacoes([
+        ['31/10/2025', 'Petição informando que o PROJUDI está indisponível'],
+    ]));
+
+    expect($ficha)->not->toHaveKey('sistema_migrado');
+});

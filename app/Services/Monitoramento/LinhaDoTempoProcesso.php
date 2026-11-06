@@ -3,6 +3,7 @@
 namespace App\Services\Monitoramento;
 
 use App\Models\Processo;
+use App\Support\DataBr;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -334,6 +335,54 @@ class LinhaDoTempoProcesso
             // aquele ato estava do lado invisível, quando ele é justamente o último que se vê.
             // Peso alto o joga para o fim do dia, imediatamente antes da distribuição.
             'peso' => 99,
+            'nova' => false,
+        ];
+    }
+
+    /**
+     * O processo SAIU do sistema que lemos — declarar, porque silêncio aqui parece inércia.
+     *
+     * 🔴 Medido em 06/11/2026 no TJAM `0635409-07.2017.8.04.0001`: a trilha do e-SAJ termina no
+     * próprio ato "Processo transferido para o PROJUDI" (31/10/2025, 119 movimentações) e o
+     * DataJud do CNJ tem o mesmo auto até **29/10/2026**, com 214. Sem este marco a tela mostra
+     * um feito imóvel há doze meses, e a leitura honesta dela é "nada aconteceu" — a mesma
+     * afirmação proibida que o `movimentacoes_nao_servidas` e o horizonte existem para evitar.
+     *
+     * ⚠️ Quem decide se houve corte é o PARSER (`ProcessoParser::migracao()`), que só declara
+     * quando a transferência é o ato mais novo da trilha. Aqui não se adivinha nada: sem o campo,
+     * sem marco.
+     *
+     * @return array<string,mixed>|null
+     */
+    private function migracao(Processo $processo): ?array
+    {
+        $migrado = ($processo->extras ?? [])['sistema_migrado'] ?? null;
+
+        if (! is_array($migrado)) {
+            return null;
+        }
+
+        $sistema = trim((string) ($migrado['sistema'] ?? ''));
+        $data = DataBr::parse((string) ($migrado['data'] ?? ''));
+
+        if ($sistema === '' || $data === null) {
+            return null;
+        }
+
+        return [
+            'tipo' => 'migracao',
+            'grupo' => 'marco',
+            'data' => $data,
+            'titulo' => 'Daqui em diante o processo corre no '.$sistema,
+            'texto' => 'O tribunal transferiu este processo para o '.$sistema.' nesta data, então a '
+                .'trilha desta origem não cresce mais — a ausência de atos novos aqui não é '
+                .'ausência de movimentação. O histórico seguinte existe no sistema novo e na base '
+                .'do CNJ (DataJud), que publica o processo inteiro por número.',
+            'cor' => self::COR_TRAVA,
+            'badge' => 'Mudou de sistema',
+            // PRIMEIRO do próprio dia: o ato de transferência é o último que esta origem publica,
+            // e o marco precisa aparecer ACIMA dele para dizer que dali para cima não há vista.
+            'peso' => -99,
             'nova' => false,
         ];
     }
@@ -934,6 +983,12 @@ class LinhaDoTempoProcesso
         // a leitura honesta dessa tela é "ficou oito meses parado", que é falso.
         if (($horizonte = $this->horizonte($processo)) !== null) {
             $marcos[] = $horizonte;
+        }
+
+        // MIGRAÇÃO — a fronteira SUPERIOR, e o espelho do horizonte: dali para frente a origem
+        // que lemos não publica mais nada sobre este processo, porque ele saiu dela.
+        if (($migracao = $this->migracao($processo)) !== null) {
+            $marcos[] = $migracao;
         }
 
         // DESCOBERTA — sempre. É o dia em que a busca paga trouxe este processo para o acervo, e

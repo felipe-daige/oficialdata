@@ -388,6 +388,8 @@ class ProcessoParser
             $registro['movimentacoes_nao_servidas'] = true;
         }
 
+        $registro['sistema_migrado'] = $this->migracao($registro['ultimas_movimentacoes']);
+
         foreach (self::BLOCOS_FICHA as $chave => [$titulo, $colunas]) {
             $registro[$chave] = $this->bloco($html, $titulo, $colunas);
         }
@@ -608,6 +610,44 @@ class ProcessoParser
         }
 
         return false;
+    }
+
+    /**
+     * O processo SAIU deste sistema — e por isso a trilha daqui não cresce mais.
+     *
+     * 🔴 Medido em 06/11/2026 no TJAM `0635409-07.2017.8.04.0001`: o e-SAJ entrega 119
+     * movimentações e a última é o próprio ato `31/10/2025 Processo transferido para o PROJUDI`;
+     * o DataJud do CNJ tem o mesmo auto até **29/10/2026**, com 214. Sem esta declaração o
+     * monitoramento mostra um feito que parou de se mover e a leitura honesta da tela é "nada
+     * aconteceu" — falso por doze meses, no produto em que isso significa perder prazo.
+     *
+     * ⚠️ **Só declara quando a transferência é o ato MAIS NOVO da trilha.** Havendo ato posterior,
+     * a origem seguiu publicando e o corte não existe; afirmá-lo seria o defeito espelho do
+     * horizonte inventado (ver `LinhaDoTempoProcesso::horizonte()`).
+     *
+     * ⚠️ **E não é `janela_movimentacoes`**, pelo motivo escrito acima em `ficha()`: aquele campo
+     * liga o bloco que vende a CHAVE DO EPROC, e aqui não há chave que compre nada — o histórico
+     * seguinte está em OUTRO sistema do tribunal, e na base do CNJ.
+     *
+     * @param  array<int, array<string, string>>  $movimentacoes
+     * @return array{sistema: string, data: string}|null
+     */
+    private function migracao(array $movimentacoes): ?array
+    {
+        $primeira = $movimentacoes[0] ?? null;
+
+        if (! is_array($primeira)) {
+            return null;
+        }
+
+        // A grafia da origem: "Processo transferido para o PROJUDI". Exige o verbo de
+        // transferência, para não morder petição que só MENCIONA o outro sistema.
+        if (! preg_match('/\btransferid[oa]\s+(?:para|ao)\s+(?:o\s+|a\s+)?(?:sistema\s+)?([\p{Lu}][\p{Lu}\d.\-]{2,})/u',
+            (string) ($primeira['movimento'] ?? ''), $achado)) {
+            return null;
+        }
+
+        return ['sistema' => rtrim($achado[1], '.'), 'data' => (string) ($primeira['data'] ?? '')];
     }
 
     private function movimentacoes(string $html): array

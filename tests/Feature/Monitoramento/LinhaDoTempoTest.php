@@ -1391,3 +1391,35 @@ test('captura do e-SAJ sem trilha nao liga a oferta da chave do eproc', function
 
     expect($processo->fresh()->historicoTruncado())->toBeFalse();
 });
+
+test('auto migrado para outro sistema declara o corte na trilha em vez de parecer parado', function () {
+    // 🔴 Medido no TJAM `0635409-07.2017.8.04.0001` em 06/11/2026: o e-SAJ para no próprio ato de
+    // transferência (31/10/2025) e o DataJud tem o mesmo auto até 29/10/2026. Sem o marco, a tela
+    // mostra um processo imóvel há 12 meses e a leitura honesta dela é "nada aconteceu".
+    $processo = Processo::create([
+        'user_id' => $this->user->id,
+        'numero_cnj' => '06354090720178040001',
+        'tribunal' => '8.04',
+        'grau' => 1,
+        'distribuicao_em' => '2020-06-16',
+        'fonte_chave' => 'tjam_esaj_primeiro_grau',
+        'extras' => ['sistema_migrado' => ['sistema' => 'PROJUDI', 'data' => '31/10/2025']],
+    ]);
+    ProcessoMovimentacao::create(['processo_id' => $processo->id, 'data' => '2025-10-31',
+        'texto' => 'Processo transferido para o PROJUDI', 'hash' => 'hash-migracao']);
+
+    $linha = app(LinhaDoTempoProcesso::class)->montar($processo->fresh());
+    $marco = collect($linha)->firstWhere('tipo', 'migracao');
+
+    expect($marco)->not->toBeNull()
+        ->and($marco['titulo'])->toContain('PROJUDI')
+        ->and($marco['texto'])->toContain('não cresce mais')
+        ->and($marco['data']->format('Y-m-d'))->toBe('2025-10-31');
+});
+
+test('processo sem migração declarada não ganha o marco', function () {
+    $this->persistencia->gravar($this->fonte, rawPorProcesso(), $this->user->id);
+    $linha = app(LinhaDoTempoProcesso::class)->montar(Processo::firstOrFail());
+
+    expect(collect($linha)->firstWhere('tipo', 'migracao'))->toBeNull();
+});
