@@ -9,6 +9,14 @@ tags: [provedor, catalogo, sefaz-sp]
 
 [Contrato e estado](README.md) · [Ledger](smokes.md)
 
+06/11,17h32 — **login de máquina no gov.br FECHADO**: o POST do certificado saiu por mTLS
+(`certificado.sso.acesso.gov.br`), devolveu `302` sem `set-cookie` de sessão e o retorno veio `400`
+com `FERL0010000` (“Não foi possível validar o hCaptcha”) + `ERL0033600`. A página do
+`login-certificate` é a MESMA do CPF, com `sitekey`: a validação é no servidor. Corrige a leitura de
+16h25. R$ 0, zero emissão, zero solver, um POST sem repetição. Autonomia por A1 não existe; dentro da
+janela sobra sessão humana mantida viva (TTL/keep-alive/canário não medidos) ou a revenda, que já é
+sem humano. [Estado](README.md) · [Ledger](smokes.md).
+
 06/11,17h15 — FRENTE ENCERRADA por ROI. Revenda homologada para SP (`200`, negativa, R$ 0,28,
 ~33 s, sem 606/620). Robô próprio PARADO: CND estadual das 27 UFs custa **R$ 12,41/30 dias** (1,3%
 do gasto de provedor), contra passivo permanente de sessão/2FA/WAF. Reabrir só acima de ~R$ 300/mês.
@@ -89,7 +97,7 @@ conectado aoVNC temporário; não reexecutar reservas consumidas. Autoridade atu
 
 | Chave vendida | Executor atual | Caminho próprio |
 |---|---|---|
-| `cnd_estadual`, alvo `uf=SP` | Normal:`infosimples`,`sefaz/sp/certidao-debitos`;condicional:`sefaz_sp_certidao` | Gate fechado/autonomia pendente. Sonda05/11,06h05 executou: perfil novo→login200, wfresh0/max_age3600/promptvazio, sem TTL/refresh comprovados. Experimento oficiale-CNPJ abriu hCaptcha nogov.br e parou antes domTLS: widget recusado/semimagem,0POST/solver/emissão/custo. Aceitação doA1/reautenticaçãoSIDEB ainda não medidas; não é limite oficial definitivo. Guarda visual corrigida/testada, sem novo login. Perfis humanosSP/PE preservados |
+| `cnd_estadual`, alvo `uf=SP` | Normal:`infosimples`,`sefaz/sp/certidao-debitos`;condicional:`sefaz_sp_certidao` | Gate fechado; **autonomia por A1 FECHADA em 06/11,17h32** (POST do certificado → `302` sem sessão → `400`/`FERL0010000`, hCaptcha validado no servidor). Emissão própria exige sessão humana viva: 2,58/2,60/2,30 s e R$ 0 medidos em 02/11. Sonda05/11,06h05 executou: perfil novo→login200, wfresh0/max_age3600/promptvazio, sem TTL/refresh comprovados. Experimento oficiale-CNPJ abriu hCaptcha nogov.br e parou antes domTLS: widget recusado/semimagem,0POST/solver/emissão/custo. Aceitação doA1/reautenticaçãoSIDEB ainda não medidas; não é limite oficial definitivo. Guarda visual corrigida/testada, sem novo login. Perfis humanosSP/PE preservados |
 
 ## Demais fontes preservadas — fotografia de07/10/2026
 

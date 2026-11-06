@@ -5,9 +5,73 @@ owner: OficialData
 tags: [provedor, origem, sefaz-sp, cnd-estadual, govbr]
 ---
 
-# SEFAZ-SP — revenda homologada, robô próprio PARADO por ROI (06/11), gate fechado
+# SEFAZ-SP — revenda homologada; login de máquina no gov.br FECHADO por hCaptcha (06/11), gate fechado
 
 [Origens](../origens.md) · [Spec estadual](../sefaz-estaduais/caminho-proprio.md)
+
+## 06/11,17h32 — MEDIDO: o POST do certificado saiu, e o gov.br recusou por hCaptcha
+
+A pergunta que estava sem medição desde 05/11 foi respondida numa única execução espaçada, 64 min
+depois do último contato (16h32), dentro da janela do SIDEB. R$ 0, zero emissão, zero solver, um
+POST de certificado. Artefatos cifrados em `/estado/sefaz-sp/a1-20261106-1738` dentro de
+`oficialdata-rpa-sp-autonomia-1`; contêiner e Chrome logado preservados.
+
+### A cadeia chegou ao mTLS e o POST foi enviado
+
+Quinze saltos, protocolo decidido por sonda/ALPN host a host (`www4` http/1.1 → `identityprd` h2 →
+`idp.sp.gov.br` h2 → `sso.acesso.gov.br` http/1.1 → `certificado.sso.acesso.gov.br` http/1.1). O F5
+Shape apareceu só como cookie `TS4666e2e5027`, **sem desafio**: o espaçamento funcionou.
+
+A correção do PKCS12 está provada: `bytes_chave: 1704`, `certificados: 4`,
+`origem: pkcs12-legacy-em-memoria` — o A1 legado entra no TLS como `{ key, cert }` sem converter nem
+regravar o arquivo.
+
+`POST https://certificado.sso.acesso.gov.br/login?client_id=idp.sp.gov.br&authorization_id=…` →
+**302**, `content-length: 0`, **nenhum `set-cookie` de sessão** → `GET sso.acesso.gov.br/login` →
+**400**, e a página traz os dois erros:
+
+- `FERL0010000` — **“Não foi possível validar o hCaptcha. Tente novamente.”**
+- `ERL0033600` — “Ocorreu um erro na requisição. Tente novamente.”
+
+### 🔴 Isto CORRIGE a leitura de 16h32 do mesmo dia
+
+A seção de 16h32 concluiu que “o formulário de login por certificado do gov.br não traz captcha”,
+porque `extrairEntradaCertificadoSp` não achou campo de captcha perto da entrada do certificado e
+montou o pedido. A medição agora mostra o resto da verdade: **é a MESMA página do login por CPF**,
+com `hcaptcha` citado 45 vezes e um `sitekey`, e a página lida antes do POST (`a1-10`, HTTP 200) já
+exibia o `FERL0010000`. Ausência de campo no formulário não é ausência de exigência: **a validação
+do hCaptcha é no servidor, e ela vale para a rota do certificado também.**
+
+### O critério escrito antes de medir foi atingido
+
+O critério de 06/11,06h04 dizia: se a cadeia parar por captcha na entrada do certificado, *o captcha
+é limite do órgão no login por certificado, o caminho próprio por gov.br morre e a revenda com
+credencial fica sendo a resposta*. É o desfecho medido — por recusa do servidor, não por campo no
+HTML. Fecha com o par de 05/11,17h48 (hCaptcha `200`/`pass:true`/token emitido, POST **com** esse
+token → `400`/`ERL0000900`): **com token resolvido ele recusa, e sem token ele recusa.** Os dois
+lados estão fechados.
+
+Prior art que impede o atalho: no `cadastro_pf` o token de solver foi recusado em datacenter, em ISP
+e com flag forçada — é o siteverify reprovando solve automatizado; e residencial/mobile IPRoyal não
+alcançam `.gov` (403 no CONNECT). Comprar solve de hCaptcha não é caminho para o gov.br.
+
+### O que isto significa para “autonomia dentro da janela”
+
+Login de **máquina** no gov.br está fechado. Autonomia dentro de 06h–21h de dia útil só sobra em
+duas formas, e nenhuma delas é login por A1:
+
+1. **Sessão humana mantida viva** — 1 login por queda, não por pedido. Exige o que nunca foi medido:
+   TTL real, keep-alive que não emita, canário e alarme de silêncio. Vantagem: 2,6 s e R$ 0.
+2. **Revenda** — zero humano hoje, R$ 0,28, 32,85 s, com a nossa credencial injetada
+   (`consultas.cnd_estadual.ufs_govbr` inclui SP).
+
+Hipótese ainda **não medida**, anotada e não executada: os provedores de **certificado em nuvem**
+que a própria página lista (SerproID, SafeID, BirdID, Certisign, Vidaas, DS Cloud, Syngular, GoldID)
+— alguns expõem API de assinatura com PIN, o que poderia autenticar sem navegador. Não confundir com
+o A1 em arquivo, que acabou de ser recusado.
+
+Gate `// 'cnd_estadual_direta_sp'` segue fechado. Nada reaberto: a decisão de ROI de 17h15 continua
+valendo, esta execução só gastou a medição que já estava preparada.
 
 ## 06/11,17h15 — CONCLUSÃO da frente: a revenda resolve SP, o robô próprio para por ROI
 
@@ -73,6 +137,11 @@ decisão — contato novo com a origem numa frente que para não se justifica.
 Gate próprio `// 'cnd_estadual_direta_sp'` segue fechado, abertura conjunta pela decisão de 30/10.
 
 ## 06/11,16h32 — a cadeia própria AUTENTICA: o formulário do certificado no gov.br NÃO tem captcha
+
+🔴 **CORRIGIDO às 17h32 (seção no topo):** o POST do certificado foi enviado e o gov.br respondeu
+`302` → `400` com `FERL0010000` (“Não foi possível validar o hCaptcha”). O formulário não tem CAMPO
+de captcha, mas é a mesma página do login por CPF, com `sitekey`, e a **validação é no servidor**. A
+conclusão desta seção — “o caminho próprio por gov.br não morreu” — está superada: morreu.
 
 Resposta à pergunta que estava aberta desde 05/11, e ela é boa.
 

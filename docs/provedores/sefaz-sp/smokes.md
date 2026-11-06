@@ -1264,3 +1264,30 @@ com e sem `user-agent`, em HTTP/1.1 e em HTTP/2.
 sair (`Unsupported PKCS12 PFX data`); em 16h32 a cadeia parou antes do `/login`. Uma sexta tentativa
 espaçada estava agendada para ~17h21 e foi **encerrada sem rodar** com a decisão de parar a frente.
 Não registrar aceitação do A1 como medida: ela não existe.
+
+## 2026-11-06,17h32 — o POST do certificado FOI respondido: `302` → `400`, hCaptcha
+
+Sexta execução, uma só, 64 min depois do último contato (16h32), dentro da janela útil do SIDEB.
+R$ 0, **zero emissão**, zero solver, zero gasto externo. Um POST de certificado, sem repetição
+(`CERTIFICADO_SP_SEM_REPETICAO` barrou a segunda tentativa da máquina de estado). Contêiner
+`oficialdata-rpa-sp-autonomia-1` e Chrome logado preservados; nada recriado. Artefatos cifrados
+(aes-256-gcm, chave derivada do `RPA_TOKEN`, nada em claro, nenhum valor de cookie/CSRF) em
+`/estado/sefaz-sp/a1-20261106-1738`, 15 arquivos.
+
+| Etapa | Medido |
+|---|---|
+| Transporte por host | `www4` http/1.1 · `identityprd` h2 · `idp.sp.gov.br` h2 · `sso.acesso.gov.br` http/1.1 · `certificado.sso.acesso.gov.br` http/1.1 (ALPN antes do ato) |
+| F5 Shape | só o cookie `TS4666e2e5027`, **sem desafio** — o espaçamento resolveu |
+| A1 no TLS | `bytes_chave: 1704`, `certificados: 4`, `origem: pkcs12-legacy-em-memoria` |
+| Página lida antes do POST (`a1-10`) | `GET sso.acesso.gov.br/login` **200**, já exibindo `FERL0010000`; `hcaptcha` ×45 e 1 `sitekey` na MESMA página do `login-certificate` |
+| POST do certificado (`a1-14`) | `POST certificado.sso.acesso.gov.br/login?client_id=idp.sp.gov.br&authorization_id=…` → **302**, `content-length: 0`, **sem `set-cookie` de sessão** |
+| Retorno (`a1-15`) | `GET sso.acesso.gov.br/login` → **400**: `FERL0010000` “Não foi possível validar o hCaptcha” + `ERL0033600` “Ocorreu um erro na requisição” |
+
+🔴 **Desfecho: o gov.br exige validação de hCaptcha no servidor para o login, inclusive na rota do
+certificado.** Fecha com 05/11,17h48 (token de hCaptcha resolvido → `400`/`ERL0000900`): com token
+ele recusa, sem token ele recusa. A leitura de 16h25 (“não há captcha no login por certificado”)
+media ausência de CAMPO no formulário, não ausência de exigência — **corrigida**.
+
+Limites desta medição: não separa “certificado recusado” de “contexto sem hCaptcha válido”, porque a
+página já vinha com o erro; o `302` sem `set-cookie` prova apenas que **nenhuma sessão nasceu**.
+Nenhum solver foi executado, nenhum cookie alterado, nenhum JavaScript do gov.br modificado.
