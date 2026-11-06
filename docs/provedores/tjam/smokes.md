@@ -174,9 +174,21 @@ falhando e reiniciando, não desafio em progresso. `page.evaluate` também estou
 Chrome de GPU presa (memória `project_hostinger_cap_cpu_chrome_gpu`), que é justamente o ambiente que
 o Shape mede.
 
-🔴 **Conclusão operacional: o gargalo não é a rota que falta no nó RPA — é o desafio.** Rebuild do
-`rpa` não resolveria, e teria custado o relogin do gov.br por nada. Quem retomar começa pelo Shape
-(ambiente de CPU/GPU ou saída de rede), não por escrever módulo.
+🔴 **Conclusão operacional: o gargalo não é a rota que falta no nó RPA — é o desafio.** Quem retomar
+começa pelo Shape (ambiente de CPU/GPU ou saída de rede), não por escrever módulo.
+
+⚠️ **Correção do parágrafo acima, 06/11:** `docker compose build rpa` **não derruba sessão nenhuma** —
+só gera imagem. Quem mata os Chromes com login gov.br é o `--force-recreate` do `rpa-1`. E nem ele é
+necessário: a receita do projeto para rota nova sem derrubar nada é **imagem DELTA + serviço próprio**
+roteado por `RpaClient::baseUrlDe` (precedente `rpa-cjf`), ou `docker cp` em voo, porque `/app` não é
+bind-mount. Então um nó `rpa-tjam` dedicado é viável a custo zero de sessão; o que falta é prova de
+que o Shape cede, não janela de manutenção.
+
+🔴 **Metade do par não foi exercida, e é a decisiva.** No TJES o que abre é **navegador honesto + IP
+residencial JUNTOS** (cada metade sozinha fica em 403 — ver `estados.md`). Aqui só a primeira metade
+foi medida: o Chrome real saiu pelo egresso de datacenter. A ponte `proxy-local.js` já está na imagem
+e `comChromeHonesto` aceita `--proxy-server` em `argsExtras`, então o teste é de uma corrida — e é o
+próximo passo, antes de qualquer código.
 
 ⚠️ **Risco achado de passagem, que vale para QUALQUER rebuild do `rpa`:** a imagem que serve é bem
 mais velha que a working tree. `/app/src` na imagem não tem `tjpa/`, `tjrj/`, `cadastro-pf/`,
