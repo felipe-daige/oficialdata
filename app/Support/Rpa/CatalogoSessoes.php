@@ -58,6 +58,26 @@ final class CatalogoSessoes
                 'conta' => 'gov.br PF (keep-alive de JUCEMG e PDPJ)',
                 'abrir' => 'Perfil em volume, sobrevive a recreate: abrir VNC no display dele (painel de sessões, bloco Chromes), entrar pelo gov.br e conferir `login-humano-vnc.sh manter-status`. Relançar SEM a porta de automação; a pref já está no perfil. Um clique em "Permitir" POR ORIGEM quando o keep-alive conectar.',
             ],
+            // Acrescentado em 05/11/2026 para a cobertura processual do ES. 🔴 Login por
+            // CERTIFICADO A1, não gov.br: é a escolha que torna o relogin automatizável (sem
+            // captcha e sem 2FA), decisão do Felipe no mesmo dia. A política
+            // `AutoSelectCertificateForUrls` ganhou `pje.tjes.jus.br` (Dockerfile + arquivo do
+            // contêiner), então o modal nativo de escolha de certificado não aparece.
+            //
+            // 🔴 Lançado SEM `--remote-debugging-port`, com a pref `devtools.remote_debugging
+            // .user-enabled` no perfil: é a lição de 04/11 — a flag na linha de comando é o que faz
+            // portal recusar login humano, e a pref entrega o mesmo CDP pelo WebSocket consentido.
+            //
+            // ⚠️ A entrada do PJe do ES tem verificação humana (CloudFront). O primeiro login é do
+            // Felipe no VNC; o solver para as voltas seguintes está autorizado (05/11/2026).
+            'pje_tjes' => [
+                'rotulo' => 'pje-tjes',
+                'container' => 'oficialdata-rpa-1',
+                'perfil' => '/estado/chromes/pje-tjes/perfil',
+                'cdp' => 'websocket_consentido',
+                'conta' => 'certificado A1 da PJ (PJe 1º grau do ES)',
+                'abrir' => 'Perfil em VOLUME, sobrevive a recreate. VNC no display :94 (porta 5906 no contêiner; quem abre a porta de entrada é um humano no host). Passar a verificação humana e entrar por certificado digital — a política já seleciona o A1 sozinha. Depois: `login-humano-vnc.sh manter` com o alvo do PJe, para a sessão não cair por inatividade.',
+            ],
             // 🔴 Acrescentado em 04/11/2026: o TJTO saiu do Chrome do eproc. Enquanto o
             // `sigef-atendente` depender da API HTTP `/json/*`, o `:92` precisa manter a porta de
             // automação — e Chrome com a porta não recebe login humano do gov.br. O
@@ -158,6 +178,23 @@ final class CatalogoSessoes
                 'recuperar' => [
                     'silencio' => 'Keep-alive parado: `scripts/rpa/govbr-manter-seguro.sh` (o religador do host sobe sozinho em até 2 min).',
                     '*' => 'VNC no display do Chrome `govbr-recuperacao` (painel de sessões, bloco Chromes), login gov.br, depois `login-humano-vnc.sh encadear --rotulo govbr-recuperacao --alvos pdpjprocessos,pdpjseeu`.',
+                ],
+            ],
+            // Cobertura processual do ES (05/11/2026). O TJES fechou os dois caminhos públicos
+            // que usamos nos outros PJe: desligou a Consulta Pública (manda ao PDPJ, com gov.br) e
+            // pôs verificação humana na porta do login. Então aqui o acervo só existe LOGADO.
+            //
+            // ⚠️ `teto` é o da INATIVIDADE do PJe (sessão Seam, ~30 min), não o do gov.br: o login
+            // é por certificado A1, e é isso que permite o relogin sem humano.
+            'pje_tjes' => [
+                'nome' => 'PJe TJES · 1º grau (acervo e processos do ES)', 'conta' => 'certificado A1',
+                'chrome' => 'pje_tjes', 'modo' => 'certificado',
+                'sinais' => ['pjetjes'],
+                'mantem' => 'pendente: alvo do PJe no `login-humano-vnc.sh manter` (keep-alive por inatividade)',
+                'teto' => 'inatividade do PJe (~30 min); o certificado não impõe teto de janela como o gov.br',
+                'religa_sozinho' => false, 'experimental' => true,
+                'recuperar' => [
+                    '*' => 'VNC no display :94 do `rpa-1` (perfil `/estado/chromes/pje-tjes/perfil`), passar a verificação humana e entrar por certificado. O relogin automático por A1 é a frente aberta; o solver da verificação está autorizado desde 05/11/2026.',
                 ],
             ],
             // 🔴 Corrigido em 03/11/2026, e aqui o engano era maior: o CCC não roda no `rpa-1`.

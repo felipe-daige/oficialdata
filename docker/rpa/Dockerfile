@@ -119,7 +119,9 @@ RUN mkdir -p /etc/opt/chrome/policies/managed \
     '    "{\"pattern\":\"https://[*.]ridigital.org.br\",\"filter\":{\"ISSUER\":{\"CN\":\"Autoridade Certificadora SERPRORFBv5\"}}}",' \
     '    "{\"pattern\":\"https://[*.]onr.org.br\",\"filter\":{\"ISSUER\":{\"CN\":\"Autoridade Certificadora SERPRORFBv5\"}}}",' \
     '    "{\"pattern\":\"https://senhawebsts.prefeitura.sp.gov.br\",\"filter\":{\"ISSUER\":{\"CN\":\"Autoridade Certificadora SERPRORFBv5\"}}}",' \
-    '    "{\"pattern\":\"https://[*.]prefeitura.sp.gov.br\",\"filter\":{\"ISSUER\":{\"CN\":\"Autoridade Certificadora SERPRORFBv5\"}}}"' \
+    '    "{\"pattern\":\"https://[*.]prefeitura.sp.gov.br\",\"filter\":{\"ISSUER\":{\"CN\":\"Autoridade Certificadora SERPRORFBv5\"}}}",' \
+    '    "{\"pattern\":\"https://pje.tjes.jus.br\",\"filter\":{\"ISSUER\":{\"CN\":\"Autoridade Certificadora SERPRORFBv5\"}}}",' \
+    '    "{\"pattern\":\"https://[*.]tjes.jus.br\",\"filter\":{\"ISSUER\":{\"CN\":\"Autoridade Certificadora SERPRORFBv5\"}}}"' \
     '  ]' \
     '}' \
     > /etc/opt/chrome/policies/managed/oficialdata-a1.json
