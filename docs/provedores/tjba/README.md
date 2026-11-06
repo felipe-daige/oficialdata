@@ -32,12 +32,21 @@ os dois CPFs que o PJe 2º imprimiu como partes do mesmo auto, mas o **controle 
 confiável) e `tjba_eproc_primeiro_grau` (não testado).
 Nenhum gate foi alterado. [Provas](smokes.md#2026-11-06--pf-por-documento-homologada-no-pje-nos-dois-graus).
 
-🔴 **Remedido no fim de 06/11: a SAJ continua degradada** — o controle por CNPJ deu `retry` em três
-corridas novas, 10 h depois, nos dois graus. Os zeros PF do SAJ seguem **ilegíveis**, nem homologados
-nem negados. ⚠️ E `tjba_projudi_primeiro_grau` e `tjba_eproc_primeiro_grau` **cobram R$ 0,04 de
-provedor**: o `conferir-tribunal` recusa sem `--permitir-paga`, então fechá-los exige OK do Felipe por
-chamada (as corridas `retry` da manhã não custaram porque `retry` não fatura).
-[Provas](smokes.md#2026-11-06-2ª-rodada--saj-segue-degradada-e-projudieproc-agora-recusam-sem-autorização).
+🟢 **Remedido no fim de 06/11: a SAJ NÃO está degradada — o `retry` é teto de volume.** Alvo esparso
+responde (`nao_encontrado` para dois CPFs e para o nosso CNPJ) e a relação por **OAB** devolveu
+**133 processos** no 1º grau, R$ 0,00. Quem dá `retry` é litigante massivo (Bradesco, EMBASA), nos dois
+graus — o que [sistemas.md](sistemas.md) já registrava. Tomar o CNPJ do Bradesco como *controle de
+saúde* foi o erro de método das duas leituras anteriores. Então os zeros PF da manhã **são legíveis**:
+significam documento ausente do acervo SAJ servido.
+
+⚠️ **Mas a caixa continua aberta:** nenhum positivo **por documento** saiu da SAJ em data nenhuma —
+só por OAB, nome e número. A relação por OAB traz 120 nomes PF com ocorrência conhecida, **sem
+documento** (e no `normalizado` as partes vêm achatadas em string; usar o `raw`); resolver CPF pelo
+nome foi barrado como dado pessoal de terceiro. Falta parte cujo documento a própria origem imprima,
+ou alvo autorizado. ⚠️ `tjba_projudi_primeiro_grau` e `tjba_eproc_primeiro_grau` **cobram R$ 0,04**:
+sem `--permitir-paga` o comando recusa, e com a flag a corrida foi barrada como transação real — sem
+medição nova hoje.
+[Provas](smokes.md#2026-11-06-3ª-rodada--o-retry-da-saj-é-teto-de-volume-não-origem-degradada).
 
 ## Certidões PF no dossiê — revisão local de 02/11/2026
 

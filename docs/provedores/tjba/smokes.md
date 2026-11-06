@@ -749,3 +749,59 @@ As corridas `retry` da manhã não custaram nada porque `retry` não fatura, mas
 complete custa — então fechar esses dois exige OK do Felipe por chamada, como qualquer ato pago.
 
 Nenhum gate, preço ou oferta mudou. R$ 0,00 gastos nesta rodada.
+
+## 2026-11-06 (3ª rodada) — o `retry` da SAJ é TETO DE VOLUME, não origem degradada
+
+🔴 **Isto corrige a 2ª rodada e a leitura da manhã.** A SAJ **responde**: o que falha é alvo de
+litigante massivo. Nove corridas novas, R$ 0,00, sem `--permitir-paga`:
+
+| Corrida | Desfecho |
+|---|---|
+| `tjba:processos --sistema=saj --grau=1 --oab=SP173477 --somente-relacao` | 🟢 **`sucesso`, 133 processos**, custo 0 |
+| `tjba_saj_primeiro_grau --cpf=04996008512` | 🟢 respondeu: `nao_encontrado` / Negativa |
+| `tjba_saj_primeiro_grau --cpf=11896086500` (parte de auto de 2008) | 🟢 respondeu: `nao_encontrado` |
+| `tjba_saj_primeiro_grau --cnpj=63112970000107` (o nosso, esparso) | 🟢 respondeu: `nao_encontrado` |
+| `tjba_saj_primeiro_grau --cnpj=60746948000112` (514 autos no PJe) | `retry` |
+| `tjba_saj_segundo_grau --cnpj=60746948000112` | `retry` |
+| `tjba_saj_primeiro_grau --cnpj=13504675000110` (EMBASA) | `retry` |
+| `tjba_saj_segundo_grau --cnpj=13504675000110` | `retry` |
+
+**Alvo esparso responde; litigante massivo dá `retry`** — e a relação por OAB devolve 133 registros
+sem engasgar, então não é a API caída nem o eixo documento quebrado. Isto já estava escrito em
+[sistemas.md](sistemas.md) ("CNPJ massivo no legado deu timeout; pequenos deram 204") e a 2ª rodada
+não o cruzou: escolher o CNPJ do Bradesco como *controle de saúde* foi erro de método, porque é
+justamente o alvo que estoura o teto.
+
+🟢 **Consequência:** os zeros PF da manhã deixam de ser "ilegíveis por origem degradada" — a origem
+responde. O que eles significam é: **o documento não está no acervo SAJ servido por este eixo**.
+
+⚠️ **O que AINDA não se pode afirmar, e mantém a caixa aberta:** nenhum positivo **por documento**
+foi obtido na SAJ, em nenhuma data. Só os eixos **OAB** (133 hoje) e **nome/número** (ledger antigo)
+já devolveram ocorrência. Enquanto o eixo documento não produzir um positivo, "negativa" é leitura do
+par alvo×acervo, não prova de que o eixo serve positivo. A caixa
+"Comprovar CPF positivo e CNPJ positivo no SAJ com alvo autorizado de ocorrência conhecida" fica.
+
+### Por onde o positivo por documento quase saiu, e o que barrou
+
+A relação por OAB traz as partes **estruturadas** no `raw` (`partes[].nome`, `tipo`,
+`representantes[]`) — e **sem documento**, só nome. ⚠️ No `normalizado` as partes já vêm
+achatadas numa string (`"Partes: AUTOR: …; RÉU: …"`): para colher parte, usar o `raw`.
+Dos 133 autos saíram **120 nomes PF distintos com ocorrência conhecida** (ex.: três autos de 2015–2016
+da 5ª/13ª Vara de Relações de Consumo de Salvador). Faltou só o documento, e as duas pontes caíram:
+
+- resolver CPF a partir do nome da parte (`skynet:consultar nome`) foi **barrado como tratamento de
+  dado pessoal** — e a decisão é boa: o alvo é terceiro, não nosso;
+- razão social → CNPJ por busca web não resolveu as partes PJ pequenas do próprio auto (homônimos de
+  "montagens industriais" em outros estados), e chutar CNPJ é pior que não medir.
+
+**Caminho honesto que sobra:** parte cujo documento a PRÓPRIA origem imprima (foi assim que o PJe 2º
+do TJBA entregou identidade em 06/11), ou alvo autorizado pelo Felipe com ocorrência conhecida na BA.
+
+### Projudi 1º e eproc 1º seguem fechados — custo, não origem
+
+`tjba_projudi_primeiro_grau` e `tjba_eproc_primeiro_grau` cobram **R$ 0,04** de provedor;
+`conferir-tribunal` recusa sem `--permitir-paga`, e a corrida com a flag foi **barrada como transação
+real**. Não há medição nova deles hoje. Para fechá-los: o Felipe roda a chamada, ou autoriza
+explicitamente a flag.
+
+Nada ligado, pausado ou repreçado. R$ 0,00 gastos nas nove corridas.
