@@ -1012,10 +1012,18 @@ devolveu `nao_encontrado` na chamada seguinte, sem `somente_relacao`, minutos de
 mesma sessão de testes, respostas diferentes — então "negativa" da SAJ segue sendo leitura do momento,
 não veredito de ausência. Medir de novo antes de prometer cobertura.
 
-### O que isto coloca em decisão (não feito aqui)
+### 🟢 Decidido e implementado na mesma data
 
-Fazer o `partes()` conservar o `cpfCnpj` daria à SAJ o mesmo `partes_documentos` que Projudi e eproc
-já têm, e é o que permite conferir homônimo. 🔴 **Mas a mesma ficha traz `rg`, `nomeMae` e endereço
-completo de terceiro** — persistir isso é decisão de privacidade, não de parser. Proposta registrada
-no backlog: conservar **somente** `cpfCnpj`, nunca RG/nome da mãe/endereço, e sob a mesma regra de
-mascaramento das outras fontes. Nada ligado, pausado ou repreçado nesta rodada.
+Decisão do Felipe em 06/11/2026: **conservar somente o `cpfCnpj`**. `TjbaSajProvider::partesDocumentos()`
+publica `partes_documentos` com `nome`, `polo`, `documento` (CNPJ inteiro), `documento_mascarado`
+(CPF, `***.XXX.XXX-**`), `prefixo` e `advogados` — o mesmo contrato que `ConferenciaParteDistribuicao`
+já lê do Projudi, do eproc e do TJMT. 🔴 **RG, nome da mãe, endereço, CEP, bairro, município e UF
+continuam descartados na entrada**, e acrescentar qualquer um deles exige decisão nova.
+
+🟢 **E o documento vem já na RELAÇÃO, não só na ficha:** medido na mesma data, cada item da lista traz
+`partes[]` com o mesmo conjunto de campos. Logo a conferência de homônimo não custa chamada extra — a
+relação por OAB de 133 processos chega com documento em todas as linhas.
+
+Testes: `tests/Unit/Advocacia/TjbaProcessosTest.php` — documento conservado com CPF mascarado;
+**nenhum** vazamento de RG/nome da mãe/endereço no registro nem nos `extras` persistidos; documento
+presente com `somente_relacao` e uma única requisição. Nada ligado, pausado ou repreçado.

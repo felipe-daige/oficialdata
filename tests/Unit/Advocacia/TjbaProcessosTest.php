@@ -167,3 +167,70 @@ it('as três fontes aparecem no resultado e usam a marca correta do TJBA', funct
             ->and($presenter->ehPesquisaProcessual($chave))->toBeTrue();
     }
 });
+
+// 🔴 Medido em 06/11/2026: a ficha da SAJ (`{id}/detalhes`) publica, por parte, `cpfCnpj`, `rg`,
+// `nomeMae`, `endereco`, `cep`, `bairro`, `cidade` e `uf`. Era o documento que faltava para
+// homologar o eixo por documento — e o parser o descartava. Decisão do Felipe em 06/11: conservar
+// SOMENTE o `cpfCnpj`, sob a mesma regra de mascaramento das outras fontes.
+function tjbaFichaComDocumentosTeste(): array
+{
+    return ['movimentacoes' => [['dataMovimento' => '09/10/2017', 'descricao' => 'Distribuição']],
+        'partes' => [
+            ['nomeParte' => 'EMPRESA EXEMPLO LTDA', 'tipoParte' => 'AUTOR', 'nomeAdvogado' => 'ADVOGADO EXEMPLO',
+                'cpfCnpj' => '63.112.970/0001-07', 'rg' => '1234567', 'nomeMae' => 'MAE EXEMPLO',
+                'endereco' => 'RUA EXEMPLO, 100', 'cep' => '79000000', 'bairro' => 'CENTRO',
+                'cidade' => 'CAMPO GRANDE', 'uf' => 'MS'],
+            ['nomeParte' => 'PESSOA EXEMPLO', 'tipoParte' => 'RÉU', 'nomeAdvogado' => '',
+                'cpfCnpj' => '012.345.678-90', 'rg' => '7654321', 'nomeMae' => 'OUTRA MAE',
+                'endereco' => 'RUA OUTRA, 200', 'cep' => '40000000', 'cidade' => 'SALVADOR', 'uf' => 'BA'],
+        ]];
+}
+
+it('SAJ conserva o documento da parte que a origem publica, com CPF mascarado', function () {
+    Http::fakeSequence()->push(tjbaListaTeste())->push(tjbaFichaComDocumentosTeste());
+    $r = app(TjbaSajProvider::class)->consultar('tjba-saj/primeiro-grau', ['processo' => '0307864-62.2017.8.05.0080']);
+    $p = $r->raw['data'][0]['processos'][0];
+    expect($r->status)->toBe('sucesso')->and($p['partes_documentos'])->toHaveCount(2);
+
+    // CNPJ sai INTEIRO: é o que deixa `ConferenciaParteDistribuicao` dizer "confirmado".
+    expect($p['partes_documentos'][0])->toMatchArray(['nome' => 'EMPRESA EXEMPLO LTDA', 'polo' => 'AUTOR',
+        'documento' => '63112970000107', 'prefixo' => '631'])
+        ->and($p['partes_documentos'][0]['advogados'])->toBe(['ADVOGADO EXEMPLO']);
+
+    // CPF de pessoa física sai MASCARADO, como no TJMT — com o prefixo que serve ao homônimo.
+    expect($p['partes_documentos'][1])->toMatchArray(['nome' => 'PESSOA EXEMPLO', 'polo' => 'RÉU',
+        'documento_mascarado' => '***.345.678-**', 'prefixo' => '012'])
+        ->and($p['partes_documentos'][1])->not->toHaveKey('documento')
+        ->and($p['partes_documentos'][1]['advogados'])->toBe([]);
+});
+
+it('SAJ nunca carrega RG, nome da mãe nem endereço da parte', function () {
+    Http::fakeSequence()->push(tjbaListaTeste())->push(tjbaFichaComDocumentosTeste());
+    $r = app(TjbaSajProvider::class)->consultar('tjba-saj/primeiro-grau', ['processo' => '0307864-62.2017.8.05.0080']);
+    $registro = json_encode($r->raw['data'][0]['processos'][0], JSON_UNESCAPED_UNICODE);
+    foreach (['1234567', '7654321', 'MAE EXEMPLO', 'OUTRA MAE', 'RUA EXEMPLO', 'RUA OUTRA', '79000000', '40000000'] as $vazamento) {
+        expect($registro)->not->toContain($vazamento);
+    }
+    // E o que o cliente persiste é o registro, não a evidência: a prova crua pode ter o campo.
+    $fonte = new TjbaSajPrimeiroGrauFonte;
+    $extras = $fonte->dadosProcessoDe($r->raw['data'][0]['processos'][0])['extras'];
+    expect($extras['partes_documentos'])->toHaveCount(2)
+        ->and(json_encode($extras, JSON_UNESCAPED_UNICODE))->not->toContain('MAE EXEMPLO');
+});
+
+it('SAJ traz documento da parte já na RELAÇÃO, sem abrir ficha', function () {
+    // 🔴 Medido em 06/11/2026: o item da relação traz `partes[]` com o MESMO conjunto de campos da
+    // ficha, `cpfCnpj` incluído. Logo a conferência de homônimo não custa chamada extra — e a
+    // relação por OAB de 133 processos chega com documento em todas as linhas.
+    $lista = tjbaListaTeste();
+    $lista[0]['partes'] = tjbaFichaComDocumentosTeste()['partes'];
+    Http::fakeSequence()->push($lista);
+    $r = app(TjbaSajProvider::class)->consultar('tjba-saj/primeiro-grau', ['oab' => 'SP173477', 'somente_relacao' => true]);
+    $p = $r->raw['data'][0]['processos'][0];
+    expect($r->status)->toBe('sucesso')->and($p['partes_documentos'])->toHaveCount(2)
+        ->and($p['partes_documentos'][0]['documento'])->toBe('63112970000107')
+        ->and($p['partes_documentos'][1]['documento_mascarado'])->toBe('***.345.678-**')
+        ->and($p['movimentacoes_nao_servidas'])->toBeTrue();
+    expect(json_encode($p, JSON_UNESCAPED_UNICODE))->not->toContain('MAE EXEMPLO');
+    Http::assertSentCount(1);
+});

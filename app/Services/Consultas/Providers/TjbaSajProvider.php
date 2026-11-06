@@ -121,6 +121,10 @@ class TjbaSajProvider implements ConsultaProvider
                     $p['total_movimentacoes'] = count($movs);
                     $p['movimentacoes_nao_servidas'] = false;
                     $p['partes'] = $this->partes($data['partes']);
+                    $documentos = $this->partesDocumentos($data['partes']);
+                    if ($documentos !== []) {
+                        $p['partes_documentos'] = $documentos;
+                    }
                 } elseif ($numero !== '') {
                     // A ficha por número precisa da trilha; falha não é processo sem eventos.
                     return $this->resposta('retry', 'A API do TJBA não entregou os detalhes do processo.', paginas: $paginas);
@@ -143,6 +147,9 @@ class TjbaSajProvider implements ConsultaProvider
             'foro' => $r['descComarca'] ?? '', 'vara' => $r['distribuicao'] ?? '',
             'distribuicao' => $r['dataDistribuicao'] ?? '', 'valor_acao' => $r['valorCausa'] ?? null,
             'partes' => $this->partes($r['partes'] ?? []), 'acervo_historico' => true,
+            // 🔴 O item da RELAÇÃO traz o mesmo conjunto de campos da ficha, `cpfCnpj` incluído
+            // (medido em 06/11/2026), então a conferência de homônimo não custa chamada extra.
+            'partes_documentos' => $this->partesDocumentos((array) ($r['partes'] ?? [])) ?: null,
             'movimentacoes_nao_servidas' => true];
     }
 
@@ -162,6 +169,52 @@ class TjbaSajProvider implements ConsultaProvider
         return array_values(array_map(fn ($p) => ['nome' => (string) ($p['nomeParte'] ?? ''),
             'tipo' => (string) ($p['tipoParte'] ?? ''), 'representantes' => empty($p['nomeAdvogado']) ? [] : [['nome' => $p['nomeAdvogado']]]],
             array_filter($partes, 'is_array')));
+    }
+
+    /**
+     * O documento que a PRÓPRIA origem publica na parte — e só ele.
+     *
+     * 🔴 Medido em 06/11/2026: cada parte de `{id}/detalhes` vem com `cpfCnpj`, `rg`, `nomeMae`,
+     * `endereco`, `cep`, `bairro`, `codMunicipio`, `cidade`, `complemento` e `uf`. Era o
+     * `cpfCnpj` que faltava para homologar o eixo por documento (nenhum positivo havia saído da
+     * SAJ em data nenhuma), e ele estava sendo descartado na entrada por `partes()`.
+     *
+     * 🔴 **Decisão do Felipe em 06/11/2026: conservar SOMENTE o `cpfCnpj`.** RG, nome da mãe e
+     * endereço de terceiro não entram — descartá-los aqui é a proteção, e não há consumidor que
+     * os peça. Quem for acrescentar campo desta ficha ao acervo precisa de decisão nova.
+     *
+     * Mascaramento igual ao do `TjmtProcessoMapper`: CNPJ inteiro (é o que deixa a
+     * `ConferenciaParteDistribuicao` dizer "confirmado"), CPF mascarado com o `prefixo` à mostra,
+     * que é o bastante para descartar homônimo sem publicar documento de pessoa física.
+     *
+     * @param  array<int, mixed>  $partes
+     * @return array<int, array<string, mixed>>
+     */
+    private function partesDocumentos(array $partes): array
+    {
+        $saida = [];
+
+        foreach (array_filter($partes, 'is_array') as $parte) {
+            $documento = preg_replace('/\D/', '', (string) ($parte['cpfCnpj'] ?? ''));
+
+            if (! in_array(strlen((string) $documento), [11, 14], true)) {
+                continue;
+            }
+
+            $advogado = trim((string) ($parte['nomeAdvogado'] ?? ''));
+
+            $saida[] = array_filter([
+                'nome' => trim((string) ($parte['nomeParte'] ?? '')),
+                'polo' => trim((string) ($parte['tipoParte'] ?? '')),
+                'documento' => strlen($documento) === 14 ? $documento : null,
+                'documento_mascarado' => strlen($documento) === 11
+                    ? '***.'.substr($documento, 3, 3).'.'.substr($documento, 6, 3).'-**' : null,
+                'prefixo' => substr($documento, 0, 3),
+                'advogados' => $advogado !== '' ? [$advogado] : [],
+            ], fn ($v) => $v !== null);
+        }
+
+        return $saida;
     }
 
     private function base(): string
