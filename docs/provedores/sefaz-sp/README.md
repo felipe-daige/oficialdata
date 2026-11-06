@@ -62,7 +62,7 @@ autorização manual do login no portal, como em MG.
 Implementado e testado em loopback (`docker/rpa/src/sefaz-sp/autenticacao-a1.mjs`, 10 testes Node,
 ferramenta `ferramentas/sefaz-sp-autenticar-a1.mjs`). A máquina recebe transporte injetado, então a
 mecânica foi provada sem tocar a origem; cada salto grava host, status e milissegundos. A ferramenta
-recusa fora da janela (conferido: `FORA_JANELA_SP` às 01h40, zero rede) e o POST do certificado é
+recusa fora da janela (conferido: `FORA_JANELA_SP` às 00h45, zero rede) e o POST do certificado é
 único, validado pela mesma guarda de forma da captura no navegador.
 
 🔴 O teste pegou um vazamento real antes de qualquer rede: tratar o sufixo registrável como domínio
