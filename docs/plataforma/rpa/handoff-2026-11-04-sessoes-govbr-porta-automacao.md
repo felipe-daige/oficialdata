@@ -724,3 +724,36 @@ Commits: `b69ee1f7`, `e06a3c86`, `96dbadb5`, e os de 03/11 `28fb856c`, `bac649b2
   falta de renovação. E o diálogo de consentimento não aparecia porque estes displays **não têm
   gerenciador de janelas** (só Xvfb, nenhum WM nos `:90`–`:99`), então não há Alt+Tab nem
   empilhamento gerenciado — o pedido só ficou clicável quando a aba foi recarregada.
+- 2026-11-06 01:35 (o teto de 1 h do MTE, medido de verdade) — ✅ **O 1 h que a página anuncia é
+  real, é deslizante, e JÁ está contornado — o que não existe é folga.** 91 amostras com
+  `prazoBruto` (05/11 20:02Z a 06/11 04:27Z) convertidas de ticks .NET (ms desde 0001-01-01):
+
+  | ts (Z) | prazo (Z) | restam | avançou |
+  |---|---|---|---|
+  | 03:02:56 | 03:32:54 | 30,0 min | não |
+  | 03:07:56 | 04:02:56 | 55,0 min | **SIM +30 min** |
+  | 03:12:56 | 04:02:56 | 50,0 min | não |
+  | … | … | … | não |
+  | 03:27:57 | 04:02:56 | 35,0 min | não |
+
+  **Padrão:** janela de ~60 min, e o servidor só estende quando restam ~30 — então o prazo pula
+  +30 min de uma vez. 15 avanços em 90 intervalos (um a cada ~30 min, com sonda de 5 em 5 min).
+  Restante medido: mín 29,5 · mediana 45,0 · máx 59,6 min. É `SlidingExpiration` com renovação
+  pela metade da janela, não um teto fixo: a sessão viveu **7h25 seguidas** (20:02Z→03:27Z) com 64
+  renovações e viveria indefinidamente.
+
+  🔴 **Correção do que eu disse às 01:25: o pavio não é de 1 h, é de 30 a 60 min.** Como o prazo
+  fica entre 30 e 60 min à frente, parar de renovar mata a sessão em 30 min no pior caso. A queda
+  de hoje pegou 35 min de folga e levou 57 — morreu no meio.
+
+  **Contornar trocando de página: não.** O que renova é qualquer requisição autenticada ao app, que
+  a sonda já faz; o prazo é configuração de sessão do servidor, não da página. Sondar mais vezes
+  também não ajuda, porque a extensão só ocorre depois da metade da janela.
+
+  **O que de fato tiraria o pavio** (nenhum feito, os dois mexem no caminho automático e precisam de
+  OK do Felipe): (a) **renovador dentro da própria página** — injetar uma vez, por CDP, um
+  `setInterval` que refaz o GET autenticado a cada ~20 min; passa a renovar sem conexão nenhuma, e
+  só morre se a ABA morrer (foi o caso de hoje, crash de renderer); (b) **renovador fora do Chrome**
+  com o cookie de sessão lido do perfil — remove a dependência do Chrome inteiro, mas põe um cookie
+  de sessão em processo/arquivo nosso, o que contraria a postura de nunca materializar token; só com
+  decisão explícita. E, antes das duas, a causa real das quedas desta noite: memória do host.
