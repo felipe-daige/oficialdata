@@ -700,3 +700,27 @@ Commits: `b69ee1f7`, `e06a3c86`, `96dbadb5`, e os de 03/11 `28fb856c`, `bac649b2
   segura a reconexão até o humano chegar), ou o CCC perde o seu (e volta a oferecer diálogo
   periódico). Hoje a frota tem as duas políticas ao mesmo tempo, por acidente de histórico, não por
   decisão.
+- 2026-11-06 01:25 (a lição que fecha a noite) — 🔴 **Num teto DESLIZANTE, perder a conexão CDP não
+  cega o robô: mata a sessão. O MTE tem pavio de ~1 h.** Quem renova o teto deslizante é a própria
+  conexão — o `mte-atendente` sonda e renova. Cronologia medida: última sonda OK (e última
+  renovação) **03:27:57Z**; `FALHA_CDP` a cada ~60 s desde 03:33:57Z; clique humano em 04:25; a
+  sonda voltou a responder em **56 ms** em vez de 20 000 (prova de que o clique era o que faltava) e
+  trouxe `opaqueredirect` em `/Certidao/Emitir` — redirecionamento para login, isto é **sessão
+  expirada**, 57 min após a última renovação, contra o `teto => 'sessão deslizante de ~1 h'` do
+  catálogo.
+  **Consequência operacional, e é nova:** o custo de uma queda de CDP depende do TIPO de teto.
+  No CCC (`teto => null`) o clique recupera tudo a qualquer hora — foi o que aconteceu às 00:13.
+  No MTE o clique só salva **dentro da primeira hora**; depois dela o preço vira login humano
+  completo. Então `FALHA_CDP` no MTE é urgência, não aviso morno, e o vigia passou a dizer isso.
+  **Classificação que engana no código:** `lerSondaMteNoBrowser` (`atendente.mjs:91`) devolve
+  `SEM_CONEXAO` para `opaqueredirect` e só chama `EXPIRADA` no `HTTP_401`. Mas redirect manual em
+  página protegida É a assinatura de sessão expirada — o rótulo diz "sem conexão" quando a conexão
+  acabara de voltar. Quem for mexer: o sinal certo está no `http: 0` + `REDIRECIONAMENTO`, não no
+  campo `sessao`.
+  **O que o operador viu, e por que confundiu:** a aba estava na tela de crash do Chrome ("Ah, não!
+  … código de erro 9"), que é renderer morto — plausivelmente levado pela falta de memória do host
+  (houve OOM-kill de chrome em cgroup de contêiner às 01:26-01:27 do dia 05). Crash de renderer não
+  apaga cookie, que vive no serviço de rede; a sessão não morreu por causa do crash, morreu por
+  falta de renovação. E o diálogo de consentimento não aparecia porque estes displays **não têm
+  gerenciador de janelas** (só Xvfb, nenhum WM nos `:90`–`:99`), então não há Alt+Tab nem
+  empilhamento gerenciado — o pedido só ficou clicável quando a aba foi recarregada.
