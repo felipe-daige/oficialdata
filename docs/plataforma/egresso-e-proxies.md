@@ -15,6 +15,48 @@ tags: [plataforma, rede, proxy, rpa, consultas, migracao]
 > Foi exatamente o que a migração de 2026-09-06 (Hetzner/Alemanha → Hostinger/São Paulo) provou, e
 > as duas surpresas vieram em direções opostas.
 
+## 🔴 2026-11-06,21h — VEREDITO do ISP BR: ele SERVE `.gov.br`, inclusive o login do gov.br
+
+Varredura com o **par honesto completo** (Google Chrome real via `comChromeHonesto`, perfil novo em
+`/tmp`, `--proxy-server` + `page.authenticate`) rodada no `oficialdata-rpa-ceat-1` — escolhido por
+estar OCIOSO (18 MiB de 2 GiB, zero Chrome). A primeira tentativa foi no `rpa-tjes-1` e **os quatro
+alvos estouraram em `Network.enable`/`Runtime.callFunctionOn` timeout**: aquele contêiner estava a
+740 MiB do teto de 1 GiB, com o Chrome do agente TJES de 17 h e uma consulta TJAM viva. 🔴 Timeout de
+CDP em contêiner cheio **não é veredito da origem** — é fome de recurso. Conferir `docker stats`
+antes de atribuir qualquer recusa ao IP.
+
+Cada linha tem **controle direto no mesmo contêiner, mesmo Chrome**, para separar IP de fingerprint:
+
+| Alvo | Pelo ISP BR (`200.234.132.153`) | Direto (`179.199.144.223`) | Leitura |
+|---|---|---|---|
+| `servicos.receitafederal.gov.br/servico/certidoes` | `200`, SPA montada, 3 campos, **widget de captcha presente** | `200`, idêntico | **ISP passa.** O `023` da CND Federal segue **não medido** — é veredito do `POST validar-contribuinte`, não do carregamento |
+| `sso.acesso.gov.br/login` | `200`, **tela de login inteira**: `authorization_id=1a1b34f1a1f`, 8 campos, CPF/QR/certificado | `200`, mesma tela, 9 campos | **ISP passa.** `.gov` NÃO é barrado neste plano ISP, ao contrário do residencial/mobile |
+| `www4.fazenda.sp.gov.br/SIDEB/CertidaoNegativaDebitos/` | `200`, 23.940 B | `200`, 23.935 B | **ISP passa.** O `403` que aparece na raiz `/` do host é do caminho, não do IP |
+| `consulta-crf.caixa.gov.br` | `403` Azion, *"Your IP **200.234.132.153**… Edge Location CGH"* | `403` Azion, *"Your IP **179.199.144.223**"* | 🔴 **A Caixa recusa OS DOIS.** Ver abaixo |
+| `cndt-certidao.tst.jus.br` | `ERR_TUNNEL_CONNECTION_FAILED` (curl: `exit 56`) | timeout de CDP a 145 s (curl: `exit 28`) | Quem recusa pelo ISP é **o próprio IPRoyal**, no `CONNECT` — não a origem. CNDT fica no residencial |
+
+🔴 **Armadilha medida na primeira passada: o gov.br pelo ISP parecia RECUSAR e não recusava.** Com
+8 s de espera a aba parou num `servicos.acesso.gov.br/` **em branco** (0 campos, sem captcha), o que
+lido sozinho viraria "o IdP não abre login deste IP". Com espera até 30 s por `authorization_id` na
+URL, a cadeia inteira fechou: `/login` → `302` → `servicos.acesso.gov.br/` → `302 /authorize` →
+`200 /login?client_id=portal-logado.estaleiro.serpro.gov.br&authorization_id=…`. **Página em branco
+no meio de cadeia de redirect do gov.br é latência, não veredito** — esperar pelo artefato que prova
+o estágio (aqui, o `authorization_id`), nunca por tempo fixo.
+
+**Sonda de alcance do túnel** (`CONNECT` por curl, só código): Receita `200` · `sso.acesso.gov.br`
+`302` · **`certificado.sso.acesso.gov.br` `302`** · `idp.sp.gov.br` `302` ·
+`www.identityprd.fazenda.sp.gov.br` `403` (raiz) · `servicos.mte.gov.br` `301` · `esaj.tjsp.jus.br`
+`302` · `pje.tjes.jus.br` `404` — todos atravessam. Recusados no túnel, **pelo IPRoyal**:
+`cndt-certidao.tst.jus.br` e `www.registradores.onr.org.br` (`exit 56`, reset). Nenhum dos dois
+precisa do ISP hoje.
+
+**O que isto destrava e o que NÃO destrava:** a rota do certificado do gov.br é alcançável por este
+IP, então o experimento de SP de segunda deixa de ter o alcance como dúvida — a dúvida passa a ser
+só o **score do hCaptcha**. 🔴 **Mas falta código:** `ferramentas/sefaz-sp-autenticar-a1.mjs` é
+cliente Node em HTTP puro com mTLS e **não tem suporte a proxy** — apontar o A1 no ISP exige túnel
+`CONNECT` autenticado ANTES do handshake TLS. Sem isso, a medição de segunda sai pelo IP do
+datacenter, como as de 05 e 06/11.
+
 ## 🔴 2026-11-06,18h — o ISP estático está FORA: `407` na porta, assinatura vencida em 28/10
 
 Medido do host com a credencial que o `oficialdata-rpa-crf-1` usa (`RPA_CRF_PROXY_*`, idêntica à

@@ -13,6 +13,13 @@ troca, por `consultas.crf_fgts_provider` (`infosimples` | `rpa_crf_fgts`), como 
 
 ## Estado
 
+- [ ] 🔴 **2026-11-06,21h — o Azion recusa TAMBÉM o IP direto da VPS, e isso corrige a leitura de
+  19h.** Mesma varredura, par honesto, com controle direto no mesmo contêiner: pelo ISP BR o Azion
+  devolveu `403` citando *"Your IP **200.234.132.153**"* e **direto** devolveu `403` citando *"Your
+  IP **179.199.144.223**"* — o nosso próprio datacenter. Então não é "faixa BR do IPRoyal recusada":
+  **a Caixa recusa toda saída nossa que não seja a faixa UK**, e o IP da VPS nunca foi caminho. O
+  robô dependia exclusivamente do ISP inglês; sem ele não há plano B gratuito. Não tentar "rodar
+  direto" como contingência: dá o mesmo `403`, sem certidão e sem diagnóstico novo.
 - [ ] 🔴 **2026-11-06,19h — fonte DE VOLTA NA REVENDA; o robô está sem egresso.** O IP ISP inglês
   (`85.120.13.46`), que era o acesso provado à origem, **expirou em 28/10** e a CRF passou 9 dias
   falhando calada: em 06/11 às 13:05 um pedido real devolveu `"O formulário da consulta do CRF não
