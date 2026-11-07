@@ -9,6 +9,15 @@ tags: [provedor, catalogo, sefaz-sp]
 
 [Contrato e estado](README.md) · [Ledger](smokes.md)
 
+06/11,22h — **A1 agora sai por egresso DECLARADO** (`RPA_SP_PROXY`: direto/isp/residencial/mobile).
+Peça nova `src/sefaz-sp/tunel-proxy.mjs`: `CONNECT` autenticado, soquete cru, TLS com o A1 por cima —
+proxy nunca vê a chave. Configuração errada levanta erro e controle neutro pelo mesmo túnel aborta
+com `ABORTADO_EGRESSO_NAO_CONFERE` antes de tocar a origem. Medido de dentro do nó: ISP BR confere
+(`200.234.132.153`, ML Telecom), handshake em `certificado.sso.acesso.gov.br` fecha, GETs do SIDEB e
+do gov.br `200`. Os quatro hosts da cadeia **não negociam ALPN** (openssl confirma), então o POST do
+certificado vai por HTTP/1.1 — é esse o caminho tunelado. 140 testes verdes. Corrida de 09/11 na
+janela responde só o score do hCaptcha; comando e pré-requisitos no [Estado](README.md).
+
 06/11,18h — **o teto de 1 h é do protocolo**: `idp.sp.gov.br/.../auth?max_age=3600` (lido no tráfego
 de 17h32) e `wfresh=0` nas pernas WS-Fed. A série do mantenedor confirma: 839 rodadas de 5 min desde
 03/11, só **13 ativas (51min14s)**, recusa às 23:22:07Z e 826 rodadas pausadas sem rede — **GET de

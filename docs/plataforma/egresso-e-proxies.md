@@ -50,12 +50,22 @@ o estágio (aqui, o `authorization_id`), nunca por tempo fixo.
 `cndt-certidao.tst.jus.br` e `www.registradores.onr.org.br` (`exit 56`, reset). Nenhum dos dois
 precisa do ISP hoje.
 
-**O que isto destrava e o que NÃO destrava:** a rota do certificado do gov.br é alcançável por este
-IP, então o experimento de SP de segunda deixa de ter o alcance como dúvida — a dúvida passa a ser
-só o **score do hCaptcha**. 🔴 **Mas falta código:** `ferramentas/sefaz-sp-autenticar-a1.mjs` é
-cliente Node em HTTP puro com mTLS e **não tem suporte a proxy** — apontar o A1 no ISP exige túnel
-`CONNECT` autenticado ANTES do handshake TLS. Sem isso, a medição de segunda sai pelo IP do
-datacenter, como as de 05 e 06/11.
+**O que isto destrava:** a rota do certificado do gov.br é alcançável por este IP, então o
+experimento de SP de segunda deixa de ter o alcance como dúvida — a dúvida passa a ser só o **score
+do hCaptcha**.
+
+✅ **22h — o código que faltava está pronto.** `src/sefaz-sp/tunel-proxy.mjs` abre `CONNECT`
+autenticado e entrega o soquete cru; o TLS com o A1 vai por cima, então o proxy nunca vê a chave
+privada. Egresso é declarado em `RPA_SP_PROXY` com o mesmo vocabulário de `App\Support\Egresso`
+(`direto`/`isp`/`residencial`/`mobile`), **configuração errada levanta erro em vez de cair para
+`direto`**, e um controle neutro pelo MESMO túnel confere o IP antes da cadeia: divergência aborta
+sem tocar a origem. Comando da corrida e pré-requisitos em
+[`docs/provedores/sefaz-sp/README.md`](../provedores/sefaz-sp/README.md).
+
+⚠️ **Defeito achado ao escrever esse controle: o `fetch` global do Node (undici) IGNORA `agent` em
+silêncio** — ele quer `dispatcher`. A primeira versão do controle neutro saía DIRETO enquanto a
+cadeia saía pelo túnel, isto é, a função feita para pegar medição com IP errado estava ela mesma
+medindo o IP errado. Controle de egresso vai por `node:https` com `agent`, nunca por `fetch`.
 
 ## 🔴 2026-11-06,18h — o ISP estático está FORA: `407` na porta, assinatura vencida em 28/10
 

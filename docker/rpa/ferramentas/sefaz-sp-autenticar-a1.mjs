@@ -6,13 +6,21 @@
  * e "o nosso navegador convoca o widget" (defeito nosso). Zero emissão, zero solver, zero gasto
  * externo. Nunca digita CPF, senha ou segundo fator, e nunca repete o POST do certificado.
  *
- *   node ferramentas/sefaz-sp-autenticar-a1.mjs /estado/sefaz-sp/a1-<data> --executar-uma-vez
+ *   RPA_SP_PROXY=isp node ferramentas/sefaz-sp-autenticar-a1.mjs /estado/sefaz-sp/a1-<data> --executar-uma-vez
  *
  * Exige dia útil entre 06h e 21h BRT: é a janela de atendimento do SIDEB, e fora dela a cadeia
  * mede indisponibilidade do portal, não autenticação.
+ *
+ * 🔴 **O egresso é declarado, nunca presumido** (`RPA_SP_PROXY`: `direto` · `isp` · `residencial` ·
+ * `mobile`). Alcance é do par origem × IP de saída, então "o gov.br recusou" sem dizer de qual IP
+ * não é medição. Pedido o ISP, a cadeia inteira — GETs, sonda de ALPN e o POST do certificado com
+ * mTLS — sai por túnel `CONNECT`, e um controle neutro confere o IP ANTES de a cadeia começar:
+ * divergência ABORTA sem tocar na origem. Medido em 06/11,21h que este ISP alcança
+ * `certificado.sso.acesso.gov.br`, `idp.sp.gov.br` e o SIDEB.
  */
 import { mkdir, open } from 'node:fs/promises';
 import { request, Agent } from 'node:https';
+import http2 from 'node:http2';
 import { createHash, createCipheriv, randomBytes } from 'node:crypto';
 import { comExclusaoSp } from '../src/sefaz-sp/exclusao.mjs';
 import { janelaExperimentoSp } from '../src/sefaz-sp/experimento.mjs';
@@ -22,6 +30,8 @@ import { percorrerCadeiaSp } from '../src/sefaz-sp/autenticacao-a1.mjs';
 import { enviarPorH2, criarEnvioSp, alpnDoHost, cabecalhosNavegadorSp,
   descomprimirSp } from '../src/sefaz-sp/transporte-h2.mjs';
 import { lerParTlsSp, resumoParTlsSp } from '../src/sefaz-sp/credencial-a1.mjs';
+import { lerProxySp, resumoEgressoSp, conferirEgressoSp, conectarTlsPorTunel,
+  agenteTunelSp } from '../src/sefaz-sp/tunel-proxy.mjs';
 
 /** Identidade do navegador instalado aqui; sem isto o login do gov.br devolveu 500 (06/11,16h16). */
 const IDENTIDADE = cabecalhosNavegadorSp(process.env.RPA_CHROME_VERSAO || '153.0.8010.36');
@@ -31,6 +41,24 @@ if (!base || !process.argv.includes('--executar-uma-vez')) throw Error('AUTENTIC
 if (!janelaExperimentoSp()) throw Error('FORA_JANELA_SP');
 const { RPA_A1_PFX: pfx, RPA_A1_SENHA: senha, RPA_TOKEN: token } = process.env;
 if (!pfx || !senha || !token) throw Error('A1_SP_NAO_PROVISIONADO');
+
+// 🔴 Antes de qualquer byte para a origem: QUAL saída. Endereço faltando levanta erro aqui, e não
+// vira "saiu direto" silencioso — artefato que mente sobre o egresso é pior que artefato nenhum.
+const proxy = lerProxySp();
+
+/** Conector de h2 e de ALPN pelo túnel; sem proxy, os padrões do transporte valem como sempre. */
+const conectarH2 = proxy
+  ? async (origem, opcoesTls) => {
+    const soquete = await conectarTlsPorTunel({ proxy, url: origem, opcoesTls, alpn: ['h2', 'http/1.1'] });
+
+    return http2.connect(origem, { ...opcoesTls, createConnection: () => soquete });
+  }
+  : undefined;
+const conectarAlpn = proxy
+  ? o => conectarTlsPorTunel({ proxy, url: `https://${o.host}:${o.port}`, alpn: o.ALPNProtocols })
+  : undefined;
+/** Um agente por processo para os GETs: `keepAlive: false` já garante um túnel por pedido. */
+const agenteH1 = proxy ? agenteTunelSp({ proxy }) : null;
 
 const certificado = await lerCertificadoPublicoSe(pfx, senha, { legado: true });
 if (!conferirTitularSe(certificado.subject, certificado.validFrom, certificado.validTo)) throw Error('TITULAR_A1_SP_RECUSADO');
@@ -71,8 +99,10 @@ const enviar = (u, { metodo = 'GET', headers = {}, corpo = null, agent = null })
 const protocolos = [];
 const envio = criarEnvioSp({
   enviarH2: p => enviarPorH2({ url: p.url, metodo: p.metodo, headers: p.headers, corpo: p.corpo,
-    opcoesTls: p.opcoesTls ?? {} }),
-  enviarH1: p => enviar(p.url, { metodo: p.metodo, headers: p.headers, corpo: p.corpo, agent: p.agent ?? null }),
+    opcoesTls: p.opcoesTls ?? {}, ...(conectarH2 ? { conectar: conectarH2 } : {}) }),
+  // 🔴 `p.agent ?? agenteH1`: sem este fallback os GETs sairiam DIRETO enquanto o POST do
+  // certificado sairia pelo túnel — meia cadeia por cada IP, e nenhuma conclusão possível.
+  enviarH1: p => enviar(p.url, { metodo: p.metodo, headers: p.headers, corpo: p.corpo, agent: p.agent ?? agenteH1 }),
   registrarProtocolo: (host, protocolo) => protocolos.push({ host, protocolo, decidido_por: 'sonda-get' }),
 });
 
@@ -101,7 +131,7 @@ const postCertificado = async pedido => {
   // 🔴 O protocolo do POST é decidido por ALPN ANTES do ato, num aperto de mão TLS sem pedido
   // nenhum: `criarEnvioSp` se recusa a repetir POST em outro transporte, porque o erro pode chegar
   // DEPOIS de a origem receber o certificado, e reenviar seria autenticar duas vezes.
-  const protocolo = await alpnDoHost(u.origin);
+  const protocolo = await alpnDoHost(u.origin, conectarAlpn ? { conectar: conectarAlpn } : {});
   protocolos.push({ host: u.hostname, protocolo, decidido_por: 'alpn' });
   await registrar('CERTIFICADO_PROTOCOLO', { host: u.hostname, protocolo });
 
@@ -113,7 +143,8 @@ const postCertificado = async pedido => {
     return r;
   }
 
-  const agent = new Agent({ ...tls, keepAlive: false });
+  // O A1 vai no TLS de dentro do túnel: `CONNECT` só repassa bytes, então o proxy nunca vê a chave.
+  const agent = proxy ? agenteTunelSp({ proxy, opcoesTls: tls }) : new Agent({ ...tls, keepAlive: false });
   try {
     const r = await enviar(u, { metodo: 'POST', corpo: pedido.corpo, agent, headers });
     await registrar('POST_CERTIFICADO', { url: u.href, http: r.http, headers: r.headers, bytes_base64: r.bytes.toString('base64') });
@@ -122,9 +153,21 @@ const postCertificado = async pedido => {
   } finally { agent.destroy(); }
 };
 
+const egresso = await conferirEgressoSp({ proxy });
+await registrar('EGRESSO', egresso);
+
 const resultado = await comExclusaoSp(async () => {
   await registrar('RESERVA', { iniciado_em: new Date().toISOString(), max_post_certificado: 1, max_emissoes: 0,
+    egresso: resumoEgressoSp(proxy),
     hipotese: 'Login gov.br por A1 em HTTP puro não carrega o widget de hCaptcha; medir custo de autenticar por pedido' });
+
+  // 🔴 Controle neutro ANTES da cadeia, pelo MESMO túnel. Túnel que cai e deixa o cliente sair
+  // direto não dá erro — dá uma medição atribuída ao IP errado, e o único jeito de pegar isso é
+  // conferir o IP de saída. Divergência ABORTA: zero pedido à origem, zero POST de certificado.
+  if (proxy && !egresso.confere) {
+    return { desfecho: 'ABORTADO_EGRESSO_NAO_CONFERE', egresso, post_certificado: 0 };
+  }
+
   try {
     return await percorrerCadeiaSp({ buscar, postCertificado, registrar });
   } catch (e) {
@@ -133,5 +176,7 @@ const resultado = await comExclusaoSp(async () => {
 });
 
 // Nada de valor de cookie, token ou CSRF no resumo público: eles só existem nos artefatos cifrados.
-console.log(JSON.stringify({ ...resultado, protocolos, emissao: false, solver: 0, gasto_externo_reais: 0,
-  medido_em: new Date().toISOString() }, null, 2));
+agenteH1?.destroy();
+
+console.log(JSON.stringify({ ...resultado, protocolos, egresso: { ...resumoEgressoSp(proxy), ...egresso },
+  emissao: false, solver: 0, gasto_externo_reais: 0, medido_em: new Date().toISOString() }, null, 2));

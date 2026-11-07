@@ -40,6 +40,10 @@ export function semSuporteH2(erro) {
 /**
  * UM pedido por HTTP/2. `conectar` é injetado para o teste ligar num servidor de loopback h2c; a
  * execução real usa `http2.connect` com as opções de TLS (o PFX do A1, no POST do certificado).
+ *
+ * 🔴 O retorno de `conectar` é AGUARDADO. Sai de graça para `http2.connect`, que devolve a sessão
+ * na hora, e é o que permite injetar um conector que primeiro abre um túnel `CONNECT` (assíncrono
+ * por natureza) e só então monta a sessão h2 sobre o soquete pronto — ver `tunel-proxy.mjs`.
  */
 export async function enviarPorH2({
   url, metodo = 'GET', headers = {}, corpo = null, opcoesTls = {},
@@ -52,7 +56,7 @@ export async function enviarPorH2({
     if (!PROIBIDOS_H2.has(chave) && !chave.startsWith(':') && valor != null) limpos[chave] = valor;
   }
 
-  const cliente = conectar(u.origin, opcoesTls);
+  const cliente = await conectar(u.origin, opcoesTls);
   try {
     return await new Promise((resolve, reject) => {
       let fechado = false;
@@ -127,18 +131,35 @@ export function alpnDoHost(origem, { conectar = tls.connect, timeoutMs = 10000 }
   const u = new URL(origem);
 
   return new Promise((resolve, reject) => {
-    const soquete = conectar({ host: u.hostname, port: Number(u.port || 443), servername: u.hostname,
-      ALPNProtocols: ['h2', 'http/1.1'] });
-    let fechado = false;
-    const encerrar = () => { fechado = true;clearTimeout(cronometro);soquete.destroy(); };
+    let fechado = false, soquete = null;
+    const encerrar = () => {
+      fechado = true;clearTimeout(cronometro);
+      try { soquete?.destroy(); } catch { /* já morto */ }
+    };
     const cronometro = setTimeout(() => { if (!fechado) { encerrar();reject(Error('TEMPO_ALPN_SP')); } }, timeoutMs);
-    soquete.on('error', e => { if (!fechado) { encerrar();reject(e); } });
-    soquete.on('secureConnect', () => {
+    const falhar = e => { if (!fechado) { encerrar();reject(e); } };
+    const ler = () => {
       if (fechado) return;
       const negociado = soquete.alpnProtocol;
       encerrar();
       resolve(negociado === 'h2' ? 'h2' : 'http/1.1');
-    });
+    };
+
+    // O conector pode ser síncrono (`tls.connect`) ou devolver promessa (túnel `CONNECT`).
+    Promise.resolve()
+      .then(() => conectar({ host: u.hostname, port: Number(u.port || 443), servername: u.hostname,
+        ALPNProtocols: ['h2', 'http/1.1'] }))
+      .then(s => {
+        if (fechado) { try { s?.destroy(); } catch { /* já morto */ } return; }
+        soquete = s;
+        s.on('error', falhar);
+        // 🔴 Conector por túnel resolve DEPOIS do `secureConnect`: esperar o evento aqui travaria
+        // até o timeout. A marca é posta por quem já apertou a mão, nunca inferida do soquete —
+        // `alpnProtocol` vale `null` antes do handshake e `false` quando não houve ALPN, e
+        // confundir os dois daria "http/1.1 presumido" num host que fala h2.
+        if (s.alpnJaNegociado) return ler();
+        s.on('secureConnect', ler);
+      }, falhar);
   });
 }
 

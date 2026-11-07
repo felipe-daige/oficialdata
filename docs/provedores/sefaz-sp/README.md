@@ -9,6 +9,77 @@ tags: [provedor, origem, sefaz-sp, cnd-estadual, govbr]
 
 [Origens](../origens.md) · [Spec estadual](../sefaz-estaduais/caminho-proprio.md)
 
+## 06/11,22h — A1 por EGRESSO DECLARADO: túnel `CONNECT` pronto, e o ISP BR alcança a rota do certificado
+
+Trabalho de código, zero contato de autenticação com a origem. O que mudou: a cadeia de SP deixou de
+sair sempre pelo IP do datacenter. `ferramentas/sefaz-sp-autenticar-a1.mjs` era cliente Node em HTTP
+puro com mTLS e **não tinha como falar por proxy** — era o que impedia medir o login por certificado
+de outro IP.
+
+**Peça nova:** [`src/sefaz-sp/tunel-proxy.mjs`](../../../docker/rpa/src/sefaz-sp/tunel-proxy.mjs).
+Abre `CONNECT` autenticado e entrega o soquete CRU; o TLS (com o A1 dentro) é apertado por cima.
+🔴 **É o único jeito de atravessar proxy levando o A1 ponta a ponta:** proxy que terminasse TLS veria
+a chave privada, e `CONNECT` não termina nada — só repassa bytes.
+
+**Vocabulário igual ao do Laravel** (`App\Support\Egresso`), na env `RPA_SP_PROXY`: `direto` ·
+`isp` · `residencial` · `mobile`. O endereço vem das variáveis que já existem para aquele egresso,
+sem segunda cópia do segredo no `.env`.
+
+🔴 **Configuração errada LEVANTA ERRO; nunca cai para `direto` em silêncio.** Pedir `isp` sem
+endereço dá `EGRESSO_SP_SEM_ENDERECO:isp`, nome desconhecido dá `EGRESSO_SP_DESCONHECIDO:<nome>`.
+E antes de a cadeia começar, um **controle neutro pelo MESMO túnel** confere o IP de saída:
+divergência devolve `ABORTADO_EGRESSO_NAO_CONFERE` **sem um pedido à origem e sem POST de
+certificado**. Motivo: túnel que cai e deixa o cliente sair direto não dá erro — dá uma medição
+atribuída ao IP errado, que é o defeito que custou os 9 dias calados da CRF FGTS.
+
+**Medido hoje, de dentro do `oficialdata-rpa-sp-autonomia-1`:**
+
+| Prova | Resultado |
+|---|---|
+| Controle neutro pelo túnel | `200`, `ip=200.234.132.153`, `org=AS10704 ML Telecom`, `pais=BR`, `confere=true` |
+| Handshake TLS em `certificado.sso.acesso.gov.br` pelo túnel | fecha; ALPN lido |
+| GET do SIDEB e do `sso.acesso.gov.br/login` pelo túnel | `200` / `200`, iguais ao direto |
+| Senha do proxy errada | `TUNEL_SP_AUTENTICACAO_RECUSADA:407`, `confere=false` → abortaria |
+| `RPA_SP_PROXY=isp` sem endereço | levanta, não sai direto |
+
+⚠️ **Achado colateral que corrige a leitura do transporte:** `certificado.sso.acesso.gov.br`,
+`idp.sp.gov.br`, `www4.fazenda.sp.gov.br` e `sso.acesso.gov.br` **não negociam ALPN nenhum**
+(confirmado por `openssl s_client -alpn h2,http/1.1`: *"No ALPN negotiated"*, direto E pelo túnel).
+Então `alpnDoHost` devolve `http/1.1` e o POST do certificado vai pelo agente HTTP/1.1 — é esse o
+caminho que precisa do túnel, não o h2. O h2 segue tentado primeiro nos GETs e cai para h1 pela
+sonda de sempre.
+
+### Como rodar na segunda (09/11), dentro da janela 06h–21h
+
+O contêiner **não é do compose** (`docker run` manual, imagem `oficialdata-rpa-fiscal:20261105-1`) e
+**`/app` não é montado** — o código novo foi instalado no contêiner em 06/11,22h. `RPA_A1_PFX`,
+`RPA_A1_SENHA` e `RPA_TOKEN` já estão no ambiente dele; só os quatro do proxy entram no `exec`, e é
+de propósito: o egresso fica sendo decisão explícita de cada corrida.
+
+```bash
+docker exec \
+  -e RPA_SP_PROXY=isp \
+  -e RPA_PROXY_ISP_HOST="$RPA_PROXY_ISP_HOST" -e RPA_PROXY_ISP_PORTA="$RPA_PROXY_ISP_PORTA" \
+  -e RPA_PROXY_ISP_USUARIO="$RPA_PROXY_ISP_USUARIO" -e RPA_PROXY_ISP_SENHA="$RPA_PROXY_ISP_SENHA" \
+  oficialdata-rpa-sp-autonomia-1 \
+  node /app/ferramentas/sefaz-sp-autenticar-a1.mjs /estado/sefaz-sp/a1-20261109 --executar-uma-vez
+```
+
+🔴 **Antes de disparar, dois pré-requisitos que não são negociáveis:**
+1. **Espaçamento.** O F5 Shape do `/authorize` se resolve com silêncio, não com proxy: 64 min
+   bastaram em 06/11,17h32. Conferir quando foi o último contato antes de rodar.
+2. **Recriar o contêiner APAGA o código instalado** (ele vive na camada de escrita, não em volume).
+   Depois de qualquer `docker rm`/recreate, reinstalar os três arquivos — `/app/src` e
+   `/app/src/sefaz-sp` são `555` por endurecimento da imagem, então é `chmod u+w` no diretório,
+   gravar, e **devolver o modo**.
+
+**O que a corrida responde:** só o **score do hCaptcha** no login por certificado. O alcance já foi
+medido e passa. Teto de 1 POST de certificado, zero emissão, zero solver, R$ 0 — as guardas
+`CERTIFICADO_SP_SEM_REPETICAO` e `FORA_JANELA_SP` seguem no lugar, conferidas no contêiner.
+
+140 testes Node verdes em `testes/sefaz-sp*.test.mjs` (11 novos no túnel), sem regressão nos 19 do
+transporte.
+
 ## 06/11,18h — o teto de 1 h é do PROTOCOLO: o IdP de SP pede `max_age=3600`
 
 Fecha a hipótese que estava aberta desde 03/11,20h22 (“teto fixo da sessão/credencial” *versus*
