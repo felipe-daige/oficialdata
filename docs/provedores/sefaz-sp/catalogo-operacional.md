@@ -9,6 +9,16 @@ tags: [provedor, catalogo, sefaz-sp]
 
 [Contrato e estado](README.md) · [Ledger](smokes.md)
 
+09/11,20h42 — **corrida pelo ISP: cadeia inteira andou, F5 Shape barrou ANTES do certificado.**
+Egresso conferido (`200.234.132.153`, ML Telecom), `post_certificado: 0`, R$ 0. O `200` final do
+`sso.acesso.gov.br/login` eram 7.306 B de desafio JS (`bobcmn`/`TSPD`/`ie9rgb4`, sem `<form>`), daí
+`ENTRADA_CERTIFICADO_SP_AUSENTE`. **Score do hCaptcha segue sem resposta.** Duas crenças caem: o F5
+NÃO se resolve com espaçamento (3 dias de silêncio e desafiou; o que mudou foi o egresso), e o login
+por certificado NÃO é fechado por captcha — o Felipe logou do notebook com certificado e nenhum
+captcha apareceu, então o token é emitido em silêncio pelo navegador real. Direção nova: apresentar
+o A1 pelo PRÓPRIO Chrome (`pk12util` + `AutoSelectCertificateForUrls` + `comChromeHonesto`, peças
+todas conferidas no nó). [Estado](README.md) · [Ledger](smokes.md).
+
 06/11,22h — **A1 agora sai por egresso DECLARADO** (`RPA_SP_PROXY`: direto/isp/residencial/mobile).
 Peça nova `src/sefaz-sp/tunel-proxy.mjs`: `CONNECT` autenticado, soquete cru, TLS com o A1 por cima —
 proxy nunca vê a chave. Configuração errada levanta erro e controle neutro pelo mesmo túnel aborta

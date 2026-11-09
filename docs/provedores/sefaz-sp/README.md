@@ -9,6 +9,40 @@ tags: [provedor, origem, sefaz-sp, cnd-estadual, govbr]
 
 [Origens](../origens.md) · [Spec estadual](../sefaz-estaduais/caminho-proprio.md)
 
+## 🔴 09/11,20h42 — a cadeia andou inteira pelo ISP, e o F5 Shape barrou ANTES do certificado
+
+Corrida feita na janela, egresso conferido (`confere: true`, `200.234.132.153`, ML Telecom).
+`post_certificado: 0`, R$ 0. Os nove saltos responderam; o último, `sso.acesso.gov.br/login?...
+authorization_id=1a1c2b17547`, veio `200` com **7.306 B de desafio JS do F5 Shape** — `bobcmn`,
+`failureConfig`, `TSPD`, `ie9rgb4`, e **sem `<form>`, sem `<input>`, sem o título do gov.br**. Daí o
+`ENTRADA_CERTIFICADO_SP_AUSENTE`: não havia entrada de certificado no HTML porque não era a tela de
+login. **A pergunta do score do hCaptcha segue SEM RESPOSTA.** Tabela por etapa no [ledger](smokes.md).
+
+🔴 **Duas crenças deste diretório caem com esta corrida:**
+
+1. **"O F5 Shape se resolve com ESPAÇAMENTO, não com proxy — 64 min bastaram em 06/11,17h32."**
+   Falso como mecanismo. Hoje havia **3 dias** de silêncio e ele desafiou. O que mudou foi o
+   EGRESSO: 06/11 saiu direto, hoje pelo ISP. Ou o F5 pontua pior a faixa do IPRoyal, ou o desafio é
+   rotativo — uma corrida de cada não separa as duas hipóteses.
+2. **"Login de máquina no gov.br está FECHADO por hCaptcha."** Exagerado. Em 09/11 o Felipe logou no
+   gov.br **com certificado digital, do notebook dele, e nenhum captcha apareceu**. Então o hCaptcha
+   ali é invisível/passivo: o navegador real emite o token em silêncio. O `400`/`FERL0010000` de
+   06/11 não é "a origem nos barra", é **cliente sem token nenhum**. O que está fechado é o caminho
+   do cliente HTTP puro, não o login por certificado.
+
+**Consequência de direção: o alvo deixa de ser "resolver captcha" e passa a ser "ser navegador
+real".** O A1 tem de ser apresentado pelo PRÓPRIO Chrome no handshake, e as peças para isso já estão
+no `oficialdata-rpa-sp-autonomia-1`, conferidas em 09/11: `pk12util` e `certutil`
+(`libnss3-tools 2:3.87.1`), `/etc/opt/chrome/policies/managed` (onde entra
+`AutoSelectCertificateForUrls`, que elimina o diálogo de escolha), Google Chrome **153.0.8010.36**
+amd64, `comChromeHonesto` em `/app/src/navegador-honesto.js` e o A1 em `/run/certificado/empresa.pfx`.
+O Chrome honesto resolve o F5 Shape por construção — ele executa o JS.
+
+O que falta é construir: importar o A1 numa NSS DB do perfil, escrever a política de auto-seleção
+para `certificado.sso.acesso.gov.br`, e percorrer a cadeia com o Chrome honesto. Medir **direto
+primeiro** (o IP do datacenter não foi desafiado em 06/11) e o ISP como segunda medição, nunca as
+duas na mesma corrida.
+
 ## 06/11,22h — A1 por EGRESSO DECLARADO: túnel `CONNECT` pronto, e o ISP BR alcança a rota do certificado
 
 Trabalho de código, zero contato de autenticação com a origem. O que mudou: a cadeia de SP deixou de

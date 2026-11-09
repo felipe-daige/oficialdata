@@ -1291,3 +1291,31 @@ media ausência de CAMPO no formulário, não ausência de exigência — **corr
 Limites desta medição: não separa “certificado recusado” de “contexto sem hCaptcha válido”, porque a
 página já vinha com o erro; o `302` sem `set-cookie` prova apenas que **nenhuma sessão nasceu**.
 Nenhum solver foi executado, nenhum cookie alterado, nenhum JavaScript do gov.br modificado.
+
+## 2026-11-09,20h42 — cadeia inteira pelo ISP BR, e o F5 Shape barrou ANTES do certificado
+
+Primeira corrida do A1 por egresso declarado (`RPA_SP_PROXY=isp`). R$ 0, zero emissão, zero solver,
+**`post_certificado: 0`**. Guardas `CERTIFICADO_SP_SEM_REPETICAO` e `FORA_JANELA_SP` no lugar.
+
+| Etapa | Resultado |
+|---|---|
+| Controle neutro de egresso | `200`, `ip=200.234.132.153`, `AS10704 ML Telecom`, `BR`, **`confere: true`** |
+| `www4.fazenda.sp.gov.br/SIDEB/.../EmitirECND` | `302` → STS da SEFAZ (http/1.1) |
+| `identityprd` LoginPortalSSO → Account/Login → IDP_SP.SSO | `302`/`302`/`302`/`302` (h2) |
+| `idp.sp.gov.br/.../auth` | `303` → broker govbr (h2) |
+| `idp.sp.gov.br/.../broker/govbr/login` | `303` → `sso.acesso.gov.br/authorize` |
+| `sso.acesso.gov.br/authorize` | `302` → `/login?client_id=idp.sp.gov.br&authorization_id=1a1c2b17547` |
+| `sso.acesso.gov.br/login` | **`200`, 7.306 B — desafio JS do F5 Shape** |
+| Desfecho | `FALHA_SEM_REPETICAO` / `ENTRADA_CERTIFICADO_SP_AUSENTE` |
+
+🔴 **O `200` final NÃO é a tela de login.** Marcadores lidos no artefato decifrado: `bobcmn`,
+`failureConfig`, `TSPD`, `ie9rgb4` presentes; `<form>`, `<input>` e o título do gov.br **ausentes**;
+`set-cookie` de três cookies `TS*` com `Max-Age=30`. Cliente HTTP puro não executa o JS, então não
+existe entrada de certificado para extrair — o `ENTRADA_CERTIFICADO_SP_AUSENTE` é veredito do
+**desafio**, não da origem e não do hCaptcha. **A corrida não respondeu a pergunta do score.**
+
+🔴 **E ela derruba a afirmação de 06/11: o F5 Shape NÃO se resolve com espaçamento.** Havia **3 dias**
+de silêncio (último contato real 06/11,17h32) e ele desafiou igual. A variável que mudou foi o
+EGRESSO — 06/11 saiu direto e passou com só o cookie `TS*`; hoje saiu pelo ISP e foi desafiado. Ou o
+F5 pontua pior a faixa do IPRoyal, ou o desafio é rotativo; **com uma corrida de cada não se separa
+as duas**. Não repetir a frase "64 min de silêncio bastam" como se fosse mecanismo conhecido.
