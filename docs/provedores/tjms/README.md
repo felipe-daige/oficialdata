@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-02
+atualizado: 2026-11-21
 owner: OficialData
 tags: [judicial, tribunal, tjms]
 ---
@@ -196,6 +196,22 @@ eproc "deverão ser objeto de certidão complementar própria", sem indicar onde
 `eproc` (nomes testados devolvem "Cliente não encontrado").
 
 - 2026-10-14 — Consumo nos relatórios espera emissão/arquivamento do pedido, mesmo com lote concluído; regra compartilhada, sem mudança no contrato/gates do tribunal. Validação local, sem emissão, registrada no ledger.
+
+## Certidões eproc — sessão gov.br viva em 21/11/2026
+
+O portal `certidoes.tjms.jus.br` agora autentica pelo gov.br (`/login` → `sso.acesso.gov.br`), e a
+primeira entrada exige o **"Autorizar"** do compartilhamento de dados ("Serviço: Sistema de
+Certidões"), clique humano uma única vez. Sessão importada no `rpa-1` em 21/11 (Chrome :90,
+`govbr-recuperacao`), válida por 2 h e renovada pelo vigia eproc (`eproc-certidoes-relogar.mjs`, que
+agora inclui `tjms`). Diferenças medidas em relação a TJSP/TJSC, já no código:
+
+- cookie de sessão é **`certidoes_session`** (TJSP/TJSC: `certidao_session`), renovado por `Max-Age=7200`;
+- o portal grava um cookie **sem nome**, descartado na importação (antes recusava o jar inteiro);
+- marcador de autenticado `/logout` igual aos outros dois.
+
+`docker/rpa/src/tjsp-eproc/login.js` foi copiado para a imagem viva do `rpa-1` (`docker cp` +
+restart) — a imagem ainda não foi reconstruída. Falta: formulário autenticado (modelos/campos), fonte,
+protocolo autorizado e PDF real; a manutenção própria do servidor segue só TJSP/TJSC.
 
 ## Auditoria do kit CNPJ — 01/11/2026
 

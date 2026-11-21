@@ -53,6 +53,24 @@ CloudFront do TJES recusa o que não é navegação de página — só `Page.nav
 `pje-senha-vigia.sh` não tem o que digitar e a próxima assinatura volta a parar no diálogo
 "Informe a senha". Criar o arquivo fecha essa ponta (comando abaixo).
 
+## 🔴 21/11/2026 — login técnico OK, PJe recusa o responsável pela PJ
+
+Depois de um restart do contêiner, o login inteiro voltou a funcionar sem pessoa, menos a AWS WAF:
+certificado → senha do A1 (`/estado/a1-senha.txt` existe desde 21/11) → TOTP. Mas o PJe devolve
+`/pje/publico/usuario/cadastro.seam`: **"Não foi possível confirmar os dados do responsável pela
+pessoa jurídica, por favor, entre em contato com o suporte do tribunal."** Em 08/11 o mesmo
+certificado abria o painel; a versão do PJe mudou em 19/11 (`2.6.1.0.4.0`). Não é contornável por
+robô — depende do suporte do TJES. Correções técnicas do dia:
+
+- o restart apaga `/var/www` (fora do volume): o PJe Office perde a config. O certificado foi
+  recadastrado por "Configurar um novo certificado → A1" apontando
+  `/dados/app/private/certificados/sistema/fdd-63112970000107.pfx`; cópia da config em
+  `/estado/home/.pjeoffice-pro/pjeoffice-pro.config.var-www`;
+- 🔴 o `input[name=totpSecret]` do Keycloak é o segredo **cru**; o vigia o decodificava como base32 e
+  o cadastro do TOTP dava "Código inválido" em loop. Corrigido (`pje-tjes/2fa-vigia.mjs`, confere o
+  vetor da RFC 6238). O cadastro de 21/11 trocou o segredo: a URI antiga do celular não vale mais;
+- "Autorização de site" do PJe Office respondida com "Sempre" para `sso.cloud.pje.jus.br`.
+
 ## Login por certificado — estado em 06/11/2026
 
 Decisão do Felipe em 05/11: **login por certificado A1** (não gov.br). O que se descobriu em 06/11
@@ -139,7 +157,8 @@ que mede número → partes/movimentos e testa descoberta por CPF/CNPJ. Detalhe 
 
 - [x] **Verificação humana da AWS WAF** vencida em 08/11 pelo Felipe (VNC `5907`); é o único passo
       que não automatiza e volta a cada sessão nova.
-- [ ] `/estado/a1-senha.txt` (comando acima) para o vigia da senha assinar sem pessoa.
+- [x] `/estado/a1-senha.txt` criado em 21/11 (modo 600, a partir de `CONSULTAS_A1_SENHA`).
+- [ ] 🔴 Suporte do TJES: "não foi possível confirmar os dados do responsável pela pessoa jurídica" (21/11).
 - [x] Cadastro do TOTP concluído em 08/11 (vigia). Falta levar a URI `otpauth://` para o celular.
 - [x] **Sessão inscrita no painel** (06/11): `CatalogoSessoes` aponta o nó novo, o perfil e o passo
       humano real; `JuntasSessaoVigia::JUNTAS` ganhou o rótulo do sinal `pjetjes`; o keep-alive

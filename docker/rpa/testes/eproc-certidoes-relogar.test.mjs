@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { etapa, entradaDe, precisaRelogar, relogar } from '../ferramentas/eproc-certidoes-relogar.mjs';
 
-test('entrada só para TJSP e TJSC', () => {
+test('entrada só para os tribunais da lista', () => {
   assert.equal(entradaDe('tjsc'), 'https://certidoes.tjsc.jus.br/identificarSolicitante');
-  assert.throws(() => entradaDe('tjms'));
+  assert.throws(() => entradaDe('tjrs'));
   assert.throws(() => entradaDe('evil.com/x'));
 });
 
@@ -50,4 +50,10 @@ test('sem relogin ligado, para no Login Único sem gastar', { timeout: 20000 }, 
   const r = await relogar('tjsc', { conectar: f.conectar, relogin: null, importar: async () => assert.fail('não importa') });
   assert.equal(r.ok, false);
   assert.match(r.motivo, /sem relogin/);
+});
+
+test('TJMS entra no vigia (21/11/2026): mesmo portal de certidões', async () => {
+  const { TRIBUNAIS, entradaDe } = await import('../ferramentas/eproc-certidoes-relogar.mjs');
+  assert.deepEqual([...TRIBUNAIS], ['tjsp', 'tjsc', 'tjms']);
+  assert.equal(entradaDe('tjms'), 'https://certidoes.tjms.jus.br/login');
 });

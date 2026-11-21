@@ -30,6 +30,8 @@ fi
 docker exec "$container" test -d "$perfil" || { echo "perfil não existe: $perfil" >&2; exit 1; }
 
 if ! docker exec "$container" pgrep -f "^Xvfb :$display " >/dev/null; then
+  # O /tmp sobrevive ao restart do container: trava de Xvfb morto faz o novo recusar o display (21/11/2026).
+  docker exec -u www-data "$container" rm -f "/tmp/.X$display-lock" "/tmp/.X11-unix/X$display"
   docker exec -d -u www-data "$container" sh -c "Xvfb :$display -screen 0 1440x900x24 -nolisten tcp >/tmp/xvfb-$display.log 2>&1"
   sleep 2
 fi

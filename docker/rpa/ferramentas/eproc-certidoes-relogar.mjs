@@ -14,7 +14,8 @@
 //   node eproc-certidoes-relogar.mjs --vigiar        # laço: confere a cada 5 min e reloga o que caiu
 import { appendFile, mkdir, rename, writeFile } from 'node:fs/promises';
 
-export const TRIBUNAIS = Object.freeze(['tjsp', 'tjsc']);
+// TJMS desde 21/11/2026: mesmo portal eproc de certidões, mesmo robô (`docker/rpa/src/tjsp-eproc/login.js`).
+export const TRIBUNAIS = Object.freeze(['tjsp', 'tjsc', 'tjms']);
 const PERFIL = process.env.EPROC_PERFIL || '/estado/chromes/govbr-recuperacao/perfil';
 const RPA = `http://127.0.0.1:${process.env.RPA_PORTA ?? 3000}`;
 const INTERVALO_MS = 5 * 60000;
@@ -27,7 +28,8 @@ const log = (tipo, extra = {}) => appendFile(LOG, `${JSON.stringify({ ts: new Da
 
 export const entradaDe = (uf) => {
   if (!TRIBUNAIS.includes(uf)) throw Error(`tribunal fora da lista: ${uf}`);
-  return `https://certidoes.${uf}.jus.br/identificarSolicitante`;
+  // TJMS (21/11/2026): `/identificarSolicitante` dá 404; o "Entrar com gov.br" da home aponta `/login`.
+  return uf === 'tjms' ? 'https://certidoes.tjms.jus.br/login' : `https://certidoes.${uf}.jus.br/identificarSolicitante`;
 };
 
 /** Onde a aba está, para o laço de login. */
@@ -63,7 +65,8 @@ export const relogar = async (uf, { conectar, relogin, importar = (c) => rota('/
       const url = String(await page.lerUrl().catch(() => ''));
       const e = etapa(uf, url, await page.content().catch(() => ''));
       if (e === 'AUTENTICADO') {
-        const cookies = await page.cookiesDe([`https://certidoes.${uf}.jus.br/`]);
+        // TJMS grava um cookie sem nome; o servidor antigo recusa o jar inteiro por ele (21/11/2026).
+        const cookies = (await page.cookiesDe([`https://certidoes.${uf}.jus.br/`])).filter((c) => c?.name);
         const imp = await importar(cookies);
         r.ok = imp?.estado === 'SUCESSO';
         r.expiraEm = imp?.sessao?.expiraEm ?? null;

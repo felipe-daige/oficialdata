@@ -31,6 +31,19 @@ const base32 = (s) => {
   return Buffer.from(bytes);
 };
 
+// 🔴 O `input[name=totpSecret]` do Keycloak é o segredo CRU (20 caracteres ASCII; a chave do HMAC são
+// os bytes UTF-8 dele), não base32 — o QR e os apps recebem `base32(cru)`. Decodificar o cru como
+// base32 deu "Código inválido" em loop no cadastro de 21/11/2026. Guardamos e calculamos sempre pelo
+// base32 codificado aqui.
+const paraBase32 = (cru) => {
+  const abc = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  let bits = '';
+  for (const b of Buffer.from(cru, 'utf8')) bits += b.toString(2).padStart(8, '0');
+  let out = '';
+  for (let i = 0; i < bits.length; i += 5) out += abc[parseInt(bits.slice(i, i + 5).padEnd(5, '0'), 2)];
+  return out;
+};
+
 const totp = (segredo, t = Date.now()) => {
   const contador = Math.floor(t / 1000 / 30);
   const buf = Buffer.alloc(8);
@@ -70,7 +83,7 @@ for (;;) {
     }
 
     if (estado?.segredo) {
-      const seg = estado.segredo.trim();
+      const seg = paraBase32(estado.segredo.trim());
       guardar(ARQ_SEGREDO, seg);
       guardar(ARQ_URI, `otpauth://totp/${encodeURIComponent(CONTA)}?secret=${seg}&issuer=PJe&algorithm=SHA1&digits=6&period=30\n`);
       const codigo = totp(seg);

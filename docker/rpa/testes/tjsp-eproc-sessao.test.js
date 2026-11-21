@@ -70,6 +70,25 @@ test('cookie TJSP não autentica TJSC; jar SC é separado', async () => {
   assert.equal((await carregarSessao('tjsc', 'tjsp-eproc')).contaId, 'tjsc');
 });
 
+test('TJMS: sessão é `certidoes_session` e cookie sem nome do portal é descartado (21/11/2026)', async () => {
+  const nunca = () => assert.fail('não deveria chamar origem');
+  // O nome do TJSP não autentica o TJMS.
+  await assert.rejects(importarSessao({ tribunal: 'tjms', cookies: [cookie('tjms')] }, nunca), { codigo: 'SESSAO_EXPIRADA' });
+  const r = await importarSessao({ tribunal: 'tjms', cookies: [
+    cookie('tjms', { name: 'certidoes_session' }), cookie('tjms', { name: '', value: 'x', expires: -1 }),
+  ] }, async (url, opcoes) => {
+    assert.equal(url, 'https://certidoes.tjms.jus.br/');
+    assert.equal(opcoes.headers.cookie, 'certidoes_session=antigo');
+    const h = new Headers({ date: new Date().toUTCString() });
+    h.append('set-cookie', 'certidoes_session=novo; Max-Age=7200; Path=/; Secure; HttpOnly');
+    return new Response(pagina, { headers: h });
+  });
+  assert.equal(r.autenticado, true);
+  const salvo = await carregarSessao('tjms', 'tjsp-eproc');
+  assert.equal(salvo.cookies.find((c) => c.name === 'certidoes_session').value, 'novo');
+  assert.equal(salvo.cookies.some((c) => c.name === ''), false);
+});
+
 test('jar ausente é no-op; jar expirado não faz rede nem reimporta as medições antigas', async () => {
   const nunca = () => assert.fail('não deveria chamar origem');
   assert.equal((await manterSessao({}, nunca)).semSessao, true);
@@ -243,10 +262,14 @@ test('CDP captura cookies da aplicação e do SSO e apenas desconecta do Chrome 
 
 test('TJMS importa sessão própria sem aceitar cookies TJSP ou TJSC', async () => {
   assert.equal(portalDe('tjms'), 'certidoes.tjms.jus.br');
-  await importarSessao({ tribunal: 'tjms', cookies: [cookie('tjms'), cookie('tjsp'), cookie('tjsc')] }, async (url, opcoes) => {
+  // O TJMS chama a sessão de `certidoes_session` (medido 21/11/2026), não `certidao_session`.
+  const tjms = cookie('tjms', { name: 'certidoes_session' });
+  await importarSessao({ tribunal: 'tjms', cookies: [tjms, cookie('tjsp'), cookie('tjsc')] }, async (url, opcoes) => {
     assert.equal(url, 'https://certidoes.tjms.jus.br/');
-    assert.equal(opcoes.headers.cookie, 'certidao_session=antigo');
-    return resposta('tjms-novo', { html: '<a href="https://certidoes.tjms.jus.br/logout">Sair</a>' });
+    assert.equal(opcoes.headers.cookie, 'certidoes_session=antigo');
+    const h = new Headers({ date: new Date().toUTCString() });
+    h.append('set-cookie', 'certidoes_session=tjms-novo; Max-Age=7200; Path=/; Secure; HttpOnly');
+    return new Response('<a href="https://certidoes.tjms.jus.br/logout">Sair</a>', { headers: h });
   });
   const salvo = await carregarSessao('tjms', 'tjsp-eproc');
   assert.ok(salvo.cookies.every(c => c.domain === 'certidoes.tjms.jus.br'));

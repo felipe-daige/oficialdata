@@ -5,6 +5,8 @@ import { CODIGO, ESTADO, FalhaRpa } from '../erros.js';
 // Contrato: docs/verticais/advocacia/certidoes-govbr-eproc.md §3.4.
 const FAMILIA = 'tjsp-eproc';
 const PORTAIS = Object.freeze({ tjsp: 'certidoes.tjsp.jus.br', tjsc: 'certidoes.tjsc.jus.br', tjms: 'certidoes.tjms.jus.br' });
+// Cookie de sessão do portal: TJSP/TJSC usam `certidao_session`; o TJMS, `certidoes_session` (medido 21/11/2026).
+const cookieSessao = (host) => (host === 'certidoes.tjms.jus.br' ? 'certidoes_session' : 'certidao_session');
 const filas = new Map();
 
 export const portalDe = (tribunal = 'tjsp') => {
@@ -34,6 +36,8 @@ const cookiesValidos = (cookies, host) => {
     if (!c || typeof c.domain !== 'string') return false;
     // Preserva dispositivo confiável/SSO, mas não credenciais de outras abas.
     if (![host, 'sso.acesso.gov.br', 'sso.tjsc.jus.br'].some((h) => dominioConfere(h, c.domain))) return false;
+    // O portal do TJMS grava um cookie SEM nome (21/11/2026); não autentica nada e recusá-lo derrubava o jar inteiro.
+    if (c.name === '') return false;
     if (typeof c.name !== 'string' || !/^[!#$%&'*+.^_`|~\w-]+$/.test(c.name)
       || typeof c.value !== 'string' || /[\x00-\x20\x7f;,]/.test(c.value)
       || typeof c.path !== 'string' || !c.path.startsWith('/') || !Number.isFinite(c.expires)) {
@@ -89,12 +93,12 @@ const renovarCookies = (cookies, headers, host, agora) => {
       && c.domain.replace(/^\./, '') === domain.replace(/^\./, '') && c.path === cookie.path);
     if (indice >= 0) novos.splice(indice, 1);
     if (!Number.isFinite(validade) || validade > agora) novos.push(cookie);
-    if (cookie.name === 'certidao_session' && cookie.path === '/' && validade > agora) {
+    if (cookie.name === cookieSessao(host) && cookie.path === '/' && validade > agora) {
       expiraEm = new Date(validade).toISOString();
     }
   }
   if (!expiraEm) {
-    throw new FalhaRpa(CODIGO.FORMA_INESPERADA, 'portal não declarou uma nova validade para certidao_session');
+    throw new FalhaRpa(CODIGO.FORMA_INESPERADA, `portal não declarou uma nova validade para ${cookieSessao(host)}`);
   }
   return { cookies: cookiesValidos(novos, host), expiraEm };
 };
@@ -105,8 +109,8 @@ const conferirERenovar = async (tribunal, recebidos, fetchImpl) => {
   const agora = Date.now();
   const enviados = cookies.filter((c) => dominioConfere(host, c.domain) && c.path === '/'
     && (c.expires === -1 || c.expires * 1000 > agora));
-  if (!enviados.some((c) => c.name === 'certidao_session' && c.value !== '')) {
-    throw new FalhaRpa(CODIGO.SESSAO_EXPIRADA, 'não há certidao_session vigente deste tribunal; refaça o login humano');
+  if (!enviados.some((c) => c.name === cookieSessao(host) && c.value !== '')) {
+    throw new FalhaRpa(CODIGO.SESSAO_EXPIRADA, `não há ${cookieSessao(host)} vigente deste tribunal; refaça o login humano`);
   }
 
   let resposta;
