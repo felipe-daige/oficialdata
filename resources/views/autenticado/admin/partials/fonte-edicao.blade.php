@@ -175,7 +175,7 @@
                     <summary>
                         <span><span class="font-semibold">Limiares desta fonte</span>
                             <span class="af-sub">— {{ $temLimiares ? 'calibrada à parte' : 'usando os globais' }}</span></span>
-                        <svg class="af-chevron" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.06l3.71-3.83a.75.75 0 111.08 1.04l-4.25 4.39a.75.75 0 01-1.08 0L5.21 8.27a.75.75 0 01.02-1.06z" clip-rule="evenodd"/></svg>
+                        <svg width="16" height="16" class="af-chevron" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.06l3.71-3.83a.75.75 0 111.08 1.04l-4.25 4.39a.75.75 0 01-1.08 0L5.21 8.27a.75.75 0 01.02-1.06z" clip-rule="evenodd"/></svg>
                     </summary>
                     <div class="af-sub-det__corpo">
                         <p class="af-ajuda">Vazio usa o valor global. Serve para origem sabidamente instável, sem afrouxar o catálogo inteiro.</p>
@@ -215,7 +215,7 @@
             <summary>
                 <span><span class="font-semibold">Trilha (7 dias)</span>
                     <span class="af-sub">— {{ $f['falhas']->count() }} falha(s), {{ $f['transicoes']->count() }} mudança(s) de status</span></span>
-                <svg class="af-chevron" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.06l3.71-3.83a.75.75 0 111.08 1.04l-4.25 4.39a.75.75 0 01-1.08 0L5.21 8.27a.75.75 0 01.02-1.06z" clip-rule="evenodd"/></svg>
+                <svg width="16" height="16" class="af-chevron" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.06l3.71-3.83a.75.75 0 111.08 1.04l-4.25 4.39a.75.75 0 01-1.08 0L5.21 8.27a.75.75 0 01.02-1.06z" clip-rule="evenodd"/></svg>
             </summary>
             <div class="af-sub-det__corpo af-rolagem">
                 @if($f['transicoes']->isNotEmpty())

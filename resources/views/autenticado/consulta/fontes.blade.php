@@ -1,6 +1,10 @@
 <x-abas-produto familia="consultas" atual="nova" />
 <link rel="stylesheet" href="/css/consulta-cnd-ufs.css?v={{ filemtime(public_path('css/consulta-cnd-ufs.css')) }}">
 <script type="application/json" id="cnd-estados-marcas">@json(collect(\App\Support\Uf::NOMES)->map(fn ($nome, $uf) => ['nome' => $nome] + (\App\Support\Consultas\MarcaCnd::para('cnd_estadual', ['uf' => $uf]) ?? [])))</script>
+{{-- Chaves que abrem o seletor "em quais estados?". Vem do BACKEND (`CndEstadualMultiUf::CHAVES`),
+     que é quem fatia o lote por UF — repetir a lista no JS já custou o seletor da CND própria, que
+     nasceu com card e sem como escolher o estado. --}}
+<script type="application/json" id="cnd-multiuf-chaves">@json(\App\Services\Consultas\CndEstadualMultiUf::CHAVES)</script>
 {{-- Catálogo compartilhado. Piloto por alvo: Alvos → Fontes, consulta avulsa,
      dados e preço na mesma página. O fluxo tradicional mantém suas três etapas.
      /app/monitoramento/contratar reutiliza a view e o motor com frequência própria.
@@ -27,11 +31,10 @@
      data-ja-monitorados='@json($jaMonitorados ?? [])'
      data-ja-monitorados-plano='@json($jaMonitoradosPorPlano ?? [])'
      @if(!empty($prefill)) data-prefill='@json($prefill)' @endif>
-    {{-- Largura do shell até 1440 px, a mesma do lote (`.consulta-resultado__pagina`). Sem teto, em
-         tela larga o catálogo abria mais largo que a tela de onde o usuário vinha — "Consultar
-         novamente" do lote mudava a largura da página no meio do caminho (2026-10-14). Abaixo de
-         1440 px nada muda: o espaço que a sidebar retrátil devolve continua virando catálogo. --}}
-    <div class="mx-auto w-full flex flex-1 flex-col px-3 pt-3 pb-4 sm:px-6 sm:pt-8 lg:px-8" style="max-width: 1440px" data-fontes-shell>
+    {{-- Sem teto de largura (12/11/2026, pedido do Felipe): o shell usa a tela toda e os cards
+         crescem junto, porque a grade mantém o número de colunas. O teto de 1440 px (2026-10-14,
+         para casar com o lote) deixava faixas vazias dos dois lados em monitor largo. --}}
+    <div class="mx-auto w-full flex flex-1 flex-col px-3 pt-3 pb-4 sm:px-6 sm:pt-8 lg:px-8" data-fontes-shell>
         @if(!$modoMonitoramento && !$fluxoPorAlvo)
             <x-planos.regras-consultas :compacto="true" class="mb-3" />
         @endif
@@ -103,7 +106,7 @@
             <header class="cfa-titulo"><h1>Escolha as fontes</h1></header>
             <section class="cfa-contexto" data-etapa-painel="1" aria-label="Alvos desta consulta">
                 <details id="cfa-alvos-detalhes" class="cfa-alvos-detalhes">
-                    <summary title="Ver detalhes dos alvos desta consulta"><span class="cfa-alvo-marca" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></svg></span><strong id="cfa-alvos-contagem">Quem será consultado</strong><svg class="cfa-alvos-seta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+                    <summary title="Ver detalhes dos alvos desta consulta"><span class="cfa-alvo-marca" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></svg></span><strong id="cfa-alvos-contagem">Quem será consultado</strong><svg width="16" height="16" class="cfa-alvos-seta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
                     <p id="cfa-alvos-resumo"></p><ul id="cfa-alvos-chips" class="cfa-alvos-chips" hidden></ul>
                 </details>
                 <button type="button" class="cfa-voltar-alvos" id="cfa-editar-alvos" aria-label="Editar alvos">
@@ -372,20 +375,29 @@
         <section id="etapa-revisao" data-etapa-painel="3" style="display:none">
             @if($fluxoPorAlvo)
             <details id="cfa-revisao" class="cfa-revisao">
-                <summary>Revisar por alvo e conferir cobrança</summary>
+                {{-- Fechado, o fecho precisa DIZER o que há dentro. "Revisar…" sozinho não informa
+                     quantas consultas foram escolhidas nem quanto sai — e é justamente isso que
+                     decide se vale abrir. O resumo é escrito por `atualizarSumarioRevisao`.
+                     Nada de `display:flex` no summary: o Chrome apaga o triângulo de abrir. --}}
+                <summary>Revisar consultas e conferir cobrança<span id="cfa-revisao-resumo" class="cfa-revisao-resumo"></span></summary>
             @endif
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
                 <div class="lg:col-span-2 space-y-4 sm:space-y-6">
-                    <div class="bg-white rounded border border-gray-300 overflow-hidden">
-                        <div class="bg-gray-50 px-4 py-2.5 border-b border-gray-200">
-                            <h2 class="text-base font-semibold text-gray-900">O que vai ser executado</h2>
-                            <p class="text-sm text-gray-500 leading-tight">Cada consulta roda uma vez por alvo. O que estiver fora do escopo é recusado sem cobrar.</p>
+                    {{-- FONTES PRIMEIRO. A revisão abria pelo ALVO, e as consultas — que são o que
+                         se escolheu, o que custa e o que pode estar errado — desciam para chips
+                         cinzas de 14px no rodapé de cada linha. Quem confere a compra confere a
+                         LISTA DE CONSULTAS; o alvo a alvo vem depois, como desdobramento. --}}
+                    <div id="revisao-fontes-card" class="bg-white rounded border border-gray-300 overflow-hidden">
+                        <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 border-b border-gray-200 bg-gray-50 px-4 py-2.5">
+                            <h2 class="text-base font-semibold text-gray-900">As consultas escolhidas</h2>
+                            <span id="revisao-fontes-contagem" class="text-sm text-gray-500"></span>
                         </div>
                         {{-- 🔴 ÚLTIMO momento antes de cobrar. PESQUISA processual e CERTIDÃO judicial
                              custam o mesmo (R$ 1,00) e vivem no mesmo catálogo — o usuário 533 comprou
                              `tjsp_primeiro_grau` esperando a certidão do TJSP e recebeu o print da tela
                              do e-SAJ (lote 324, 2026-08-17). Aqui ele ainda consegue voltar e desmarcar;
-                             no resultado, não. Preenchido pelo JS a partir de `data-pesquisa-processual`. --}}
+                             no resultado, não. Preenchido pelo JS a partir de `data-pesquisa-processual`.
+                             Mora no cartão das CONSULTAS: o aviso é sobre elas, não sobre o alvo. --}}
                         <div id="revisao-aviso-pesquisa" class="hidden border-b px-4 py-3"
                              style="background-color:var(--ui-tint-amber-bg);border-color:var(--ui-tint-amber-border)">
                             <p class="text-sm font-semibold leading-snug" style="color:var(--ui-tint-amber-text)">
@@ -400,6 +412,16 @@
                                 <strong>Certidões judiciais</strong>.
                             </p>
                             <p id="revisao-aviso-pesquisa-quais" class="mt-1.5 text-sm leading-snug" style="color:var(--ui-tint-amber-text)"></p>
+                        </div>
+                        {{-- Uma linha por CONSULTA: nome, preço por alvo e em quantos alvos roda.
+                             Montado pelo JS a partir dos mesmos checkboxes que viram payload. --}}
+                        <div id="revisao-fontes-lista" class="divide-y divide-gray-100"></div>
+                    </div>
+
+                    <div id="revisao-alvos-card" class="bg-white rounded border border-gray-300 overflow-hidden">
+                        <div class="bg-gray-50 px-4 py-2.5 border-b border-gray-200">
+                            <h2 class="text-base font-semibold text-gray-900">Alvo a alvo</h2>
+                            <p class="text-sm text-gray-500 leading-tight">Cada consulta roda uma vez por alvo. O que estiver fora do escopo é recusado sem cobrar.</p>
                         </div>
                         {{-- Montado pelo JS a partir da MESMA fonte do payload (checkboxes marcados +
                              mapa `alvos`): revisão que se escreve sozinha diverge do que é enviado. --}}
@@ -500,6 +522,12 @@
                         <div class="space-y-1.5 text-sm">
                             <div class="flex justify-between"><span class="text-gray-500">Preço por alvo</span><strong id="fontes-resumo-unitario" class="text-gray-900 font-mono">R$ 0,00</strong></div>
                             <div id="fontes-resumo-desconto-linha" class="hidden flex justify-between"><span style="color:var(--ui-tint-green-text)">Desconto <span id="fontes-resumo-kit-nome"></span></span><strong id="fontes-resumo-desconto" class="font-mono" style="color:var(--ui-tint-green-text)">−R$ 0,00</strong></div>
+                            {{-- Cota do plano. "Preço por alvo R$ 4,00" acima de "Total R$ 0,00"
+                                 é uma conta que não fecha na tela, e o cliente conclui que vai
+                                 pagar: a linha diz de onde veio a diferença. O valor é MEDIDO pelo
+                                 servidor (antes × depois da cota) — cartório coberto segue pagando
+                                 emolumento + taxa do degrau, então aqui nunca entra preço de tabela. --}}
+                            <div id="fontes-resumo-cota-linha" class="hidden flex justify-between"><span style="color:var(--ui-tint-green-text)">Incluído no plano <span id="fontes-resumo-cota-qtd" class="text-gray-500"></span></span><strong id="fontes-resumo-cota-valor" class="font-mono" style="color:var(--ui-tint-green-text)">−R$ 0,00</strong></div>
                         </div>
                         <div class="flex items-baseline justify-between border-t border-gray-200 pt-3 mt-3">
                             <span id="fontes-resumo-total-rotulo" class="text-gray-700 font-medium text-sm">Total</span>
@@ -525,6 +553,10 @@
                              município. Enquanto o cartório não estiver cotado, o número acima é piso. --}}
                         <p id="fontes-resumo-estimado" class="hidden text-sm leading-snug text-gray-500 mt-1">
                             Inclui documento com emolumento de cartório, que varia por município. Preencha o imóvel para ver o valor exato.
+                        </p>
+                        {{-- Preço único da busca processual (11/11/2026): o tribunal sai R$ 0,25, mas a busca tem mínimo. --}}
+                        <p id="fontes-resumo-piso-busca" class="hidden text-sm leading-snug text-gray-500 mt-1">
+                            Inclui o valor mínimo por busca de processos.
                         </p>
                         <p id="fontes-saldo-aviso" class="hidden text-sm leading-snug rounded px-2 py-1.5 mt-2" style="background-color:var(--ui-tint-amber-bg);color:var(--ui-tint-amber-text);">Saldo insuficiente para esta seleção. <a href="/app/saldo" class="underline font-medium" data-link>Adicionar saldo</a></p>
 
@@ -1415,4 +1447,5 @@
      Não voltar com a chamada inline aqui — ela roda ANTES do <script src> async terminar de
      carregar, então só funcionava por acidente na 2ª visita. --}}
 <script src="{{ asset('js/consulta-barra.js') }}?v={{ filemtime(public_path('js/consulta-barra.js')) }}" data-spa-init="initConsultaBarra"></script>
+<script src="{{ asset('js/pix-primeira-consulta.js') }}?v={{ filemtime(public_path('js/pix-primeira-consulta.js')) }}"></script>
 <script src="/js/consulta-fontes.js?v={{ $consultaFontesJsVersion }}"></script>

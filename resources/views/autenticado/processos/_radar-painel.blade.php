@@ -9,7 +9,7 @@
 
 @if($modo !== 'vazio')
     <a href="{{ route('app.processos.radar.index') }}" class="rd-voltar-lista" data-link data-no-active data-rd-chave="voltar">
-        <svg class="rd-icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+        <svg width="16" height="16" class="rd-icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
         Meus radares
     </a>
 @endif
@@ -62,10 +62,10 @@
                 @csrf
                 <button type="submit" class="rd-botao rd-botao-suave">
                     @if($radar->ativo)
-                        <svg class="rd-icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg>
+                        <svg width="16" height="16" class="rd-icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg>
                         Pausar
                     @else
-                        <svg class="rd-icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5l12 7-12 7z"/></svg>
+                        <svg width="16" height="16" class="rd-icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5l12 7-12 7z"/></svg>
                         Reativar
                     @endif
                 </button>
@@ -73,7 +73,7 @@
             <div class="rd-menu" data-rd-menu>
                 <button type="button" class="rd-botao-icone" data-rd-menu-botao aria-haspopup="menu" aria-expanded="false"
                         aria-controls="rd-menu-acoes" aria-label="Mais ações do radar {{ $radar->nome }}">
-                    <svg class="rd-icone" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="12" cy="19" r="1.4"/></svg>
+                    <svg width="16" height="16" class="rd-icone" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="12" cy="19" r="1.4"/></svg>
                 </button>
                 <ul class="rd-menu-lista" id="rd-menu-acoes" role="menu" aria-label="Ações do radar" hidden>
                     <li role="none"><a role="menuitem" href="{{ route('app.processos.radar.edit', $radar->id) }}" data-link data-no-active tabindex="-1">Editar nome e filtros</a></li>
@@ -87,24 +87,24 @@
     <div class="rd-ferramentas">
         <button type="button" class="rd-botao rd-botao-acao-contorno" data-rd-cobertura-abrir
                 data-acao="{{ route('app.processos.radar.cobertura', $radar->id) }}" data-uf="{{ $uf }}">
-            <svg class="rd-icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg>
+            <svg width="16" height="16" class="rd-icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg>
             Selecionar cobertura
         </button>
         <span class="rd-chip-cobertura" title="{{ Radar::ROTULO_COBERTURA }}">
-            <svg class="rd-icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6-5.3-6-11a6 6 0 1 1 12 0c0 5.7-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/></svg>
+            <svg width="16" height="16" class="rd-icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6-5.3-6-11a6 6 0 1 1 12 0c0 5.7-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/></svg>
             <span><span class="rd-sr">Cobertura: </span>{{ $uf ?? '—' }} · {{ \App\Support\Uf::nome($uf) }}</span>
         </span>
         <a href="{{ route('app.processos.radar.edit', $radar->id) }}" class="rd-botao" data-link data-no-active data-rd-chave="editar">
-            <svg class="rd-icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16l-6 7v6l-4 2v-8z"/></svg>
+            <svg width="16" height="16" class="rd-icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16l-6 7v6l-4 2v-8z"/></svg>
             Editar filtros
         </a>
     </div>
 
     <details class="rd-resumo">
         <summary>
-            <svg class="rd-icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16l-6 7v6l-4 2v-8z"/></svg>
+            <svg width="16" height="16" class="rd-icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16l-6 7v6l-4 2v-8z"/></svg>
             <span class="rd-resumo-texto"><span class="rd-sr">Filtros: </span>{{ $resumoFiltros }}</span>
-            <svg class="rd-icone rd-resumo-seta" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+            <svg width="16" height="16" class="rd-icone rd-resumo-seta" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
         </summary>
         <dl class="rd-resumo-lista">
             <div><dt>{{ count($classes) === 1 ? 'Classe' : 'Classes' }}</dt><dd>{{ implode('; ', $classes) }}</dd></div>
@@ -135,13 +135,13 @@
                 <input type="search" id="rd-q" name="q" value="{{ $busca }}" maxlength="120" class="rd-campo-texto" data-rd-chave="busca"
                        placeholder="Nº, parte, classe…" aria-describedby="rd-alcance">
                 <button type="submit" class="rd-busca-enviar">
-                    <svg class="rd-icone" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                    <svg width="16" height="16" class="rd-icone" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
                     <span class="rd-sr">Buscar</span>
                 </button>
             </form>
             <a href="{{ route('app.processos.radar.csv', array_filter(['id' => $radar->id, 'aba' => $aba === 'previa' ? 'previa' : null, 'q' => $busca])) }}"
                class="rd-botao" download>
-                <svg class="rd-icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
+                <svg width="16" height="16" class="rd-icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
                 Exportar CSV<span class="rd-sr">: {{ $aba === 'previa' ? 'prévia de 30 dias' : 'novos processos' }}{{ $busca !== '' ? ', só o que bate com a busca' : '' }}</span>
             </a>
         </div>
@@ -187,7 +187,7 @@
             <div class="rd-toggletip">
                 <button type="button" class="rd-toggletip-botao" data-rd-toggletip aria-expanded="false" aria-controls="rd-info-cobertura">
                     TJSP · eproc
-                    <svg class="rd-icone" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
+                    <svg width="16" height="16" class="rd-icone" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
                     <span class="rd-sr">: sobre a cobertura</span>
                 </button>
                 <div class="rd-toggletip-texto" id="rd-info-cobertura" hidden>
@@ -198,14 +198,14 @@
                 <nav class="rd-paginacao" aria-label="Páginas dos resultados">
                     <span class="rd-paginacao-faixa">{{ number_format($pagina->firstItem(), 0, ',', '.') }}–{{ number_format($pagina->lastItem(), 0, ',', '.') }} de {{ number_format($pagina->total(), 0, ',', '.') }}</span>
                     @if($pagina->onFirstPage())
-                        <span class="rd-pagina-botao" aria-disabled="true"><span class="rd-sr">Página anterior</span><svg class="rd-icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></span>
+                        <span class="rd-pagina-botao" aria-disabled="true"><span class="rd-sr">Página anterior</span><svg width="16" height="16" class="rd-icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></span>
                     @else
-                        <a href="{{ $pagina->previousPageUrl() }}" class="rd-pagina-botao" data-link data-no-active data-rd-chave="pag-anterior"><span class="rd-sr">Página anterior</span><svg class="rd-icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></a>
+                        <a href="{{ $pagina->previousPageUrl() }}" class="rd-pagina-botao" data-link data-no-active data-rd-chave="pag-anterior"><span class="rd-sr">Página anterior</span><svg width="16" height="16" class="rd-icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></a>
                     @endif
                     @if($pagina->hasMorePages())
-                        <a href="{{ $pagina->nextPageUrl() }}" class="rd-pagina-botao" data-link data-no-active data-rd-chave="pag-proxima"><span class="rd-sr">Próxima página</span><svg class="rd-icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></a>
+                        <a href="{{ $pagina->nextPageUrl() }}" class="rd-pagina-botao" data-link data-no-active data-rd-chave="pag-proxima"><span class="rd-sr">Próxima página</span><svg width="16" height="16" class="rd-icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></a>
                     @else
-                        <span class="rd-pagina-botao" aria-disabled="true"><span class="rd-sr">Próxima página</span><svg class="rd-icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></span>
+                        <span class="rd-pagina-botao" aria-disabled="true"><span class="rd-sr">Próxima página</span><svg width="16" height="16" class="rd-icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></span>
                     @endif
                 </nav>
             @endif

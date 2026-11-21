@@ -108,6 +108,7 @@
             sequencia++; token = null;
             $('ce-revisao').hidden = true;
             acao.textContent = 'Conferir valor'; acao.disabled = !fonte;
+            acao.onclick = null; // oferta de Pix de uma cotação antiga não vale para dados novos
             status('');
         }
         function travar(valor) {
@@ -342,6 +343,19 @@
                 var r = await contexto.req(raiz.dataset.urlCotar, { method: 'POST', body: { fonte: fonte, alvo_ref: tipo === 'telefone' ? null : $('ce-associacao').value, dados: d, finalidade_sensivel: $('ce-finalidade').value.trim() } });
                 if (seq !== sequencia || !modal.isConnected) return;
                 travar(false);
+                // Pix da primeira consulta: conta sem depósito paga ali mesmo e a cotação refaz sozinha
+                // (a confirmação "Solicitar por" continua explícita — ato registral não estorna).
+                if (r.success && r.saldo_suficiente === false && Number(r.pix_primeira_consulta_reais) > 0 && window.PixPrimeiraConsulta) {
+                    var valorPix = Number(r.pix_primeira_consulta_reais);
+                    status('Primeira consulta, sem depósito mínimo: pague ' + brl(valorPix) + ' no Pix.');
+                    acao.textContent = 'Pagar ' + brl(valorPix) + ' no Pix';
+                    acao.onclick = function (ev) {
+                        ev.preventDefault(); acao.onclick = null;
+                        window.PixPrimeiraConsulta.abrir(valorPix, function () { if (modal.open) form.requestSubmit(); });
+                    };
+                    return;
+                }
+                acao.onclick = null;
                 if (!r.success || !r.cotacao_token || r.cap_gratuito && r.cap_gratuito.bloqueado) {
                     status(mensagem(r, r.saldo_suficiente === false ? 'Saldo insuficiente. Adicione saldo e confira o valor novamente.' : r.preco_estimado ? 'Não há preço definitivo para confirmar. Complete os dados do cartório.' : 'Não foi possível confirmar esta consulta. Confira os dados e tente novamente.'), true); return;
                 }

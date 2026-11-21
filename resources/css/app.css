@@ -2622,9 +2622,10 @@ table, .tabular-nums {
     }
     .tabela-cards td[data-label] {
         display: flex;
+        flex-wrap: wrap;
         align-items: baseline;
         justify-content: space-between;
-        gap: 1rem;
+        gap: 0.125rem 1rem;
     }
     .tabela-cards td[data-label]::before {
         content: attr(data-label);
@@ -2635,8 +2636,30 @@ table, .tabular-nums {
         letter-spacing: 0.05em;
         color: #9ca3af;                 /* gray-400 */
     }
+    /* 🔴 `min-width: 0` sozinho deixava o conteúdo ser espremido até quebrar PALAVRA: medido em
+       2026-11-11 na tela de perguntas derivadas, a chave `processos_tjsp` saía "proce / ssos_tj /
+       sp" numa coluna de poucos pixels, porque a célula tem DOIS filhos (rótulo + chave) e os dois
+       dividiam o que sobrava ao lado do `::before`. Com `flex-wrap` na célula e um piso de 7rem
+       (ou 100% da célula, o que for menor), o filho que não couber ao lado cai para a própria
+       linha inteira em vez de afinar — que é o que o `display:block` dele já dizia no desktop. */
     .tabela-cards td[data-label] > * {
-        min-width: 0;
+        /* 🔴 `min-width: 0` (até 11/11/2026) mandava o filho encolher ABAIXO do seu min-content, e
+           aí a palavra quebrava: na tela de perguntas derivadas a chave `processos_tjsp` saía
+           "proce / ssos_tj / sp" numa coluna de poucos pixels, porque a célula tem dois filhos
+           (rótulo + chave) dividindo o que sobra ao lado do `::before`.
+
+           `min-width: auto` devolve o piso natural do flex (o min-content do filho), e com o
+           `flex-wrap` da célula quem não couber ao lado do rótulo cai inteiro para a própria linha
+           — que é o que o `display:block` dele já dizia no desktop. `margin-left:auto` encosta
+           essa linha à direita, e `overflow-wrap: break-word` deixa quebrar só o que não cabe nem
+           na linha inteira (chave de acesso de 44 dígitos), nunca por aperto de coluna.
+
+           Piso em `rem` NÃO serve aqui: um `min-width` fixo esticaria os chips curtos de estado da
+           tela de notas (EFD, NF-e, Saída, Autorizada) em barras de borda a borda — medido. */
+        min-width: auto;
+        max-width: 100%;
+        overflow-wrap: break-word;
+        margin-left: auto;
         text-align: right;
     }
     .tabela-cards td[data-label] .text-left {

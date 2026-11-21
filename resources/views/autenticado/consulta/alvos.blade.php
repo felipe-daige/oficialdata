@@ -30,6 +30,7 @@
      data-grupos='@json($grupos)'
      data-empresa-propria="{{ $empresaPropriaRef ?? '' }}"
      data-documento-inicial="{{ $documentoInicial ?? '' }}"
+     data-matricula-inicial="{{ $matriculaInicial ?? '' }}"
      data-repasse="{{ $repasse ?? '' }}">
     <header class="ca-head">
         <div>
@@ -83,7 +84,7 @@
             <div class="ca-campo">
                 <label for="ca-campo">CNPJ, CPF ou nome completo</label>
                 <div class="ca-campo-linha">
-                    <svg class="ca-busca-icone" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path stroke-linecap="round" d="m16 16 4 4"/></svg>
+                    <svg width="24" height="24" class="ca-busca-icone" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path stroke-linecap="round" d="m16 16 4 4"/></svg>
                     <input id="ca-campo" autocomplete="off" spellcheck="false" placeholder="Digite CPF, CNPJ ou nome" inputmode="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ca-sug">
                     <span class="ca-kbd" aria-hidden="true">Enter</span>
                 </div>
@@ -216,5 +217,6 @@
     </dialog>
 </div>
 <script src="{{ asset('js/consulta-barra.js') }}?v={{ filemtime(public_path('js/consulta-barra.js')) }}" data-spa-init="initConsultaBarra"></script>
+<script src="{{ asset('js/pix-primeira-consulta.js') }}?v={{ filemtime(public_path('js/pix-primeira-consulta.js')) }}"></script>
 <script src="{{ asset('js/consulta-especifica.js') }}?v={{ filemtime(public_path('js/consulta-especifica.js')) }}"></script>
 <script src="{{ asset('js/consulta-alvos.js') }}?v={{ filemtime(public_path('js/consulta-alvos.js')) }}" data-spa-init="initConsultaAlvos"></script>

@@ -16,11 +16,11 @@
         @if(isset($marca['simbolo_largura']))
             {{-- Janela definida por marca: exibe o símbolo sem achatar a assinatura horizontal. --}}
             <span style="display:block;flex-shrink:0;width:{{ $marca['simbolo_largura'] }}px;height:32px;overflow:hidden">
-                <img src="{{ asset($marca['logo']) }}" alt="" height="32" decoding="async"
+                <img src="{{ asset(\App\Support\LogoMiniatura::caminho($marca['logo'])) }}" alt="" height="32" decoding="async"
                      style="display:block;width:auto;max-width:none;height:32px">
             </span>
         @else
-            <img src="{{ asset($marca['logo']) }}" alt="" width="32" height="32" decoding="async"
+            <img src="{{ asset(\App\Support\LogoMiniatura::caminho($marca['logo'])) }}" alt="" width="32" height="32" decoding="async"
                  style="display:block;width:32px;height:32px;object-fit:contain">
         @endif
     </span>

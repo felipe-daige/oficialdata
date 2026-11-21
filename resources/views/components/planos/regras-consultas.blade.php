@@ -29,14 +29,15 @@
         <div><strong>Depois de usar a cota</strong><p>As ordinárias excedentes são pagas pelo saldo. Cada plano tem sua condição de preço, exibida antes de confirmar.</p></div>
         <div><strong>Consultas extraordinárias</strong><p>Ficam fora da cota e são cobradas pelo saldo desde a primeira consulta, com a condição do seu plano.</p></div>
     </div>
-    <p class="od-consultas-rule__note">170+ fontes no catálogo. A cota vale para as ordinárias elegíveis e para os pedidos de cartório, com taxa reduzida do plano; emolumentos são sempre cobrados à parte. Descontos respeitam os pisos de cobrança. No Gratuito, consultas pagas usam saldo, sem franquia mensal. A API tem cobrança própria.</p>
+    <p class="od-consultas-rule__note">300+ fontes no catálogo. A cota vale para as ordinárias elegíveis; pedidos de cartório são extraordinários e ficam fora dela. Emolumentos são sempre cobrados à parte. Descontos respeitam os pisos de cobrança. No Gratuito, consultas pagas usam saldo, sem franquia mensal. A API tem cobrança própria.</p>
+    <p class="od-consultas-rule__note">As buscas automáticas descobrem processos em nome da pessoa ou empresa, mesmo que você ainda não saiba que eles existem. Cada busca acompanha um CPF/CNPJ em um tribunal e grau elegíveis, com verificação semanal.</p>
     <p class="od-consultas-rule__note"><strong>Serviços de registro de imóveis:</strong>
         no Gratuito, pesquisa prévia R$ {{ number_format(config('planos.onr.taxas.pesquisa_previa_bens'), 2, ',', '.') }},
         visualização R$ {{ number_format(config('planos.onr.taxas.registradores_matricula'), 2, ',', '.') }} e
         inteiro teor R$ {{ number_format(config('planos.onr.taxas.registradores_certidao'), 2, ',', '.') }} de taxa por pedido,
-        mais emolumentos e execução aplicável. Nos planos, a taxa tem o desconto do plano. Dentro da cota, cada pedido
-        gasta 1 consulta e paga a taxa reduzida do plano, mais o emolumento:
-        @php($faixaCota = fn (string $d) => collect(config("planos.onr.taxas_na_cota.{$d}", []))->map(fn ($v) => str_replace(',00', '', number_format((float) $v, 2, ',', '.'))))
+        mais emolumentos e execução aplicável. Pedidos de cartório não gastam cota; nos planos, paga-se
+        o emolumento mais a taxa do degrau, sem custo de execução:
+        @php($faixaCota = fn (string $d) => collect(config("planos.onr.taxas_por_degrau.{$d}", []))->map(fn ($v) => str_replace(',00', '', number_format((float) $v, 2, ',', '.'))))
         R$ {{ $faixaCota('essencial')->min() }} a R$ {{ $faixaCota('essencial')->max() }} no Essencial,
         R$ {{ $faixaCota('profissional')->min() }} a R$ {{ $faixaCota('profissional')->max() }} no Profissional e
         R$ {{ $faixaCota('escritorio')->min() }} a R$ {{ $faixaCota('escritorio')->max() }} no Escritório e acima.

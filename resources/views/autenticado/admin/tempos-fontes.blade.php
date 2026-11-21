@@ -117,5 +117,51 @@ Quanto cada consulta demora na origem. A mediana é o "normalmente leva"; o p95 
                 </div>
             @endif
         </section>
+
+        {{-- Matrículas por UF (2026-11-13): "quanto demora no estado X?" — histórico inteiro, não o período acima. --}}
+        <section class="bg-white rounded border border-gray-200 mt-6">
+            <div class="px-4 py-3 border-b border-gray-200">
+                <h2 class="text-base font-semibold text-gray-900">Matrículas por UF</h2>
+                <p class="text-sm text-gray-500 mt-0.5">Histórico inteiro, do pedido aceito ao documento entregue. Mediana · p90 · entregas e data da última entrega. Inteiro teor também em horas úteis (prazo do cartório: 4 h úteis).</p>
+            </div>
+            @if($matriculas_uf === [])
+                <p class="px-4 py-6 text-sm text-gray-500">Nenhuma matrícula entregue ainda.</p>
+            @else
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm">
+                        <thead class="text-gray-500 text-left">
+                            <tr class="border-b border-gray-200">
+                                <th class="px-3 py-2.5">UF</th>
+                                @foreach($servicos_matricula as $rotuloServico)
+                                    <th class="px-3 py-2.5">{{ $rotuloServico }}</th>
+                                @endforeach
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach($matriculas_uf as $linha)
+                                <tr class="border-b border-gray-100 align-top">
+                                    <td class="px-3 py-2.5 font-semibold text-gray-900">{{ $linha['uf'] }}</td>
+                                    @foreach(array_keys($servicos_matricula) as $servico)
+                                        @php $s = $linha['servicos'][$servico]; @endphp
+                                        <td class="px-3 py-2.5 tabular-nums whitespace-nowrap">
+                                            @if($s === null)
+                                                <span class="text-gray-400">—</span>
+                                            @else
+                                                <div class="font-semibold text-gray-900">{{ Duracao::humana($s['mediana_s'] * 1000) }}</div>
+                                                @if($s['mediana_uteis_min'] !== null)
+                                                    <div class="text-gray-700">{{ Duracao::humana($s['mediana_uteis_min'] * 60000) }} úteis</div>
+                                                @endif
+                                                <div class="text-gray-500">p90 {{ Duracao::humana($s['p90_s'] * 1000) }} · {{ $s['entregues'] }} {{ $s['entregues'] === 1 ? 'entrega' : 'entregas' }}</div>
+                                                <div class="text-gray-500">última entrega {{ $s['ultimo_em']->setTimezone('America/Sao_Paulo')->format('d/m/Y') }}</div>
+                                            @endif
+                                        </td>
+                                    @endforeach
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @endif
+        </section>
     </div>
 </div>

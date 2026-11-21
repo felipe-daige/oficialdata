@@ -11,7 +11,7 @@
     $idLista = 'rd-lista-'.$nome;
 @endphp
 <div class="rd-busca">
-    <svg class="rd-icone" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <svg width="16" height="16" class="rd-icone" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
     <input type="search" class="rd-campo-texto" placeholder="{{ $placeholder }}" aria-label="{{ $placeholder }}" aria-controls="{{ $idLista }}" autocomplete="off" data-rd-checklist-busca>
 </div>
 {{-- As opções chegam aos poucos (40 por vez) conforme a lista rola — public/js/radar-distribuicao.js. --}}

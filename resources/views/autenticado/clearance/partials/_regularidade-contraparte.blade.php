@@ -1,6 +1,6 @@
 {{-- Clearance Full — Camada A: regularidade da contraparte das notas do lote.
      Lê de participante_scores (fonte canônica) via RegularidadeContraparteService::resumoPorLoteClearance.
-     O detalhe expansível de cada CNPJ é o MESMO da Consulta CNPJ e do Score Fiscal
+     O detalhe expansível de cada CNPJ é o MESMO da Consulta CNPJ e do Score de Risco
      (ResultadoDetalhePresenter::detalheDoParticipante + partial `consulta.partials.detalhe-blocos`).
      Badges com hex INLINE (regra dura do design system — Tailwind v4 compila cor pra oklch()). --}}
 @if(($regularidade['ativo'] ?? false) && ($regularidade['total'] ?? 0) > 0)
@@ -57,7 +57,7 @@
                             <p class="text-sm text-gray-500 font-mono">{{ $c['documento'] }}</p>
                         </div>
                         <a href="{{ route('app.risk.show', ['id' => $c['participante_id']]) }}" data-link
-                           class="text-sm font-semibold text-gray-600 hover:text-gray-900 underline whitespace-nowrap">Score Fiscal</a>
+                           class="text-sm font-semibold text-gray-600 hover:text-gray-900 underline whitespace-nowrap">Score de Risco</a>
                     </div>
 
                     @if($c['pendente'])

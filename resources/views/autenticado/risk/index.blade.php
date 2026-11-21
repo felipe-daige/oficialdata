@@ -1,12 +1,12 @@
 <x-abas-produto familia="fiscal" atual="inteligencia" secundaria="score" />
-{{-- Score Fiscal - Dashboard (DANFE Modernizado) --}}
+{{-- Score de Risco - Dashboard (DANFE Modernizado) --}}
 @php
     $classBadge = [
         'baixo' => ['label' => 'BAIXO', 'hex' => '#047857'],
         'medio' => ['label' => 'MÉDIO', 'hex' => '#b45309'],
         'alto' => ['label' => 'ALTO', 'hex' => '#dc2626'],
         'critico' => ['label' => 'CRÍTICO', 'hex' => '#b91c1c'],
-        'inconclusivo' => ['label' => 'INCONCLUSIVO', 'hex' => '#9ca3af'],
+        'inconclusivo' => ['label' => 'SEM APONTAMENTOS', 'hex' => '#9ca3af'],
     ];
     $fmtCnpj = function($doc) {
         $d = preg_replace('/\D/', '', (string) $doc);
@@ -47,23 +47,23 @@
         <div class="mb-4 flex items-start justify-between gap-3">
             <div>
                 <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Score de Risco</h1>
-                <p class="text-sm text-gray-500 mt-1">Regularidade fiscal para CNPJs e contexto separado de risco de crédito para CPFs.</p>
+                <p class="text-sm text-gray-500 mt-1">Risco por eixo — fiscal, judicial, crédito, integridade e ambiental — para CNPJs e CPFs.</p>
             </div>
-            <x-export-menu id="modal-exportar-score" titulo="Exportar Score Fiscal"
+            <x-export-menu id="modal-exportar-score" titulo="Exportar Score de Risco"
                            descricao="O arquivo inclui todo o recorte filtrado, sem a paginação da tela."
                            overlay="download-overlay-score">
                 <x-export-grupo label="Documento" />
                 <x-export-option format="pdf" modal-id="modal-exportar-score" overlay="download-overlay-score"
-                    path="/app/score-fiscal/exportar-pdf" senha
+                    path="/app/score-risco/exportar-pdf" senha
                     :extras="['filtro-classificacao' => 'classificacao', 'busca-participante' => 'busca', 'filtro-status-score' => 'status', 'filtro-tipo-score' => 'tipo', 'filtro-credito-score' => 'credito', 'score-min' => 'score_min', 'score-max' => 'score_max']"
                     descricao="Resumo e CNPJs avaliados/não consultados em papel A4 retrato." />
                 <x-export-grupo label="Planilhas" />
                 <x-export-option format="xlsx" modal-id="modal-exportar-score" overlay="download-overlay-score"
-                    path="/app/score-fiscal/exportar-xlsx"
+                    path="/app/score-risco/exportar-xlsx"
                     :extras="['filtro-classificacao' => 'classificacao', 'busca-participante' => 'busca', 'filtro-status-score' => 'status', 'filtro-tipo-score' => 'tipo', 'filtro-credito-score' => 'credito', 'score-min' => 'score_min', 'score-max' => 'score_max']"
                     descricao="Resumo em uma aba e dados completos em outra, sem corte de linhas." />
                 <x-export-option format="csv" modal-id="modal-exportar-score" overlay="download-overlay-score"
-                    path="/app/score-fiscal/exportar-csv"
+                    path="/app/score-risco/exportar-csv"
                     :extras="['filtro-classificacao' => 'classificacao', 'busca-participante' => 'busca', 'filtro-status-score' => 'status', 'filtro-tipo-score' => 'tipo', 'filtro-credito-score' => 'credito', 'score-min' => 'score_min', 'score-max' => 'score_max']"
                     descricao="Tabela única com todos os campos e sem corte de linhas." />
             </x-export-menu>
@@ -77,86 +77,52 @@
                     <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
                     </svg>
-                    <span class="text-sm font-semibold text-gray-900">Como funciona o Score Fiscal</span>
+                    <span class="text-sm font-semibold text-gray-900">Como funciona o Score de Risco</span>
                 </div>
                 <span class="text-sm font-semibold text-gray-500 group-open:hidden">Abrir</span>
                 <span class="text-sm font-semibold text-gray-500 hidden group-open:inline">Fechar</span>
             </summary>
+            @php $metRisco = app(\App\Services\RiskScoreService::class)->metodologiaEixos(); @endphp
             <div class="border-t border-gray-200 px-4 py-4 space-y-4">
                 <p class="text-sm text-gray-600 leading-relaxed">
-                    O Score é uma nota de <strong>0 (ótimo)</strong> a <strong>100 (pior)</strong>, calculada
-                    automaticamente ao final de cada <a href="/app/consultas" data-link class="text-blue-600 hover:underline">Consulta de CNPJ</a>.
-                    Quanto menor, mais regular o CNPJ. Vale para participantes (contrapartes) e clientes (suas empresas).
+                    O Score de Risco é calculado ao final de cada <a href="/app/consultas" data-link class="text-blue-600 hover:underline">consulta</a>,
+                    para CNPJ e CPF, participantes e clientes. Cada fonte consultada vira um apontamento num <strong>eixo</strong>;
+                    o <strong>pior eixo</strong> define o risco — nunca uma média, que diluiria um débito grave entre fontes limpas.
                 </p>
 
                 <div>
-                    <p class="text-sm font-semibold text-gray-500 mb-2">Faixas de classificação</p>
+                    <p class="text-sm font-semibold text-gray-500 mb-2">Eixos</p>
+                    <ul class="text-sm text-gray-600 space-y-1">
+                        @foreach($metRisco['eixos'] as $eixoMet)
+                            <li><strong>{{ $eixoMet['label'] }}:</strong> {{ $eixoMet['exemplos'] }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+
+                <div>
+                    <p class="text-sm font-semibold text-gray-500 mb-2">Classificação</p>
                     <div class="flex flex-wrap gap-3 text-sm">
-                        <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded" style="background-color: #047857"></span><span class="text-gray-600">0–20 Baixo</span></span>
-                        <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded" style="background-color: #b45309"></span><span class="text-gray-600">21–50 Médio</span></span>
-                        <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded" style="background-color: #dc2626"></span><span class="text-gray-600">51–80 Alto</span></span>
-                        <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded" style="background-color: #b91c1c"></span><span class="text-gray-600">81–100 Crítico</span></span>
-                        <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded" style="background-color: #9ca3af"></span><span class="text-gray-600">Consulta incompleta (faltam certidões)</span></span>
+                        @foreach($metRisco['faixas'] as $fx)
+                            <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded" style="background-color: {{ $fx['hex'] }}"></span><span class="text-gray-600">{{ $fx['label'] }} ({{ $fx['faixa'] }})</span></span>
+                        @endforeach
+                        <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded" style="background-color: #9ca3af"></span><span class="text-gray-600">Sem apontamentos no que foi consultado</span></span>
                     </div>
                 </div>
 
                 <div>
-                    <p class="text-sm font-semibold text-gray-500 mb-2">O que entra na nota e o peso de cada fonte</p>
-                    @php
-                        $pesosScore = app(\App\Services\RiskScoreService::class)->getPesos();
-                        $labelsScore = [
-                            'cadastral' => 'Situação cadastral (Receita)',
-                            'cnd_federal' => 'CND Federal (Receita/PGFN)',
-                            'cnd_estadual' => 'CND Estadual (SEFAZ)',
-                            'fgts' => 'FGTS — CRF (Caixa)',
-                            'trabalhista' => 'CNDT (débitos trabalhistas)',
-                        ];
-                    @endphp
-                    <table class="w-full text-sm">
-                        <tbody>
-                            @foreach($pesosScore as $cat => $peso)
-                                <tr class="border-b border-gray-100">
-                                    <td class="py-1.5 text-gray-600">{{ $labelsScore[$cat] ?? $cat }}</td>
-                                    <td class="py-1.5 text-right font-mono font-semibold text-gray-800">{{ round($peso * 100) }}%</td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                    <p class="text-sm text-gray-500 leading-relaxed mt-2">
-                        A nota é a <strong>média ponderada só das fontes efetivamente consultadas</strong>: os pesos acima são
-                        <strong>renormalizados</strong> sobre o que foi consultado — o que não foi checado (ou veio indeterminado)
-                        sai do cálculo. Cada fonte pontua 0 (regular) a 100 (irregular).
-                    </p>
+                    <p class="text-sm font-semibold text-gray-500 mb-2">Gravidade de cada apontamento</p>
+                    <ul class="text-sm text-gray-600 space-y-1">
+                        @foreach($metRisco['gravidades'] as $g)
+                            <li>{{ $g['fonte'] }} → <strong>{{ $g['regra'] }}</strong></li>
+                        @endforeach
+                    </ul>
                 </div>
 
-                <div class="rounded border px-3 py-2" style="border-color:var(--ui-tint-red-border);background-color:var(--ui-tint-red-bg);">
-                    <p class="text-sm leading-relaxed" style="color:var(--ui-tint-red-text);">
-                        <strong>Piso por certidão positiva:</strong> uma certidão <strong>Positiva</strong> (débito exigível) força uma
-                        <strong>classificação mínima</strong>, mesmo que a média ponderada dê baixa — um débito conhecido não é "baixo risco".
-                        CND <strong>Federal ou Estadual</strong> positiva → no mínimo <strong>Alto</strong>; <strong>FGTS ou CNDT</strong> positiva →
-                        no mínimo <strong>Médio</strong>; situação <strong>Inapta/Baixada/Nula</strong> → <strong>Crítico</strong>. Por isso um CNPJ pode
-                        aparecer como "Alto Risco" com nota numérica baixa: a certidão positiva domina a classificação (o número segue visível para ordenar).
-                    </p>
+                <div class="rounded border px-3 py-2" style="border-color:var(--ui-tint-amber-border);background-color:var(--ui-tint-amber-bg);">
+                    <p class="text-sm leading-relaxed" style="color:var(--ui-tint-amber-text);">{{ $metRisco['cobertura'] }}</p>
                 </div>
-
-                <div class="rounded border border-amber-200 bg-amber-50 px-3 py-2">
-                    <p class="text-sm text-amber-800 leading-relaxed">
-                        <strong>Por que aparece "Consulta incompleta":</strong> o risco só é calculado quando a
-                        <strong>CND Federal</strong> e <strong>mais uma certidão</strong> (CND Estadual, FGTS ou CNDT) foram
-                        consultadas. Uma consulta só cadastral (ex.: Gratuito) confirma que a empresa está ativa, mas
-                        <strong>não diz se ela tem dívida</strong> — então aparece como <strong>Consulta incompleta</strong>
-                        (cinza), e <strong>não "Baixo"</strong>, para não passar uma segurança que ninguém verificou.
-                        Para um score real, use um plano que consulta as certidões (Licitação, Compliance ou Due Diligence).
-                    </p>
-                </div>
-
             </div>
         </details>
-
-        <div class="bg-white rounded border border-gray-300 border-l-4 p-4 mb-6" style="border-left-color: var(--ui-text-muted);">
-            <p class="text-sm font-semibold text-gray-700">Pessoa física (CPF)</p>
-            <p class="mt-1 text-sm text-gray-600 leading-relaxed">Notas fiscais comprovam relacionamento e volume comercial, mas não revelam pagamento, atraso, renda ou restrições. Por isso CPF aparece como <strong>risco de crédito não avaliado</strong> até existir uma fonte própria — nunca como risco médio por padrão.</p>
-        </div>
 
         {{-- Como funciona: Crédito IBS/CBS na Reforma Tributária --}}
         <details class="bg-white rounded border border-gray-300 border-l-4 mb-6 group" style="border-left-color: var(--ui-tint-green-text);">
@@ -290,7 +256,7 @@
                             @endphp
                             <li class="text-sm text-gray-700">
                                 @if($scoreItem->participante_id)
-                                    <a href="/app/score-fiscal/participante/{{ $scoreItem->participante_id }}" data-link class="text-gray-900 hover:text-gray-600 hover:underline">
+                                    <a href="/app/score-risco/participante/{{ $scoreItem->participante_id }}" data-link class="text-gray-900 hover:text-gray-600 hover:underline">
                                         {{ $scoreItem->alvo_nome }} <span class="font-mono text-sm text-gray-500">({{ $scoreItem->alvo_documento }})</span> — Score: <span class="font-bold" style="color: var(--ui-tint-red-text)">{{ $scoreItem->score_total }}</span> <span class="text-gray-500">· Motivo:</span> <span class="font-medium text-gray-800" title="{{ implode(' · ', $motivosRisco) }}">{{ $motivoTexto }}</span>
                                     </a>
                                 @else
@@ -373,7 +339,7 @@
                                 <option value="medio" {{ ($filtroClassificacao ?? '') === 'medio' ? 'selected' : '' }}>Médio</option>
                                 <option value="alto" {{ ($filtroClassificacao ?? '') === 'alto' ? 'selected' : '' }}>Alto</option>
                                 <option value="critico" {{ ($filtroClassificacao ?? '') === 'critico' ? 'selected' : '' }}>Crítico</option>
-                                <option value="inconclusivo" {{ ($filtroClassificacao ?? '') === 'inconclusivo' ? 'selected' : '' }}>Inconclusivo</option>
+                                <option value="inconclusivo" {{ ($filtroClassificacao ?? '') === 'inconclusivo' ? 'selected' : '' }}>Sem apontamentos (cobertura parcial)</option>
                             </select>
                         </div>
                         <div>
@@ -430,8 +396,8 @@
                             $b = $classBadge[$sc->classificacao] ?? ['label' => 'Não Avaliado', 'hex' => '#9ca3af'];
                             $detalheId = $sc->participante_id ?: $sc->cliente_id;
                             $detalheUrl = $sc->participante_id
-                                ? "/app/score-fiscal/participante/{$sc->participante_id}/detalhe"
-                                : "/app/score-fiscal/cliente/{$sc->cliente_id}/detalhe";
+                                ? "/app/score-risco/participante/{$sc->participante_id}/detalhe"
+                                : "/app/score-risco/cliente/{$sc->cliente_id}/detalhe";
                             $detalheTargetDesktop = "detalhe-row-d-{$sc->alvo_tipo}-{$detalheId}";
                         @endphp
                         <tr class="hover:bg-gray-50/50 transition-colors">
@@ -480,7 +446,7 @@
                                 <button type="button" data-detalhe-url="{{ $detalheUrl }}" data-detalhe-target="{{ $detalheTargetDesktop }}" class="text-blue-600 hover:underline mr-2">Ver detalhes</button>
                                 <x-acoes-menu>
                                     @if($sc->participante_id)
-                                        <x-acoes-item href="/app/score-fiscal/participante/{{ $sc->participante_id }}" data-link>Página completa</x-acoes-item>
+                                        <x-acoes-item href="/app/score-risco/participante/{{ $sc->participante_id }}" data-link>Página completa</x-acoes-item>
                                     @endif
                                     <x-acoes-item href="/app/consultas" data-link>Reconsultar</x-acoes-item>
                                 </x-acoes-menu>
@@ -505,8 +471,8 @@
                     $cb = $creditoBadge($sc->score_credito_reforma);
                     $detalheId = $sc->participante_id ?: $sc->cliente_id;
                     $detalheUrl = $sc->participante_id
-                        ? "/app/score-fiscal/participante/{$sc->participante_id}/detalhe"
-                        : "/app/score-fiscal/cliente/{$sc->cliente_id}/detalhe";
+                        ? "/app/score-risco/participante/{$sc->participante_id}/detalhe"
+                        : "/app/score-risco/cliente/{$sc->cliente_id}/detalhe";
                     $detalheTargetMobile = "detalhe-row-m-{$sc->alvo_tipo}-{$detalheId}";
                 @endphp
                 <div class="px-4 py-3 border-l-4" style="border-left-color: {{ $b['hex'] }}">
@@ -543,7 +509,7 @@
                             <button type="button" data-detalhe-url="{{ $detalheUrl }}" data-detalhe-target="{{ $detalheTargetMobile }}" class="text-blue-600 font-medium hover:underline">Ver detalhes</button>
                             <x-acoes-menu>
                                 @if($sc->participante_id)
-                                    <x-acoes-item href="/app/score-fiscal/participante/{{ $sc->participante_id }}" data-link>Página completa</x-acoes-item>
+                                    <x-acoes-item href="/app/score-risco/participante/{{ $sc->participante_id }}" data-link>Página completa</x-acoes-item>
                                 @endif
                                 <x-acoes-item href="/app/consultas" data-link>Reconsultar</x-acoes-item>
                             </x-acoes-menu>
@@ -650,60 +616,6 @@
                 <h3 class="text-sm font-semibold text-gray-900">Nenhum CNPJ pendente</h3>
                 <p class="mt-2 text-sm text-gray-500">Todos os CNPJs cadastrados já foram consultados.</p>
             </div>
-            @endif
-        </div>
-
-        {{-- CPF — seção própria: não é CNPJ pendente de consulta nem recebe score fiscal. --}}
-        <div class="bg-white rounded border border-gray-300 overflow-hidden mt-6">
-            <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex items-center justify-between">
-                <span class="text-base font-semibold text-gray-900">Pessoas físicas — risco de crédito</span>
-                <span class="text-sm font-semibold text-gray-500 bg-gray-200 px-2 py-0.5 rounded">{{ $cpfsSemAvaliacao->total() ?? 0 }}</span>
-            </div>
-
-            @if(($cpfsSemAvaliacao ?? collect())->count() > 0)
-                <div class="hidden md:block overflow-x-auto">
-                    <table class="min-w-full">
-                        <thead>
-                            <tr class="border-b border-gray-300">
-                                <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50">CPF / Nome</th>
-                                <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50">Papel</th>
-                                <th class="px-4 py-3 text-center text-sm font-semibold text-gray-600 bg-gray-50">Risco de crédito</th>
-                                <th class="px-4 py-3 text-right text-sm font-semibold text-gray-600 bg-gray-50">Ações</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-gray-100">
-                            @foreach($cpfsSemAvaliacao as $cpf)
-                                @php $pb = $papelBadge($papeisParticipante[$cpf->id] ?? null); @endphp
-                                <tr class="hover:bg-gray-50/50 transition-colors">
-                                    <td class="px-3 py-3 max-w-0 w-full">
-                                        <div class="text-sm text-gray-900 font-medium truncate">{{ $cpf->razao_social ?: ($cpf->nome_fantasia ?: 'N/A') }}</div>
-                                        <div class="text-sm text-gray-500 font-mono">{{ $fmtCnpj($cpf->documento) }}</div>
-                                    </td>
-                                    <td class="px-3 py-3">@if($pb)<span class="whitespace-nowrap inline-flex items-center px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: {{ $pb['hex'] }}">{{ $pb['label'] }}</span>@else<span class="text-sm text-gray-500">—</span>@endif</td>
-                                    <td class="px-3 py-3 text-center"><span class="whitespace-nowrap inline-flex items-center px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: #6b7280">Não avaliado</span></td>
-                                    <td class="px-3 py-3 text-right"><a href="/app/score-fiscal/participante/{{ $cpf->id }}" data-link class="text-sm text-gray-700 font-medium hover:underline">Ver contexto</a></td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                </div>
-                <div class="divide-y divide-gray-100 md:hidden">
-                    @foreach($cpfsSemAvaliacao as $cpf)
-                        @php $pb = $papelBadge($papeisParticipante[$cpf->id] ?? null); @endphp
-                        <div class="px-4 py-3 border-l-4" style="border-left-color: var(--ui-text-muted)">
-                            <div class="flex items-start justify-between gap-3">
-                                <div class="min-w-0"><p class="text-sm text-gray-900 font-medium">{{ $cpf->razao_social ?: ($cpf->nome_fantasia ?: 'N/A') }}</p><p class="text-sm text-gray-500 font-mono">{{ $fmtCnpj($cpf->documento) }}</p></div>
-                                <span class="whitespace-nowrap inline-flex items-center px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: #6b7280">Não avaliado</span>
-                            </div>
-                            <div class="mt-3 pt-2 border-t border-gray-100 flex items-center justify-between">@if($pb)<span class="whitespace-nowrap inline-flex items-center px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: {{ $pb['hex'] }}">{{ $pb['label'] }}</span>@else<span></span>@endif<a href="/app/score-fiscal/participante/{{ $cpf->id }}" data-link class="text-sm text-gray-700 font-medium hover:underline">Ver contexto</a></div>
-                        </div>
-                    @endforeach
-                </div>
-                @if($cpfsSemAvaliacao->hasPages())
-                    <div class="border-t border-gray-300 px-4 py-3">{{ $cpfsSemAvaliacao->links() }}</div>
-                @endif
-            @else
-                <div class="px-6 py-8 text-center"><p class="text-sm text-gray-500">Nenhum CPF encontrado neste recorte.</p></div>
             @endif
         </div>
 

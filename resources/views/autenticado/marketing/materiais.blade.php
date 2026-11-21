@@ -1,5 +1,5 @@
-{{-- PDFs comerciais (2026-10-27): propostas da API, portfólio e catálogo gerados no servidor, para
-     admin e marketing abrirem e baixarem sem terminal. Abrir/Baixar NÃO levam `data-link`: a
+{{-- Materiais comerciais (2026-10-27): propostas da API, portfólio e catálogo em PDF e, desde
+     18/11/2026, o vídeo de anúncio, para admin e marketing abrirem e baixarem sem terminal. Abrir/Baixar NÃO levam `data-link`: a
      resposta é o arquivo, e o SPA trocaria o miolo da página por ele. Cores só por token `--ui-*`. --}}
 @php
     $fmtTamanho = fn (int $bytes) => $bytes >= 1048576
@@ -8,7 +8,7 @@
     $quando = fn (array $a) => $a['modificado_em']->setTimezone('America/Sao_Paulo')->format('d/m/Y H:i');
     $totalAnteriores = collect($anteriores)->sum(fn ($g) => count($g['arquivos']));
 @endphp
-<x-comunicacao.pagina tab="materiais" titulo="PDFs comerciais">
+<x-comunicacao.pagina tab="materiais" titulo="Materiais comerciais">
     <style>
         .mat-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,360px);gap:24px;align-items:start}
         .mat-card{border:1px solid var(--ui-border);border-radius:12px;background:var(--ui-surface);overflow:hidden;min-width:0}
@@ -44,9 +44,10 @@
         .mat-anteriores>summary::-webkit-details-marker{display:none}
         .mat-anteriores>summary h2::before{content:"▸ ";color:var(--ui-text-soft)}
         .mat-anteriores[open]>summary h2::before{content:"▾ "}
+        .mat-video{display:block;width:150px;aspect-ratio:9/16;border-radius:10px;border:1px solid var(--ui-border);background:#0b1a24;object-fit:cover}
         .mat-subtitulo{margin:0;padding:12px 20px 4px;font-size:14px;font-weight:600;color:var(--ui-text-soft)}
         @media(max-width:1023px){.mat-grid{grid-template-columns:minmax(0,1fr)}}
-        @media(max-width:639px){.mat-item{padding:14px 16px}.mat-card-head{padding:14px 16px}.mat-acoes{width:100%}.mat-acoes>.mat-btn{flex:1 1 auto}}
+        @media(max-width:639px){.mat-video{width:120px}.mat-item{padding:14px 16px}.mat-card-head{padding:14px 16px}.mat-acoes{width:100%}.mat-acoes>.mat-btn{flex:1 1 auto}}
     </style>
 
     @if(session('material_gerado'))
@@ -75,6 +76,12 @@
                 <ul class="mat-lista">
                     @foreach($atuais as $material)
                         <li class="mat-item">
+                            @if(($material['arquivo']['tipo'] ?? null) === 'video')
+                                {{-- Prévia com som e controles; preload=metadata baixa só o cabeçalho até o play. --}}
+                                <video class="mat-video" controls playsinline preload="metadata"
+                                       src="/app/marketing/materiais/abrir?arquivo={{ urlencode($material['arquivo']['caminho']) }}"
+                                       aria-label="Prévia: {{ $material['rotulo'] }}"></video>
+                            @endif
                             <div class="mat-info">
                                 <p class="mat-nome">{{ $material['rotulo'] }}</p>
                                 <p class="mat-meta">{{ $material['descricao'] }}</p>
@@ -156,7 +163,7 @@
                     <button type="submit" class="mat-btn mat-btn--primario">Gerar PDF</button>
                 </form>
             </section>
-            <p class="mat-ajuda" style="margin-top:12px">Catálogo e portfólio são gerados pela equipe técnica. A versão nova entra no lugar da atual sozinha, e a de antes vai para "Versões anteriores".</p>
+            <p class="mat-ajuda" style="margin-top:12px">Catálogo, portfólio e vídeo são gerados pela equipe técnica. A versão nova entra no lugar da atual sozinha, e a de antes vai para "Versões anteriores".</p>
         </aside>
     </div>
 </x-comunicacao.pagina>

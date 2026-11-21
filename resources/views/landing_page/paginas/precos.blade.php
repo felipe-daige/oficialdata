@@ -31,11 +31,17 @@
     // Piso REAL do catálogo (fonte grátis não conta como "a partir de"): é a única âncora de preço
     // honesta para o hero — a menor linha que a cobrança pratica hoje.
     $menorPrecoFonte = (float) (collect($catalogoFontes)->where('preco', '>', 0)->min('preco') ?? 0);
-    // Preço ÚNICO por verificação desde 2026-08-18 — a escada de volume (R$ 15 → R$ 12) não
-    // existe mais. Lê do mesmo config que a cobrança usa: número de landing divergindo da fatura
-    // é promessa quebrada na primeira conta.
-    $precoVerificacao = (float) config('monitoramento_processos.preco.por_varredura', \App\Models\Processo::PRECO_VARREDURA);
-    $verificacoesMes = \App\Services\Monitoramento\PrecoMonitoramento::DIAS_DO_MES;
+    // 🔴 Por PROCESSO/MÊS desde 2026-10-31, com cota inclusa no plano — a unidade do mercado
+    // (Judit R$ 0,69, Legalcloud R$ 0,22–0,39, Escavador R$ 2,50–3,30). Até esta data a página
+    // anunciava "R$ 0,60 / verificação" lido de `monitoramento_processos.preco.por_varredura`: um
+    // número que valia só para o Escritório, com o Essencial pagando 67% acima dele.
+    //
+    // Sai do CATÁLOGO de planos, que é de onde a cobrança lê — landing com tabela própria foi
+    // exatamente o que deixou o preço errado no ar.
+    $escadaProcesso = app(\App\Services\Monitoramento\PrecoMonitoramento::class)->escadaPorProcessoMes();
+    $processoSemPlano = (float) (collect($escadaProcesso)->firstWhere('codigo', 'free')['mensal'] ?? 0);
+    $processoMenor = (float) (collect($escadaProcesso)->min('mensal') ?? 0);
+    $processosInclusos = collect($escadaProcesso)->where('inclusos', '>', 0)->pluck('inclusos');
     $vigilanciaLigada = (bool) config('monitoramento_processos.vigilancia_parte.habilitada');
     // A vigilância tem PREÇO POR CADÊNCIA desde 2026-08-18 (R$ 7 diário … R$ 1 mensal). A manchete
     // usa o piso — é o número que responde "quanto custa começar" — e a linha de baixo diz o teto,
@@ -748,11 +754,14 @@
                 <article class="pricing-product pricing-product--process">
                     <div class="pricing-product-index"><span>02 / 04</span><span class="pricing-product-status">Recorrente</span></div>
                     <h3>Monitoramento processual</h3>
-                    <p class="pricing-product-price">@brl($precoVerificacao) <span>/ verificação de processo</span></p>
+                    <p class="pricing-product-price">@brl($processoSemPlano) <span>/ processo por mês</span></p>
                     <p class="pricing-product-description">Acompanhe movimentações, linha do tempo, alertas e prazos dos processos selecionados.</p>
                     <ul>
-                        <li><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3" d="M5 13l4 4L19 7"/></svg><span>Verificando todo dia, cerca de @brl($precoVerificacao * $verificacoesMes) por mês</span></li>
-                        <li><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3" d="M5 13l4 4L19 7"/></svg><span>Processo parado é verificado menos vezes e custa menos</span></li>
+                        @if($processosInclusos->isNotEmpty())
+                            <li><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3" d="M5 13l4 4L19 7"/></svg><span>{{ $processosInclusos->first() }} a {{ $processosInclusos->last() }} processos já inclusos no plano, conforme o degrau</span></li>
+                        @endif
+                        <li><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3" d="M5 13l4 4L19 7"/></svg><span>Acima da cota, a partir de @brl($processoMenor) por processo no mês</span></li>
+                        <li><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3" d="M5 13l4 4L19 7"/></svg><span>Preço por processo, não por verificação: a cadência não muda a conta</span></li>
                         <li><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3" d="M5 13l4 4L19 7"/></svg><span>Cancelamento do acompanhamento pela plataforma</span></li>
                     </ul>
                     <p class="pricing-product-lock"><a href="{{ route('solucoes.vertical', ['vertical' => 'advogados']) }}#monitoramento">Entender o monitoramento →</a></p>

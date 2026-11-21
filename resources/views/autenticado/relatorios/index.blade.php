@@ -102,6 +102,7 @@
 @include('autenticado.relatorios._conteudo-card', ['tipoConteudo' => 'inquilino'])
 </section>
 
+                @include('autenticado.relatorios._judicial-card')
                 @include('autenticado.relatorios._imovel', ['parte' => 'card'])
             </div>
 
@@ -239,14 +240,14 @@
                                     <h4 id="rel-empresas-bens-titulo">O que vamos pesquisar</h4>
                                     <div class="rel-escopo-fluxo">
                                         <div class="rel-escopo-no">
-                                            <svg class="rel-escopo-icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 21v-3a7 7 0 0 1 14 0v3"/></svg>
+                                            <svg width="32" height="32" class="rel-escopo-icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 21v-3a7 7 0 0 1 14 0v3"/></svg>
                                             <strong>Alvo pesquisado</strong>
                                             <span>CPF/CNPJ informado</span>
                                             <small id="rel-escopo-cartorios">Cartórios nos estados escolhidos</small>
                                         </div>
-                                        <svg class="rel-escopo-seta" viewBox="0 0 32 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 12h26m-7-7 7 7-7 7"/></svg>
+                                        <svg width="24" height="24" class="rel-escopo-seta" viewBox="0 0 32 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 12h26m-7-7 7 7-7 7"/></svg>
                                         <div class="rel-escopo-no">
-                                            <svg class="rel-escopo-icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 7h2m2 0h2M9 11h2m2 0h2M10 21v-5h4v5"/></svg>
+                                            <svg width="32" height="32" class="rel-escopo-icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 7h2m2 0h2M9 11h2m2 0h2M10 21v-5h4v5"/></svg>
                                             <strong id="rel-empresas-quantidade">Até {{ $empresasInclusasBens }} empresas</strong>
                                             <span>Participações do alvo</span>
                                             <small id="rel-empresas-inclusao">Incluídas automaticamente</small>

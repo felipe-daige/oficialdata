@@ -117,10 +117,17 @@ O formulário registra um pedido, sem liberar saldo ou trial. Analise as respost
                     </form>
                 @endif
                 @if(in_array($q->status, ['respondido', 'reuniao', 'whatsapp'], true))
-                    <form method="POST" action="/app/admin/qualificacoes/{{ $q->id }}/concluir" data-ac-confirm="Aprovar o trial desta solicitação por sete dias, sem conceder saldo?" class="flex flex-wrap gap-2 items-center mt-2">
-                        @csrf
-                        <button data-admin-button="primary" class="btn-cta">Aprovar trial · {{ config('trial.validade_dias') }} dias</button>
-                    </form>
+                    {{-- Um botão por tipo de trial (11/11/2026): Comercial ou Integrador. --}}
+                    <div class="flex flex-wrap gap-2 items-center mt-2">
+                        @foreach (\App\Support\TrialOferta::manuais() as $tipoTrial => $ofertaTrial)
+                            @php $nomeTrial = \App\Support\TrialOferta::planoNomeDe($tipoTrial); @endphp
+                            <form method="POST" action="/app/admin/qualificacoes/{{ $q->id }}/concluir" data-ac-confirm="Aprovar o trial do plano {{ $nomeTrial }} por {{ $ofertaTrial['dias'] }} dias, sem conceder saldo?">
+                                @csrf
+                                <input type="hidden" name="tipo" value="{{ $tipoTrial }}">
+                                <button data-admin-button="{{ $loop->first ? 'primary' : 'secondary' }}" class="{{ $loop->first ? 'btn-cta' : 'text-sm cursor-pointer' }}">Aprovar trial {{ $nomeTrial }} · {{ $ofertaTrial['dias'] }} dias</button>
+                            </form>
+                        @endforeach
+                    </div>
                 @endif
                 @if($q->observacao_admin)
                     <p class="text-sm text-gray-500 mt-2">Obs.: {{ $q->observacao_admin }}</p>

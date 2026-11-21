@@ -41,7 +41,7 @@
     <x-marca-fonte :chave="$chave" :nome="$nome" :cor="$cor" :px="$px" :raio="0"
                    style="position:absolute;inset:0;width:100%;height:100%" />
     @if($marca['logo'])
-        <img src="{{ asset($marca['logo']) }}" alt="" loading="lazy" decoding="async" onerror="this.hidden=true"
+        <img src="{{ asset(\App\Support\LogoMiniatura::caminho($marca['logo'])) }}" alt="" loading="lazy" decoding="async" onerror="this.hidden=true"
              class="relative h-full w-full object-contain" style="z-index: 1; padding: {{ $px < 30 ? 1 : ($px < 40 ? 2 : 3) }}px; background-color: var(--fonte-logo-fundo)">
     @endif
 </span>

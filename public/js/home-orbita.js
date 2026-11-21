@@ -52,7 +52,6 @@
     fase: 0, vel: 0, raio: 1, brilho: 1,
     psi: INCLINACAO, psiAlvo: INCLINACAO, rb: 1, rbAlvo: 1, tx: 0, txAlvo: 0, ty: 0, tyAlvo: 0,
     pausado: movimentoReduzido, visivel: true,
-    arrastando: false, moveu: 0, ultX: 0, ultT: 0, velArrasto: 0,
     foco: null, teclado: null, tempoFoco: 0, cta: false, entrada: null, giro: null,
     proxima: 0, ordem: 0, aviso: 0,
   };
@@ -239,7 +238,7 @@
     mostrarAviso(c.nome);
   }
   function agendar(agora) {
-    if (S.pausado || calmo() || S.entrada || S.arrastando) return;
+    if (S.pausado || calmo() || S.entrada) return;
     if (agora < S.proxima) return;
     if (S.cta) {
       // no CTA os cartões entregam em sequência, um por vez, sem rajada
@@ -263,7 +262,7 @@
       S.fase = S.giro.de + (S.giro.para - S.giro.de) * suave(p);
       S.vel = 0;
       if (p >= 1) S.giro = null;
-    } else if (!S.arrastando) {
+    } else {
       const inercia = Math.abs(S.vel - alvo) > BASE * 3;
       const taxa = S.pausado ? 6 : inercia ? 1.3 : 2.6;
       S.vel += (alvo - S.vel) * (1 - Math.exp(-dt * taxa));
@@ -460,7 +459,7 @@
     atualizar(dt, agora);
     desenhar(agora);
     const continuar = S.visivel && !document.hidden && (
-      !S.pausado || S.arrastando || feixes.length || S.vel !== 0 || S.entrada || S.giro || !assentado()
+      !S.pausado || feixes.length || S.vel !== 0 || S.entrada || S.giro || !assentado()
     );
     if (continuar) pedirQuadro(); else ultimo = 0;
   }
@@ -494,7 +493,7 @@
     pedirQuadro();
   }
   for (const c of cartoes) {
-    c.el.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse' && !S.arrastando) definirFoco(c); });
+    c.el.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') definirFoco(c); });
     c.el.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse' && S.foco === c && S.teclado !== c) definirFoco(null); });
     c.el.addEventListener('focus', () => {
       if (!c.el.matches(':focus-visible')) return;
@@ -507,56 +506,12 @@
       S.teclado = null;
       if (S.foco === c) definirFoco(null);
     });
-    // detail 0 = ativado pelo teclado; clique e toque passam por soltar(), porque o palco captura o ponteiro
-    c.el.addEventListener('click', (e) => { if (e.detail === 0) escolher(c); });
+    c.el.addEventListener('click', () => {
+      escolher(c);
+      clearTimeout(S.tempoFoco);
+      S.tempoFoco = setTimeout(() => { if (S.foco === c && S.teclado !== c) definirFoco(null); }, 6000);
+    });
   }
-
-  /* ---------- Interação: arrastar a órbita ---------- */
-  palco.addEventListener('pointerdown', (e) => {
-    if (e.button !== 0) return;
-    S.arrastando = true; S.moveu = 0; S.ultX = e.clientX; S.ultT = performance.now(); S.velArrasto = 0; S.giro = null;
-    palco.setPointerCapture(e.pointerId);
-    palco.classList.add('arrastando');
-    pedirQuadro();
-  });
-  palco.addEventListener('pointermove', (e) => {
-    if (!S.arrastando) return;
-    const agora = performance.now();
-    const dx = e.clientX - S.ultX;
-    const dt = Math.max(8, agora - S.ultT) / 1000;
-    S.moveu += Math.abs(dx);
-    S.fase += dx / G.a;
-    S.velArrasto = 0.65 * S.velArrasto + 0.35 * (dx / G.a / dt);
-    S.ultX = e.clientX; S.ultT = agora;
-    pedirQuadro();
-  });
-  function soltar(e) {
-    if (!S.arrastando) return;
-    S.arrastando = false;
-    palco.classList.remove('arrastando');
-    // pointercancel = o navegador assumiu o gesto (rolagem vertical): não conta como toque nem como arrasto
-    if (e.type === 'pointercancel') { pedirQuadro(); return; }
-    if (S.moveu < 6) {
-      const alvo = document.elementFromPoint(e.clientX, e.clientY);
-      const c = ativos.find((x) => alvo && x.el.contains(alvo));
-      if (e.pointerType === 'mouse') {
-        if (c) escolher(c);
-      } else {
-        clearTimeout(S.tempoFoco);
-        if (c) {
-          escolher(c);
-          S.tempoFoco = setTimeout(() => { if (S.foco === c) definirFoco(null); }, 6000);
-        } else definirFoco(null);
-      }
-    } else if (!calmo() && performance.now() - S.ultT < 90) {
-      S.vel = clamp(S.velArrasto, -BASE * 30, BASE * 30);
-    } else {
-      S.vel = 0;
-    }
-    pedirQuadro();
-  }
-  palco.addEventListener('pointerup', soltar);
-  palco.addEventListener('pointercancel', soltar);
 
   /* ---------- Interação: paralaxe ---------- */
   window.addEventListener('pointermove', (e) => {
@@ -593,7 +548,7 @@
     S.pausado = movimentoReduzido;
     root.dataset.reducedMotion = String(movimentoReduzido);
     if (movimentoReduzido) {
-      S.vel = S.velArrasto = 0;
+      S.vel = 0;
       S.entrada = S.giro = null;
       S.raio = 1;
       S.psi = S.psiAlvo = G.incl;

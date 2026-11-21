@@ -93,3 +93,53 @@ html[data-theme=dark] #mkt-page{--mkt-success:#86efac;--mkt-error:#fca5a5;--mkt-
 @media(min-width:1440px){#mkt-page #mkt-fila{width:410px}}
 @media(max-width:639px){#mkt-page h1{font-size:24px}#mkt-page .mkt-priorities>div{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:16px 0}#mkt-page .mkt-priorities a{justify-content:flex-end;min-height:112px;padding:14px 10px;gap:8px;border-radius:10px}#mkt-page .mkt-priority-icon{display:none}#mkt-page .mkt-priorities a p:last-child{font-size:24px;margin:0}#mkt-page .mkt-priorities a p.text-sm{line-height:1.45}#mkt-page #mkt-painel h2{font-size:20px}#mkt-page #mkt-painel .p-5{padding:16px}#mkt-page .mkt-queue-tools{padding:16px}#mkt-page .mkt-contact-identity{gap:10px}#mkt-page .mkt-contact-avatar{width:40px;height:40px;border-radius:12px;font-size:16px}#mkt-page .mkt-contact-card>details{padding:14px 16px}}
 @media(prefers-reduced-motion:reduce){#mkt-page *,#mkt-page *::before{transition:none!important}}
+
+/* Ficha individual: o mesmo conteúdo da fila, com espaço para trabalhar o relacionamento. */
+#mkt-page.mkt-record-page{background:var(--ui-canvas)}
+#mkt-page.mkt-record-page>.admin-page{max-width:1440px;margin:0 auto}
+#mkt-page.mkt-record-page #mkt-painel{max-width:none}
+#mkt-page.mkt-record-page #mkt-painel>.mkt-record-grid{background:transparent;border:0;border-radius:0}
+#mkt-page.mkt-record-page .mkt-record-back{display:inline-flex;align-items:center;min-height:44px;color:var(--ui-text-soft);font-size:14px;font-weight:600;margin-bottom:12px}
+#mkt-page.mkt-record-page .mkt-record-heading{display:flex;align-items:center;justify-content:space-between;gap:24px;margin-bottom:24px}
+#mkt-page.mkt-record-page .mkt-record-person{display:flex;align-items:center;gap:18px;min-width:0}
+#mkt-page.mkt-record-page .mkt-record-person>div{min-width:0}
+#mkt-page.mkt-record-page .mkt-record-person h1{color:var(--ui-text);font-weight:700;line-height:1.2;overflow-wrap:anywhere;margin:4px 0 6px}
+#mkt-page.mkt-record-page .mkt-record-avatar{width:64px;height:64px;font-size:22px;border-radius:18px;background:var(--ui-surface);color:var(--ui-action)}
+#mkt-page.mkt-record-page .mkt-record-subtitle{font-size:16px;color:var(--ui-text-soft);overflow-wrap:anywhere}
+#mkt-page.mkt-record-page .mkt-record-profile{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:46px;padding:10px 16px;border:1px solid var(--ui-border-strong);border-radius:10px;background:var(--ui-surface);color:var(--ui-text);font-size:14px;font-weight:600;flex-shrink:0}
+#mkt-page.mkt-record-page .mkt-record-profile svg{width:20px;height:20px}
+#mkt-page.mkt-record-page .mkt-record-profile:hover{border-color:var(--ui-action);background:var(--ui-tint-action-bg)}
+#mkt-page.mkt-record-page .mkt-record-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--ui-border);background:var(--ui-surface);border-radius:12px;margin:24px 0;overflow:hidden}
+#mkt-page.mkt-record-page .mkt-record-summary>div{padding:18px 22px;min-width:0}
+#mkt-page.mkt-record-page .mkt-record-summary>div+div{border-left:1px solid var(--ui-border)}
+#mkt-page.mkt-record-page .mkt-record-summary dt{color:var(--ui-text-soft);font-size:14px;margin-bottom:6px}
+#mkt-page.mkt-record-page .mkt-record-summary dd{color:var(--ui-text);font-size:16px;font-weight:600;overflow-wrap:anywhere}
+#mkt-page.mkt-record-page .mkt-record-grid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:20px;align-items:start}
+#mkt-page.mkt-record-page .mkt-record-grid>div{min-width:0;margin:0;padding:24px;border:1px solid var(--ui-border);border-radius:12px;background:var(--ui-surface);box-shadow:0 2px 6px #00000003}
+#mkt-page.mkt-record-page .mkt-record-contact{grid-column:1;grid-row:1}
+#mkt-page.mkt-record-page .mkt-record-actions{grid-column:1;grid-row:2}
+#mkt-page.mkt-record-page .mkt-record-registration{grid-column:1;grid-row:3}
+#mkt-page.mkt-record-page .mkt-record-followup{grid-column:2;grid-row:1 / span 2}
+#mkt-page.mkt-record-page .mkt-record-history{grid-column:2;grid-row:3}
+#mkt-page.mkt-record-page .mkt-record-grid :is(h3,.mkt-record-section-title){font-size:18px;font-weight:600;color:var(--ui-text);margin:0 0 18px;line-height:1.4}
+#mkt-page.mkt-record-page .mkt-record-help{color:var(--ui-text-soft);font-size:14px;margin:-8px 0 18px}
+#mkt-page.mkt-record-page .mkt-record-label{display:block;font-size:14px;color:var(--ui-text-soft);margin:0 0 3px}
+#mkt-page.mkt-record-page .mkt-record-contact p{margin-bottom:14px}
+#mkt-page.mkt-record-page .mkt-record-contact p a{font-size:16px;color:var(--ui-text);font-weight:500;text-decoration:underline;text-decoration-color:var(--ui-border-strong);text-underline-offset:4px}
+#mkt-page.mkt-record-page .mkt-record-contact>.mt-3{gap:10px 14px;border-top:1px solid var(--ui-border);padding-top:16px}
+#mkt-page.mkt-record-page .mkt-record-grid .text-gray-500,#mkt-page.mkt-record-page .mkt-record-grid .text-gray-600{color:var(--ui-text-soft)}
+#mkt-page.mkt-record-page .mkt-record-grid .text-gray-800{color:var(--ui-text)}
+#mkt-page.mkt-record-page .mkt-record-grid .admin-action{border-radius:8px;min-height:46px;font-size:14px}
+#mkt-page.mkt-record-page .mkt-record-grid button[type=submit]:not(.text-sm){background:var(--ui-action-solido,#1e4679)}
+#mkt-page.mkt-record-page .mkt-record-followup form>div{margin-top:16px}
+#mkt-page.mkt-record-page .mkt-record-registration dl>div{display:block;padding:12px 0;border-bottom:1px solid var(--ui-border)}
+#mkt-page.mkt-record-page .mkt-record-registration dl>div:first-child{padding-top:0}
+#mkt-page.mkt-record-page .mkt-record-registration dl>div:last-child{border:0;padding-bottom:0}
+#mkt-page.mkt-record-page .mkt-record-registration dt{font-size:14px;margin-bottom:4px}
+#mkt-page.mkt-record-page .mkt-record-registration dd{font-size:16px;overflow-wrap:anywhere}
+#mkt-page.mkt-record-page .mkt-record-history>div{padding:16px 0;border-color:var(--ui-border)}
+#mkt-page.mkt-record-page .mkt-record-history p{overflow-wrap:anywhere}
+#mkt-page.mkt-record-page .mkt-record-history form button{padding:8px}
+#mkt-page.mkt-record-page :is(a,button,input,textarea,select,summary):focus-visible{outline:2px solid var(--ui-action);outline-offset:3px}
+@media(max-width:900px){#mkt-page.mkt-record-page .mkt-record-grid{grid-template-columns:minmax(0,1fr)}#mkt-page.mkt-record-page .mkt-record-grid>div{grid-column:auto;grid-row:auto}#mkt-page.mkt-record-page .mkt-record-followup{order:3}#mkt-page.mkt-record-page .mkt-record-registration{order:4}#mkt-page.mkt-record-page .mkt-record-history{order:5}}
+@media(max-width:639px){#mkt-page.mkt-record-page .mkt-record-heading{align-items:stretch;flex-direction:column;gap:18px}#mkt-page.mkt-record-page .mkt-record-person{gap:12px}#mkt-page.mkt-record-page .mkt-record-avatar{width:48px;height:48px;border-radius:14px;font-size:18px}#mkt-page.mkt-record-page .mkt-record-summary{grid-template-columns:minmax(0,1fr);margin:20px 0}#mkt-page.mkt-record-page .mkt-record-summary>div{display:flex;align-items:baseline;justify-content:space-between;gap:16px;padding:14px 16px}#mkt-page.mkt-record-page .mkt-record-summary dt{margin:0}#mkt-page.mkt-record-page .mkt-record-summary dd{text-align:right}#mkt-page.mkt-record-page .mkt-record-summary>div+div{border-left:0;border-top:1px solid var(--ui-border)}#mkt-page.mkt-record-page .mkt-record-grid>div{padding:20px}#mkt-page.mkt-record-page .mkt-record-grid{gap:16px}}

@@ -2263,7 +2263,7 @@
     }
 
     function getAlertaIconHtml(participante, contextKey) {
-        // nivel = classificação canônica do Score Fiscal (participante_scores):
+        // nivel = classificação canônica do Score de Risco (participante_scores):
         // critico | alto | medio | baixo | inconclusivo | nao_avaliado | nunca_consultado
         var nivel = participante.alerta_nivel || 'nunca_consultado';
         var label = participante.alerta_label || 'Nunca consultado';
@@ -2367,7 +2367,7 @@
         var itemClass = 'rounded border border-gray-200 bg-white px-3 py-2.5';
 
         return '<div class="' + wrapperClass + '">'
-            + '<div class="md:col-span-2 rounded border border-gray-200 bg-white px-3 py-2.5"><div class="flex items-start gap-2"><span class="mt-0.5">' + alertaIcon + '</span><div><p class="text-sm font-semibold text-gray-500">Risco (Score Fiscal)</p><p class="text-sm font-semibold text-gray-800">' + escapeHtml(participante.alerta_label || 'Nunca consultado') + (participante.alerta_score_total !== null && participante.alerta_score_total !== undefined ? ' <span class="font-normal text-gray-500">· score ' + participante.alerta_score_total + '/100</span>' : '') + '</p><p class="text-sm text-gray-500 mt-0.5 leading-tight">' + escapeHtml(participante.alerta_detalhe || 'Participante sem histórico de consulta.') + '</p></div></div></div>'
+            + '<div class="md:col-span-2 rounded border border-gray-200 bg-white px-3 py-2.5"><div class="flex items-start gap-2"><span class="mt-0.5">' + alertaIcon + '</span><div><p class="text-sm font-semibold text-gray-500">Risco (Score de Risco)</p><p class="text-sm font-semibold text-gray-800">' + escapeHtml(participante.alerta_label || 'Nunca consultado') + (participante.alerta_score_total !== null && participante.alerta_score_total !== undefined ? ' <span class="font-normal text-gray-500">· score ' + participante.alerta_score_total + '/100</span>' : '') + '</p><p class="text-sm text-gray-500 mt-0.5 leading-tight">' + escapeHtml(participante.alerta_detalhe || 'Participante sem histórico de consulta.') + '</p></div></div></div>'
             + '<div class="' + itemClass + '"><p class="text-sm font-semibold text-gray-500 mb-1">Documento</p><p class="text-sm font-mono text-gray-700">' + escapeHtml(documentoFormatado) + '</p></div>'
             + '<div class="' + itemClass + '"><p class="text-sm font-semibold text-gray-500 mb-1">CND</p>' + cndBadge + '<p class="text-sm text-gray-500 mt-1 leading-tight">' + escapeHtml(participante.cnd_federal_meta || 'CND: não consultada') + '</p></div>'
             + '<div class="' + itemClass + '"><p class="text-sm font-semibold text-gray-500 mb-1">Situação cadastral</p>' + situacaoBadge + '<p class="text-sm text-gray-500 mt-1 leading-tight">' + escapeHtml(participante.ultima_consulta_em ? 'Dados da última consulta' : 'Situação cadastral: não consultada') + '</p></div>'
@@ -2388,7 +2388,7 @@
         var itemClass = 'rounded border border-gray-200 bg-white px-3 py-2.5';
 
         return '<div class="grid grid-cols-1 md:grid-cols-2 gap-2">'
-            + '<div class="md:col-span-2 rounded border border-gray-200 bg-white px-3 py-2.5"><div class="flex items-start gap-2"><span class="mt-0.5">' + alertaIcon + '</span><div><p class="text-sm font-semibold text-gray-500">Risco (Score Fiscal)</p><p class="text-sm font-semibold text-gray-800">' + escapeHtml(cliente.alerta_label || 'Nunca consultado') + (cliente.alerta_score_total !== null && cliente.alerta_score_total !== undefined ? ' <span class="font-normal text-gray-500">· score ' + cliente.alerta_score_total + '/100</span>' : '') + '</p><p class="text-sm text-gray-500 mt-0.5 leading-tight">' + escapeHtml(cliente.alerta_detalhe || 'Cliente sem histórico consultável.') + '</p></div></div></div>'
+            + '<div class="md:col-span-2 rounded border border-gray-200 bg-white px-3 py-2.5"><div class="flex items-start gap-2"><span class="mt-0.5">' + alertaIcon + '</span><div><p class="text-sm font-semibold text-gray-500">Risco (Score de Risco)</p><p class="text-sm font-semibold text-gray-800">' + escapeHtml(cliente.alerta_label || 'Nunca consultado') + (cliente.alerta_score_total !== null && cliente.alerta_score_total !== undefined ? ' <span class="font-normal text-gray-500">· score ' + cliente.alerta_score_total + '/100</span>' : '') + '</p><p class="text-sm text-gray-500 mt-0.5 leading-tight">' + escapeHtml(cliente.alerta_detalhe || 'Cliente sem histórico consultável.') + '</p></div></div></div>'
             + '<div class="' + itemClass + '"><p class="text-sm font-semibold text-gray-500 mb-1">Documento</p><p class="text-sm font-mono text-gray-700">' + escapeHtml(documentoFormatado) + '</p></div>'
             + '<div class="' + itemClass + '"><p class="text-sm font-semibold text-gray-500 mb-1">Tipo</p><p class="text-sm text-gray-700">' + escapeHtml(tipoPessoa) + '</p></div>'
             + '<div class="' + itemClass + '"><p class="text-sm font-semibold text-gray-500 mb-1">Situação cadastral</p><p class="text-sm text-gray-700">' + escapeHtml(situacao) + '</p></div>'

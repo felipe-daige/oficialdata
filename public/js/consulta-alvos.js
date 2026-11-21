@@ -1498,6 +1498,11 @@
             campo.value = raiz.dataset.documentoInicial;
             campo.dispatchEvent(new Event('input', { bubbles: true }));
         }
+        // Matrícula digitada na porta pública (ConsultaPretendida): o modal de matrícula abre com
+        // o número, associado à empresa própria, como quem clica no chip "Matrícula".
+        if (raiz.dataset.matriculaInicial && raiz.dataset.empresaPropria) {
+            especifica.abrir('imovel', { dados: { imovel_matricula: raiz.dataset.matriculaInicial }, ref: raiz.dataset.empresaPropria });
+        }
         // Contagem do segmento Participantes e nomes para a relação, sem esperar o clique.
         req('/app/consulta/nova/participantes?per_page=' + EXIBIR_CARTEIRA).then(function (j) {
             if (!j.success || participantesIniciais) return;

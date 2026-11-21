@@ -1,18 +1,27 @@
 // Troca de lead sem recarregar a fila. A lista é longa e rolada; recarregar a página a cada
 // clique jogava o operador de volta ao topo — o mesmo motivo do `[data-spa-list]` da paginação.
 //
-// 🔴 Função nomeada (não IIFE) porque precisa rebindar depois da 1ª navegação do SPA. `spa.js`
+// 🔴 Inicializador nomeado e exposto em window para rebindar após navegação do SPA. `spa.js`
 // deduplica scripts externos por PATH (`_scriptsCarregados`) e, quando o path já foi carregado,
 // só reexecuta o que está declarado em `data-spa-init` no `<script>` — nunca o arquivo inteiro de
 // novo (ver `resources/js/spa.js`, função `executarScripts`). Sem isto, sair de `/app/marketing`
 // e voltar deixava o clique cair no `[data-link]` genérico: swap completo do `#app`, perdendo a
 // posição de rolagem da fila — exatamente o que este arquivo existe para evitar, em silêncio.
+(function () {
+const selecoesPorFila = new Map();
+let raizAtiva = null;
+
 function initMarketingFila() {
     'use strict';
 
+    const proximaRaiz = document.getElementById('mkt-split') || document.querySelector('.mkt-record-page #mkt-painel');
+    if (!proximaRaiz || proximaRaiz === raizAtiva) return;
     if (window._marketingFilaCleanup) window._marketingFilaCleanup();
+    raizAtiva = proximaRaiz;
     let requisicaoPainel = null;
     let versaoPainel = 0;
+    let ativo = true;
+    let avancarTimer = null;
 
     /** Abaixo de `lg` fila e painel se revezam; em `lg+` convivem lado a lado. */
     function noMobile() {
@@ -47,6 +56,7 @@ function initMarketingFila() {
      * lead anterior.
      */
     function onPopState(evento) {
+        if (location.pathname !== '/app/marketing') return;
         if (noMobile()) {
             mostrarPainel((evento.state && evento.state.mktPainel) || 'fila', false);
             return;
@@ -62,7 +72,7 @@ function initMarketingFila() {
             mostrarPainel('fila', false);
             const url = new URL(window.location.href);
             url.searchParams.delete('lead');
-            window.history.replaceState({ mktPainel: 'fila' }, '', url);
+            window.history.replaceState({ ...window.history.state, mktPainel: 'fila' }, '', url);
             document.querySelector('[data-mkt-lead][aria-current=true]')?.focus({preventScroll:true});
         }
     }
@@ -153,7 +163,11 @@ function initMarketingFila() {
      * marcadas na hora de disparar perderia tudo que foi marcado antes do último clique. O Set é a
      * verdade; as caixas são só o reflexo dele, repintado por `refletirSelecao()`.
      */
-    const selecionados = new Set();
+    const urlSelecao = new URL(location.href);
+    urlSelecao.searchParams.delete('lead');
+    urlSelecao.searchParams.sort();
+    const chaveSelecao = urlSelecao.pathname + urlSelecao.search;
+    const selecionados = new Set(selecoesPorFila.get(chaveSelecao) || []);
 
     function csrf() {
         const meta = document.querySelector('meta[name="csrf-token"]');
@@ -165,6 +179,10 @@ function initMarketingFila() {
     }
 
     function refletirSelecao() {
+        fila.dataset.mktSelecionados = JSON.stringify(Array.from(selecionados));
+        selecoesPorFila.delete(chaveSelecao);
+        selecoesPorFila.set(chaveSelecao, Array.from(selecionados));
+        if (selecoesPorFila.size > 24) selecoesPorFila.delete(selecoesPorFila.keys().next().value);
         fila.querySelectorAll('[data-mkt-disparo-lead]').forEach((caixa) => {
             caixa.checked = selecionados.has(caixa.dataset.mktDisparoLead);
         });
@@ -212,6 +230,7 @@ function initMarketingFila() {
     }
 
     function erroDisparo(mensagem) {
+        if (!ativo) return;
         const alvo = $id('mkt-disparo-erro');
         if (!alvo) return;
         alvo.textContent = mensagem || '';
@@ -263,6 +282,7 @@ function initMarketingFila() {
     }
 
     function renderPrevia(dados) {
+        if (!ativo || !fila?.isConnected) return;
         const enviaveis = dados.enviaveis || [];
         const pulados = dados.pulados || [];
 
@@ -310,6 +330,8 @@ function initMarketingFila() {
                 return r.json();
             })
             .then(() => {
+                selecoesPorFila.set(chaveSelecao, []);
+                if (!ativo) return;
                 // Recarrega a fila: quem recebeu sai de "Nunca contatados" conforme os envios
                 // acontecem, e a seleção não pode sobreviver a um lote já disparado.
                 selecionados.clear();
@@ -317,6 +339,7 @@ function initMarketingFila() {
                 window.location.reload();
             })
             .catch(() => {
+                if (!ativo) return;
                 erroDisparo('Não consegui agendar o envio. Nada foi disparado.');
                 if (botao) botao.disabled = false;
             });
@@ -366,6 +389,7 @@ function initMarketingFila() {
                 return r.json();
             })
             .then((dados) => {
+                if (!ativo || !bloco.isConnected) return;
                 aviso.textContent = dados.ja_existia
                     ? 'Esta pessoa já tinha sido abordada — nada foi reenviado.'
                     : 'Enviado. Já registrei o contato.';
@@ -375,6 +399,7 @@ function initMarketingFila() {
                 avancarParaProximo(bloco.dataset.lead);
             })
             .catch((erro) => {
+                if (!ativo || !bloco.isConnected) return;
                 aviso.textContent = erro && erro.message ? erro.message : 'Não consegui enviar.';
                 aviso.style.color = 'var(--mkt-error, #b91c1c)';
                 aviso.classList.remove('hidden');
@@ -389,16 +414,37 @@ function initMarketingFila() {
      * Voltar do navegador de passos que ninguém deu.
      */
     function avancarParaProximo(leadAtual) {
+        if (!fila) return;
         const linhas = Array.from(fila.querySelectorAll('[data-mkt-lead]'));
         const i = linhas.findIndex((a) => a.dataset.mktLead === String(leadAtual));
 
         if (i === -1 || i + 1 >= linhas.length) return;
 
-        setTimeout(() => carregarPainel(linhas[i + 1], false), 900);
+        avancarTimer = setTimeout(() => {
+            if (ativo && fila.isConnected) carregarPainel(linhas[i + 1], false);
+        }, 900);
     }
 
     const fila = document.getElementById('mkt-fila');
-    if (!fila) return;
+    if (!fila) {
+        // A ficha individual compartilha o envio rápido, sem a navegação da fila.
+        const ficha = document.querySelector('.mkt-record-page #mkt-painel');
+        if (!ficha) return;
+        ficha.addEventListener('click', onEnvioRapido);
+        window._cleanupFunctions = window._cleanupFunctions || {};
+        window._marketingFilaCleanup = window._cleanupFunctions.marketingFila = function () {
+            ativo = false;
+            if (raizAtiva === proximaRaiz) raizAtiva = null;
+            clearTimeout(avancarTimer);
+            ficha.removeEventListener('click', onEnvioRapido);
+        };
+        return;
+    }
+
+    try {
+        const salvos = JSON.parse(fila.dataset.mktSelecionados || '[]');
+        if (!selecoesPorFila.has(chaveSelecao) && Array.isArray(salvos)) salvos.forEach(id => selecionados.add(String(id)));
+    } catch (_) { /* Snapshot antigo sem seleção válida. */ }
 
     // Delegado: as linhas são substituídas quando o filtro muda, e listener por linha vazaria.
     fila.addEventListener('click', trocarLead);
@@ -430,6 +476,9 @@ function initMarketingFila() {
     // quebraria com TypeError no primeiro cleanup que outro script registrasse depois deste.
     window._cleanupFunctions = window._cleanupFunctions || {};
     window._marketingFilaCleanup = window._cleanupFunctions.marketingFila = function () {
+        ativo = false;
+        if (raizAtiva === proximaRaiz) raizAtiva = null;
+        clearTimeout(avancarTimer);
         requisicaoPainel?.abort();
         versaoPainel++;
         fila.removeEventListener('click', trocarLead);
@@ -448,4 +497,6 @@ function initMarketingFila() {
 }
 
 window.initMarketingFila = initMarketingFila;
+document.addEventListener('spa:navegou', initMarketingFila);
 initMarketingFila();
+})();

@@ -6,10 +6,13 @@
 --}}
 @php
     $_tab = $tab ?? 'clientes';
+    $_atorComunicacao = app()->bound(\App\Support\AccountContext::class)
+        ? app(\App\Support\AccountContext::class)->actor()
+        : ($actorUser ?? auth()->user());
     $_abas = [];
-    foreach ((\App\Support\AdminNav::gruposPara($actorUser ?? auth()->user())['mensageria']['filhos'] ?? []) as $_chave => $_folha) {
+    foreach ((\App\Support\AdminNav::gruposPara($_atorComunicacao)['mensageria']['filhos'] ?? []) as $_chave => $_folha) {
         $_abas[match ($_chave) { 'marketing' => 'clientes', 'mensageria' => 'whatsapp', default => $_chave }] = $_folha;
     }
 @endphp
 <x-admin.abas :abas="$_abas" :ativa="$_tab" rotulo="Seções do marketing" :comunicacao="true" class="comunicacao-nav" />
-<button type="button" data-admin-control="search" class="ac-search" onclick="window.dispatchEvent(new CustomEvent('admin:buscar'))">{{ ($actorUser ?? auth()->user())?->is_admin ? 'Buscar conta, pessoa, pedido ou tela…' : 'Buscar tela…' }}</button>
+<button type="button" data-admin-control="search" class="ac-search comunicacao-search" onclick="window.dispatchEvent(new CustomEvent('admin:buscar'))">{{ $_atorComunicacao?->is_admin ? 'Buscar conta, pessoa, pedido ou tela…' : 'Buscar tela…' }}</button>

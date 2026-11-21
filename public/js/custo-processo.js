@@ -99,7 +99,7 @@
         const etapas = [
             ['Por quanto tempo você vai atuar?', 'Identifique o cálculo e estime a duração. Você poderá ajustar tudo depois.'],
             ['O que será necessário para tocar o processo?', 'Adicione itens do catálogo ou crie um custo. Informe os valores da sua realidade; o resumo acompanha as mudanças.'],
-            ['Confira quanto o processo vai custar', 'Revise o total, os reembolsos e a distribuição por mês. O resultado é salvo automaticamente na sua conta.'],
+            ['Confira quanto o processo vai custar', window.AssistenteCalculo ? 'Revise o total, os reembolsos e a distribuição por mês antes de confirmar e salvar.' : 'Revise o total, os reembolsos e a distribuição por mês. O resultado é salvo automaticamente na sua conta.'],
         ];
 
         function irEtapa(destino, focar = true) {

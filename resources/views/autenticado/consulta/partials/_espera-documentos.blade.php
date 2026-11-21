@@ -58,7 +58,7 @@
 @foreach(($esperaDocumentos['itens'] ?? []) as $espera)
     <section class="espera-foco" data-espera-id="{{ $espera['id'] }}" aria-labelledby="titulo-{{ $espera['id'] }}">
         <span class="espera-foco__status"><span aria-hidden="true"></span>{{ $espera['estado'] }}</span>
-        <svg class="espera-foco__icone" viewBox="0 0 80 80" fill="none" aria-hidden="true">
+        <svg width="80" height="80" class="espera-foco__icone" viewBox="0 0 80 80" fill="none" aria-hidden="true">
             <path d="M48 10H20a4 4 0 0 0-4 4v52a4 4 0 0 0 4 4h24M48 10l14 14v13M48 10v14h14M26 29h12M26 40h22M26 51h12" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
             <circle cx="58" cy="58" r="17" class="espera-foco__relogio" stroke="currentColor" stroke-width="2.5"/>
             <path d="M58 48v11l7 4" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>

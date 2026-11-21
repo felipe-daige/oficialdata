@@ -5,18 +5,13 @@
                 @if(count($colunasUsadas) > 5)
                     {{-- Muitas colunas em A4 ficam ilegíveis: manter cada registro como ficha. --}}
                     @foreach($registros as $registro)
-                        <div class="evidencia-lista-titulo">Registro {{ $loop->iteration }}</div>
-                        @foreach($colunasUsadas as $campo => $rotulo)
-                            <div class="evidencia-campo-longo">
-                                @include('reports.consulta-evidencia._campo', ['item' => [
-                                    'rotulo' => $rotulo,
-                                    'valor' => trim((string) ($registro[$campo] ?? '')) !== '' ? $registro[$campo] : '—',
-                                ]])
-                            </div>
-                        @endforeach
+                        <div class="evidencia-registro">
+                            <div class="evidencia-registro-titulo">Registro {{ $loop->iteration }}</div>
+                            @include('reports.consulta-evidencia._grade', ['pares' => collect($colunasUsadas)->mapWithKeys(fn ($rotulo, $campo) => [$rotulo => $registro[$campo] ?? ''])->all()])
+                        </div>
                     @endforeach
                 @else
-                <table class="table" style="font-size:9pt;">
+                <table class="table evidencia-tabela">
                     <thead>
                         <tr>
                             @foreach($colunasUsadas as $rotulo)

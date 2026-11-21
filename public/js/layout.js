@@ -244,6 +244,9 @@ function initLayout() {
 
     // Expose globally for SPA navigation
     window.closeSidebarDrawer = closeSidebarDrawer;
+    // Telas que escondem a topbar (assistente de IA em tela cheia) perdem o `#sidebar-open-btn` e
+    // precisam abrir a gaveta por conta própria. Mesma função do botão, para não haver dois caminhos.
+    window.openSidebarDrawer = openSidebarDrawer;
 
     // Open (mobile)
     if (sidebarOpenBtn && sidebar) {

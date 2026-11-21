@@ -18,12 +18,12 @@
      data-rd-contagens="{{ route('app.processos.radar.contagens') }}">
     <div class="rd-barra">
         <div class="rd-busca rd-busca-radar">
-            <svg class="rd-icone" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <svg width="16" height="16" class="rd-icone" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
             <input type="search" id="rd-busca-radar" class="rd-campo-texto" placeholder="Buscar radar"
                    aria-label="Buscar radar pelo nome ou pelos filtros" aria-controls="rd-itens" autocomplete="off" @disabled($radares->isEmpty())>
         </div>
         <a href="{{ route('app.processos.radar.create') }}" class="rd-botao rd-botao-primario" data-link data-no-active data-rd-chave="novo">
-            <svg class="rd-icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            <svg width="16" height="16" class="rd-icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
             Novo radar
         </a>
     </div>

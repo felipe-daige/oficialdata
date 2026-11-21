@@ -47,7 +47,7 @@
 .acervo-paginacao form { display:flex; align-items:center; gap:6px; }
 .acervo-paginacao input { width:64px; }
 .processo-previa__cartao { border:1px solid var(--ui-border); border-radius:7px; overflow:hidden; background:var(--ui-surface); }
-.processo-previa { padding:16px; }
+.processo-previa { padding:16px; cursor:pointer; }
 .processo-previa__cabecalho { display:flex; align-items:flex-start; justify-content:space-between; gap:14px; }
 .processo-previa__assunto { font-size:16px; line-height:1.5; color:var(--ui-text-muted); margin-top:6px; overflow-wrap:anywhere; }
 .processo-previa__numero { display:flex; align-items:baseline; flex-wrap:wrap; gap:8px 12px; margin-top:10px; color:var(--ui-text-muted); font-size:14px; }

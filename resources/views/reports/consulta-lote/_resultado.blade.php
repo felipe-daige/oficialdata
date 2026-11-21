@@ -1,6 +1,10 @@
 {{-- Resultado da fonte: manter a classificação do presenter, sem inferir regularidade. --}}
 @php
     $corResultado = $bloco['badge']['hex'] ?? \App\Support\Reports\ReportTheme::NEUTRO;
+    // Valor a receber no Banco Central é achado a favor, não pendência: sem vermelho no PDF.
+    if (($bloco['chave'] ?? '') === 'bcb_valores_receber' && $corResultado === \App\Support\CertidaoBadge::HEX_IRREGULAR) {
+        $corResultado = '#0f766e';
+    }
     // Fonte de DADO não tem selo de certidão: o desfecho dela é o "Status da consulta" que o
     // presenter já traduz. Sem isto a JUCESP abria cada alvo com "Resultado não informado"
     // sobre empresas encontradas (lote 755, 2026-09-24).
@@ -10,6 +14,11 @@
     $gruposCampos = [];
     $curtos = [];
     foreach (($bloco['itens'] ?? []) as $item) {
+        // O desfecho já está no topo do cartão: o campo que só o repete não ocupa uma linha.
+        if (in_array($item['label'] ?? '', ['Status da consulta', 'Situação da busca', 'Situação informada'], true)
+            && mb_strtolower(trim((string) $item['valor'])) === mb_strtolower(trim((string) $rotuloResultado))) {
+            continue;
+        }
         $item['documento'] = (bool) preg_match('/^(CPF|CNPJ|CPF\s*\/\s*CNPJ)$/iu', trim((string) $item['label']));
         if (mb_strlen((string) $item['valor']) > 110 || str_contains((string) $item['valor'], "\n")) {
             if ($curtos) {
@@ -18,8 +27,15 @@
             }
             $gruposCampos[] = ['campos' => [$item], 'longo' => true];
         } else {
+            // Três por linha quando os três valores são curtos; senão, dois. Em lote com dezenas
+            // de fontes, é o que mais encurta o detalhamento sem tirar nenhum campo.
+            $compacto = fn (array $campo) => mb_strlen((string) $campo['valor']) <= 30 && mb_strlen((string) $campo['label']) <= 30;
+            if (count($curtos) === 2 && ! ($compacto($item) && $compacto($curtos[0]) && $compacto($curtos[1]))) {
+                $gruposCampos[] = ['campos' => $curtos, 'longo' => false];
+                $curtos = [];
+            }
             $curtos[] = $item;
-            if (count($curtos) === 2) {
+            if (count($curtos) === 3) {
                 $gruposCampos[] = ['campos' => $curtos, 'longo' => false];
                 $curtos = [];
             }
@@ -28,17 +44,17 @@
     if ($curtos) {
         $gruposCampos[] = ['campos' => $curtos, 'longo' => false];
     }
+    [$listasAlerta, $listasComuns] = collect($bloco['listas'] ?? [])
+        ->partition(fn ($lista) => preg_match('/restri|gravame|impedimento|bloqueio/iu', (string) ($lista['titulo'] ?? '')) && count($lista['linhas'] ?? []));
 @endphp
 <div class="resultado-fonte">
     <div class="resultado-abertura" style="border-left-color: {{ $corResultado }};">
-        <div class="resultado-fonte-nome"><span class="resultado-indice">{{ str_pad((string) $numero, 2, '0', STR_PAD_LEFT) }}</span> {{ $bloco['titulo'] }}</div>
-        <div class="resultado-rotulo">Resultado da fonte</div>
-        <div class="resultado-veredito">{{ $rotuloResultado }}</div>
-        @include('reports.partials._procedencia', [
-            'fonteResultado' => $bloco['titulo'],
-            'dataResultado' => collect($bloco['itens'] ?? [])->first(fn ($item) => in_array($item['label'] ?? '', ['Data/hora da consulta', 'Data da consulta', 'Consultado em'], true))['valor'] ?? $dataFonte ?? null,
-            'procedenciaResultado' => 'Resposta armazenada; confira as ressalvas e o comprovante da origem',
-        ])
+        <table class="resultado-topo">
+            <tr>
+                <td>@if(empty($semIndice))<span class="resultado-indice">{{ str_pad((string) $numero, 2, '0', STR_PAD_LEFT) }}</span> @endif<span class="resultado-fonte-nome">{{ $bloco['titulo'] }}</span></td>
+                <td class="resultado-veredito" style="color: {{ empty($bloco['badge']) ? '#14294a' : $corResultado }};">{{ $rotuloResultado }}</td>
+            </tr>
+        </table>
     </div>
 
     @if(($bloco['chave'] ?? '') === 'investigativa_cpf')
@@ -56,12 +72,17 @@
 
     @if(!empty($bloco['ressalvas_leitura']))
         <div class="resultado-ressalva">
-            <div class="resultado-legenda">Como ler esta certidão</div>
+            <div class="resultado-legenda">Abrangência desta fonte</div>
             @foreach($bloco['ressalvas_leitura'] as $ressalva)
                 <div>{{ is_array($ressalva) ? $ressalva['texto'] : $ressalva }}</div>
             @endforeach
         </div>
     @endif
+
+    {{-- Restrição, gravame ou bloqueio vem ANTES dos campos: é o que o leitor procura primeiro. --}}
+    @foreach($listasAlerta as $lista)
+        @include('reports.consulta-lote._lista-resultado', ['lista' => $lista])
+    @endforeach
 
     @foreach($gruposCampos as $grupo)
         @if($grupo['longo'])
@@ -70,25 +91,23 @@
                 <div class="resultado-campo-valor">@if($grupo['campos'][0]['documento'])<x-documento-pdf :valor="$grupo['campos'][0]['valor']" />@else{{ $grupo['campos'][0]['valor'] }}@endif</div>
             </div>
         @else
+            @php $colunasGrupo = count($grupo['campos']) === 3 ? 3 : 2; @endphp
             <table class="resultado-campos">
                 <tr>
                     @foreach($grupo['campos'] as $item)
-                        <td>
+                        <td style="width: {{ 100 / $colunasGrupo }}%;">
                             <div class="resultado-campo-label">{{ $item['label'] }}</div>
                             <div class="resultado-campo-valor">@if($item['documento'])<x-documento-pdf :valor="$item['valor']" />@else{{ $item['valor'] }}@endif</div>
                         </td>
                     @endforeach
-                    @if(count($grupo['campos']) === 1)<td></td>@endif
+                    @for($vazioCampo = count($grupo['campos']); $vazioCampo < $colunasGrupo; $vazioCampo++)<td style="width: {{ 100 / $colunasGrupo }}%;"></td>@endfor
                 </tr>
             </table>
         @endif
     @endforeach
 
-    @foreach(($bloco['listas'] ?? []) as $lista)
-        <div class="resultado-lista-titulo">{{ $lista['titulo'] }}</div>
-        @foreach($lista['linhas'] as $linha)
-            <div class="resultado-lista-item">{{ $linha }}</div>
-        @endforeach
+    @foreach($listasComuns as $lista)
+        @include('reports.consulta-lote._lista-resultado', ['lista' => $lista])
     @endforeach
 
     @if(!empty($bloco['nota']))

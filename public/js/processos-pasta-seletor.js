@@ -187,6 +187,57 @@
             cancelar.addEventListener('click', function () { fechar(true); });
             caixa.append(tit, busca, rotulo, lista, erro, cancelar);
 
+            var atuais = criar('div', 'pasta-seletor__atuais');
+            pastas.filter(function (p) { return jaEsta.indexOf(p.id) !== -1; }).forEach(function (p) {
+                var grupo = criar('div', 'pasta-seletor__atual');
+                grupo.appendChild(criar('strong', 'pasta-seletor__atual-nome', p.nome));
+                var acoes = criar('div', 'pasta-seletor__acoes');
+                var abrirPasta = criar('a', 'pasta-seletor__atalho', 'Abrir pasta');
+                abrirPasta.href = '/app/processos/acervo?modo=pastas&pasta=' + encodeURIComponent(p.id);
+                abrirPasta.addEventListener('click', function (e) {
+                    if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+                    e.preventDefault();
+                    fechar(false);
+                    irPara(abrirPasta.href);
+                });
+                var remover = criar('button', 'pasta-seletor__atalho', 'Desvincular');
+                remover.type = 'button';
+                remover.setAttribute('aria-label', 'Desvincular da pasta ' + p.nome);
+                remover.addEventListener('click', function () {
+                    if (estado.enviando) return;
+                    estado.enviando = true;
+                    caixa.classList.add('pasta-seletor--enviando');
+                    caixa.querySelectorAll('button, input').forEach(function (el) { el.disabled = true; });
+                    erro.textContent = '';
+                    postJson(urlPastas + '/' + p.id + '/remover', { ids: alvo.ids })
+                        .then(function (res) {
+                            if (!res.ok || !res.j.ok) throw new Error(res.j.erro || res.j.message || 'Não foi possível desvincular.');
+                            estado.enviando = false;
+                            fechar(false);
+                            mostrarAviso(['Processo desvinculado de ', negrito(p.nome), '.'], [], 5000);
+                            recarregar();
+                        }).catch(function (e) {
+                            estado.enviando = false;
+                            caixa.classList.remove('pasta-seletor--enviando');
+                            caixa.querySelectorAll('button, input').forEach(function (el) { el.disabled = false; });
+                            erro.textContent = e.message || 'Não foi possível desvincular. Verifique a conexão.';
+                            remover.focus();
+                        });
+                });
+                acoes.append(abrirPasta, remover);
+                grupo.appendChild(acoes);
+                atuais.appendChild(grupo);
+            });
+            if (atuais.children.length) caixa.insertBefore(atuais, busca);
+            caixa.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape') { e.preventDefault(); fechar(true); }
+            });
+            caixa.addEventListener('focusout', function () {
+                setTimeout(function () {
+                    if (aberto === estado && !caixa.contains(document.activeElement)) fechar(false);
+                }, 0);
+            });
+
             var opcoes = [];
             var ativo = 0;
             var estado = { caixa: caixa, fundo: fundo, ancora: ancora, enviando: false, posicionar: null };
@@ -284,7 +335,6 @@
                 else if (e.key === 'ArrowUp' && opcoes.length) { e.preventDefault(); ativo = (ativo - 1 + opcoes.length) % opcoes.length; marcar(true); }
                 else if (e.key === 'Enter') { e.preventDefault(); escolher(opcoes[ativo]); }
                 else if (e.key === 'Escape') { e.preventDefault(); fechar(true); }
-                else if (e.key === 'Tab') { fechar(false); }
             });
             fundo.addEventListener('click', function () { fechar(true); });
 

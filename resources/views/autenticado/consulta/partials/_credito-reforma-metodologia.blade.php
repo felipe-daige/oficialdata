@@ -1,4 +1,4 @@
-{{-- Metodologia do crédito IBS/CBS — estático, sem fetch. Reusável (consulta + score fiscal). --}}
+{{-- Metodologia do crédito IBS/CBS — estático, sem fetch. Reusável (consulta + score de risco). --}}
 <div class="mt-2 rounded border border-gray-100 bg-gray-50 px-2.5 py-2 text-sm text-gray-600 space-y-2">
     <div class="font-mono text-sm text-gray-500 leading-relaxed">
         Crédito potencial = volume de entradas × alíquota de referência (pleno 2033)<br>

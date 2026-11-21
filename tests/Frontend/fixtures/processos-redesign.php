@@ -12,9 +12,22 @@ Illuminate\Support\Facades\URL::useAssetOrigin('https://processos.test');
 Illuminate\Support\Facades\Bus::fake();
 Illuminate\Support\Facades\DB::beginTransaction();
 try {
+    if (getenv('VARREDURA_JUDICIAL_VISUAL') === '1') {
+        config()->set('varredura_judicial.habilitado', true);
+    }
     config()->set('consultas.infosimples_ativo', true);
     config()->set('consultas.providers.infosimples.token', 'fixture');
     config()->set('advocacia.fontes_publicas_liberadas', ['tjsp_esaj_primeiro_grau', 'tjsp_segundo_grau', 'tjmg_eproc_primeiro_grau', 'tjmg_eproc_segundo_grau']);
+    $kitPf = getenv('VARREDURA_JUDICIAL_VISUAL') === 'pf';
+    if (in_array(getenv('VARREDURA_JUDICIAL_VISUAL'), ['full', 'pf'], true)) {
+        config()->set('varredura_judicial', require base_path('config/varredura_judicial.php'));
+        config()->set('varredura_judicial.habilitado', true);
+        config()->set('advocacia.fontes_publicas_liberadas', array_keys(config('varredura_judicial.fontes')));
+        if ($kitPf) {
+            // Somente neste processo de teste: não altera configuração/cache produtivos.
+            config()->set('varredura_judicial.pessoas_lancamento', ['PF', 'PJ']);
+        }
+    }
     $user = App\Models\User::factory()->create(['name' => 'Revisão processual', 'is_admin' => true]);
     (new Database\Seeders\SubscriptionPlanSeeder)->run();
     App\Models\AccountSubscription::create(['user_id' => $user->id, 'subscription_plan_id' => App\Models\SubscriptionPlan::where('codigo', 'essencial')->value('id'), 'status' => 'ativa', 'ciclo' => 'mensal']);
@@ -27,6 +40,9 @@ try {
     Illuminate\Support\Facades\View::share('accountContext', $ctx);
     Illuminate\Support\Facades\View::share('errors', new Illuminate\Support\ViewErrorBag);
     $cliente = App\Models\Cliente::create(['user_id' => $user->id, 'nome' => 'Aurora Comércio e Participações Ltda.', 'razao_social' => 'Aurora Comércio e Participações Ltda.', 'documento' => '00000000000191', 'tipo_pessoa' => 'PJ', 'is_empresa_propria' => true]);
+    if ($kitPf) {
+        $cliente->update(['nome' => 'Pessoa sintética de revisão', 'razao_social' => null, 'documento' => '00000000191', 'tipo_pessoa' => 'PF']);
+    }
     $keys = ['tjsp_segundo_grau', 'tjmg_eproc_primeiro_grau', 'tjmg_eproc_segundo_grau'];
     $lote = App\Models\ConsultaLote::create(['user_id' => $user->id, 'cliente_id' => $cliente->id, 'status' => 'processando', 'fontes_selecionadas' => $keys, 'total_participantes' => 1, 'tab_id' => 'fixture-processos', 'creditos_cobrados' => 0]);
     $num = '10007440420268260022';
@@ -47,7 +63,8 @@ try {
 
         return $r instanceof Illuminate\View\View ? $r->render() : $r->getContent();
     };
-    $out = ['id' => $lote->id, 'cliente' => $cliente->id];
+    $out = ['id' => $lote->id, 'cliente' => $cliente->id, 'pessoa' => $cliente->tipo_pessoa,
+        'documento' => $cliente->documento, 'nome' => $cliente->nome];
     $p->update(['monitorado' => true]);
     $out['home'] = $render('/app/processos', 'index');
     $out['home_fragment'] = $render('/app/processos?fragmento_spa=1', 'index');

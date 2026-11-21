@@ -97,33 +97,12 @@
     @if($clientes->count() > 0)
         <div class="mkt-selection-tools">
         <span>{{ $fmtN($clientes->firstItem()) }}–{{ $fmtN($clientes->lastItem()) }} de {{ $fmtN($clientes->total()) }}</span>
-        <button type="button" data-mkt-disparo-todos
-                class="mt-2 text-sm font-semibold text-gray-500 hover:text-gray-700">
-            Selecionar esta página
-        </button>
         </div>
     @endif
 </div>
 
-{{-- Barra do mutirão. Nasce escondida e aparece quando há alguém marcado — barra permanente
-     ocuparia altura da fila para dizer "0 selecionados", e a coluna já é estreita.
-     🔴 `data-mkt-disparo-barra` e não um id solto: a fila inteira é reinjetada por AJAX ao trocar
-     de lead, e o JS religa pelos atributos. --}}
-<div data-mkt-disparo-barra class="hidden sticky top-0 z-10 px-3 py-2 border-b border-gray-200 bg-gray-50">
-    <div class="flex items-center gap-2">
-        <span data-mkt-disparo-conta class="text-sm font-bold text-gray-900">0</span>
-        <span class="text-sm text-gray-600">selecionados</span>
-        <button type="button" data-mkt-disparo-limpar class="ml-auto text-sm font-semibold text-gray-500 hover:text-gray-700">Limpar</button>
-    </div>
-    <button type="button" data-mkt-disparo-abrir
-            class="admin-action w-full mt-2 inline-flex items-center justify-center px-3 py-1.5 rounded text-sm font-semibold text-white hover:opacity-90"
-            style="background-color:#15803d">
-        {{-- Texto trocado pelo JS ao marcar ("… para as 2 pessoas"). Nunca só "Enviar
-             boas-vindas": é o rótulo que se confundia com o envio da ficha, que vai para UMA. --}}
-        <span data-mkt-disparo-rotulo>Enviar boas-vindas aos selecionados</span>
-    </button>
-</div>
-
+{{-- A barra do mutirão (envio de boas-vindas em lote) saiu em 18/11/2026: a boas-vindas agora
+     sai sozinha no cadastro ({@see \App\Http\Controllers\Auth\AuthController::agendarBoasVindasWhatsapp}). --}}
 <div class="mkt-queue-list" role="region" aria-label="Contatos da fila" tabindex="0">
 @forelse($clientes as $c)
     @php
@@ -132,14 +111,7 @@
         $ativo = $painel && (int) $painel['cliente']->id === (int) $c->id;
         $iniciais = collect(explode(' ', $nome))->filter()->take(2)->map(fn ($parte) => mb_substr($parte, 0, 1))->implode('');
     @endphp
-    {{-- 🔴 A caixa de seleção é IRMÃ do link, nunca filha: `<input>` dentro de `<a>` é marcação
-         inválida e o clique na caixa navegaria junto. Mesmo acordo do atalho de Histórico na
-         sidebar. --}}
     <div class="mkt-lead-row flex items-start">
-        <label class="shrink-0 pl-3 pt-3 cursor-pointer" title="Selecionar para o mutirão">
-            <input type="checkbox" data-mkt-disparo-lead="{{ $c->id }}"
-                   class="w-4 h-4 cursor-pointer" aria-label="Selecionar {{ $nome }}">
-        </label>
         <a href="/app/marketing?{{ http_build_query(array_merge($filtrosPainel, ['lead' => $c->id])) }}"
            data-link data-mkt-lead="{{ $c->id }}"
            class="mkt-lead-link flex-1 min-w-0 block px-3 py-2.5 hover:bg-gray-50"
@@ -147,7 +119,7 @@
             <div class="mkt-lead-identity">
                 <span class="mkt-avatar" aria-hidden="true">{{ $iniciais }}</span>
                 <span class="mkt-lead-name text-base font-semibold text-gray-900 break-words">{{ $nome }}</span>
-                <svg class="mkt-lead-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+                <svg width="16" height="16" class="mkt-lead-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
             </div>
             <div class="mkt-lead-meta flex flex-wrap items-center gap-1.5 mt-1">
                 <span class="mkt-result text-sm text-gray-600">

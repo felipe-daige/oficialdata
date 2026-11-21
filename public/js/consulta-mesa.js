@@ -111,8 +111,10 @@
                 const body = header && document.getElementById(header.getAttribute('aria-controls'));
                 const title = card.querySelector('[data-card-titulo]')?.textContent.trim() || card.dataset.fonteChave;
                 const status = card.querySelector('.consulta-fonte-leitura__resultado')?.textContent.trim() || 'Resposta da fonte';
-                const state = card.dataset.estadoFonte || 'informativo';
-                const positive = ['regular', 'documento'].includes(state);
+                const originalState = card.dataset.estadoFonte || 'informativo';
+                const state = ['nao_encontrado', 'informativo'].includes(originalState) && normalize(status) === 'sem processos'
+                    ? 'sem_processos' : originalState;
+                const positive = ['regular', 'documento', 'sem_processos'].includes(state);
                 card.dataset.estadoVisual = state;
                 // Marcas institucionais preservam a placa definida pelo catálogo nos dois temas.
                 header?.querySelectorAll('span[aria-hidden][style*="width:"], img').forEach(mark => {

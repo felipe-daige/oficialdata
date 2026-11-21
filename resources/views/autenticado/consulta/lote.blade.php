@@ -217,8 +217,21 @@
                 {{-- O resumo agregado saiu para a página abrir diretamente nos resultados. As
                      ações de RECUPERAÇÃO continuam numa faixa própria: não se misturam aos próximos
                      passos normais do resultado. --}}
-                @if(!empty($retryAlvos) || !empty($retryPendentes['suporte']))
+                @if(!empty($retryAlvos) || !empty($retryPendentes['suporte']) || !empty($tentarNovamente))
                 <div class="mb-3 flex flex-wrap items-center justify-end gap-2">
+                            {{-- Falha NOSSA já estornada (`fatal`), que a reconsulta com desconto não
+                                 cobre: modal com o preço e lote novo, sem a tela de seleção
+                                 (`TentarNovamenteLote`). O "Consultar novamente" segue para EDITAR. --}}
+                            @if(!empty($tentarNovamente))
+                                @php $qtdTentar = count($tentarNovamente['fontes']); @endphp
+                                <button type="button"
+                                    id="btn-tentar-novamente-{{ $lote->id }}"
+                                    onclick="abrirTentarNovamente{{ $lote->id }}()"
+                                    class="cursor-pointer text-sm font-semibold px-3 py-1.5 rounded text-white"
+                                    style="background-color: #b45309">
+                                    ↻ Tentar novamente {{ $qtdTentar === 1 ? $tentarNovamente['fontes_nomes'][0] : $qtdTentar.' fontes' }}
+                                </button>
+                            @endif
                             {{-- Reconsultar (retry ilimitado) e Comunicar com o suporte COEXISTEM: o
                                  suporte aparece quando uma fonte já foi reconsultada ≥1× e ainda falha. --}}
                             @if(!empty($retryAlvos))
@@ -373,6 +386,112 @@
                               }).catch(function () {
                                   alert('Falha de rede. Tente novamente.');
                                   destravar();
+                              });
+                        });
+                    })();
+                    </script>
+                @endif
+
+                @if(!empty($tentarNovamente))
+                    <x-modal-painel id="modal-tentar-{{ $lote->id }}" rotulo="Nova tentativa" titulo="Tentar novamente" largura="32rem">
+                        <x-slot:corpo>
+                            <div class="p-4 space-y-3 text-sm" style="color: var(--ui-text, #111827)">
+                                <p>A falha foi do nosso lado e o valor desta consulta já voltou ao seu saldo. Confirme para consultar de novo, com os mesmos dados. Esta consulta fica no histórico; a nova abre em seguida.</p>
+                                <div>
+                                    <p class="text-xs font-semibold uppercase tracking-wide" style="color: var(--ui-text-muted, #6b7280)">{{ count($tentarNovamente['fontes']) === 1 ? 'Fonte' : 'Fontes' }}</p>
+                                    <ul class="mt-1 space-y-0.5">
+                                        @foreach($tentarNovamente['fontes_nomes'] as $nomeFonte)
+                                            <li class="font-semibold">{{ $nomeFonte }}</li>
+                                        @endforeach
+                                    </ul>
+                                </div>
+                                <div>
+                                    <p class="text-xs font-semibold uppercase tracking-wide" style="color: var(--ui-text-muted, #6b7280)">{{ count($tentarNovamente['alvos']) === 1 ? 'Alvo' : 'Alvos' }}</p>
+                                    <ul class="mt-1 space-y-0.5">
+                                        @foreach($tentarNovamente['alvos'] as $alvoTentar)
+                                            <li>{{ $alvoTentar['nome'] ?: 'Sem nome no cadastro' }} · <x-documento-pdf :valor="$alvoTentar['documento']" /></li>
+                                        @endforeach
+                                    </ul>
+                                </div>
+                                <p id="tentar-preco-{{ $lote->id }}" class="rounded border px-3 py-2" style="border-color: var(--ui-border-soft, #e5e7eb)" aria-live="polite">Calculando o preço…</p>
+                            </div>
+                        </x-slot:corpo>
+                        <x-slot:rodape>
+                            <x-acoes-modal fechar="modalPainel('modal-tentar-{{ $lote->id }}', false)">
+                                <x-botao-modal id="tentar-confirmar-{{ $lote->id }}" disabled style="background-color: #047857">Confirmar</x-botao-modal>
+                            </x-acoes-modal>
+                        </x-slot:rodape>
+                    </x-modal-painel>
+                    <script>
+                    (function () {
+                        var modal = document.getElementById('modal-tentar-{{ $lote->id }}');
+                        if (!modal || modal.dataset.bound) return;
+                        modal.dataset.bound = '1';
+                        var preco = document.getElementById('tentar-preco-{{ $lote->id }}');
+                        var botao = document.getElementById('tentar-confirmar-{{ $lote->id }}');
+                        var rotulo = botao.innerHTML;
+                        // UUID do modal ABERTO: clique duplo cai no mesmo lote; abrir de novo é outro pedido.
+                        var pedido = null, vez = 0;
+                        function uuid() {
+                            if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+                            return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
+                                var r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
+                            });
+                        }
+                        function brl(v) { return 'R$ ' + Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+
+                        window['abrirTentarNovamente{{ $lote->id }}'] = function () {
+                            var minha = ++vez;
+                            pedido = uuid();
+                            botao.disabled = true; botao.innerHTML = rotulo;
+                            preco.textContent = 'Calculando o preço…';
+                            modalPainel('modal-tentar-{{ $lote->id }}', true);
+                            fetch('{{ route('app.consulta.lote.tentar-novamente.cotar', ['id' => $lote->id]) }}', {
+                                headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+                            }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+                              .then(function (res) {
+                                  if (minha !== vez) return;
+                                  if (!res.ok) { preco.textContent = (res.j && res.j.message) || 'Não foi possível calcular o preço agora.'; return; }
+                                  var c = res.j, total = Number(c.custo_total_reais || 0);
+                                  var texto = total > 0
+                                      ? 'Custo: ' + brl(total) + (c.preco_estimado ? ' (estimado)' : '') + ' · Saldo: ' + brl(c.saldo_disponivel_reais)
+                                      : (c.na_cota > 0 ? 'Usa a cota do seu plano. Nada é debitado do saldo.' : 'Sem custo.');
+                                  preco.textContent = texto;
+                                  if (total > 0 && !c.saldo_suficiente) {
+                                      preco.textContent = texto + '. Saldo insuficiente para esta consulta.';
+                                      return;
+                                  }
+                                  botao.disabled = false;
+                              }).catch(function () {
+                                  if (minha !== vez) return;
+                                  preco.textContent = 'Falha de rede ao calcular o preço. Feche e abra de novo.';
+                              });
+                        };
+
+                        botao.addEventListener('click', function () {
+                            if (botao.disabled || !pedido) return;
+                            botao.disabled = true;
+                            botao.innerHTML = '<span class="inline-block w-4 h-4 mr-2 rounded-full animate-spin" style="border: 2px solid rgba(255,255,255,.4); border-top-color: #fff"></span>Iniciando…';
+                            fetch('{{ route('app.consulta.lote.tentar-novamente', ['id' => $lote->id]) }}', {
+                                method: 'POST',
+                                headers: {
+                                    'Content-Type': 'application/json', 'Accept': 'application/json',
+                                    'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content,
+                                    'X-Requested-With': 'XMLHttpRequest'
+                                },
+                                body: JSON.stringify({ pedido: pedido })
+                            }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+                              .then(function (res) {
+                                  if (res.ok && res.j && res.j.url) {
+                                      modalPainel('modal-tentar-{{ $lote->id }}', false);
+                                      if (typeof window.navigateTo === 'function') window.navigateTo(res.j.url); else window.location = res.j.url;
+                                      return;
+                                  }
+                                  preco.textContent = (res.j && (res.j.message || res.j.error)) || 'Não foi possível iniciar a consulta.';
+                                  botao.innerHTML = rotulo; botao.disabled = false;
+                              }).catch(function () {
+                                  preco.textContent = 'Falha de rede. Confira o histórico antes de tentar de novo.';
+                                  botao.innerHTML = rotulo; botao.disabled = false;
                               });
                         });
                     })();

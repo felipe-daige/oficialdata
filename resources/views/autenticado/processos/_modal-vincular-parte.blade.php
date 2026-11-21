@@ -13,11 +13,11 @@
      Todo o conteúdo vem de `GET /app/processos/{id}/vincular-parte` (leitura de banco, sem custo),
      então o partial não exige variável nenhuma e serve ao acervo e ao detalhe. --}}
 <x-modal-painel id="modal-vincular-parte"
-                titulo="Vincular a uma pasta"
+                titulo="Vincular a um cliente"
                 subtitulo="De quem é este processo."
                 largura="32rem"
                 fechar-id="btn-fechar-vincular"
-                :esc-externo="true"
+                :esc-externo="false"
                 fundo="confirma">
 
     <div class="space-y-3">
@@ -28,14 +28,14 @@
         {{-- Por que isso importa, em dinheiro: é o argumento honesto para o clique. --}}
         {{-- `data-lote` é o mesmo texto no plural, trocado pelo JS quando o modal abre em lote. --}}
         <p class="text-sm text-gray-600 leading-relaxed" data-vincular-texto
-           data-lote="Sem pasta, cada um destes processos é consultado sozinho. Na pasta do cliente, eles entram na mesma consulta dos outros processos dele. Quem já estiver em uma pasta não é alterado.">
-            Sem pasta, este processo é consultado sozinho — uma cobrança só dele. Na pasta da parte,
+           data-lote="Sem cliente, cada um destes processos é consultado sozinho. Vinculados ao cliente, eles entram na mesma consulta dos outros processos dele. Quem já estiver vinculado não é alterado.">
+            Sem cliente, este processo é consultado sozinho — uma cobrança só dele. Vinculado à parte,
             ele entra na mesma consulta dos outros processos dela.
         </p>
 
         {{-- A sugestão vem primeiro e é UM clique. Ela só aparece quando o processo é apenso de
              algo que já tem pasta. --}}
-        <div id="vincular-sugestao" class="hidden rounded px-3 py-2.5"
+        <div id="vincular-sugestao" hidden class="rounded px-3 py-2.5"
              style="background-color: var(--ui-tint-green-bg); border: 1px solid var(--ui-tint-green-border)">
             <p class="text-sm leading-relaxed" style="color: var(--ui-tint-green-text)">
                 Este processo é apenso de <strong id="vincular-sugestao-numero" class="font-mono"></strong>,
@@ -50,7 +50,7 @@
 
         <div>
             <label for="vincular-cliente" class="block text-base font-semibold text-gray-900 mb-1.5">
-                Escolher uma pasta
+                Escolher um cliente
             </label>
             <select id="vincular-cliente"
                     class="w-full text-base border border-gray-300 rounded py-2.5 px-3 bg-white focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
@@ -92,7 +92,7 @@
             </button>
             <button type="button" id="btn-confirmar-vincular"
                     class="flex-1 inline-flex items-center justify-center rounded text-white text-sm font-semibold px-4 transition-opacity hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed"
-                    style="background-color: var(--ui-action); min-height: 2.75rem">
+                    style="background-color: var(--ui-action-solido, var(--ui-action)); min-height: 2.75rem">
                 Vincular
             </button>
         </div>

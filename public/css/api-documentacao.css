@@ -1,0 +1,106 @@
+/* Sem teto de largura (12/11/2026): o catálogo usa a tela toda; a grade segue em 3 colunas e
+   os cartões crescem junto. */
+.api-referencia { max-width:none; margin:auto; padding:28px 24px 40px; color:var(--ink); font-family:var(--font-sans); font-size:16px; }
+.api-referencia [hidden] { display:none !important; }
+.api-ref-abertura { margin-bottom:24px; }
+.api-ref-abertura h1 { font-size:32px; font-weight:650; line-height:1.2; margin:8px 0 12px; letter-spacing:-.025em; }
+.api-ref-abertura .lede { max-width:80ch; font-size:16px; line-height:1.7; color:var(--ink-soft); }
+.api-ref-abertura .eyebrow { font-size:14px; color:var(--accent); }
+.api-ref-abertura .facts { margin-top:20px; padding:16px 0; border-block:1px solid var(--rule); }
+.api-ref-abertura .fact dt { font-size:14px; color:var(--ink-soft); }
+.api-ref-abertura .fact dd { font-size:14px; overflow-wrap:anywhere; }
+.api-referencia .text-gray-500 { color:var(--ink-soft) !important; }
+.api-ref-primeiros-passos { border:1px solid var(--rule); border-radius:8px; padding:0 18px; margin-bottom:28px; background:var(--surface); }
+.api-ref-primeiros-passos summary { padding:16px 0; cursor:pointer; font-size:16px; font-weight:600; }
+.api-ref-primeiros-passos summary span { font-weight:400; color:var(--ink-soft); margin-left:12px; font-size:14px; }
+.api-ref-primeiros-passos > .grid { margin:16px 0; }
+.api-ref-primeiros-passos code { overflow-wrap:anywhere; }
+.api-ref-guia a { color:var(--accent); text-decoration:underline; }
+.api-ref-catalogo { display:grid; grid-template-columns:220px minmax(0,1fr); gap:28px; align-items:start; }
+.api-ref-filtros { position:sticky; top:90px; padding-right:16px; border-right:1px solid var(--rule); }
+.api-ref-filtros h2 { font-size:16px; font-weight:600; margin:0 0 16px; }
+.api-ref-filtros button { display:flex; align-items:center; gap:8px; width:100%; min-height:44px; padding:10px; margin-bottom:4px; border-radius:6px; text-align:left; font-size:14px; cursor:pointer; color:var(--ink-soft); }
+.api-ref-filtros button span { margin-left:auto; }
+.api-ref-filtros button[aria-pressed="true"] { background:var(--accent-soft); color:var(--accent); font-weight:600; }
+.api-ref-filtros button:hover { background:var(--surface-alt); color:var(--ink); }
+.api-ref-filtros a { display:block; padding:12px 10px; font-size:14px; color:var(--ink-soft); }
+.api-ref-resultados { min-width:0; }
+.api-ref-busca label { display:block; font-size:16px; font-weight:600; margin-bottom:10px; }
+.api-ref-busca input { width:100%; min-height:48px; border:1px solid var(--rule-strong); border-radius:8px; padding:12px 16px; background:var(--surface); color:var(--ink); font:inherit; }
+.api-ref-busca input::placeholder { color:var(--ink-soft); opacity:1; }
+.api-ref-busca p { margin:10px 0 24px; font-size:14px; color:var(--ink-soft); }
+.api-ref-grupo { margin-bottom:28px; }
+.api-ref-grupo > h2 { margin-bottom:14px; }
+.api-ref-grade { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; }
+.api-ref-card { display:flex; flex-direction:column; gap:14px; min-width:0; padding:20px; border:1px solid var(--rule); border-radius:10px; background:var(--surface); text-decoration:none; transition:border-color .15s, background-color .15s; }
+.api-ref-card:hover { border-color:var(--accent); background:var(--surface-alt); }
+.api-ref-orgao { font-size:14px; color:var(--ink-soft); }
+/* Selo beta no canto superior direito do cartão. Fora do fluxo, então o órgão cede a largura dele
+   (`:has`) para o nome não passar por baixo. Mesmas cores do selo da página de contrato. */
+.api-ref-card { position:relative; }
+/* Destaques: o grupo que abre o catálogo. Faixa de acento no topo e borda mais forte — sem fundo
+   colorido, para o cartão seguir legível nos dois temas com os mesmos tokens. */
+.api-ref-grupo--destaque { padding-bottom:8px; }
+.api-ref-card--destaque { border-color:var(--accent); box-shadow:inset 0 3px 0 var(--accent); }
+.api-ref-beta { position:absolute; top:16px; right:16px; padding:2px 10px; border:1px solid var(--api-atencao-borda, #fde68a); border-radius:999px; background:var(--api-atencao-bg, #fffbeb); color:var(--api-atencao-ink, #b45309); font-size:14px; font-weight:600; line-height:1.4; }
+.api-ref-card:has(> .api-ref-beta) > .api-ref-topo { padding-right:64px; }
+/* Marca do órgão (12/11/2026). Ladrilho BRANCO nos dois temas: brasão e logo oficial foram
+   desenhados sobre branco, e no fundo escuro metade deles some — o mesmo ladrilho do cabeçalho
+   da página de contrato. */
+.api-ref-topo { display:flex; align-items:center; gap:12px; min-width:0; }
+.api-ref-topo > .api-ref-orgao { min-width:0; line-height:1.4; }
+.api-ref-logo { display:flex; align-items:center; justify-content:center; flex:none; width:40px; height:40px; padding:5px; border:1px solid var(--rule); border-radius:8px; background:#fff; }
+.api-ref-logo img { max-width:100%; max-height:100%; object-fit:contain; }
+.api-ref-nome { font-size:16px; font-weight:600; line-height:1.5; color:var(--ink); }
+/* 🔴 Uma linha só, e o que encolhe é o PREFIXO. `overflow-wrap:anywhere` (até 10/11/2026) partia
+   o caminho no meio do slug; `text-overflow:ellipsis` no elemento todo cortaria o FIM, que é a
+   parte que identifica a fonte. Com flex, `__inicio` encolhe com reticências e `__fim` (o slug)
+   nunca encolhe. Sem `overflow:hidden` no `<p>`: ele carrega o `data-od-tip`, e tooltip é um
+   `::after` que seria recortado. */
+.api-ref-endpoint { display:flex; align-items:baseline; min-width:0; white-space:nowrap; font-size:14px; font-family:var(--font-mono,monospace); color:var(--ink-soft); margin-top:10px; }
+.api-ref-endpoint__inicio { min-width:0; overflow:hidden; text-overflow:ellipsis; }
+.api-ref-endpoint__fim { flex:none; }
+.api-ref-card-rodape { display:flex; flex-wrap:wrap; align-items:center; gap:10px; padding-top:14px; margin-top:auto; border-top:1px solid var(--rule); font-size:14px; }
+.api-ref-abrir { color:var(--accent); margin-left:auto; font-weight:500; }
+/* Par de preços do cartão (11/11/2026): avulso e assinante, um por linha, rótulo de largura fixa
+   para os valores alinharem. No cartório a terceira linha diz que o emolumento vem à parte. */
+.api-ref-preco { display:grid; gap:2px; }
+.api-ref-preco__linha { display:flex; align-items:baseline; gap:8px; white-space:nowrap; }
+.api-ref-preco__rotulo { min-width:70px; color:var(--ink-soft); }
+.api-ref-preco__nota { color:var(--ink-soft); white-space:nowrap; }
+/* Procedência — selo de fornecedor externo e tooltip. Mesmas classes do `public-site.css`
+   (bloco "Procedência"), pintadas com os tokens desta paleta, que já tem claro e escuro. A peça
+   é `components/selo-fornecedor-externo.blade.php`: markup único, duas folhas. */
+.od-selo-externo { align-self:flex-start; flex:none; padding:3px 10px; border:1px solid var(--rule); border-radius:999px; background:var(--surface); color:var(--ink-soft); font-size:14px; font-weight:500; white-space:nowrap; }
+/* O cartão é coluna flex: `align-self:flex-end` joga o selo para o canto direito e `margin-top:auto`
+   o cola no rodapé, alinhado em todos os cartões da fileira. */
+.api-ref-card > .od-selo-externo { align-self:flex-end; margin-top:auto; }
+/* 🔴 Elemento com `data-od-tip` não pode cortar overflow: o tooltip é o `::after` dele. */
+[data-od-tip] { position:relative; }
+[data-od-tip]::after { content:attr(data-od-tip); position:absolute; left:0; bottom:calc(100% + 8px); z-index:20; width:max-content; max-width:260px; padding:8px 10px; border:1px solid var(--rule); border-radius:6px; background:var(--ink); color:var(--ground); font-size:14px; font-weight:500; line-height:1.45; text-align:left; white-space:normal; opacity:0; transform:translateY(4px); pointer-events:none; transition:opacity .12s ease, transform .12s ease; }
+[data-od-tip]:hover::after { opacity:1; transform:translateY(0); }
+/* Toque não tem hover: sem isto o tooltip ficaria preso na tela depois do tap. */
+@media (hover: none) { [data-od-tip]::after { content:none; } }
+@media (prefers-reduced-motion: reduce) { [data-od-tip]::after { transition:none; transform:none; } }
+.api-ref-nome > span { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+.api-ref-vazio { padding:32px 20px; border:1px dashed var(--rule-strong); border-radius:10px; text-align:center; }
+.api-ref-vazio p { color:var(--ink-soft); margin:12px 0; }
+.api-ref-vazio button { min-height:44px; padding:8px 16px; color:var(--accent); text-decoration:underline; cursor:pointer; }
+.api-referencia :is(button,a,input,summary):focus-visible { outline:2px solid var(--accent); outline-offset:4px; }
+@media (max-width:1250px) { .api-ref-grade { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media (max-width:1000px) {
+    .api-ref-catalogo { grid-template-columns:minmax(0,1fr); gap:20px; }
+    .api-ref-filtros { position:static; display:flex; flex-wrap:wrap; gap:6px; padding:0 0 16px; border-right:0; border-bottom:1px solid var(--rule); }
+    .api-ref-filtros h2 { width:100%; margin-bottom:4px; }
+    .api-ref-filtros button { width:auto; gap:12px; margin:0; }
+    .api-ref-filtros a { padding:10px; }
+}
+@media (max-width:640px) {
+    .api-referencia { padding:20px 14px 32px; }
+    .api-ref-abertura h1 { font-size:26px; }
+    .api-ref-abertura .facts { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; padding:14px; }
+    .api-ref-abertura .fact { display:grid; grid-template-columns:110px minmax(0,1fr); gap:8px; padding:0; border:0; align-items:baseline; }
+    .api-ref-abertura .fact dt { margin:0; font-family:inherit; letter-spacing:0; text-transform:none; }
+    .api-ref-primeiros-passos summary span { display:block; margin:6px 0 0; }
+    .api-ref-grade { grid-template-columns:minmax(0,1fr); }
+}

@@ -28,6 +28,27 @@
     // e o texto de emolumento são do repasse de cartório (2026-10-20, CAR a R$ 2,99 publicava
     // "varia por UF" e "Mais barata BR / Mais cara BR, 1,0×").
     $precoUnico = count($precosValidos) === 1;
+    /*
+     * ══ A seção de preço é a MESMA nas três APIs do registro de imóveis (13/11/2026) ══
+     *
+     * Matrícula e inteiro teor publicam `BR` em `precos()` (o piso nacional, que é o que o card
+     * anuncia), e por isso caíam na seção "Preço", de um número só, enquanto a pesquisa prévia
+     * tinha "Preço por UF". A spec que sabe dar referência por estado
+     * (`precosReferenciaPorUf()`, fora da interface como `cobertura()`) alimenta a mesma grade.
+     * O cabeçalho da página continua lendo `$precosValidos` — o piso não muda.
+     */
+    $referenciaUf = $spec->integravel() && method_exists($spec, 'precosReferenciaPorUf') ? $spec->precosReferenciaPorUf() : [];
+    $porReferencia = array_filter($referenciaUf, fn ($p) => $p !== null) !== [];
+    $precosTabela = $porReferencia ? array_filter($referenciaUf, fn ($p) => $p !== null) : $precosValidos;
+    $semPrecoTabela = $porReferencia ? array_keys(array_diff_key($referenciaUf, $precosTabela)) : $semPreco;
+    $tabelaUnica = count($precosTabela) === 1;
+    // Passo a passo no Postman: as três do registro de imóveis, que são pedido + acompanhamento.
+    $comPassoAPasso = $spec->integravel() && in_array($spec->chaveFonte(), ['pesquisa_previa_bens', 'registradores_matricula', 'registradores_certidao'], true);
+    // Avulso e assinante lado a lado (11/11/2026). No cartório é a TAXA da requisição: o
+    // emolumento é do cartório, e somá-lo ao número de destaque fazia a página anunciar "R$ 54"
+    // como o nosso preço. `null` = fonte que não cabe no par; a página segue com o preço de tabela.
+    $par = \App\Support\Api\PrecoVitrineApi::de($spec);
+    $reais = fn (float $v) => 'R$ '.number_format($v, 2, ',', '.');
     $cobertura = $cobertura ?? null;
 
     /*
@@ -196,15 +217,20 @@
     // alguém digitasse e apagasse — foi o que aconteceu na primeira versão (28 virava 26).
     $totalCampos = array_sum(array_map(fn ($grupo) => count($grupo['campos']), $gruposCampos));
 
+    // Mapa + tabela de tribunais: só a spec que sabe onde pesquisa (busca nacional, 12/11/2026).
+    $coberturaTribunais = method_exists($spec, 'coberturaTribunais') ? $spec->coberturaTribunais() : null;
+
     // Índice lateral: derivado das seções que realmente existem nesta spec, não fixo.
     $secoes = array_values(array_filter([
         ['id' => 'visao-geral', 'rotulo' => 'Visão geral'],
-        $spec->slug() === 'pesquisa-previa-bens' ? ['id' => 'passo-a-passo', 'rotulo' => 'Testar no Postman'] : null,
+        $coberturaTribunais !== null ? ['id' => 'cobertura', 'rotulo' => 'Cobertura'] : null,
+        $comPassoAPasso ? ['id' => 'passo-a-passo', 'rotulo' => 'Testar no Postman'] : null,
         ['id' => 'antes-de-comecar', 'rotulo' => 'Antes de começar'],
         ['id' => 'requisicao', 'rotulo' => 'Requisição'],
         ['id' => 'resposta', 'rotulo' => 'Resposta'],
         ['id' => 'erros', 'rotulo' => 'Códigos de erro'],
-        $precosValidos !== [] ? ['id' => 'precos', 'rotulo' => $precoUnico ? 'Preço' : 'Preço por UF'] : null,
+        $precosTabela !== [] ? ['id' => 'precos', 'rotulo' => $tabelaUnica ? 'Preço' : 'Preço por UF'] : null,
+        $spec->integravel() ? ['id' => 'orcamento', 'rotulo' => 'Orçamento'] : null,
         ['id' => 'limites', 'rotulo' => 'Limites e desempenho'],
         ['id' => 'versionamento', 'rotulo' => 'Versionamento'],
     ]));
@@ -325,6 +351,15 @@
                         <p class="text-base font-semibold text-gray-900">Tempo típico</p>
                         <p class="text-lg font-bold text-gray-900 mt-0.5">{{ $limites['latencia_p50_s'] ? $limites['latencia_p50_s'].'s' : 'não medido' }}</p>
                     </div>
+                    @if ($par !== null)
+                    <div class="p-3 sm:p-4">
+                        <p class="text-base font-semibold text-gray-900">{{ $par['emolumento'] ? 'Taxa por requisição' : 'Preço por requisição' }}</p>
+                        <p class="text-lg font-bold text-gray-900 mt-0.5">{{ $reais($par['avulso']) }}</p>
+                        <p class="text-sm text-gray-500">
+                            avulso · assinante <span class="font-semibold text-gray-900">{{ $reais($par['assinante']) }}</span>@if ($par['emolumento']) · emolumento do cartório à parte @endif
+                        </p>
+                    </div>
+                    @else
                     <div class="p-3 sm:p-4">
                         <p class="text-base font-semibold text-gray-900">{{ $precosValidos === [] ? 'Preço a definir' : ($precoUnico ? 'Preço' : 'A partir de') }}</p>
                         <p class="text-lg font-bold text-gray-900 mt-0.5">
@@ -334,6 +369,7 @@
                             <p class="text-sm text-gray-500">{{ $precoUnico ? 'por consulta' : 'por consulta, varia por UF' }}</p>
                         @endif
                     </div>
+                    @endif
                 </div>
                 @if ($cobertura)
                     <p class="text-sm text-gray-500 px-3 sm:px-4 py-2 border-t border-gray-200">
@@ -393,8 +429,12 @@
                             </div>
                         </section>
 
-                        @if ($spec->slug() === 'pesquisa-previa-bens')
+                        @if ($comPassoAPasso)
                             @include('api_docs.partials.pesquisa-previa-passo-a-passo')
+                        @endif
+
+                        @if ($coberturaTribunais !== null)
+                            @include('autenticado.apis.partials.cobertura-tribunais')
                         @endif
 
                         {{-- ============ ANTES DE COMEÇAR (as notas) ============ --}}
@@ -666,7 +706,7 @@
                     </section>
 
                     {{-- ============ PREÇOS ============ --}}
-                    @if ($precoUnico)
+                    @if ($tabelaUnica)
                         <section id="precos" class="border border-gray-300 rounded bg-white scroll-mt-[72px] overflow-hidden">
                             <div class="bg-gray-50 border-b border-gray-200 px-4 sm:px-5 py-3">
                                 <h2 class="{{ $tituloSecao }}">Preço</h2>
@@ -676,22 +716,50 @@
                                     antes de disparar em lote.
                                 </p>
                             </div>
+                            @if ($par !== null)
+                                <div class="grid grid-cols-2 divide-x divide-gray-200 border-b border-gray-200 bg-white">
+                                    <div class="p-3 sm:p-4">
+                                        <p class="text-base font-semibold text-gray-900">Avulso</p>
+                                        <p class="text-2xl font-bold text-gray-900 font-mono mt-0.5">{{ $reais($par['avulso']) }}</p>
+                                        <p class="text-sm text-gray-500">por requisição, sem assinatura</p>
+                                    </div>
+                                    <div class="p-3 sm:p-4">
+                                        <p class="text-base font-semibold text-gray-900">Assinante</p>
+                                        <p class="text-2xl font-bold text-gray-900 font-mono mt-0.5">{{ $reais($par['assinante']) }}</p>
+                                        <p class="text-sm text-gray-500">plano Integrador, e durante o período de teste</p>
+                                    </div>
+                                </div>
+                                @if ($par['emolumento'])
+                                    <p class="text-sm text-gray-600 px-4 sm:px-5 py-3 border-b border-gray-200 leading-relaxed max-w-3xl">
+                                        Esta é a nossa taxa por requisição. O <span class="font-semibold">emolumento do cartório</span>
+                                        é cobrado à parte, pelo valor que o cartório fixa, e aparece separado no orçamento.
+                                    </p>
+                                @endif
+                            @endif
                             <div class="p-4 sm:p-5">
-                                <p class="text-2xl font-bold text-gray-900 font-mono">R$ {{ number_format(reset($precosValidos), 2, ',', '.') }}</p>
-                                <p class="text-sm text-gray-500 mt-0.5">{{ $tjgo ? 'por página' : 'por consulta' }}</p>
+                                @if ($par === null)
+                                    <p class="text-2xl font-bold text-gray-900 font-mono">R$ {{ number_format(reset($precosValidos), 2, ',', '.') }}</p>
+                                    <p class="text-sm text-gray-500 mt-0.5">{{ $tjgo ? 'por página' : 'por consulta' }}</p>
+                                @elseif ($par['emolumento'])
+                                    <p class="text-sm text-gray-600 leading-relaxed max-w-3xl">
+                                        Exemplo de total no avulso, já com o emolumento:
+                                        <span class="font-semibold text-gray-900 font-mono">R$ {{ number_format(reset($precosValidos), 2, ',', '.') }}</span>.
+                                        O emolumento muda conforme o cartório; o orçamento calcula sobre o pedido real.
+                                    </p>
+                                @endif
                                 <p class="text-sm text-blue-800 bg-blue-50 border border-blue-200 rounded p-2.5 mt-3 leading-relaxed max-w-3xl">
-                                    Este é <span class="font-semibold">o preço da sua conta</span> pelo canal API. Acordos vigentes prevalecem.
+                                    Acordos vigentes prevalecem. O valor exato da sua conta é o que o orçamento devolve.
                                 </p>
                             </div>
                         </section>
-                    @elseif ($precosValidos !== [])
+                    @elseif ($precosTabela !== [])
                         @php
-                            $menorPreco = min($precosValidos);
-                            $maiorPreco = max($precosValidos);
-                            $ufMenor = array_search($menorPreco, $precosValidos, true);
-                            $ufMaior = array_search($maiorPreco, $precosValidos, true);
+                            $menorPreco = min($precosTabela);
+                            $maiorPreco = max($precosTabela);
+                            $ufMenor = array_search($menorPreco, $precosTabela, true);
+                            $ufMaior = array_search($maiorPreco, $precosTabela, true);
 
-                            $ordenados = array_values($precosValidos);
+                            $ordenados = array_values($precosTabela);
                             sort($ordenados);
                             $meio = intdiv(count($ordenados), 2);
                             $mediana = count($ordenados) % 2
@@ -711,6 +779,26 @@
                             {{-- A dispersão É o dado comercial desta seção, e num grid de 26 células
                                  iguais ela não aparece. Os três números do topo dizem em uma linha o
                                  que a grade leva 26 células para insinuar. --}}
+                            @if ($par !== null)
+                                <div class="grid grid-cols-2 divide-x divide-gray-200 border-b border-gray-200 bg-white">
+                                    <div class="p-3 sm:p-4">
+                                        <p class="text-base font-semibold text-gray-900">Avulso</p>
+                                        <p class="text-2xl font-bold text-gray-900 font-mono mt-0.5">{{ $reais($par['avulso']) }}</p>
+                                        <p class="text-sm text-gray-500">por requisição, sem assinatura</p>
+                                    </div>
+                                    <div class="p-3 sm:p-4">
+                                        <p class="text-base font-semibold text-gray-900">Assinante</p>
+                                        <p class="text-2xl font-bold text-gray-900 font-mono mt-0.5">{{ $reais($par['assinante']) }}</p>
+                                        <p class="text-sm text-gray-500">plano Integrador, e durante o período de teste</p>
+                                    </div>
+                                </div>
+                                @if ($par['emolumento'])
+                                    <p class="text-sm text-gray-600 px-4 sm:px-5 py-3 border-b border-gray-200 leading-relaxed max-w-3xl">
+                                        Esta é a nossa taxa por requisição. O <span class="font-semibold">emolumento do cartório</span>
+                                        é cobrado à parte, pelo valor que o cartório fixa, e aparece separado no orçamento.
+                                    </p>
+                                @endif
+                            @endif
                             <div class="grid grid-cols-3 divide-x divide-gray-200 border-b border-gray-200 bg-gray-50">
                                 <div class="p-3 sm:p-4">
                                     <p class="text-base font-semibold text-gray-900">Mais barata</p>
@@ -720,7 +808,7 @@
                                 <div class="p-3 sm:p-4">
                                     <p class="text-base font-semibold text-gray-900">Mediana</p>
                                     <p class="text-lg font-bold text-gray-900 mt-0.5">R$ {{ number_format($mediana, 2, ',', '.') }}</p>
-                                    <p class="text-sm text-gray-500">{{ count($precosValidos) }} UFs vendáveis</p>
+                                    <p class="text-sm text-gray-500">{{ count($precosTabela) }} {{ $porReferencia ? 'UFs com referência' : 'UFs vendáveis' }}</p>
                                 </div>
                                 <div class="p-3 sm:p-4">
                                     <p class="text-base font-semibold text-gray-900">Mais cara</p>
@@ -734,12 +822,21 @@
                                      abaixo é o desta conta. Sem dizer isso, quem troca de plano acha que a
                                      doc estava errada. --}}
                                 <p class="text-sm text-blue-800 bg-blue-50 border border-blue-200 rounded p-2.5 mb-3 leading-relaxed max-w-3xl">
+                                    @if ($porReferencia && $par !== null)
+                                        Total de referência por UF <span class="font-semibold">no avulso</span>: o menor emolumento medido na UF, execução aplicável e a taxa de {{ $reais($par['avulso']) }}.
+                                        O emolumento muda conforme o município e o cartório; o orçamento calcula sobre o imóvel do pedido.
+                                        Para o assinante, o total de cada UF cai {{ $reais($par['avulso'] - $par['assinante']) }}. Acordos vigentes prevalecem.
+                                    @elseif ($par !== null && $par['emolumento'])
+                                        Total por UF <span class="font-semibold">no avulso</span>: emolumento do cartório, execução aplicável e a taxa de {{ $reais($par['avulso']) }}.
+                                        Para o assinante, o total de cada UF cai {{ $reais($par['avulso'] - $par['assinante']) }}. Acordos vigentes prevalecem.
+                                    @else
                                     Estes são <span class="font-semibold">os preços da sua conta</span>:
                                     {{ $tjgo ? 'consulta processual por página pelo canal API.' : 'emolumento do cartório, execução aplicável e taxa de serviço do canal API.' }} Acordos vigentes prevalecem.
+                                    @endif
                                 </p>
 
                                 <div class="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-7 xl:grid-cols-9 gap-2">
-                                    @foreach ($precosValidos as $uf => $preco)
+                                    @foreach ($precosTabela as $uf => $preco)
                                         @php
                                             $extremo = $preco === $menorPreco ? 'menor' : ($preco === $maiorPreco ? 'maior' : null);
                                             $corBarra = $extremo === 'maior'
@@ -762,7 +859,13 @@
                                     @endforeach
                                 </div>
 
-                                @if ($semPreco !== [])
+                                @if ($porReferencia && $semPrecoTabela !== [])
+                                    <p class="text-sm leading-relaxed rounded border p-3 mt-3 max-w-3xl"
+                                       style="background-color: var(--api-atencao-bg, var(--ui-tint-amber-bg)); border-color: var(--api-atencao-borda, var(--ui-tint-amber-border)); color: var(--api-atencao-texto, var(--ui-tint-amber-text))">
+                                        <span class="font-semibold">Sem referência: {{ implode(', ', $semPrecoTabela) }}.</span>
+                                        Ainda não há emolumento medido nessas UFs. O orçamento do imóvel informa o preço e a disponibilidade, sem cobrar.
+                                    </p>
+                                @elseif ($semPreco !== [])
                                     <p class="text-sm leading-relaxed rounded border p-3 mt-3 max-w-3xl"
                                        style="background-color: var(--api-atencao-bg, var(--ui-tint-amber-bg)); border-color: var(--api-atencao-borda, var(--ui-tint-amber-border)); color: var(--api-atencao-texto, var(--ui-tint-amber-text))">
                                         <span class="font-semibold">Fora da venda: {{ implode(', ', $semPreco) }}.</span>

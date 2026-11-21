@@ -164,7 +164,8 @@
     @endif
     <main class="pdf-conteudo">
         @yield('conteudo')
-        @if($conferenciaUrl)
+        {{-- `fecho_proprio`: a view já imprimiu o fecho dentro de um bloco indivisível (comprovante). --}}
+        @if($conferenciaUrl && ! $__env->hasSection('fecho_proprio'))
             @include('reports.partials._fecho', ['conferenciaUrl' => $conferenciaUrl])
         @endif
     </main>

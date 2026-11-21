@@ -12,6 +12,7 @@
 
 <x-perfil.layout
     container-id="cliente-show-container"
+    data-spa-init="initClientePerfil"
     :executivo="$executivo"
     :perfil="$perfilCnpj"
     :entidade="$cliente"
@@ -31,7 +32,7 @@
     @include('autenticado.perfis._executivo')
 
     <div id="perfil-acoes" class="pe-actions">
-    @if($executivo['origem'])<details class="pe-carte pe-actions"><summary>Origem do cadastro</summary><div><p>{{ $executivo['origem']['arquivo'] }}</p><a class="pe-lien" href="{{ $executivo['origem']['url'] }}" data-link>Ver resultado da importação <x-perfil.icone nome="seta" /></a></div></details>@endif
+    <x-perfil.origem :origem="$executivo['origem']" />
     <x-colaboracao-acoes tipo="cliente" :id="$cliente->id" class="mb-4" />
 
     {{-- Manutenção do cadastro fica no RODAPÉ: quem abre o perfil quer saber se há
@@ -42,19 +43,19 @@
         descricao="Atualize, compartilhe ou retorne à sua carteira de clientes."
         data-perfil-acoes-superiores
     >
-        <a href="{{ route('app.cliente.edit', $cliente->id) }}" data-link
-           class="auth-control inline-flex w-full items-center justify-center gap-2 whitespace-nowrap rounded font-semibold text-white transition-opacity hover:opacity-90 xl:w-auto"
-           style="background-color: var(--ui-action-solido)">
-            <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z" />
-            </svg>
-            <span>Editar cadastro</span>
-        </a>
+        <x-perfil.editar :url="route('app.cliente.edit', $cliente->id)" />
 
-        <a href="{{ route('app.participantes', ['cliente' => $cliente->id]) }}" data-link
-           class="auth-control inline-flex w-full items-center justify-center gap-2 whitespace-nowrap rounded border border-gray-300 font-medium text-gray-700 xl:w-auto">
-            Participantes
-        </a>
+        @if($cliente->participantes_count > 0)
+            <a href="{{ route('app.participantes', ['cliente' => $cliente->id]) }}" data-link
+               class="auth-control inline-flex w-full items-center justify-center gap-2 whitespace-nowrap rounded border border-gray-300 font-medium text-gray-700 xl:w-auto">
+                Participantes ({{ number_format($cliente->participantes_count, 0, ',', '.') }})
+            </a>
+        @else
+            <button type="button" disabled aria-disabled="true" title="Nenhum participante vinculado a este cliente"
+                    class="auth-control pe-participantes-desabilitado inline-flex w-full items-center justify-center gap-2 whitespace-nowrap rounded border font-medium xl:w-auto">
+                Participantes (0)
+            </button>
+        @endif
 
         {{-- Botão único Exportar → modal de formato (design system). PDF inclui os
              top N participantes escolhidos; XLSX traz só o cliente. --}}
@@ -122,7 +123,10 @@
             </x-modal-painel>
 
             <script>
-            (function() {
+            window.initClientePerfil = function() {
+                var container = document.getElementById('cliente-show-container');
+                if (!container || container._clientePerfilInitialized) return;
+                container._clientePerfilInitialized = true;
                 var btnExcluir = document.getElementById('btn-excluir-cliente');
                 var modal = document.getElementById('modal-excluir-show');
                 var btnConfirmar = document.getElementById('btn-confirmar-excluir-show');
@@ -160,6 +164,7 @@
                         })
                         .then(function(res) { return res.json(); })
                         .then(function(data) {
+                            if (!container.isConnected) return;
                             if (data.success) {
                                 if (window.navigateTo) {
                                     window.navigateTo('/app/clientes');
@@ -172,12 +177,14 @@
                             }
                         })
                         .catch(function() {
+                            if (!container.isConnected) return;
                             fecharModal();
                             alert('Erro ao excluir cliente.');
                         });
                     });
                 }
-            })();
+            };
+            window.initClientePerfil();
             </script>
         @endif
     </div>

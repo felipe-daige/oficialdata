@@ -623,6 +623,39 @@ document.addEventListener('DOMContentLoaded', () => {
         return hit.html;
     }
 
+    // Estilos da VIEW chegam dentro do HTML trocado: 34 views trazem o próprio `<link rel=stylesheet>`
+    // no corpo (acervo-tabela, processos-painel, radar-distribuicao, consulta-alvos...). O swap é
+    // `app.innerHTML = htmlNovo`, e `<link>` injetado por innerHTML não segura pintura nenhuma: o
+    // markup aparece imediatamente e o CSS chega depois. Medido em Chrome 2026-10-27 com o CSS a
+    // 600ms: um `<svg>` sem `width`/`height` nasce com **884×884px** — o ícone gigante que piscava
+    // — e só então encolhe para os 16px da regra.
+    //
+    // Aquecer = pedir o arquivo por `rel="preload"` assim que o HTML chega, ANTES do swap. O
+    // `<link>` real continua exatamente onde a view o pôs, então a ORDEM DA CASCATA não muda (mover
+    // para o `<head>` inverteria a precedência entre o CSS da view e o do layout); o que muda é só
+    // o tempo de resposta dele, que passa a vir do cache do browser.
+    //
+    // A dimensão intrínseca nos SVGs é a outra metade e continua sendo a rede: sem CSS nenhum o
+    // ícone nasce no tamanho certo. Ver `components/admin/icone.blade.php`.
+    const _estilosAquecidos = new Set();
+    function _aquecerEstilos(html) {
+        if (typeof html !== 'string' || html.indexOf('stylesheet') === -1) return;
+        const re = /<link\b[^>]*rel=["']stylesheet["'][^>]*>/gi;
+        let achado;
+        while ((achado = re.exec(html)) !== null) {
+            const href = /href=["']([^"']+)["']/i.exec(achado[0]);
+            if (!href) continue;
+            const url = href[1].replace(/&amp;/g, '&');
+            if (_estilosAquecidos.has(url)) continue;
+            _estilosAquecidos.add(url);
+            const tag = document.createElement('link');
+            tag.rel = 'preload';
+            tag.as = 'style';
+            tag.href = url;
+            document.head.appendChild(tag);
+        }
+    }
+
     async function prefetch(href) {
         let abs;
         try {
@@ -663,6 +696,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const html = await resposta.text();
                 if (versao !== _prefetchVersao) return;
                 _prefetchCache.set(key, { html, ts: Date.now() });
+                _aquecerEstilos(html);
                 while (_prefetchCache.size > _HISTORY_CACHE_LIMIT) {
                     _prefetchCache.delete(_prefetchCache.keys().next().value);
                 }
@@ -935,6 +969,7 @@ document.addEventListener('DOMContentLoaded', () => {
             // Pegar HTML da resposta e renderizar
             const html = await resposta.text();
             if (meuToken !== _navToken) return;
+            _aquecerEstilos(html);
             renderizar(html);
 
             // Renderiza o HTML no #app + pós-processamento (scripts, layout, scroll).

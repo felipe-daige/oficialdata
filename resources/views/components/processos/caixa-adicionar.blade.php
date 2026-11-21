@@ -30,7 +30,7 @@
         <p id="reconhecido-buscar-processos" aria-live="polite"
            data-vazio="Reconhecemos o tipo sozinhos. Também aceita o número PROAD do TJGO.">Reconhecemos o tipo sozinhos. Também aceita o número PROAD do TJGO.</p>
         <button type="button" class="processos-caixa__cobertura" aria-haspopup="dialog" aria-controls="modal-cobertura-busca-processos"
-                onclick="coberturaModal('modal-cobertura-busca-processos', true)">Cobertura</button>
+                onclick="coberturaModal('modal-cobertura-busca-processos', true)">Clique para ver a cobertura</button>
     </div>
     <p id="bloco-oab-buscar-processos" class="processos-caixa__oab" hidden>Você passa a receber toda intimação publicada no DJEN para esta OAB, sem custo.</p>
     <x-processos.acoes-cabecalho :fontes-busca="$fontesBusca" :inline="true" />

@@ -29,7 +29,7 @@
         ['name' => 'Acervo e catálogo fiscal', 'description' => 'Notas unificadas, itens, NCM, CFOP, CST e histórico do cadastro 0200.', 'anchor' => 'documentos'],
         ['name' => 'Resumo e BI Fiscal', 'description' => 'Competências, apurações, faturamento, compras, tributos e cruzamentos.', 'anchor' => 'inteligencia'],
         ['name' => 'Consultas e monitoramento CNPJ', 'description' => 'Regularidade cadastral, fiscal e trabalhista em consultas avulsas ou recorrentes.', 'anchor' => 'risco'],
-        ['name' => 'Score Fiscal', 'description' => 'Leitura consolidada da regularidade e dos sinais de risco de cada contraparte.', 'anchor' => 'risco'],
+        ['name' => 'Score de Risco', 'description' => 'Leitura consolidada da regularidade e dos sinais de risco de cada contraparte.', 'anchor' => 'risco'],
         ['name' => 'Reforma Tributária e crédito IBS/CBS', 'description' => 'Estimativa de crédito potencial, aproveitável e em risco por fornecedor.', 'anchor' => 'reforma'],
         ['name' => 'Clearance de NF-e e CT-e', 'description' => 'Confronto entre documento declarado e snapshot oficial por chave.', 'anchor' => 'clearance'],
         ['name' => 'Alertas, dossiês e exportações', 'description' => 'Fila de trabalho, histórico, relatórios PDF, XLSX e CSV.', 'anchor' => 'acao'],
@@ -308,7 +308,7 @@
 
                     <div class="sol-cnpj-score">
                         <div class="sol-score-dial"><strong>18</strong></div>
-                        <div class="sol-score-copy"><small>Score Fiscal · 0 a 100</small><strong>Baixo risco</strong><span>Um vencimento próximo pede acompanhamento. ▼ 4 pts vs. ciclo anterior.</span></div>
+                        <div class="sol-score-copy"><small>Score de Risco · 0 a 100</small><strong>Baixo risco</strong><span>Um vencimento próximo pede acompanhamento. ▼ 4 pts vs. ciclo anterior.</span></div>
                     </div>
 
                     <div class="sol-cnpj-block">
@@ -495,7 +495,7 @@
             ['Alertas', 'Central priorizada', 'Notas duplicadas, NCM ausente, certidão positiva ou vencendo, fornecedor irregular e gaps de importação.'],
             ['Workflow', 'Status e histórico', 'Marque, trate, resolva e recalcule alertas com metodologia e fonte de dados visíveis.'],
             ['Dossiês', 'Um CNPJ ou um lote', 'Gere dossiês de cliente e participante com regularidade, movimentação e crédito IBS/CBS.'],
-            ['Relatórios', 'PDF, XLSX e CSV', 'Exporte dashboards, listas, resumos, cruzamentos, catálogo, notas e Score Fiscal.'],
+            ['Relatórios', 'PDF, XLSX e CSV', 'Exporte dashboards, listas, resumos, cruzamentos, catálogo, notas e Score de Risco.'],
             ['Cadastros', 'Clientes e participantes', 'Empresa própria automática, carteira administrada, vínculos, grupos e ações em massa.'],
             ['Equipe', 'Assentos e convites', 'Convide o time do escritório, controle quem entra e mantenha a carteira sob uma conta só.'],
             ['Governança', 'LGPD e rastreabilidade', 'Consentimentos, centro de privacidade, exportação de dados, solicitação de exclusão e trilhas.'],

@@ -240,15 +240,10 @@
                         <p class="text-sm text-gray-700">Cotas e condições de consultas seguem o plano contratado. O orçamento informa o valor antes de confirmar.</p>
                         @php($taxaOnr = fn (string $fonte) => number_format(\App\Support\Consultas\PrecoOnr::condicao($fonte, ['user_id' => auth()->id()])['taxa'], 2, ',', '.'))
                         <p class="text-sm text-gray-700">Registro de imóveis na tela, no seu plano: pesquisa prévia R$ {{ $taxaOnr('pesquisa_previa_bens') }}, visualização R$ {{ $taxaOnr('registradores_matricula') }} e inteiro teor R$ {{ $taxaOnr('registradores_certidao') }} de taxa por pedido.</p>
-                        @php($taxasCota = collect(\App\Support\Consultas\PrecoOnr::FONTES)->mapWithKeys(fn (string $fonte) => [$fonte => \App\Support\Consultas\PrecoOnr::taxaNaCota($fonte, auth()->user())]))
-                        @if($taxasCota->filter(fn ($t) => $t !== null)->isNotEmpty())
-                            @if($taxasCota->sum() > 0)
-                                <p class="text-sm text-gray-700">Dentro da cota: pesquisa prévia R$ {{ number_format($taxasCota['pesquisa_previa_bens'], 2, ',', '.') }}, visualização R$ {{ number_format($taxasCota['registradores_matricula'], 2, ',', '.') }} e inteiro teor R$ {{ number_format($taxasCota['registradores_certidao'], 2, ',', '.') }} de taxa, na tela e na API; cada pedido gasta 1 consulta.</p>
-                            @else
-                                <p class="text-sm text-gray-700">Dentro da cota, o pedido de cartório sai só pelo emolumento e gasta 1 consulta.</p>
-                            @endif
-                        @endif
-                        <p class="text-sm text-gray-500">Somam-se emolumentos e, fora da cota, a execução aplicável. A API tem tabela própria; acordos explícitos prevalecem.</p>
+                        {{-- Cartório é extraordinário desde 31/10/2026: a taxa do degrau vale sempre, na tela
+                             e na API, e nenhum pedido consome cota. O bloco "Dentro da cota" saiu junto. --}}
+                        <p class="text-sm text-gray-700">Pedidos de cartório <strong>não consomem a cota</strong> do plano e não pagam o custo de execução.</p>
+                        <p class="text-sm text-gray-500">Somam-se os emolumentos do cartório. A mesma taxa vale na tela e na API; acordos explícitos prevalecem.</p>
                         <a href="/app/planos" data-link class="w-full inline-flex items-center justify-center px-4 py-2.5 text-sm font-semibold text-white rounded hover:opacity-90 transition-opacity" style="background-color: {{ $__acao }}">Ver planos e benefícios</a>
                     </div>
                 </div>

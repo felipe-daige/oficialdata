@@ -2,6 +2,8 @@
     'use strict';
 
     let root = null;
+    let raizAtiva = null;
+    let versaoLista = 0;
     let urls = {};
     // Só memória da aba, isolada por ator e conversa; nunca localStorage ou servidor.
     const rascunhos = new Map();
@@ -70,17 +72,36 @@
     }
 
     function fetchLista() {
+        const versao = ++versaoLista;
         const params = new URLSearchParams({ filtro: state.filtro, q: state.q });
         if (state.conversaAtual) params.set('conversa', state.conversaAtual);
 
         fetch(urls.lista + '?' + params.toString(), { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
             .then((r) => r.json())
             .then((data) => {
+                if (versao !== versaoLista || !root?.isConnected) return;
                 const lista = $('wa-lista');
                 if (lista) lista.innerHTML = data.html || '';
                 atualizarContagens(data.contagens);
             })
             .catch(() => {});
+    }
+
+    function lembrarContexto() {
+        if (!root?.isConnected || location.pathname !== '/app/whatsapp') return;
+        const url = new URL(location.href);
+        if (state.conversaAtual) url.searchParams.set('conversa', state.conversaAtual);
+        else url.searchParams.delete('conversa');
+        if (state.filtro !== 'todas') url.searchParams.set('filtro', state.filtro);
+        else url.searchParams.delete('filtro');
+        if (state.q) url.searchParams.set('q', state.q);
+        else url.searchParams.delete('q');
+        root.dataset.conversaAtual = state.conversaAtual || '';
+        // Lembrar o contexto na URL é conveniência: se o navegador recusar (limite de chamadas),
+        // a tela segue funcionando.
+        try {
+            history.replaceState(history.state, '', url.pathname + url.search);
+        } catch (e) { /* sem URL atualizada, sem quebra */ }
     }
 
     // As abas ficam FORA do #wa-lista (o campo de busca está entre elas e a lista, e recriá-lo
@@ -295,7 +316,7 @@
 
     /** Voltar do navegador recua um painel em vez de sair do inbox. */
     function onPopState(evento) {
-        if (!noMobile()) return;
+        if (!noMobile() || location.pathname !== '/app/whatsapp') return;
         irParaPainel((evento.state && evento.state.waPane) || 'lista', false);
     }
 
@@ -750,6 +771,7 @@
             .then((data) => {
                 if (versao !== versaoConversa || !root?.isConnected) return;
                 state.conversaAtual = id;
+                lembrarContexto();
                 restaurarRascunho();
 
                 if (container) {
@@ -762,7 +784,9 @@
 
                 fetchLista();
             })
-            .catch((err) => erroInline('Não consegui abrir essa conversa. Recarregue a página.', err));
+            .catch((err) => {
+                if (versao === versaoConversa && root?.isConnected) erroInline('Não consegui abrir essa conversa. Recarregue a página.', err);
+            });
     }
 
     /**
@@ -887,6 +911,7 @@
         const btn = evento.target.closest('[data-wa-filtro]');
         if (!btn) return;
         state.filtro = btn.dataset.waFiltro;
+        lembrarContexto();
         fetchLista();
 
         root.querySelectorAll('[data-wa-filtro]').forEach((b) => {
@@ -912,7 +937,12 @@
     function onBuscaInput(evento) {
         state.q = evento.target.value;
         clearTimeout(state.buscaTimer);
-        state.buscaTimer = setTimeout(fetchLista, 350);
+        // A URL é atualizada junto com a busca, depois do intervalo: `replaceState` a cada tecla
+        // estoura o limite do Safari (100 em 10 s), que lança erro e interrompia a busca.
+        state.buscaTimer = setTimeout(() => {
+            lembrarContexto();
+            fetchLista();
+        }, 350);
     }
 
     function onFormSubmit(evento) {
@@ -946,8 +976,11 @@
     }
 
     function initWhatsapp() {
-        root = $('wa-app');
-        if (!root) return;
+        const proximaRaiz = $('wa-app');
+        if (!proximaRaiz || proximaRaiz === raizAtiva) return;
+        window._cleanupFunctions?.whatsappInbox?.();
+        root = proximaRaiz;
+        raizAtiva = root;
 
         fecharSse();
 
@@ -963,8 +996,8 @@
         };
         state.conversaAtual = root.dataset.conversaAtual || null;
         restaurarRascunho();
-        state.filtro = 'todas';
-        state.q = '';
+        state.filtro = root.querySelector('[data-wa-filtro].text-white')?.dataset.waFiltro || 'todas';
+        state.q = $('wa-busca')?.value || '';
 
         const lista = $('wa-lista');
         if (lista) {
@@ -1100,6 +1133,8 @@
             window.visualViewport?.removeEventListener('resize', ajustarAlturaMensagem);
             guardarRascunho();
             versaoConversa++;
+            versaoLista++;
+            raizAtiva = null;
             fecharSse();
             clearTimeout(state.buscaTimer);
             clearTimeout(state.contatosTimer);
@@ -1111,6 +1146,7 @@
     }
 
     window.initWhatsapp = initWhatsapp;
+    document.addEventListener('spa:navegou', initWhatsapp);
 
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', initWhatsapp);

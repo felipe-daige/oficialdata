@@ -271,6 +271,45 @@
             @endforeach
         @endif
 
+        {{-- 8b · Identificação cruzada (corroboração de fontes) --}}
+        @php
+            $cruz = $ficha['cruzamento'] ?? ['multi' => [], 'identidade' => []];
+            $cruzMulti = $cruz['multi'] ?? [];
+            $cruzIdent = $cruz['identidade'] ?? [];
+            $rotuloFonteCruz = fn ($c) => ['investigativa_cpf' => 'Base própria', 'cadastro_quod' => 'Quod', 'titular_telefone' => 'Telefone reverso', 'cadastro_pf' => 'Cadastral', 'serasa' => 'Serasa', 'titular_email' => 'E-mail'][$c] ?? $c;
+            $tipoRotCruz = ['endereco' => 'Endereço', 'telefone' => 'Telefone'];
+        @endphp
+        @if(!empty($cruzMulti) || !empty($cruzIdent))
+            <div class="small muted" style="text-transform:uppercase;letter-spacing:.08em;margin:10px 0 3px;">Identificação cruzada</div>
+            @foreach($cruzMulti as $item)
+                @php $n = (int) ($item['ocorrencias'] ?? 1); @endphp
+                <div class="card-slate" style="margin-bottom:4px;page-break-inside:avoid;">
+                    <strong style="font-size:9pt;">{{ ($tipoRotCruz[$item['tipo']] ?? $item['tipo']) }}: {{ $item['valor'] ?? '' }}</strong>
+                    <span class="small" style="float:right;{{ $n > 1 ? 'color:#1e4fa0;font-weight:700;' : '' }}">{{ $n }} {{ $n > 1 ? 'fontes' : 'fonte' }}</span>
+                    <div class="small" style="margin-top:2px;">Confirmado por: {{ implode(' · ', array_map($rotuloFonteCruz, $item['fontes'] ?? [])) }}</div>
+                </div>
+            @endforeach
+            @foreach($cruzIdent as $campo)
+                @php $rot = ['nome' => 'Nome', 'nascimento' => 'Nascimento', 'situacao' => 'Situação'][$campo['campo']] ?? $campo['campo']; @endphp
+                @if(!empty($campo['divergencia']))
+                    <div class="card-slate" style="margin-bottom:4px;page-break-inside:avoid;border-top-color:#b45309;">
+                        <strong style="font-size:9pt;color:#b45309;">{{ $rot }} · fontes discordam</strong>
+                        <ul style="margin:4px 0 0 12px;">
+                            @foreach($campo['valores'] as $v)
+                                <li class="small">{{ $v['valor'] ?? '' }} — {{ implode(' · ', array_map($rotuloFonteCruz, $v['fontes'] ?? [])) }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @else
+                    @php $v = $campo['valores'][0] ?? []; @endphp
+                    <div class="card-slate" style="margin-bottom:4px;page-break-inside:avoid;">
+                        <strong style="font-size:9pt;">{{ $rot }}: {{ $v['valor'] ?? '' }}</strong>
+                        <span class="small" style="float:right;">{{ count($v['fontes'] ?? []) ?: 1 }} fonte(s)</span>
+                    </div>
+                @endif
+            @endforeach
+        @endif
+
         {{-- 9 · O que esta ficha não afirma --}}
         <div class="card-slate" style="margin-top:8px;border-top-color:#b45309;">
             <div class="small">

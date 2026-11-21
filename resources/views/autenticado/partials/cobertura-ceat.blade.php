@@ -18,11 +18,11 @@
         ->all();
     $resumoCeat = \App\Services\Consultas\Fontes\Advocacia\CeatTrtFonte::resumoCobertura();
 
-    // Paleta por estado, em hex. `ponto` só existe na exceção: 24 bolinhas iguais não informam nada.
+    // Paleta por estado, em tokens `--ui-*` (trocam no tema escuro; hex fixo ficava claro no escuro). `ponto` só existe na exceção: 24 bolinhas iguais não informam nada.
     $estiloCeat = [
-        'disponivel' => ['bg' => '#f8fafc', 'fg' => '#475569', 'br' => '#e2e8f0', 'ponto' => null, 'tarja' => null],
-        'fora_do_ar' => ['bg' => '#fffbeb', 'fg' => '#b45309', 'br' => '#fde68a', 'ponto' => '#f59e0b', 'tarja' => 'indisponível no momento'],
-        'sem_ceat' => ['bg' => '#fef2f2', 'fg' => '#b91c1c', 'br' => '#fecaca', 'ponto' => '#dc2626', 'tarja' => 'não emite CEAT'],
+        'disponivel' => ['bg' => 'var(--ui-surface-muted)', 'fg' => 'var(--ui-text-soft)', 'br' => 'var(--ui-border-soft)', 'ponto' => null, 'tarja' => null],
+        'fora_do_ar' => ['bg' => 'var(--ui-tint-amber-bg)', 'fg' => 'var(--ui-tint-amber-text)', 'br' => 'var(--ui-tint-amber-border)', 'ponto' => '#f59e0b', 'tarja' => 'indisponível no momento'],
+        'sem_ceat' => ['bg' => 'var(--ui-tint-red-bg)', 'fg' => 'var(--ui-tint-red-text)', 'br' => 'var(--ui-tint-red-border)', 'ponto' => '#dc2626', 'tarja' => 'não emite CEAT'],
     ];
 @endphp
 {{-- Chrome canônico (`x-modal-painel`): faixa navy, folha no celular, corpo rolável e rodapé fixo.

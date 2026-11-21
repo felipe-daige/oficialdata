@@ -369,22 +369,18 @@
         const svg = root.querySelector('.inicio-rede__linhas');
         const hub = root.querySelector('.inicio-rede__hub');
         const groups = Array.from(root.querySelectorAll('[data-rede-grupo]'));
+        // No celular a rede vira lista (CSS): hub e curvas somem e os atalhos ficam todos
+        // visíveis, então não há popover para abrir nem traço para desenhar.
         const mobile = matchMedia('(max-width: 767px)');
-        const supportsPopover = 'showPopover' in HTMLElement.prototype;
         const ns = 'http://www.w3.org/2000/svg';
         let frame = 0;
         let disposed = false;
         function adapt() {
-            groups.forEach(group => {
-                const links = group.querySelector('.inicio-rede__links');
-                if (mobile.matches && supportsPopover) links.setAttribute('popover', 'auto');
-                else links.removeAttribute('popover');
-            });
-            root.classList.toggle('is-ready', supportsPopover);
             schedule();
         }
         function draw() {
             if (disposed) return;
+            if (mobile.matches) { svg.replaceChildren(); return; }
             const bounds = map.getBoundingClientRect();
             svg.setAttribute('viewBox', `0 0 ${bounds.width} ${bounds.height}`);
             svg.replaceChildren();
@@ -420,7 +416,7 @@
                     const mid = (start + end) / 2;
                     path(`M${start} ${origin.y} C${mid} ${origin.y} ${mid} ${target.y} ${end} ${target.y}`, slug);
                 }
-                if (!mobile.matches) group.querySelectorAll('.inicio-rede__links > a').forEach(link => {
+                group.querySelectorAll('.inicio-rede__links > a').forEach(link => {
                     const leaf = center(link);
                     path(`M${target.x} ${target.y} C${target.x} ${leaf.y} ${leaf.x} ${target.y} ${leaf.x} ${leaf.y}`, slug, true);
                 });
@@ -440,31 +436,6 @@
             if (group?.contains(event.relatedTarget)) return;
             svg.querySelectorAll('.is-active').forEach(line => line.classList.remove('is-active'));
         }
-        // O light-dismiss nativo fecha o popover, mas não consome o toque no link
-        // que está atrás. Guardar desde pointerdown: no click ele já pode estar fechado.
-        let toqueFora = false;
-        const painelAberto = () => root.querySelector('.inicio-rede__links:popover-open');
-        const foraDoPainel = event => {
-            const panel = painelAberto();
-            return panel && !panel.contains(event.target);
-        };
-        const onPointerDown = event => {
-            toqueFora = !!foraDoPainel(event);
-            if (!toqueFora) return;
-            event.preventDefault();
-            event.stopImmediatePropagation();
-        };
-        const onOutsideClick = event => {
-            if (!toqueFora && !foraDoPainel(event)) return;
-            toqueFora = false;
-            event.preventDefault();
-            event.stopImmediatePropagation();
-            painelAberto()?.hidePopover();
-        };
-        const onPointerCancel = () => { toqueFora = false; };
-        document.addEventListener('pointerdown', onPointerDown, true);
-        document.addEventListener('click', onOutsideClick, true);
-        document.addEventListener('pointercancel', onPointerCancel, true);
         root.addEventListener('pointerover', highlight);
         root.addEventListener('focusin', highlight);
         root.addEventListener('pointerout', clear);
@@ -476,9 +447,6 @@
         document.fonts.ready.then(() => { if (!disposed) schedule(); });
         window._cleanupFunctions = window._cleanupFunctions || {};
         window._cleanupFunctions.dashboardAtalhos = () => {
-            document.removeEventListener('pointerdown', onPointerDown, true);
-            document.removeEventListener('click', onOutsideClick, true);
-            document.removeEventListener('pointercancel', onPointerCancel, true);
             disposed = true;
             cancelAnimationFrame(frame);
             observer.disconnect();
@@ -487,7 +455,6 @@
             root.removeEventListener('focusin', highlight);
             root.removeEventListener('pointerout', clear);
             root.removeEventListener('focusout', clear);
-            root.querySelectorAll(':popover-open').forEach(panel => panel.hidePopover());
         };
     }
 

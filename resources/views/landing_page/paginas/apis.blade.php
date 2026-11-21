@@ -162,9 +162,11 @@
                                                    :cor="\App\Support\CorCategoria::de($fonte['grupo'] ?? null)"
                                                    :px="38" />
                                 @endif
-                                <div>
+                                <div style="min-width:0;">
                                     <p class="od-api-card__orgao">{{ $fonte['orgao_nome'] ?: 'Origem múltipla' }}</p>
-                                    <p class="od-api-card__nome">{{ $fonte['nome'] }}</p>
+                                    {{-- O `<span>` interno carrega o corte de duas linhas; o tooltip fica no
+                                         `<p>`, que não corta nada — ver o bloco de procedência no CSS. --}}
+                                    <p class="od-api-card__nome" data-od-tip="{{ $fonte['nome'] }}"><span>{{ $fonte['nome'] }}</span></p>
                                 </div>
                             </div>
 
@@ -193,8 +195,18 @@
                                         <small>por consulta</small>
                                     @endif
                                 </span>
-                                <span class="od-api__chip {{ $fonte['estado'] === 'disponivel' ? 'od-api__chip--ok' : '' }}">
-                                    {{ $fonte['estado_label'] }}
+                                {{-- Canto do rodapé: procedência em cima, estado embaixo. Fora do
+                                     fluxo do título de propósito — na linha do órgão o selo roubava
+                                     largura e o nome da consulta passava a cortar em "Cadastro e
+                                     situação do…"; e fora da fileira de chips porque chip ali é
+                                     COMPORTAMENTO da fonte, outro eixo. --}}
+                                <span class="od-api-card__canto">
+                                    @if (($fonte['origem']['externo'] ?? false))
+                                        <x-selo-fornecedor-externo :aviso="$fonte['origem']['aviso']" />
+                                    @endif
+                                    <span class="od-api__chip {{ $fonte['estado'] === 'disponivel' ? 'od-api__chip--ok' : '' }}">
+                                        {{ $fonte['estado_label'] }}
+                                    </span>
                                 </span>
                             </div>
                         </a>

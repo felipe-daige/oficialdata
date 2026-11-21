@@ -9,7 +9,7 @@
        $nome      string                    o assunto do documento
        $documento ?string                   "CNPJ 00.000.000/0001-91" (mono, abaixo do nome)
        $selo      ?array{rotulo, valor, resumo?, fundo?, texto?}   selo na divisa; fundo âmbar por padrão
-       $meta      array<string, string>     até 6 pares rótulo => valor, em 3 colunas
+       $meta      array<string, string>     até 6 pares rótulo => valor, um por linha (ficha)
        $conferenciaUrl ?string              QR + endereço no rodapé da capa. Omitido, sai do
                                             `rodape_hash`/`rodape_doc_tipo` que a view já declara
                                             (declare-os ANTES da seção `capa`), e o protocolo
@@ -27,7 +27,10 @@
     $corpoNome = $len > 70 ? 19 : ($len > 42 ? 24 : 30);
     $seloFundo = $selo['fundo'] ?? \App\Support\Reports\ParecerPdf::AMBAR;
     $seloTexto = $selo['texto'] ?? \App\Support\Reports\ParecerPdf::NAVY;
-    $linhasMeta = array_chunk($meta ?? [], 3, true);
+    // Ficha de uma coluna (13/11/2026): em 3 colunas o rótulo espaçado quebrava
+    // ("RESPONSÁVEL PELA / EMISSÃO"), o valor era cortado com reticências e a segunda linha
+    // descia sobre a régua do rodapé. Uma linha por dado: rótulo à esquerda, valor inteiro à direita.
+    $linhasMeta = array_slice($meta ?? [], 0, 6, true);
 @endphp
 <style>
 .cp { position: relative; width: 210mm; height: 297mm; page-break-after: always; }
@@ -43,11 +46,12 @@
 .cp-selo-k { font-family: 'InterSemi', sans-serif; font-size:9pt; letter-spacing: 1.4pt; }
 .cp-selo-v { font-family: 'InterXB', sans-serif; font-size: 22pt; line-height: 1.1; letter-spacing: -0.4pt; }
 .cp-selo-r { font-family: 'Inter', sans-serif; font-size:9pt; }
-.cp-meta { position: absolute; top: 206mm; left: 20mm; width: 170mm; border-collapse: collapse; }
-.cp-meta td { width: 33.33%; vertical-align: top; padding: 0 4mm 6mm 0; font-family: 'Inter', sans-serif; font-size: 9.5pt; color: #0f1a29; border: none; }
-.cp-meta .k { display: block; font-family: 'InterSemi', sans-serif; font-size:9pt; letter-spacing: 1.2pt; text-transform: uppercase; color: #526175; margin-bottom: 1mm; }
-.cp-pe { position: absolute; top: 254mm; left: 20mm; width: 170mm; border-collapse: collapse; border-top: 0.6pt solid #e2e6ec; }
-.cp-pe td { vertical-align: middle; font-family: 'Inter', sans-serif; font-size:9pt; color: #526175; padding-top: 5mm; border: none; }
+.cp-meta { position: absolute; top: 204mm; left: 20mm; width: 170mm; border-collapse: collapse; border-top: 1.2pt solid {{ \App\Support\Reports\ParecerPdf::NAVY }}; }
+.cp-meta td { vertical-align: top; padding: 1.25mm 0; border: none; border-bottom: 0.5pt solid #e2e6ec; line-height: 1.3; }
+.cp-meta td.k { width: 33%; font-family: 'InterSemi', sans-serif; font-size: 7.5pt; letter-spacing: 1.1pt; text-transform: uppercase; color: #526175; white-space: nowrap; padding-top: 1.75mm; }
+.cp-meta td.v { width: 67%; font-family: 'InterSemi', sans-serif; font-size: 10pt; color: #0f1a29; word-wrap: break-word; }
+.cp-pe { position: absolute; top: 259mm; left: 20mm; width: 170mm; border-collapse: collapse; }
+.cp-pe td { vertical-align: middle; font-family: 'Inter', sans-serif; font-size: 8.5pt; line-height: 1.4; color: #526175; padding-top: 3mm; border: none; }
 .cp-pe img { width: 24mm; height: 24mm; }
 </style>
 <div class="cp">
@@ -73,21 +77,17 @@
     @endif
     @if($linhasMeta)
         <table class="cp-meta">
-            @foreach($linhasMeta as $linha)
-                <tr>
-                    @foreach($linha as $rotulo => $valor)
-                        <td><span class="k">{{ $rotulo }}</span>{{ $valor }}</td>
-                    @endforeach
-                </tr>
+            @foreach($linhasMeta as $rotulo => $valor)
+                <tr><td class="k">{{ $rotulo }}</td><td class="v">{{ $valor }}</td></tr>
             @endforeach
         </table>
     @endif
     <table class="cp-pe">
         <tr>
-            <td>{{ \App\Support\Marca::nome() }} · Consultas e monitoramento<br>em fontes oficiais</td>
+            <td style="width:30%;"><span style="font-family:'InterSemi', sans-serif; color:#0f1a29;">{{ \App\Support\Marca::nome() }}</span><br>Consultas e monitoramento<br>em fontes oficiais</td>
             @if(!empty($conferenciaUrl))
-                <td style="text-align:right; padding-right:4mm;">Confira a autenticidade deste documento<br><span style="font-family:'DejaVu Sans Mono', monospace; color:#0f1a29;">{{ preg_replace('#^https?://#', '', $conferenciaUrl) }}</span></td>
-                <td style="width:24mm;"><img src="{{ \App\Support\QrCode::pngDataUri($conferenciaUrl, 4, 4) }}" alt=""></td>
+                <td style="width:55%; text-align:right; padding-right:4mm; white-space:nowrap;">Confira a autenticidade deste documento<br><span style="font-family:'DejaVu Sans Mono', monospace; font-size:7.5pt; color:#0f1a29;">{{ preg_replace('#^https?://#', '', $conferenciaUrl) }}</span></td>
+                <td style="width:15%; text-align:right;"><img src="{{ \App\Support\QrCode::pngDataUri($conferenciaUrl, 4, 4) }}" alt=""></td>
             @endif
         </tr>
     </table>

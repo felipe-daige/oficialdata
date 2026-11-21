@@ -145,6 +145,10 @@
             const detect=value=>{
                 const v=value.trim(),d=v.replace(/[.\/\s-]/g,'').toUpperCase();
                 if(!v)return {type:'vazio'};
+                // Matrícula: prefixo explícito ("matrícula 12345", "mat. 12.345") ou CNM de 16 dígitos. Número
+                // curto solto não vira matrícula: é o começo de um CPF sendo digitado.
+                if(/^(matr[ií]cula|matr\.?|mat\.?|cnm)(\s|\.|:|#|$)/i.test(v)){const m=v.replace(/^(matr[ií]cula|matr\.?|mat\.?|cnm)\s*(n[º°o]?\.?)?\s*[:#-]?\s*/i,'');return /\d/.test(m)?{type:'matricula',ok:true}:{type:'parcial'};}
+                if(/^\d{16}$/.test(d))return {type:'matricula',ok:true};
                 if(/^(AC|AL|AP|AM|BA|CE|DF|ES|GO|MA|MT|MS|MG|PA|PB|PR|PE|PI|RJ|RN|RS|RO|RR|SC|SP|SE|TO)\s*[-\/]?\s*\d{3,7}$/i.test(v))return {type:'oab',ok:true};
                 if(/^[0-9A-Z]{12}\d{2}$/.test(d))return {type:'cnpj',ok:cnpj(d),value:d};
                 if(/^\d{11}$/.test(d))return {type:'cpf',ok:cpf(d)};
@@ -152,20 +156,23 @@
                 if(/^[\p{L}\s.'-]{3,}$/u.test(v))return {type:'nome',ok:true};
                 return {type:'parcial'};
             };
-            const labels={cnpj:'CNPJ válido',cpf:'CPF válido',processo:'Processo CNJ',oab:'OAB',nome:'Nome',parcial:'Continue digitando',vazio:''};
-            const hints={cnpj:'Ficha cadastral grátis, sem cadastro. Outras fontes com a sua conta, com preço antes de confirmar.',cpf:'Consultas de CPF pedem conta. Ela é grátis e não pede cartão.',processo:'Crie sua conta para acompanhar movimentações nos tribunais cobertos.',oab:'Crie sua conta para monitorar processos por OAB.',nome:'Busca por nome pede conta. Algumas fontes exigem finalidade declarada.',parcial:'Digite um CNPJ completo, CPF, processo ou UF e número da OAB.',vazio:'Consulta CNPJ grátis, sem cadastro. CPF, processo e OAB com a sua conta.'};
+            const labels={cnpj:'CNPJ válido',cpf:'CPF válido',matricula:'Matrícula',processo:'Processo CNJ',oab:'OAB',nome:'Nome',parcial:'Continue digitando',vazio:''};
+            const hints={cnpj:'Ficha cadastral grátis, sem cadastro. Outras fontes com a sua conta, com preço antes de confirmar.',cpf:'Veja as fontes e os preços para este CPF antes de criar conta.',matricula:'Veja visualização e certidão da matrícula, com preço, antes de criar conta.',processo:'Crie sua conta para acompanhar movimentações nos tribunais cobertos.',oab:'Crie sua conta para monitorar processos por OAB.',nome:'Busca por nome pede conta. Algumas fontes exigem finalidade declarada.',parcial:'Digite um CNPJ completo, CPF, processo, UF e número da OAB ou "matrícula 12345".',vazio:'Consulta CNPJ grátis, sem cadastro. CPF, matrícula, processo e OAB com a sua conta.'};
             const update=()=>{
                 const r=detect(input.value),invalid=r.ok===false;
                 badge.hidden=!labels[r.type];badge.querySelector('span:last-child').textContent=invalid?(r.type==='processo'?'Confira os dígitos do processo':`Confira os dígitos do ${r.type.toUpperCase()}`):labels[r.type];
                 badge.classList.toggle('is-alerta',invalid);badge.classList.toggle('is-neutro',['nome','parcial'].includes(r.type));
                 input.setAttribute('aria-invalid',String(invalid));hint.textContent=invalid?'Os dígitos verificadores não conferem. Revise o documento.':hints[r.type];
-                button.disabled=invalid||['parcial','vazio'].includes(r.type);button.textContent=['cnpj','vazio'].includes(r.type)?'Consultar grátis':r.type==='processo'?'Criar conta e acompanhar':r.type==='oab'?'Criar conta e monitorar':'Criar conta e consultar';
+                button.disabled=invalid||['parcial','vazio'].includes(r.type);button.textContent=['cnpj','vazio'].includes(r.type)?'Consultar grátis':r.type==='processo'?'Criar conta e acompanhar':r.type==='oab'?'Criar conta e monitorar':r.type==='cpf'?'Ver consultas para este CPF':r.type==='matricula'?'Ver consultas desta matrícula':'Criar conta e consultar';
                 form.dataset.tipo=r.type;return r;
             };
             on(input,'input',()=>{form.parentElement.querySelectorAll('[data-exemplo]').forEach(c=>c.setAttribute('aria-pressed','false'));update();});
             on(form,'submit',e=>{
                 const r=update();e.preventDefault();if(!r.ok)return;
                 if(r.type==='cnpj'){const url=new URL(form.action);url.searchParams.set('cnpj',r.value);location.assign(url.href);}
+                // CPF vai por POST (nunca na URL) para a prévia de fontes e preços; a sessão leva o
+                // documento até a consulta depois do cadastro. ConsultaPretendidaController.
+                else if((r.type==='cpf'||r.type==='matricula')&&form.dataset.consultar){const f=document.createElement('form');f.method='POST';f.action=form.dataset.consultar;f.hidden=true;[['_token',(document.querySelector('meta[name="csrf-token"]')||{}).content||''],['documento',input.value],['tipo',r.type==='matricula'?'matricula':'documento']].forEach(([n,v])=>{const i=document.createElement('input');i.type='hidden';i.name=n;i.value=v;f.appendChild(i);});document.body.appendChild(f);f.submit();}
                 else {const url=new URL(form.dataset.signup);url.searchParams.set('origem','home-'+r.type);location.assign(url.href);}
             });
             form.parentElement.querySelectorAll('[data-exemplo]').forEach(b=>on(b,'click',()=>{input.value=b.dataset.exemplo;form.parentElement.querySelectorAll('[data-exemplo]').forEach(c=>c.setAttribute('aria-pressed',String(c===b)));update();input.focus({preventScroll:true});}));update();

@@ -2,7 +2,7 @@
      ficam à vista em cada linha (27/10/2026) e editam ali mesmo, sem abrir a pasta antes.
      `data-pasta-*` é o contrato com `processos-pastas.js`. --}}
 @php
-    $iconePasta = '<svg class="acervo-pasta__icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10H3Z"/></svg>';
+    $iconePasta = '<svg width="26" height="26" class="acervo-pasta__icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10H3Z"/></svg>';
 @endphp
 <div class="acervo-pastas" aria-label="Pastas do acervo" data-pastas-lista>
     @forelse($pastasVisiveis as $itemPasta)
@@ -36,7 +36,7 @@
     @endforelse
     @if($mostrarSemPasta)
         <div class="acervo-pasta">
-            <svg class="acervo-pasta__icone acervo-pasta__icone--sem" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2.6 2.2" stroke-linecap="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10H3Z"/></svg>
+            <svg width="26" height="26" class="acervo-pasta__icone acervo-pasta__icone--sem" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2.6 2.2" stroke-linecap="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10H3Z"/></svg>
             <a class="acervo-pasta__link" data-link data-no-active href="{{ route('app.processos.acervo', array_filter(array_replace($queryFiltros, ['pasta' => 'sem-pasta', 'modo' => 'pastas']))) }}"><strong>Sem pasta</strong></a>
             <span class="acervo-pasta__total">{{ number_format($semPastaTotal, 0, ',', '.') }} {{ $semPastaTotal === 1 ? 'processo' : 'processos' }}</span>
             <span class="acervo-pasta__abrir" aria-hidden="true">Ver processos →</span>

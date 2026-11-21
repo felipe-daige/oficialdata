@@ -35,7 +35,7 @@
                         <button type="button" class="rd-botao-icone rd-detalhe-botao" data-rd-detalhe aria-expanded="false" aria-controls="{{ $det }}">
                             <span class="rd-sr">Detalhes do processo {{ $l['numero'] }}</span>
                             <span class="rd-detalhe-rotulo" aria-hidden="true">Detalhes</span>
-                            <svg class="rd-icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+                            <svg width="16" height="16" class="rd-icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
                         </button>
                     </td>
                 </tr>

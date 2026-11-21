@@ -13,7 +13,7 @@
 
         <section class="rel-card" aria-labelledby="rel-filtros-titulo">
             <div class="rel-secao-topo"><h2 id="rel-filtros-titulo">Filtros</h2></div>
-            <form method="GET" action="{{ route('app.relatorios.historico') }}" data-mobile-filters>
+            <form method="GET" data-filtros-auto action="{{ route('app.relatorios.historico') }}" data-mobile-filters data-mobile-filters-native>
                 <div class="rel-historico-filtros">
                     <div class="rel-campo"><label for="rel-hist-busca">Nome ou CPF/CNPJ</label><input id="rel-hist-busca" name="busca" value="{{ $filtros['busca'] ?? '' }}" maxlength="100" placeholder="Buscar relatório..."></div>
                     <div class="rel-campo"><label for="rel-hist-tipo">Relatório</label><select id="rel-hist-tipo" name="tipo"><option value="">Todos os relatórios</option>@foreach($tipos as $tipo => $rotulo)<option value="{{ $tipo }}" @selected(($filtros['tipo'] ?? '') === $tipo)>{{ $rotulo }}</option>@endforeach</select></div>

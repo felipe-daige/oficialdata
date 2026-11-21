@@ -12,25 +12,12 @@
     $scoreBarraPct = $scoreTotalBarra === 0 ? 100 : $scoreTotalBarra;
 @endphp
 @php
-    $sinteseFontesDossie = \App\Support\Reports\SinteseFontesPdf::de($consulta['blocos'] ?? []);
-@endphp
-@include('reports.partials._sintese', [
-    'tituloSintese' => $isCpf ? 'Risco de crédito não avaliado' : $classificacaoLabel,
-    'fonteSintese' => $comFiscalDossie ? 'Consultas armazenadas e movimentação EFD do acervo' : 'Consultas armazenadas',
-    'dataSintese' => $consulta['consultado_em'] ?? null,
-    'textoSintese' => $consulta['resumo'] ?? null,
-    'indicadoresSintese' => [
-        ['label' => $isCpf ? 'Score de crédito' : 'Score Fiscal', 'valor' => $scoreNaoAvaliado || $isCpf ? '—' : $score['score_total']],
-        ...($comFiscalDossie ? [
-            ['label' => 'Valor movimentado', 'valor' => $fmt($k['valor_movimentado'])],
-            ['label' => 'Notas no acervo', 'valor' => $k['total_notas']],
-        ] : []),
-    ],
-    'apontamentosSintese' => $sinteseFontesDossie['apontamentos'],
-    'pendenciasSintese' => $sinteseFontesDossie['pendencias'],
-    'detalhesSintese' => 'regularidade e detalhamento das certidões/fontes'.($comFiscalDossie ? '; movimentações e impostos' : ''),
-])
-@php
+    // Mesmo desenho do relatório de consulta: cabeçalho estruturado, três números, o que exige
+    // leitura e uma linha por fonte. Os cartões de detalhe ficam em `_detalhamento`.
+    $quadroDossie = \App\Support\Reports\QuadroFontesPdf::de(
+        $consulta['blocos'] ?? [],
+        fn (string $chave) => app(\App\Services\ConsultaReportService::class)->temaDaFonte($chave),
+    );
     $docLabel = $isCpf ? 'CPF' : 'CNPJ';
     $cadastro = collect($consulta['blocos'] ?? [])->firstWhere('chave', 'cadastro');
     $cadastroItens = collect($cadastro['itens'] ?? []);
@@ -41,84 +28,62 @@
     };
     $situacaoCadastro = trim((string) ($participante->situacao_cadastral ?? '')) ?: $valorCadastro('Situação cadastral') ?: 'Não consultada';
     $regimeTributario = trim((string) ($participante->regime_tributario ?? '')) ?: $valorCadastro('Regime tributário') ?: 'Não consultado';
+    $camposDossie = $isCpf ? [] : ['Situação cadastral' => $situacaoCadastro, 'Regime tributário' => $regimeTributario];
 @endphp
-<div class="secao">
-    <div class="secao-header">Identificação</div>
-    <div class="secao-body">
-        @if(!$isCpf)
-            <x-empresa-pdf :nome="$participante->razao_social" :documento="$participante->documento"
-                :campos="['Situação cadastral' => $situacaoCadastro, 'Regime tributário' => $regimeTributario, 'UF' => $participante->uf]"
-                :socios="$consulta['qsa'] ?? null" fonte-socios="Receita Federal" />
-        @else
-        <table class="ident">
-            <tr>
-                <td><div class="ident-k">{{ $isCpf ? 'Nome' : 'Razão Social' }}</div><div class="ident-v">{{ $participante->razao_social ?: '—' }}</div></td>
-                <td>
-                    @if($isCpf)
-                        <div class="ident-k">Tipo de pessoa</div>
-                        <div class="ident-v"><span class="badge" style="background-color: #374151">Pessoa física</span></div>
-                    @else
-                        <div class="ident-k">Situação Cadastral</div>
-                        <div class="ident-v"><span class="badge" style="background-color: {{ \App\Support\Reports\ReportTheme::statusHex($situacaoCadastro) }}">{{ $situacaoCadastro }}</span></div>
-                    @endif
-                </td>
-            </tr>
-            <tr>
-                <td><div class="ident-k">{{ $docLabel }}</div><div class="ident-v"><x-documento-pdf :valor="$participante->documento" /></div></td>
-                <td>
-                    @if($isCpf)
-                        <div class="ident-k">Avaliação de crédito</div>
-                        <div class="ident-v"><span class="badge" style="background-color: #6b7280">Não avaliada</span></div>
-                    @else
-                        <div class="ident-k">Regime Tributário</div>
-                        <div class="ident-v"><span class="badge" style="background-color: {{ \App\Support\Reports\ReportTheme::regimeHex($regimeTributario) }}">{{ $regimeTributario }}</span></div>
-                    @endif
-                </td>
-            </tr>
-            <tr>
-                <td><div class="ident-k">UF</div><div class="ident-v">{{ $participante->uf ?: '—' }}</div></td>
-                <td></td>
-            </tr>
-        </table>        @endif
-    </div>
+<div class="documento-abertura">
+    <table class="doc-ident">
+        <tr>
+            <td class="doc-ident-quem">
+                <div class="doc-ident-tipo">DOSSIÊ · {{ $isCpf ? 'PESSOA FÍSICA' : 'PESSOA JURÍDICA' }}</div>
+                <h2 class="doc-ident-nome">{{ mb_strtoupper((string) ($participante->razao_social ?: 'Nome não informado')) }}</h2>
+                <div class="doc-ident-doc">{{ $docLabel }} <x-documento-pdf :valor="$participante->documento" />@if(filled($participante->uf)) · {{ $participante->uf }}@endif</div>
+            </td>
+            <td class="doc-ident-registro">
+                <table class="doc-ident-kv">
+                    <tr><td class="k">Score de risco</td><td class="v" style="color: {{ $scoreHex }};">{{ $scoreNaoAvaliado ? 'Não avaliado' : ($scoreInconclusivo ? $classificacaoLabel : $score['score_total'].' · '.$classificacaoLabel) }}</td></tr>
+                    <tr><td class="k">Última consulta</td><td class="v">{{ ($consulta['consultado_em'] ?? null) ?: 'sem registro' }}</td></tr>
+                    @if($comFiscalDossie)<tr><td class="k">Movimentado</td><td class="v">{{ $fmt($k['valor_movimentado']) }} · {{ $k['total_notas'] }} notas</td></tr>@endif
+                </table>
+            </td>
+        </tr>
+    </table>
+    @if($camposDossie)
+        <div class="doc-ident-campos">
+            @foreach($camposDossie as $rotuloIdent => $valorIdent)
+                <span class="doc-ident-campo">@if(!$loop->first)&nbsp;·&nbsp; @endif<span class="k">{{ $rotuloIdent }}</span> <strong>{{ $valorIdent }}</strong></span>
+            @endforeach
+        </div>
+    @endif
 </div>
 
+@if(!empty($consulta['tem']) && $quadroDossie['total'] > 0)
+    @include('reports.consulta-lote._quadro', ['quadro' => $quadroDossie])
+@else
+    <div class="secao"><div class="msg">Sem consulta de certidões ou fontes registrada para este cadastro.</div></div>
+@endif
+
+@if(!$isCpf && !empty($consulta['qsa']) && !collect($quadroDossie['detalhados'])->contains('chave', 'cadastro'))
+    <x-quadro-societario-pdf :socios="$consulta['qsa']" fonte="Receita Federal" />
+@endif
+
 <div class="secao">
-    <div class="secao-header">{{ $isCpf ? 'Risco de Crédito (CPF)' : 'Regularidade & Score' }}</div>
+    <div class="secao-header">Score de Risco</div>
     <div class="secao-body">
         <table class="grid2"><tr>
-            <td>
-                @if($isCpf)
-                    <span style="font-size:10pt;color:#4b5563;line-height:1.45;">{{ $score['mensagem'] ?? \App\Services\Risk\RiscoCreditoCpfService::MENSAGEM_NAO_AVALIADO }}</span>
-                @elseif($consulta['tem'])
-                    @foreach(array_slice($consulta['blocos'], 0, 6) as $b)
-                        @if(!empty($b['badge']))
-                            <span class="badge" style="background-color: {{ $b['badge']['hex'] }}; display:inline-block; margin:0 0 3px 0;">{{ $b['titulo'] }}: {{ $b['badge']['label'] }}</span><br>
-
-                        @endif
-                    @endforeach
-                @else
-                    <span style="font-size:10pt;color:#475569;">Sem consulta de certidões para este participante.</span>
-                @endif
-            </td>
-            <td>
+            <td style="width:100%;">
                 <div class="kpi"><table><tr>
-                    <td><div class="lbl">{{ $isCpf ? 'Score de Crédito' : 'Score Fiscal' }}</div><div class="val" style="color: {{ $scoreHex }}">{{ $scoreNaoAvaliado ? '—' : $score['score_total'] }}</div></td>
-                    <td><div class="lbl">Classificação</div><div class="val">{{ $isCpf ? 'Não avaliado' : $classificacaoLabel }}</div></td>
+                    <td><div class="lbl">Score de Risco</div><div class="val" style="color: {{ $scoreHex }}">{{ ($scoreNaoAvaliado || $scoreInconclusivo) ? '—' : $score['score_total'] }}</div></td>
+                    <td><div class="lbl">Classificação</div><div class="val">{{ $classificacaoLabel }}</div></td>
                 </tr></table></div>
-                @if($isCpf && $comFiscalDossie)
-                    <div style="margin-top:4px;font-size:10pt;color:#6b7280;">A movimentação abaixo é evidência comercial e não foi convertida em nota de crédito.</div>
-                @elseif($scoreInconclusivo)
-                    <div style="margin-top:4px;font-size:10pt;color:#6b7280;">Consulta incompleta: o risco só sai com a CND Federal e mais uma certidão (CND Estadual, FGTS ou CNDT).</div>
+                @if($scoreInconclusivo)
+                    <div style="margin-top:4px;font-size:10pt;color:#6b7280;">{{ ($score['cobertura']['falta'] ?? '') ?: 'Sem apontamentos no que foi consultado.' }}</div>
                 @elseif(! $scoreNaoAvaliado)
-                    {{-- Barra = intensidade do risco: regular (0) cheia verde; crítico (100) cheia vermelha. --}}
+                    {{-- Barra = intensidade do risco do pior eixo: sem apontamento cheia verde; crítico (100) cheia vermelha. --}}
                     <div class="score-bar" style="margin-top:4px;"><div style="background-color:{{ $scoreHex }};width:{{ $scoreBarraPct }}%;height:14px;"></div></div>
                 @endif
-                @unless($isCpf)
-                    <div style="margin-top:8px;">
-                        @include('reports.partials._score-detalhamento', ['detalhamento' => $score['detalhamento'] ?? []])
-                    </div>
-                @endunless
+                <div style="margin-top:8px;">
+                    @include('reports.partials._score-detalhamento', ['detalhamento' => $score['detalhamento'] ?? [], 'aFavor' => $score['a_favor'] ?? []])
+                </div>
             </td>
         </tr></table>
     </div>

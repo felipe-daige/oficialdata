@@ -11,6 +11,51 @@
 @if(! ($vinculoExato ?? false))
     <p class="text-sm text-gray-600 mb-3">Relação pela janela desta consulta e de suas expansões. Buscas simultâneas podem compartilhar processos neste recorte.</p>
 @endif
+@if(! empty($fontesDoLote))
+    <details class="mb-4 rounded border p-4" data-cobertura-executada
+             style="background-color: var(--ui-surface); border-color: var(--ui-border-soft); color: var(--ui-text)">
+        <summary class="cursor-pointer text-base font-semibold">Cobertura desta consulta · {{ count($fontesDoLote) }} fontes</summary>
+        <p class="mt-3 text-sm">Resultados restritos às fontes e aos acervos consultados. Uma resposta vazia não comprova ausência de processos em outros tribunais ou sistemas.</p>
+        <ul class="mt-3 space-y-3">
+            @foreach($fontesDoLote as $fonteExecutada)
+                <li class="border-t pt-3 text-sm break-words" style="border-color: var(--ui-border-soft)">
+                    <p class="font-semibold">{{ $fonteExecutada['nome'] }} · {{ $fonteExecutada['rotulo'] }}</p>
+                    @if($fonteExecutada['limite_contratado'] ?? null)
+                        <p class="mt-1">Escopo contratado: {{ $fonteExecutada['limite_contratado'] }}</p>
+                    @endif
+                    @if($fonteExecutada['consultado_em'] ?? null)
+                        <p>Data informada pela fonte: <time datetime="{{ $fonteExecutada['consultado_em'] }}">{{ \App\Support\HoraBr::de($fonteExecutada['consultado_em']) ?? $fonteExecutada['consultado_em'] }}</time></p>
+                    @elseif($fonteExecutada['registrado_em'] ?? null)
+                        <p>Atualização registrada pelo sistema: <time datetime="{{ $fonteExecutada['registrado_em'] }}">{{ \App\Support\HoraBr::de($fonteExecutada['registrado_em']) ?? $fonteExecutada['registrado_em'] }}</time></p>
+                        <p>A fonte não informou data própria.</p>
+                    @else
+                        <p>Data da consulta não informada pela fonte.</p>
+                    @endif
+                    @foreach(($fonteExecutada['ressalvas'] ?? []) as $ressalva)
+                        <p class="mt-1">{{ $ressalva }}</p>
+                    @endforeach
+                    @if(($fonteExecutada['estado'] ?? '') === 'parcial')
+                        <p class="mt-1">A relação está incompleta. Confira os limites da origem e as opções de continuação disponíveis.</p>
+                    @endif
+                </li>
+            @endforeach
+        </ul>
+        <p class="mt-3 text-sm">Certidões são complementos independentes. Esta busca não atesta ausência de antecedentes nem condenação criminal.</p>
+    </details>
+@endif
+@if(! empty($alvoSelecionado['chave']))
+    <div class="mb-4 rounded border p-4 text-sm" style="background-color: var(--ui-surface); border-color: var(--ui-border-soft); color: var(--ui-text)">
+        <a href="{{ route('app.processos.relatorio-lote', ['alvo' => $alvoSelecionado['chave'], 'busca' => $lote->id]) }}"
+           target="_blank" rel="noopener" class="inline-flex items-center font-semibold underline"
+           style="min-height: 44px; color: var(--ui-action)">Baixar relatório desta busca (PDF)</a>
+        <p>Até 40 processos por volume, com cobertura e ressalvas. O PDF inclui links para os demais volumes.</p>
+        <a href="{{ route('app.consulta.nova', ['alvo' => $alvoSelecionado['chave']]) }}" data-link
+           class="inline-flex items-center font-semibold underline" style="min-height: 44px; color: var(--ui-action)">
+            Escolher certidões e outros complementos
+        </a>
+        <p>Seleção e orçamento separados para esta empresa ou pessoa. Uma certidão negativa não interrompe a busca de processos.</p>
+    </div>
+@endif
         {{-- ═══ A relação, selecionável ═══
              Mesmo partial da lista do acervo (`_lista-processos`), pelo mesmo motivo que o grupo
              expandido usa: é dele que sai o `data-selecionar-processo` de que a barra de lote

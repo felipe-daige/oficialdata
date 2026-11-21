@@ -114,6 +114,8 @@
         @include('autenticado.partials.sidebar')
 
         <div class="layout-shell flex-1 min-w-0 flex flex-col">
+            {{-- Dentro da coluna de conteúdo: fora dela a sidebar fixa cobre o começo do aviso. --}}
+            @include('autenticado.layouts.partials.confirmar-whatsapp')
             @include('autenticado.partials.topbar-mobile')
 
             @include('autenticado.partials.topbar')
@@ -224,6 +226,8 @@
     <script src="{{ asset('js/error-inline.js') }}?v={{ filemtime(public_path('js/error-inline.js')) }}"></script>
     <script src="{{ asset('js/nota-catalogo.js') }}?v={{ filemtime(public_path('js/nota-catalogo.js')) }}"></script>
     <script src="{{ asset('js/mobile-filters.js') }}?v={{ is_file(public_path('js/mobile-filters.js')) ? filemtime(public_path('js/mobile-filters.js')) : 1 }}"></script>
+    <link rel="stylesheet" href="{{ asset('css/filtros-auto.css') }}?v={{ filemtime(public_path('css/filtros-auto.css')) }}">
+    <script src="{{ asset('js/filtros-auto.js') }}?v={{ filemtime(public_path('js/filtros-auto.js')) }}"></script>
     {{-- "↓ Role para ver mais" de todo modal com `data-mp-corpo` (Blade ou montado em JS). --}}
     <x-modal-rolagem />
     @include('partials.tracking-events')

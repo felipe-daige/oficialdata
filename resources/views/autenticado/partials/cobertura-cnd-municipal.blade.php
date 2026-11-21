@@ -155,16 +155,16 @@
             return String(texto || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
         }
 
-        // 3 estados, cada um com hex inline (Tailwind v4 compila cor em oklch e classes arbitrárias
-        // não existem no CSS servido — regra do design system).
+        // 3 estados, cada um com cor inline por token `--ui-*` (Tailwind v4 compila cor em oklch —
+        // regra do design system). Token, não hex: o tema escuro troca o valor.
         var ESTILOS = {
-            fora_do_ar: { bg: '#fffbeb', fg: '#b45309', br: '#fde68a', ponto: '#f59e0b',
+            fora_do_ar: { bg: 'var(--ui-tint-amber-bg)', fg: 'var(--ui-tint-amber-text)', br: 'var(--ui-tint-amber-border)', ponto: '#f59e0b',
                 dica: 'A origem deste município está fora do ar. A consulta fica indisponível e nada é cobrado.' },
-            requer_im: { bg: '#eff6ff', fg: '#1d4ed8', br: '#bfdbfe', ponto: '#2563eb',
+            requer_im: { bg: 'var(--ui-tint-action-bg)', fg: 'var(--ui-tint-action-text)', br: 'var(--ui-tint-action-border)', ponto: '#2563eb',
                 dica: 'Esta prefeitura exige a inscrição municipal. Cadastre a IM na ficha do consultado — sem ela, nada é cobrado.' },
-            disponivel: { bg: '#f8fafc', fg: '#475569', br: '#e2e8f0', ponto: null, dica: null },
+            disponivel: { bg: 'var(--ui-surface-muted)', fg: 'var(--ui-text-soft)', br: 'var(--ui-border-soft)', ponto: null, dica: null },
         };
-        var VERDE = { bg: '#ecfdf5', fg: '#047857', br: '#a7f3d0', ponto: '#059669',
+        var VERDE = { bg: 'var(--ui-tint-green-bg)', fg: 'var(--ui-tint-green-text)', br: 'var(--ui-tint-green-border)', ponto: '#059669',
             dica: 'Emitida direto no sistema da prefeitura: o PDF é o documento oficial dela, com chave de autenticidade e QR de validação.' };
 
         function chip(item) {
@@ -248,9 +248,9 @@
 
             document.querySelectorAll('.cobertura-cnd-aba').forEach(function (aba) {
                 var ativa = aba.getAttribute('data-tipo') === tipo;
-                aba.style.backgroundColor = ativa ? '#1f2937' : 'var(--ui-surface)';
+                aba.style.backgroundColor = ativa ? 'var(--ui-action-solido)' : 'var(--ui-surface)';
                 aba.style.color = ativa ? '#ffffff' : 'var(--ui-text-soft)';
-                aba.style.borderColor = ativa ? '#1f2937' : 'var(--ui-border)';
+                aba.style.borderColor = ativa ? 'var(--ui-action-solido)' : 'var(--ui-border)';
                 aba.setAttribute('aria-pressed', ativa ? 'true' : 'false');
             });
         }

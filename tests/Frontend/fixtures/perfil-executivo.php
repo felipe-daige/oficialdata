@@ -25,6 +25,7 @@ try {
     Illuminate\Support\Facades\View::share('errors', new Illuminate\Support\ViewErrorBag);
     $cliente = App\Models\Cliente::create(['user_id' => $user->id, 'documento' => '11444777000161', 'tipo_pessoa' => 'PJ', 'razao_social' => 'Horizonte Comércio Ltda.', 'ativo' => true, 'municipio' => 'São Paulo', 'uf' => 'SP', 'regime_tributario' => 'Simples Nacional', 'endereco' => 'Rua das Acácias', 'numero' => '120', 'bairro' => 'Vila Olímpia', 'cep' => '04552000', 'data_inicio_atividade' => '2018-03-10']);
     $participante = App\Models\Participante::create(['user_id' => $user->id, 'cliente_id' => $cliente->id, 'documento' => '22333444000155', 'razao_social' => 'Horizonte Participações e Comércio Ltda.', 'municipio' => 'São Paulo', 'uf' => 'SP']);
+    $outroParticipante = App\Models\Participante::create(['user_id' => $user->id, 'cliente_id' => $cliente->id, 'documento' => '33444555000166', 'razao_social' => 'Outro participante de revisão']);
     $pf = App\Models\Cliente::create(['user_id' => $user->id, 'documento' => '52998224725', 'tipo_pessoa' => 'PF', 'nome' => 'Mariana Costa', 'ativo' => true]);
     $pfParticipante = App\Models\Participante::create(['user_id' => $user->id, 'cliente_id' => $cliente->id, 'documento' => '52998224725', 'razao_social' => 'Mariana Costa']);
     $vazio = App\Models\Cliente::create(['user_id' => $user->id, 'documento' => '12345678000195', 'tipo_pessoa' => 'PJ', 'razao_social' => 'Cadastro ainda não consultado', 'ativo' => true]);
@@ -48,7 +49,7 @@ try {
         App\Models\EfdNota::create(['user_id' => $user->id, 'cliente_id' => $cliente->id, 'importacao_id' => $importacao->id, 'participante_id' => $participante->id, 'tipo_operacao' => 'saida', 'origem_arquivo' => 'fiscal', 'data_emissao' => sprintf('2025-%02d-11', $mes), 'valor_total' => 28000 + $mes * 8000, 'cancelada' => false, 'numero' => $mes + 12, 'modelo' => '55']);
     }
     $out = [];
-    foreach (['cliente' => $cliente, 'participante' => $participante, 'pf' => $pf, 'participantepf' => $pfParticipante, 'vazio' => $vazio] as $nome => $alvo) {
+    foreach (['cliente' => $cliente, 'participante' => $participante, 'outro' => $outroParticipante, 'pf' => $pf, 'participantepf' => $pfParticipante, 'vazio' => $vazio] as $nome => $alvo) {
         $tipo = $alvo instanceof App\Models\Cliente ? 'cliente' : 'participante';
         $out[$nome.'_base'] = '/app/'.$tipo.'/'.$alvo->id;
         foreach (['resumo', 'consultas', 'cadastro', 'historico', 'fiscal'] as $secao) {
@@ -65,6 +66,18 @@ try {
                 ? app(App\Http\Controllers\Dashboard\DashboardController::class)->clienteDetalhes($req, $alvo->id)
                 : app(App\Http\Controllers\Dashboard\ParticipanteController::class)->show($req, $alvo->id);
             $out[$nome.'_'.$secao.'_fragmento'] = $respostaAjax instanceof Illuminate\View\View ? $respostaAjax->render() : $respostaAjax->getContent();
+        }
+    }
+    foreach (['clientes', 'participantes'] as $lista) {
+        foreach ([false, true] as $ajax) {
+            $req = Illuminate\Http\Request::create('https://perfil.test/app/'.$lista);
+            $req->setLaravelSession(app('session')->driver());
+            if ($ajax) $req->headers->set('X-Requested-With', 'XMLHttpRequest');
+            $app->instance('request', $req);
+            $resposta = $lista === 'clientes'
+                ? app(App\Http\Controllers\Dashboard\DashboardController::class)->clientes($req)
+                : app(App\Http\Controllers\Dashboard\ParticipanteController::class)->index($req);
+            $out[$lista.($ajax ? '_fragmento' : '')] = $resposta instanceof Illuminate\View\View ? $resposta->render() : $resposta->getContent();
         }
     }
     echo json_encode($out, JSON_THROW_ON_ERROR);

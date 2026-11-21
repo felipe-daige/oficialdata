@@ -8,9 +8,12 @@
     // aparece aqui no mesmo deploy, e vigilância desligada some da página em vez de virar
     // promessa de produto que o usuário não consegue contratar.
     //
-    // Preço ÚNICO por verificação desde 2026-08-18; a escada de volume acabou.
-    $precoVerificacao = (float) config('monitoramento_processos.preco.por_varredura', \App\Models\Processo::PRECO_VARREDURA);
-    $verificacoesMes = \App\Services\Monitoramento\PrecoMonitoramento::DIAS_DO_MES;
+    // 🔴 Por PROCESSO/MÊS desde 2026-10-31, com cota inclusa no plano — a unidade que o mercado
+    // usa. Sai do catálogo de planos, a mesma fonte da cobrança.
+    $escadaProcesso = app(\App\Services\Monitoramento\PrecoMonitoramento::class)->escadaPorProcessoMes();
+    $processoSemPlano = (float) (collect($escadaProcesso)->firstWhere('codigo', 'free')['mensal'] ?? 0);
+    $processoMenor = (float) (collect($escadaProcesso)->min('mensal') ?? 0);
+    $processosInclusos = collect($escadaProcesso)->where('inclusos', '>', 0)->pluck('inclusos');
     $vigilanciaLigada = (bool) config('monitoramento_processos.vigilancia_parte.habilitada');
     // Preço por CADÊNCIA desde 2026-08-18: a manchete leva o piso e a copy diz o teto. Citar só um
     // dos dois deixaria o cartão prometendo varredura diária pelo preço da mensal.
@@ -191,10 +194,12 @@
             <div class="sol-price-grid" data-sol-reveal>
                 <article class="sol-price-card">
                     <small>Por processo</small>
-                    <strong>@brl($precoVerificacao)</strong>
-                    <b>por verificação de processo</b>
+                    <strong>@brl($processoSemPlano)</strong>
+                    <b>por processo acompanhado / mês</b>
                     <p>Movimentação nova vira alerta por e-mail, com o teor do ato, a classificação e a linha do tempo completa do processo.</p>
-                    <em>Verificando todo dia, cerca de @brl($precoVerificacao * $verificacoesMes) por mês. Processo parado é verificado com menos frequência e custa menos — a cadência se ajusta sozinha.</em>
+                    {{-- 🔴 `@endif` NUNCA encostado em palavra (`@endifO`): o Blade não compila e a
+                         página inteira cai em 500. O espaço antes do texto é obrigatório. --}}
+                    <em>@if($processosInclusos->isNotEmpty()){{ $processosInclusos->first() }} a {{ $processosInclusos->last() }} processos já vêm inclusos no plano; acima da cota, a partir de @brl($processoMenor) por processo no mês. @endif O preço é por processo, não por verificação: processo que se movimenta é lido todo dia útil e a conta não muda.</em>
                 </article>
                 @if($vigilanciaLigada)
                     <article class="sol-price-card">

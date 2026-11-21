@@ -20,11 +20,11 @@
                 <p id="rd-cob-desc" class="rd-apoio">Escolha o estado que este radar acompanha.</p>
             </div>
             <span class="rd-selo-teste" title="Radar em fase de teste, visível só para admin">
-                <svg class="rd-icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3"/></svg>
+                <svg width="16" height="16" class="rd-icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3"/></svg>
                 Em teste
             </span>
             <button type="button" class="rd-botao-icone" data-rd-modal-fechar aria-label="Fechar sem aplicar">
-                <svg class="rd-icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                <svg width="16" height="16" class="rd-icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
             </button>
         </header>
 
@@ -44,7 +44,7 @@
             <div class="rd-ufs-painel">
                 <h3 class="rd-ufs-titulo" id="rd-cob-estados">Estados</h3>
                 <div class="rd-busca">
-                    <svg class="rd-icone" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                    <svg width="16" height="16" class="rd-icone" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
                     <input type="search" class="rd-campo-texto" id="rd-cob-busca" placeholder="Buscar UF (ex.: SP, Minas…)"
                            aria-label="Buscar estado pela sigla ou pelo nome" aria-controls="rd-cob-lista" autocomplete="off">
                 </div>
@@ -75,7 +75,7 @@
                 <span class="rd-cob-contagem" data-rd-cob-contagem role="status" aria-live="polite"></span>
             </div>
             <p class="rd-cob-nota">
-                <svg class="rd-icone" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
+                <svg width="16" height="16" class="rd-icone" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
                 Comarcas e foros são escolhidos nos filtros do radar.
             </p>
             <p class="rd-erro-campo" data-rd-cob-erro role="alert" hidden>Selecione uma UF disponível para aplicar.</p>

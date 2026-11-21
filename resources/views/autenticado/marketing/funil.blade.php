@@ -22,25 +22,14 @@
 
     $picoSerie = max(1, max(array_merge([1], array_map(fn ($d) => max($d['cadastros'], $d['contatos']), $serie))));
 @endphp
-<div class="min-h-screen bg-gray-100">
-    <div class="admin-page w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
-        <div class="mb-4">
-            <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Marketing — Funil</h1>
-            <p class="text-sm text-gray-500 mt-0.5">
-                O que a chegada de gente virou depois que a equipe falou com ela. Contagem de pessoas,
-                por data de <strong>cadastro</strong> — quem se cadastrou fora da janela não entra, mesmo
-                que a conversa tenha sido ontem.
-            </p>
-        </div>
-
-        @include('autenticado.marketing.partials.nav', ['tab' => 'funil'])
+<x-comunicacao.pagina tab="funil" titulo="Funil">
 
         @include('autenticado.marketing.partials.avisos')
 
         {{-- Fila de hoje repetida aqui de propósito: quem abre o funil para ler o mês não pode
              precisar voltar na lista para descobrir que há retorno vencido agora. É a MESMA peça
              da lista — mesma ordem, mesmos destinos. --}}
-        @include('autenticado.marketing.partials.fila-kpis')
+        <section class="comunicacao-priorities" aria-label="Prioridades de contato">@include('autenticado.marketing.partials.fila-kpis')</section>
 
         {{-- ───────────────────────────── Funil ───────────────────────────── --}}
         <div class="bg-white rounded border border-gray-300 overflow-hidden mb-4">
@@ -62,7 +51,7 @@
                 @else
                     <div class="space-y-2.5">
                         @foreach($etapas as [$rotulo, $valor, $cor])
-                            <div class="flex items-center gap-3">
+                            <div class="comunicacao-funnel-step flex items-center gap-3">
                                 <span class="w-36 shrink-0 text-sm text-gray-600">{{ $rotulo }}</span>
                                 <div class="grow h-5 rounded bg-gray-100 overflow-hidden">
                                     <div class="h-full rounded" style="width: {{ max($pct($valor), 1) }}%; background-color: {{ $cor }}"></div>
@@ -204,8 +193,7 @@
                 nessas linhas. Atualizado em {{ HoraBr::agora('d/m/Y H:i') }}.
             </p>
         </div>
-    </div>
-</div>
+</x-comunicacao.pagina>
 
 <script>
     // No celular a faixa de dias não cabe e nasce mostrando o começo da janela — que é o passado.

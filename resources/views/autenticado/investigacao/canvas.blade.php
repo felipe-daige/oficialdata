@@ -1019,6 +1019,11 @@ body.inv-arrastando, body.inv-arrastando * { user-select: none !important; -webk
 }
 /* O nome empurra contagem e sinal de abrir para a direita: sem ele, o `+` do grupo sem
    contagem ("Anotação do caso") colava no título. */
+/* Cruzamento de fontes: selo de corroboração (2+ fontes) destaca em cor de ação;
+   divergência usa o tom âmbar e marca o cartão. */
+.inv-detalhe-contagem.is-corrobora { color: var(--ui-tint-action-text); background: var(--ui-tint-action-bg); border: 1px solid var(--ui-tint-action-border); }
+.inv-detalhe-contagem.is-divergente { color: var(--ui-tint-amber-text); background: var(--ui-tint-amber-bg); border: 1px solid var(--ui-tint-amber-border); }
+.inv-acao.is-divergencia { border-color: var(--ui-tint-amber-border); background: var(--ui-tint-amber-bg); }
 .inv-detalhe-nome { flex: 1 1 auto; min-width: 0; }
 .inv-detalhe-corpo { padding: 13px 15px; border-top: 1px solid var(--ui-border-soft); background: var(--ui-surface); }
 /* Última seção do corpo não deixa faixa vazia sob a tabela. */
@@ -1216,6 +1221,31 @@ body.inv-arrastando, body.inv-arrastando * { user-select: none !important; -webk
 .inv-acao-titulo { min-width: 0; font-size: 14px; font-weight: 700; line-height: 1.3; color: var(--ui-text); overflow-wrap: anywhere; }
 .inv-acao-preco { flex: 0 0 auto; font-size: 14px; font-weight: 700; color: var(--ui-text); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .inv-acao-preco.is-gratis { color: var(--ui-tint-green-text); }
+/* Investigação completa (Raio-X): card de entrada destacado no topo do drawer. */
+.inv-completa-cta { display: flex; flex-direction: column; gap: 9px; padding: 14px; margin-bottom: 14px; border: 1px solid var(--ui-tint-action-border); border-radius: 11px; background: var(--ui-tint-action-bg); }
+.inv-completa-cta-head { display: flex; align-items: center; gap: 10px; }
+.inv-completa-cta-icone { flex: 0 0 auto; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 8px; background: var(--ui-action); color: #fff; }
+.inv-completa-cta-titulo { font-size: 15px; font-weight: 700; line-height: 1.2; color: var(--ui-tint-action-text); }
+.inv-completa-cta-texto { margin: 0; font-size: 13px; line-height: 1.45; color: var(--ui-text-muted); }
+.inv-completa-cta-btn { width: 100%; justify-content: center; margin-top: 1px; }
+/* Investigação completa (Raio-X): lista de bases com checkbox, dois grupos e total ao vivo. */
+.inv-completa-grupo-titulo { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--ui-text-muted); margin: 14px 0 6px; }
+.inv-completa-lista { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 4px; }
+.inv-completa-item { display: flex; align-items: center; gap: 10px; padding: 9px 11px; border: 1px solid var(--ui-border); border-radius: 8px; background: var(--ui-surface); cursor: pointer; transition: border-color .12s, background .12s, opacity .12s; }
+.inv-completa-item:hover { border-color: var(--ui-action); background: var(--ui-surface-strong); }
+.inv-completa-item.is-off { opacity: .6; }
+.inv-completa-item input[type="checkbox"] { flex: 0 0 auto; width: 17px; height: 17px; accent-color: var(--ui-action); cursor: pointer; }
+.inv-completa-rotulo { flex: 1 1 auto; min-width: 0; font-size: 14px; line-height: 1.3; color: var(--ui-text); overflow-wrap: anywhere; }
+.inv-completa-sub { display: block; margin-top: 2px; font-size: 12px; font-weight: 400; color: var(--ui-text-muted); }
+.inv-completa-tag { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 700; vertical-align: middle; background: var(--ui-tint-amber-bg); color: var(--ui-tint-amber-text); }
+/* Rodapé encostado na borda do `.inv-drawer-corpo`: o `sticky` para no padding do corpo (30px; 24px
+   no celular) e a lista vazava por baixo do card. Inset e margens negativas iguais ao padding. */
+.inv-completa-rodape { position: sticky; bottom: -30px; z-index: 2; margin: 12px -24px -30px; padding: 10px 24px 14px; background: var(--ui-surface); border-top: 1px solid var(--ui-border); }
+@media (max-width: 760px) {
+    .inv-completa-rodape { bottom: -24px; margin: 12px -15px -24px; padding: 10px 15px 14px; }
+}
+.inv-completa-barra-total { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 0 0 9px; font-size: 15px; font-weight: 700; color: var(--ui-text); }
+.inv-completa-barra-total .v { font-variant-numeric: tabular-nums; }
 .inv-preco-plano { display: inline-flex; align-items: baseline; gap: 5px; white-space: nowrap; }
 .inv-preco-original { color: var(--ui-text-faint); font-size: 1em; font-weight: 600; text-decoration: line-through; }
 .inv-preco-efetivo { color: inherit; font-weight: 800; }

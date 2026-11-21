@@ -39,7 +39,7 @@
                 </span>
             @endif
             <p class="text-sm font-semibold text-gray-600">{{ $rotuloKpi }}</p>
-            <p class="{{ ($compacto ?? false) ? 'text-sm text-gray-900' : 'text-2xl mt-1' }} font-bold tabular-nums" @if(! ($compacto ?? false)) style="color:{{ $valorKpi > 0 ? $corKpi : '#6b7280' }}" @endif>{{ $fmtKpi($valorKpi) }}</p>
+            <p class="{{ ($compacto ?? false) ? 'text-sm text-gray-900' : 'text-2xl mt-1' }} font-bold tabular-nums" @if(! ($compacto ?? false)) style="color:var(--ui-text)" @endif>{{ $fmtKpi($valorKpi) }}</p>
         </a>
     @endforeach
 </div>

@@ -120,7 +120,16 @@
                 @if ($fonte['origem'])
                     <div>
                         <dt>Procedência</dt>
-                        <dd>{{ $fonte['origem']['label'] }}</dd>
+                        <dd>
+                            {{ $fonte['origem']['label'] }}
+                            {{-- 🔴 Aqui a frase aparece em TEXTO, não só no tooltip do selo: é a página
+                                 que o cartão linka, e no celular não existe hover. O selo fica para dar
+                                 o mesmo sinal visual do catálogo. --}}
+                            @if ($fonte['origem']['externo'])
+                                <x-selo-fornecedor-externo :aviso="$fonte['origem']['aviso']" />
+                                <span style="display:block;font-weight:500;font-size:0.875rem;color:var(--od-muted);margin-top:0.35rem;">{{ $fonte['origem']['aviso'] }}</span>
+                            @endif
+                        </dd>
                     </div>
                 @endif
                 <div>

@@ -28,8 +28,21 @@
         const LAYOUTS = [[], [[50,15]], [[17,50],[83,50]], [[50,15],[84,54],[16,54]], [[22,20],[78,20],[78,84],[22,84]],
             [[50,15],[86,47],[73,85],[27,85],[14,47]], [[22,20],[76,21],[87,50],[73,84],[24,87],[11,49]]];
         let followUntil = 0, followFrame = null, reorganizarTimer = null;
+        // Início vem do relógio do SERVIDOR; contar com o Date.now() do PC fazia o contador nascer
+        // com o desvio do computador (PC 1 min adiantado = abre em 01:00). O desvio é medido pelo
+        // cabeçalho `Date` do polling; até a primeira medida, o contador mostra traço.
+        let desvioRelogio = null;
+        const agoraServidor = () => Date.now() + (desvioRelogio ?? 0);
+        function medirDesvio(response) {
+            const servidor = Date.parse(response.headers.get('Date') || '');
+            if (!Number.isFinite(servidor)) return;
+            // `Date` tem resolução de 1 s: +500 ms centra o erro; só remede acima de 1,5 s.
+            const medido = servidor + 500 - Date.now();
+            if (desvioRelogio === null || Math.abs(medido - desvioRelogio) > 1500) desvioRelogio = medido;
+        }
         function timer() {
-            const inicio = Date.parse(rede.iniciado_em), fim = rede.encerrado_em ? Date.parse(rede.encerrado_em) : Date.now();
+            if (!rede.encerrado_em && desvioRelogio === null) { text('[data-rede-tempo]', '—'); return; }
+            const inicio = Date.parse(rede.iniciado_em), fim = rede.encerrado_em ? Date.parse(rede.encerrado_em) : agoraServidor();
             if (!Number.isFinite(inicio) || !Number.isFinite(fim)) { text('[data-rede-tempo]', '—'); return; }
             const seconds = Math.max(0, Math.floor((fim - inicio) / 1000));
             const parts = [Math.floor(seconds / 60), seconds % 60];
@@ -284,7 +297,7 @@
                 if (stream) { stream.close(); stream = null; }
                 clearTimeout(reconnectTimer);
                 if (clock) { clearInterval(clock); clock = null; }
-                if (!snapshot.rede) { rede.status = snapshot.status; rede.encerrado_em = new Date().toISOString(); render(); }
+                if (!snapshot.rede) { rede.status = snapshot.status; rede.encerrado_em = new Date(agoraServidor()).toISOString(); render(); }
                 // Atualiza os resultados consolidados existentes, preservando a rede no retorno.
                 reloadTimer = setTimeout(() => {
                     if (closed) return;
@@ -299,12 +312,17 @@
             clearTimeout(pollTimer);
             try {
                 const response = await fetch(root.dataset.statusUrl, {signal:abort.signal, credentials:'same-origin', headers:{Accept:'application/json','X-Requested-With':'XMLHttpRequest'}});
+                medirDesvio(response);
                 const data = await response.json();
                 if (closed) return;
                 if (response.ok && data.success) apply(data);
                 else if ([401,403,404].includes(response.status)) { text('[data-rede-status]', 'Acompanhamento indisponível. Retorne pelo histórico.'); cleanup(); return; }
             } catch (err) { if (!closed) text('[data-rede-status]', 'Reconectando · sua consulta continua em segundo plano'); }
-            finally { polling = false; if (!closed && !terminalHandled) pollTimer = setTimeout(poll, 5000); }
+            finally {
+                // Sem cabeçalho legível, conta pelo relógio local em vez de ficar no traço.
+                if (desvioRelogio === null) { desvioRelogio = 0; timer(); }
+                polling = false; if (!closed && !terminalHandled) pollTimer = setTimeout(poll, 5000);
+            }
         }
         function openStream() {
             if (closed || terminalHandled || !root.dataset.tabId || !root.dataset.streamUrl) return;

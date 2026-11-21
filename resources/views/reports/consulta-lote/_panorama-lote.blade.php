@@ -8,13 +8,12 @@
     ['label' => 'Total Consultado', 'valor' => $resumo['total'] ?? 0],
     ['label' => 'Concluídos', 'valor' => $resumo['sucesso'] ?? 0],
     ['label' => 'Falhas', 'valor' => $resumo['erro'] ?? 0],
-    {{-- Score Médio = RiskScoreService, só pondera categoria fiscal (CND/FGTS/CNDT) — fora do
-         modelo contador some, ou o KPI mentia "0" pra todo lote de advocacia/imobiliária. --}}
-    $comFiscal ? ['label' => 'Score Médio', 'valor' => $resumo['score_medio'] ?? 0] : null,
+    {{-- Score de Risco por eixos vale para as três verticais desde 13/11/2026. --}}
+    ['label' => 'Score Médio', 'valor' => $resumo['score_medio'] ?? 0],
 ])])
 
-@if($comFiscal)
-    @php($riscoRows = [['Baixo', (int) ($cls['baixo'] ?? 0), 'baixo'], ['Médio', (int) ($cls['medio'] ?? 0), 'medio'], ['Alto', (int) ($cls['alto'] ?? 0), 'alto'], ['Crítico', (int) ($cls['critico'] ?? 0), 'critico'], ['Não conclusivo', (int) ($cls['inconclusivo'] ?? 0), 'inconclusivo']])
+@if(true)
+    @php($riscoRows = [['Baixo', (int) ($cls['baixo'] ?? 0), 'baixo'], ['Médio', (int) ($cls['medio'] ?? 0), 'medio'], ['Alto', (int) ($cls['alto'] ?? 0), 'alto'], ['Crítico', (int) ($cls['critico'] ?? 0), 'critico'], ['Sem apontamentos (cobertura parcial)', (int) ($cls['inconclusivo'] ?? 0), 'inconclusivo']])
     @php($riscoBase = array_sum(array_map(fn ($r) => $r[1], $riscoRows)))
     <div class="panorama-bloco">
         <div class="list-title">Distribuição de risco</div>

@@ -65,12 +65,24 @@
                             </div>
                             <div>
                                 <label for="perfil-telefone" class="text-sm font-semibold text-gray-500 block mb-1.5">Telefone</label>
-                                <input id="perfil-telefone" autocomplete="tel" name="telefone" value="{{ $user->telefone ?? '' }}" class="auth-control w-full rounded border border-gray-300" aria-describedby="pendencia-telefone" aria-invalid="{{ isset($pendenciasPerfil['telefone']) ? 'true' : 'false' }}">
+                                <input id="perfil-telefone" autocomplete="tel" name="telefone" type="tel" inputmode="numeric" placeholder="(00) 90000-0000" data-mascara-telefone value="{{ $user->telefone ?? '' }}" class="auth-control w-full rounded border border-gray-300" aria-describedby="pendencia-telefone" aria-invalid="{{ isset($pendenciasPerfil['telefone']) ? 'true' : 'false' }}">
                                 <p id="pendencia-telefone" data-pendencia-campo="telefone" @if(!isset($pendenciasPerfil['telefone'])) hidden @endif>Preencha ou corrija este campo.</p>
                             </div>
                             <div>
-                                <label for="perfil-cpf" class="text-sm font-semibold text-gray-500 block mb-1.5">Seu CPF</label>
-                                <input id="perfil-cpf" autocomplete="off" name="cpf" value="{{ $user->cpf ? \App\Support\Cpf::formatar($user->cpf) : '' }}" inputmode="numeric" placeholder="000.000.000-00" class="auth-control w-full rounded border border-gray-300" aria-describedby="pendencia-cpf" aria-invalid="{{ isset($pendenciasPerfil['cpf']) ? 'true' : 'false' }}">
+                                <label for="perfil-cpf" class="text-sm font-semibold text-gray-500 mb-1.5 flex items-center gap-1.5">Seu CPF
+                                    @if($user->cpf)
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+                                        <span class="font-normal">bloqueado</span>
+                                    @endif
+                                </label>
+                                @if($user->cpf)
+                                    {{-- Travado depois de salvo; o name segue para o formulário mandar o mesmo valor. --}}
+                                    <input id="perfil-cpf" name="cpf" value="{{ \App\Support\Cpf::formatar($user->cpf) }}" readonly data-cpf-travado aria-describedby="perfil-cpf-travado"
+                                           class="auth-control w-full rounded border border-gray-300 cursor-not-allowed" style="background-color: var(--ui-surface-muted); color: var(--ui-text-soft)">
+                                    <p id="perfil-cpf-travado" class="text-sm text-gray-500 mt-1.5">Para alterar o CPF, fale com o suporte.</p>
+                                @else
+                                <input id="perfil-cpf" autocomplete="off" name="cpf" value="" inputmode="numeric" placeholder="000.000.000-00" class="auth-control w-full rounded border border-gray-300" aria-describedby="pendencia-cpf" aria-invalid="{{ isset($pendenciasPerfil['cpf']) ? 'true' : 'false' }}">
+                                @endif
                                 <p id="pendencia-cpf" data-pendencia-campo="cpf" @if(!isset($pendenciasPerfil['cpf'])) hidden @endif>Preencha ou corrija este campo.</p>
                                 <p class="text-sm text-gray-500 mt-1.5">Usado quando você solicita certidões judiciais.</p>
                             </div>
@@ -79,6 +91,39 @@
                             <button type="submit" class="auth-control cursor-pointer inline-flex items-center rounded text-sm font-bold text-white hover:opacity-90" style="background-color: var(--ui-action-solido)">Salvar alterações</button>
                         </div>
                     </form>
+                </div>
+
+                {{-- WhatsApp: mesmo molde do bloco de e-mail, com selo de confirmado (docs/plataforma/verificacao-celular.md).
+                     O botão abre o modal do layout; o href é a saída quando o modal não está na página. --}}
+                @php($waCelular = \App\Support\TelefoneBr::ehCelular($user->telefone))
+                <div class="bg-white rounded border border-gray-300 overflow-hidden" data-whatsapp-bloco>
+                    <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex items-center justify-between gap-3">
+                        <span class="text-base font-semibold text-gray-900">WhatsApp</span>
+                        @if($user->telefone_verificado_em)
+                            <span data-whatsapp-selo class="text-sm font-semibold px-2 py-0.5 rounded text-white" style="background-color: #047857">Confirmado</span>
+                        @else
+                            <span data-whatsapp-selo class="text-sm font-semibold px-2 py-0.5 rounded text-white" style="background-color: #b45309">Não confirmado</span>
+                        @endif
+                    </div>
+                    <div class="px-4 py-4 flex items-center justify-between gap-3 flex-wrap">
+                        <div class="min-w-0">
+                            <p class="text-sm text-gray-900 font-medium tabular-nums">{{ \App\Support\TelefoneBr::formatar($user->telefone) ?: 'Nenhum celular cadastrado' }}</p>
+                            <p class="text-sm text-gray-500 mt-0.5" data-whatsapp-status>
+                                @if($user->telefone_verificado_em)
+                                    Confirmado em {{ $user->telefone_verificado_em->timezone('America/Sao_Paulo')->format('d/m/Y') }}.
+                                @elseif($waCelular)
+                                    Confirme até {{ \App\Support\Auth\VerificacaoExigida::prazo()->format('d/m/Y') }} para receber avisos e manter sua conta segura.
+                                @else
+                                    Informe um celular com WhatsApp no campo Telefone acima e salve.
+                                @endif
+                            </p>
+                        </div>
+                        @if(! $user->telefone_verificado_em && $waCelular)
+                            <a href="/app/verificar-contato?opcional=1&amp;voltar=/app/perfil" data-abrir-confirmar-whatsapp data-whatsapp-acao
+                               class="auth-control cursor-pointer shrink-0 inline-flex items-center rounded text-sm font-bold text-white hover:opacity-90"
+                               style="background-color: var(--ui-action-solido)">Confirmar WhatsApp</a>
+                        @endif
+                    </div>
                 </div>
 
                 {{-- E-mail de acesso --}}
@@ -174,8 +219,12 @@
     </div>
 </div>
 
+{{-- Máscara do telefone: só números entram e só números vão ao servidor (docs/plataforma/verificacao-celular.md). --}}
+<script src="{{ asset('js/verificacao-contato.js') }}?v={{ filemtime(public_path('js/verificacao-contato.js')) }}"></script>
 <script>
 (function () {
+    // Antes dos listeners do formulário: o submit da máscara troca o valor por dígitos primeiro.
+    if (window.VerificacaoContato) window.VerificacaoContato.mascaraTelefone(document.getElementById('perfil-telefone'));
     var meta = document.querySelector('meta[name="csrf-token"]');
     var token = meta ? meta.getAttribute('content') : '';
 

@@ -14,7 +14,8 @@
         var paineis = {
             abrirCoberturaCndMunicipal: 'municipal', abrirCoberturaTrf: 'trf',
             abrirCoberturaCeat: 'ceat', abrirCoberturaOnr: 'onr',
-            abrirCoberturaPrevia: 'previa', abrirCoberturaObito: 'obito'
+            abrirCoberturaPrevia: 'previa', abrirCoberturaObito: 'obito',
+            abrirCoberturaNacional: 'nacional'
         };
         Object.keys(paineis).forEach(function (nome) {
             var abrir = null;

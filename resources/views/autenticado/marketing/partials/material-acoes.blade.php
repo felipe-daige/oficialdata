@@ -1,4 +1,4 @@
-{{-- Abrir / Baixar / Excluir de um PDF comercial. Sem `data-link`: a resposta é o arquivo. --}}
+{{-- Abrir / Baixar / Excluir de um material comercial (PDF ou vídeo). Sem `data-link`: a resposta é o arquivo. --}}
 @php($q = urlencode($arquivo['caminho']))
 <div class="mat-acoes">
     <a class="mat-btn" href="/app/marketing/materiais/abrir?arquivo={{ $q }}" target="_blank" rel="noopener">Abrir</a>
@@ -9,7 +9,7 @@
             <form method="POST" action="/app/marketing/materiais?arquivo={{ $q }}" class="mat-confirma">
                 @csrf
                 @method('DELETE')
-                <span>Excluir este PDF do servidor? Não tem volta.</span>
+                <span>Excluir este arquivo do servidor? Não tem volta.</span>
                 <button type="submit" class="mat-btn mat-btn--perigo">Confirmar exclusão</button>
             </form>
         </details>

@@ -135,18 +135,29 @@
                 <h2 class="text-base font-semibold text-gray-900">Peça o token ao responsável pela conta</h2>
                 <p class="text-base text-gray-700 mt-2">Você pode consultar preços e documentação. A criação e a gestão das credenciais ficam com o responsável pela conta.</p>
             @else
-                <h2 class="text-base font-semibold text-gray-900">Peça a liberação da sua conta</h2>
+                <h2 class="text-base font-semibold text-gray-900">{{ ($pedidoApiEm ?? null) ? 'Pedido de liberação registrado' : 'Peça a liberação da sua conta' }}</h2>
                 <p class="text-base text-gray-700 mt-2">
                     A API não exige plano nem depósito mínimo: o saldo é pré-pago e cada conta é liberada
                     pela nossa equipe. Depois disso, é só criar o token e integrar.
                 </p>
+                @if (session('status'))
+                    <p class="text-sm mt-3" style="color: var(--ui-tint-green-text);">{{ session('status') }}</p>
+                @endif
+                @if ($pedidoApiEm ?? null)
+                    <p class="text-sm text-gray-600 mt-3">Pedido feito em {{ \App\Support\HoraBr::de($pedidoApiEm) }}. A operação libera a conta manualmente e avisa você; depois é só criar o token.</p>
+                @else
+                    <form method="POST" action="{{ route('app.apis.acesso') }}" class="mt-3">
+                        @csrf
+                        <button type="submit" class="api-action" style="background: var(--ui-action-solido); color: #fff; border-color: transparent;">Pedir liberação da conta</button>
+                    </form>
+                @endif
             @endif
             @if ($pilotoAte ?? null)
                 <p class="text-sm mt-3" style="color: var(--ui-tint-green-text);"><strong>Piloto ativo até {{ \App\Support\DataBr::formatar($pilotoAte) }}.</strong> Os preços abaixo já consideram a condição vigente da sua conta.</p>
             @elseif ($pilotoDiasAposUso ?? null)
                 <p class="text-sm mt-3" style="color: var(--ui-tint-green-text);"><strong>Piloto ativo: {{ $pilotoDiasAposUso }} dias a partir da primeira consulta paga pela API.</strong> Os preços abaixo já consideram a condição vigente da sua conta.</p>
             @endif
-            <p class="text-sm text-gray-600 mt-3">Criar token, consultar o orçamento e acompanhar o protocolo não consomem saldo. Cada consulta custa a partir de R$ 0,30; quem assina usa primeiro as consultas do plano, sem pagar. Documentos de cartório também usam a cota, com o emolumento e uma taxa reduzida: {{ \App\Support\Consultas\PrecoOnr::textoTaxasNaCota() }}.</p>
+            <p class="text-sm text-gray-600 mt-3">Criar token, consultar o orçamento e acompanhar o protocolo não consomem saldo. Cada consulta custa a partir de R$ 0,30; quem assina usa primeiro as consultas do plano, sem pagar. Documentos de cartório não usam a cota: pagam o emolumento mais a taxa do seu plano — {{ \App\Support\Consultas\PrecoOnr::textoTaxasNaCota() }}.</p>
             @if (! empty($limitesApi))
                 <div class="api-limits" aria-label="Limites da API">
                     <span><strong>{{ $limitesApi['por_token'] }}</strong> requisições/min por token</span>
@@ -172,7 +183,7 @@
                 @elseif($liberacaoPendente ?? false)
                     emitir tokens assim que a sua conta for liberada
                 @else
-                    solicitar acesso por assinatura ou depósitos pagos
+                    pedir a liberação da conta (botão acima)
                 @endif
                 e validá-lo em <code class="font-mono">GET /v1/token</code>, sem custo.
             </p>

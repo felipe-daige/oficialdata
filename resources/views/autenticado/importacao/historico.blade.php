@@ -36,32 +36,28 @@
             </div>
         </div>
 
-        @if($importacoes->isNotEmpty())
-            <div class="bg-white rounded border border-gray-300 overflow-hidden mb-6" data-mobile-filters>
-                <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 hidden sm:block">
-                    <span class="text-base font-semibold text-gray-900">Filtro</span>
-                </div>
-                <div class="px-4 py-4">
-                    <div class="mobile-filter-scroll flex items-center gap-2" id="filtro-tipo-wrapper">
-                        <button
-                            type="button"
-                            data-tipo="todos"
-                            class="filtro-tipo px-3 py-1.5 text-sm font-semibold border rounded bg-gray-800 text-white border-gray-800 hover:bg-gray-800 hover:text-white"
-                        >Todos</button>
-                        <button
-                            type="button"
-                            data-tipo="efd"
-                            class="filtro-tipo px-3 py-1.5 text-sm font-semibold border rounded bg-white text-gray-700 border-gray-300 hover:bg-gray-50"
-                        >EFD</button>
-                        <button
-                            type="button"
-                            data-tipo="xml"
-                            class="filtro-tipo px-3 py-1.5 text-sm font-semibold border rounded bg-white text-gray-700 border-gray-300 hover:bg-gray-50"
-                        >XML</button>
-                    </div>
-                </div>
+        <form method="GET" action="/app/importacao/historico" data-filtros-auto data-mobile-filters data-mobile-filters-native class="bg-white border border-gray-300 rounded p-4 mb-4">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <label class="text-sm font-medium text-gray-700">Cliente, documento ou arquivo
+                    <input type="search" name="busca" value="{{ $filtros['busca'] ?? '' }}" placeholder="Digite para filtrar" maxlength="100" class="w-full mt-1 px-3 py-2 border border-gray-300 rounded">
+                </label>
+                <label class="text-sm font-medium text-gray-700">Tipo de arquivo
+                    <select name="tipo" class="w-full mt-1 px-3 py-2 border border-gray-300 rounded">
+                        <option value="">EFD e XML</option>
+                        <option value="efd" @selected(($filtros['tipo'] ?? '') === 'efd')>EFD</option>
+                        <option value="xml" @selected(($filtros['tipo'] ?? '') === 'xml')>XML</option>
+                    </select>
+                </label>
+                <label class="text-sm font-medium text-gray-700">Competência
+                    <input type="month" name="competencia" value="{{ $filtros['competencia'] ?? '' }}" class="w-full mt-1 px-3 py-2 border border-gray-300 rounded">
+                </label>
             </div>
-
+            <div class="flex gap-2 mt-3">
+                <button type="submit" class="px-4 py-2 bg-gray-800 text-white rounded text-sm">Filtrar</button>
+                <a href="/app/importacao/historico" class="px-4 py-2 border border-gray-300 rounded text-sm text-gray-700">Limpar</a>
+            </div>
+        </form>
+        @if($importacoes->isNotEmpty())
             <div class="bg-white rounded border border-gray-300 overflow-hidden">
                 <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex items-center justify-between gap-3">
                     <span class="text-base font-semibold text-gray-900">Importações</span>
@@ -165,7 +161,7 @@
             </div>
         @else
             <div class="bg-white rounded border border-gray-300 p-8 sm:p-12 text-center">
-                <p class="text-base font-semibold text-gray-700 mb-1">Nenhuma importação realizada ainda</p>
+                <p class="text-base font-semibold text-gray-700 mb-1">{{ array_filter($filtros ?? []) ? 'Nenhuma importação encontrada para estes filtros' : 'Nenhuma importação realizada ainda' }}</p>
                 <p class="text-sm text-gray-500 mb-6">Importe seus primeiros arquivos para começar a preencher este histórico.</p>
                 <div class="flex items-center justify-center gap-3 flex-wrap">
                     <a href="/app/importacao/efd" data-link class="px-4 py-2 bg-gray-800 text-white hover:bg-gray-700 rounded text-sm font-medium">Importar EFD</a>
@@ -176,39 +172,7 @@
     </div>
 </div>
 
-<script>
-(function () {
-    var btns = document.querySelectorAll('.filtro-tipo');
-    var rows = document.querySelectorAll('.hist-row');
-    var zeroFiltro = document.getElementById('zero-state-filtro');
 
-    if (!btns.length) return;
-
-    btns.forEach(function (btn) {
-        btn.addEventListener('click', function () {
-            var tipo = this.getAttribute('data-tipo');
-            var visiveis = 0;
-
-            btns.forEach(function (b) {
-                b.classList.remove('bg-gray-800', 'text-white', 'border-gray-800', 'hover:bg-gray-800', 'hover:text-white');
-                b.classList.add('bg-white', 'text-gray-700', 'border-gray-300');
-            });
-
-            this.classList.add('bg-gray-800', 'text-white', 'border-gray-800', 'hover:bg-gray-800', 'hover:text-white');
-            this.classList.remove('bg-white', 'text-gray-700', 'border-gray-300');
-
-            rows.forEach(function (row) {
-                var rowTipo = row.getAttribute('data-tipo');
-                var show = tipo === 'todos' || rowTipo === tipo;
-                row.style.display = show ? '' : 'none';
-                if (show) visiveis++;
-            });
-
-            if (zeroFiltro) zeroFiltro.classList.toggle('hidden', visiveis > 0);
-        });
-    });
-})();
-</script>
 
 <script>
 (function () {

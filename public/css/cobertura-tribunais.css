@@ -1,0 +1,40 @@
+/* Tabela completa da cobertura da busca processual nacional na documentação da API.
+ *
+ * Desde 20/11/2026 o mapa é o do catálogo (`cobertura-nacional-modal.css`); o mapa IBGE e a
+ * alternância CNPJ/CPF saíram daqui. Só tokens `--ui-*`: app e portal da API os trocam no escuro. Partial: resources/views/autenticado/apis/partials/cobertura-tribunais.blade.php */
+
+/* Lista agrupada por estado (20/11/2026). O chip TJ/TRF/TRT é o `.cobnac-chip` do mapa, mesma cor. */
+.cobl { display:flex; flex-direction:column; gap:10px; }
+.cobl-topo { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 16px; }
+.cobl-titulo { margin:0; font-size:15px; font-weight:700; color:var(--ui-text); }
+.cobl-busca { flex:0 1 280px; min-width:200px; }
+.cobl-busca__campo { width:100%; box-sizing:border-box; font:inherit; font-size:14px; height:40px; padding:0 12px; border:1px solid var(--ui-border-strong); border-radius:8px; background:var(--ui-surface); color:var(--ui-text); }
+.cobl-busca__campo::placeholder { color:var(--ui-text-muted); }
+.cobl-busca__campo:focus-visible { outline:2px solid var(--ui-tint-action-text); outline-offset:1px; }
+
+.cob-tabela { width:100%; border-collapse:separate; border-spacing:0; font-size:14px; border:1px solid var(--ui-border); border-radius:8px; overflow:hidden; }
+.cob-tabela thead th { text-align:left; font-size:13px; font-weight:600; color:var(--ui-text-muted); padding:8px 12px; background:var(--ui-surface-muted); border-bottom:1px solid var(--ui-border); }
+.cob-tabela td, .cob-tabela tbody th { text-align:left; padding:8px 12px; color:var(--ui-text-soft); border-bottom:1px solid var(--ui-border-soft, var(--ui-border)); vertical-align:middle; }
+.cob-tabela tbody[hidden] { display:none; }
+.cob-tabela tbody:last-of-type tr:last-child > * { border-bottom:0; }
+.cobl-estado th { padding:12px 12px 6px; background:var(--ui-surface); border-bottom:0; font-weight:400; }
+.cob-tabela tbody + tbody .cobl-estado th { border-top:1px solid var(--ui-border); }
+.cobl-estado__nome { font-weight:700; color:var(--ui-text); font-size:15px; }
+.cobl-estado__qtd { margin-left:8px; font-size:13px; color:var(--ui-text-muted); }
+.cobl-tribunal { font-weight:600; color:var(--ui-text) !important; white-space:nowrap; }
+.cobl-tribunal .cobnac-chip { display:inline-flex; vertical-align:middle; min-width:34px; height:24px; font-size:11px; border-radius:6px; margin-right:8px; }
+.cobl-ausente { color:var(--ui-text-muted) !important; }
+.cobl-vazio { margin:0; padding:12px; font-size:14px; color:var(--ui-text-soft); }
+.cob-uf { display:inline-block; min-width:28px; margin-right:4px; font-weight:700; font-size:13px; color:var(--ui-text-muted); }
+.cob-selo { display:inline-block; font-size:13px; font-weight:600; padding:2px 8px; border-radius:999px; border:1px solid var(--ui-tint-amber-border); background:var(--ui-tint-amber-bg); color:var(--ui-tint-amber-text); white-space:nowrap; }
+
+/* Seção estreita: sem o chip, para CNPJ e CPF caberem sem rolar a tabela. Pela largura da SEÇÃO,
+ * não da tela: no portal da API a coluna de conteúdo tem ~380px até no computador. */
+[data-cobertura] { container-type:inline-size; }
+@container (max-width:520px) {
+    .cob-tabela td, .cob-tabela tbody th, .cob-tabela thead th { padding-left:8px; padding-right:8px; }
+    .cobl-tribunal .cobnac-chip { display:none; }
+    .cobl-busca { flex-basis:100%; }
+}
+
+.cob-nota { margin:0; font-size:14px; line-height:1.55; color:var(--ui-text-soft); }

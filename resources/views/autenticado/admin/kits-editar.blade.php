@@ -70,10 +70,53 @@ O kit preenche a seleção na tela de Consulta por Fontes; o desconto só vale q
                        class="mt-1 w-full border border-gray-300 rounded text-sm px-3 py-2 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
             </label>
 
+            @php($_pautaSel = (int) old('pauta_id', $kit->pauta_id ?? 0))
+            @php($_pautaTipo = collect($pautas)->firstWhere('id', $_pautaSel)?->tipo_pessoa)
             <div>
+                <label class="block">
+                    <span class="text-sm font-semibold text-gray-500">Pauta de origem — opcional</span>
+                    {{-- Inline, e não em <script>: o SPA troca o #app por innerHTML, e script
+                         inserido assim não executa — por isso toda a tela usa onchange. A troca é
+                         por style.display, não pela classe `hidden`, que perde para o display da
+                         utilitária (mesma armadilha corrigida na tela de perguntas). --}}
+                    <select name="pauta_id" id="kit-pauta" class="mt-1 w-full border border-gray-300 rounded text-sm px-3 py-2"
+                            onchange="var _t=this.value!=='';var _s=this.options[this.selectedIndex].dataset.tipo;document.getElementById('kit-grade').disabled=_t;document.getElementById('kit-grade-aviso').style.display=_t?'block':'none';document.getElementById('kit-pauta-tipo').style.display=(_t&&!_s)?'block':'none';">
+                        <option value="" data-tipo="">Nenhuma (fontes escolhidas à mão)</option>
+                        @foreach($pautas as $_p)
+                            <option value="{{ $_p->id }}" data-tipo="{{ $_p->tipo_pessoa }}" @selected($_pautaSel === $_p->id)>{{ $_p->rotulo }}{{ $_p->ativo ? '' : ' — inativa' }}</option>
+                        @endforeach
+                    </select>
+                </label>
+                <span class="text-sm text-gray-500 mt-1 block">Com pauta, as fontes são congeladas na hora de salvar (só as que entregam) e o preço do kit não muda sozinho. O comando pauta:drift avisa quando a pauta andou.
+                    @if($kit?->fontes_em) Congelado em {{ $kit->fontes_em->timezone('America/Sao_Paulo')->format('d/m/Y H:i') }}. @endif</span>
+                {{-- Pauta que serve aos dois alvos: o kit congela o conjunto de UM tipo, senão a
+                     seleção nunca bate por igualdade exata e o desconto anunciado nunca é cobrado. --}}
+                <label id="kit-pauta-tipo" class="mt-2" style="display: {{ $_pautaSel > 0 && ! $_pautaTipo ? 'block' : 'none' }}">
+                    <span class="text-sm font-semibold text-gray-500">Tipo de alvo deste kit</span>
+                    <select name="pauta_tipo_pessoa" class="mt-1 w-full border border-gray-300 rounded text-sm px-3 py-2">
+                        <option value="">Escolha PF ou PJ</option>
+                        <option value="PF" @selected(old('pauta_tipo_pessoa') === 'PF')>Pessoa física (CPF)</option>
+                        <option value="PJ" @selected(old('pauta_tipo_pessoa') === 'PJ')>Pessoa jurídica (CNPJ)</option>
+                    </select>
+                    <span class="text-sm text-gray-500 mt-1 block">A pauta serve aos dois alvos; o kit, a um só — um kit por tipo de alvo.</span>
+                </label>
+                @if($kit?->pauta_id)
+                    <label class="mt-2 flex items-center gap-2 text-sm text-gray-700">
+                        <input type="checkbox" name="recongelar" value="1"> Recongelar as fontes a partir da pauta de hoje
+                    </label>
+                @endif
+            </div>
+
+            <div data-grade-fontes>
                 <span class="text-sm font-semibold text-gray-500">Fontes do kit</span>
-                @php($_fontesKit = old('fontes', (array) ($kit->fontes ?? [])))
-                <div class="mt-2 space-y-3">
+                {{-- Silêncio é o defeito: com pauta, o `save` IGNORA `fontes[]` do formulário, e
+                     cada clique na grade sumia sem aviso nenhum. --}}
+                <p id="kit-grade-aviso" class="mt-1 bg-white rounded border border-gray-300 border-l-4 p-3 text-sm text-gray-700"
+                   style="border-left-color: var(--ui-tint-amber-text); display: {{ $_pautaSel > 0 ? 'block' : 'none' }}">
+                    Com pauta de origem, as fontes vêm da pauta e a grade abaixo é ignorada ao salvar. Para escolher à mão, deixe a pauta em “Nenhuma”.
+                </p>
+                <fieldset id="kit-grade" @disabled($_pautaSel > 0) class="mt-2 space-y-3 border-0 p-0">
+                    @php($_fontesKit = old('fontes', (array) ($kit->fontes ?? [])))
                     @foreach($gruposFontes as $grupo)
                         <div>
                             <p class="text-sm font-semibold text-gray-600 mb-1.5">{{ $grupo['label'] }}</p>
@@ -89,7 +132,7 @@ O kit preenche a seleção na tela de Consulta por Fontes; o desconto só vale q
                             </div>
                         </div>
                     @endforeach
-                </div>
+                </fieldset>
             </div>
 
             <div class="grid grid-cols-2 gap-4">

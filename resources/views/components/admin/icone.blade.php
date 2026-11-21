@@ -14,4 +14,4 @@
         default => 'M6 3h9l4 4v14H5V3Zm8 0v5h5M8 12h8M8 16h5',
     };
 @endphp
-<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{{ $path }}" /></svg>
+<svg width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{{ $path }}" /></svg>

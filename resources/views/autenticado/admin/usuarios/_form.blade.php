@@ -85,6 +85,11 @@
                 <input name="cnpj" value="{{ old('cnpj', $u->cnpj ?? '') }}" class="{{ $input }}">
             </div>
             <div>
+                {{-- Único lugar onde o CPF muda depois de salvo: no perfil ele trava (2026-11-20). --}}
+                <label class="{{ $label }}">CPF</label>
+                <input name="cpf" inputmode="numeric" placeholder="000.000.000-00" value="{{ old('cpf', ($u->cpf ?? null) ? \App\Support\Cpf::formatar($u->cpf) : '') }}" class="{{ $input }}">
+            </div>
+            <div>
                 <label class="{{ $label }}">Cargo</label>
                 <input name="cargo" value="{{ old('cargo', $u->cargo ?? '') }}" class="{{ $input }}">
             </div>

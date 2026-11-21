@@ -57,6 +57,20 @@
     $ehEu = auth()->id() === $usuario->id;
     $podeImpersonar = ! $usuario->is_admin && ! $ehEu && ! $usuario->bloqueado_em;
     $motivoImpersonacaoBloqueada = $ehEu ? 'Não é possível impersonar a própria conta.' : ($usuario->is_admin ? 'Impersonação de admin é bloqueada.' : ($usuario->bloqueado_em ? 'Usuário bloqueado não pode ser impersonado.' : null));
+    // Profissão = persona do cadastro, com o rótulo que a pessoa viu (painel do cadastro vence o config).
+    $__opcoesCad = app(\App\Services\Cadastro\CadastroOpcoesService::class);
+    $profissao = $usuario->persona
+        ? (collect($__opcoesCad->personas())->pluck('label', 'slug')->get($usuario->persona)
+            ?? config('cadastro.personas.'.$usuario->persona.'.label') ?? $usuario->persona)
+        : null;
+    // Último aceite de cada documento pela TRILHA (consent_logs), que é a prova; a coluna do users é o atalho.
+    $ultimosAceites = \App\Models\ConsentLog::where('user_id', $usuario->id)->where('acao', \App\Models\ConsentLog::ACAO_ACEITE)
+        ->whereIn('tipo', [\App\Models\ConsentLog::TIPO_TERMOS, \App\Models\ConsentLog::TIPO_PRIVACIDADE])
+        ->orderByDesc('id')->get()->unique('tipo')->keyBy('tipo');
+    $documentosLegais = [
+        'termos' => ['Termos de Uso', $usuario->terms_version, (string) config('legal.terms_version')],
+        'privacidade' => ['Política de Privacidade', $usuario->privacy_version, (string) config('legal.privacy_version')],
+    ];
 @endphp
 
 <div class="min-h-screen bg-gray-100">
@@ -68,6 +82,13 @@
                     <h1 class="text-xl sm:text-2xl font-bold text-gray-900 break-words">{{ $nomeCompleto }}</h1>
                     <p class="text-sm text-gray-500 mt-0.5">
                         {{ $usuario->email }}{{ $usuario->telefone ? ' · '.$usuario->telefone : '' }} · {{ $usuario->empresa ?: 'sem empresa' }} · CNPJ {{ $fmtDoc($usuario->cnpj) }}
+                    </p>
+                    <p class="text-sm text-gray-700 mt-0.5" data-ficha-resumo>
+                        <span data-ficha-profissao>{{ $profissao ?? 'Profissão não informada' }}</span>
+                        · cadastro em {{ $fmtDataHora($usuario->created_at) }}
+                        @foreach($documentosLegais as [$rotuloDoc, $aceita, $vigente])
+                            · {{ $rotuloDoc === 'Termos de Uso' ? 'Termos' : 'Privacidade' }} {{ $aceita ? 'v'.$aceita : 'não aceita' }}@if($aceita && $aceita !== $vigente) <span class="font-semibold">(vigente v{{ $vigente }})</span>@endif
+                        @endforeach
                     </p>
                 </div>
                 <div class="flex flex-col items-start lg:items-end gap-2">
@@ -87,6 +108,15 @@
                             <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color:#047857">Compra confirmada</span>
                         @endif
                         <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color:#374151">{{ $conta['trial_status'] ?? 'Sem trial' }}</span>
+                        {{-- WhatsApp e suspeita (docs/plataforma/verificacao-celular.md). --}}
+                        @if($usuario->telefone_verificado_em)
+                            <span data-selo-whatsapp class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color:#047857">WhatsApp confirmado</span>
+                        @else
+                            <span data-selo-whatsapp class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color:#b45309">WhatsApp não confirmado</span>
+                        @endif
+                        @if($usuario->suspeita_em)
+                            <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color:#b91c1c" title="{{ $usuario->suspeita_motivo }}">Suspeita</span>
+                        @endif
                     </div>
                     <a data-admin-button="primary" href="{{ route('app.admin.usuarios.edit', $usuario->id) }}" data-link class="admin-action w-full sm:w-auto inline-flex items-center justify-center text-sm" >Editar cadastro</a>
                 </div>
@@ -164,6 +194,7 @@
                     <dl class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-3 p-4 text-sm">
                         <div class="flex justify-between gap-3"><dt class="text-gray-500">ID interno</dt><dd class="font-semibold text-gray-900 text-right">#{{ $usuario->id }}</dd></div>
                         <div class="flex justify-between gap-3"><dt class="text-gray-500">Criado em</dt><dd class="text-gray-900 text-right">{{ $fmtDataHora($usuario->created_at) }}</dd></div>
+                        <div class="flex justify-between gap-3"><dt class="text-gray-500">WhatsApp</dt><dd class="text-gray-900 text-right tabular-nums">{{ \App\Support\TelefoneBr::formatar($usuario->telefone) ?: 'sem celular' }} · {{ $usuario->telefone_verificado_em ? 'confirmado em '.$fmtDataHora($usuario->telefone_verificado_em) : 'não confirmado' }}</dd></div>
                         <div class="flex justify-between gap-3"><dt class="text-gray-500">Status de acesso</dt><dd class="text-gray-900 text-right">{{ $usuario->bloqueado_em ? 'Bloqueado desde '.$fmtDataHora($usuario->bloqueado_em) : 'Ativo' }}</dd></div>
                         <div class="flex justify-between gap-3"><dt class="text-gray-500">Permissão</dt><dd class="text-gray-900 text-right">{{ $usuario->is_admin ? 'Administrador' : ($usuario->ehMarketing() ? 'Marketing' : 'Usuário comum') }}</dd></div>
                         <div class="flex justify-between gap-3"><dt class="text-gray-500">Trial</dt><dd class="text-gray-900 text-right">{{ $conta['trial_status'] ?? '—' }}</dd></div>
@@ -456,6 +487,69 @@
                             </form>
                         @endif
 
+                        {{-- Verificação de celular (docs/plataforma/verificacao-celular.md). Número repetido
+                             em outra conta só AVISA: sócios e escritórios dividem número. --}}
+                        @php
+                            $telCanonico = \App\Support\TelefoneBr::canonico($usuario->telefone);
+                            $mesmoNumero = strlen($telCanonico) >= 8
+                                ? \App\Models\User::query()
+                                    ->where('id', '!=', $usuario->id)
+                                    ->whereNotNull('telefone_verificado_em')
+                                    ->whereRaw("regexp_replace(telefone, '\\D', '', 'g') LIKE ?", ['%'.substr($telCanonico, -8)])
+                                    ->get(['id', 'name', 'sobrenome', 'email', 'telefone'])
+                                    ->filter(fn ($u) => \App\Support\TelefoneBr::canonico($u->telefone) === $telCanonico)
+                                : collect();
+                        @endphp
+                        <div class="border-t border-gray-200 pt-4 space-y-3" data-verificacao-celular>
+                            <div>
+                                <p class="block text-sm font-semibold text-gray-600">Celular</p>
+                                <p class="text-sm text-gray-700 mt-1 flex flex-wrap items-center gap-1.5">
+                                    <span class="tabular-nums">{{ \App\Support\TelefoneBr::formatar($usuario->telefone) ?: 'sem número' }}</span>
+                                    @if($usuario->telefone_verificado_em)
+                                        <span class="px-1.5 py-0.5 rounded text-sm font-semibold text-white" style="background-color: #047857">Confirmado em {{ $usuario->telefone_verificado_em->timezone('America/Sao_Paulo')->format('d/m/Y') }}</span>
+                                    @else
+                                        <span class="px-1.5 py-0.5 rounded text-sm font-semibold text-white" style="background-color: #6b7280">Não confirmado</span>
+                                    @endif
+                                    @if($usuario->exige_celular_em)
+                                        <span class="px-1.5 py-0.5 rounded text-sm font-semibold text-white" style="background-color: #1d4ed8">Exigido</span>
+                                    @endif
+                                </p>
+                                @if($usuario->suspeita_em)
+                                    <p class="text-sm mt-1.5 rounded border border-gray-300 border-l-4 p-2 text-gray-700" style="border-left-color: #b91c1c">
+                                        <strong>Suspeita</strong> desde {{ $usuario->suspeita_em->timezone('America/Sao_Paulo')->format('d/m/Y') }}: {{ $usuario->suspeita_motivo }}
+                                    </p>
+                                @endif
+                                @if($mesmoNumero->isNotEmpty())
+                                    <p class="text-sm text-gray-700 mt-1.5">Também confirmado em:
+                                        @foreach($mesmoNumero as $outro)
+                                            <a href="{{ route('app.admin.usuarios.show', $outro->id) }}" data-link class="hover:underline" style="color: var(--ui-tint-action-text)">{{ trim($outro->name.' '.$outro->sobrenome) }} ({{ $outro->email }})</a>@if(! $loop->last), @endif
+                                        @endforeach
+                                    </p>
+                                @endif
+                            </div>
+
+                            <form method="POST" action="{{ route('app.admin.usuarios.exigir-celular', $usuario->id) }}" class="space-y-2">
+                                @csrf
+                                <input type="text" name="motivo" placeholder="Motivo obrigatório" class="w-full text-sm py-2.5 px-3 border border-gray-300 rounded" required>
+                                <button data-admin-button="primary" class="w-full text-sm">{{ $usuario->exige_celular_em ? 'Dispensar confirmação de celular' : 'Exigir confirmação de celular' }}</button>
+                            </form>
+
+                            @unless($usuario->telefone_verificado_em)
+                                <form method="POST" action="{{ route('app.admin.usuarios.confirmar-celular', $usuario->id) }}" class="space-y-2" onsubmit="return confirm('Confirmar o celular sem o código do WhatsApp?');">
+                                    @csrf
+                                    <input type="text" name="motivo" placeholder="Como foi confirmado (obrigatório)" class="w-full text-sm py-2.5 px-3 border border-gray-300 rounded" required>
+                                    <button data-admin-button="primary" class="w-full text-sm">Marcar celular como confirmado</button>
+                                </form>
+                            @endunless
+
+                            <form method="POST" action="{{ route('app.admin.usuarios.suspeita', $usuario->id) }}" class="space-y-2" onsubmit="return confirm('Confirmar alteração da marca de suspeita?');">
+                                @csrf
+                                <input type="text" name="motivo" placeholder="Motivo obrigatório" class="w-full text-sm py-2.5 px-3 border border-gray-300 rounded" required @disabled($ehEu)>
+                                <button data-admin-button="danger" @disabled($ehEu) class="w-full text-sm disabled:opacity-40">{{ $usuario->suspeita_em ? 'Remover suspeita' : 'Marcar como suspeita' }}</button>
+                                <p class="text-sm text-gray-500">Suspeita exige celular e e-mail confirmados antes de usar o sistema.</p>
+                            </form>
+                        </div>
+
                         <div class="border-t border-gray-200 pt-4 space-y-3">
                             <form method="POST" action="{{ route('app.admin.usuarios.bloquear', $usuario->id) }}" class="space-y-2" onsubmit="return confirm('Confirmar alteração do bloqueio de acesso?');">
                                 @csrf
@@ -499,12 +593,36 @@
                                         Este usuário não é dono de uma conta — a liberação é da conta, não da pessoa.
                                     @elseif($apiLiberada)
                                         Liberado em {{ \App\Support\HoraBr::de($contaApi->api_liberada_em) }}. Retirar deixa os tokens dormentes, sem apagá-los.
+                                    @elseif($contaApi->api_pedida_em)
+                                        <strong>Pedido pelo cliente em {{ \App\Support\HoraBr::de($contaApi->api_pedida_em) }}</strong> (chat ou tela /app/apis). Liberar aqui atende o pedido; nada foi aberto automaticamente.
                                     @else
                                         Fechado. Desde 16/10/2026 a liberação é a única porta da API — com ela, a conta usa a API com ou sem plano; sem ela, o cliente recebe 403 sem cobrança.
                                     @endif
                                 </p>
                                 <input type="text" name="motivo" placeholder="Motivo obrigatório" class="w-full text-sm py-2.5 px-3 border border-gray-300 rounded" required @disabled(! ($contaApi ?? null))>
                                 <button data-admin-button="primary" @disabled(! ($contaApi ?? null)) class="w-full text-sm disabled:opacity-40" >{{ $apiLiberada ? 'Retirar acesso à API' : 'Liberar acesso à API' }}</button>
+                            </form>
+
+                            @php
+                                $claraLiberada = ($contaApi ?? null) && $contaApi->assistente_liberado_em;
+                                $claraConfirma = $claraLiberada
+                                    ? 'Retirar a Clara desta conta? As conversas ficam guardadas, mas ninguém da conta conversa mais.'
+                                    : 'Liberar a Clara para esta conta? Dono e membros passam a conversar com a IA, até 40 mensagens por dia cada.';
+                            @endphp
+                            <form method="POST" action="{{ route('app.admin.usuarios.acesso-assistente', $usuario->id) }}" class="space-y-2" onsubmit="return confirm(@js($claraConfirma));" data-acesso-assistente>
+                                @csrf
+                                <label class="block text-sm font-semibold text-gray-600">Clara (assistente IA)</label>
+                                <p class="text-sm text-gray-500">
+                                    @if(! ($contaApi ?? null))
+                                        Este usuário não é dono de uma conta — a liberação é da conta, não da pessoa.
+                                    @elseif($claraLiberada)
+                                        Liberada em {{ \App\Support\HoraBr::de($contaApi->assistente_liberado_em) }}. Dono e membros conversam; o uso aparece em <a href="{{ route('app.admin.assistente.conversas', ['busca' => $usuario->email]) }}" data-link data-no-active class="underline">Conversas do assistente</a>.
+                                    @else
+                                        Fechada. Piloto antes da abertura geral: liberar aqui deixa dono e membros conversarem com a Clara.
+                                    @endif
+                                </p>
+                                <input type="text" name="motivo" placeholder="Motivo obrigatório" class="w-full text-sm py-2.5 px-3 border border-gray-300 rounded" required @disabled(! ($contaApi ?? null))>
+                                <button data-admin-button="primary" @disabled(! ($contaApi ?? null)) class="w-full text-sm disabled:opacity-40" >{{ $claraLiberada ? 'Retirar a Clara' : 'Liberar a Clara' }}</button>
                             </form>
 
                             @php
@@ -571,11 +689,26 @@
                     <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
                         <p class="text-lg font-semibold text-gray-900">Perfil de cadastro</p>
                     </div>
-                    <dl class="p-4 space-y-3 text-sm">
+                    <dl class="p-4 space-y-3 text-sm" data-ficha-cadastro>
+                        <div class="flex justify-between gap-3"><dt class="text-gray-500">Profissão</dt><dd class="text-gray-900 text-right">{{ $profissao ?? '—' }}@if($usuario->persona_outro) <span class="text-gray-500">({{ $usuario->persona_outro }})</span>@endif</dd></div>
+                        <div class="flex justify-between gap-3"><dt class="text-gray-500">Nome completo</dt><dd class="text-gray-900 text-right break-words">{{ $nomeCompleto }}</dd></div>
+                        <div class="flex justify-between gap-3"><dt class="text-gray-500">CPF</dt><dd class="text-gray-900 text-right">{{ $usuario->cpf ? \App\Support\Documento::formatar($usuario->cpf) : '—' }}</dd></div>
+                        <div class="flex justify-between gap-3"><dt class="text-gray-500">Telefone</dt><dd class="text-gray-900 text-right">{{ $usuario->telefone ?: '—' }}</dd></div>
+                        <div class="flex justify-between gap-3"><dt class="text-gray-500 shrink-0">E-mail</dt><dd class="text-gray-900 text-right min-w-0"><span class="break-all">{{ $usuario->email }}</span> <span class="block text-gray-500">{{ $usuario->email_verified_at ? 'confirmado em '.$fmtDataHora($usuario->email_verified_at) : 'não confirmado' }}</span></dd></div>
+                        <div class="flex justify-between gap-3"><dt class="text-gray-500">Cadastro em</dt><dd class="text-gray-900 text-right">{{ $fmtDataHora($usuario->created_at) }}</dd></div>
+                        <div class="flex justify-between gap-3"><dt class="text-gray-500">Marketing</dt><dd class="text-gray-900 text-right">{{ $usuario->marketing_opt_in ? 'aceita'.($usuario->marketing_opt_in_at ? ' desde '.$fmtDataHora($usuario->marketing_opt_in_at) : '') : 'não aceita' }}</dd></div>
+                        @foreach($documentosLegais as $tipoDoc => [$rotuloDoc, $aceita, $vigente])
+                            @php $logAceite = $ultimosAceites->get($tipoDoc); @endphp
+                            <div class="flex justify-between gap-3" data-ficha-doc="{{ $tipoDoc }}"><dt class="text-gray-500">{{ $rotuloDoc }}</dt>
+                                <dd class="text-gray-900 text-right">
+                                    {{ $aceita ? 'v'.$aceita : 'nunca aceitou' }}@if($logAceite) em {{ $fmtDataHora($logAceite->created_at) }}@endif
+                                    <span class="block text-gray-500">{{ ! $aceita ? 'vigente v'.$vigente : ($aceita === $vigente ? 'em dia com a vigente' : 'vigente é v'.$vigente.': aceita de novo no próximo acesso') }}@if($logAceite?->ip) · IP {{ $logAceite->ip }}@endif</span>
+                                </dd>
+                            </div>
+                        @endforeach
                         <div class="flex justify-between gap-3"><dt class="text-gray-500">Empresa</dt><dd class="text-gray-900 text-right">{{ $usuario->empresa ?: '—' }}</dd></div>
                         <div class="flex justify-between gap-3"><dt class="text-gray-500">CNPJ</dt><dd class="text-gray-900 text-right">{{ $fmtDoc($usuario->cnpj) }}</dd></div>
                         <div class="flex justify-between gap-3"><dt class="text-gray-500">Cargo</dt><dd class="text-gray-900 text-right">{{ $usuario->cargo ?: '—' }}</dd></div>
-                        <div class="flex justify-between gap-3"><dt class="text-gray-500">Perfil</dt><dd class="text-gray-900 text-right">{{ $usuario->persona ?: '—' }}@if($usuario->persona_outro) <span class="text-gray-500">({{ $usuario->persona_outro }})</span>@endif</dd></div>
                         @php
                             // Rótulos pelo serviço: com o vocabulário sobreposto no painel do cadastro,
                             // ler o config mostrava o slug cru de quem respondeu uma opção do admin.

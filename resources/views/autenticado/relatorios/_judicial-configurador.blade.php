@@ -4,7 +4,7 @@
         <fieldset class="judicial-formatos"><legend>Qual profundidade você precisa?</legend>
             @foreach($dossieClasses as $chave => $classe)
                 <label class="judicial-formato"><input type="radio" name="classe" value="{{ $chave }}" @checked($chave === 'varredura')>
-                    <span><strong>{{ $classe['nome'] }}</strong><span>{{ $classe['descricao'] }}</span><b>R$ {{ number_format($classe['servico'], 2, ',', '.') }} <small>+ fontes selecionadas</small></b></span>
+                    <span><strong>{{ $classe['nome'] }}</strong><span>{{ $classe['descricao'] }}</span>@php($servicoClasse = \App\Services\Relatorios\DossieJudicial::servico($chave))<b>@if($servicoClasse > 0)R$ {{ number_format($servicoClasse, 2, ',', '.') }} <small>+ fontes selecionadas</small>@else<small>Preço do catálogo, com a cota do plano</small>@endif</b></span>
                 </label>
             @endforeach
         </fieldset>

@@ -1,0 +1,12 @@
+form[data-filtros-auto] input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]),
+form[data-filtros-auto] select {
+    min-height: 44px;
+    font-size: 16px;
+}
+form[data-filtros-auto] button[type="submit"],
+form[data-filtros-auto] a {
+    min-height: 44px;
+}
+form[data-filtros-auto] [data-filtros-aviso] { min-width: 0; }
+/* A central de arquivos dispõe os campos em flex; o aviso ocupa uma linha própria. */
+form[data-filtros-auto].flex { flex-wrap: wrap; }

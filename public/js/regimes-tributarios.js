@@ -439,7 +439,28 @@ window.initSimuladorRegimesTributarios = function () {
             } else if (validStep(step, true)) showStep(step + 1);
         }
     });
-    showStep(1, false);
+    if (window.AssistenteCalculo) {
+        const salvo = window.AssistenteCalculo.estado();
+        const valores = salvo.dados || {};
+        for (const id of ['ativ', 'ano', ...Object.keys(numericSteps), ...flags]) {
+            if (valores[id] === undefined || valores[id] === null) continue;
+            if (flags.includes(id)) $(id).checked = Boolean(valores[id]);
+            else $(id).value = typeof valores[id] === 'number' && id !== 'ano' ? String(valores[id]).replace('.', ',') : valores[id];
+        }
+        all('[name="atividade"]').forEach(radio => radio.checked = radio.value === $('ativ').value);
+        const capturar = () => {
+            const dados = {};
+            for (const id of ['ativ', 'ano', ...Object.keys(numericSteps), ...flags]) dados[id] = flags.includes(id) ? $(id).checked : $(id).value;
+            window.AssistenteCalculo.changed({editor: 'tributario', etapa: String(step), dados});
+        };
+        root.addEventListener('input', capturar);
+        root.addEventListener('change', capturar);
+        root.addEventListener('click', () => setTimeout(capturar, 0));
+        showStep(Math.min(4, Math.max(1, Number(salvo.etapa) || 1)), false);
+    } else {
+        showStep(1, false);
+    }
+
 };
 window.initSimuladorRegimesTributarios();
 })();

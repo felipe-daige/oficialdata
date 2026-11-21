@@ -10945,6 +10945,8 @@
             var movimentacoes = dados.movimentacoes || [];
             var correlacoes = dados.correlacoes || [];
             var sinais = dados.sinais || {};
+            var cruzamento = dados.cruzamento || { multi: [], identidade: [] };
+            var totalCruzamento = (cruzamento.multi || []).length + (cruzamento.identidade || []).length;
             var totais = dados.totais || {};
             var grupos = [];
 
@@ -11011,6 +11013,12 @@
                 grupos.push(grupoDetalhe('Correlações', correlacoes.length, blocoCorrelacoes(correlacoes), true));
             }
 
+            // Cruzamento de fontes: o mesmo dado confirmado por N fontes (corroboração) e
+            // divergências de identidade. Vem cedo e aberto — é leitura do acervo, não cobra.
+            if (totalCruzamento) {
+                grupos.push(grupoDetalhe('Cruzamento de fontes', totalCruzamento, blocoCruzamento(cruzamento), true));
+            }
+
             var totalSinais = (sinais.alertas || []).length + (sinais.processos_monitorados || 0)
                 + (sinais.vigilancia_ativa || 0) + (sinais.score ? 1 : 0);
 
@@ -11061,6 +11069,49 @@
          * 🔴 Cada bloco termina no que ele NÃO afirma. Coincidência de endereço ou de data lida
          * como conclusão é o que produz petição errada — e a origem nunca disse isso.
          */
+        function rotuloFonteCruz(chave) {
+            var mapa = {
+                investigativa_cpf: 'Base própria', cadastro_quod: 'Quod', titular_telefone: 'Telefone reverso',
+                cadastro_pf: 'Cadastral', serasa: 'Serasa', titular_email: 'E-mail',
+            };
+            return mapa[chave] || chave;
+        }
+
+        function blocoCruzamento(cruzamento) {
+            var tipoRot = { endereco: 'Endereço', telefone: 'Telefone' };
+            function selo(n) {
+                return '<span class="inv-detalhe-contagem' + (n > 1 ? ' is-corrobora' : '') + '">'
+                    + n + (n > 1 ? ' fontes' : ' fonte') + '</span>';
+            }
+            var out = (cruzamento.multi || []).map(function (item) {
+                var fontes = (item.fontes || []).map(rotuloFonteCruz).join(' · ');
+                return '<div class="inv-acao"><div class="inv-ficha-topo">'
+                    + '<div class="inv-acao-titulo">' + esc((tipoRot[item.tipo] || item.tipo) + ': ' + item.valor) + '</div>'
+                    + selo(Number(item.ocorrencias || 1)) + '</div>'
+                    + '<p class="inv-dica">Confirmado por: ' + esc(fontes) + '</p></div>';
+            }).join('');
+
+            (cruzamento.identidade || []).forEach(function (campo) {
+                var rot = { nome: 'Nome', nascimento: 'Nascimento', situacao: 'Situação' }[campo.campo] || campo.campo;
+                if (campo.divergencia) {
+                    var linhas = (campo.valores || []).map(function (v) {
+                        return linhaDl(v.valor, '', (v.fontes || []).map(rotuloFonteCruz).join(' · '));
+                    }).join('');
+                    out += '<div class="inv-acao is-divergencia"><div class="inv-ficha-topo">'
+                        + '<div class="inv-acao-titulo">' + esc(rot) + ' · fontes discordam</div>'
+                        + '<span class="inv-detalhe-contagem is-divergente">divergência</span></div>'
+                        + '<div class="inv-secao">' + linhas + '</div></div>';
+                } else {
+                    var valor = (campo.valores || [])[0] || {};
+                    out += '<div class="inv-acao"><div class="inv-ficha-topo">'
+                        + '<div class="inv-acao-titulo">' + esc(rot + ': ' + (valor.valor || '')) + '</div>'
+                        + selo((valor.fontes || []).length || 1) + '</div></div>';
+                }
+            });
+
+            return out || '<p class="inv-dica">Sem dados corroboráveis no acervo ainda.</p>';
+        }
+
         function blocoCorrelacoes(correlacoes) {
             return correlacoes.map(function (correlacao) {
                 var itens = (correlacao.itens || []).map(function (item) {
@@ -11093,7 +11144,7 @@
             }
 
             if (sinais.score) {
-                acompanhamento += linhaDl('Score fiscal',
+                acompanhamento += linhaDl('Score de risco',
                     String(sinais.score.total) + (sinais.score.classificacao ? ' · ' + sinais.score.classificacao : ''),
                     sinais.score.em ? 'calculado em ' + sinais.score.em : '');
             }
@@ -12589,6 +12640,196 @@
         var relogioEspera = window.setInterval(tiqueEspera, 1000);
         sinal.addEventListener('abort', function () { window.clearInterval(relogioEspera); }, { once: true });
 
+        /**
+         * Investigação completa (Raio-X): busca no servidor o plano do blast (bases + custo
+         * estimado), confirma com o usuário e dispara TODAS as chaves de uma vez pelo `executar()`
+         * canônico — a cobrança, a cota e o estorno continuam saindo de um lugar só. Confirmação de
+         * custo é obrigatória: num plano sem cota, o blast custa dinheiro de verdade.
+         */
+        async function abrirCompleta(no, dados, caixa, botao) {
+            botao.disabled = true;
+            botao.textContent = 'Carregando…';
+
+            var plano;
+            try {
+                var resposta = await fetch('/app/investigacao/' + st.id + '/completa', {
+                    headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                    credentials: 'same-origin',
+                    signal: sinal,
+                });
+                plano = await resposta.json();
+                if (!resposta.ok || plano.success === false) {
+                    throw new Error(plano.error || 'Não foi possível montar a investigação completa.');
+                }
+            } catch (e) {
+                if (sinal.aborted) { return; }
+                botao.disabled = false;
+                botao.textContent = 'Investigação completa';
+                var erro = document.createElement('p');
+                erro.className = 'inv-erro';
+                erro.setAttribute('role', 'alert');
+                erro.textContent = e.message;
+                caixa.appendChild(erro);
+                return;
+            }
+
+            if (sinal.aborted || caixa.dataset.invNo !== no.id) { return; }
+
+            var fontes = plano.fontes || [];
+            if (!fontes.length) {
+                botao.disabled = false;
+                botao.textContent = 'Investigação completa';
+                var vazio = document.createElement('p');
+                vazio.className = 'inv-dica';
+                vazio.textContent = 'Nenhuma base automática disponível para este alvo agora. '
+                    + 'Use as consultas da lista abaixo.';
+                caixa.appendChild(vazio);
+                return;
+            }
+
+            var opcionais = plano.fontes_opcionais || [];
+            var jaDeclarada = plano.finalidade_declarada === true;
+
+            function linhaFonte(f, marcada) {
+                var valor = f.incluso_no_plano ? 'Incluso' : dinheiro(f.preco);
+                var preco = f.incluso_no_plano ? 0 : (Number(f.preco) || 0);
+                var tag = f.sensivel ? '<span class="inv-completa-tag">sensível</span>' : '';
+                return '<li><label class="inv-completa-item' + (marcada ? '' : ' is-off') + '">'
+                    + '<input type="checkbox" data-inv-completa-fonte value="' + esc(f.chave) + '"'
+                    + ' data-preco="' + preco + '" data-sensivel="' + (f.sensivel ? '1' : '0') + '"'
+                    + (f.especial ? ' data-especial="1"' : '')
+                    + (marcada ? ' checked' : '') + '>'
+                    + '<span class="inv-completa-rotulo">' + esc(f.titulo) + tag + '</span>'
+                    + '<span class="inv-acao-preco' + (f.incluso_no_plano ? ' is-gratis' : '') + '">'
+                    + esc(valor) + '</span></label></li>';
+            }
+
+            var baseHtml = (opcionais.length ? '<div class="inv-completa-grupo-titulo">Recomendadas (raio-x)</div>' : '')
+                + '<ul class="inv-completa-lista">' + fontes.map(function (f) { return linhaFonte(f, true); }).join('') + '</ul>';
+
+            var extrasHtml = opcionais.length
+                ? '<div class="inv-completa-grupo-titulo">Adicionar mais</div>'
+                    + '<ul class="inv-completa-lista">' + opcionais.map(function (f) { return linhaFonte(f, false); }).join('') + '</ul>'
+                : '';
+
+            caixa.innerHTML = '<div class="inv-secao-titulo">Investigação completa</div>'
+                + '<p class="inv-dica">Marque as bases. Cada uma é uma consulta, com preço e origem próprios. '
+                + 'Parentes e vínculos que aparecerem NÃO são consultados sozinhos.</p>'
+                + baseHtml + extrasHtml
+                + '<div data-inv-completa-finalidade-bloco hidden>'
+                + '<label class="inv-rotulo" for="inv-completa-finalidade">Finalidade da diligência (LGPD)</label>'
+                + '<textarea class="inv-campo" id="inv-completa-finalidade" data-inv-completa-finalidade'
+                + ' rows="2" placeholder="Para que esta investigação será usada"></textarea>'
+                + '<p class="inv-dica" data-inv-completa-finalidade-erro hidden role="alert"></p></div>'
+                // `data-mp-rodape`: a pílula global "Role para ver mais" (x-modal-rolagem) sobe para
+                // cima deste card. Hint próprio aqui dentro duplicava a pílula.
+                + '<div class="inv-completa-rodape" data-mp-rodape>'
+                + '<p class="inv-completa-barra-total"><span>Total estimado</span>'
+                + '<span class="v" data-inv-completa-total>' + esc(dinheiro(plano.total_estimado)) + '</span></p>'
+                + '<div class="inv-fase-acoes" style="display:flex;gap:8px">'
+                + '<button type="button" class="inv-btn" data-inv-completa-voltar>Voltar</button>'
+                + '<button type="button" class="inv-btn inv-btn-primario" data-inv-completa-confirmar>'
+                + 'Confirmar e iniciar</button></div></div>';
+
+            var totalEl = caixa.querySelector('[data-inv-completa-total]');
+            var blocoFinalidade = caixa.querySelector('[data-inv-completa-finalidade-bloco]');
+            var confirmBtn = caixa.querySelector('[data-inv-completa-confirmar]');
+
+            function marcadas() {
+                return Array.prototype.slice.call(caixa.querySelectorAll('[data-inv-completa-fonte]'))
+                    .filter(function (c) { return c.checked; });
+            }
+
+            function recalcular() {
+                var total = 0, sensivel = false;
+                var sel = marcadas();
+                Array.prototype.forEach.call(caixa.querySelectorAll('[data-inv-completa-fonte]'), function (c) {
+                    var item = c.closest('.inv-completa-item');
+                    if (item) { item.classList.toggle('is-off', !c.checked); }
+                    if (c.checked) {
+                        total += parseFloat(c.dataset.preco) || 0;
+                        if (c.dataset.sensivel === '1') { sensivel = true; }
+                    }
+                });
+                totalEl.textContent = dinheiro(total);
+                var n = sel.length;
+                confirmBtn.textContent = n
+                    ? 'Confirmar e iniciar (' + n + (n === 1 ? ' base' : ' bases') + ')'
+                    : 'Selecione ao menos uma base';
+                confirmBtn.disabled = n === 0;
+                if (blocoFinalidade) { blocoFinalidade.hidden = jaDeclarada || !sensivel; }
+            }
+
+            caixa.addEventListener('change', function (ev) {
+                if (ev.target && ev.target.matches('[data-inv-completa-fonte]')) { recalcular(); }
+            }, { signal: sinal });
+
+            recalcular();
+
+            caixa.querySelector('[data-inv-completa-voltar]').addEventListener('click', function () {
+                carregarAcoes(no);
+            }, { signal: sinal });
+
+            confirmBtn.addEventListener('click', function (ev) {
+                var confirmar = ev.currentTarget;
+                var sel = marcadas();
+                if (!sel.length) { return; }
+
+                // A chave ESPECIAL (busca processual nacional) é orquestração multi-tribunal com preço
+                // único — NUNCA entra no `fontes[]` do executor (cobraria tribunal a tribunal). Vai por
+                // endpoint próprio. As demais seguem o blast à la carte de sempre.
+                var especiais = sel.filter(function (c) { return c.dataset.especial === '1'; });
+                var chaves = sel.filter(function (c) { return c.dataset.especial !== '1'; })
+                    .map(function (c) { return c.value; });
+                var precisaFinalidade = !jaDeclarada && sel.some(function (c) { return c.dataset.sensivel === '1'; });
+                var finalidade = '';
+
+                if (precisaFinalidade) {
+                    var campo = caixa.querySelector('[data-inv-completa-finalidade]');
+                    finalidade = campo ? String(campo.value || '').trim() : '';
+                    if (finalidade.length < FINALIDADE_MIN) {
+                        var aviso = caixa.querySelector('[data-inv-completa-finalidade-erro]');
+                        if (aviso) {
+                            aviso.hidden = false;
+                            aviso.textContent = 'Descreva a finalidade (mínimo ' + FINALIDADE_MIN
+                                + ' caracteres) antes de iniciar.';
+                        }
+                        if (campo) { campo.focus(); }
+                        return;
+                    }
+                }
+
+                // Busca processual nacional: endpoint próprio, uma vez, se marcada.
+                if (especiais.some(function (c) { return c.value === 'busca_processual_nacional'; })) {
+                    fetch('/app/investigacao/' + st.id + '/busca-nacional', {
+                        method: 'POST',
+                        headers: {
+                            'Accept': 'application/json',
+                            'Content-Type': 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest',
+                            'X-CSRF-TOKEN': (document.querySelector('meta[name="csrf-token"]') || {}).content || '',
+                        },
+                        credentials: 'same-origin',
+                        body: JSON.stringify(finalidade ? { finalidade: finalidade } : {}),
+                    }).catch(function () {});
+                }
+
+                if (chaves.length) {
+                    executar(
+                        no,
+                        dados.alvo,
+                        { chaves: chaves },
+                        confirmar,
+                        null,
+                        finalidade ? { finalidade: finalidade } : {}
+                    );
+                } else {
+                    // Só a nacional marcada: nada de blast à la carte; volta para os passos.
+                    carregarAcoes(no);
+                }
+            }, { signal: sinal });
+        }
+
         function pintarAcoes(no, dados) {
             var caixa = document.getElementById('inv-acoes');
             if (!caixa || sinal.aborted || caixa.dataset.invNo !== no.id || st.selecionado !== no.id) { return; }
@@ -12690,7 +12931,27 @@
             // Os documentos a caminho vêm ANTES das ofertas: o que já foi pago e está chegando é
             // mais urgente do que a próxima compra, e o card de espera fora da vista é a mesma
             // espera cega que ele existe para eliminar.
+            // 🔴 Atalho "Investigação completa" (Raio-X): dispara de uma vez TODAS as fontes
+            // blast-safe do alvo, em vez de clicar fonte por fonte. Só no nó com documento inteiro
+            // (`dados.documento`), nunca na hipótese mascarada — e nunca em nó vizinho por conta
+            // própria: roda SÓ neste alvo, sem fan-out. A lista de fontes e o custo vêm do servidor
+            // (`/completa`); o POST de execução continua sendo o mesmo `executar()` à la carte.
+            var htmlCompleta = (dados.documento && dados.alvo)
+                ? '<div class="inv-completa-cta">'
+                    + '<div class="inv-completa-cta-head">'
+                    + '<span class="inv-completa-cta-icone" aria-hidden="true">'
+                    + '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"'
+                    + ' stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">'
+                    + '<circle cx="11" cy="11" r="7"></circle><path d="m21 21-4.3-4.3"></path></svg></span>'
+                    + '<span class="inv-completa-cta-titulo">Investigação completa</span></div>'
+                    + '<p class="inv-completa-cta-texto">Consulta de uma vez tudo que já dá para saber '
+                    + 'sobre este alvo. Você confere as bases e o custo antes de iniciar.</p>'
+                    + '<button type="button" class="inv-btn inv-btn-primario inv-completa-cta-btn"'
+                    + ' data-inv-completa>Iniciar investigação completa</button></div>'
+                : '';
+
             var html = blocoPedidos(no)
+                + htmlCompleta
                 + '<div class="inv-secao-titulo">Consultas e relações</div>';
 
             expansoes.forEach(function (acao, indice) {
@@ -12850,6 +13111,13 @@
             caixa.innerHTML = html;
 
             ligarRecursosAcao(caixa);
+
+            var botaoCompleta = caixa.querySelector('[data-inv-completa]');
+            if (botaoCompleta) {
+                botaoCompleta.addEventListener('click', function () {
+                    abrirCompleta(no, dados, caixa, botaoCompleta);
+                }, { signal: sinal });
+            }
 
             var irIdentificar = caixa.querySelector('[data-inv-ir-identificar]');
             if (irIdentificar) {

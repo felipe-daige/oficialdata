@@ -869,10 +869,11 @@
                 enviar({ criar_nome: criarNome.value, criar_documento: criarDoc.value });
                 return;
             }
-            erro.textContent = 'Escolha uma pasta ou cadastre o cliente deste processo.';
+            erro.textContent = 'Escolha um cliente ou cadastre o cliente deste processo.';
         });
 
         cancelar?.addEventListener('click', fechar);
+        document.getElementById('btn-fechar-vincular')?.addEventListener('click', fechar);
 
         return function (id, emLote) {
             alvo = id;
@@ -913,7 +914,7 @@
                         });
                     })
                     .catch(function () {
-                        erro.textContent = 'Não foi possível carregar as pastas. Recarregue a página.';
+                        erro.textContent = 'Não foi possível carregar os clientes. Tente abrir novamente.';
                     });
                 return;
             }
@@ -926,7 +927,7 @@
                     numero.textContent = d.numero_formatado;
 
                     if (d.ja_tem_pasta) {
-                        erro.textContent = 'Este processo já está em uma pasta.';
+                        erro.textContent = 'Este processo já está vinculado a um cliente ou participante.';
                         confirmar.disabled = true;
                         return;
                     }
@@ -953,7 +954,7 @@
                     });
                 })
                 .catch(function () {
-                    erro.textContent = 'Não foi possível carregar as pastas. Recarregue a página.';
+                    erro.textContent = 'Não foi possível carregar os clientes. Tente abrir novamente.';
                 });
         };
     }
@@ -2261,6 +2262,7 @@
         if (!modal) return;
 
         var tabId = null;
+        var pedidoBusca = null;
 
         var abrir = document.getElementById('btn-buscar-documento');
         var campo = document.getElementById('input-documento-busca');
@@ -2516,8 +2518,14 @@
             custo.textContent = cotacao ? brl(total) : (chave ? '—' : brl(0));
             confirmar.disabled = !chave || !cotacao || enviando;
             var cobertas = cotacao?.franquia_celulas_cobertas || 0;
+            // Preço único (10/11/2026): a busca inteira gasta 1 da cota, e é esse o número que conta.
+            var unidadesCota = cotacao?.franquia_unidades ?? null;
+            var textoCota = unidadesCota !== null
+                ? 'Usa ' + unidadesCota + ' da cota do plano. '
+                : cobertas + (cobertas === 1 ? ' fonte coberta' : ' fontes cobertas') + ' pela cota. ';
             if (cota) cota.textContent = cotacaoErro || (cotacao
-                ? (cobertas > 0 ? cobertas + (cobertas === 1 ? ' fonte coberta' : ' fontes cobertas') + ' pela cota. ' : 'Seleção fora da cota disponível. ') + (total > 0 ? 'Valor restante debitado do saldo.' : 'Sem débito de saldo nesta busca.')
+                ? (cobertas > 0 ? textoCota : 'Seleção fora da cota disponível. ') + (total > 0 ? 'Valor restante debitado do saldo.' : 'Sem débito de saldo nesta busca.')
+                    + (cotacao.piso_busca_aplicado ? ' Inclui o valor mínimo por busca de processos.' : '')
                 : (chave ? 'Aplicando as condições e a cota do seu plano…' : 'Informe o documento para calcular com a cota do seu plano.'));
             recalcular?.classList.toggle('hidden', !cotacaoErro);
 
@@ -3191,6 +3199,33 @@
         if (filtroTribunais) filtroTribunais.addEventListener('input', filtrarTribunais);
         if (somenteSelecionados) somenteSelecionados.addEventListener('change', filtrarTribunais);
 
+        var botaoKitJudicial = modal.querySelector('#selecionar-kit-judicial');
+        if (botaoKitJudicial) botaoKitJudicial.addEventListener('click', function () {
+            var estadoKit = modal.querySelector('#estado-kit-judicial');
+            if (!documentoCompleto()) {
+                if (estadoKit) estadoKit.textContent = 'Informe o CPF ou CNPJ completo antes de selecionar o kit.';
+                campo.focus();
+                return;
+            }
+            var tipoKit = digitos().length === 11 ? 'PF' : 'PJ';
+            if ((botaoKitJudicial.dataset.pessoasLancamento || 'PJ').split(',').indexOf(tipoKit) === -1) {
+                if (estadoKit) estadoKit.textContent = 'A Varredura Judicial está sendo preparada primeiro para CNPJ. A seleção atual foi preservada.';
+                return;
+            }
+            fontesTocadas = true;
+            linhasDeFonte().forEach(function (linha) {
+                var comprovadas = (linha.dataset.kitPessoas || '').split(',');
+                linha.querySelector('[data-fonte-busca]').checked = comprovadas.indexOf(tipoKit) !== -1
+                    && !linha.classList.contains('hidden');
+            });
+            atualizar();
+            guardarExclusoes();
+            var quantidadeKit = fontesMarcadas().length;
+            if (estadoKit) estadoKit.textContent = quantidadeKit
+                + (quantidadeKit === 1 ? ' fonte selecionada.' : ' fontes selecionadas.')
+                + ' Confira a cobertura e o orçamento antes de confirmar.';
+        });
+
         modal.addEventListener('change', function (e) {
             if (e.target.matches('[data-fonte-busca]')) {
                 fontesTocadas = true;
@@ -3300,16 +3335,38 @@
                     // o ProcessarConsultaJob alimenta). Guardado fora do corpo porque precisa
                     // viajar na URL da aterrissagem — sem ele a tela recebe "está consultando" mas
                     // não sabe QUAL tribunal, e a espera volta a ser um spinner cego.
-                    tabId = 'proc-' + Math.random().toString(36).slice(2, 12);
-
                     var corpo = {
                         fontes: fontesMarcadas().map(function (cb) { return cb.dataset.fonteBusca; }),
-                        tab_id: tabId,
                     };
                     corpo[res.d.tipo === 'cliente' ? 'cliente_ids' : 'participante_ids'] = [res.d.id];
+                    var assinaturaPedido = JSON.stringify(corpo);
+                    var chavePedido = 'processos-pedido:' + (modal.dataset.pedidoUsuario || '') + ':' + assinaturaPedido;
+                    // Só referências internas e fontes, nunca CPF/CNPJ, nome ou resultado.
+                    // Sem expiração automática: uma resposta perdida não autoriza nova cobrança.
+                    if (!pedidoBusca || pedidoBusca.assinatura !== assinaturaPedido) {
+                        try {
+                            var salvo = JSON.parse(localStorage.getItem(chavePedido) || 'null');
+                            if (salvo && salvo.assinatura === assinaturaPedido && /^[0-9a-f-]{36}$/i.test(salvo.id)) pedidoBusca = salvo;
+                        } catch (_) {}
+                    }
+                    if (!pedidoBusca || pedidoBusca.assinatura !== assinaturaPedido) {
+                        pedidoBusca = {
+                            assinatura: assinaturaPedido,
+                            id: 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
+                                var r = Math.floor(Math.random() * 16);
+                                return (c === 'x' ? r : ((r & 3) | 8)).toString(16);
+                            }),
+                        };
+                    }
+                    // Falha de rede conserva o identificador: repetir recupera o lote, não cobra outro.
+                    tabId = pedidoBusca.id;
+                    corpo.tab_id = tabId;
+                    corpo.pedido_busca = tabId;
+                    corpo.total_confirmado = cotacao.custo_total_reais;
+                    try { localStorage.setItem(chavePedido, JSON.stringify(pedidoBusca)); } catch (_) {}
 
                     return post('/app/consulta/nova/fontes/executar', corpo)
-                        .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d, alvo: res.d }; }); });
+                        .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d, alvo: res.d, chavePedido: chavePedido }; }); });
                 })
                 .then(function (res) {
                     if (!res) return;
@@ -3318,6 +3375,9 @@
                         erro(res.d.error || 'Não foi possível iniciar a consulta.');
                         return;
                     }
+
+                    try { localStorage.removeItem(res.chavePedido); } catch (_) {}
+                    pedidoBusca = null;
 
                     // O modal decidiu e sai de cena. A espera vira estado da TELA DA BUSCA, que
                     // é o destino reservado dela desde 2026-09-06: com o lote no endereço ela
@@ -3337,7 +3397,7 @@
     }
 
     // ─────────────────────────────────────────────────────────────────────────────────────────
-    // Linha da tabela inteira abre o processo (27/10/2026). Clique em área livre da linha segue o
+    // Linha da tabela e card inteiros abrem o processo (27/10/2026). Clique em área livre segue o
     // link da classe (o SPA navega); controles, texto selecionado e o próprio link fazem o de
     // sempre. Ctrl/Cmd/Shift ou botão do meio abrem em nova aba; teclado continua no link da
     // classe. Clique na coluna do checkbox marca o checkbox (alvo maior que os 18 px dele).
@@ -3346,12 +3406,12 @@
     // ─────────────────────────────────────────────────────────────────────────────────────────
     function linkDaLinha(e) {
         if (e.defaultPrevented || !e.target.closest) return null;
-        var linha = e.target.closest('.acervo-linha');
+        var linha = e.target.closest('.acervo-linha, .processo-previa, .painel-linha');
         if (!linha) return null;
-        if (e.target.closest('a, button, input, select, textarea, label, summary, [role="button"], [data-sem-clique-linha]')) return null;
+        if (e.target.closest('a, button, input, select, textarea, label, details, [contenteditable], [role="button"], [data-sem-clique-linha]')) return null;
         var selecao = window.getSelection ? window.getSelection() : null;
         if (selecao && !selecao.isCollapsed && linha.contains(selecao.anchorNode)) return null;
-        return linha.querySelector('.acervo-linha__classe[href]');
+        return linha.querySelector('.acervo-linha__classe[href], .processo-previa__numero a[href], .painel-linha__proc a[href]');
     }
 
     if (!window.__acervoLinhaClicavel) {

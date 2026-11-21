@@ -44,9 +44,10 @@
 
     // Saldo abaixo de um mês de carteira não é curiosidade contábil: quando ele zera o
     // monitoramento PAUSA, e pausa em produto de prazo é o risco jurídico do negócio.
-    // A régua é o mensal ESTIMADO (ritmo atual), não a carteira × preço cheio: com preço por
-    // verificação, carteira grande e dormente gasta uma fração do que a multiplicação sugeriria, e
-    // alarmar aí seria pedir recarga que o cliente não precisa.
+    // A régua é o mensal, não a carteira × preço cheio: no preço por processo/mês a cota inclusa do
+    // plano já sai de graça, e no caminho por verificação carteira grande e dormente gasta uma
+    // fração do que a multiplicação sugeriria. Alarmar nos dois casos seria pedir recarga que o
+    // cliente não precisa.
     $saldoCurto = ($mensalEstimado ?? 0) > 0 && $saldo < ($mensalEstimado ?? 0);
 @endphp
 
@@ -74,6 +75,10 @@
             <h1 id="processos-titulo">Processos</h1>
             <p>{{ $totaisTopo['monitorados'] }} {{ $totaisTopo['monitorados'] === 1 ? 'monitorado' : 'monitorados' }}@if($verificadoRef ?? null) · última varredura {{ $verificadoRef->format('d/m, H:i') }}@endif</p>
         </div>
+        <a href="{{ route('app.processos.avisos') }}" data-link data-no-active class="painel-topo__avisos">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>
+            Configurar avisos
+        </a>
     </header>
     <x-processos.caixa-adicionar :fontes-busca="$fontesBusca" />
 
@@ -248,7 +253,14 @@
                 <div><dt>Saldo</dt><dd>{{ \App\Support\Dinheiro::brl($saldo) }}</dd></div>
                 <div><dt>Monitoramento em 30 dias</dt><dd>{{ \App\Support\Dinheiro::brl($gastoMonitoramento30 ?? 0) }}</dd></div>
                 @if($totaisTopo['monitorados'] > 0)
-                    <div><dt>Estimativa no ritmo atual</dt><dd>{{ \App\Support\Dinheiro::brl($mensalEstimado ?? 0) }}/mês</dd></div>
+                    {{-- Por processo/mês (2026-10-31) a conta é FECHADA: processos acima da cota ×
+                         mensalidade. "Estimativa no ritmo atual" era verdade quando a cadência
+                         decidia a fatura, e virou rótulo errado — o ritmo não muda mais o valor. --}}
+                    @if(($unidadeVarredura ?? 'verificação') === 'mês')
+                        <div><dt>Acompanhamento dos processos</dt><dd>{{ \App\Support\Dinheiro::brl($mensalEstimado ?? 0) }}/mês</dd></div>
+                    @else
+                        <div><dt>Estimativa no ritmo atual</dt><dd>{{ \App\Support\Dinheiro::brl($mensalEstimado ?? 0) }}/mês</dd></div>
+                    @endif
                 @endif
             </dl>
             <div class="painel-custos__acoes">
@@ -268,6 +280,7 @@
      "OK/Cancelar" na primeira vez que alguém reintroduzisse o botão. --}}
 @include('autenticado.processos._modal-parar-monitoramento')
 @include('autenticado.processos._modal-confirmar-monitoramento')
+@include('autenticado.processos._modal-vincular-parte')
 </div>
 
 {{-- A reinicialização em navegação SPA vem do mapa `_spaScriptInitializers` em

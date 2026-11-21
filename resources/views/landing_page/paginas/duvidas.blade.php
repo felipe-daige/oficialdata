@@ -97,7 +97,7 @@
         [
             'cat' => 'consultas',
             'q' => 'O que a consulta de CNPJ verifica?',
-            'a' => 'Na escada fiscal são '.$fiscalSourceCount.' fontes em uma única consulta: cadastro da Receita Federal (situação, CNAEs, QSA, capital, regime), CND Federal (PGFN/RFB), CND Estadual (SEFAZ), CND Municipal (prefeitura do participante), CNDT (TST), CRF do FGTS (Caixa) e SINTEGRA (inscrição estadual). O resultado vem normalizado, com data, origem e status por fonte — e vira Score Fiscal e alerta quando algo vence ou fica irregular.',
+            'a' => 'Na escada fiscal são '.$fiscalSourceCount.' fontes em uma única consulta: cadastro da Receita Federal (situação, CNAEs, QSA, capital, regime), CND Federal (PGFN/RFB), CND Estadual (SEFAZ), CND Municipal (prefeitura do participante), CNDT (TST), CRF do FGTS (Caixa) e SINTEGRA (inscrição estadual). O resultado vem normalizado, com data, origem e status por fonte — e vira Score de Risco e alerta quando algo vence ou fica irregular.',
             'link' => ['label' => 'Consulta e monitoramento de CNPJ', 'url' => route('solucoes.ferramenta', ['ferramenta' => 'monitoramento']).'#regularidade'],
         ],
         [

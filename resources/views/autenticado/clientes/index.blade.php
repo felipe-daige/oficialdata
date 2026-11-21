@@ -21,7 +21,7 @@
     $visaoFiscal = auth()->user()->visaoNavegacao() === 'contador';
 @endphp
 
-<div id="clientes-container" class="min-h-screen bg-gray-100">
+<div id="clientes-container" data-spa-init="initClientes" class="min-h-screen bg-gray-100">
 <div class="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-6">
 
     <x-cadastros.cabecalho titulo="Clientes" singular="Cliente" novo-url="/app/cliente/novo" />
@@ -36,7 +36,7 @@
                  celular ganhava dois botões "Filtros", um dentro do outro. --}}
             {{-- Sem `bg-white rounded border`: a moldura agora é do `<section>`. O form continua
                  envolvendo busca E painel para o Enter submeter com o painel fechado. --}}
-            <form id="form-filtros-clientes" method="GET" action="/app/clientes" data-mobile-filters data-mobile-filters-native>
+            <form id="form-filtros-clientes" data-filtros-auto method="GET" action="/app/clientes" data-mobile-filters data-mobile-filters-native>
                 @php
                     $avancadosCliKeys = ['tipo', 'uf', 'regime', 'status', 'importacao'];
                     $avancadosCliAtivos = collect($avancadosCliKeys)->filter(fn ($k) => ! empty($filtros[$k] ?? null))->count();
@@ -475,8 +475,8 @@
 
     function initClientes() {
         var container = document.getElementById('clientes-container');
-        if (!container || container.dataset.initialized === '1') return;
-        container.dataset.initialized = '1';
+        if (!container || container._cadastroInitialized) return;
+        container._cadastroInitialized = true;
         var errorRegion = document.getElementById('clientes-error-region');
 
         // Auto-aplica os filtros ao mudar qualquer select (sem AJAX; form-submit).

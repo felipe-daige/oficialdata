@@ -401,8 +401,8 @@
                 <p class="text-sm font-semibold text-gray-600">Status do trial</p>
                 @if($trialResumo['is_active'] ?? false)
                     <p class="mt-2 text-sm text-gray-700">
-                        @if(auth()->user()->accountOwner()->trial_source === 'trial_empresarial_admin')
-                            Trial do plano {{ \App\Support\TrialOferta::plano() }} aprovado até {{ optional($trialResumo['expires_at'])->format('d/m/Y H:i') }}. Sem bônus de saldo.
+                        @if(\App\Support\TrialOferta::ehManual(auth()->user()->accountOwner()->trial_source))
+                            Trial do plano {{ \App\Support\TrialOferta::planoNomeDe(auth()->user()->accountOwner()->trial_source) }} aprovado até {{ optional($trialResumo['expires_at'])->format('d/m/Y H:i') }}. Sem bônus de saldo.
                         @else
                             Trial ativo: @brl(($trialResumo['remaining'] ?? 0)) em saldo promocional até {{ optional($trialResumo['expires_at'])->format('d/m/Y H:i') }}.
                         @endif

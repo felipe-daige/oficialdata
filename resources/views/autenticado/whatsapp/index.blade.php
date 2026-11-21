@@ -31,14 +31,7 @@
         'resolvidas' => 'Resolvidas',
     ];
 @endphp
-<div class="min-h-screen bg-gray-100">
-    <div class="admin-page w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
-        <div class="mb-4">
-            <h1 class="text-xl sm:text-2xl font-bold text-gray-900">WhatsApp</h1>
-            <p class="text-sm text-gray-500 mt-0.5">Chat ao vivo — suporte e comercial num inbox só.</p>
-        </div>
-
-        @include('autenticado.marketing.partials.nav', ['tab' => 'whatsapp'])
+<x-comunicacao.pagina tab="whatsapp" titulo="WhatsApp" :ampla="true">
 
         {{-- Aviso de vínculo divergente: `WhatsappController::rascunhoDeLead()` acha a conversa por
              telefone mas ela já pertence a OUTRO lead — a thread abre mesmo assim (1 número, 1
@@ -49,7 +42,7 @@
             </div>
         @endif
 
-        <div id="wa-app"
+        <div id="wa-app" data-spa-init="initWhatsapp"
              data-stream-url="{{ route('app.whatsapp.stream') }}"
              data-lista-url="{{ route('app.whatsapp.lista') }}"
              data-mensagens-url="{{ route('app.whatsapp.mensagens', ['conversa' => '__ID__']) }}"
@@ -303,7 +296,6 @@
                 </div>
             </x-slot:rodape>
         </x-modal-painel>
-    </div>
-</div>
+</x-comunicacao.pagina>
 
-<script src="{{ asset('js/whatsapp.js') }}?v={{ @filemtime(public_path('js/whatsapp.js')) ?: time() }}" defer></script>
+<script src="{{ asset('js/whatsapp.js') }}?v={{ @filemtime(public_path('js/whatsapp.js')) ?: time() }}" defer data-spa-init="initWhatsapp"></script>

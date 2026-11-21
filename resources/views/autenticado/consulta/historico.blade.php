@@ -6,6 +6,12 @@
     #consultas-historico-container .hc-filtros-conteudo { padding: 12px 16px; }
     #consultas-historico-container .hc-filtros-grid { gap: 8px; }
     #consultas-historico-container .hc-filtros-acoes { margin-top: 12px; padding-top: 8px; gap: 8px; }
+    #consultas-historico-container .hc-filtros input,
+    #consultas-historico-container .hc-filtros select { display: block; margin-top: 6px; min-height: 44px; font-size: 16px; }
+    @media (min-width: 1280px) {
+        #consultas-historico-container .hc-filtros-grid { grid-template-columns: minmax(260px, 2fr) repeat(3, minmax(0, 1fr)); }
+        #consultas-historico-container .hc-filtros-grid > label:first-child { grid-column: auto; }
+    }
     @media (min-width: 1024px) {
         #consultas-historico-container .historico-consultas th { padding: 8px 12px; }
         #consultas-historico-container .historico-consultas > tbody > tr > td:not([colspan]) { padding: 8px 12px; }
@@ -25,17 +31,16 @@
 @php
     $buscaFiltro = $filtros['busca'] ?? '';
     $statusFiltro = $filtros['status'] ?? '';
-    $planoFiltro = $filtros['plano_id'] ?? '';
     $dataInicio = $filtros['data_inicio'] ?? '';
     $dataFim = $filtros['data_fim'] ?? '';
 @endphp
 
-<div class="bg-gray-100 min-h-screen" id="consultas-historico-container">
+<div class="bg-gray-100 min-h-screen" id="consultas-historico-container" data-spa-init="initConsultaHistorico">
     <div class="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
         <div class="hc-pagina-topo flex items-start justify-between gap-3 sm:gap-4 mb-4 sm:mb-6">
             <div class="min-w-0 flex-1">
                 <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Histórico de Consultas</h1>
-                <p class="hidden sm:block text-sm text-gray-500 mt-1">Consolidado dos lotes executados, valores consumidos e relatórios disponíveis para exportação.</p>
+                <p class="text-sm text-gray-500 mt-1">Encontre uma consulta, confira o resultado e baixe seu relatório.</p>
             </div>
             <a
                 href="/app/consultas"
@@ -64,16 +69,20 @@
                     @endif
                 </div>
             </div>
-            <form method="GET" action="/app/consulta/historico" data-mobile-filters>
+            <form method="GET" action="/app/consulta/historico" data-mobile-filters data-mobile-filters-native>
                 <div class="hc-filtros-conteudo px-4 py-4">
-                    <div class="hc-filtros-grid grid grid-cols-1 md:grid-cols-2 xl:grid-cols-6 gap-3">
+                    <div class="hc-filtros-grid grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
+                        <label class="md:col-span-2 text-sm font-medium text-gray-700">Nome do cliente ou documento
                         <input
-                            type="text"
+                            type="search"
                             name="busca"
                             value="{{ $buscaFiltro }}"
-                            placeholder="Buscar lote, produto ou erro..."
-                            class="w-full px-3 py-2 border border-gray-300 rounded text-sm text-gray-700 focus:ring-1 focus:ring-gray-400 focus:border-gray-400 md:col-span-2"
+                            placeholder="Digite um nome, CPF/CNPJ ou número do lote"
+                            maxlength="100"
+                            class="w-full px-3 py-2 border border-gray-300 rounded text-sm text-gray-700 focus:ring-1 focus:ring-gray-400 focus:border-gray-400 "
                         >
+                        </label>
+                        <label class="text-sm font-medium text-gray-700">Situação
                         <select name="status" class="w-full px-3 py-2 border border-gray-300 rounded text-sm text-gray-700 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
                             <option value="">Todos os status</option>
                             <option value="pendente" {{ $statusFiltro === 'pendente' ? 'selected' : '' }}>Pendente</option>
@@ -82,12 +91,8 @@
                             <option value="parcial" {{ $statusFiltro === 'parcial' ? 'selected' : '' }}>Parcial</option>
                             <option value="erro" {{ $statusFiltro === 'erro' ? 'selected' : '' }}>Erro</option>
                         </select>
-                        <select name="plano_id" class="w-full px-3 py-2 border border-gray-300 rounded text-sm text-gray-700 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
-                            <option value="">Todos os produtos</option>
-                            @foreach(($planosFiltro ?? collect()) as $plano)
-                                <option value="{{ $plano->id }}" {{ (string) $planoFiltro === (string) $plano->id ? 'selected' : '' }}>{{ $plano->nome }}</option>
-                            @endforeach
-                        </select>
+                        </label>
+                        <label class="text-sm font-medium text-gray-700">De
                         <input
                             type="date"
                             name="data_inicio"
@@ -96,6 +101,8 @@
                             value="{{ $dataInicio }}"
                             class="w-full px-3 py-2 border border-gray-300 rounded text-sm text-gray-700 focus:ring-1 focus:ring-gray-400 focus:border-gray-400"
                         >
+                        </label>
+                        <label class="text-sm font-medium text-gray-700">Até
                         <input
                             type="date"
                             name="data_fim"
@@ -104,18 +111,19 @@
                             value="{{ $dataFim }}"
                             class="w-full px-3 py-2 border border-gray-300 rounded text-sm text-gray-700 focus:ring-1 focus:ring-gray-400 focus:border-gray-400"
                         >
+                        </label>
                     </div>
 
                     <div class="hc-filtros-acoes flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mt-4 pt-3 border-t border-gray-200">
-                        <div class="text-sm text-gray-500">
+                        <div class="text-sm text-gray-500" data-historico-contagem>
                             {{ $lotes->total() }} lote{{ $lotes->total() === 1 ? '' : 's' }} encontrado{{ $lotes->total() === 1 ? '' : 's' }}
                         </div>
                         <div class="mobile-filter-actions flex gap-2 w-full sm:w-auto">
                             <button type="submit" class="flex-1 sm:flex-none px-4 py-2 bg-gray-800 text-white hover:bg-gray-700 rounded text-sm font-medium">
-                                Filtrar
+                                Buscar consultas
                             </button>
                             <a href="/app/consulta/historico" data-link class="flex-1 sm:flex-none px-4 py-2 bg-white border border-gray-300 text-gray-600 hover:bg-gray-50 rounded text-sm font-medium text-center">
-                                Limpar
+                                Limpar filtros
                             </a>
                         </div>
                     </div>
@@ -123,6 +131,8 @@
             </form>
         </div>
 
+        <p data-historico-aviso role="status" aria-live="polite" class="text-sm text-gray-600 mb-4">Os resultados atualizam enquanto você digita.</p>
+        <div data-historico-resultados>
         @if($lotes->isNotEmpty())
             <div id="lista-consultas" data-spa-list class="bg-white rounded border border-gray-300 overflow-hidden">
                 <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
@@ -318,16 +328,23 @@
                     <svg class="w-14 h-14 text-gray-300 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
                     </svg>
-                    <h3 class="text-lg font-bold text-gray-900">Nenhuma consulta registrada</h3>
-                    <p class="text-sm text-gray-600 mt-2 mb-6">Execute sua primeira consulta em lote para começar a consolidar o histórico de relatórios e valores consumidos.</p>
+                    <h3 class="text-lg font-bold text-gray-900">{{ ($filtrosAtivos ?? 0) > 0 ? 'Nenhuma consulta encontrada' : 'Nenhuma consulta registrada' }}</h3>
+                    <p class="text-sm text-gray-600 mt-2 mb-6">{{ ($filtrosAtivos ?? 0) > 0 ? 'Tente outro termo ou limpe os filtros para ver todo o histórico.' : 'Suas consultas e relatórios aparecerão aqui após a primeira consulta.' }}</p>
+                    @if(($filtrosAtivos ?? 0) > 0)
+                        <a href="/app/consulta/historico" data-link class="inline-flex px-4 py-2 rounded border border-gray-300 text-gray-700">Limpar filtros</a>
+                    @else
                     <a href="/app/consultas" data-link class="inline-flex items-center gap-2 px-4 py-2 bg-gray-800 text-white hover:bg-gray-700 rounded text-sm font-medium">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
                         </svg>
                         Iniciar Consulta
                     </a>
+                    @endif
                 </div>
             </div>
         @endif
+        </div>
     </div>
 </div>
+
+<script src="{{ asset('js/consulta-historico.js') }}?v={{ filemtime(public_path('js/consulta-historico.js')) }}" data-spa-init="initConsultaHistorico"></script>

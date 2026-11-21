@@ -437,7 +437,7 @@
                 <span class="tk-rotulo tk-rotulo--forte" style="margin: 0;">Todas as APIs abertas</span>
                 <p class="tk-nota" style="margin: 2px 0 8px;">
                     O token chama todas as APIs abertas da conta, inclusive as que abrirem depois — não é preciso escolher.
-                    Fontes sensíveis seguem exigindo a liberação da conta e a <code class="font-mono">finalidade</code> em cada chamada.
+                    Fontes sensíveis seguem exigindo a liberação da conta pela nossa operação.
                 </p>
                 @if ($escoposDisponiveis !== [])
                     <div style="display: flex; flex-wrap: wrap; gap: 6px;">

@@ -52,9 +52,10 @@
     $atrasado = $retorno && $retorno->isPast();
     $primeiroModelo = $modelos[0] ?? null;
 @endphp
-<div class="{{ $simples ? 'mkt-contact-card bg-white rounded-lg border border-gray-300 overflow-hidden' : 'space-y-4' }}">
+<div class="{{ $origem === 'ficha' ? 'mkt-record-grid' : '' }} {{ $simples ? 'mkt-contact-card bg-white rounded-lg border border-gray-300 overflow-hidden' : 'space-y-4' }}">
     {{-- Identidade --}}
-    <div class="{{ $simples ? 'mkt-contact-header p-5 border-b border-gray-200' : 'bg-white rounded border border-gray-300 p-4' }}">
+    <div class="mkt-record-contact {{ $simples ? 'mkt-contact-header p-5 border-b border-gray-200' : 'bg-white rounded border border-gray-300 p-4' }}">
+        @if($origem === 'ficha')<h2 class="mkt-record-section-title">Informações de contato</h2>@endif
         <div class="flex flex-wrap items-start justify-between gap-3">
             <div class="min-w-0 {{ $simples ? 'mkt-contact-identity' : '' }}">
                 @if($simples)<span class="mkt-avatar mkt-contact-avatar" aria-hidden="true">{{ collect(explode(' ', $nome))->filter()->take(2)->map(fn ($parte) => mb_substr($parte, 0, 1))->implode('') }}</span><div class="min-w-0">@endif
@@ -70,9 +71,9 @@
                         @if(! $simples)<span class="text-sm font-mono text-gray-500">#{{ $cliente->id }}</span>@endif
                     </h2>
                 @endif
-                <p class="text-sm text-gray-500 break-all">{{ $cliente->email }}</p>
+                <p class="text-sm text-gray-500 break-all">@if($origem === 'ficha')<span class="mkt-record-label">E-mail</span><a href="mailto:{{ $cliente->email }}">{{ $cliente->email }}</a>@else{{ $cliente->email }}@endif</p>
                 @if($telefoneFmt)
-                    <p class="text-sm text-gray-500">{{ $telefoneFmt }}</p>
+                    <p class="text-sm text-gray-500">@if($origem === 'ficha')<span class="mkt-record-label">Telefone</span><a href="tel:{{ $cliente->telefone }}">{{ $telefoneFmt }}</a>@else{{ $telefoneFmt }}@endif</p>
                 @endif
                 @if($simples)</div>@endif
             </div>
@@ -109,8 +110,9 @@
     {{-- Ações. 🔴 O WhatsApp é o painel interno, nunca `wa.me`: o que sai por fora não volta com
          bolha, ack nem histórico. Ver docs/plataforma/whatsapp.md --}}
     @if($origem !== 'whatsapp')
-        <div class="{{ $simples ? 'mkt-contact-actions p-5 border-b border-gray-200 space-y-3' : 'bg-white rounded border border-gray-300 p-4 space-y-2' }}">
-            @if($temTelefone && app(\App\Support\AccountContext::class)->actor()->podeAcessarWhatsapp())
+        <div class="mkt-record-actions {{ $simples ? 'mkt-contact-actions p-5 border-b border-gray-200 space-y-3' : 'bg-white rounded border border-gray-300 p-4 space-y-2' }}">
+            @if($origem === 'ficha')<h2 class="mkt-record-section-title">Conversar com {{ \Illuminate\Support\Str::before($nome, ' ') }}</h2><p class="mkt-record-help">Abra a conversa ou registre abaixo o que ficou combinado.</p>@endif
+            @if($temTelefone && $ator?->podeAcessarWhatsapp())
                 {{-- Enviar SEM sair da fila. O botão "Abrir WhatsApp" continua logo abaixo para
                      quem quer conversar de verdade; o que se elimina aqui é o pedágio de trocar
                      de aba, mandar a mesma boas-vindas e voltar, lead a lead.
@@ -158,7 +160,7 @@
             <summary class="cursor-pointer text-base font-semibold text-gray-900">Atualizar a situação</summary>
             <div class="mt-4">
     @else
-        <div class="bg-white rounded border border-gray-300 p-4">
+        <div class="mkt-record-followup bg-white rounded border border-gray-300 p-4">
             <h3 class="text-base font-semibold text-gray-900 mb-3">Atualizar a situação</h3>
     @endif
         <x-marketing.registro-contato :cliente="$cliente" :origem="$origem" :conversa-id="$conversaId" :filtros="$filtros" />
@@ -170,7 +172,7 @@
             <details class="p-5 border-b border-gray-200">
                 <summary class="cursor-pointer text-base font-semibold text-gray-900">Dados do cadastro</summary>
         @else
-            <div class="bg-white rounded border border-gray-300 p-4">
+            <div class="mkt-record-registration bg-white rounded border border-gray-300 p-4">
                 <h3 class="text-base font-semibold text-gray-900 mb-3">O que respondeu no cadastro</h3>
         @endif
             <dl class="space-y-2 {{ $simples ? 'mt-4' : '' }}">
@@ -190,7 +192,7 @@
             <summary class="cursor-pointer text-base font-semibold text-gray-900">Histórico de contatos <span class="text-sm font-normal text-gray-500">({{ ($historico ?? collect())->count() }})</span></summary>
             <div class="mt-3">
     @else
-        <div class="bg-white rounded border border-gray-300 p-4">
+        <div class="mkt-record-history bg-white rounded border border-gray-300 p-4">
             <h3 class="text-base font-semibold text-gray-900 mb-3">Histórico de contatos</h3>
     @endif
         @forelse($historico ?? collect() as $contato)
@@ -198,7 +200,7 @@
                 <p class="text-sm">
                     <span class="font-semibold text-gray-800">{{ HoraBr::de($contato->contatado_em, 'd/m/Y H:i') }}</span>
                     <span class="text-gray-500">· {{ $contato->canalLabel() }} ·</span>
-                    <span class="font-semibold" style="color:{{ $simples ? 'var(--mkt-result-'.$contato->resultado.', #6b7280)' : ($corResultado[$contato->resultado] ?? '#6b7280') }}">{{ $contato->resultadoLabel() }}</span>
+                    <span class="font-semibold" style="color:{{ ($simples || $origem === 'ficha') ? 'var(--mkt-result-'.$contato->resultado.', #6b7280)' : ($corResultado[$contato->resultado] ?? '#6b7280') }}">{{ $contato->resultadoLabel() }}</span>
                 </p>
                 @if($contato->anotacao)
                     <p class="text-sm text-gray-600 mt-0.5 whitespace-pre-line">{{ $contato->anotacao }}</p>
@@ -225,7 +227,7 @@
                             @foreach($filtros as $campo => $valor)
                                 <input type="hidden" name="{{ $campo }}" value="{{ $valor }}">
                             @endforeach
-                            <button type="submit" class="text-sm font-semibold" style="color:{{ $simples ? 'var(--mkt-error, #b91c1c)' : '#b91c1c' }}">Remover</button>
+                            <button type="submit" class="text-sm font-semibold" style="color:{{ ($simples || $origem === 'ficha') ? 'var(--mkt-error, #b91c1c)' : '#b91c1c' }}">Remover</button>
                         </form>
                     @endif
                 </div>

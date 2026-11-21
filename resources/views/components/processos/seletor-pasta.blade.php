@@ -4,6 +4,7 @@
      conta e, no Sem pasta, o recorte da tela para o "Adicionar os N". O JS delega no documento.
      Spec: docs/produtos/monitoramento-processos/acervo-por-cliente.md --}}
 @auth
+    <link rel="stylesheet" href="{{ asset('css/processos-pasta-seletor.css') }}?v={{ filemtime(public_path('css/processos-pasta-seletor.css')) }}">
     @php
         $pastasDoSeletor = \App\Models\ProcessoPasta::where('user_id', auth()->id())
             ->withCount('processos')->orderBy('nome')->get(['id', 'nome'])

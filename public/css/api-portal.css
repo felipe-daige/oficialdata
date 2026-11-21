@@ -684,7 +684,45 @@
     }
 }
 
+/* Menu da conta: conserva o popover, rail, drawer e tokens da sidebar canônica. */
+.portal-sidebar .portal-account-heading {
+    padding: 10px 12px 14px;
+    margin-bottom: 6px;
+    border-bottom: 1px solid var(--sb-cor-borda);
+}
+.portal-sidebar .portal-account-title {
+    display: block;
+    color: var(--sb-cor-texto);
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.5;
+}
+.portal-sidebar .portal-account-email {
+    display: block;
+    margin-top: 2px;
+    color: var(--sb-cor-texto-2);
+    font-size: 14px;
+    line-height: 1.5;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.portal-sidebar .sidebar__user-menu-item {
+    color: var(--sb-cor-texto-2);
+    font-size: 16px;
+    text-align: left;
+}
+.portal-sidebar .sidebar__user-menu-item:hover {
+    color: var(--p-link);
+    background: var(--p-tint);
+}
+.portal-sidebar .sidebar__user-menu-divider {
+    margin: 6px 12px;
+}
+
 /* Documentação dentro da casca autenticada. */
+/* Telas de cartões sem o teto de 1370px (12/11/2026): o conteúdo ocupava só o miolo da tela. */
+.portal-content--larga { max-width:none; }
 .portal-docs-nav { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:20px; }
 .portal-docs-nav a { display:inline-flex; align-items:center; min-height:44px; padding:10px 14px; border:1px solid var(--p-border); border-radius:8px; color:var(--p-link); background:var(--p-surface); font-size:14px; }
 .portal-docs-nav a:hover, .portal-docs-nav a[aria-current="page"] { background:var(--p-tint); border-color:var(--p-link); }

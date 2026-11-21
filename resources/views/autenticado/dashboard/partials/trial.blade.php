@@ -21,7 +21,7 @@
     $tRem = (float) ($trialResumo['remaining'] ?? 0);
     $tCredPct = $tGranted > 0 ? max(2, min(100, (int) round($tRem / $tGranted * 100))) : 0;
     // Saldo acabando é o aviso que muda o comportamento; o vermelho fica reservado pra ele.
-    $trialManual = auth()->user()->accountOwner()->trial_source === 'trial_empresarial_admin';
+    $trialManual = \App\Support\TrialOferta::ehManual(auth()->user()->accountOwner()->trial_source);
     $tAcabando = $trialOn && ($trialManual ? $tDiasRest <= 1 : $tCredPct <= 20);
     $tHex = ! $trialOn ? '#b45309' : ($tAcabando ? '#b91c1c' : '#1e4679');
 @endphp
@@ -45,7 +45,12 @@
                 </div>
 
                 @if($trialManual)
-                    <p class="text-base text-gray-700">Benefícios do plano {{ \App\Support\TrialOferta::plano() }} até a data indicada. Certidões usam a cota de ordinárias; extraordinárias e cartórios são cobrados à parte.</p>
+                    @php $trialFonte = auth()->user()->accountOwner()->trial_source; @endphp
+                    @if ($trialFonte === \App\Support\TrialOferta::MANUAL_INTEGRADOR)
+                        <p class="text-base text-gray-700">Benefícios do plano {{ \App\Support\TrialOferta::planoNomeDe($trialFonte) }} até a data indicada: acesso à API, preço de assinante por requisição e taxa reduzida de cartório. O emolumento do cartório é cobrado à parte.</p>
+                    @else
+                        <p class="text-base text-gray-700">Benefícios do plano {{ \App\Support\TrialOferta::planoNomeDe($trialFonte) }} até a data indicada. Certidões usam a cota de ordinárias; extraordinárias e cartórios são cobrados à parte.</p>
+                    @endif
                 @else
                 <div class="min-w-0 flex-1 max-w-sm">
                     <div class="flex items-baseline justify-between gap-3">

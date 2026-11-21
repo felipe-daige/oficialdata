@@ -61,7 +61,7 @@
     // para pôr na pasta, então inclui monitorados e a barra oferece "Adicionar à pasta".
     $organizarLista = $modo !== 'clientes' && ! $listarPastas;
     $recorteSemPasta = array_filter(\Illuminate\Support\Arr::only($queryFiltros, ['busca', 'filtro', 'area', 'grau', 'tribunal', 'recencia', 'alvo', 'pasta']), fn ($v) => $v !== '' && $v !== null);
-    $iconeSemPasta = '<svg class="acervo-icone-sem-pasta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2.6 2.2" stroke-linecap="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10H3Z"/></svg>';
+    $iconeSemPasta = '<svg width="18" height="18" class="acervo-icone-sem-pasta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2.6 2.2" stroke-linecap="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10H3Z"/></svg>';
     $iconePastaMais = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10H3Z"/><path d="M12 10v6M9 13h6"/></svg>';
 @endphp
 
@@ -224,14 +224,14 @@
     <link rel="stylesheet" href="{{ asset('css/acervo-tabela.css') }}?v={{ filemtime(public_path('css/acervo-tabela.css')) }}">
     <details class="acervo-busca-geral mb-4">
         <summary>
-            <svg class="acervo-busca-geral__icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <svg width="18" height="18" class="acervo-busca-geral__icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
             <span class="acervo-busca-geral__titulo">Filtrar o acervo</span>
             @if($filtrosAtivos)
                 <span class="acervo-busca-geral__ativos">{{ count($filtrosAtivos) }} {{ count($filtrosAtivos) === 1 ? 'filtro' : 'filtros' }}: {{ implode(' · ', $filtrosAtivos) }}</span>
             @else
                 <span class="acervo-busca-geral__dica">cliente, parte, número, classe ou assunto</span>
             @endif
-            <svg class="acervo-busca-geral__seta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            <svg width="18" height="18" class="acervo-busca-geral__seta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
         </summary>
     @else
     <link rel="stylesheet" href="{{ asset('css/acervo-tabela.css') }}?v={{ filemtime(public_path('css/acervo-tabela.css')) }}">

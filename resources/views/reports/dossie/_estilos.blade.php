@@ -1,3 +1,4 @@
+@include('reports.consulta-lote._estilos')
 <style>
     .grid2 { width:100%; border-collapse:separate; border-spacing:8px 0; }
     .grid2 > tbody > tr > td { width:50%; vertical-align:top; }
@@ -18,5 +19,4 @@
     {{-- .ident (ficha de identificação) mora em reports/layout.blade.php — compartilhada por todos os PDFs. --}}
     .score-bar { background:#f3f4f6; height:14px; width:100%; }
     .comprovante a { color:#1d4ed8; font-size:10pt; }
-    .secao-body { padding:8px; }
 </style>

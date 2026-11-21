@@ -79,12 +79,12 @@
                         @endif
                         <div class="flex flex-wrap gap-1.5">
                             @foreach($dados['ufs'] as $uf)
-                                {{-- Hex inline: Tailwind v4 compila cor em oklch e não renderiza em
-                                     todo browser — regra do design system. --}}
+                                {{-- Cor inline por token `--ui-*` (nunca classe Tailwind de cor — regra do
+                                     design system): o token troca no tema escuro, o hex fixo não. --}}
                                 @php
                                     $estilo = $dados['coberta']
-                                        ? ['bg' => '#f8fafc', 'fg' => '#475569', 'br' => '#e2e8f0', 'ponto' => null]
-                                        : ['bg' => '#fffbeb', 'fg' => '#b45309', 'br' => '#fde68a', 'ponto' => '#f59e0b'];
+                                        ? ['bg' => 'var(--ui-surface-muted)', 'fg' => 'var(--ui-text-soft)', 'br' => 'var(--ui-border-soft)', 'ponto' => null]
+                                        : ['bg' => 'var(--ui-tint-amber-bg)', 'fg' => 'var(--ui-tint-amber-text)', 'br' => 'var(--ui-tint-amber-border)', 'ponto' => '#f59e0b'];
                                 @endphp
                                 <span class="cobertura-trf-uf inline-flex items-center gap-1 rounded border px-2 py-1 text-sm leading-none"
                                       data-busca="{{ \Illuminate\Support\Str::ascii(mb_strtolower($uf['sigla'].' '.$uf['nome'].' '.$regiao)) }}"

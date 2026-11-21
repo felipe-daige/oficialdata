@@ -71,21 +71,15 @@
     }
     #mkt-page button:disabled { opacity: 0.6; cursor: not-allowed; }
 </style>
-<div class="min-h-screen bg-gray-100" id="mkt-page">
-    <div class="admin-page w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
-        <div class="mkt-heading mb-2 flex items-center justify-between gap-3">
-            <div><p class="mkt-eyebrow">Central de relacionamento</p><h1 class="text-xl sm:text-2xl font-bold text-gray-900">Marketing</h1></div>
+<x-comunicacao.pagina id="mkt-page" tab="clientes" titulo="Clientes novos">
+        <x-slot:acoes>
             {{-- Sem `data-link`: a resposta é um arquivo, e o SPA jogaria o CSV dentro do #app. --}}
             <a href="/app/marketing/exportar.csv?{{ http_build_query(array_merge($manter, ['situacao' => $filtros['situacao']])) }}"
                class="admin-action inline-flex items-center gap-1.5 px-3 py-2 rounded-md border border-gray-300 text-sm font-bold text-gray-700 bg-white hover:bg-gray-50">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>
                 Gerar relatório CSV
             </a>
-        </div>
-
-        <p class="text-sm text-gray-500 mb-4">Seu dia de contatos: priorize os retornos e continue cada conversa com contexto.</p>
-
-        @include('autenticado.marketing.partials.nav', ['tab' => 'clientes'])
+        </x-slot:acoes>
 
         @include('autenticado.marketing.partials.avisos')
 
@@ -99,7 +93,7 @@
              20 leads, então o painel nascia mais de uma tela abaixo — selecionar alguém e ter de
              rolar até o formulário era o trabalho inteiro. Em `lg+` nada muda: as duas colunas
              lado a lado, que é o que `max-lg:hidden` deixa de valer acima de `lg`. --}}
-        <div class="lg:flex lg:gap-4 lg:items-start" id="mkt-split">
+        <div class="lg:flex lg:gap-4 lg:items-start" id="mkt-split" data-spa-init="initMarketingFila">
             <div class="bg-white rounded-lg border border-gray-300 lg:w-96 lg:shrink-0 {{ ($leadExplicito ?? false) ? 'max-lg:hidden' : '' }}"
                  id="mkt-fila" data-spa-list>
                 @include('autenticado.marketing.partials.fila')
@@ -136,38 +130,5 @@
         </div>
 
 
-        {{-- Confirmação do mutirão. FORA de `#mkt-fila` de propósito: a fila inteira é reinjetada
-             por AJAX a cada troca de lead, e um modal lá dentro seria recriado no meio da leitura
-             (perdendo o conteúdo e os listeners).
-
-             🔴 Ninguém dispara às cegas: a caixa lista quem recebe, o TEXTO exato de cada um e
-             quem fica de fora com o motivo. Num envio único o erro aparece na hora; num lote, o
-             erro que ninguém vê é o caro — e quem recebe é gente de verdade, com o número da
-             empresa no remetente. --}}
-        <x-modal-painel id="mkt-modal-disparo" titulo="Enviar boas-vindas" largura="40rem">
-            <div class="space-y-3">
-                <p id="mkt-disparo-resumo" class="text-sm text-gray-600">Calculando…</p>
-
-                <div id="mkt-disparo-enviaveis" class="max-h-72 overflow-y-auto border border-gray-200 rounded divide-y divide-gray-100"></div>
-
-                <div id="mkt-disparo-pulados-bloco" class="hidden">
-                    <p class="text-sm font-bold text-gray-900 mb-1">Ficam de fora</p>
-                    <ul id="mkt-disparo-pulados" class="text-sm text-gray-600 space-y-0.5"></ul>
-                </div>
-
-                {{-- O ritmo não é detalhe de implementação: quem clica precisa saber que o lote
-                     leva meia hora, senão acha que travou e clica de novo. --}}
-                <p id="mkt-disparo-ritmo" class="text-sm text-gray-500"></p>
-                <p id="mkt-disparo-erro" class="hidden text-sm" style="color:#b91c1c"></p>
-            </div>
-
-            <x-slot:rodape>
-                <div class="flex items-center gap-2">
-                    <x-botao-modal id="mkt-disparo-confirmar">Confirmar envio</x-botao-modal>
-                    <x-botao-modal variante="saida" id="mkt-disparo-cancelar">Cancelar</x-botao-modal>
-                </div>
-            </x-slot:rodape>
-        </x-modal-painel>
-    </div>
-</div>
+</x-comunicacao.pagina>
 <script src="{{ asset('js/marketing-fila.js') }}?v={{ @filemtime(public_path('js/marketing-fila.js')) ?: time() }}" defer data-spa-init="initMarketingFila"></script>

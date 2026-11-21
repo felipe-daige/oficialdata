@@ -59,20 +59,13 @@
                             $classif = $score->classificacao ?? 'nao_avaliado';
                             $inconclusivo = $classif === 'inconclusivo';
                             $hex = $riskSvc->getCorClassificacao($classif);
-                            // Piso aplicado: classificação persistida acima da faixa numérica do total.
-                            $classifNumerica = $riskSvc->classificar($score->score_total);
-                            $pisoAplicado = ! $inconclusivo && $score->score_total !== null && $classif !== $classifNumerica;
                         @endphp
                         <div class="text-center flex-shrink-0">
                             <div class="text-3xl font-bold font-mono" style="color: {{ $hex }}">{{ $inconclusivo || $score->score_total === null ? '—' : $score->score_total }}</div>
                             <span class="whitespace-nowrap inline-flex items-center px-2 py-0.5 rounded text-sm font-semibold text-white mt-1" style="background-color: {{ $hex }}">
                                 {{ $riskSvc->getLabelClassificacao($classif) }}
                             </span>
-                            @if($inconclusivo)
-                                <p class="mt-1 text-sm text-gray-500 leading-tight max-w-[190px]">{{ $riskSvc->faltaParaConcluir(['cnd_federal' => $score->score_cnd_federal, 'cnd_estadual' => $score->score_cnd_estadual, 'fgts' => $score->score_fgts, 'trabalhista' => $score->score_trabalhista]) }}</p>
-                            @elseif($pisoAplicado)
-                                <p class="mt-1 text-sm leading-tight max-w-[190px]" style="color: {{ $hex }}">Classificação elevada por irregularidade conhecida (certidão positiva ou situação cadastral) — o piso vence a média.</p>
-                            @endif
+                            <p class="mt-1 text-sm text-gray-500 leading-tight max-w-[220px]">{{ $score->motivo_conclusao }}</p>
                         </div>
                     @else
                         <div class="text-center flex-shrink-0">
@@ -257,22 +250,16 @@
             <div class="lg:col-span-2 space-y-6">
                 <div class="bg-white rounded border border-gray-300 overflow-hidden">
                     <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-                        <span class="text-base font-semibold text-gray-900">{{ $isCpf ? 'Risco de Crédito (CPF)' : 'Detalhamento do Score' }}</span>
+                        <span class="text-base font-semibold text-gray-900">Score de Risco por eixo</span>
                     </div>
                     <div class="p-5">
 
-                    @if($isCpf)
-                        <div class="text-center py-8">
-                            <div class="text-3xl font-bold text-gray-500 font-mono">—</div>
-                            <h4 class="mt-3 text-sm font-semibold text-gray-900">Risco de crédito não avaliado</h4>
-                            <p class="mt-2 text-sm text-gray-500 max-w-2xl mx-auto">{{ $riscoCpf['mensagem'] ?? \App\Services\Risk\RiscoCreditoCpfService::MENSAGEM_NAO_AVALIADO }}</p>
-                            <p class="mt-3 text-sm text-gray-500">A movimentação EFD permanece visível como evidência comercial, sem ser convertida em score.</p>
-                        </div>
-                    @elseif($score)
+                    @if($score)
                         @include('autenticado.partials._score-detalhamento', [
                             'detalhamento' => $detalhamento ?? [],
                             'scoreTotal' => $score->score_total,
                             'classificacao' => $score->classificacao,
+                            'cobertura' => (array) $score->cobertura,
                             'comHeadline' => false,
                         ])
 
@@ -285,41 +272,28 @@
                         </div>
                         @endif
 
-                        {{-- Metodologia (mesma fonte do PDF: RiskScoreService::metodologia) --}}
+                        {{-- Metodologia (mesma fonte do PDF: RiskScoreService::metodologiaEixos) --}}
                         @if(!empty($metodologia))
                             <details class="mt-4 border border-gray-200 rounded">
                                 <summary class="px-3 py-2 text-sm font-semibold text-gray-600 cursor-pointer select-none bg-gray-50 hover:bg-gray-100">Como o risco é classificado</summary>
                                 <div class="px-3 py-3 space-y-3 text-sm text-gray-600 leading-relaxed border-t border-gray-200">
                                     <div>
-                                        <p class="font-semibold text-gray-700 mb-1">1. Fontes, pesos e penalidades</p>
-                                        <table class="w-full text-sm">
-                                            <thead>
-                                                <tr class="text-left text-sm text-gray-500">
-                                                    <th class="py-1">Fonte</th><th class="py-1 text-right">Peso</th><th class="py-1 text-right">Se irregular</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody class="divide-y divide-gray-100">
-                                                @foreach($metodologia['categorias'] as $cat)
-                                                    <tr>
-                                                        <td class="py-1">{{ $cat['label'] }}</td>
-                                                        <td class="py-1 text-right font-mono">{{ $cat['peso_pct'] }}%</td>
-                                                        <td class="py-1 text-right font-mono">{{ $cat['penalidade'] !== null ? '+'.$cat['penalidade'].' pts' : 'até +100 pts' }}</td>
-                                                    </tr>
-                                                @endforeach
-                                            </tbody>
-                                        </table>
-                                        <p class="mt-1 text-gray-500">Média ponderada só das fontes avaliadas — fonte não consultada não penaliza. Situação cadastral: ATIVA = 0 · SUSPENSA = 50 · INAPTA/BAIXADA/NULA = 100.</p>
-                                    </div>
-                                    <div>
-                                        <p class="font-semibold text-gray-700 mb-1">2. Piso por irregularidade conhecida</p>
-                                        <p class="text-gray-500 mb-1">Débito ou situação irregular conhecida nunca fica "Baixo Risco" — a classificação mínima vence a média:</p>
+                                        <p class="font-semibold text-gray-700 mb-1">1. Eixos</p>
                                         <ul class="space-y-0.5">
-                                            @foreach($metodologia['pisos'] as $p)
-                                                <li>{{ $p['fonte'] }} → mínimo <strong>{{ $p['piso'] }}</strong></li>
+                                            @foreach($metodologia['eixos'] as $eixo)
+                                                <li><strong>{{ $eixo['label'] }}:</strong> {{ $eixo['exemplos'] }}</li>
                                             @endforeach
                                         </ul>
                                     </div>
-                                    <p class="text-gray-500"><strong>Cobertura mínima:</strong> {{ $metodologia['cobertura'] }}</p>
+                                    <div>
+                                        <p class="font-semibold text-gray-700 mb-1">2. Gravidade de cada apontamento</p>
+                                        <ul class="space-y-0.5">
+                                            @foreach($metodologia['gravidades'] as $g)
+                                                <li>{{ $g['fonte'] }} → <strong>{{ $g['regra'] }}</strong></li>
+                                            @endforeach
+                                        </ul>
+                                    </div>
+                                    <p class="text-gray-500"><strong>Como se lê:</strong> {{ $metodologia['cobertura'] }}</p>
                                 </div>
                             </details>
                         @endif
@@ -342,12 +316,10 @@
                      da Consulta CNPJ (substitui o dump JSON de dados_consultados). --}}
                 <div class="bg-white rounded border border-gray-300 overflow-hidden">
                     <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-                        <span class="text-base font-semibold text-gray-900">{{ $isCpf ? 'Limites da Avaliação de Crédito' : 'Última Consulta — Certidões e Cadastro' }}</span>
+                        <span class="text-base font-semibold text-gray-900">Última consulta — fontes consultadas</span>
                     </div>
                     <div class="p-5">
-                        @if($isCpf)
-                            <p class="text-sm text-gray-600 leading-relaxed">O acervo atual não contém histórico de pagamentos, atrasos, inadimplência, renda, capacidade de pagamento ou restrições financeiras deste CPF. Certidões e situação cadastral de CNPJ não se aplicam a pessoa física.</p>
-                        @elseif(!empty($detalheConsultaHtml))
+                        @if(!empty($detalheConsultaHtml))
                             {!! $detalheConsultaHtml !!}
                         @else
                             <p class="text-sm text-gray-500">Nenhuma consulta de certidões realizada ainda. <a href="/app/consultas" data-link class="text-gray-700 underline hover:text-gray-900">Consultar agora</a>.</p>

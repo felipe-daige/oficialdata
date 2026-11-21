@@ -9,7 +9,7 @@
             @if($icon){{ $icon }}@endif
             <span class="sidebar__item-label truncate">{{ $title }}</span>
         </div>
-        <svg class="sidebar__group-arrow" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+        <svg width="14" height="14" class="sidebar__group-arrow" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m9 5 7 7-7 7" />
         </svg>
     </button>

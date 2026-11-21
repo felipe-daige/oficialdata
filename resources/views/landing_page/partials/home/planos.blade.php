@@ -2,7 +2,7 @@
     <div class="wrap">
         <div class="sec__head">
             <h2 id="home-planos-titulo">Comece grátis. Assine quando a rotina pedir.</h2>
-            <p>Escolha o plano para a sua rotina jurídica ou investigativa.</p>
+            <p>Escolha o plano para a sua rotina jurídica, investigativa ou de integração.</p>
         </div>
 
         @if($gratuito = $homeAoVivo['plano_gratuito'])
@@ -31,6 +31,18 @@
                 <h3 class="od-home-offers__category">{{ $grupo['nome'] }}</h3>
                 <div class="od-home-offers__grid" style="--home-plans-count: {{ count($grupo['planos']) }}">
                     @foreach($grupo['planos'] as $coluna)
+                        @if($categoria === 'integrador')
+                            @include('components.planos.integrador-home', ['coluna' => $coluna])
+                            @continue
+                        @endif
+                        @if($categoria === 'investigativo')
+                            @include('components.planos.investigacao-home', ['coluna' => $coluna])
+                            @continue
+                        @endif
+                        @if($categoria === 'juridico')
+                            @include('components.planos.juridico-home', ['coluna' => $coluna])
+                            @continue
+                        @endif
                         <article class="od-home-offer {{ $coluna['is_recomendado'] ? 'od-home-offer--featured' : '' }}" data-home-plano="{{ $coluna['codigo'] }}">
                             <div class="od-home-offer__top">
                                 <h4>{{ $coluna['nome'] }}</h4>
@@ -55,9 +67,18 @@
                         </article>
                     @endforeach
                 </div>
+                @if($categoria === 'juridico')
+                    <dl class="od-home-juridico-legenda">
+                        <div><dt>Consulta por OAB</dt><dd>Localize processos vinculados às inscrições incluídas. A consulta da carteira e o acompanhamento automático têm limites distintos.</dd></div>
+                        <div><dt>Acompanhamento</dt><dd>Receba atualizações dos processos que você já conhece, dentro da cota do plano.</dd></div>
+                        <div><dt>Descoberta automática</dt><dd>Busque novos processos por CPF/CNPJ semanalmente. Cada busca corresponde a um documento, tribunal e grau elegíveis.</dd></div>
+                    </dl>
+                @endif
                 <p class="od-home-offers__terms">
                     @if($categoria === 'juridico')
-                        Consultas e certidões elegíveis compartilham a cota. Cartórios são cobrados à parte. Cada combinação de partes corresponde a cliente, tribunal e grau.
+                        Consultas e certidões elegíveis compartilham a cota mensal. Cartórios são cobrados à parte. Cobertura, requisitos e condições de cada serviço são informados antes da contratação.
+                    @elseif($categoria === 'integrador')
+                        Taxas reduzidas na API e na plataforma. Mensalidade e pedidos são cobrados separadamente; o orçamento informa o total antes de confirmar.
                     @else
                         Localizações e consultas de crédito têm cotas próprias. O limite diário do Ilimitado não permite consultas excedentes. Outros serviços seguem as condições do plano.
                     @endif

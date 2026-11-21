@@ -49,6 +49,11 @@
 /* O botão de fechar só ocupa espaço no drawer móvel. */
 @media (max-width: 767px) {
     .topbar__troca-espaco { display: none; }
+    .topbar__troca-espaco--compacta { display: block; margin: 0; }
+    .topbar__troca-espaco--compacta .topbar__espaco { width: 44px; height: 44px; padding: 0; }
+    .topbar__troca-espaco--compacta :is(.topbar__espaco-rotulo, .topbar__espaco-seta) { display: none; }
+    .admin-console-shell .mobile-auth-topbar__inner { flex-wrap: wrap; }
+    .admin-console-shell .mobile-auth-topbar__inner > .topbar__acoes { flex-basis: 100%; width: 100%; justify-content: space-between; }
     .sidebar:not(.sidebar--open) { visibility: hidden; }
     .sidebar.sidebar--open { visibility: visible; }
     .sidebar__brand { padding-block: 9px; }

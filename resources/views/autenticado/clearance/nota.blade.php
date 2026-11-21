@@ -221,7 +221,7 @@
                         <dd class="font-medium text-gray-900">{{ $nota->emit_uf ?? '-' }}</dd>
                     </div>
                     @if($nota->emitente)
-                        <a href="/app/score-fiscal/participante/{{ $nota->emit_participante_id }}" data-link class="inline-flex text-sm text-gray-600 hover:text-gray-900 hover:underline">
+                        <a href="/app/score-risco/participante/{{ $nota->emit_participante_id }}" data-link class="inline-flex text-sm text-gray-600 hover:text-gray-900 hover:underline">
                             Ver score de risco do emitente
                         </a>
                     @endif
@@ -246,7 +246,7 @@
                         <dd class="font-medium text-gray-900">{{ $nota->dest_uf ?? '-' }}</dd>
                     </div>
                     @if($nota->destinatario)
-                        <a href="/app/score-fiscal/participante/{{ $nota->dest_participante_id }}" data-link class="inline-flex text-sm text-gray-600 hover:text-gray-900 hover:underline">
+                        <a href="/app/score-risco/participante/{{ $nota->dest_participante_id }}" data-link class="inline-flex text-sm text-gray-600 hover:text-gray-900 hover:underline">
                             Ver score de risco do destinatário
                         </a>
                     @endif

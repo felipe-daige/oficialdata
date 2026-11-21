@@ -42,6 +42,34 @@ try {
         await page.locator('[data-perfil-executivo]').waitFor();
         await page.evaluate(() => document.fonts.ready);
         await page.mouse.move(width - 5, 100);
+        const identidade = await page.locator('.pe-identidade-texto').innerText();
+        assert.equal(await page.locator('[data-perfil-tipo]').innerText(), dono.startsWith('participante') ? 'PERFIL DO PARTICIPANTE' : 'PERFIL DO CLIENTE', 'tipo de perfil explícito acima do nome');
+        const cabecalho = await page.locator('.pe-identidade').innerHTML();
+        if (secao === 'consultas') {
+            await page.locator('.pe-abas a').first().click();
+            await page.waitForFunction(() => document.querySelector('[data-perfil-executivo]')?.dataset.secao === 'resumo');
+            assert.equal(await page.locator('.pe-identidade-texto').innerText(), identidade, 'identidade preservada ao trocar de aba');
+            assert.equal(await page.locator('.pe-identidade').innerHTML(), cabecalho, 'mesmo avatar, nome, documento, etiquetas e ações');
+            await page.locator('.pe-abas a').filter({hasText: /^Consultas$/}).click();
+            await page.waitForFunction(() => document.querySelector('[data-perfil-executivo]')?.dataset.secao === 'consultas');
+        }
+        await page.mouse.move(width - 5, 100);
+        assert.equal(await page.locator('.pe-indice').count(), 0, 'sem navegação lateral local');
+        assert.equal(await page.locator('.pe-abas').isVisible(), true, 'seções sempre no topo');
+        const abas = page.locator('.pe-abas');
+        assert.equal(await abas.locator('a[aria-current="page"]').innerText(), secao === 'consultas' ? 'Consultas' : 'Visão geral');
+        const editar = page.locator('[data-perfil-acoes-superiores] [data-proximos-passos-acoes] > a').first();
+        assert.equal(await editar.innerText(), 'Editar cadastro', 'mesma ação principal para cliente e participante');
+        assert.ok((await editar.getAttribute('href')).endsWith('/editar'));
+        if (dono.startsWith('participante')) {
+            const origem = page.locator('[data-perfil-origem]');
+            assert.equal(await origem.count(), 1, 'origem no mesmo componente canônico');
+            await origem.locator('summary').click();
+            assert.ok((await origem.innerText()).length > 'Origem do cadastro'.length);
+            await origem.locator('summary').click();
+            assert.equal(await page.locator('#btn-criar-assinatura').count(), dono === 'participantepf' ? 0 : 1, 'regra PF/PJ da assinatura preservada');
+        }
+        assert.ok(await abas.evaluate(e => e.getBoundingClientRect().bottom <= document.querySelector('.pe-conteudo').getBoundingClientRect().top), 'abas antes do conteúdo');
         const semOverflow = await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
         if (!semOverflow) {
             console.log(await page.evaluate(() => ({viewport:innerWidth,documento:document.documentElement.scrollWidth,larguras:[...document.querySelectorAll('body,#app,.perfil-executivo,.pe-principal,.pe-abas,.pe-conteudo,.pe-carte,.pe-valeurs-table')].map(n=>({classe:n.className,x:n.getBoundingClientRect().x,w:n.getBoundingClientRect().width,scroll:n.scrollWidth,overflow:getComputedStyle(n).overflowX}))})));
@@ -53,6 +81,7 @@ try {
         assert.ok(fonte.includes('Inter'), fonte);
         const pequenos = await page.locator('.perfil-executivo').evaluate(e => [...e.querySelectorAll('a,p,span,h1,h2,h3,dt,dd,td,th,input,select,button')].filter(n => n.getClientRects().length && parseFloat(getComputedStyle(n).fontSize) < 14).map(n => [n.tagName, n.className, getComputedStyle(n).fontSize]));
         assert.deepEqual(pequenos, [], `texto menor que 14px ${caso}`);
+        await page.evaluate(() => window.scrollTo(0, 0));
         await page.screenshot({path: `${out}/${caso}-${width}-${theme}.png`, fullPage: true});
         const valores = page.locator('.pe-graphique details');
         if (await valores.count()) {
@@ -70,7 +99,7 @@ try {
             await page.getByRole('link', {name: 'Ver todas as consultas', exact: true}).click();
             await page.waitForURL(url => url.searchParams.get('secao') === 'consultas');
             await page.locator('[data-secao="consultas"]').waitFor();
-            await page.locator('.pe-abas a, .pe-indice nav a').filter({hasText: 'Visão geral'}).filter({visible:true}).first().click();
+            await page.locator('.pe-abas a').filter({hasText: 'Visão geral'}).click();
             await page.waitForURL(url => !url.searchParams.has('secao'));
             await page.locator('[data-secao="resumo"]').waitFor();
             await page.goBack();
@@ -86,7 +115,7 @@ try {
         const contrastes = await page.locator('.perfil-executivo').evaluate(root => {
             const rgb = c => (c.match(/[\d.]+/g) || []).map(Number);
             const lum = c => c.slice(0,3).map(v => { v/=255; return v<=.04045?v/12.92:((v+.055)/1.055)**2.4; }).reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0);
-            return [...root.querySelectorAll('.pe-lien,.pe-table-date,.pe-resultado,.pe-identidade p,.pe-resume p,.pe-consulta-description,.pe-filtres label,.pe-onglets a,.pe-botao,.pe-indice nav a')].filter(n=>n.getClientRects().length).map(n=>{
+            return [...root.querySelectorAll('.pe-lien,.pe-table-date,.pe-resultado,.pe-identidade p,.pe-resume p,.pe-consulta-description,.pe-filtres label,.pe-onglets a,.pe-botao,.pe-abas a')].filter(n=>n.getClientRects().length).map(n=>{
                 let bg;
                 for(let e=n;e;e=e.parentElement){const c=rgb(getComputedStyle(e).backgroundColor);if(c.length===3||c[3]===1){bg=c;break;}}
                 bg ||= [255,255,255];const fg=rgb(getComputedStyle(n).color);const a=lum(fg),b=lum(bg);

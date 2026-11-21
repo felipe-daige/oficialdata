@@ -12,6 +12,9 @@
      entre os dois. De fora, a borda é a do próprio corpo — encosta no rodapé em qualquer padding,
      e a largura é `clientWidth` (sem cobrir a barra de rolagem).
 
+     Rodapé fixo dentro da área rolável (total + botões em `position: sticky`) leva
+     `data-mp-rodape`: a pílula e o degradê sobem para a borda de cima dele, nunca por baixo do card.
+
      Incluído no layout autenticado e no `x-modal-painel` (para a view injetada pelo SPA e para
      página fora do layout). O `@once` + a trava em `window` garantem um só listener.
      ═══════════════════════════════════════════════════════════════════════════════════════════ --}}
@@ -91,7 +94,15 @@
                 const mostrar = rolavel(corpo) && corpo.clientHeight > 0 && falta > 12;
 
                 if (mostrar) {
-                    definir(ancora, 'top', (corpo.offsetTop + corpo.clientTop + corpo.clientHeight) + 'px');
+                    // Rodapé fixo (`sticky`) DENTRO da área rolável, marcado com `data-mp-rodape`: a
+                    // pílula sobe para cima dele. Na borda do corpo ela caía sobre os botões do rodapé.
+                    let recuo = 0;
+                    const rodape = corpo.querySelector('[data-mp-rodape]');
+                    if (rodape && rodape.getClientRects().length) {
+                        const bordaCorpo = corpo.getBoundingClientRect().top + corpo.clientTop + corpo.clientHeight;
+                        recuo = Math.max(0, bordaCorpo - rodape.getBoundingClientRect().top);
+                    }
+                    definir(ancora, 'top', (corpo.offsetTop + corpo.clientTop + corpo.clientHeight - recuo) + 'px');
                     definir(ancora, 'left', (corpo.offsetLeft + corpo.clientLeft) + 'px');
                     definir(ancora, 'width', corpo.clientWidth + 'px');
                 }

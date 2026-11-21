@@ -82,7 +82,27 @@ window.odTracking = (function () {
         // desfazendo sozinha a máscara das duas linhas de cima. Vazio segue vazio (tráfego direto).
         if (document.referrer) pagina.page_referrer = semDocumento(document.referrer);
         if (cfg.ga4Id) window.gtag('config', cfg.ga4Id, pagina);
-        if (cfg.googleAdsId) window.gtag('config', cfg.googleAdsId, pagina);
+        configAds();
+    }
+
+    /**
+     * 🔴 A tag do Google Ads IGNORA o endereço e o título que passamos no `config` — medido em
+     * 20/11/2026 na página `/consulta/00000000000191`: o `ccm/collect` com `tid=AW-…` levou
+     * `dt=BANCO DO BRASIL SA — CNPJ 00.000.000/0001-91`, e os hits de remarketing o endereço cru.
+     * Então o Ads segue a regra do Meta, não a do GA4: com documento à vista (endereço ou
+     * referência) ele não é configurado, e `send_page_view: false` deixa só a CONVERSÃO sair —
+     * nada de page view nem lista de remarketing por página. A conversão reconfere no disparo.
+     */
+    var adsPronto = false;
+    function configAds() {
+        if (adsPronto) return true;
+        if (!window.gtag || !cfg.googleAdsId || !metaPodeSubir()) return false;
+        var pagina = { page_location: enderecoAnonimo(), page_title: tituloAnonimo(), send_page_view: false };
+        if (document.referrer) pagina.page_referrer = semDocumento(document.referrer);
+        window.gtag('config', cfg.googleAdsId, pagina);
+        adsPronto = true;
+
+        return true;
     }
 
     /**
@@ -153,7 +173,7 @@ window.odTracking = (function () {
         if (window.gtag && cfg.ga4Id) {
             window.gtag('event', name, money ? { value: params.value, currency: params.currency || 'BRL' } : {});
         }
-        if (window.gtag && cfg.googleAdsId && cfg.adsLabels[name]) {
+        if (window.gtag && cfg.googleAdsId && cfg.adsLabels[name] && metaPodeSubir() && configAds()) {
             var conv = { send_to: cfg.googleAdsId + '/' + cfg.adsLabels[name] };
             if (money) { conv.value = params.value; conv.currency = params.currency || 'BRL'; }
             window.gtag('event', 'conversion', conv);

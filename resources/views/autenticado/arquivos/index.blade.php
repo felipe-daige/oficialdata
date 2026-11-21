@@ -144,20 +144,21 @@
         {{-- Listagem --}}
         <div class="space-y-3">
                 <div class="bg-white rounded border border-gray-300 overflow-hidden">
-                    <form method="GET" action="{{ route('app.arquivos.index') }}" class="p-3 sm:p-4 flex flex-col sm:flex-row gap-2">
+                    <form method="GET" data-filtros-auto action="{{ route('app.arquivos.index') }}" class="p-3 sm:p-4 flex flex-col sm:flex-row gap-2">
                         <div class="relative flex-1">
                             <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35m2.35-5.65a8 8 0 11-16 0 8 8 0 0116 0z"></path>
                             </svg>
-                            <input type="search" name="q" value="{{ $buscaArquivos }}" placeholder="Buscar por nome ou formato" class="w-full rounded border border-gray-300 py-2 pl-9 pr-3 text-sm focus:border-gray-700 focus:ring-0">
+                            <input type="search" name="q" value="{{ $buscaArquivos }}" aria-label="Buscar arquivo, cliente ou documento" placeholder="Nome, CPF/CNPJ ou arquivo" class="w-full rounded border border-gray-300 py-2 pl-9 pr-3 text-sm focus:border-gray-700 focus:ring-0">
                         </div>
-                        <select name="origem" class="rounded border border-gray-300 px-3 py-2 text-sm text-gray-700 focus:border-gray-700 focus:ring-0">
+                        <select name="origem" aria-label="Origem do arquivo" class="rounded border border-gray-300 px-3 py-2 text-sm text-gray-700 focus:border-gray-700 focus:ring-0">
                             <option value="todos" @selected($origemArquivos === 'todos')>Todos os arquivos</option>
                             <option value="upload" @selected($origemArquivos === 'upload')>Enviados por mim</option>
                             <option value="comprovante" @selected($origemArquivos === 'comprovante')>Comprovantes</option>
                             <option value="importacao" @selected($origemArquivos === 'importacao')>Importados (EFD/XML)</option>
                         </select>
                         <button type="submit" class="rounded px-4 py-2 text-sm font-semibold text-white" style="background-color: #374151">Filtrar</button>
+                        <a href="{{ route('app.arquivos.index') }}" class="rounded border border-gray-300 px-4 py-2 text-sm text-gray-700 text-center">Limpar</a>
                     </form>
                 </div>
 

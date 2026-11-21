@@ -49,12 +49,12 @@
             <input type="hidden" name="uf" id="rd-form-uf" value="{{ $ufValida ? $ufAtual : '' }}">
             <div class="rd-cobertura-linha">
                 <span class="rd-chip-cobertura" data-rd-cobertura-chip aria-live="polite">
-                    <svg class="rd-icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6-5.3-6-11a6 6 0 1 1 12 0c0 5.7-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/></svg>
+                    <svg width="16" height="16" class="rd-icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6-5.3-6-11a6 6 0 1 1 12 0c0 5.7-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/></svg>
                     <span data-rd-cobertura-texto>{{ $ufValida ? $ufAtual.' · '.\App\Support\Uf::nome($ufAtual) : 'Nenhuma cobertura selecionada' }}</span>
                 </span>
                 <button type="button" class="rd-botao rd-botao-acao-contorno" data-rd-cobertura-abrir data-alvo="rd-form-uf"
                         @error('uf') aria-describedby="rd-uf-erro" @enderror>
-                    <svg class="rd-icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg>
+                    <svg width="16" height="16" class="rd-icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg>
                     Selecionar cobertura
                 </button>
                 <span class="rd-uf-total" data-rd-uf-total></span>

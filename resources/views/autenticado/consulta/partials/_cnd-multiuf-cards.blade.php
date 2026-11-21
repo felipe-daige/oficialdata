@@ -2,7 +2,7 @@
     @foreach($cndUfs['itens'] as $itemUf)
         <article class="cnd-uf-card" data-uf="{{ $itemUf['uf'] }}" data-estado="{{ $itemUf['estado'] }}">
             <header>
-                @if($itemUf['marca'])<span class="cnd-ufs__marca"><img src="{{ asset($itemUf['marca']['logo']) }}" alt=""></span>@endif
+                @if($itemUf['marca'])<span class="cnd-ufs__marca"><img src="{{ asset(\App\Support\LogoMiniatura::caminho($itemUf['marca']['logo'])) }}" alt=""></span>@endif
                 <div><strong>{{ $itemUf['uf'] === 'outras' ? 'Demais fontes' : $itemUf['uf'].' · '.$itemUf['nome'] }}</strong><span>{{ $itemUf['uf'] === 'outras' ? 'No local informado' : 'CND Estadual' }}</span></div>
             </header>
             <p class="cnd-uf-card__status"><span class="cnd-uf-indicador" aria-hidden="true"></span>{{ $itemUf['label'] }}</p>

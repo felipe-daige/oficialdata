@@ -1,0 +1,92 @@
+/* Modal de cobertura da busca processual nacional no card do catálogo (Modal A, 19/11/2026).
+ *
+ * "Estado primeiro": quem compra procura o estado do cliente e quer saber QUAIS tribunais entram.
+ * Mapa em quadrados iguais (um por UF), não o contorno IBGE: no modal de 46rem SE, AL, PB, RN e DF
+ * ficavam pequenos demais para o toque. Três pontos por quadrado = Estadual, Federal, Trabalho.
+ *
+ * Só tokens `--ui-*` (claro/escuro trocados pelo `dark-theme.css`); o JS só troca atributos
+ * (`aria-pressed`, `hidden`), nunca cor. Partial: autenticado/partials/cobertura-busca-nacional-mapa
+ * (modal do catálogo e documentação da API, 20/11/2026). */
+
+.cobnac { container-type:inline-size; box-sizing:border-box; padding:20px 24px; display:flex; flex-direction:column; gap:16px; color:var(--ui-text); }
+
+/* Dentro da seção Cobertura da documentação da API: a seção já dá o respiro. */
+.cobnac--secao { padding:0; }
+
+/* CNPJ | CPF (20/11/2026): tudo que muda por documento sai em duas versões `data-cobnac-tipo`; a raiz
+ * diz qual aparece. `display:none` também tira a versão escondida do nome acessível do quadrado. */
+.cobnac[data-cobnac-ver=PJ] [data-cobnac-tipo=PF], .cobnac[data-cobnac-ver=PF] [data-cobnac-tipo=PJ] { display:none !important; }
+
+.cobnac-topo { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; }
+.cobnac-topo__rotulo { font-size:14px; font-weight:600; color:var(--ui-text-soft); }
+.cobnac-tipo { display:inline-flex; border:1px solid var(--ui-border-strong); border-radius:10px; overflow:hidden; background:var(--ui-surface); }
+.cobnac-tipo__botao { font:inherit; font-size:15px; font-weight:600; min-height:44px; padding:0 16px; border:0; background:transparent; color:var(--ui-text-soft); cursor:pointer; transition:background-color .12s, color .12s; }
+.cobnac-tipo__botao + .cobnac-tipo__botao { border-left:1px solid var(--ui-border-strong); }
+.cobnac-tipo__botao:hover { background:var(--ui-tint-action-bg); color:var(--ui-text); }
+.cobnac-tipo__botao:focus-visible { outline:2px solid var(--ui-focus, var(--ui-tint-action-text)); outline-offset:-2px; }
+.cobnac-tipo__botao[aria-pressed=true] { background:var(--ui-action-solido, #1e4679); color:#fff; }
+.cobnac-tipo__doc { font-weight:700; }
+
+.cobnac-sr { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+
+.cobnac-resumo { padding:10px 14px; border:1px solid var(--ui-border); border-radius:8px; background:var(--ui-surface-muted); font-size:14px; color:var(--ui-text-soft); }
+.cobnac-resumo__linha { display:flex; flex-wrap:wrap; gap:6px 14px; margin:0; }
+.cobnac-resumo strong { color:var(--ui-text); font-weight:700; }
+
+.cobnac-corpo { display:flex; gap:24px; align-items:flex-start; }
+.cobnac-mapa { flex:0 0 auto; width:342px; display:flex; flex-direction:column; gap:10px; }
+.cobnac-grade { display:grid; grid-template-columns:repeat(6, minmax(0, 1fr)); grid-template-rows:repeat(8, auto); gap:6px; }
+
+.cobnac-uf { position:relative; font:inherit; font-size:14px; font-weight:600; aspect-ratio:1; min-width:44px; min-height:44px; padding:0; box-sizing:border-box;
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px; cursor:pointer;
+  border:1px solid var(--ui-border-strong); border-radius:8px; background:var(--ui-surface); color:var(--ui-text); transition:border-color .12s, background-color .12s; }
+.cobnac-uf:hover { border-color:var(--ui-tint-action-text); background:var(--ui-tint-action-bg); }
+.cobnac-uf:focus-visible, .cobnac-select:focus-visible { outline:2px solid var(--ui-focus, var(--ui-tint-action-text)); outline-offset:2px; }
+.cobnac-uf[aria-pressed=true] { background:var(--ui-action-solido, #1e4679); border-color:var(--ui-action-solido, #1e4679); color:#fff; }
+
+.cobnac-pontos { display:flex; gap:3px; }
+.cobnac-ponto { width:6px; height:6px; border-radius:50%; box-sizing:border-box; border:1.5px solid var(--ui-border-strong); background:transparent; }
+.cobnac-ponto[data-esfera=estadual][data-tem] { background:var(--ui-tint-action-text); border-color:var(--ui-tint-action-text); }
+.cobnac-ponto[data-esfera=federal][data-tem] { background:var(--ui-tint-green-text); border-color:var(--ui-tint-green-text); }
+.cobnac-ponto[data-esfera=trabalhista][data-tem] { background:var(--ui-tint-amber-text); border-color:var(--ui-tint-amber-text); }
+.cobnac-uf[aria-pressed=true] .cobnac-ponto { border-color:rgba(255,255,255,.7); }
+.cobnac-uf[aria-pressed=true] .cobnac-ponto[data-tem] { background:#fff; border-color:#fff; }
+
+.cobnac-legenda { display:flex; flex-wrap:wrap; gap:6px 14px; font-size:13px; color:var(--ui-text-soft); }
+.cobnac-legenda span { display:inline-flex; align-items:center; gap:5px; }
+.cobnac-legenda .cobnac-ponto { width:8px; height:8px; }
+
+.cobnac-lado { flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:14px; }
+.cobnac-campo { display:flex; flex-direction:column; gap:6px; font-size:14px; font-weight:600; color:var(--ui-text-soft); }
+.cobnac-select { font:inherit; font-size:15px; font-weight:500; height:44px; padding:0 12px; border:1px solid var(--ui-border-strong); border-radius:8px; background:var(--ui-surface); color:var(--ui-text); }
+
+.cobnac-painel { border:1px solid var(--ui-border); border-radius:10px; overflow:hidden; background:var(--ui-surface); }
+.cobnac-painel__topo { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:12px 14px; background:var(--ui-surface-muted); border-bottom:1px solid var(--ui-border); }
+.cobnac-painel__nome { font-size:16px; font-weight:700; }
+.cobnac-selo { font-size:13px; font-weight:600; padding:3px 9px; border-radius:999px; white-space:nowrap; background:var(--ui-tint-green-bg); color:var(--ui-tint-green-text); border:1px solid var(--ui-tint-green-border); }
+.cobnac-selo[data-parcial] { background:var(--ui-tint-amber-bg); color:var(--ui-tint-amber-text); border-color:var(--ui-tint-amber-border); }
+
+.cobnac-linha { display:flex; gap:12px; align-items:flex-start; padding:12px 14px; border-bottom:1px solid var(--ui-border-soft, var(--ui-border)); }
+.cobnac-linha:last-child { border-bottom:0; }
+.cobnac-chip { flex-shrink:0; min-width:36px; height:32px; padding:0 4px; box-sizing:border-box; border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; border:1px solid; }
+.cobnac-chip[data-esfera=estadual] { background:var(--ui-tint-action-bg); color:var(--ui-tint-action-text); border-color:var(--ui-tint-action-border); }
+.cobnac-chip[data-esfera=federal] { background:var(--ui-tint-green-bg); color:var(--ui-tint-green-text); border-color:var(--ui-tint-green-border); }
+.cobnac-chip[data-esfera=trabalhista] { background:var(--ui-tint-amber-bg); color:var(--ui-tint-amber-text); border-color:var(--ui-tint-amber-border); }
+.cobnac-linha[data-ausente] .cobnac-chip { background:var(--ui-surface-muted); color:var(--ui-text-muted); border-color:var(--ui-border); }
+.cobnac-linha__texto { display:flex; flex-direction:column; gap:2px; min-width:0; }
+.cobnac-linha__esfera { font-size:13px; color:var(--ui-text-muted); }
+.cobnac-linha__tribunal { font-size:15px; font-weight:600; }
+.cobnac-linha__detalhe { font-size:14px; color:var(--ui-text-soft); }
+.cobnac-linha[data-ausente] .cobnac-linha__tribunal { font-weight:500; color:var(--ui-text-muted); }
+.cobnac-fora { font-size:13px; font-weight:600; color:var(--ui-tint-amber-text); }
+
+.cobnac-vazio { padding:16px 14px; font-size:14px; color:var(--ui-text-soft); line-height:1.5; }
+.cobnac-nota { margin:0; font-size:13px; color:var(--ui-text-muted); line-height:1.5; }
+.cobnac-link { font-size:14px; font-weight:600; color:var(--ui-tint-action-text); text-decoration:none; }
+.cobnac-link:hover { text-decoration:underline; }
+
+/* Celular / coluna estreita: mapa em cima, painel embaixo, quadrados ocupam a largura. */
+@container (max-width:600px) {
+  .cobnac-corpo { flex-direction:column; align-items:stretch; }
+  .cobnac-mapa { width:100%; max-width:360px; margin:0 auto; }
+}

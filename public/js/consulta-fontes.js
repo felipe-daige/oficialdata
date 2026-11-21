@@ -214,6 +214,15 @@
         // vinculada a esta aba e não pode ser reaproveitada em outra compra.
         var consultaTabId = 'fontes-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
         var resumoCndUfs = [];
+        // Cota do plano aplicada ao ORCAMENTO, fonte a fonte: `{chave: {chave, alvos, onr}}`.
+        // O servidor ja debitava a celula coberta a R$ 0 (cartorio: emolumento + taxa do degrau),
+        // mas a revisao imprimia o preco de tabela em TODAS as linhas e o Resumo mostrava "Preco
+        // por alvo" cheio ao lado de um Total menor: o cliente lia um valor que nao vai ser
+        // debitado. `null` = ainda nao conferido no servidor, e nesse caso a tela nao promete
+        // inclusao nenhuma (prometer sem o numero do servidor e pior que mostrar o preco cheio).
+        var franquiaPorFonte = null;
+        var franquiaValorCoberto = 0;
+        var franquiaCelulasCobertas = 0;
 
         // Paleta de ação (2026-08-16): navy #1e4679 é o azul do wordmark e da sidebar — liga a
         // tela à marca. O chip de categoria ativo foge do sólido escuro e vai a pastel: a faixa
@@ -230,48 +239,22 @@
         var fluxoPorAlvo = container.dataset.fluxoAlvos === '1';
         var alvosDetalhes = document.getElementById('cfa-alvos-detalhes');
         if (alvosDetalhes) alvosDetalhes.open = false;
+
         if (fluxoPorAlvo) {
             var faixaTipo = document.getElementById('catalogo-trava-tipo');
             var filtrosCatalogo = container.querySelector('.catalogo-filtros');
             if (faixaTipo && filtrosCatalogo) filtrosCatalogo.after(faixaTipo);
         }
-        if (fluxoPorAlvo) container.querySelectorAll('label.fonte-opt').forEach(function (label) {
-            if (label.querySelector('.fonte-opt-principal')) return;
-            var nome = label.querySelector('.fonte-opt-nome');
-            var descricao = label.querySelector('.fonte-opt-descricao');
-            var logo = label.querySelector('.fonte-opt-logo');
-            var estado = label.querySelector('.fonte-opt-estado');
-            var selecionada = label.querySelector('.fonte-opt-selecionada');
-            var documentos = label.querySelector('[data-tip-titulo="Documentos aceitos"]').parentElement;
-            var categoria = label.querySelector('.fonte-opt-categoria').parentElement;
-            var cobertura = label.querySelector('.fonte-opt-cobertura');
-            var rodape = label.querySelector('.fonte-opt-rodape');
-            var preco = rodape.firstElementChild;
-            var observacoes = rodape.lastElementChild;
-            var input = label.querySelector('input[name="fontes[]"]');
-            var principal = document.createElement('span');
-            principal.className = 'fonte-opt-principal';
-            principal.append(logo, nome);
-            var decisao = document.createElement('span');
-            decisao.className = 'fonte-opt-decisao';
-            decisao.appendChild(preco);
-            if (selecionada) {
-                var escolher = document.createElement('span');
-                escolher.className = 'fonte-opt-escolher';
-                escolher.textContent = 'Selecionar';
-                decisao.append(escolher, selecionada);
-            }
-            var apoio = document.createElement('span');
-            apoio.className = 'fonte-opt-apoio';
-            apoio.append(categoria, estado, documentos, observacoes);
-            label.replaceChildren(principal);
-            if (descricao) label.appendChild(descricao);
-            label.append(decisao, apoio, cobertura, input);
-        });
+        // O card do catálogo NÃO é mais remontado aqui (12/11/2026): o blade já desenha o layout
+        // da vitrine de APIs (marca, estado, categoria, nome, descrição, preço e origem) nos dois
+        // fluxos. A remontagem antiga movia peças por `parentElement` e quebrava com qualquer
+        // mudança de markup.
         // Contratar monitoramento pelo alvo (fase B1): mesma etapa do fluxo novo, com frequência.
         var monitoramentoPorAlvo = fluxoPorAlvo && container.dataset.modoMonitoramento === '1';
         var rotuloExecutarPiloto = monitoramentoPorAlvo ? 'Contratar monitoramento' : 'Consultar agora';
         var cotacaoPiloto = { estado: 'vazia', total: null, mensagem: '' };
+        // Pix da primeira consulta pago: a próxima cotação confirmada dispara a consulta sozinha.
+        var executarAposPix = false;
         // Chegada pelo ATALHO da etapa 1 (matrícula, telefone, placa): a pessoa já disse o que quer
         // consultar, então a tela de fontes não é decisão dela — vai direto aos dados que faltam e
         // depois à confirmação com o preço. Uma vez por chegada; qualquer desvio (saldo, erro de
@@ -893,6 +876,17 @@
         // Acrescentar fonte que peça campo novo = 1 linha lá + 1 no validador do controller.
         var REGISTRO_CAMPOS = window.CamposConsulta;
         var UFS = REGISTRO_CAMPOS.UFS;
+        // Fontes que perguntam "em quais estados?" e por isso fatiam o lote por UF. Lista do
+        // BACKEND (`CndEstadualMultiUf::CHAVES`, servida em `#cnd-multiuf-chaves`): escrevê-la à
+        // mão aqui foi o que deixou a CND própria com card e sem seletor de estado. O fallback
+        // mantém a revenda funcionando caso a tag falte numa tela que inclua só o catálogo.
+        var CND_MULTI_CHAVES = (function () {
+            try {
+                var bruto = JSON.parse(document.getElementById('cnd-multiuf-chaves').textContent);
+                if (Array.isArray(bruto) && bruto.length) return bruto;
+            } catch (e) {}
+            return ['cnd_estadual'];
+        })();
         var MASCARAS = REGISTRO_CAMPOS.MASCARAS;
         var CAMPOS_ALVO = REGISTRO_CAMPOS.CAMPOS_ALVO;
         var CHAVES_CAMPO_ALVO = REGISTRO_CAMPOS.CHAVES_CAMPO_ALVO;
@@ -1226,7 +1220,15 @@
             };
             fontesMarcadas().forEach(function (cb) {
                 if (jsonData(cb, 'tiposPessoa', []).indexOf(alvo.tipoPessoa) === -1) return;
-                junta(jsonData(cb, 'requisitosAlvo', []));
+                // Com o seletor de estados aberto, a UF da fonte VEM DELE — o lote é fatiado por
+                // estado e cada fatia recebe o seu. Continuar cobrando o campo `uf` da ficha faria
+                // a tela exigir a sede do alvo para um pedido que é justamente "a CND de outro
+                // estado". Fora do fluxo por alvo não há seletor, e aí o campo segue obrigatório.
+                var reqsAlvo = jsonData(cb, 'requisitosAlvo', []);
+                if (CND_MULTI_CHAVES.indexOf(cb.value) !== -1 && cndMultiAtiva(alvo)) {
+                    reqsAlvo = reqsAlvo.filter(function (campo) { return campo !== 'uf'; });
+                }
+                junta(reqsAlvo);
                 if (alvo.tipoPessoa === 'PF') junta(jsonData(cb, 'requisitosPf', []));
 
                 // Município que deixa de ser escopo e vira obrigatório: CND Municipal em qualquer
@@ -1309,18 +1311,81 @@
          */
         function cndMultiAtiva(alvo) {
             return fluxoPorAlvo && !monitoramentoPorAlvo && fontesMarcadas().some(function (cb) {
-                return cb.value === 'cnd_estadual' && jsonData(cb, 'tiposPessoa', []).indexOf(alvo.tipoPessoa) !== -1;
+                return CND_MULTI_CHAVES.indexOf(cb.value) !== -1 && jsonData(cb, 'tiposPessoa', []).indexOf(alvo.tipoPessoa) !== -1;
             });
         }
 
+        /**
+         * Cobertura por estado publicada pelo catálogo (`#mapa-uf-cobertura`, a mesma tabela que o
+         * mapa do card pinta e que o gate do backend consulta). Lida uma vez.
+         */
+        var coberturaUfMemo = null;
+        function coberturaUfTabela() {
+            if (coberturaUfMemo === null) {
+                try { coberturaUfMemo = JSON.parse(document.getElementById('mapa-uf-cobertura').textContent); }
+                catch (e) { coberturaUfMemo = {}; }
+            }
+            return coberturaUfMemo;
+        }
+
+        /**
+         * Estados que o seletor pode oferecer para ESTE alvo: a UNIÃO dos atendidos por cada CND
+         * marcada.
+         *
+         * União, não interseção: com as duas CNDs marcadas, um estado que só a revenda cobre
+         * continua sendo compra legítima — a própria simplesmente não roda lá, e o backend já
+         * exclui POR CHAVE. Interseção esconderia estados que o usuário pode comprar.
+         *
+         * 🔴 Só `disponivel`. "Em homologação" tem caminho medido e não emite sozinho: oferecer
+         * seria vender o que o gate recusa depois, que era o que acontecia quando a lista era as
+         * 27 fixas. Sem tabela (tela que inclua a grade sem o mapa) cai nas 27 e quem barra segue
+         * sendo o backend.
+         */
+        function ufsPermitidasCnd(alvo) {
+            var tabela = coberturaUfTabela();
+            var marcadas = fontesMarcadas().filter(function (cb) {
+                return CND_MULTI_CHAVES.indexOf(cb.value) !== -1
+                    && jsonData(cb, 'tiposPessoa', []).indexOf(alvo.tipoPessoa) !== -1;
+            });
+            var conhecidas = marcadas.filter(function (cb) { return tabela[cb.value]; });
+            if (!conhecidas.length) return UFS.slice();
+            var permitidas = {};
+            conhecidas.forEach(function (cb) {
+                var ufs = tabela[cb.value].ufs || {};
+                Object.keys(ufs).forEach(function (uf) {
+                    if ((ufs[uf] || {}).e === 'd') permitidas[uf] = true;
+                });
+            });
+            return UFS.filter(function (uf) { return permitidas[uf]; });
+        }
+
+        /**
+         * Tira da seleção o estado que deixou de ser oferecido — trocar a CND marcada muda a lista.
+         * Sem isto, marcar as 27 com a revenda e depois deixar só a própria mandava 18 estados que
+         * o backend devolve em 422, com o usuário sem ver o que ficou errado.
+         */
+        function podarUfsCnd(alvo) {
+            if (!alvo || !alvo.dadosPf || !Array.isArray(alvo.dadosPf.cnd_estadual_ufs)) return false;
+            var permitidas = ufsPermitidasCnd(alvo);
+            var antes = alvo.dadosPf.cnd_estadual_ufs;
+            var depois = antes.filter(function (uf) { return permitidas.indexOf(uf) !== -1; });
+            if (depois.length === antes.length) return false;
+            alvo.dadosPf.cnd_estadual_ufs = depois;
+            return true;
+        }
+
         function montarCndUfs(a, chave, noModal) {
+            var permitidasUf = ufsPermitidasCnd(a);
+            podarUfsCnd(a);
             var caixa = document.createElement('section');
             caixa.className = 'cnd-ufs';
             var titulo = document.createElement('h3');
             titulo.textContent = 'Em quais estados consultar a CND?';
             caixa.appendChild(titulo);
             var ajuda = document.createElement('p');
-            ajuda.textContent = 'Selecione uma ou várias UFs, inclusive fora da sede. As demais consultas mantêm seu próprio local.';
+            ajuda.textContent = permitidasUf.length === UFS.length
+                ? 'Selecione uma ou várias UFs, inclusive fora da sede. As demais consultas mantêm seu próprio local.'
+                : 'A lista traz apenas os estados atendidos pelas CNDs marcadas (' + permitidasUf.length + ' de 27). As demais consultas mantêm seu próprio local.';
             caixa.appendChild(ajuda);
             var resumo = document.createElement('div');
             resumo.className = 'cnd-ufs__resumo';
@@ -1348,7 +1413,7 @@
             var grade = document.createElement('div'); grade.className = 'cnd-ufs__grade';
             grade.setAttribute('role', 'group'); grade.setAttribute('aria-label', 'Estados da CND Estadual');
             function mudar(ufs) {
-                a.dadosPf.cnd_estadual_ufs = UFS.filter(function (uf) { return ufs.indexOf(uf) !== -1; });
+                a.dadosPf.cnd_estadual_ufs = permitidasUf.filter(function (uf) { return ufs.indexOf(uf) !== -1; });
                 grade.querySelectorAll('input').forEach(function (input) { input.checked = ufs.indexOf(input.value) !== -1; });
                 pintarResumo();
                 resumoCndUfs = [];
@@ -1357,12 +1422,16 @@
                 pintarBarraPendentes();
                 guardarDadosDoPiloto();
             }
-            [['Selecionar todas as 27 UFs', UFS], ['Usar UF da sede', UFS.indexOf(a.uf) !== -1 ? [a.uf] : []], ['Limpar', []]].forEach(function (acao) {
+            // "Usar UF da sede" some quando a sede não é atendida: o botão prometia uma seleção que
+            // a lista abaixo não tem, e clicar não fazia nada visível.
+            [['Selecionar todas as ' + permitidasUf.length + (permitidasUf.length === 1 ? ' UF' : ' UFs'), permitidasUf],
+                ['Usar UF da sede', permitidasUf.indexOf(a.uf) !== -1 ? [a.uf] : null], ['Limpar', []]]
+                .filter(function (acao) { return acao[1] !== null; }).forEach(function (acao) {
                 var b = document.createElement('button'); b.type = 'button'; b.textContent = acao[0];
                 b.addEventListener('click', function () { mudar(acao[1]); }); ferramentas.appendChild(b);
             });
             caixa.appendChild(ferramentas);
-            UFS.forEach(function (uf) {
+            permitidasUf.forEach(function (uf) {
                 var marca = marcas[uf] || {}, label = document.createElement('label'); label.className = 'cnd-ufs__opcao';
                 var input = document.createElement('input'); input.type = 'checkbox'; input.value = uf;
                 input.checked = (a.dadosPf.cnd_estadual_ufs || []).indexOf(uf) !== -1;
@@ -1378,6 +1447,13 @@
                 var texto = document.createElement('span'), sigla = document.createElement('strong'), nome = document.createElement('small');
                 sigla.textContent = uf; nome.textContent = marca.nome || uf; texto.append(sigla, nome); label.appendChild(texto); grade.appendChild(label);
             });
+            // Grade vazia seria um gate sem saída: a barra cobra "Estados da CND Estadual" e não há
+            // o que marcar. Diz o que fazer em vez de mostrar um quadro em branco.
+            if (!permitidasUf.length) {
+                var vazio = document.createElement('p');
+                vazio.textContent = 'Nenhum estado atendido pelas CNDs marcadas neste alvo. Desmarque a CND ou escolha a outra para liberar estados.';
+                grade.appendChild(vazio);
+            }
             busca.addEventListener('input', function () {
                 var normal = function (s) { return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); };
                 grade.querySelectorAll('label').forEach(function (label) {
@@ -1393,7 +1469,7 @@
         function escopoDoAlvo(alvo) {
             var campos = [];
             fontesMarcadas().forEach(function (cb) {
-                if (cb.value === 'cnd_estadual' && cndMultiAtiva(alvo)) return;
+                if (CND_MULTI_CHAVES.indexOf(cb.value) !== -1 && cndMultiAtiva(alvo)) return;
                 if (jsonData(cb, 'tiposPessoa', []).indexOf(alvo.tipoPessoa) === -1) return;
                 jsonData(cb, 'escopoTerritorial', []).forEach(function (campo) {
                     if (campos.indexOf(campo) === -1) campos.push(campo);
@@ -1990,10 +2066,26 @@
             if (salvarBloco) salvarBloco.style.display = etapaAtual === 1 ? '' : 'none';
         }
 
-        // Lista da revisão: uma linha por alvo, com as consultas que vão rodar nele. Montada a
-        // partir das MESMAS fontes do payload (checkboxes marcados + mapa `alvos`) — revisão que
-        // se escreve sozinha diverge do que é enviado.
+        // Resumo no FECHO da revisão (`<summary>` do `#cfa-revisao`). Fechado, ele só dizia
+        // "Revisar…" — e quem está decidindo se abre quer saber quantas consultas há e quanto
+        // sai. Lê o mesmo total do cartão Resumo, então nunca anuncia um número próprio.
+        function atualizarSumarioRevisao() {
+            var destino = document.getElementById('cfa-revisao-resumo');
+            if (!destino) return;
+            var n = fontesMarcadas().length;
+            var m = Object.keys(alvos).length;
+            if (!n || !m) { destino.textContent = ''; return; }
+            var partes = [n + (n === 1 ? ' consulta' : ' consultas'), m + (m === 1 ? ' alvo' : ' alvos')];
+            var total = document.getElementById('fontes-resumo-total');
+            if (total && total.textContent.trim()) partes.push(total.textContent.trim());
+            destino.textContent = ' · ' + partes.join(' · ');
+        }
+
+        // Lista da revisão: as consultas escolhidas primeiro, depois uma linha por alvo com o que
+        // vai rodar nele. Montada a partir das MESMAS fontes do payload (checkboxes marcados +
+        // mapa `alvos`) — revisão que se escreve sozinha diverge do que é enviado.
         function renderRevisao() {
+            atualizarSumarioRevisao();
             var caixa = document.getElementById('revisao-lista');
             if (!caixa) return;
             // Só monta quando o painel está À VISTA: é O(fontes × alvos) de DOM, e com o catálogo
@@ -2028,6 +2120,96 @@
                         }).join(' · ');
                     }
                 }
+            }
+
+            // ===== AS CONSULTAS, PRIMEIRO =====
+            // A revisão abria pelo alvo e as consultas desciam para chips cinzas no rodapé de
+            // cada linha. Quem confere uma compra confere a LISTA DO QUE COMPROU: nome, preço
+            // por alvo e em quantos alvos roda. O alvo a alvo continua logo abaixo.
+            var caixaFontes = document.getElementById('revisao-fontes-lista');
+            var cardFontes = document.getElementById('revisao-fontes-card');
+            var contagemFontes = document.getElementById('revisao-fontes-contagem');
+            if (caixaFontes) {
+                caixaFontes.replaceChildren();
+                if (cardFontes) cardFontes.hidden = fontes.length === 0;
+                if (contagemFontes) {
+                    contagemFontes.textContent = fontes.length
+                        ? fontes.length + (fontes.length === 1 ? ' consulta · ' : ' consultas · ')
+                            + chaves.length + (chaves.length === 1 ? ' alvo' : ' alvos')
+                        : '';
+                }
+                fontes.forEach(function (cb) {
+                    var aceitos = jsonData(cb, 'tiposPessoa', []);
+                    var rodaEm = chaves.filter(function (c) {
+                        return aceitos.indexOf(alvos[c].tipoPessoa) !== -1;
+                    }).length;
+
+                    var linha = document.createElement('div');
+                    linha.className = 'flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 px-4 py-2.5';
+
+                    var esquerda = document.createElement('span');
+                    esquerda.className = 'flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 gap-y-1';
+                    var nomeFonte = document.createElement('strong');
+                    nomeFonte.className = 'min-w-0 text-sm font-semibold text-gray-900';
+                    nomeFonte.textContent = cb.dataset.nome || cb.value;
+                    esquerda.appendChild(nomeFonte);
+                    // O mesmo recado do aviso em bloco, colado NA consulta: quem varre a lista
+                    // não volta ao topo para lembrar quais eram pesquisa e quais eram certidão.
+                    if (cb.dataset.pesquisaProcessual === '1') {
+                        var selo = document.createElement('span');
+                        selo.className = 'inline-flex flex-shrink-0 items-center rounded border px-1.5 py-0.5 text-sm font-semibold';
+                        selo.style.backgroundColor = 'var(--ui-tint-amber-bg)';
+                        selo.style.color = 'var(--ui-tint-amber-text)';
+                        selo.style.borderColor = 'var(--ui-tint-amber-border)';
+                        selo.textContent = 'pesquisa, não certidão';
+                        esquerda.appendChild(selo);
+                    }
+                    // Cobertura parcial é decisão de compra, não erro: a consulta não roda nem
+                    // cobra nos alvos de tipo incompatível, e isso tem de caber no olho aqui.
+                    if (rodaEm < chaves.length) {
+                        var parcial = document.createElement('span');
+                        parcial.className = 'flex-shrink-0 text-sm font-semibold';
+                        parcial.style.color = 'var(--ui-tint-amber-text)';
+                        parcial.textContent = rodaEm === 0
+                            ? 'não roda em nenhum alvo'
+                            : 'roda em ' + rodaEm + ' de ' + chaves.length + ' alvos';
+                        esquerda.appendChild(parcial);
+                    }
+                    linha.appendChild(esquerda);
+
+                    // Preço da linha. Coberta pela cota, o preço de tabela deixa de ser o que vai
+                    // ser debitado: ele fica riscado e ao lado vem a palavra que o cliente precisa
+                    // ler ANTES de decidir. Cartório na cota NÃO é grátis (emolumento + taxa do
+                    // degrau, 2026-10-27), então ali a frase é outra e o preço não se risca.
+                    var naCota = franquiaPorFonte ? franquiaPorFonte[cb.value] : null;
+                    var cobertos = naCota ? (Number(naCota.alvos) || 0) : 0;
+                    var cartorio = !!(naCota && naCota.onr);
+                    // Sem `flex-shrink-0`: no celular o selo da cota estourava a largura do cartão
+                    // (que é `overflow-hidden`) e a frase do cartório saía cortada no meio. Cada
+                    // peça fica inteira (`whitespace-nowrap`) e a quebra acontece ENTRE elas.
+                    var preco = document.createElement('span');
+                    preco.className = 'min-w-0 text-sm';
+                    var valor = document.createElement('span');
+                    valor.className = 'whitespace-nowrap font-mono ' + (cobertos > 0 && !cartorio ? 'text-gray-400' : 'text-gray-700');
+                    if (cobertos > 0 && !cartorio) valor.style.textDecoration = 'line-through';
+                    valor.textContent = (cb.dataset.precoAPartirDe === '1' ? 'a partir de ' : '')
+                        + brl(cb.dataset.preco) + '/alvo';
+                    preco.appendChild(valor);
+                    if (cobertos > 0) {
+                        var selo = document.createElement('strong');
+                        selo.className = 'ml-2 whitespace-nowrap font-semibold';
+                        selo.style.color = 'var(--ui-tint-green-text)';
+                        selo.textContent = cartorio
+                            ? (cobertos >= rodaEm ? 'na cota \u00b7 emolumento + taxa'
+                                : 'na cota em ' + cobertos + ' de ' + rodaEm)
+                            : (cobertos >= rodaEm ? 'incluída no plano'
+                                : 'incluída em ' + cobertos + ' de ' + rodaEm);
+                        preco.appendChild(selo);
+                    }
+                    linha.appendChild(preco);
+
+                    caixaFontes.appendChild(linha);
+                });
             }
 
             if (!fontes.length || !chaves.length) {
@@ -2496,6 +2678,9 @@
                 alvosAntesDaMudanca = null;
                 janelaPulada = {};
             }
+            // Trocar a CND marcada muda a lista de estados oferecidos; a seleção guardada tem de
+            // acompanhar, ANTES de qualquer superfície repintar com um estado que saiu da lista.
+            Object.keys(alvos).forEach(function (chaveAlvo) { podarUfsCnd(alvos[chaveAlvo]); });
             guardarFontesDoPiloto();
             atualizarCompatibilidade();
             sincronizarFiltroTipoPorFontes();
@@ -3054,21 +3239,23 @@
             if (bloqueioOnr && fonteCartorioSelecionada()) bloqueio = bloqueioOnr;
             var confirmado = cotacaoPiloto.estado === 'confirmada';
             var pendencias = quantidadeDadosPendentes();
-            btnExecutar.disabled = !!btnExecutar.dataset.ocupado || (!pendencias && (!!bloqueio || !confirmado));
+            var viaPix = pixPrimeiraConsultaDisponivel(pendencias, bloqueio);
+            btnExecutar.disabled = !!btnExecutar.dataset.ocupado || (!pendencias && (!!bloqueio || (!confirmado && !viaPix)));
             var contagem = fontesMarcadas().length;
             // Spinner DENTRO do botão enquanto o servidor confere o valor: o botão cinza parado
             // com "Consultar agora" parecia quebrado, e quem não entende o motivo clica de novo ou
             // desiste. Só redesenha quando o estado muda — a cada tecla o spinner reiniciaria.
             var calculando = !pendencias && !bloqueio && cotacaoPiloto.estado === 'pendente'
                 && contagem > 0 && Object.keys(alvos).length > 0;
-            var rotuloBotao = calculando ? 'Calculando o valor…' : (pendencias ? 'Preencher dados' : rotuloExecutarPiloto);
+            var rotuloBotao = calculando ? 'Calculando o valor…' : (pendencias ? 'Preencher dados'
+                : (viaPix ? 'Pagar ' + brl(cotacaoPiloto.pix) + ' no Pix e consultar' : rotuloExecutarPiloto));
             if (!btnExecutar.dataset.ocupado && btnExecutar.dataset.rotulo !== rotuloBotao) {
                 btnExecutar.dataset.rotulo = rotuloBotao;
                 definirBotaoProcessando(btnExecutar, calculando, rotuloBotao);
             }
             if (barraInfo) {
                 var valor = document.createElement('strong');
-                valor.textContent = confirmado ? 'Total ' + brl(cotacaoPiloto.total)
+                valor.textContent = (confirmado || viaPix) ? 'Total ' + brl(cotacaoPiloto.total)
                     : (cotacaoPiloto.estado === 'pendente' ? 'Conferindo valor…' : 'Valor ainda não confirmado');
                 var apoio = document.createElement('span');
                 apoio.textContent = contagem + (contagem === 1 ? ' fonte' : ' fontes') + ' · '
@@ -3083,6 +3270,11 @@
             }
             var recotar = document.getElementById('cfa-recotar');
             if (recotar) recotar.hidden = cotacaoPiloto.estado !== 'erro';
+            // Pix da primeira consulta pago: a cotação refeita com o saldo novo dispara a consulta.
+            if (executarAposPix && cotacaoPiloto.estado !== 'pendente') {
+                executarAposPix = false;
+                if (confirmado && !btnExecutar.disabled) setTimeout(function () { btnExecutar.click(); }, 0);
+            }
             seguirAtalho(pendencias, bloqueio);
         }
 
@@ -3231,6 +3423,10 @@
                 previewMonitoravel = null;
                 selecaoDoPreviewMonitoravel = assinaturaSelecao;
                 atualizarRecorrencia();
+                // Mesma razao do preview do ciclo: quem decide o que cabe na cota e o servidor.
+                // Seleção nova = cota antiga nao vale mais, e deixar "incluido no plano" na tela
+                // enquanto a resposta nova nao chegou prometeria gratuidade sobre outra compra.
+                esquecerCota();
             }
             if (fontes.length > 0 && nAlvos > 0) {
                 conferirCustoNoServidor(
@@ -3256,6 +3452,37 @@
          * ("roda em 1 de 3 alvos") é decisão de compra legítima — quem consulta uma matriz e uma
          * filial em UFs diferentes sabe o que está fazendo.
          */
+        /**
+         * Linha "Incluido no plano" do Resumo.
+         *
+         * O valor e MEDIDO pelo servidor (total antes x depois da cota), nunca reconstruido de
+         * preco de tabela: celula de cartorio coberta continua pagando emolumento + taxa do
+         * degrau, entao "preco cheio x celulas cobertas" anunciaria uma economia que nao existe.
+         */
+        function pintarCotaResumo() {
+            var linha = document.getElementById('fontes-resumo-cota-linha');
+            if (!linha) return;
+            var mostrar = franquiaCelulasCobertas > 0;
+            linha.classList.toggle('hidden', !mostrar);
+            if (!mostrar) return;
+            var qtd = document.getElementById('fontes-resumo-cota-qtd');
+            if (qtd) {
+                qtd.textContent = '(' + franquiaCelulasCobertas
+                    + (franquiaCelulasCobertas === 1 ? ' consulta' : ' consultas') + ')';
+            }
+            var valor = document.getElementById('fontes-resumo-cota-valor');
+            if (valor) valor.textContent = franquiaValorCoberto > 0 ? '\u2212' + brl(franquiaValorCoberto) : 'sem custo';
+        }
+
+        // Cota conferida deixou de valer (selecao mudou, orcamento falhou): a tela volta a mostrar
+        // o preco cheio, que e o pior caso honesto.
+        function esquecerCota() {
+            franquiaPorFonte = null;
+            franquiaValorCoberto = 0;
+            franquiaCelulasCobertas = 0;
+            pintarCotaResumo();
+        }
+
         function pintarNaoRodam(resumo) {
             var el = document.getElementById('fontes-resumo-nao-rodam');
             if (!el) return;
@@ -3323,6 +3550,7 @@
                 pintarNaoRodam(data.fontes_resumo || []);
 
                 if (!data.success) {
+                    esquecerCota();
                     if (fluxoPorAlvo) {
                         cotacaoPiloto = { estado: 'erro', total: null, mensagem: data.error || data.message || 'Não foi possível confirmar o valor. Tente novamente.' };
                         atualizarAcaoPiloto();
@@ -3332,6 +3560,21 @@
                 document.getElementById('fontes-resumo-unitario').textContent = brl(data.preco_bruto_por_alvo_reais || data.preco_por_alvo_reais);
                 document.getElementById('fontes-resumo-total').textContent = brl(data.custo_total_reais);
                 marcarPrecoEstimado(!!data.preco_estimado);
+                // Preço único: a linha do tribunal diz R$ 0,25 e o total pode sair no mínimo da busca.
+                document.getElementById('fontes-resumo-piso-busca')?.classList.toggle('hidden', !data.piso_busca_aplicado);
+                // Cota do plano, fonte a fonte. Repintar a revisão aqui (e não só no próximo
+                // render) é o que risca o preço da linha certa sem o usuário mexer em nada.
+                franquiaPorFonte = {};
+                (data.franquia_por_fonte || []).forEach(function (f) {
+                    if (f && f.chave) franquiaPorFonte[f.chave] = f;
+                });
+                // Unidades da cota, não células: a busca processual conta 1 por alvo (10/11/2026).
+                franquiaCelulasCobertas = Number(data.franquia_unidades ?? data.franquia_celulas_cobertas) || 0;
+                franquiaValorCoberto = Number(data.franquia_valor_coberto_reais) || 0;
+                pintarCotaResumo();
+                renderRevisao();
+                // O fecho da revisão repete o total: sem isto ele ficaria com o piso local.
+                atualizarSumarioRevisao();
 
                 // Linha verde de economia. Duas origens desde 2026-08-17: kit (seleção exata) e
                 // desconto do plano de assinatura. Exigir `data.kit` escondia o desconto do plano
@@ -3370,8 +3613,12 @@
                         // Para a confirmação: saldo e quantos alvos cada fonte atende de fato.
                         saldo: data.saldo_disponivel_reais != null ? Number(data.saldo_disponivel_reais) : null,
                         fontesResumo: data.fontes_resumo || [],
+                        // Pix da primeira consulta: o servidor diz quanto (ou null = recarga normal).
+                        pix: !data.saldo_suficiente && data.pix_primeira_consulta_reais != null ? Number(data.pix_primeira_consulta_reais) : null,
                         mensagem: !valorValido ? 'Não foi possível confirmar o valor. Tente novamente.'
-                            : (!data.saldo_suficiente ? 'Saldo insuficiente. Adicione saldo antes de consultar.'
+                            : (!data.saldo_suficiente && data.pix_primeira_consulta_reais != null
+                                ? mensagemPixPrimeiraConsulta(Number(data.pix_primeira_consulta_reais), Number(data.custo_total_reais), Number(data.saldo_disponivel_reais || 0))
+                            : !data.saldo_suficiente ? 'Saldo insuficiente. Adicione saldo antes de consultar.'
                                 : (data.preco_estimado ? 'Complete os dados para confirmar o valor da consulta.' : ''))
                     };
                     atualizarAcaoPiloto();
@@ -6647,6 +6894,25 @@
             cb.addEventListener('change', sincronizar);
         });
 
+        // 🔴 Clique em QUALQUER ponto do card seleciona a fonte. O card é um `<label>`, e o browser
+        // não repassa o clique ao checkbox quando ele cai em conteúdo interativo: o botão de
+        // cobertura ("27 UFs" na Pesquisa Prévia) tem 44px de altura no fluxo por alvo e ocupa boa
+        // parte do rodapé, então clicar ali abria a lista de estados e a fonte NÃO entrava na
+        // seleção — o usuário lia como "o card não marca". Botão, link e campo seguem com o
+        // comportamento próprio (os de cobertura já chamam `stopPropagation`); o resto do card
+        // passa por aqui, uma vez por clique, porque o `preventDefault` desliga o repasse nativo.
+        function selecionarPeloCard(e) {
+            var label = e.target.closest('label.fonte-opt--selecionavel');
+            if (!label || !container.contains(label)) return;
+            if (e.target.closest('button, a, select, textarea, input, summary')) return;
+            var cb = label.querySelector('input[name="fontes[]"]');
+            if (!cb || cb.disabled) return;
+            e.preventDefault();
+            cb.checked = !cb.checked;
+            cb.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        container.addEventListener('click', selecionarPeloCard);
+
         // Digitar a finalidade re-habilita o botão (a declaração LGPD entra no gate do submit).
         var finalidadeSensivel = document.getElementById('fontes-sensivel-finalidade');
         if (finalidadeSensivel) finalidadeSensivel.addEventListener('input', atualizarResumo);
@@ -7027,6 +7293,11 @@
                 abrirPendenciasPiloto();
                 return;
             }
+            if (fluxoPorAlvo && !btnExecutar.dataset.ocupado && !btnExecutar.disabled
+                && pixPrimeiraConsultaDisponivel(0, bloqueioDaEtapa(3))) {
+                abrirPixPrimeiraConsulta(cotacaoPiloto.pix);
+                return;
+            }
             if (btnExecutar.dataset.ocupado || (fluxoPorAlvo && (btnExecutar.disabled || cotacaoPiloto.estado !== 'confirmada'))) return;
             var fontes = fontesMarcadas().map(function (cb) { return cb.value; });
             var alvosPayload = montarAlvosPayload();
@@ -7042,6 +7313,29 @@
             }
             enviarConsulta(fontes, participanteIds, clienteIds, dadosPf);
         });
+
+        // ============ Pix da primeira consulta (20/11/2026) ============
+        //
+        // Conta que nunca depositou paga no Pix o que falta para ESTE lote (piso R$ 5), em vez do
+        // depósito mínimo da recarga. O QR é o mesmo depósito avulso do Asaas (`/app/pagamento/asaas`,
+        // `primeira_consulta`); quando o saldo entra, a cotação refaz e a consulta dispara sozinha.
+        // Fechar a janela antes não perde nada: o pagamento vira saldo e o botão volta a "Consultar".
+        // O Pix tem piso de R$ 5: quando a consulta custa menos, a tela diz para onde vai a diferença.
+        function mensagemPixPrimeiraConsulta(valor, total, saldo) {
+            var sobra = Math.round((valor - (total - saldo)) * 100) / 100;
+            return 'Primeira consulta, sem depósito mínimo: pague ' + brl(valor) + ' no Pix'
+                + (sobra > 0.009 ? ' (mínimo do Pix). ' + brl(sobra) + ' ficam de saldo na sua conta.' : '.');
+        }
+
+        function pixPrimeiraConsultaDisponivel(pendencias, bloqueio) {
+            return !pendencias && !bloqueio && cotacaoPiloto.estado === 'bloqueada'
+                && Number(cotacaoPiloto.pix) > 0 && !monitoramentoPorAlvo;
+        }
+
+        function abrirPixPrimeiraConsulta(valor) {
+            if (!window.PixPrimeiraConsulta) return;
+            window.PixPrimeiraConsulta.abrir(valor, function () { executarAposPix = true; atualizarResumo(); });
+        }
 
         // ============ Confirmação condicional do piloto ============
         //
@@ -7241,6 +7535,10 @@
                 .then(function (res) {
                     clearTimeout(avisoDemora);
                     if (res.ok && res.data.success && res.data.redirect_url) {
+                        // Busca processual nacional que não iniciou em algum alvo (nada cobrado nele).
+                        if (res.data.aviso && typeof window.showToast === 'function') {
+                            window.showToast(esc(res.data.aviso), 'warning', 8000);
+                        }
                         if (fluxoPorAlvo) {
                             // Remove os listeners ANTES: o `pagehide` do redirect regravaria os dados.
                             if (window._cleanupFunctions && window._cleanupFunctions.consultaFontesRascunhoDados) {

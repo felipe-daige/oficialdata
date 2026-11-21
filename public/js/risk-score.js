@@ -136,7 +136,7 @@
         if (scoreMax) params.append('score_max', scoreMax);
         if (busca) params.append('busca', busca);
 
-        const url = '/app/score-fiscal' + (params.toString() ? '?' + params.toString() : '');
+        const url = '/app/score-risco' + (params.toString() ? '?' + params.toString() : '');
 
         // Usa o SPA router se disponivel
         if (window.spaNavigate) {
@@ -151,7 +151,7 @@
         const params = new URLSearchParams();
         params.append('cliente_id', cliente?.querySelector('option[value="todos"]') ? 'todos' : (cliente?.value || ''));
 
-        const url = '/app/score-fiscal?' + params.toString();
+        const url = '/app/score-risco?' + params.toString();
 
         if (window.spaNavigate) {
             window.spaNavigate(url);
@@ -190,7 +190,7 @@
         buttonElement.textContent = 'Consultando...';
 
         try {
-            const response = await fetch(`/app/score-fiscal/participante/${participanteId}/consultar`, {
+            const response = await fetch(`/app/score-risco/participante/${participanteId}/consultar`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',

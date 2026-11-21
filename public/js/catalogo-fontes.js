@@ -137,7 +137,7 @@
         }
 
         function labels() {
-            return Array.prototype.slice.call(container.querySelectorAll('label.fonte-opt'));
+            return Array.prototype.slice.call(container.querySelectorAll('#fontes-grid .fonte-opt'));
         }
 
         function filtrosAtivos() {

@@ -2,6 +2,7 @@
 (function () {
     'use strict';
     window.criarAutosaveCalculo = function (root, opcoes) {
+        if (window.AssistenteCalculo) return window.AssistenteCalculo.autosave(root, opcoes);
         const tipo = opcoes.tipo;
         const base = tipo === 'custo' ? '/app/custo-processo/' : '/app/atualizacao-judicial/';
         let id = Number(root.dataset.salvo) || null;

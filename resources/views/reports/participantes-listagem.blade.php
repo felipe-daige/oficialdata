@@ -101,7 +101,7 @@
             </table>
             <p class="muted small" style="margin-top:6px;">
                 Movimentado = volume EFD do participante (notas não canceladas, deduplicadas por chave no escopo do
-                participante) — mesmo número da ficha, do dossiê e do Score Fiscal. Relação fiscal é derivada das
+                participante) — mesmo número da ficha, do dossiê e do Score de Risco. Relação fiscal é derivada das
                 operações (entrada → fornecedor, saída → cliente). Panorama complementar ao dossiê individual.
             </p>
         </div>

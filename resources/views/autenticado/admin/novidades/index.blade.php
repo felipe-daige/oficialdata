@@ -8,16 +8,12 @@
     $publicadas = $novidades->filter(fn ($n) => $n->publicada);
 @endphp
 
-<div class="min-h-screen bg-gray-100">
-    <div class="admin-page w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
-        <div class="mb-4 sm:mb-6">
-            <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Admin — Novidades</h1>
-            <p class="text-sm text-gray-500 mt-0.5">
-                O que o foguete da topbar anuncia para toda a base. {{ $publicadas->count() }} publicada(s) e {{ $rascunhos->count() }} em rascunho.
-            </p>
-        </div>
-
-        @include('autenticado.admin.partials.nav', ['tab' => 'novidades'])
+<x-comunicacao.pagina tab="novidades" titulo="Novidades">
+        <dl class="comunicacao-summary" aria-label="Resumo das novidades">
+            <div><dt>Publicadas</dt><dd>{{ $publicadas->count() }}</dd></div>
+            <div><dt>Rascunhos</dt><dd>{{ $rascunhos->count() }}</dd></div>
+            <div><dt>Total de anúncios</dt><dd>{{ $novidades->count() }}</dd></div>
+        </dl>
 
         @if(session('ok'))
             <div class="bg-white rounded border border-gray-300 border-l-4 mb-4 p-3 text-sm text-gray-700" style="border-left-color:var(--ui-tint-green-text)">
@@ -35,8 +31,8 @@
             </div>
         @endif
 
-        <div class="grid grid-cols-1 xl:grid-cols-3 gap-4">
-            <div class="xl:col-span-2 space-y-3">
+        <div class="comunicacao-news-grid">
+            <div class="comunicacao-news-list space-y-3">
                 @forelse($novidades as $n)
                     <div class="bg-white border border-gray-300 border-l-4 rounded overflow-hidden" style="border-left-color: {{ $n->publicada ? $n->tipo_cor : 'var(--ui-text-faint)' }}">
                         <div class="p-4">
@@ -133,7 +129,7 @@
                 @endforelse
             </div>
 
-            <div class="space-y-4">
+            <div class="comunicacao-news-editor space-y-4">
                 <div class="bg-white border border-gray-300 rounded p-4">
                     <h2 class="text-sm font-bold text-gray-900">Nova novidade</h2>
                     <p class="text-sm text-gray-500 mt-0.5 mb-3">
@@ -193,5 +189,4 @@
                 </div>
             </div>
         </div>
-    </div>
-</div>
+</x-comunicacao.pagina>

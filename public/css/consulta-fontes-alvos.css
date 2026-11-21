@@ -233,3 +233,8 @@ a.cfa-atalho:focus-visible { outline:2px solid var(--ui-action, #0b1f3a); outlin
 .cfa-alvo-chip-remover:hover { color:var(--ui-text); background:var(--ui-surface, #fff); }
 .cfa-alvo-chip-remover:focus-visible { outline:2px solid var(--ui-action); outline-offset:1px; }
 .cfa-alvos-chips[hidden] { display:none; }
+
+/* Classificação comercial visível, independente da inclusão/preço do plano. */
+#consulta-fontes-container .fonte-opt-selos { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:6px; min-width:0; }
+#consulta-fontes-container .fonte-opt-classificacao,
+#consulta-fontes-container .fonte-opt-repasse { display:inline-flex; align-items:center; padding:2px 10px; border:1px solid var(--ui-border); border-radius:999px; color:var(--ui-text-soft); font-size:14px; font-weight:600; line-height:1.4; white-space:nowrap; }

@@ -2,6 +2,7 @@
     $quantidadeAtencao = count($perfilCnpj['alertas'] ?? []);
     $urlConsulta = fn ($situacao) => $executivo['base'].'?'.http_build_query(['secao' => 'consultas'] + array_filter(array_replace($executivo['filtros'], ['situacao' => $situacao])));
 @endphp
+<div class="pe-carte-entete"><h2>Todas as consultas</h2></div>
 @if($quantidadeAtencao)
     <div class="pe-bandeau"><span><x-perfil.icone nome="alerta" />{{ $quantidadeAtencao }} {{ $quantidadeAtencao === 1 ? 'ponto' : 'pontos' }} de atenção nas fontes consultadas.</span><a href="{{ $executivo['base'] }}?secao=cadastro#perfil-alertas" data-link>Ver detalhes</a></div>
 @endif

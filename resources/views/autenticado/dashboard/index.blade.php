@@ -107,7 +107,6 @@
 .inicio-rede__titulo a:hover{transform:translateY(-2px)}
 .inicio-rede__links>a:hover{color:var(--ui-action);background:var(--ui-tint-action-bg);border-color:var(--ui-action)}
 .inicio-rede :is(a,button):focus-visible{outline:2px solid var(--ui-action);outline-offset:4px}
-.inicio-rede__expandir,.inicio-rede__popover-header{display:none}
 @media(pointer:coarse){.inicio-rede__links>a{min-height:44px}}
 @media(max-width:1100px) and (min-width:768px){
 .inicio-rede{padding:24px 20px 32px}
@@ -118,35 +117,39 @@
 .inicio-rede__links>a{padding:7px 10px}
 }
 @media(max-width:767px){
-.inicio-rede{padding:24px 16px 32px}
+/* Celular não é a rede: o hub de 56px virava enfeite sem rótulo, as curvas viravam espaguete
+   atrás de tiles de 150px e todo atalho custava DOIS toques (tile → popover). Aqui a rede se
+   achata em lista: grupo como rótulo discreto, atalho como linha de largura inteira, um toque.
+   Mesma régua da sidebar (2026-10-01): mais destinos visíveis, grupo sem caixa, fonte grande. */
+.inicio-rede{padding:20px 16px 32px}
 .inicio-rede h1{font-size:24px}
-.inicio-rede__header{align-items:flex-start;gap:8px;margin-bottom:20px}
+.inicio-rede__header{align-items:flex-start;gap:8px;margin-bottom:16px}
 .inicio-rede__header p{display:none}
-.inicio-rede__mapa{grid-template-columns:minmax(0,1fr) 54px minmax(0,1fr);column-gap:12px;row-gap:32px;padding:20px 0}
-.inicio-rede__hub{width:56px;min-height:56px;padding:6px;border-radius:19px;gap:0;box-shadow:0 0 0 6px var(--ui-bg),0 0 0 7px var(--ui-border)}
-.inicio-rede__hub .brand-lockup__copy,.inicio-rede__hub>span:last-child{display:none}
-.inicio-rede__hub .brand-lockup__mark{width:40px;height:40px}
-.inicio-rede__hub .brand-lockup__mark img{width:32px;height:32px}
-.inicio-rede__grupo{gap:12px;align-self:start}
-.inicio-rede__titulo{width:100%}
-.inicio-rede__titulo a{flex-direction:column;text-align:center;justify-content:center;gap:10px;padding:12px 8px;min-height:96px;border-radius:16px}
-.inicio-rede__titulo a>span:last-child{display:none}
-.inicio-rede__icone{height:24px;width:24px}
-.inicio-rede__icone svg{height:24px;width:24px}
-.inicio-rede.is-ready .inicio-rede__expandir{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:4px 10px;background:var(--ui-bg);border:0;border-radius:999px;color:var(--ui-action);font:inherit;font-size:14px;cursor:pointer}
-.inicio-rede__links[popover]{position:fixed;inset:auto 12px 16px;width:calc(100% - 24px);max-width:360px;max-height:calc(100dvh - 48px);overflow:auto;margin:0 auto;padding:10px 12px 12px;gap:6px;justify-content:flex-start;border:1px solid var(--ui-border);border-radius:20px;background:var(--ui-surface);color:var(--ui-text);box-shadow:0 16px 60px #0004}
-.inicio-rede__links[popover]:not(:popover-open){display:none}
-.inicio-rede__links:popover-open{display:flex}
-.inicio-rede__links::backdrop{background:#0f172a66}
-.inicio-rede__links[popover]>a{min-height:44px;padding:6px 10px;border-radius:8px;text-align:left;font-size:14px;line-height:1.35;background:var(--ui-tint-action-bg);border-color:transparent;max-width:100%;overflow-wrap:anywhere}
-.inicio-rede__links[popover] .inicio-rede__popover-header{display:flex;flex-basis:100%;align-items:center;justify-content:space-between;gap:8px;margin-bottom:2px;font-size:16px;font-weight:600}
-.inicio-rede__popover-header button{display:grid;place-items:center;flex-shrink:0;width:44px;height:44px;border:0;border-radius:8px;color:var(--ui-text-muted);background:transparent;font-size:22px;cursor:pointer}
+.inicio-rede__mapa{display:flex;flex-direction:column;align-items:stretch;gap:22px;padding:4px 0 0}
+.inicio-rede__mapa::before,.inicio-rede__linhas,.inicio-rede__hub{display:none}
+.inicio-rede__grupo{align-items:stretch;gap:2px}
+/* Rótulo do grupo: continua link para a entrada, mas lê como seção, não como cartão. */
+.inicio-rede__titulo{font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase}
+.inicio-rede__titulo a{gap:8px;min-height:32px;padding:0 4px;border:0;border-radius:0;background:none;box-shadow:none;color:var(--ui-text-muted)}
+.inicio-rede__titulo a>span:last-child{margin-left:auto;font-size:14px}
+.inicio-rede__icone{width:16px;height:16px}
+.inicio-rede__icone svg{width:16px;height:16px}
+.inicio-rede__grupo:is(:hover,:focus-within) .inicio-rede__titulo a{border:0;box-shadow:none}
+.inicio-rede__titulo a:hover{transform:none;color:var(--ui-action)}
+/* Atalho: linha de 48px com alvo de toque inteiro; separador no lugar de borda fechada. */
+.inicio-rede__links{flex-direction:column;flex-wrap:nowrap;justify-content:flex-start;gap:0}
+.inicio-rede__links>a{justify-content:flex-start;min-height:48px;padding:10px 4px;border:0;border-bottom:1px solid var(--ui-border);border-radius:0;background:none;text-align:left;font-size:16px;font-weight:500;line-height:1.35;overflow-wrap:anywhere}
+.inicio-rede__links>a:last-child{border-bottom:0}
+.inicio-rede__links>a::after{content:'\203a';margin-left:auto;padding-left:12px;color:var(--ui-text-faint);font-size:20px;line-height:1}
+.inicio-rede__links>a:hover{background:none;border-color:var(--ui-border);color:var(--ui-action)}
+.inicio-rede__links>a:active{background:var(--ui-tint-action-bg)}
 }
 @media(prefers-reduced-motion:reduce){.inicio-rede__pulso.is-active{animation:none}.inicio-rede *{transition:none!important}.inicio-rede__titulo a:hover{transform:none}}
 </style>
 <div id="dashboard-shell" class="inicio-rede">
+    @include('autenticado.dashboard.partials.assistente')
     <header class="inicio-rede__header">
-        <div><h1>Tudo conectado.</h1><p>Escolha uma ferramenta. Siga direto para o que precisa.</p></div>
+        <div><h2 style="margin:0;font-size:20px;font-weight:600">Suas ferramentas</h2><p>Escolha uma ferramenta. Siga direto para o que precisa.</p></div>
         <a href="{{ route('dashboard', ['painel' => 1]) }}" data-link data-no-active class="inicio-rede__painel">Ver painel ↗</a>
     </header>
     <nav class="inicio-rede__mapa" style="--rede-linhas: {{ $linhasRede }}" aria-label="Rede de ferramentas e atalhos">
@@ -160,9 +163,7 @@
                         {{ $catalogo[$slug]['nome'] }}<span aria-hidden="true">↗</span>
                     </a>
                 </h2>
-                <button type="button" class="inicio-rede__expandir" popovertarget="inicio-links-{{ $slug }}" aria-label="Atalhos de {{ $catalogo[$slug]['nome'] }}">Atalhos <span aria-hidden="true">+</span></button>
                 <div id="inicio-links-{{ $slug }}" class="inicio-rede__links" aria-label="Atalhos de {{ $catalogo[$slug]['nome'] }}">
-                    <div class="inicio-rede__popover-header"><span>{{ $catalogo[$slug]['nome'] }}</span><button type="button" popovertarget="inicio-links-{{ $slug }}" popovertargetaction="hide" aria-label="Fechar atalhos">×</button></div>
                     @foreach($links as $rotulo => $url)
                         <a href="{{ $url }}" data-link data-no-active>{{ $rotulo }}</a>
                     @endforeach

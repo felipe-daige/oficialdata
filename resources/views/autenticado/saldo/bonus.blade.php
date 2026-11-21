@@ -70,7 +70,7 @@
                     'respondido' => ['Em análise', '#1d4ed8', 'Recebemos suas respostas. Aguarde a aprovação manual do administrador.'],
                     'reuniao' => ['Conversa marcada', '#6d28d9', null],
                     'whatsapp' => ['Atendimento pelo WhatsApp', '#047857', 'Vamos te chamar pelo WhatsApp.'],
-                    'concluido' => $qualificacao->user->trial_source === 'trial_empresarial_admin'
+                    'concluido' => \App\Support\TrialOferta::ehManual($qualificacao->user->trial_source)
                         ? ['Trial aprovado', '#047857', 'O administrador aprovou seu trial.']
                         : ['Atendimento concluído', '#047857', 'Seu atendimento foi concluído.'],
                     default => ['Analisado', '#374151', 'Seu pedido foi analisado. Você pode continuar no Gratuito ou contratar um plano.'],
@@ -97,8 +97,8 @@
                     @endif
                 @endif
 
-                @if($qualificacao->concluido_em && $qualificacao->user->trial_source === 'trial_empresarial_admin')
-                    <p class="text-base" style="color:var(--ui-text)">Trial do plano {{ \App\Support\TrialOferta::plano() }}: {{ \App\Support\HoraBr::de($qualificacao->user->trial_started_at, 'd/m/Y H:i') }} até {{ \App\Support\HoraBr::de($qualificacao->user->trial_expires_at, 'd/m/Y H:i') }}. Sem bônus de saldo.</p>
+                @if($qualificacao->concluido_em && \App\Support\TrialOferta::ehManual($qualificacao->user->trial_source))
+                    <p class="text-base" style="color:var(--ui-text)">Trial do plano {{ \App\Support\TrialOferta::planoNomeDe($qualificacao->user->trial_source) }}: {{ \App\Support\HoraBr::de($qualificacao->user->trial_started_at, 'd/m/Y H:i') }} até {{ \App\Support\HoraBr::de($qualificacao->user->trial_expires_at, 'd/m/Y H:i') }}. Sem bônus de saldo.</p>
                 @endif
 
                 {!! $avisoEmolumento !!}
@@ -115,6 +115,11 @@
             <div class="bq bq-cartao p-4 sm:p-6" style="color:var(--ui-text)">
                 Confirme seu e-mail para liberar o formulário. Você pode reenviar a confirmação em
                 <a href="/app/perfil" data-link class="underline">Minha conta</a>.
+            </div>
+        @elseif(! $celularConfirmado)
+            <div class="bq bq-cartao p-4 sm:p-6" style="color:var(--ui-text)">
+                Confirme seu WhatsApp para liberar o formulário.
+                <a href="/app/verificar-contato?opcional=1&amp;voltar=/app/ganhe-saldo" data-abrir-confirmar-whatsapp class="underline font-semibold">Confirmar WhatsApp</a>.
             </div>
         @else
             <div class="bq bq-cartao p-4 sm:p-6">

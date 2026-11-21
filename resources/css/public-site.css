@@ -3421,6 +3421,96 @@ html:not(.od-js) .od-target-alert {
     color: var(--od-success);
 }
 
+/* --- Procedência: selo de fornecedor externo + tooltip de hover ---
+   O selo é tracejado de propósito: os chips cheios ao lado dele são COMPORTAMENTO da fonte
+   (o que acontece quando ela roda), e procedência é outro eixo. Mesma classe no
+   `public/css/api-documentacao.css`, com os tokens daquele sistema — a peça é
+   `components/selo-fornecedor-externo.blade.php`. */
+.od-selo-externo {
+    font-size: 0.875rem;
+    font-weight: 500;
+    padding: 0.2rem 0.6rem;
+    border-radius: 999px;
+    border: 1px solid var(--od-line);
+    background: var(--od-paper);
+    color: var(--od-muted);
+    white-space: nowrap;
+}
+
+/* Canto do rodapé: procedência em cima, estado embaixo, os dois alinhados à direita.
+   🔴 Não vai na linha do órgão: lá o selo tirava ~140px do título e o nome da consulta passava a
+   cortar já na primeira linha (medido em 10/11/2026). `flex:none` porque pílula que encolhe quebra
+   o texto dentro dela. */
+.od-api-card__canto {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.35rem;
+    flex: none;
+}
+
+.od-api-card__canto > * {
+    flex: none;
+}
+
+/* 🔴 Quem recebe `data-od-tip` NÃO pode ter `overflow: hidden` — o tooltip é um `::after` do
+   próprio elemento e seria recortado. É por isso que o nome do cartão tem um `<span>` interno:
+   o corte de duas linhas mora nele, o tooltip mora no pai. */
+[data-od-tip] {
+    position: relative;
+}
+
+[data-od-tip]::after {
+    content: attr(data-od-tip);
+    position: absolute;
+    left: 0;
+    bottom: calc(100% + 8px);
+    z-index: 20;
+    width: max-content;
+    max-width: 260px;
+    padding: 0.5rem 0.65rem;
+    border-radius: 6px;
+    /* 🔴 As DUAS cores por token, e isto foi medido: com `color: #ffffff` fixo, o escuro remapeia
+       `--od-ink` para o texto CLARO (`dark-theme.css`) e a bolha ficava branca com letra branca —
+       tooltip invisível em quem usa tema escuro. Par invertido: fundo `--od-ink`, letra `--od-paper`. */
+    background: var(--od-ink);
+    color: var(--od-paper);
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1.45;
+    text-align: left;
+    white-space: normal;
+    box-shadow: var(--od-shadow);
+    opacity: 0;
+    transform: translateY(4px);
+    pointer-events: none;
+    transition: opacity 0.12s ease, transform 0.12s ease;
+}
+
+[data-od-tip]:hover::after {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+/* Toque não tem hover: o tooltip ficaria preso na tela depois do tap. A frase continua no
+   `aria-label` e, na página da fonte, em texto corrido. */
+@media (hover: none) {
+    [data-od-tip]::after { content: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    [data-od-tip]::after { transition: none; transform: none; }
+}
+
+/* Nome do cartão: duas linhas no máximo, resto no tooltip. Sem o corte o tooltip repetiria o
+   que já está visível, que é ruído — com ele, ele entrega o que a grade não cabe. */
+.od-api-card__nome > span {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
 /* --- Página da fonte --- */
 .od-api__breadcrumb {
     font-size: 0.875rem;

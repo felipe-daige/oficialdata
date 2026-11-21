@@ -33,8 +33,7 @@
             'scoreTotal' => $perfilCnpj['score_total'] ?? null,
             'classificacao' => $perfilCnpj['score_classificacao'] ?? 'nao_avaliado',
             'comHeadline' => true,
-            'isCpf' => $isCpf,
-            'mensagemCpf' => $perfilCnpj['mensagem_cpf'] ?? null,
+            'cobertura' => $perfilCnpj['score_cobertura'] ?? [],
         ])
     </x-cockpit.secao>
 

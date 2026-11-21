@@ -1,0 +1,78 @@
+/* Mapa de disponibilidade por estado, aberto pelo botão "N UFs" do card do catálogo.
+ *
+ * As três faixas usam os tints do design system (`--ui-tint-*`), que já trocam de valor no tema
+ * escuro: cor fixa aqui daria um mapa legível no claro e lavado no escuro, e a revisão dos dois
+ * temas é regra permanente do projeto. Quem pinta é o CSS, pelo `data-estado` que o JS escreve —
+ * o JS nunca mexe em `fill`.
+ *
+ * O mapa é o atalho visual; a LISTA ao lado é a resposta acessível e pesquisável, e é ela que
+ * carrega o motivo de cada estado em homologação. Em telas estreitas a lista vem primeiro. */
+
+.mapa-uf__legenda { display:flex; flex-wrap:wrap; gap:14px; padding:10px 16px; border-bottom:1px solid var(--ui-border); font-size:14px; color:var(--ui-text-soft); }
+.mapa-uf__legenda span { display:inline-flex; align-items:center; gap:6px; }
+.mapa-uf__amostra { width:12px; height:12px; flex-shrink:0; border:1px solid; border-radius:3px; }
+
+.mapa-uf__amostra[data-estado=disponivel] { background:var(--ui-tint-green-bg); border-color:var(--ui-tint-green-text); }
+.mapa-uf__amostra[data-estado=homologacao] { background:var(--ui-tint-amber-bg); border-color:var(--ui-tint-amber-text); }
+.mapa-uf__amostra[data-estado=indisponivel] { background:var(--ui-surface-muted); border-color:var(--ui-border); }
+
+.mapa-uf__corpo { display:grid; grid-template-columns:minmax(0,1.05fr) minmax(0,1fr); gap:16px; padding:16px; align-items:start; }
+.mapa-uf__desenho { min-width:0; }
+.mapa-uf__svg { width:100%; height:auto; display:block; }
+
+/* Sem estado conhecido o contorno fica neutro, nunca verde: um mapa que chuta "atendido" por
+ * ausência de dado vende o que não existe. */
+.mapa-uf__contorno { fill:var(--ui-surface-muted); stroke:var(--ui-border-strong); stroke-width:1.2; vector-effect:non-scaling-stroke; fill-rule:evenodd; }
+.mapa-uf__linha { fill:none; stroke:var(--ui-text-muted); stroke-width:1; vector-effect:non-scaling-stroke; pointer-events:none; }
+.mapa-uf__estado[data-estado=disponivel] .mapa-uf__contorno { fill:var(--ui-tint-green-bg); stroke:var(--ui-tint-green-text); }
+.mapa-uf__estado[data-estado=homologacao] .mapa-uf__contorno { fill:var(--ui-tint-amber-bg); stroke:var(--ui-tint-amber-text); }
+.mapa-uf__estado[data-estado=indisponivel] .mapa-uf__contorno { fill:var(--ui-surface-muted); stroke:var(--ui-border); }
+/* Os rótulos-guia (RN, PB, PE, AL, SE, ES, RJ, DF) são estados pequenos demais para caber a
+ * sigla dentro do contorno: vêm do SVG de origem como caixa + linha de chamada. Renomear a classe
+ * tirou o estilo original junto, e sem estas regras o `rect` caía no preto padrão do SVG — oito
+ * caixas pretas sobre o mapa claro. */
+.mapa-uf__rotulo text { fill:var(--ui-text-soft); font-family:var(--font-sans); font-size:20px; font-weight:600; user-select:none; }
+.mapa-uf__rotulo rect { fill:var(--ui-surface); stroke:var(--ui-border); vector-effect:non-scaling-stroke; }
+.mapa-uf__rotulo[data-estado=disponivel] text { fill:var(--ui-tint-green-text); }
+.mapa-uf__rotulo[data-estado=disponivel] rect { fill:var(--ui-tint-green-bg); stroke:var(--ui-tint-green-text); }
+.mapa-uf__rotulo[data-estado=homologacao] text { fill:var(--ui-tint-amber-text); }
+.mapa-uf__rotulo[data-estado=homologacao] rect { fill:var(--ui-tint-amber-bg); stroke:var(--ui-tint-amber-text); }
+
+.mapa-uf__lista { list-style:none; margin:0; padding:0; max-height:420px; overflow-y:auto; display:flex; flex-direction:column; gap:4px; }
+.mapa-uf__item { display:grid; grid-template-columns:34px minmax(0,1fr) auto; gap:4px 8px; align-items:center; padding:7px 10px; border:1px solid var(--ui-border); border-radius:8px; background:var(--ui-surface); font-size:14px; color:var(--ui-text); }
+.mapa-uf__item strong { font-size:14px; font-weight:700; }
+.mapa-uf__item span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--ui-text-soft); }
+.mapa-uf__item em { font-style:normal; font-size:13px; font-weight:600; padding:2px 7px; border-radius:999px; white-space:nowrap; }
+/* A nota ocupa a linha inteira: é frase, não rótulo, e truncada não explicaria nada. */
+.mapa-uf__item small { grid-column:1/-1; font-size:13px; line-height:1.45; color:var(--ui-text-soft); }
+
+.mapa-uf__item[data-estado=disponivel] { border-color:var(--ui-tint-green-border); }
+.mapa-uf__item[data-estado=disponivel] em { background:var(--ui-tint-green-bg); color:var(--ui-tint-green-text); }
+.mapa-uf__item[data-estado=homologacao] { border-color:var(--ui-tint-amber-border); }
+.mapa-uf__item[data-estado=homologacao] em { background:var(--ui-tint-amber-bg); color:var(--ui-tint-amber-text); }
+.mapa-uf__item[data-estado=indisponivel] em { background:var(--ui-surface-muted); color:var(--ui-text-soft); }
+
+.mapa-uf__nota { padding:0 16px 14px; margin:0; font-size:14px; line-height:1.5; color:var(--ui-text-soft); }
+
+@media (max-width:720px) {
+    /* Celular: a lista responde a pergunta sem exigir mira num contorno de 20px. O mapa continua
+     * abaixo como leitura de relance. */
+    .mapa-uf__corpo { grid-template-columns:minmax(0,1fr); }
+    .mapa-uf__desenho { order:2; }
+    .mapa-uf__lista { order:1; max-height:none; }
+    .mapa-uf__item { grid-template-columns:34px minmax(0,1fr); }
+    .mapa-uf__item em { grid-column:2; justify-self:start; }
+}
+
+/* Tema escuro (19/11/2026): o `--ui-tint-*-bg` escuro (#142a23) fica a um passo da superfície
+ * (#171f26), e "Atendido" × "Sem cobertura" virava o mesmo contorno escuro — o mapa deixava de
+ * responder a pergunta. Mistura mais da cor de TEXTO no preenchimento, só no escuro. */
+:root[data-theme="dark"] .mapa-uf__estado[data-estado=disponivel] .mapa-uf__contorno { fill:color-mix(in srgb, var(--ui-tint-green-text) 30%, var(--ui-surface)); }
+:root[data-theme="dark"] .mapa-uf__estado[data-estado=homologacao] .mapa-uf__contorno { fill:color-mix(in srgb, var(--ui-tint-amber-text) 30%, var(--ui-surface)); }
+:root[data-theme="dark"] .mapa-uf__amostra[data-estado=disponivel] { background:color-mix(in srgb, var(--ui-tint-green-text) 30%, var(--ui-surface)); }
+:root[data-theme="dark"] .mapa-uf__amostra[data-estado=homologacao] { background:color-mix(in srgb, var(--ui-tint-amber-text) 30%, var(--ui-surface)); }
+:root[data-theme="dark"] .mapa-uf__rotulo[data-estado=disponivel] text,
+:root[data-theme="dark"] .mapa-uf__rotulo[data-estado=homologacao] text { fill:var(--ui-text); }
+:root[data-theme="dark"] .mapa-uf__item[data-estado=disponivel] em { background:color-mix(in srgb, var(--ui-tint-green-text) 18%, var(--ui-surface)); border:1px solid var(--ui-tint-green-border); }
+:root[data-theme="dark"] .mapa-uf__item[data-estado=homologacao] em { background:color-mix(in srgb, var(--ui-tint-amber-text) 18%, var(--ui-surface)); border:1px solid var(--ui-tint-amber-border); }
+:root[data-theme="dark"] .mapa-uf__item[data-estado=indisponivel] em { border:1px solid var(--ui-border); }

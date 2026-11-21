@@ -49,10 +49,10 @@
                     <span class="text-sm font-semibold text-gray-500 bg-gray-200 px-2 py-0.5 rounded">{{ $filtrosAtivos }} ativos</span>
                 @endif
             </div>
-            <form method="GET" action="{{ route('app.clearance.notas.historico') }}">
+            <form method="GET" data-filtros-auto action="{{ route('app.clearance.notas.historico') }}">
                 <div class="px-4 py-4">
                     <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-3">
-                        <input type="text" name="busca" value="{{ $busca }}" placeholder="Lote ou erro..." class="w-full px-3 py-2 border border-gray-300 rounded text-sm text-gray-700 focus:ring-1 focus:ring-gray-400 xl:col-span-1">
+                        <input type="search" name="busca" value="{{ $busca }}" aria-label="Buscar cliente, documento ou lote" placeholder="Cliente, CPF/CNPJ, chave ou lote" class="w-full px-3 py-2 border border-gray-300 rounded text-sm text-gray-700 focus:ring-1 focus:ring-gray-400 xl:col-span-1">
                         <select name="status" class="w-full px-3 py-2 border border-gray-300 rounded text-sm text-gray-700 focus:ring-1 focus:ring-gray-400">
                             <option value="">Todos os status</option>
                             <option value="pendente" {{ $status === 'pendente' ? 'selected' : '' }}>Pendente</option>

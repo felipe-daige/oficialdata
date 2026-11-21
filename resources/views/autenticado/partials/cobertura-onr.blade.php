@@ -227,8 +227,8 @@
             // Hex inline: Tailwind v4 compila cor em oklch e classes arbitrárias não existem no
             // CSS buildado — regra do design system.
             el.style.cssText = item.soCertidao
-                ? 'background-color:#faf5ff;color:#6d28d9;border-color:#ddd6fe'
-                : 'background-color:#f8fafc;color:#475569;border-color:#e2e8f0';
+                ? 'background-color:var(--ui-tint-purple-bg);color:var(--ui-tint-purple-text);border-color:var(--ui-tint-purple-border)'
+                : 'background-color:var(--ui-surface-muted);color:var(--ui-text-soft);border-color:var(--ui-border-soft)';
             if (item.soCertidao) {
                 var ponto = document.createElement('span');
                 ponto.className = 'inline-block h-1.5 w-1.5 flex-shrink-0 rounded-full';
@@ -249,7 +249,7 @@
 
             var contador = document.createElement('span');
             contador.className = 'ml-0.5 rounded px-1 font-semibold';
-            contador.style.cssText = 'background-color:#1e40af;color:#ffffff';
+            contador.style.cssText = 'background-color:var(--ui-action-solido);color:#ffffff';
             contador.textContent = quantos;
             el.appendChild(contador);
 
@@ -363,7 +363,7 @@
 
                 var sigla = document.createElement('span');
                 sigla.className = 'inline-flex h-7 w-10 flex-shrink-0 items-center justify-center rounded text-sm font-semibold';
-                sigla.style.cssText = 'background-color:#eff6ff;border:1px solid #bfdbfe;color:#1e40af';
+                sigla.style.cssText = 'background-color:var(--ui-tint-action-bg);border:1px solid var(--ui-tint-action-border);color:var(--ui-tint-action-text)';
                 sigla.textContent = grupo.uf;
 
                 var texto = document.createElement('span');
@@ -434,8 +434,8 @@
             document.querySelectorAll('#cobertura-registro-imoveis-modal .cobertura-registro-imoveis-aba').forEach(function (aba) {
                 var ativa = aba.getAttribute('data-servico') === servico;
                 aba.style.cssText = ativa
-                    ? 'background-color:#111827;color:#ffffff;border-color:#111827'
-                    : 'background-color:#ffffff;color:#374151;border-color:#d1d5db';
+                    ? 'background-color:var(--ui-action-solido);color:#ffffff;border-color:var(--ui-action-solido)'
+                    : 'background-color:var(--ui-surface);color:var(--ui-text-soft);border-color:var(--ui-border)';
             });
             var legenda = document.getElementById('cobertura-registro-imoveis-legenda');
             if (legenda) legenda.style.display = servico === 'certidao' ? 'flex' : 'none';

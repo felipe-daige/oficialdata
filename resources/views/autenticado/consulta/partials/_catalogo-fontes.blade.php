@@ -12,6 +12,222 @@
      definidos pelo partial `_catalogo-coberturas`; sem ele o chip vira um clique morto — as duas
      telas devem incluir os dois. --}}
 <style>.tjgo-orcamento-link:focus-visible{outline:3px solid var(--ui-action);outline-offset:3px;border-radius:2px}</style>
+{{-- 🔴 Este <style> vive ANTES da grade de propósito. Enquanto morava depois dela, o
+     HTML trazia 3,4 MB de cards entre o primeiro `.fonte-opt-selecionada` e a regra que
+     o esconde: a cada F5 todo card pintava a pílula "Selecionada ✕" por um instante antes
+     de o browser chegar na folha. Era o "X que pisca" da etapa Fontes (2026-11-04). --}}
+<style>
+    /* Card marcado: "Selecionada ✕" no lugar do estado; hover/foco = "Remover" em vermelho. O ✓
+       pequeno some — o sinal agora é a pílula, que também diz como desfazer. */
+    .fonte-opt .fonte-opt-selecionada { display: none; align-items: center; gap: 4px; flex-shrink: 0; white-space: nowrap;
+        border-radius: 9999px; padding: 2px 8px 2px 10px; font-size: 14px; line-height: 1.4; font-weight: 600;
+        background-color: var(--ui-action-solido); color: #fff; border: 1px solid var(--ui-action); }
+    .fonte-opt .fonte-opt-selecionada svg { width: 12px; height: 12px; }
+    .fonte-opt .fonte-opt-selecionada-remover { display: none; }
+    .fonte-opt[data-selecionada="1"] .fonte-opt-estado,
+    .fonte-opt[data-selecionada="1"] .fonte-opt-marca { display: none !important; }
+    .fonte-opt[data-selecionada="1"] .fonte-opt-selecionada { display: inline-flex; }
+    /* Toque não tem hover (e o `:hover` gruda depois do tap): no celular fica "Selecionada ✕". */
+    .fonte-opt[data-selecionada="1"]:has(input:focus-visible) .fonte-opt-selecionada { background-color: #b91c1c; border-color: #b91c1c; }
+    .fonte-opt[data-selecionada="1"]:has(input:focus-visible) .fonte-opt-selecionada-sim { display: none; }
+    .fonte-opt[data-selecionada="1"]:has(input:focus-visible) .fonte-opt-selecionada-remover { display: inline; }
+    @media (hover: hover) {
+        .fonte-opt[data-selecionada="1"]:hover .fonte-opt-selecionada { background-color: #b91c1c; border-color: #b91c1c; }
+        .fonte-opt[data-selecionada="1"]:hover .fonte-opt-selecionada-sim { display: none; }
+        .fonte-opt[data-selecionada="1"]:hover .fonte-opt-selecionada-remover { display: inline; }
+    }
+    /* Ícones de cobertura (lista/mapa) ao lado do estado: 44px no toque, 28px no mouse — no
+       mouse um alvo de 44px tomava o canto do card e metade dos cliques de quem queria MARCAR a
+       fonte abria a lista. */
+    /* 19/11/2026: virou PÍLULA da mesma altura das vizinhas (Ordinária/Ativa), com ícone + rótulo
+       ("Mapa"/"Lista"). O quadrado de 44px no celular desalinhava a fileira de selos; o alvo de
+       toque de 44px continua, por um `::after` invisível que estende o clique para fora da pílula. */
+    .fonte-opt .fonte-opt-cobertura-btn {
+        position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+        flex-shrink: 0; height: 28px; padding: 0 10px 0 8px; border-radius: 999px;
+        border: 1px solid var(--ui-tint-action-border); background-color: var(--ui-tint-action-bg);
+        color: var(--ui-tint-action-text); font-size: 14px; font-weight: 600; line-height: 1; white-space: nowrap;
+        cursor: pointer; transition: background-color 150ms ease, border-color 150ms ease;
+    }
+    .fonte-opt .fonte-opt-cobertura-btn::after { content: ""; position: absolute; inset: -8px -2px; }
+    .fonte-opt .fonte-opt-cobertura-btn:hover { border-color: var(--ui-tint-action-text); }
+    .fonte-opt .fonte-opt-cobertura-btn:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
+    .fonte-opt .fonte-opt-cobertura-btn svg { flex-shrink: 0; }
+    /* Mouse: sem a margem extra de toque, para o clique de quem quer MARCAR o card não cair na pílula. */
+    @media (pointer: fine) { .fonte-opt .fonte-opt-cobertura-btn::after { inset: 0; } }
+    /* Uma coluna no celular: não há vizinho para alinhar, então o nome não reserva 2 linhas. */
+    @media (max-width: 639px) { .fonte-opt .fonte-opt-nome { min-height: 0 !important; } }
+
+    #etapa-catalogo .kit-card {
+        position: relative;
+        isolation: isolate;
+        overflow: hidden;
+        border-radius: 0.5rem;
+        border: 1px solid var(--ui-border-soft);
+        background-color: var(--ui-surface);
+        padding: 0.875rem;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.07);
+        transition: transform 180ms cubic-bezier(.2,.8,.2,1),
+                    box-shadow 180ms ease,
+                    border-color 180ms ease,
+                    background-color 180ms ease;
+    }
+    /* O preset pessoal é um `div` com dois botões dentro (aplicar + excluir): o padding vive
+       no botão de aplicar, senão o "×" fica descolado do canto. */
+    #etapa-catalogo .preset-pessoal.kit-card { padding: 0; }
+    #etapa-catalogo .preset-aplicar { padding: 0.875rem; }
+
+    #etapa-catalogo .kit-card::before {
+        content: '';
+        position: absolute;
+        z-index: 1;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 3px;
+        background-color: var(--ui-action-solido);
+        opacity: 0.45;
+        transform: scaleX(0.28);
+        transform-origin: left center;
+        transition: transform 180ms cubic-bezier(.2,.8,.2,1), opacity 180ms ease;
+    }
+    @media (hover: hover) {
+        #etapa-catalogo .kit-card:not(:disabled):hover {
+            transform: translateY(-2px);
+            border-color: var(--ui-border);
+            box-shadow: 0 8px 20px rgba(15, 23, 42, 0.10);
+        }
+        #etapa-catalogo .kit-card:not(:disabled):hover::before { transform: scaleX(0.62); opacity: 0.8; }
+    }
+    #etapa-catalogo .kit-card:focus-visible,
+    #etapa-catalogo .kit-card:focus-within { outline: none; border-color: var(--ui-action); box-shadow: 0 0 0 3px rgba(30, 70, 121, 0.16); }
+
+    /* SELECIONADO: antes o sinal era a bolinha de 16px e um cinza de fundo quase branco —
+       numa grade de 12 cards não dava para dizer qual estava aplicado sem procurar. */
+    #etapa-catalogo .kit-card:has(.plano-check:not(.hidden)) {
+        border-color: var(--ui-action);
+        background-color: var(--ui-surface-muted);
+        box-shadow: 0 0 0 1px rgba(30, 70, 121, 0.18), 0 6px 16px rgba(30, 70, 121, 0.10);
+    }
+    #etapa-catalogo .kit-card:has(.plano-check:not(.hidden))::before { transform: scaleX(1); opacity: 1; }
+    #etapa-catalogo .kit-card:disabled { box-shadow: none; }
+    #etapa-catalogo .kit-card:disabled::before { opacity: 0.25; }
+
+    #etapa-catalogo .kit-eyebrow {
+        display: block;
+        font-size: 14px;
+        font-weight: 700;
+        letter-spacing: 0;
+        text-transform: none;
+        color: var(--ui-text-faint);
+    }
+    #etapa-catalogo .kit-nome {
+        display: block;
+        margin-top: 0.1rem;
+        font-size: 14px;
+        font-weight: 700;
+        line-height: 1.25;
+        color: var(--ui-text);
+    }
+    /* Sem sobrenome em cima, o nome é a primeira linha do card e não precisa do respiro. */
+    #etapa-catalogo .kit-nome--topo { margin-top: 0; }
+    #etapa-catalogo .kit-desc {
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        margin-top: 0.25rem;
+        font-size: 14px;
+        line-height: 1.45;
+        color: var(--ui-text-muted);
+    }
+
+    #etapa-catalogo .kit-chips { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-top: 0.6rem; }
+    #etapa-catalogo .kit-chip {
+        display: inline-flex;
+        align-items: center;
+        max-width: 100%;
+        border-radius: 9999px;
+        border: 1px solid var(--ui-border-soft);
+        background-color: var(--ui-surface-muted);
+        padding: 0.15rem 0.5rem;
+        font-size: 14px;
+        line-height: 1.5;
+        color: var(--ui-text-soft);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    /* Borda tracejada = "tem mais atrás", a mesma convenção do "+N" dos chips do card de fonte.
+       `cursor: default` e não `pointer`: o chip abre tooltip, quem clica está clicando no card. */
+    #etapa-catalogo .kit-chip-mais {
+        background-color: var(--ui-surface-muted);
+        border-style: dashed;
+        border-color: var(--ui-border);
+        color: var(--ui-text-muted);
+        font-weight: 700;
+        cursor: default;
+    }
+    @media (hover: hover) {
+        #etapa-catalogo .kit-chip-mais:hover { background-color: var(--ui-tint-action-bg); border-color: var(--ui-border-strong); color: var(--ui-text-soft); }
+    }
+
+    #etapa-catalogo .kit-rodape {
+        display: flex;
+        width: 100%;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+        margin-top: auto;
+        padding-top: 0.6rem;
+        border-top: 1px solid var(--ui-border-soft);
+    }
+    /* O rodapé é `margin-top: auto` dentro de um card que estica na grade: no card mais alto da
+       linha a margem colapsa a zero e a régua encostaria no último chip. O respiro vive no
+       `margin-bottom` dos chips, que não disputa com o `auto`. */
+    #etapa-catalogo .kit-chips { margin-bottom: 0.55rem; }
+    #etapa-catalogo .kit-contagem { font-size: 14px; color: var(--ui-text-muted); }
+    #etapa-catalogo .kit-preco { display: inline-flex; align-items: baseline; gap: 0.3rem; white-space: nowrap; }
+    #etapa-catalogo .kit-desconto {
+        align-self: center;
+        border-radius: 9999px;
+        border: 1px solid var(--ui-border-soft);
+        background-color: var(--ui-tint-green-bg);
+        padding: 0.1rem 0.45rem;
+        font-size: 14px;
+        font-weight: 700;
+        line-height: 1.5;
+        color: var(--ui-tint-green-text);
+    }
+    #etapa-catalogo .kit-fora {
+        display: block;
+        margin-top: 0.5rem;
+        border-radius: 0.375rem;
+        border: 1px solid var(--ui-tint-amber-border);
+        background-color: var(--ui-tint-amber-bg);
+        padding: 0.25rem 0.45rem;
+        font-size: 14px;
+        line-height: 1.4;
+        color: var(--ui-tint-amber-text);
+    }
+
+    #etapa-catalogo .preset-excluir {
+        position: absolute;
+        top: 0.35rem;
+        right: 0.4rem;
+        z-index: 2;
+        line-height: 1;
+        border-radius: 9999px;
+        padding: 0.15rem 0.35rem 0.25rem;
+        font-size: 15px;
+        font-weight: 700;
+        color: var(--ui-text-faint);
+        transition: color 150ms ease, background-color 150ms ease;
+    }
+    #etapa-catalogo .preset-excluir:hover { color: var(--ui-tint-red-text); background-color: var(--ui-tint-red-bg); }
+    /* O "×" ficava colado no nome quando o preset tem nome longo — o card reserva a calha. */
+    #etapa-catalogo .preset-pessoal .kit-nome { padding-right: 1.25rem; }
+</style>
 @php
     // Contagem da CND Municipal para o chip. Calculada aqui, e não recebida do controller, para
     // o partial não impor dado a quem só quer a grade — é config pura, sem banco. O painel que o
@@ -165,6 +381,14 @@
             'rotulo' => count(\App\Support\Consultas\EmolumentoCrc::ufsDisponiveis()).' UFs',
             'dica' => 'Clique para ver o preço em cada estado.',
         ],
+        // Busca Processual Nacional (19/11/2026): "nacional" no nome não diz QUAIS tribunais entram.
+        // Abre o mesmo mapa + tabela da documentação da API (`CoberturaBuscaNacional`).
+        'busca_nacional' => [
+            'fn' => 'abrirCoberturaNacional',
+            'rotulo' => 'Cobertura',
+            'icone' => 'mapa',
+            'dica' => 'Clique para ver no mapa os tribunais pesquisados em cada estado.',
+        ],
         'cnd_municipal' => [
             'fn' => 'abrirCoberturaCndMunicipal',
             'rotulo' => number_format($coberturaMunicipal['municipios'], 0, ',', '.').' mun.',
@@ -193,7 +417,8 @@
                  Sem kit nem plano salvo não há o que alternar: a aba não aparece e a etapa abre
                  direto no catálogo, como antes. --}}
             @php
-                $totalCatalogo = collect($gruposFontes)->sum(fn ($g) => count($g['fontes']));
+                $totalCatalogo = collect($gruposFontes)->sum(fn ($g) => count($g['fontes']))
+                    + ((($fluxoPorAlvo ?? false) && ! ($modoMonitoramento ?? false) && !empty($buscaNacional)) ? 1 : 0);
                 $totalKits = count($kits ?? []) + count($meusPlanos ?? []);
                 // Chave → nome, para o card do kit dizer QUAIS consultas ele traz. Sai da mesma
                 // lista que a grade desenha, então kit e catálogo nunca chamam a mesma fonte de
@@ -201,6 +426,9 @@
                 // aparece — é a mesma redução que `resumoKit()` já fez no preço.
                 $nomeDaFonte = collect($gruposFontes)->flatMap(fn (array $g) => $g['fontes'])
                     ->pluck('nome', 'chave')->all();
+                if (! empty($buscaNacional)) {
+                    $nomeDaFonte[$buscaNacional['chave']] = $buscaNacional['titulo'];
+                }
                 $listaNomes = fn (array $chaves) => array_values(array_filter(
                     array_map(fn ($c) => $nomeDaFonte[$c] ?? null, $chaves)
                 ));
@@ -614,6 +842,71 @@
                                 ->map(fn (array $f) => $f + ['_grupo' => $chave, '_grupo_label' => $g['label']]))
                             ->sortBy(fn (array $f) => $ordemEstado[$f['estado'] ?? 'manutencao'] ?? 2)
                             ->values();
+                        // Busca Processual Nacional (19/11/2026): card COMUM, selecionável como os demais.
+                        // Entra no `fontes[]` com a chave da cota; o servidor a separa do lote comum e a
+                        // dispara pelo motor próprio (`ConsultaController::executarFontes`), multi-tribunal
+                        // com preço único por alvo. Não roda em monitoramento (não é fonte recorrente).
+                        if (($fluxoPorAlvo ?? false) && ! ($modoMonitoramento ?? false) && ! empty($buscaNacional)) {
+                            $fontesOrdenadas->prepend([
+                                'chave' => $buscaNacional['chave'],
+                                'nome' => $buscaNacional['titulo'],
+                                'descricao' => $buscaNacional['descricao'],
+                                'estado' => 'disponivel',
+                                'selecionavel' => true,
+                                // Mesmo desenho das ordinárias da cota: preço de fora da cota riscado +
+                                // "R$ 0,00 na cota". `data-preco` leva a tabela, como nas demais; quem
+                                // fecha o valor é a cotação do servidor (`calcularCustoFontes`).
+                                'preco' => (bool) $buscaNacional['incluso_no_plano']
+                                    ? (float) ($buscaNacional['preco_tabela'] ?? $buscaNacional['preco'])
+                                    : (float) $buscaNacional['preco'],
+                                'preco_cheio' => null,
+                                'incluso_no_plano' => false,
+                                'incluso_na_cota' => (bool) $buscaNacional['incluso_no_plano'],
+                                'ordinaria' => true,
+                                'sensivel' => true,
+                                'tipos_pessoa' => ['PF', 'PJ'],
+                                // Planejados VAZIO esconde o card: o JS lê `data-tipos-planejados='[]'`
+                                // como "não atende tipo nenhum" (atualizarCompatibilidade).
+                                'tipos_pessoa_planejados' => ['PF', 'PJ'],
+                                'tipos_pessoa_em_manutencao' => [],
+                                'documentos_aceitos_label' => 'CPF e CNPJ',
+                                'requisitos_pf' => [],
+                                'requisitos_alvo' => [],
+                                'requisitos_pf_alternativos' => [],
+                                'escopo_territorial' => [],
+                                // Único chip: o botão do mapa de cobertura (`busca_nacional` em
+                                // `$coberturaModais`). Contagem da MESMA composição que a busca roda.
+                                'especificidades' => [[
+                                    'nivel' => 'info',
+                                    'peso' => \App\Services\Advocacia\CatalogoFontesAvulsas::PESO_NOTA,
+                                    'rotulo' => 'Cobertura',
+                                    'texto' => (function () {
+                                        $t = app(\App\Services\Api\BuscaNacional\CoberturaBuscaNacional::class)->montar()['tipos']['PJ'] ?? null;
+
+                                        // Pesquisas ≠ tribunais (20/11/2026): "97 tribunais" eram 97 pesquisas em 58 tribunais.
+                                        if (! $t) {
+                                            return 'Tribunais pesquisados por estado.';
+                                        }
+
+                                        return $t['pesquisas'].' pesquisas'
+                                            .(isset($t['tribunais']) ? ' em '.$t['tribunais'].' tribunais' : '')
+                                            .', '.$t['estados'].' estados (CNPJ).';
+                                    })(),
+                                    'modal' => 'busca_nacional',
+                                ]],
+                                'esfera' => '',
+                                // As pesquisas da busca saem por caminho próprio (medido em 19/11/2026 com
+                                // `OrigemExecucao::de` em cada fonte de `fontesPara`): mesmo rodapé verde dos demais.
+                                'origem_execucao' => [
+                                    'tipo' => \App\Support\Consultas\OrigemExecucao::INTEGRACAO_DIRETA,
+                                    'rotulo' => \App\Support\Consultas\OrigemExecucao::ROTULOS[\App\Support\Consultas\OrigemExecucao::INTEGRACAO_DIRETA],
+                                    'texto' => 'Integração direta: a OficialData consulta os tribunais, sem intermediário.',
+                                    'parcial' => false,
+                                ],
+                                '_grupo' => 'processual',
+                                '_grupo_label' => $gruposFontes['processual']['label'] ?? 'Processos judiciais',
+                            ]);
+                        }
                     @endphp
                     <div id="fontes-grid" class="fontes-grid grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                         @forelse($fontesOrdenadas as $fonte)
@@ -623,9 +916,6 @@
                                             $selecionavel = (bool) ($fonte['selecionavel'] ?? false);
                                             $orcamentoDisponivel = (bool) ($fonte['orcamento_disponivel'] ?? false);
                                             $tiposEmManutencao = (array) ($fonte['tipos_pessoa_em_manutencao'] ?? []);
-                                            $documentosHex = $documentosLabel === 'CPF e CNPJ'
-                                                ? '#0f766e'
-                                                : ($documentosLabel === 'CPF' ? '#6b7280' : '#374151');
                                         @endphp
                                         @php
                                             // Chips do card (linha única): manutenção por tipo + especificidades em
@@ -662,39 +952,34 @@
                                             }
                                             // sortByDesc é estável (PHP 8): peso igual mantém a ordem declarada.
                                             $chips = collect($chips)->sortByDesc('peso')->values();
-                                            // 🔴 UM chip por card, sempre, e o resto no "+N" (2026-09-17). Com teto de
-                                            // dois, os dois dividiam a linha com o preço e truncavam juntos
-                                            // ("Complementa a cív…" + "Sem eproc e 2º g…" + "+1"): nenhum se lia. Já
-                                            // tinha sido assim com `Não é certidão` (2026-08-19) e com o preço de
-                                            // repasse — a exceção virou a regra. O slot é escasso, então quem decide o
-                                            // que aparece é o PESO declarado no config, não a ordem de montagem.
-                                            $maxChips = 1;
-                                            // Chip que abre PAINEL não disputa o slot: é o único item do rodapé que
-                                            // responde de verdade (botão pesquisável, não tooltip), e nas fontes de
-                                            // repasse — onde "a partir de R$ 31,00" derruba o teto para um chip só —
-                                            // ele perdia a vaga para o requisito de entrada e a cobertura sumia
-                                            // dentro do "+N", que é `span` e não abre nada. Mesmo tratamento que o
-                                            // botão de municípios da CND Municipal já tinha, agora pela declaração.
+                                            // Desde 12/11/2026 a FACE do card não tem chip (desenho da vitrine de APIs): as
+                                            // observações vão para o tooltip do nome, na MESMA ordem por peso — a que muda a
+                                            // decisão de compra abre a lista. Só a cobertura que abre PAINEL continua clicável,
+                                            // como ícone ao lado do estado: lista pesquisável não cabe num tooltip.
                                             $chipsPainel = $chips->filter(fn ($c) => isset($coberturaModais[$c['modal'] ?? '']))->values();
                                             $chipsComuns = $chips->reject(fn ($c) => isset($coberturaModais[$c['modal'] ?? '']))->values();
-                                            // 🔴 O chip de painel não disputa o slot, mas OCUPA espaço na linha: ele é
-                                            // `whitespace-nowrap` (chip clicável cortado no meio do número não informa
-                                            // nada), então quem cede são os comuns. Sem descontar o slot aqui, medido em
-                                            // 2026-08-20, os chips de requisito das fontes do ONR viravam "E…" e "T…" —
-                                            // uma letra e reticências, pior que não aparecer. Eles não somem: caem no
-                                            // "+N", cujo tooltip lista rótulo e frase inteiros.
-                                            if ($chipsPainel->isNotEmpty()) {
-                                                $maxChips = max(0, $maxChips - 1);
-                                            }
-                                            $chipsVisiveis = $chipsComuns->take($maxChips);
-                                            $chipsOcultos = $chipsComuns->slice($maxChips);
-                                            // Descrição e motivo saem do corpo do card e viram tooltip do nome: são as
-                                            // duas fontes de altura variável que restavam.
+                                            // Tooltip do NOME (12/11/2026): o card ficou no desenho da vitrine de APIs
+                                            // — marca, estado, categoria, nome, descrição, preço e origem —, e o que
+                                            // saiu da face (documentos aceitos, observações, selo da Receita)
+                                            // mora aqui, com a descrição inteira que o card corta em duas linhas.
                                             $tooltipNome = collect([
-                                                $fonte['nome'],
                                                 $fonte['descricao'] ?? null,
+                                                'Aceita: '.$documentosLabel.' · Consulta '.(($fonte['ordinaria'] ?? false) ? 'ordinária' : 'extraordinária'),
+                                                $chipsComuns->isNotEmpty()
+                                                    ? "Observações:\n".$chipsComuns->map(fn ($c) => '· '.$c['rotulo'].($c['texto'] !== '' ? ' — '.$c['texto'] : ''))->implode("\n")
+                                                    : null,
+                                                ! empty($fonte['dados_receita']) ? 'Usa dados da Receita: '.$fonte['dados_receita']['texto'] : null,
                                                 $selecionavel ? null : ($fonte['motivo_manutencao'] ?? null),
-                                            ])->filter()->implode(' — ');
+                                            ])->filter()->implode("\n\n");
+                                            $origem = $fonte['origem_execucao'] ?? null;
+                                            $origemExterna = ($origem['tipo'] ?? null) === \App\Support\Consultas\OrigemExecucao::FORNECEDOR_EXTERNO;
+                                            // Ponto do rodapé, hex inline (regra do design system). Verde = caminho nosso
+                                            // na origem, roxo = base nossa, âmbar = terceiro no meio.
+                                            $corOrigem = [
+                                                \App\Support\Consultas\OrigemExecucao::INTEGRACAO_DIRETA => '#10b981',
+                                                \App\Support\Consultas\OrigemExecucao::BASE_PROPRIA => '#8b5cf6',
+                                                \App\Support\Consultas\OrigemExecucao::FORNECEDOR_EXTERNO => '#f59e0b',
+                                            ][$origem['tipo'] ?? ''] ?? '#9ca3af';
                                         @endphp
                                         {{-- 🔴 `min-height` 256px, e o número não é enfeite: o CONTEÚDO já deixa o card com
                                              227–229px em 1440 (medido em 158 cards). Piso abaixo disso não muda nada na tela —
@@ -722,10 +1007,19 @@
                                                 'em_breve' => ['#eef2ff', '#4338ca', '#c7d2fe'],
                                                 'orcamento' => ['var(--ui-tint-action-bg)', 'var(--ui-tint-action-text)', 'var(--ui-tint-action-border)'],
                                             ][$estado] ?? ['#fffbeb', '#b45309', '#fde68a'];
+                                            // Rótulo do canto superior direito: "Ativa"/"Pausada", como na vitrine de
+                                            // APIs. Só o CARD troca a palavra — `ESTADO_LABEL` segue igual na landing e
+                                            // nos PDFs. Sem depósito não é pausa da origem, e o card não pode dizer que é.
+                                            $rotuloEstado = match (true) {
+                                                $estado === 'disponivel' => 'Ativa',
+                                                $estado === 'indisponivel' && ($fonte['motivo_manutencao'] ?? null) === \App\Support\Consultas\ExigeDeposito::MOTIVO => 'Requer depósito',
+                                                $estado === 'indisponivel' => 'Pausada',
+                                                default => $fonte['estado_label'] ?? 'Em manutenção',
+                                            };
+                                            $motivoEstado = $selecionavel ? null : ($fonte['motivo_manutencao'] ?? null);
                                         @endphp
-                                        <label data-tip="{{ $tooltipNome }}" data-tip-delay="500"
-                                               class="fonte-opt {{ $selecionavel ? 'fonte-opt--selecionavel border-gray-300 cursor-pointer' : ($orcamentoDisponivel ? 'border-gray-300' : 'border-gray-200 cursor-not-allowed bg-gray-50') }} relative flex flex-col overflow-hidden rounded-lg border px-3.5 py-3"
-                                               style="--fonte-cor:{{ $corCategoria($chaveGrupo) }};min-height:256px"
+                                        <label class="fonte-opt {{ $selecionavel ? 'fonte-opt--selecionavel border-gray-300 cursor-pointer' : ($orcamentoDisponivel ? 'border-gray-300' : 'border-gray-200 cursor-not-allowed bg-gray-50') }} relative flex flex-col overflow-hidden rounded-lg border px-3.5 py-3"
+                                               style="--fonte-cor:{{ $corCategoria($chaveGrupo) }};min-height:256px;padding:16px"
                                                data-grupo="{{ $chaveGrupo }}"
                                                {{-- O índice é DOIS, não um. `data-busca` é o que IDENTIFICA a fonte — nome,
                                                     chave, órgão por extenso, UF de escopo e os sinônimos de
@@ -750,90 +1044,104 @@
                                                data-tipos-planejados='@json($fonte['tipos_pessoa_planejados'])'
                                                data-selecionavel-base="{{ $selecionavel ? '1' : '0' }}"
                                                data-documentos-label="{{ $documentosLabel }}">
-                                            {{-- Cabeçalho: marca do órgão à esquerda, disponibilidade à
-                                                 direita — o mesmo par que o usuário lê primeiro numa
-                                                 vitrine de API. O estado aparece SEMPRE (antes só existia
-                                                 quando a fonte estava parada): é o primeiro filtro mental
-                                                 de quem varre a grade. --}}
-                                            <span class="flex items-start justify-between gap-2">
-                                                {{-- Marca institucional hospedada localmente. A placa de sigla
-                                                     fica atrás da imagem e também atende fontes multi-origem; se
-                                                     um asset não carregar, o card continua identificável. --}}
-                                                <span class="fonte-opt-logo relative flex h-11 w-11 flex-shrink-0 items-center justify-center overflow-hidden rounded-lg border"
+                                            {{-- Card no desenho da vitrine de APIs (referência do Felipe, 12/11/2026): marca grande
+                                                 à esquerda; à direita o ESTADO e, embaixo, o selo de fornecedor externo. Categoria,
+                                                 nome com tooltip, descrição prévia; no rodapé o preço (riscado/cota, como sempre) e a
+                                                 ORIGEM do dado. Classificação comercial visível; documentos aceitos e selo
+                                                 da Receita continuam no tooltip do nome. --}}
+                                            <span class="fonte-opt-topo" style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px">
+                                                {{-- Marca institucional hospedada localmente. A placa de sigla fica atrás da imagem e
+                                                     atende fontes multi-origem; se o asset não carregar, o card segue identificável. --}}
+                                                <span class="fonte-opt-logo relative flex flex-shrink-0 items-center justify-center overflow-hidden border"
                                                       data-orgao-logo="{{ $logoOrgao ? 'institucional' : 'monograma' }}"
                                                       @if($nomeOrgao) title="{{ $nomeOrgao }}" aria-label="{{ $nomeOrgao }}" @else aria-hidden="true" @endif
-                                                      style="background-color:{{ $logoOrgao ? $fundoLogoOrgao : $corCategoria($chaveGrupo) }};border-color:{{ $logoOrgao ? 'var(--ui-border-soft)' : 'rgba(0,0,0,0.22)' }};{{ $selecionavel || $orcamentoDisponivel ? '' : 'opacity:0.55;' }}">
+                                                      style="width:56px;height:56px;border-radius:12px;background-color:{{ $logoOrgao ? $fundoLogoOrgao : $corCategoria($chaveGrupo) }};border-color:{{ $logoOrgao ? 'var(--ui-border-soft)' : 'rgba(0,0,0,0.22)' }};{{ $selecionavel || $orcamentoDisponivel ? '' : 'opacity:0.55;' }}">
                                                     <x-marca-fonte data-orgao-sigla :sigla="$siglaOrgao"
-                                                                   :cor="$corCategoria($chaveGrupo)" :px="44" :raio="0"
+                                                                   :cor="$corCategoria($chaveGrupo)" :px="56" :raio="0"
                                                                    style="position:absolute;inset:0;width:100%;height:100%" />
                                                     @if($logoOrgao)
-                                                        <img src="{{ asset($logoOrgao) }}" alt="" loading="lazy" decoding="async" decoding="async"
+                                                        <img src="{{ asset(\App\Support\LogoMiniatura::caminho($logoOrgao)) }}" alt="" loading="lazy" decoding="async"
                                                              onerror="this.hidden=true"
-                                                             class="relative z-10 h-full w-full object-contain p-1"
-                                                             style="background-color:{{ $fundoLogoOrgao }}">
+                                                             class="relative z-10 h-full w-full object-contain"
+                                                             style="padding:6px;background-color:{{ $fundoLogoOrgao }}">
                                                     @endif
                                                 </span>
-                                                <span class="flex min-w-0 flex-shrink flex-col items-end gap-1">
-                                                    {{-- Hex inline: Tailwind v4 compila cor em oklch e não
-                                                         renderiza em todo browser (regra do design system). --}}
-                                                    <span class="fonte-opt-estado flex-shrink-0 whitespace-nowrap rounded-full border px-2 py-0.5 font-semibold"
-                                                          style="background-color:{{ $estadoCor[0] }};color:{{ $estadoCor[1] }};border-color:{{ $estadoCor[2] }};font-size:14px;line-height:1.4">{{ $fonte['estado_label'] ?? 'Em manutenção' }}</span>
-                                                    {{-- Card marcado troca o estado por "Selecionada ✕" no MESMO lugar (sem
-                                                         mexer na altura): o ✓ de 16px dizia que marcou, mas não que clicar de
-                                                         novo desmarca — desmarcar só era achado na lista. No hover vira
-                                                         "Remover". Troca por CSS, lendo `data-selecionada` do `pintarCards`. --}}
-                                                    @if($selecionavel)
-                                                        <span class="fonte-opt-selecionada" aria-hidden="true">
-                                                            <span class="fonte-opt-selecionada-sim">Selecionada</span><span class="fonte-opt-selecionada-remover">Remover</span>
-                                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M6 6l12 12M18 6L6 18"/></svg>
-                                                        </span>
-                                                    @endif
-                                                    {{-- `flex-wrap justify-end`: sem quebra, "Receita" + tarja de documentos
-                                                         não cabiam ao lado da marca em card estreito e a linha vazava para a
-                                                         esquerda, POR CIMA do logo do órgão. --}}
-                                                    <span class="flex flex-wrap items-center justify-end gap-1.5">
-                                                        {{-- Selo "Receita": esta consulta depende de um dado do cadastro
-                                                             do CNPJ (município da sede, endereço, data de abertura) que o
-                                                             motor busca de graça antes de rodar. Fica AQUI, na linha que já
-                                                             fala do que ENTRA na consulta (documentos aceitos), e não no
-                                                             rodapé: lá cabe UM chip por peso, e um aviso informativo
-                                                             cairia no "+N" justamente nas fontes mais carregadas.
-                                                             Conteúdo e lista: CatalogoFontesAvulsas::seloDadosReceita +
-                                                             config/dados_receita.php (medido, não opinado). --}}
-                                                        @if(!empty($fonte['dados_receita']))
-                                                            <span data-tip-titulo="Usa dados da Receita" data-tip="{{ $fonte['dados_receita']['texto'] }}"
-                                                                  {{-- 🔴 Um degrau ACIMA do `surface-muted`/`border-soft` que
-                                                                       esta caixa usava: medido nos dois temas, aquele par
-                                                                       dava 1,05:1 (claro) e 1,09:1 (escuro) contra o fundo do
-                                                                       card — o texto era legível, mas o chip não tinha FORMA e
-                                                                       lia como texto solto ao lado da tarja sólida de
-                                                                       documentos. `surface-strong` + `border` sobem para
-                                                                       1,19:1 e 1,51:1, com o texto em 8,0:1 e 8,9:1.
-                                                                       Tudo em token, nunca em hex: é o que faz o selo seguir
-                                                                       o tema sem uma segunda regra em `dark-theme.css`. --}}
-                                                                  class="flex flex-shrink-0 cursor-default items-center gap-1 whitespace-nowrap rounded border px-1.5 py-0.5 font-semibold"
-                                                                  style="background-color:var(--ui-surface-strong);color:var(--ui-text-soft);border-color:var(--ui-border);font-size:14px;line-height:1.4">
-                                                                {{-- Prédio INSTITUCIONAL (frontão + colunas), não uma casa:
-                                                                     o selo diz de qual ÓRGÃO vem o dado, e o telhado de duas
-                                                                     águas do ícone anterior lia como "endereço". Traço em
-                                                                     `currentColor` para acompanhar a cor do texto do selo. --}}
-                                                                <svg class="h-3 w-3 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3l9 5H3l9-5zM5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 21h18"></path></svg>
-                                                                {{ $fonte['dados_receita']['rotulo'] }}
+                                                <span style="display:flex;min-width:0;flex-direction:column;align-items:flex-end;gap:6px">
+                                                    <span class="fonte-opt-selos">
+                                                        <span class="fonte-opt-classificacao" style="background-color:var(--ui-surface-muted)"
+                                                              title="Consulta {{ ($fonte['ordinaria'] ?? false) ? 'ordinária' : 'extraordinária' }}">{{ ($fonte['ordinaria'] ?? false) ? 'Ordinária' : 'Extraordinária' }}</span>
+                                                        @if(\App\Support\Consultas\AcordoComercial::ehRepasse($fonte['chave']))
+                                                            <span class="fonte-opt-repasse" style="background-color:var(--ui-surface-muted)">Emolumentos</span>
+                                                        @endif
+                                                        {{-- Cobertura que é LISTA (municípios, TRFs, cartórios) ou MAPA de UFs vira ícone ao lado
+                                                             do estado: abre o painel pesquisável. `preventDefault` + `stopPropagation` são
+                                                             obrigatórios — o botão vive dentro do <label> do checkbox e, sem eles, abrir a
+                                                             lista marcaria a fonte. --}}
+                                                        @if(! ($fonte['preco_sob_consulta'] ?? false))
+                                                            @foreach($chipsPainel as $chip)
+                                                                @php $painel = $coberturaModais[$chip['modal']]; @endphp
+                                                                @php $ehMapa = ($painel['icone'] ?? null) === 'mapa'; @endphp
+                                                                <button type="button" class="fonte-opt-cobertura-btn"
+                                                                        onclick="event.preventDefault();event.stopPropagation();window.{{ $painel['fn'] }}&&window.{{ $painel['fn'] }}({{ isset($painel['arg']) ? "'".$painel['arg']."'" : '' }})"
+                                                                        data-tip-titulo="{{ $painel['rotulo'] ?? $chip['rotulo'] }}"
+                                                                        data-tip="{{ $chip['texto'] }} {{ $painel['dica'] }}"
+                                                                        aria-label="{{ ($painel['rotulo'] ?? $chip['rotulo']).($ehMapa ? ': ver o mapa' : ': ver a lista') }}">
+                                                                    @if($ehMapa)
+                                                                        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.4 1.8a1 1 0 01-1.3-1V5.4a1 1 0 01.7-1L9 2.6m0 17.4l6-2.4m-6 2.4V2.6m6 15l5.4 1.8a1 1 0 001.3-1V3.6a1 1 0 00-.7-1L15 1.2m0 16.4V1.2m0 0L9 2.6"/></svg>
+                                                                    @else
+                                                                        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>
+                                                                    @endif
+                                                                    <span class="fonte-opt-cobertura-rotulo" aria-hidden="true">{{ $ehMapa ? 'Mapa' : 'Lista' }}</span>
+                                                                </button>
+                                                            @endforeach
+                                                            @if(($fonte['cobertura_uf'] ?? null) !== null)
+                                                                @php
+                                                                    $cob = $fonte['cobertura_uf'];
+                                                                    // 🔴 Texto montado em PHP, não com `@if` dentro do atributo: `palavra@endif`
+                                                                    // não é reconhecido pelo compilador do Blade e derruba a view inteira.
+                                                                    $dicaMapa = $cob['disponivel'].($cob['disponivel'] === 1 ? ' estado atendido' : ' estados atendidos')
+                                                                        .($cob['homologacao'] ? ', '.$cob['homologacao'].' em homologação' : '')
+                                                                        .'. Clique para ver o mapa.';
+                                                                @endphp
+                                                                <button type="button" class="fonte-opt-cobertura-btn"
+                                                                        onclick="event.preventDefault();event.stopPropagation();window.abrirMapaUf&&window.abrirMapaUf(@js($fonte['chave']))"
+                                                                        data-tip-titulo="Disponibilidade por estado"
+                                                                        data-tip="{{ $dicaMapa }}"
+                                                                        aria-label="Ver o mapa de disponibilidade por estado">
+                                                                    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.4 1.8a1 1 0 01-1.3-1V5.4a1 1 0 01.7-1L9 2.6m0 17.4l6-2.4m-6 2.4V2.6m6 15l5.4 1.8a1 1 0 001.3-1V3.6a1 1 0 00-.7-1L15 1.2m0 16.4V1.2m0 0L9 2.6"/></svg>
+                                                                    <span class="fonte-opt-cobertura-rotulo" aria-hidden="true">Mapa</span>
+                                                                </button>
+                                                            @endif
+                                                        @endif
+                                                        {{-- Hex inline: Tailwind v4 compila cor em oklch e não renderiza em todo browser
+                                                             (regra do design system). Fora do ar, o motivo vem no tooltip do próprio estado. --}}
+                                                        <span class="fonte-opt-estado flex-shrink-0 whitespace-nowrap rounded-full border font-semibold"
+                                                              @if($motivoEstado) data-tip-titulo="{{ $rotuloEstado }}" data-tip="{{ $motivoEstado }}" @endif
+                                                              style="padding:2px 10px;background-color:{{ $estadoCor[0] }};color:{{ $estadoCor[1] }};border-color:{{ $estadoCor[2] }};font-size:14px;line-height:1.4">{{ $rotuloEstado }}</span>
+                                                        {{-- Card marcado troca o estado por "Selecionada ✕" no MESMO lugar (hover: "Remover").
+                                                             Troca por CSS, lendo `data-selecionada` do `pintarCards`. --}}
+                                                        @if($selecionavel)
+                                                            <span class="fonte-opt-selecionada" aria-hidden="true">
+                                                                <span class="fonte-opt-selecionada-sim">Selecionada</span><span class="fonte-opt-selecionada-remover">Remover</span>
+                                                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M6 6l12 12M18 6L6 18"/></svg>
                                                             </span>
                                                         @endif
-                                                        <span data-tip-titulo="Documentos aceitos" data-tip="{{ $documentosLabel }}"
-                                                              class="block flex-shrink cursor-default truncate rounded px-1.5 py-0.5 font-semibold text-white"
-                                                              style="background-color:{{ $documentosHex }};font-size:14px;line-height:1.4">{{ $documentosLabel }}</span>
-                                                        {{-- Selo de marcado, no lugar onde ficava a caixa de seleção.
-                                                             A caixa desenhava um controle em TODO card, marcado ou
-                                                             não, e 12 delas na grade viravam ruído: o card inteiro
-                                                             já é `<label>`, então clicar em qualquer ponto marca.
-                                                             Aqui só aparece o resultado — o JS mostra este selo em
-                                                             `pintarCards`. --}}
-                                                        <span class="fonte-opt-marca hidden h-4 w-4 flex-shrink-0 items-center justify-center rounded-full"
-                                                              style="background-color:var(--ui-action)" aria-hidden="true">
-                                                            <svg class="h-2.5 w-2.5 text-white" fill="none" stroke="currentColor" stroke-width="3.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path></svg>
+                                                    </span>
+                                                    {{-- Selo de fornecedor externo: o MESMO texto do rodapé (`OrigemExecucao::de`). Tokens,
+                                                         não hex: segue o tema sem regra em `dark-theme.css` (par medido no selo da Receita). --}}
+                                                    @if($origemExterna)
+                                                        <span class="fonte-opt-fornecedor flex flex-shrink-0 cursor-default items-center whitespace-nowrap border font-semibold"
+                                                              data-tip-titulo="{{ $origem['rotulo'] }}" data-tip="{{ $origem['texto'] }}"
+                                                              style="gap:6px;padding:2px 8px;border-radius:6px;background-color:var(--ui-surface-strong);color:var(--ui-text-soft);border-color:var(--ui-border);font-size:14px;line-height:1.4">
+                                                            <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0"><path stroke-linecap="round" stroke-linejoin="round" d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5"/></svg>
+                                                            Fornecedor externo
                                                         </span>
+                                                    @endif
+                                                    {{-- ✓ de marcado: o JS (`pintarCards`) ainda o liga; o CSS do topo o esconde quando a
+                                                         pílula "Selecionada" aparece. --}}
+                                                    <span class="fonte-opt-marca hidden h-4 w-4 flex-shrink-0 items-center justify-center rounded-full"
+                                                          style="background-color:var(--ui-action)" aria-hidden="true">
+                                                        <svg class="h-2.5 w-2.5 text-white" fill="none" stroke="currentColor" stroke-width="3.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path></svg>
                                                     </span>
                                                     {{-- 🔴 O input CONTINUA no DOM: é ele que guarda a seleção
                                                          (`input[name="fontes[]"]:checked` alimenta preço, payload do
@@ -869,27 +1177,23 @@
                                                            style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0">
                                                 </span>
                                             </span>
-                                            {{-- Categoria acima do nome (não só na cor do monograma): com
-                                                 a grade plana e o filtro por busca, os grupos se misturam
-                                                 na leitura e o card precisa dizer de onde veio. --}}
-                                            <span class="mt-2.5" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;flex-shrink:0">
-                                                <span class="fonte-opt-categoria font-semibold" style="color:{{ $corCategoria($chaveGrupo) }};font-size:14px;letter-spacing:0;line-height:1.4;overflow-wrap:anywhere">{{ $grupo['label'] }}</span>
-                                                <span class="fonte-opt-classificacao" style="display:inline-flex;padding:2px 7px;border-radius:999px;border:1px solid var(--ui-border);background-color:var(--ui-surface-strong);color:var(--ui-text-soft);font-size:14px;line-height:1.4;font-weight:600">{{ ($fonte['ordinaria'] ?? false) ? 'Ordinária' : 'Extraordinária' }}</span>
-                                            </span>
-                                            {{-- Caixa de 2 linhas SEMPRE (mesmo com nome de 1 linha):
-                                                 alinha descrição, preço e chips entre cards vizinhos.
-                                                 Clamp INLINE: `line-clamp-*` (display:-webkit-box) perde
-                                                 pro `block` na ordem do CSS buildado. --}}
-                                            <span class="fonte-opt-nome mt-0.5 block text-base font-semibold {{ $selecionavel || $orcamentoDisponivel ? 'text-gray-900' : 'text-gray-600' }} leading-tight"
-                                                  style="display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;min-height:40px">{{ $fonte['nome'] }}</span>
+                                            {{-- Categoria em caixa alta, como na vitrine de APIs. --}}
+                                            <span class="fonte-opt-categoria font-semibold uppercase" style="display:block;margin-top:14px;flex-shrink:0;color:var(--ui-text-muted);font-size:14px;letter-spacing:0.04em;line-height:1.4;overflow-wrap:anywhere">{{ $grupo['label'] }}</span>
+                                            {{-- Nome com tooltip: título = nome inteiro; corpo = descrição completa, documentos aceitos,
+                                                 classificação, selo da Receita e, fora do ar, o motivo. Caixa de 2 linhas SEMPRE: alinha
+                                                 descrição e rodapé entre cards vizinhos. Clamp INLINE: `line-clamp-*` perde pro `block`
+                                                 na ordem do CSS buildado. --}}
+                                            <span class="fonte-opt-nome block text-base font-semibold {{ $selecionavel || $orcamentoDisponivel ? 'text-gray-900' : 'text-gray-600' }} leading-tight"
+                                                  data-tip-titulo="{{ $fonte['nome'] }}" data-tip="{{ $tooltipNome }}" data-tip-delay="300"
+                                                  style="margin-top:6px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;min-height:40px;flex-shrink:0">{{ $fonte['nome'] }}</span>
                                             @if(!empty($fonte['descricao']))
                                                 {{-- `flex-shrink:0` é o que impede o corte NO MEIO da
                                                      linha: como item de uma coluna flex de altura fixa,
                                                      a caixa era espremida abaixo da altura que o clamp
                                                      já tinha decidido mostrar, e o `overflow:hidden`
                                                      fatiava a última linha na horizontal. --}}
-                                                <span class="fonte-opt-descricao mt-1 text-sm leading-snug text-gray-500"
-                                                      style="display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;flex-shrink:0">{{ $fonte['descricao'] }}</span>
+                                                <span class="fonte-opt-descricao text-sm leading-snug text-gray-500"
+                                                      style="margin-top:10px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;flex-shrink:0">{{ $fonte['descricao'] }}</span>
                                             @endif
                                             {{-- Cobertura desta consulta na seleção de alvos ("Roda em 8 de 11 alvos").
                                                  Só aparece quando a cobertura é PARCIAL — antes, a fonte que não servia
@@ -901,14 +1205,14 @@
                                             <span class="fonte-opt-cobertura mt-1 hidden text-sm font-semibold leading-snug"
                                                   style="color:var(--ui-tint-amber-text);flex-shrink:0"></span>
 
-                                            {{-- Rodapé em UMA linha: preço à esquerda, chips à direita.
-                                                 Chips = especificidades (entrega assíncrona,
-                                                 certificado, LGPD, restrição de UF) + manutenção por
-                                                 tipo, em rótulo curto. Fonte única do conteúdo:
-                                                 CatalogoFontesAvulsas::especificidades — a frase inteira
-                                                 fica no tooltip e continua exibida no resultado. --}}
-                                            <span class="fonte-opt-rodape mt-auto flex flex-shrink-0 items-center justify-between gap-2 overflow-hidden border-t border-gray-100 pt-1.5">
-                                                <span style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0">
+                                            {{-- Espaço que cresce: o rodapé assenta no fundo do card e a régua fica alinhada entre os
+                                                 vizinhos da linha, com pelo menos 16px depois da descrição. --}}
+                                            <span aria-hidden="true" style="flex:1 0 16px"></span>
+                                            {{-- Rodapé: preço à esquerda (riscado, "na cota", desconto — o mesmo `$precoLabel` de sempre)
+                                                 e a ORIGEM do dado à direita: base própria, integração direta ou fornecedor externo
+                                                 (`OrigemExecucao`). Sem espaço, a origem desce de linha e fica à direita. --}}
+                                            <span class="fonte-opt-rodape flex flex-shrink-0 flex-wrap items-center justify-between border-t border-gray-100" style="column-gap:12px;row-gap:4px;padding-top:12px">
+                                                <span style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:{{ (($fonte['incluso_na_cota'] ?? false) && ! ($fonte['incluso_no_plano'] ?? false) && ! ($fonte['preco_sob_consulta'] ?? false) && $fonte['preco'] > 0) ? 'min-content' : '0' }}">
                                                 <span class="fonte-opt-preco flex-shrink-0 text-sm leading-tight">
                                                     @if($fonte['preco_sob_consulta'] ?? false)
                                                         @if(($fonte['orcamento_disponivel'] ?? false) && ! ($modoMonitoramento ?? false))
@@ -917,8 +1221,12 @@
                                                             <strong>Sob consulta</strong>
                                                         @endif
                                                     @elseif(($fonte['incluso_na_cota'] ?? false) && ! ($fonte['incluso_no_plano'] ?? false) && $fonte['preco'] > 0)
-                                                        <span data-tip-titulo="Incluso na cota do seu plano" data-tip="Usa {{ $fonte['peso'] ?? 1 }} {{ ($fonte['peso'] ?? 1) === 1 ? 'consulta' : 'consultas' }} da cota por alvo, enquanto houver cota disponível. O total da seleção é confirmado na revisão antes de consultar.">
-                                                            <strong class="text-[15px] font-bold" style="color:var(--ui-tint-green-text)">Incluso</strong>
+                                                        <span style="display:flex;flex-wrap:wrap;align-items:baseline;gap:0 6px" data-tip-titulo="Incluso na cota do seu plano" data-tip="Usa {{ $fonte['peso'] ?? 1 }} {{ ($fonte['peso'] ?? 1) === 1 ? 'consulta' : 'consultas' }} da cota por alvo, enquanto houver cota disponível. O total da seleção é confirmado na revisão antes de consultar.">
+                                                            {{-- Mesmo desenho do assistente (12/11/2026): risca a TABELA e mostra o zero da cota,
+                                                                 para a vantagem aparecer igual à da linha com desconto do plano. --}}
+                                                            <span class="text-sm text-gray-500 line-through" style="white-space:nowrap">{{ \App\Support\Dinheiro::brl((float) (($fonte['preco_cheio'] ?? 0) > $fonte['preco'] ? $fonte['preco_cheio'] : $fonte['preco'])) }}</span>
+                                                            <span style="white-space:nowrap"><strong class="text-[15px] font-bold" style="color:var(--ui-tint-green-text)">{{ \App\Support\Dinheiro::brl(0) }}</strong>
+                                                            <span class="text-sm text-gray-500">na cota</span></span>
                                                         </span>
                                                     @else
                                                         {!! $precoLabel($fonte['preco'], (bool) ($fonte['preco_a_partir_de'] ?? false), $fonte['preco_cheio'] ?? null, (float) ($fonte['desconto_plano_percentual'] ?? 0), (bool) ($fonte['incluso_no_plano'] ?? false)) !!}
@@ -930,46 +1238,15 @@
                                                       title="{{ $capFonte['restantes'] }} consultas restantes. Cota compartilhada entre as consultas gratuitas até o primeiro depósito confirmado.">
                                                     {{ $capFonte['usados'] }} de {{ $capFonte['limite'] }} usadas{{ $capFonte['restantes'] > 0 ? '' : ' · limite atingido' }}
                                                 </span>
-                                            @endif                                                </span>
-                                                <span class="flex min-w-0 items-center justify-end gap-1 overflow-hidden" @if($fonte['preco_sob_consulta'] ?? false) style="display:none" @endif>
-                                                    @foreach($chipsVisiveis as $chip)
-                                                        @php $chipAtencao = $chip['nivel'] === 'atencao'; @endphp
-                                                        {{-- `block` + `min-w-0`, NÃO `inline-flex flex-shrink-0`: (1) o
-                                                             `text-overflow: ellipsis` do `truncate` é inerte em caixa
-                                                             flex — o texto era cortado no meio da letra, sem "…"; (2)
-                                                             chip que não encolhe dentro de um contêiner `justify-end
-                                                             overflow-hidden` estoura pela ESQUERDA e vira uma tira de
-                                                             2px. `line-height` inline: com `overflow:hidden` na
-                                                             própria caixa, `leading-none` corta a perna do ç/ã. --}}
-                                                        <span data-tip-titulo="{{ $chip['rotulo'] }}" data-tip="{{ $chip['texto'] }}"
-                                                              class="block min-w-0 cursor-default truncate rounded border px-1.5 py-0.5 text-sm font-semibold"
-                                                              style="background-color: {{ $chipAtencao ? 'var(--ui-tint-amber-bg)' : 'var(--ui-surface-muted)' }}; color: {{ $chipAtencao ? 'var(--ui-tint-amber-text)' : 'var(--ui-text-soft)' }}; border-color: {{ $chipAtencao ? 'var(--ui-tint-amber-border)' : 'var(--ui-border-soft)' }}; line-height:1.45">{{ $chip['rotulo'] }}</span>
-                                                    @endforeach
-                                                    @if($chipsOcultos->isNotEmpty())
-                                                        {{-- "+N" com a MESMA caixa dos chips (borda tracejada = tem mais
-                                                             atrás): solto em cinza, parecia sobra de texto e ninguém
-                                                             passava o mouse. O tooltip lista `rótulo — frase` por linha
-                                                             (o JS respeita o \n). --}}
-                                                        <span data-tip-titulo="{{ $chipsOcultos->count() === 1 ? 'Mais uma observação' : 'Mais '.$chipsOcultos->count().' observações' }}"
-                                                              data-tip="{{ $chipsOcultos->map(fn ($c) => $c['rotulo'].' — '.$c['texto'])->implode("\n\n") }}"
-                                                              class="flex-shrink-0 cursor-default whitespace-nowrap rounded border border-dashed px-1.5 py-0.5 text-sm font-semibold"
-                                                              style="background-color:var(--ui-surface-muted);color:var(--ui-text-muted);border-color:var(--ui-border);line-height:1.45">+{{ $chipsOcultos->count() }}</span>
-                                                    @endif
-                                                    @foreach($chipsPainel as $chip)
-                                                        @php $painel = $coberturaModais[$chip['modal']]; @endphp
-                                                        {{-- Cobertura que é LISTA vira BOTÃO: tooltip não se pesquisa, e
-                                                             a pergunta real ("o meu município entra?") se responde
-                                                             procurando. `preventDefault` + `stopPropagation` são
-                                                             obrigatórios: o botão vive dentro do <label> do checkbox e,
-                                                             sem eles, abrir a lista marcaria a fonte. --}}
-                                                        <button type="button"
-                                                                onclick="event.preventDefault();event.stopPropagation();window.{{ $painel['fn'] }}&&window.{{ $painel['fn'] }}({{ isset($painel['arg']) ? "'".$painel['arg']."'" : '' }})"
-                                                                data-tip-titulo="{{ $chip['rotulo'] }}"
-                                                                data-tip="{{ $chip['texto'] }} {{ $painel['dica'] }}"
-                                                                class="flex-shrink-0 whitespace-nowrap rounded border px-1.5 py-0.5 text-sm font-semibold hover:bg-gray-100"
-                                                                style="background-color:var(--ui-surface-muted);color:var(--ui-text-soft);border-color:var(--ui-border-soft);line-height:1.45;text-decoration:underline dotted;text-underline-offset:2px">{{ $painel['rotulo'] ?? $chip['rotulo'] }}</button>
-                                                    @endforeach
+                                            @endif
                                                 </span>
+                                                @if($origem)
+                                                    <span class="fonte-opt-origem flex flex-shrink-0 cursor-default items-center whitespace-nowrap"
+                                                          data-tip-titulo="{{ $origem['rotulo'] }}" data-tip="{{ $origem['texto'] }}"
+                                                          style="gap:6px;margin-left:auto;font-size:14px;line-height:1.4;color:var(--ui-text-muted)">
+                                                        <span aria-hidden="true" style="width:7px;height:7px;flex-shrink:0;border-radius:9999px;background-color:{{ $corOrigem }}"></span>{{ $origem['rotulo'] }}
+                                                    </span>
+                                                @endif
                                             </span>
                                         </label>
                         @empty
@@ -1011,194 +1288,8 @@
      Seleção: o JS (`marcarPlanoAtivo`) revela o `.plano-check` e pinta a bolinha. O `:has()`
      lê esse mesmo sinal — nada de classe de estado nova para o JS manter. Onde `:has()` não
      existir, sobra o `bg-gray-50` que o JS já aplicava: degrada para o que era antes. --}}
-<style>
-    /* Card marcado: "Selecionada ✕" no lugar do estado; hover/foco = "Remover" em vermelho. O ✓
-       pequeno some — o sinal agora é a pílula, que também diz como desfazer. */
-    .fonte-opt .fonte-opt-selecionada { display: none; align-items: center; gap: 4px; flex-shrink: 0; white-space: nowrap;
-        border-radius: 9999px; padding: 2px 8px 2px 10px; font-size: 14px; line-height: 1.4; font-weight: 600;
-        background-color: var(--ui-action-solido); color: #fff; border: 1px solid var(--ui-action); }
-    .fonte-opt .fonte-opt-selecionada svg { width: 12px; height: 12px; }
-    .fonte-opt .fonte-opt-selecionada-remover { display: none; }
-    .fonte-opt[data-selecionada="1"] .fonte-opt-estado,
-    .fonte-opt[data-selecionada="1"] .fonte-opt-marca { display: none !important; }
-    .fonte-opt[data-selecionada="1"] .fonte-opt-selecionada { display: inline-flex; }
-    /* Toque não tem hover (e o `:hover` gruda depois do tap): no celular fica "Selecionada ✕". */
-    .fonte-opt[data-selecionada="1"]:has(input:focus-visible) .fonte-opt-selecionada { background-color: #b91c1c; border-color: #b91c1c; }
-    .fonte-opt[data-selecionada="1"]:has(input:focus-visible) .fonte-opt-selecionada-sim { display: none; }
-    .fonte-opt[data-selecionada="1"]:has(input:focus-visible) .fonte-opt-selecionada-remover { display: inline; }
-    @media (hover: hover) {
-        .fonte-opt[data-selecionada="1"]:hover .fonte-opt-selecionada { background-color: #b91c1c; border-color: #b91c1c; }
-        .fonte-opt[data-selecionada="1"]:hover .fonte-opt-selecionada-sim { display: none; }
-        .fonte-opt[data-selecionada="1"]:hover .fonte-opt-selecionada-remover { display: inline; }
-    }
 
-    #etapa-catalogo .kit-card {
-        position: relative;
-        isolation: isolate;
-        overflow: hidden;
-        border-radius: 0.5rem;
-        border: 1px solid var(--ui-border-soft);
-        background-color: var(--ui-surface);
-        padding: 0.875rem;
-        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.07);
-        transition: transform 180ms cubic-bezier(.2,.8,.2,1),
-                    box-shadow 180ms ease,
-                    border-color 180ms ease,
-                    background-color 180ms ease;
-    }
-    /* O preset pessoal é um `div` com dois botões dentro (aplicar + excluir): o padding vive
-       no botão de aplicar, senão o "×" fica descolado do canto. */
-    #etapa-catalogo .preset-pessoal.kit-card { padding: 0; }
-    #etapa-catalogo .preset-aplicar { padding: 0.875rem; }
-
-    #etapa-catalogo .kit-card::before {
-        content: '';
-        position: absolute;
-        z-index: 1;
-        top: 0;
-        left: 0;
-        width: 100%;
-        height: 3px;
-        background-color: var(--ui-action-solido);
-        opacity: 0.45;
-        transform: scaleX(0.28);
-        transform-origin: left center;
-        transition: transform 180ms cubic-bezier(.2,.8,.2,1), opacity 180ms ease;
-    }
-    @media (hover: hover) {
-        #etapa-catalogo .kit-card:not(:disabled):hover {
-            transform: translateY(-2px);
-            border-color: var(--ui-border);
-            box-shadow: 0 8px 20px rgba(15, 23, 42, 0.10);
-        }
-        #etapa-catalogo .kit-card:not(:disabled):hover::before { transform: scaleX(0.62); opacity: 0.8; }
-    }
-    #etapa-catalogo .kit-card:focus-visible,
-    #etapa-catalogo .kit-card:focus-within { outline: none; border-color: var(--ui-action); box-shadow: 0 0 0 3px rgba(30, 70, 121, 0.16); }
-
-    /* SELECIONADO: antes o sinal era a bolinha de 16px e um cinza de fundo quase branco —
-       numa grade de 12 cards não dava para dizer qual estava aplicado sem procurar. */
-    #etapa-catalogo .kit-card:has(.plano-check:not(.hidden)) {
-        border-color: var(--ui-action);
-        background-color: var(--ui-surface-muted);
-        box-shadow: 0 0 0 1px rgba(30, 70, 121, 0.18), 0 6px 16px rgba(30, 70, 121, 0.10);
-    }
-    #etapa-catalogo .kit-card:has(.plano-check:not(.hidden))::before { transform: scaleX(1); opacity: 1; }
-    #etapa-catalogo .kit-card:disabled { box-shadow: none; }
-    #etapa-catalogo .kit-card:disabled::before { opacity: 0.25; }
-
-    #etapa-catalogo .kit-eyebrow {
-        display: block;
-        font-size: 14px;
-        font-weight: 700;
-        letter-spacing: 0;
-        text-transform: none;
-        color: var(--ui-text-faint);
-    }
-    #etapa-catalogo .kit-nome {
-        display: block;
-        margin-top: 0.1rem;
-        font-size: 14px;
-        font-weight: 700;
-        line-height: 1.25;
-        color: var(--ui-text);
-    }
-    /* Sem sobrenome em cima, o nome é a primeira linha do card e não precisa do respiro. */
-    #etapa-catalogo .kit-nome--topo { margin-top: 0; }
-    #etapa-catalogo .kit-desc {
-        display: -webkit-box;
-        -webkit-line-clamp: 2;
-        -webkit-box-orient: vertical;
-        overflow: hidden;
-        margin-top: 0.25rem;
-        font-size: 14px;
-        line-height: 1.45;
-        color: var(--ui-text-muted);
-    }
-
-    #etapa-catalogo .kit-chips { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-top: 0.6rem; }
-    #etapa-catalogo .kit-chip {
-        display: inline-flex;
-        align-items: center;
-        max-width: 100%;
-        border-radius: 9999px;
-        border: 1px solid var(--ui-border-soft);
-        background-color: var(--ui-surface-muted);
-        padding: 0.15rem 0.5rem;
-        font-size: 14px;
-        line-height: 1.5;
-        color: var(--ui-text-soft);
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-    }
-    /* Borda tracejada = "tem mais atrás", a mesma convenção do "+N" dos chips do card de fonte.
-       `cursor: default` e não `pointer`: o chip abre tooltip, quem clica está clicando no card. */
-    #etapa-catalogo .kit-chip-mais {
-        background-color: var(--ui-surface-muted);
-        border-style: dashed;
-        border-color: var(--ui-border);
-        color: var(--ui-text-muted);
-        font-weight: 700;
-        cursor: default;
-    }
-    @media (hover: hover) {
-        #etapa-catalogo .kit-chip-mais:hover { background-color: var(--ui-tint-action-bg); border-color: var(--ui-border-strong); color: var(--ui-text-soft); }
-    }
-
-    #etapa-catalogo .kit-rodape {
-        display: flex;
-        width: 100%;
-        align-items: center;
-        justify-content: space-between;
-        gap: 0.5rem;
-        margin-top: auto;
-        padding-top: 0.6rem;
-        border-top: 1px solid var(--ui-border-soft);
-    }
-    /* O rodapé é `margin-top: auto` dentro de um card que estica na grade: no card mais alto da
-       linha a margem colapsa a zero e a régua encostaria no último chip. O respiro vive no
-       `margin-bottom` dos chips, que não disputa com o `auto`. */
-    #etapa-catalogo .kit-chips { margin-bottom: 0.55rem; }
-    #etapa-catalogo .kit-contagem { font-size: 14px; color: var(--ui-text-muted); }
-    #etapa-catalogo .kit-preco { display: inline-flex; align-items: baseline; gap: 0.3rem; white-space: nowrap; }
-    #etapa-catalogo .kit-desconto {
-        align-self: center;
-        border-radius: 9999px;
-        border: 1px solid var(--ui-border-soft);
-        background-color: var(--ui-tint-green-bg);
-        padding: 0.1rem 0.45rem;
-        font-size: 14px;
-        font-weight: 700;
-        line-height: 1.5;
-        color: var(--ui-tint-green-text);
-    }
-    #etapa-catalogo .kit-fora {
-        display: block;
-        margin-top: 0.5rem;
-        border-radius: 0.375rem;
-        border: 1px solid var(--ui-tint-amber-border);
-        background-color: var(--ui-tint-amber-bg);
-        padding: 0.25rem 0.45rem;
-        font-size: 14px;
-        line-height: 1.4;
-        color: var(--ui-tint-amber-text);
-    }
-
-    #etapa-catalogo .preset-excluir {
-        position: absolute;
-        top: 0.35rem;
-        right: 0.4rem;
-        z-index: 2;
-        line-height: 1;
-        border-radius: 9999px;
-        padding: 0.15rem 0.35rem 0.25rem;
-        font-size: 15px;
-        font-weight: 700;
-        color: var(--ui-text-faint);
-        transition: color 150ms ease, background-color 150ms ease;
-    }
-    #etapa-catalogo .preset-excluir:hover { color: var(--ui-tint-red-text); background-color: var(--ui-tint-red-bg); }
-    /* O "×" ficava colado no nome quando o preset tem nome longo — o card reserva a calha. */
-    #etapa-catalogo .preset-pessoal .kit-nome { padding-right: 1.25rem; }
-</style>
+{{-- Mapa de disponibilidade por estado. Mora aqui, e não no painel de coberturas (que é carregado
+     por rota separada), porque precisa de `$gruposFontes` — a tabela do mapa acompanha exatamente
+     as fontes que a grade desenhou, e assim nunca carrega cobertura de card que o usuário não vê. --}}
+@include('autenticado.consulta.partials._catalogo-mapa-uf')

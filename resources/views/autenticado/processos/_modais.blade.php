@@ -265,8 +265,9 @@
     }
 </style>
 <x-modal-painel id="modal-busca-documento"
+                data-pedido-usuario="{{ auth()->id() }}"
                 data-processos-drawer="1"
-                titulo="Revisar busca"
+                :titulo="($relatorioJudicial ?? false) ? 'Revisar relatório judicial' : 'Revisar busca'"
                 subtitulo="Informe a parte e escolha os tribunais que deseja consultar."
                 largura="580px"
                 fechar-id="btn-fechar-busca"
@@ -419,6 +420,23 @@
             <p id="status-filtro-tribunais" class="text-sm text-gray-500 mb-3" role="status" aria-live="polite"></p>
 
             <div class="odf-fontes" id="caixa-fontes-busca">
+                @if(config('varredura_judicial.habilitado', false))
+                    @php
+                        $documentosKit = collect(config('varredura_judicial.pessoas_lancamento', ['PJ']))
+                            ->intersect(['PF', 'PJ'])
+                            ->map(fn ($pessoa) => $pessoa === 'PF' ? 'CPF' : 'CNPJ')
+                            ->implode(' e ');
+                    @endphp
+                    <div class="p-3" style="background-color: var(--ui-surface-muted); color: var(--ui-text)">
+                        <button type="button" id="selecionar-kit-judicial" class="btn-secondary px-4 py-2 font-semibold" style="min-height: 44px; background-color: var(--ui-surface); color: var(--ui-text); border: 1px solid var(--ui-border-soft); border-radius: 8px"
+                                data-pessoas-lancamento="{{ implode(',', config('varredura_judicial.pessoas_lancamento', ['PJ'])) }}">
+                            Selecionar Varredura Judicial
+                        </button>
+                        <p class="text-sm mt-2">Pesquisa de {{ $documentosKit }} nos acervos indicados abaixo, com seus limites. A cobertura não inclui todos os tribunais ou processos criminais.</p>
+                        <p class="text-sm mt-2">Certidões, detalhes adicionais e monitoramento são opcionais, contratados separadamente.</p>
+                        <p id="estado-kit-judicial" class="text-sm mt-2" role="status" aria-live="polite"></p>
+                    </div>
+                @endif
                 {{-- Marcar/desmarcar todos. Com a lista nascendo inteira marcada, quem quer UM
                      tribunal tinha de desmarcar os outros um a um — e quem desmarcou demais não
                      tinha volta em um clique. `indeterminate` mostra a seleção parcial, que é o
@@ -435,6 +453,7 @@
                 @foreach($fontesBusca as $f)
                     <label class="odf-fonte flex items-center gap-3 px-3 py-3 cursor-pointer"
                            data-fonte-linha="{{ $f['chave'] }}"
+                           data-kit-pessoas="{{ implode(',', $f['kit_pessoas'] ?? []) }}"
                            data-nome-tribunal="{{ $f['nome'] }}"
                            data-tipos-pessoa="{{ implode(',', $f['tipos_pessoa']) }}">
                         {{-- Todas marcadas na PRIMEIRA vez: quem busca uma parte quer o acervo
@@ -448,7 +467,12 @@
                                data-fonte-busca="{{ $f['chave'] }}"
                                data-preco="{{ $f['preco'] }}" checked>
                         <x-logo-tribunal :chave="$f['chave']" />
-                        <span class="min-w-0 flex-1 text-sm text-gray-900 leading-snug">{{ $f['nome'] }}</span>
+                        <span class="min-w-0 flex-1 text-sm text-gray-900 leading-snug">
+                            {{ $f['nome'] }}
+                            @if($f['kit_limite'] ?? null)
+                                <span class="block text-sm mt-1" style="color: var(--ui-text-soft)">{{ $f['kit_limite'] }}</span>
+                            @endif
+                        </span>
                         {{-- "Incluído" e não "R$ 0,00": o plano do comprador pode zerar a fonte
                              (escada por plano), e uma coluna de zeros lê como preço faltando.
                              Mesmo rótulo do modal de cobertura. --}}
@@ -523,14 +547,27 @@
         ->map(static function ($fontes, string $sigla) use ($classeDaBusca) {
             $mista = $fontes->map($classeDaBusca)->unique()->count() > 1;
             $graus = static fn ($grupo) => $grupo->flatMap(static fn (array $f) => $f['graus'] ?? [])->map(static fn ($g) => (int) $g)->unique()->sort()->values()->all();
+            // O que a origem DEVOLVE por documento, não só o que aceita: no CE o e-SAJ 1ª não
+            // devolve CPF e o PJe 1ª devolve. Ressalva por selo e grau (`PessoasPorDocumento`).
+            $pessoas = static fn (array $f) => $f['pessoas_documento'] ?? $f['tipos_pessoa'] ?? [];
+            $doTribunal = $fontes->flatMap($pessoas)->unique()->sort()->values()->all();
+            $porGrau = static function ($grupo) use ($pessoas) {
+                $mapa = [];
+                foreach ($grupo as $f) {
+                    foreach ($f['graus'] ?? [] as $g) {
+                        $mapa[(int) $g] = array_merge($mapa[(int) $g] ?? [], $pessoas($f));
+                    }
+                }
+
+                return $mapa;
+            };
 
             return [
                 'segmento' => $fontes->first()['segmento'] ?? '',
                 'sigla' => $sigla,
                 'descricao' => collect([
                     $fontes->first()['localidade'] ?? '',
-                    $fontes->flatMap(static fn (array $f) => $f['tipos_pessoa'] ?? [])->unique()->sort()
-                        ->map(static fn ($tipo) => $tipo === 'PF' ? 'CPF' : 'CNPJ')->implode(' / '),
+                    collect($doTribunal)->map(static fn ($tipo) => $tipo === 'PF' ? 'CPF' : 'CNPJ')->implode(' / '),
                 ])->filter()->implode(' · '),
                 'graus' => $graus($fontes),
                 'sistemas' => $fontes->filter(static fn (array $f) => ! empty($f['sistema']))
@@ -538,7 +575,10 @@
                     ->map(static fn ($grupo) => [
                         'codigo' => $grupo->first()['sistema'],
                         'graus' => $graus($grupo),
-                        'nota' => $mista ? $classeDaBusca($grupo->first()) : null,
+                        'nota' => collect([
+                            \App\Support\Monitoramento\PessoasPorDocumento::nota($porGrau($grupo), $doTribunal),
+                            $mista ? $classeDaBusca($grupo->first()) : null,
+                        ])->filter()->implode(' · ') ?: null,
                     ])->values()->all(),
                 'outras' => $fontes->filter(static fn (array $f) => empty($f['sistema']))
                     ->map(static fn (array $f) => preg_replace('/^[^—]*—\s*/u', '', (string) $f['nome']).($mista ? ' · '.$classeDaBusca($f) : ''))
