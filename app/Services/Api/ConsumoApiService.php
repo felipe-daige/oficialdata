@@ -41,17 +41,18 @@ class ConsumoApiService
             ->where('origem', ConsultaLote::ORIGEM_API)
             ->where('created_at', '>=', $desde)
             ->orderByDesc('id')
-            ->get(['id', 'status', 'creditos_cobrados', 'fontes_selecionadas', 'created_at', 'processado_em']);
+            ->get(['id', 'status', 'creditos_cobrados', 'fontes_selecionadas', 'resultado_resumo', 'created_at', 'processado_em']);
 
         // Nome da API por chave de fonte — o cliente comprou "Certidão de Inteiro Teor", não
         // `registradores_certidao`. Regra da casa: chave crua nunca vai à tela.
+        // 🔴 A spec CANÔNICA da chave (ver `CatalogoApisProprias::canonicas()`): o lote guarda a
+        // chave da fonte, e desde 10/11/2026 dezessete endpoints por UF dividem `cnd_estadual` com
+        // a unificada. O laço anterior nomeava o consumo com a UF que calhasse de ser a última.
         $nomePorChave = [];
         $slugPorChave = [];
-        foreach ($catalogo->todas() as $slug => $spec) {
-            if (($chave = $spec->chaveFonte()) !== null) {
-                $nomePorChave[$chave] = $spec->nome();
-                $slugPorChave[$chave] = $slug;
-            }
+        foreach ($catalogo->canonicas() as $chave => $spec) {
+            $nomePorChave[$chave] = $spec->nome();
+            $slugPorChave[$chave] = $spec->slug();
         }
 
         $porApi = [];
@@ -61,6 +62,12 @@ class ConsumoApiService
         foreach ($lotes as $lote) {
             $chave = (string) (((array) $lote->fontes_selecionadas)[0] ?? '');
             $nome = $nomePorChave[$chave] ?? 'Consulta';
+            // Lote multi-fonte (busca nacional): a MARCA diz a API, não a primeira fonte.
+            if (($multi = \App\Support\Api\ApiDoLote::multiFonte($lote)) !== null) {
+                $chave = 'api:'.$multi->slug();
+                $nome = $multi->nome();
+                $slugPorChave[$chave] = $multi->slug();
+            }
             $preco = (float) ($lote->creditos_cobrados ?? 0);
             $bruto += $preco;
 

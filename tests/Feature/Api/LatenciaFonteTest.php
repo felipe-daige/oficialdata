@@ -109,3 +109,46 @@ it('a Pesquisa Prévia usa os 11 pedidos da tela enquanto a API não dá amostra
 
     expect(app(App\Services\Api\EspecificacaoPesquisaPreviaBens::class)->limites()['latencia_p50_s'])->toBe(200);
 });
+
+/** Lote da busca nacional: leva as fontes de todos os tribunais em `fontes_selecionadas`. */
+function loteBuscaNacionalMedido(User $owner, int $segundos, array $fontes, ?int $reaproveitadoDe = null): void
+{
+    $inicio = now()->subHours(3);
+    $lote = ConsultaLote::create([
+        'user_id' => $owner->id, 'status' => ConsultaLote::STATUS_CONCLUIDO, 'origem' => ConsultaLote::ORIGEM_API,
+        'fontes_selecionadas' => $fontes, 'total_participantes' => 1,
+        'processado_em' => $inicio->copy()->addSeconds($segundos),
+        'resultado_resumo' => ['api_slug' => 'busca-processual-nacional', 'busca_nacional' => ['fontes' => $fontes]]
+            + ($reaproveitadoDe !== null ? ['reaproveitado_de' => $reaproveitadoDe] : []),
+    ]);
+    $lote->forceFill(['created_at' => $inicio])->saveQuietly();
+}
+
+it('a busca nacional não entra na latência do endpoint de um tribunal', function () {
+    $owner = User::factory()->create();
+    foreach (range(1, 20) as $i) {
+        loteMedido($owner, 10, 'tjmg_pje_primeiro_grau');
+    }
+    foreach (range(1, 5) as $i) {
+        loteBuscaNacionalMedido($owner, 3600, ['tjmg_pje_primeiro_grau', 'tjsp_esaj_primeiro_grau']);
+    }
+
+    expect(app(LatenciaFonteService::class)->medir('tjmg_pje_primeiro_grau'))
+        ->toMatchArray(['latencia_p50_s' => 10, 'latencia_p95_s' => 10, 'amostras' => 20]);
+});
+
+it('mede a busca nacional pelas buscas reais dela, sem os resultados guardados', function () {
+    $owner = User::factory()->create();
+    foreach (range(1, 20) as $i) {
+        loteBuscaNacionalMedido($owner, 1000 + $i * 10, ['tjsp_esaj_primeiro_grau']);
+    }
+    foreach (range(1, 10) as $i) {
+        loteBuscaNacionalMedido($owner, 0, ['tjsp_esaj_primeiro_grau'], reaproveitadoDe: 1);
+    }
+
+    $medido = app(LatenciaFonteService::class)->medirApi('busca-processual-nacional');
+
+    expect($medido)->toMatchArray(['latencia_p50_s' => 1105, 'latencia_p95_s' => 1191, 'amostras' => 20])
+        ->and(app(\App\Services\Api\EspecificacaoBuscaProcessualNacional::class)->limites())
+        ->toMatchArray(['latencia_p50_s' => 1105, 'latencia_p95_s' => 1191]);
+});

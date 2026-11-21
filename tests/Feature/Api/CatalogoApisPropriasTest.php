@@ -11,6 +11,7 @@ use App\Services\Api\TokenApiService;
 use App\Services\Consultas\FonteRegistry;
 use App\Services\SaldoService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 
@@ -38,7 +39,18 @@ it('publica specs coerentes: slug estável, fonte real e estado válido', functi
         expect($estados)->toContain($spec->estado());
 
         // Fonte inventada aqui viraria card vendendo consulta que o motor não sabe rodar.
-        expect($registry->get((string) $spec->chaveFonte()))->not->toBeNull();
+        // Spec multi-fonte (busca nacional, 11/11/2026) não tem UMA fonte: cada uma das dela tem
+        // de existir no registro, e a lista não pode vir vazia.
+        if ($spec instanceof \App\Services\Api\Contracts\EspecificacaoMultiFonte) {
+            expect($spec->chaveFonte())->toBeNull();
+            $fontes = $spec->fontesPara('PJ', \App\Models\User::factory()->create()->id);
+            expect($fontes)->not->toBeEmpty();
+            foreach ($fontes as $chaveMulti) {
+                expect($registry->get($chaveMulti))->not->toBeNull();
+            }
+        } else {
+            expect($registry->get((string) $spec->chaveFonte()))->not->toBeNull();
+        }
 
         // Texto obrigatório: card sem resumo e doc sem campo de resposta é card que promete no
         // vazio — a Fase 7 do playbook de novo, agora na página de integração.
@@ -58,9 +70,48 @@ it('publica specs coerentes: slug estável, fonte real e estado válido', functi
  * está fazendo exatamente o gesto que ele existe para tornar visível.
  *
  * As três do registro de imóveis abriram em 2026-08-31; o CAR imóvel, em 2026-10-20, quando saiu da
- * revenda; as demais seguem card.
+ * revenda; protestos em 2026-11-08; e em 2026-11-09 as quatro provadas por smoke: certidão cível do
+ * TJMG, CND estadual unificada, processos do TJMG pelo eproc e devedores da PGFN.
+ *
+ * 🔴 **Em 2026-11-10 entraram três, e uma delas é a correção de um doc que mentia.**
+ *
+ * - **`cndt`**: o review de 16/10 registrava a decisão do Felipe de abrir, e `cndt.md` publicava
+ *   "§API pública — ABERTA em 2026-10-16 (beta)" — mas o código seguia `somenteAdmin()`, então o
+ *   integrador que lesse a página levava 404. Conferido agora, não herdado: `pronta()` true,
+ *   provider `rpa_cndt` (faixa própria), `precoCobreCusto()` true, 14/14 emissões em 14 dias.
+ * - **`cnd-estadual-mg` e `cnd-estadual-rs`**: os dois primeiros da família por UF
+ *   ({@see \App\Services\Api\EspecificacaoCndEstadualPorUfBase}), e os únicos dos dezessete
+ *   endpoints de caminho próprio cujo gate estava liberado naquele momento.
+ *
+ * 🔴 **Ainda em 10/11, mais ONZE — e as duas decisões são diferentes.**
+ *
+ * - **`cnd-estadual-mt`**: o gate do MT foi ABERTO depois de ato real (CND 0065762225, negativa,
+ *   30,65 s, R$ 0 de origem), e ele só funcionou depois de um conserto no
+ *   `SefazMtCndProvider`: a tela de espera passou a vir com `<meta refresh content="15">` sem
+ *   `url=`, e a primeira tentativa do dia devolveu `retry` em 0,47 s **com o requerimento já
+ *   aberto na origem** — ato feito, documento abandonado.
+ * - **Sete das dez da revenda** (AC PA PE RJ RN RO TO): UFs SEM caminho nosso, abertas por decisão
+ *   do Felipe pela REVENDA, na faixa de revenda (R$ 0,66 / R$ 0,39). É exceção explícita a duas
+ *   regras desta casa, e elas seguem valendo para as **14** UFs cujo caminho nosso existe e está
+ *   com o gate fechado: essas continuam fora desta lista, respondendo 404 ao cliente.
+ *   🔴 As três que faltam das dez autorizadas — ES, PR, PI — foram REPROVADAS pela sondagem paga do
+ *   mesmo dia e viraram card sem endpoint. Autorização não é prova: foi a medição que decidiu.
+ *
+ * 🔴 **Ainda em 2026-11-09, mais três — e duas delas eram as que este teste registrava como
+ * FALHADAS no smoke.** O que mudou não foi a origem:
+ *
+ * - **TRF6** não estava "barrado pelo F5". O F5 existe, e é por isso que o portal pede navegador
+ *   honesto; o que derrubava a consulta era a allowlist da nossa ponte
+ *   (`docker/rpa/ferramentas/eproc-transporte-atendente.mjs`), sem `eproc1g.trf6.jus.br`. Corrigida,
+ *   a fonte leu o `6024237-62.2025.4.06.3800` com 96 movimentações.
+ * - **Criminal do TJMG** não repetiu o `615`: o ato saiu e o PDF veio como "CERTIDÃO CRIMINAL E DE
+ *   EXECUÇÃO PENAL NEGATIVA" (solicitação 202611090036457575), que era justamente o título que
+ *   faltava ver.
+ * - **CND municipal direta** entrou com a cobertura que tem: Piumhi/MG, um município.
+ *
+ * As demais seguem card.
  */
-it('pesquisa prévia, visualização, inteiro teor, CAR e TJGO estão abertas; CNDT, só admin', function () {
+it('as vinte e nove abertas são exatamente as provadas; gate fechado e sondagem reprovada, não', function () {
     $integraveis = array_keys(array_filter(
         app(CatalogoApisProprias::class)->todas(),
         fn (EspecificacaoApi $s) => $s->integravel(),
@@ -70,47 +121,115 @@ it('pesquisa prévia, visualização, inteiro teor, CAR e TJGO estão abertas; C
         'pesquisa-previa-bens',
         'visualizacao-matricula',
         'certidao-inteiro-teor',
+        // Abertas em 2026-11-09, cada uma com smoke pago autorizado no alvo próprio e desfecho
+        // registrado no ledger do provedor. A CND estadual é a UNIFICADA (UF por parâmetro) e
+        // atende MG e RS — a cobertura é derivada do resolver, não escrita.
+        'certidao-tjmg-civel',
+        // Criminal aberta depois do ato real de 09/11: o veredito desta família sai do TÍTULO do
+        // PDF, e até aquele dia nenhum título criminal havia sido visto.
+        'certidao-tjmg-criminal',
+        // Aberta em 10/11: o doc dizia "aberta desde 16/10" e o código era `somenteAdmin()`.
+        'cndt',
+        // Cobertura de UM município (Piumhi/MG), derivada de `CndMunicipalDiretaFonte`: fora dela a
+        // consulta é recusada na entrada, sem cobrar.
+        'cnd-municipal-direta',
+        // A UNIFICADA: a UF é parâmetro, a cobertura é derivada do resolver (MG e RS).
+        'cnd-estadual',
+        // Caminho NOSSO, faixa própria R$ 0,33 / R$ 0,19. As outras 11 UFs de caminho próprio
+        // existem, respondem 404 ao cliente e aparecem na asserção de `somenteAdmin()` abaixo.
+        'cnd-estadual-mg',
+        'cnd-estadual-rs',
+        // 🔴 BA, GO e MS abriram na NOITE de 10/11/2026, e a ordem aqui é a do registro no catálogo,
+        // não a de abertura. Cada uma teve ato real ANTES do gate, no CNPJ da casa e R$ 0 de origem:
+        // BA negativa 20265672231 (2,68 s), GO negativa 77624428 e MS negativa 210059/2026 — esta
+        // última uma REEMISSÃO da vigente (`reemissao_vigente`, emissão 07/10), que é como o PNDFIS
+        // responde. No mesmo smoke MA devolveu `retry` e PR `403` de reputação de egresso DEPOIS de
+        // comprar o token: as duas seguem fechadas por MEDIÇÃO, e é por isso que não estão nesta lista.
+        'cnd-estadual-ba',
+        'cnd-estadual-go',
+        'cnd-estadual-ms',
+        'cnd-estadual-mt',
+        // 🔴 SETE das dez UFs sem caminho nosso, pela REVENDA e na faixa de revenda (R$ 0,66 /
+        // R$ 0,39). O Felipe autorizou as DEZ em 10/11/2026; a sondagem paga do mesmo dia reprovou
+        // três, e elas ficaram de fora — ES (`615`, API do provedor pausada), PR (`609`) e PI
+        // (`609` na chamada de uma etapa). Quem decide é `api.cnd_estadual_revenda_ufs`, lida por
+        // `EspecificacaoCndEstadualRevendaPorUfBase::integravel()`: as três têm CARD e não têm
+        // endpoint, em vez de um endpoint que devolveria `602` para sempre.
+        'cnd-estadual-ac',
+        'cnd-estadual-pa',
+        'cnd-estadual-pe',
+        'cnd-estadual-rj',
+        'cnd-estadual-rn',
+        'cnd-estadual-ro',
+        'cnd-estadual-to',
         'car-imovel',
         'car-demonstrativo',
         'processos-tjgo',
+        'processos-tjmg-primeiro-grau',
+        // Aberta em 09/11 depois de a ponte do Chrome honesto passar a aceitar o host do 1º grau.
+        'processos-trf6-primeiro-grau',
+        // Protestos abriram em 2026-11-08, a R$ 1,49 (sem data) e R$ 4,49 (com data).
+        //
+        // 🔴 A de RESUMO foi FECHADA em 2026-11-11: a Sollos tirou as consultas #39 (PF) e #40 (PJ)
+        // do nosso contrato (`400 "Esta consulta está desativada."`, lote #1110 da API da LM), a
+        // fonte está em manutenção e a porta devolveria `602` para sempre. Card fica, endpoint não
+        // — a mesma escolha de ES/PR/PI na CND estadual. Reabrir é reativar as consultas na Sollos
+        // (o `GET /consultas` gratuito diz quando voltarem) e devolver o `integravel()`.
+        'protestos',
+        'devedores-pgfn',
     ]);
     // Teste interno (2026-10-16): rota existe, cliente toma 404 (`CatalogoApisProprias::abertaPara`).
+    // 🔴 O exemplo de `somenteAdmin()` era a `cndt`, que abriu em 10/11/2026. Agora é uma UF da
+    // família da CND estadual cujo gate está fechado: a rota existe para admin provar o ato, e o
+    // cliente toma 404. SP é o caso mais caro de errar — maior volume do catálogo.
     expect(app(CatalogoApisProprias::class)->porSlug('certidao-inteiro-teor')->somenteAdmin())->toBeFalse()
-        ->and(app(CatalogoApisProprias::class)->porSlug('cndt')->somenteAdmin())->toBeTrue();
+        ->and(app(CatalogoApisProprias::class)->porSlug('cndt')->somenteAdmin())->toBeFalse()
+        ->and(app(CatalogoApisProprias::class)->porSlug('cnd-estadual-sp')->somenteAdmin())->toBeTrue();
     expect(app(EspecificacaoPesquisaPreviaBens::class)->integravel())->toBeTrue();
 });
 
-it('toda spec de fonte sensível exige finalidade nos parâmetros documentados', function () {
+/**
+ * 🔴 **`finalidade` saiu da API inteira em 2026-11-09** (decisão do Felipe), e este teste é o
+ * inverso exato do que existia aqui: antes ele exigia o campo em toda fonte sensível, agora proíbe
+ * o campo em qualquer spec.
+ *
+ * A asserção é sobre TODAS as specs, não só as sensíveis, porque o campo também era publicado
+ * pelas comuns (era o gate do cadastro de PF nova). Publicar de novo em uma só já reabre o
+ * contrato pela metade: a doc prometeria uma declaração que o `ExecutarConsultaController` não lê
+ * mais, e o cliente mandaria um campo que o `validate()` descarta em silêncio.
+ */
+it('nenhuma spec publica `finalidade` — o campo saiu da API', function () {
     $sensiveis = app(CatalogoFontesAvulsas::class)->chavesSensiveis();
-    $vistas = 0;
+    $sensiveisVistas = 0;
 
     foreach (app(CatalogoApisProprias::class)->todas() as $slug => $spec) {
-        if (! in_array((string) $spec->chaveFonte(), $sensiveis, true)) {
-            continue;
+        if (in_array((string) $spec->chaveFonte(), $sensiveis, true)) {
+            $sensiveisVistas++;
         }
 
-        $vistas++;
-        $finalidade = collect($spec->parametros())->firstWhere('nome', 'finalidade');
+        $nomes = collect($spec->parametros())->pluck('nome');
 
-        // A doc é o contrato: se ela não disser que `finalidade` é obrigatória, o cliente descobre
-        // no 422 — e o guard do controller vira armadilha em vez de regra declarada.
-        expect($finalidade)->not->toBeNull("`{$slug}` é sensível e não documenta `finalidade`");
-        expect($finalidade['obrigatorio'])->toBeTrue();
+        expect($nomes->contains('finalidade'))->toBeFalse(
+            "`{$slug}` publica `finalidade`, que não existe mais nesta API",
+        );
     }
 
-    expect($vistas)->toBeGreaterThan(0);
+    // O laço passou por fonte sensível — que é justamente onde o campo era obrigatório e de onde a
+    // tentação de recolocá-lo vai vir.
+    expect($sensiveisVistas)->toBeGreaterThan(0);
 });
 
 /**
- * O irmão do teste acima, para o gate que NÃO é de fonte sensível: cadastrar pessoa física exige
- * `finalidade` declarada (passo 2b do padrão), e quem recusa é o `ExecutarConsultaController`,
- * valendo para QUALQUER fonte.
+ * O que sobrou do contrato de entrada depois que `finalidade` saiu (2026-11-09): toda API aberta
+ * endereça o alvo por documento, e documento pode ser CPF.
  *
- * 🔴 Escrito depois do 422 de cliente real de 2026-10-29 (conta 101, `pesquisa-previa-bens`): o
- * payload estava certo em tudo o que a tabela de parâmetros publicava, e o campo que faltava
- * existia só dentro de `notas()`. Nota não é contrato — o OpenAPI é gerado de `parametros()`.
+ * 🔴 A versão anterior deste teste exigia `finalidade` em toda API roteável, escrita depois do 422
+ * de cliente real de 2026-10-29 (conta 101, `pesquisa-previa-bens`): o payload estava certo em tudo
+ * o que a tabela de parâmetros publicava, e o campo que faltava existia só dentro de `notas()`. A
+ * lição continua valendo e é por isso que `cpf_cnpj` segue asserido aqui — **nota não é contrato**,
+ * o OpenAPI é gerado de `parametros()`. O que mudou é que o campo exigido deixou de existir.
  */
-it('toda API aberta a cliente documenta `finalidade`, que o cadastro de PF nova exige', function () {
+it('toda API aberta a cliente documenta `cpf_cnpj`, que é como o alvo é endereçado', function () {
     $catalogo = app(CatalogoApisProprias::class);
     $vistas = 0;
 
@@ -121,29 +240,52 @@ it('toda API aberta a cliente documenta `finalidade`, que o cadastro de PF nova 
 
         $nomes = collect($spec->parametros())->pluck('nome');
 
-        // Toda consulta da API endereça o alvo por documento, e documento pode ser CPF.
         expect($nomes)->toContain('cpf_cnpj');
 
         $vistas++;
-
-        // `toContain` é variádico no Pest — a segunda string viraria um segundo valor esperado, e o
-        // teste falharia pela mensagem em vez do campo. Daí a asserção sobre o booleano.
-        expect($nomes->contains('finalidade'))->toBeTrue(
-            "`{$slug}` recusa com 422 o CPF novo sem `finalidade` e não publica o parâmetro",
-        );
     }
 
     expect($vistas)->toBeGreaterThan(0);
 });
+
+/**
+ * Um slug que está publicado como CARD e não tem endpoint — nem aberto, nem de admin.
+ *
+ * Derivado de `roteavel()`, que é a própria regra que decide se a rota nasce. Escrever o slug à mão
+ * fazia o teste quebrar a cada API aberta (duas vezes em 09/11/2026), e o reparo óbvio — trocar por
+ * outro slug — é o que desgasta a asserção até ela não guardar mais nada.
+ */
+function cardSemEndpoint(): string
+{
+    $catalogo = app(CatalogoApisProprias::class);
+
+    foreach ($catalogo->todas() as $slug => $spec) {
+        if (! $catalogo->roteavel($spec)) {
+            return (string) $slug;
+        }
+    }
+
+    throw new RuntimeException(
+        'Nenhuma spec publicada como card: toda spec do catálogo tem endpoint. Se isso passou a ser '
+        .'verdade de propósito, estes dois testes perderam o objeto e precisam ser repensados, não '
+        .'remendados.'
+    );
+}
 
 it('token novo (todas as APIs) não abre card sem endpoint: a rota não existe', function () {
     [$conta, $owner] = contaComSaldo();
 
     // Desde 2026-10-16 o token não escolhe API (`consultas:todas`), então a defesa de card sem
     // endpoint é só a ROTA — e ela não é gerada para o card.
+    //
+    // 🔴 **O card do exemplo é DERIVADO, não escrito.** Era `certidao-tjmg-civel`, que abriu em
+    // 2026-11-09; virou `cnd-municipal-direta`, que abriu no MESMO DIA, horas depois. Um slug fixo
+    // aqui transforma "abri uma API" em "quebrei um teste de segurança", e o reparo apressado é
+    // trocar o slug — perdendo de vista que o que se guarda é a ROTA não existir para card.
+    $slugCard = cardSemEndpoint();
     $texto = app(TokenApiService::class)->emitir($conta, $owner, 'ERP')['texto'];
 
-    $this->postJson('/v1/consultas/certidao-tjmg-civel', ['cpf_cnpj' => '11222333000181'], [
+    $this->postJson("/v1/consultas/{$slugCard}", ['cpf_cnpj' => '11222333000181'], [
         'Authorization' => "Bearer {$texto}",
         'Idempotency-Key' => (string) Str::uuid(),
     ])->assertStatus(404);
@@ -157,9 +299,10 @@ it('token ANTIGO de card sem endpoint continua sem abrir porta nenhuma', functio
     // de uma regra nova quebraria integração alheia sem aviso. Por isso a defesa da ROTA precisa
     // continuar de pé: é ela que segura este caso. Criado por `createToken()` para simular o que
     // já está no banco, sem passar pela validação de hoje.
-    $texto = $conta->createToken('Legado', ['consultas:certidao-tjmg-civel'])->plainTextToken;
+    $slugCard = cardSemEndpoint();
+    $texto = $conta->createToken('Legado', ["consultas:{$slugCard}"])->plainTextToken;
 
-    $this->postJson('/v1/consultas/certidao-tjmg-civel', ['cpf_cnpj' => '11222333000181'], [
+    $this->postJson("/v1/consultas/{$slugCard}", ['cpf_cnpj' => '11222333000181'], [
         'Authorization' => "Bearer {$texto}",
         'Idempotency-Key' => (string) Str::uuid(),
     ])
@@ -184,39 +327,44 @@ it('não registra rota de orçamento nem de consulta para os cards', function ()
     }
 });
 
-it('recusa fonte sensível sem finalidade declarada, antes de qualquer efeito', function () {
-    // 🔴 A regra é testada na ÚNICA fonte com endpoint, declarando-a sensível por config — que é
-    // exatamente de onde `chavesSensiveis()` lê. Um dublê de spec não serviria: as rotas nascem do
-    // catálogo no boot, então uma spec injetada depois não teria rota, e o teste passaria por 404
-    // sem nunca exercitar o guard. Sem isto, a regra que sustenta a venda das investigativas por
-    // API ficaria sem cobertura até o dia em que a primeira delas abrisse.
+/**
+ * 🔴 **O inverso do que este teste afirmava até 2026-11-09.** Ele guardava o `422` que recusava
+ * fonte sensível sem `finalidade` declarada — o controle que, desde 2026-08-28, substituiu o escopo
+ * não-emissível e sustentava a venda das investigativas por API. O campo foi retirado da API por
+ * decisão do Felipe, então o que precisa de guarda agora é o oposto: a chamada SEM declaração de
+ * propósito tem de passar, senão o cliente leva um 422 por um campo que a doc não publica mais.
+ *
+ * O controle que sobra para fonte sensível é de ACESSO, não de propósito: a liberação por conta
+ * (`advocacia.fontes_liberacao_por_conta` + `FonteSensivel::liberadaPara`, `403` antes de qualquer
+ * efeito), coberta em `FonteSensivelLiberacaoApiTest`. Aqui a lista fica vazia de propósito, para
+ * medir só o que esta mudança tirou.
+ */
+it('fonte sensível roda sem finalidade: o gate de propósito não existe mais', function () {
     config()->set('advocacia.fontes_sensiveis', ['pesquisa_previa_bens' => true]);
+    config()->set('advocacia.fontes_liberacao_por_conta', []);
+    config()->set('rpa.ativo', true);
+    config()->set('rpa.token', 'token-de-teste');
+    Bus::fake();
 
     [$conta, $owner] = contaComSaldo();
     $texto = app(TokenApiService::class)
         ->emitir($conta, $owner, 'ERP', ['consultas:pesquisa-previa-bens'])['texto'];
 
-    // PJ de propósito: a exigência de finalidade do cadastro de PF (F5) é outra regra, e usá-la
-    // aqui faria o teste passar sem que o guard de fonte sensível existisse.
-    $semFinalidade = $this->postJson('/v1/consultas/pesquisa-previa-bens', [
+    // PJ de propósito: o antigo gate do cadastro de PF nova era outra regra, e usá-la aqui mediria
+    // a coisa errada.
+    $r = $this->postJson('/v1/consultas/pesquisa-previa-bens', [
         'cpf_cnpj' => '11222333000181',
         'uf' => 'SP',
     ], ['Authorization' => "Bearer {$texto}", 'Idempotency-Key' => (string) Str::uuid()]);
 
-    $semFinalidade->assertStatus(422);
-    expect($semFinalidade->json('errors.0'))->toContain('finalidade');
-    expect(App\Models\ConsultaLote::count())->toBe(0);
+    $r->assertStatus(202);
+    expect(App\Models\ConsultaLote::count())->toBe(1);
 
-    // Finalidade curta é o mesmo que nenhuma: dez caracteres é o piso da tela, e aceitar um "ok"
-    // de dois caracteres transformaria a exigência em campo de enfeite.
-    $curta = $this->postJson('/v1/consultas/pesquisa-previa-bens', [
-        'cpf_cnpj' => '11222333000181',
-        'uf' => 'SP',
-        'finalidade' => 'ok',
-    ], ['Authorization' => "Bearer {$texto}", 'Idempotency-Key' => (string) Str::uuid()]);
-
-    $curta->assertStatus(422);
-    expect(App\Models\ConsultaLote::count())->toBe(0);
+    // Nenhuma recusa pode mais citar o campo — nem aqui, nem em qualquer outra regra que venha a
+    // falar de LGPD na entrada.
+    expect(collect((array) $r->json('errors'))
+        ->filter(fn ($e) => str_contains(mb_strtolower((string) $e), 'finalidade'))
+        ->all())->toBe([]);
 });
 
 it('renderiza o marketplace e a doc de TODAS as specs', function () {

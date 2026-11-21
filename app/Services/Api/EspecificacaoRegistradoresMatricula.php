@@ -35,9 +35,10 @@ class EspecificacaoRegistradoresMatricula extends EspecificacaoRiDigital
         return 'O inteiro conteúdo de uma matrícula de imóvel, direto do registro de imóveis, em minutos.';
     }
 
+    /** Saiu do beta em 11/11/2026 (Felipe): é a cadeia que a casa vende a integrador. */
     public function estado(): string
     {
-        return self::BETA;
+        return self::DISPONIVEL;
     }
 
     public function integravel(): bool
@@ -78,24 +79,6 @@ class EspecificacaoRegistradoresMatricula extends EspecificacaoRiDigital
                     .'titularidade (padrão) · `3` = o solicitante É titular de direito real sobre o imóvel. '
                     .'Ver a nota "Finalidade é declaração legal".',
                 'exemplo' => 2,
-            ],
-            [
-                // 🔴 Campo DIFERENTE do `imovel_finalidade` acima — e é o que faltou no relatório de
-                // 29/10/2026 (lote recusado em `pesquisa-previa-bens`): o cliente mandou
-                // `imovel_finalidade` certo e levou `422` porque a spec nunca publicou `finalidade`,
-                // que o cadastro de PF nova exige
-                // ({@see \App\Http\Controllers\Api\V1\ExecutarConsultaController}). É campo de
-                // LGPD, texto livre, e não vira campo de alvo
-                // ({@see \App\Support\Api\CamposDeAlvo::PROPRIOS}).
-                'nome' => 'finalidade',
-                'tipo' => 'string',
-                'obrigatorio' => false,
-                'descricao' => 'Motivo da consulta, em texto livre. **Obrigatória (mínimo 10 caracteres) quando '
-                    .'`cpf_cnpj` é um CPF que ainda não está no seu cadastro**: cadastrar uma pessoa física exige '
-                    .'finalidade declarada, e a chamada sem ela é recusada com `422`, sem cobrança. Para CNPJ, e '
-                    .'para CPF já cadastrado, é opcional. Não confundir com `imovel_finalidade`, que é a '
-                    .'declaração ao cartório.',
-                'exemplo' => 'Instrução de ação de usucapião do imóvel matriculado',
             ],
         ]);
     }
@@ -183,7 +166,7 @@ class EspecificacaoRegistradoresMatricula extends EspecificacaoRiDigital
                     'O download padrão entrega o PDF original. Para uma cópia de leitura sem a tarja '
                         .'diagonal de consulta, use GET /v1/consultas/{protocolo}/documento?remover_tarja_consulta=1. '
                         .'É uma opção de download: não envie no POST e não faça outro pedido pago.',
-                    'A marca ONR, o conteúdo e o rodapé com solicitante e data são preservados. '
+                    'A marca ONR e o conteúdo registral são preservados; a linha textual SOLICITADO POR é removida automaticamente da cópia entregue. '
                         .'A cópia continua sendo visualização, sem valor de certidão. O original permanece arquivado.',
                     'O tratamento aceita apenas as camadas conhecidas. Se o formato não puder ser tratado '
                         .'com segurança, responde HTTP 422 em JSON; o original continua disponível sem o parâmetro. '

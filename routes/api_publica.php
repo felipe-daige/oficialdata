@@ -64,17 +64,32 @@ Route::prefix('v1')
         | escolha é que API nova exige `php artisan route:cache` no deploy, como qualquer rota.
         */
         // 🔴 `integravel()`, não `todas()`. O catálogo publica CARD e ENDPOINT pela mesma lista, e
-        // treze das quatorze specs existem só para documentar uma API que ainda não abriu. Gerar
-        // rota para elas criaria uma porta que cobra por engano — a de consulta debita de verdade.
+        // boa parte das specs existe só para documentar uma API que ainda não abriu — em 10/11/2026
+        // são **48 specs, 33 roteáveis** (18 abertas + 15 de admin) e **15 cards sem porta**. Gerar
+        // rota para um card criaria uma porta que cobra por engano — a de consulta debita de verdade.
         // O controller repete a checagem: rota cacheada por `route:cache` sobrevive a um deploy que
         // mude o estado da spec, e a segunda tranca é o que impede a janela.
         // `roteavel()`: as abertas e as em teste só para admin (2026-10-16) — estas precisam da
         // rota; quem barra o cliente é `abertaPara()`, no controller.
         $catalogoRotas = app(CatalogoApisProprias::class);
+        // 🔴 Spec MULTI-FONTE (busca processual nacional, 11/11/2026) fica fora deste laço: as rotas
+        // genéricas executam UMA fonte. Ela tem controllers próprios, registrados logo abaixo.
         $integraveis = array_keys(array_filter(
             $catalogoRotas->todas(),
-            fn ($spec) => $catalogoRotas->roteavel($spec),
+            fn ($spec) => $catalogoRotas->roteavel($spec)
+                && ! $spec instanceof \App\Services\Api\Contracts\EspecificacaoMultiFonte,
         ));
+
+        $buscaNacional = $catalogoRotas->porSlug(\App\Services\Api\EspecificacaoBuscaProcessualNacional::SLUG);
+        if ($buscaNacional !== null && $catalogoRotas->roteavel($buscaNacional)) {
+            $slugBusca = $buscaNacional->slug();
+            Route::post("/orcamento/{$slugBusca}", \App\Http\Controllers\Api\V1\OrcamentoBuscaProcessualNacionalController::class)
+                ->middleware("api.escopo:{$slugBusca}")
+                ->name("orcamento.{$slugBusca}");
+            Route::post("/consultas/{$slugBusca}", \App\Http\Controllers\Api\V1\BuscaProcessualNacionalController::class)
+                ->middleware(["api.escopo:{$slugBusca}", 'api.idempotencia'])
+                ->name("consultas.{$slugBusca}");
+        }
 
         foreach ($integraveis as $slugApi) {
             Route::post("/orcamento/{$slugApi}", OrcamentoController::class)
@@ -125,4 +140,20 @@ Route::prefix('v1')
         Route::get('/consultas/{protocolo}/documento', ConsultaDocumentoController::class)
             ->where('protocolo', '[0-9]+')
             ->name('consultas.documento');
+
+        /*
+        | Leitura da matrícula por IA (docs/plataforma/api/leitura-matricula.md). O POST COBRA
+        | (R$ 2,90 / R$ 1,90 Integrador) sobre o PDF já entregue e arquivado; o GET acompanha e não
+        | cobra. Nenhum dos dois fala com o cartório.
+        |
+        | Sem `api.escopo` (o controller confere a fonte do lote, como no documento) e sem
+        | `api.idempotencia`: a guarda é de ESTADO — uma leitura por documento por conta — e o
+        | segundo POST devolve a mesma leitura a R$ 0.
+        */
+        Route::post('/consultas/{protocolo}/leitura', [\App\Http\Controllers\Api\V1\LeituraMatriculaApiController::class, 'pedir'])
+            ->where('protocolo', '[0-9]+')
+            ->name('consultas.leitura.pedir');
+        Route::get('/consultas/{protocolo}/leitura', [\App\Http\Controllers\Api\V1\LeituraMatriculaApiController::class, 'acompanhar'])
+            ->where('protocolo', '[0-9]+')
+            ->name('consultas.leitura');
     });

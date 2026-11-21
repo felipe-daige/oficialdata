@@ -62,6 +62,14 @@ class ConsultaDocumentoController extends Controller
             ], $request);
         }
 
+        // Busca processual nacional (multi-fonte): não entrega documento. Sem este desvio a dedução
+        // por fonte acharia um tribunal com spec própria e procuraria o comprovante dele.
+        if (\App\Support\Api\ApiDoLote::multiFonte($lote) !== null) {
+            return RespostaApi::erroTransporte(404, 'Esta consulta não entrega documento.', [
+                'A busca processual nacional devolve o resultado em `GET /v1/consultas/{protocolo}`; não há arquivo a baixar.',
+            ], $request);
+        }
+
         [$slug, $chaveFonte] = $this->fonteDoLote($lote);
 
         if ($slug === null || $chaveFonte === null) {
@@ -169,6 +177,11 @@ class ConsultaDocumentoController extends Controller
             $extensao = pathinfo($path, PATHINFO_EXTENSION) ?: 'pdf';
             $nome = ComprovanteArquivador::rotuloDePath($path) ?? "documento-{$slug}-{$lote->id}";
 
+            if (\App\Services\Consultas\Cartorio\DocumentoSemRequerente::aceitaFonte($chaveFonte)) {
+                return app(\App\Services\Consultas\Cartorio\DocumentoSemRequerente::class)
+                    ->resposta(Storage::disk('local')->path($path), $copiaLeitura, $request->boolean('preview'));
+            }
+
             if ($copiaLeitura) {
                 $copia = app(MatriculaCopiaLeitura::class)->gerar(Storage::disk('local')->path($path));
                 if ($copia === null) {
@@ -201,6 +214,9 @@ class ConsultaDocumentoController extends Controller
         // que estourou o teto de bytes do arquivador, e é melhor que 404 nos 7 dias em que a URL
         // ainda responde.
         $origem = $bloco['comprovante'] ?? null;
+        if (\App\Services\Consultas\Cartorio\DocumentoSemRequerente::aceitaFonte($chaveFonte)) {
+            return RespostaApi::erroTransporte(422, 'O documento precisa estar arquivado para entrega sem identificação do requerente.', [], $request);
+        }
 
         if ($copiaLeitura) {
             return RespostaApi::erroTransporte(422, 'A cópia de leitura exige o PDF original arquivado na plataforma.', [], $request);

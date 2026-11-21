@@ -3,6 +3,7 @@
 namespace App\Support\Api;
 
 use App\Services\Api\Contracts\EspecificacaoApi;
+use App\Services\Api\EspecificacaoApiBase;
 use App\Services\Consultas\Cartorio\CatalogoServentias;
 use App\Services\Consultas\Cartorio\CoberturaOnr;
 use App\Services\Consultas\Cartorio\ResolvedorEnderecoImovel;
@@ -34,10 +35,14 @@ final class CamposDeAlvo
     /**
      * Nomes que os controllers já tratam por nome próprio, e que por isso NÃO viram campo de alvo.
      *
-     * A exclusão não é higiene: `cpf_cnpj` já virou o documento normalizado e validado, `nome` e
-     * `finalidade` alimentam o cadastro do alvo (LGPD) e `cliente_id` decide o dono. Copiar
-     * qualquer um para dentro do alvo criaria um segundo valor para o mesmo conceito, que é como
-     * um deles passa a divergir.
+     * A exclusão não é higiene: `cpf_cnpj` já virou o documento normalizado e validado, `nome`
+     * alimenta o cadastro do alvo e `cliente_id` decide o dono. Copiar qualquer um para dentro do
+     * alvo criaria um segundo valor para o mesmo conceito, que é como um deles passa a divergir.
+     *
+     * 🔴 **`finalidade` FICA nesta lista mesmo tendo saído da API em 2026-11-09.** Nenhuma spec a
+     * publica e o controller não a valida mais, mas esta leitura é feita do REQUEST cru: integração
+     * antiga que ainda mande o campo encontraria nele um nome não reservado, e ele viraria campo de
+     * alvo — exatamente o que a lista existe para impedir. Sai daqui só quando ninguém mais mandar.
      *
      * @var list<string>
      */
@@ -61,6 +66,18 @@ final class CamposDeAlvo
         foreach (self::nomes($spec) as $campo) {
             $valor = trim((string) $request->input($campo, ''));
             $alvo[$campo] = self::ehUf($campo) ? strtoupper($valor) : $valor;
+        }
+
+        // 🔴 O que a SPEC fixa vence o payload, e por isso vem DEPOIS do laço acima
+        // ({@see EspecificacaoApiBase::alvoFixo()}). É a mesma ordem — e o mesmo motivo — de
+        // `canal` e `user_id` no `montarAlvo()`: em `/v1/consultas/cnd-estadual-sp` quem decide a
+        // UF é a rota, e um `uf` no corpo não pode desviar a execução para outro estado.
+        //
+        // Antes de `escolhidos()` de propósito: a UF da rota é escolha deliberada, então o
+        // cadastral da Receita não pode reescrevê-la no job — exatamente como a que o cliente manda.
+        foreach (($spec instanceof EspecificacaoApiBase ? $spec->alvoFixo() : []) as $campo => $valor) {
+            $texto = trim((string) $valor);
+            $alvo[$campo] = self::ehUf($campo) ? strtoupper($texto) : $texto;
         }
 
         // Na API não há cadastro por trás do payload: todo escopo que veio preenchido foi

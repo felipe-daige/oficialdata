@@ -149,7 +149,10 @@ class WebhookApiService
             // Fallback em `APP_URL` porque `/v1/*` também atende na raiz e porque ambiente sem
             // `API_URL` (local, teste) precisa de um endereço que responda.
             'consultar_em' => $this->baseApi()."/v1/consultas/{$lote->id}",
-            'documento_em' => $this->baseApi()."/v1/consultas/{$lote->id}/documento",
+            // Busca nacional (multi-fonte) não entrega documento: link que não abre é pior que nenhum.
+            'documento_em' => \App\Support\Api\ApiDoLote::multiFonte($lote) !== null
+                ? null
+                : $this->baseApi()."/v1/consultas/{$lote->id}/documento",
         ];
     }
 
@@ -162,12 +165,22 @@ class WebhookApiService
     /** Slug da API cuja fonte este lote executou — a mesma regra do acompanhamento. */
     private function slugDoLote(ConsultaLote $lote): ?string
     {
+        // Lote com MARCA (busca nacional, 11/11/2026) diz a própria API; a dedução por fonte
+        // devolveria o slug de um tribunal do lote.
+        if (($marcado = \App\Support\Api\ApiDoLote::slug($lote)) !== null) {
+            return $marcado;
+        }
+
         $fontes = (array) ($lote->fontes_selecionadas ?? []);
 
-        foreach ($this->catalogo->todas() as $slug => $spec) {
-            $chave = $spec->chaveFonte();
-            if ($chave !== null && in_array($chave, $fontes, true)) {
-                return $slug;
+        // 🔴 A spec CANÔNICA da chave (ver `CatalogoApisProprias::canonicas()`). O lote guarda a
+        // chave da fonte, não o slug chamado: com dezessete endpoints por UF sobre `cnd_estadual`
+        // (10/11/2026), o laço anterior devolveria ao webhook do cliente a UF que calhasse de ser a
+        // primeira do catálogo — um `api` apontando para `cnd-estadual-al` num pedido de MG. A
+        // unificada é o slug honesto, porque é o que serve qualquer UF.
+        foreach ($this->catalogo->canonicas() as $chave => $spec) {
+            if (in_array($chave, $fontes, true)) {
+                return $spec->slug();
             }
         }
 

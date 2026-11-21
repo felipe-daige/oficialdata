@@ -50,9 +50,46 @@ class CatalogoApisProprias
         EspecificacaoCertidaoTjmgCivel::class,
         EspecificacaoCertidaoTjmgCriminal::class,
         EspecificacaoCndt::class,
-        EspecificacaoCndEstadualDiretaMg::class,
-        EspecificacaoCndEstadual::class,
         EspecificacaoCndMunicipalDireta::class,
+
+        // CND estadual: a UNIFICADA primeiro (a UF é parâmetro dela) e depois um endpoint por UF,
+        // todos sobre a MESMA chave `cnd_estadual`. 🔴 A ordem importa aqui, e não é estética: a
+        // unificada é a spec CANÔNICA da chave (`canonicaDaFonte()`), e é ela que os sete mapas de
+        // chave → slug devem encontrar. Desenho da família, derivação de `integravel()` e por que
+        // dez UFs ficam de fora: `EspecificacaoCndEstadualPorUfBase`.
+        EspecificacaoCndEstadual::class,
+        EspecificacaoCndEstadualDiretaMg::class,
+        EspecificacaoCndEstadualRs::class,
+        EspecificacaoCndEstadualAl::class,
+        EspecificacaoCndEstadualAm::class,
+        EspecificacaoCndEstadualAp::class,
+        EspecificacaoCndEstadualBa::class,
+        EspecificacaoCndEstadualCe::class,
+        EspecificacaoCndEstadualDf::class,
+        EspecificacaoCndEstadualGo::class,
+        EspecificacaoCndEstadualMa::class,
+        EspecificacaoCndEstadualMs::class,
+        EspecificacaoCndEstadualMt::class,
+        EspecificacaoCndEstadualPb::class,
+        EspecificacaoCndEstadualRr::class,
+        EspecificacaoCndEstadualSc::class,
+        EspecificacaoCndEstadualSe::class,
+        EspecificacaoCndEstadualSp::class,
+
+        // 🔴 As DEZ UFs sem caminho nosso, abertas em 10/11/2026 por decisão do Felipe, pela
+        // REVENDA e na faixa de revenda (R$ 0,66 / R$ 0,39). É exceção explícita a duas regras
+        // desta casa — a de que fonte revendida não entra no catálogo e a de que a API própria
+        // nunca executa o provider herdado. Ver `EspecificacaoCndEstadualRevendaPorUfBase`.
+        EspecificacaoCndEstadualAc::class,
+        EspecificacaoCndEstadualEs::class,
+        EspecificacaoCndEstadualPa::class,
+        EspecificacaoCndEstadualPr::class,
+        EspecificacaoCndEstadualPe::class,
+        EspecificacaoCndEstadualPi::class,
+        EspecificacaoCndEstadualRj::class,
+        EspecificacaoCndEstadualRn::class,
+        EspecificacaoCndEstadualRo::class,
+        EspecificacaoCndEstadualTo::class,
 
         // Ambiental: leitura estruturada de portal público, sem documento emitido.
         EspecificacaoCetesbLicenciamento::class,
@@ -74,10 +111,26 @@ class CatalogoApisProprias
         EspecificacaoProcessosTjacPrimeiroGrau::class,
         EspecificacaoProcessosTjamPrimeiroGrau::class,
 
-        // Base nossa, sem origem externa no caminho.
-        EspecificacaoParticipacaoSocietaria::class,
+        // Processual pelo eproc: mesmo envelope do e-SAJ (a fonte herda dele), mais o prazo escrito
+        // no evento e o teto declarado pela origem. Ver `EspecificacaoEprocProcessos`.
+        EspecificacaoProcessosTjmgPrimeiroGrau::class,
+        EspecificacaoProcessosTrf6PrimeiroGrau::class,
+        EspecificacaoBuscaProcessualNacional::class,
 
-        // Investigativas (ponte de Telegram). Todas sensíveis: `finalidade` obrigatória.
+        // Protestos: as duas são irmãs e respondem o mesmo conjunto de títulos — a diferença que se
+        // vende é a DATA. A cascata (chamar a de resumo e só aprofundar no positivo) é do CLIENTE:
+        // encadear no servidor gastaria dinheiro que ele não pediu. Ver `EspecificacaoProtestosResumo`.
+        EspecificacaoProtestosResumo::class,
+        EspecificacaoProtestos::class,
+
+        // Base nossa, sem origem externa no caminho da chamada: as duas respondem de dado que já
+        // está no nosso banco. A `devedores-pgfn` lê o retrato TRIMESTRAL de dados abertos da PGFN
+        // — a data do retrato é contrato dela, ver a spec.
+        EspecificacaoParticipacaoSocietaria::class,
+        EspecificacaoDevedoresPgfn::class,
+
+        // Investigativas (ponte de Telegram). Todas sensíveis: liberadas conta a conta
+        // (`FonteSensivel::liberadaPara`), desde que `finalidade` saiu da API em 2026-11-09.
         EspecificacaoInvestigativaCpf::class,
         EspecificacaoBuscaCpfPorNome::class,
         EspecificacaoTitularTelefone::class,
@@ -87,6 +140,9 @@ class CatalogoApisProprias
 
     /** @var array<string, EspecificacaoApi>|null */
     private ?array $memo = null;
+
+    /** @var array<string, EspecificacaoApi>|null Memo de {@see canonicas()}, chave de fonte → spec. */
+    private ?array $canonicasMemo = null;
 
     /** Todas as specs, indexadas por slug. @return array<string, EspecificacaoApi> */
     public function todas(): array
@@ -99,10 +155,80 @@ class CatalogoApisProprias
         foreach (self::ESPECIFICACOES as $classe) {
             /** @var EspecificacaoApi $spec */
             $spec = app($classe);
+
+            // 🔴 Slug repetido ESTOURA, e isto não é zelo: este mapa é indexado por slug e é o
+            // ROTEADOR de `/v1/consultas/{slug}`, então a segunda spec com o mesmo slug apagaria a
+            // primeira **em silêncio** — o endpoint responderia pela outra, com outro contrato, e
+            // nada acusaria. Entrou em 10/11/2026, junto dos dezessete endpoints por UF da CND
+            // estadual, em que um `strtolower(UF)` repetido é um erro de uma letra.
+            if (isset($out[$spec->slug()])) {
+                throw new \LogicException(sprintf(
+                    'Slug de API repetido: "%s" é devolvido por %s e por %s. O catálogo é indexado por '
+                    .'slug e roteia `/v1/consultas/{slug}`, então duas specs no mesmo slug fariam uma '
+                    .'apagar a outra sem aviso.',
+                    $spec->slug(),
+                    $out[$spec->slug()]::class,
+                    $classe,
+                ));
+            }
+
             $out[$spec->slug()] = $spec;
         }
 
         return $this->memo = $out;
+    }
+
+    /**
+     * A spec que REPRESENTA cada chave de fonte, indexada pela chave.
+     *
+     * 🔴 Existe porque dezessete endpoints por UF dividem a chave `cnd_estadual` desde 10/11/2026.
+     * Sete lugares precisam ir de chave de fonte para UMA spec (peça comercial, PDF do catálogo,
+     * vitrine pública, portal de chamadas, consumo, webhook e acompanhamento de protocolo) e todos
+     * faziam `$mapa[$chave] = $spec` dentro de um laço — com irmãs na mesma chave, vencia a última.
+     * Aqui a escolha é explícita: vale quem declara {@see EspecificacaoApiBase::canonicaDaFonte()}.
+     *
+     * Nenhuma canônica na chave (possível se um dia só as irmãs existirem) devolve a PRIMEIRA, para
+     * o chamador nunca receber `null` onde antes recebia uma spec qualquer.
+     *
+     * @return array<string, EspecificacaoApi>
+     */
+    public function canonicas(): array
+    {
+        if ($this->canonicasMemo !== null) {
+            return $this->canonicasMemo;
+        }
+
+        $out = [];
+        foreach ($this->todas() as $spec) {
+            $chave = $spec->chaveFonte();
+
+            if ($chave === null) {
+                continue;
+            }
+
+            $canonica = ! $spec instanceof EspecificacaoApiBase || $spec->canonicaDaFonte();
+
+            if ($canonica || ! isset($out[$chave])) {
+                $out[$chave] ??= $spec;
+
+                if ($canonica) {
+                    $out[$chave] = $spec;
+                }
+            }
+        }
+
+        return $this->canonicasMemo = $out;
+    }
+
+    public function canonicaDe(?string $chaveFonte): ?EspecificacaoApi
+    {
+        return $chaveFonte === null ? null : ($this->canonicas()[$chaveFonte] ?? null);
+    }
+
+    /** O slug a que se manda um cliente que quer esta fonte. @return array<string, string> */
+    public function slugsCanonicos(): array
+    {
+        return array_map(fn (EspecificacaoApi $spec) => $spec->slug(), $this->canonicas());
     }
 
     /** Specs divulgáveis sem login; o catálogo interno e as rotas de execução permanecem intactos. */

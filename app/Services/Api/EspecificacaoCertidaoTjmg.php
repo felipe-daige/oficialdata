@@ -29,7 +29,10 @@ abstract class EspecificacaoCertidaoTjmg extends EspecificacaoApiBase
                 .'de autenticação.',
             '🔴 A certidão é POR COMARCA, não estadual. O próprio documento diz que abrange apenas os '
                 .'processos da comarca pesquisada — não existe "certidão '.$this->natureza().' de Minas '
-                .'Gerais". A comarca é parâmetro, como a UF na CND Estadual.',
+                .'Gerais".',
+            'Você não precisa conhecer a comarca: envie `municipio` com a cidade da pessoa, qualquer um '
+                .'dos 853 municípios de Minas, e a comarca competente é identificada pelo Guia Judiciário '
+                .'do TJMG. A resposta devolve em `comarca` qual foi pesquisada.',
             'A origem não cobra nada. O que se paga aqui é a automação do protocolo, o acompanhamento '
                 .'até a liberação, o arquivamento do PDF e o alerta antes de ele vencer.',
         ];
@@ -49,25 +52,41 @@ abstract class EspecificacaoCertidaoTjmg extends EspecificacaoApiBase
                 'nome' => 'nome',
                 'tipo' => 'string',
                 'obrigatorio' => true,
+                // 🔴 Lido pelo `ExecutarConsultaController`, que recusa na PORTA antes de cobrar.
+                // Sem esta linha o pedido de CPF sem nome era aceito com `202`, debitado, e morria
+                // como inaplicável dentro do lote — o mesmo desfecho dos lotes #1105 em diante.
+                // Nome já conhecido no cadastro da conta vale, como nas outras duas specs.
+                'obrigatorio_pf' => true,
                 'descricao' => 'Nome completo, como consta no documento. Vai IMPRESSO na certidão: divergência '
-                    .'aqui produz um PDF com o nome errado, que o cartório de destino recusa.',
+                    .'aqui produz um PDF com o nome errado, que o cartório de destino recusa. '
+                    .'**Obrigatório quando `cpf_cnpj` é um CPF** — a chamada sem ele é recusada com `422`, '
+                    .'sem cobrança.',
                 'exemplo' => 'MARIA DE SOUZA LIMA',
+            ],
+            // 🔴 `municipio` vem ANTES e é o caminho recomendado (2026-11-11): o integrador tem a
+            // cidade da pessoa, não o id interno do RUPE. A doc dizia "só sede de comarca", falso
+            // desde 2026-08-28 (`ComarcaTjmg::resolver` cobre os 853 municípios), e foi o que levou
+            // a LM Corretora a pedir uma lista de comarcas que ela não precisa.
+            [
+                'nome' => 'municipio',
+                'tipo' => 'string',
+                'obrigatorio' => false,
+                'descricao' => '**Caminho recomendado.** Cidade mineira da pessoa certificada. Aceita qualquer '
+                    .'um dos 853 municípios de Minas Gerais, seja ou não sede de comarca: a comarca '
+                    .'competente é identificada automaticamente (ex.: `Confins` é pesquisado na comarca de '
+                    .'Pedro Leopoldo). Acentos e maiúsculas são indiferentes. Município não reconhecido é '
+                    .'recusado com `code` `602`, sem cobrança. **É preciso enviar `municipio` ou `comarca_id`.**',
+                'exemplo' => 'Belo Horizonte',
             ],
             [
                 'nome' => 'comarca_id',
                 'tipo' => 'integer',
                 'obrigatorio' => false,
-                'descricao' => '🔴 Comarca pesquisada. Omitido, é deduzido do município do alvo — e a dedução '
-                    .'só acerta as 298 sedes de comarca. Fora delas o pedido é recusado em vez de chutar a '
-                    .'comarca vizinha, que entregaria documento inútil já pago.',
+                'descricao' => 'Opcional e avançado: código da comarca no sistema do TJMG, para quem já o '
+                    .'tem. Quando vem junto de `municipio`, prevalece. Não há lista publicada desses '
+                    .'códigos porque você não precisa deles: para pesquisar em outra comarca, envie em '
+                    .'`municipio` uma cidade dela.',
                 'exemplo' => 24,
-            ],
-            [
-                'nome' => 'municipio',
-                'tipo' => 'string',
-                'obrigatorio' => false,
-                'descricao' => 'Município do alvo, usado para deduzir a comarca quando `comarca_id` não vem.',
-                'exemplo' => 'Belo Horizonte',
             ],
         ];
     }
@@ -91,7 +110,7 @@ abstract class EspecificacaoCertidaoTjmg extends EspecificacaoApiBase
         return [
             'cpf_cnpj' => '12345678909',
             'nome' => 'MARIA DE SOUZA LIMA',
-            'comarca_id' => 24,
+            'municipio' => 'Belo Horizonte',
         ];
     }
 
@@ -135,13 +154,20 @@ abstract class EspecificacaoCertidaoTjmg extends EspecificacaoApiBase
                 ],
             ],
             [
-                'titulo' => 'Comarca errada é dinheiro no lixo',
+                'titulo' => 'Qual comarca será pesquisada',
                 'nivel' => 'atencao',
                 'paragrafos' => [
-                    'A dedução automática só cobre os 298 municípios que são SEDE de comarca. Fora deles, o '
-                        .'pedido é recusado sem cobrar — de propósito. Chutar a comarca mais próxima '
-                        .'entregaria um documento válido e inútil, já pago.',
-                    'Se você sabe a comarca, mande `comarca_id`. É o único jeito de garantir a que você quer.',
+                    'Envie `municipio` e a comarca competente é identificada para qualquer um dos 853 '
+                        .'municípios de Minas. Uma comarca atende vários municípios: a certidão de quem mora '
+                        .'em Confins sai pela comarca de Pedro Leopoldo, e é esse nome que volta no campo '
+                        .'`comarca` da resposta e impresso no PDF.',
+                    'Sem `municipio` e sem `comarca_id`, ou com município que não existe em Minas, o pedido '
+                        .'é recusado com `code` `602` antes de qualquer cobrança, e o `/v1/orcamento` avisa o mesmo. '
+                        .'Com `municipio` aceito, o orçamento devolve em `alvo.comarca` a comarca que será '
+                        .'pesquisada: confira ali, de graça, antes de protocolar. '
+                        .'Chutar uma comarca entregaria um documento válido e inútil, já pago.',
+                    'A certidão cobre só a comarca pesquisada. Se a pessoa morou ou atua em mais de uma '
+                        .'cidade, faça um pedido por município.',
                 ],
             ],
             [

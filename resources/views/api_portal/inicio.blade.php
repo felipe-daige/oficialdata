@@ -12,7 +12,7 @@
 <section class="portal-card portal-onboarding"><div class="portal-section-head"><div><span class="portal-eyebrow">Comece por aqui</span><h2>Sua integração em três passos</h2></div><a href="{{ \App\Support\Marca::urlApi('/guia') }}" target="_blank" rel="noopener">Guia de integração ↗</a></div>
     <ol class="portal-steps">
         <li><span>1</span><div><h3>Crie seu token</h3><p>Uma credencial para todas as APIs abertas. Guarde-a no backend do seu sistema.</p><a href="{{ \App\Support\Api\PortalApi::url('/tokens') }}">Gerenciar tokens →</a></div></li>
-        <li><span>2</span><div><h3>Escolha a API</h3><p>Confira os parâmetros, a disponibilidade e os preços da sua conta.</p><a href="{{ \App\Support\Api\PortalApi::url('/catalogo') }}">APIs e preços →</a></div></li>
+        <li><span>2</span><div><h3>Escolha a API</h3><p>Confira os parâmetros, a disponibilidade e os preços da sua conta.</p><a href="{{ \App\Support\Api\PortalApi::url('/documentacao') }}">Explorar APIs →</a></div></li>
         <li><span>3</span><div><h3>Conecte seu sistema</h3><p>Valide o token e siga os exemplos automáticos da documentação.</p><a href="{{ \App\Support\Api\PortalApi::url('/documentacao') }}">Abrir documentação</a></div></li>
     </ol>
 </section>

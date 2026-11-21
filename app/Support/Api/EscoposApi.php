@@ -67,11 +67,16 @@ class EscoposApi
      * Escopos que uma conta PODE receber, indexados pelo escopo.
      *
      * 🔴 **Fonte sensível APARECE, e vem marcada.** Até 2026-08-28 ela era omitida daqui, e a
-     * ausência era o mecanismo: dado pessoal sensível (LGPD art. 11) exige finalidade declarada
+     * ausência era o mecanismo: dado pessoal sensível (LGPD art. 11) exigia finalidade declarada
      * por consulta, e um cabeçalho `Bearer` não declara finalidade nenhuma. A decisão de produto
-     * de 2026-08-28 foi vender essas fontes por API — então o controle mudou de lugar em vez de
-     * sumir: `finalidade` é parâmetro OBRIGATÓRIO nesses slugs, verificado no
-     * `ExecutarConsultaController` antes de qualquer efeito, e gravado na trilha com o token.
+     * de 2026-08-28 foi vender essas fontes por API, e o controle mudou de lugar em vez de sumir:
+     * `finalidade` passou a ser parâmetro obrigatório nesses slugs.
+     *
+     * 🔴 **Em 2026-11-09 esse parâmetro foi retirado da API inteira** (decisão do Felipe), e com
+     * ele o `422` que o guardava. Sobra UM controle para fonte sensível, e ele é de acesso, não de
+     * propósito: a liberação por conta ({@see \App\Support\FonteSensivel::liberadaPara}), que
+     * recusa com `403` antes de qualquer efeito. É por isso que `sensivel` continua voltando no
+     * payload — a tela de emissão precisa avisar o que aquele token alcança.
      *
      * Omitir o escopo aqui, agora, seria pior que o gate antigo: o card estaria publicado no
      * marketplace e o cliente não conseguiria emitir token para ele — porta anunciada e trancada.

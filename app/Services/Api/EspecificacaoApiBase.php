@@ -62,6 +62,45 @@ abstract class EspecificacaoApiBase implements EspecificacaoApi
         return false;
     }
 
+    /**
+     * Campos do alvo que a SPEC decide, e que o payload não pode mudar.
+     *
+     * 🔴 **Vazio por padrão, e quem usa isto é endpoint de recorte fixo** — hoje a família por UF da
+     * CND estadual ({@see EspecificacaoCndEstadualPorUfBase}), onde `/v1/consultas/cnd-estadual-sp`
+     * tem de executar SP mesmo que o corpo mande `uf=MG`. Lido por
+     * {@see \App\Support\Api\CamposDeAlvo::daRequisicao()} DEPOIS dos campos do payload, pela mesma
+     * razão que `canal` e `user_id` entram depois no `montarAlvo()`: campo que decide o que se
+     * executa (e por consequência quanto custa) não vem do corpo da requisição.
+     *
+     * ⚠️ A spec que fixa um campo **não o publica** em `parametros()`. Publicar prometeria uma
+     * escolha que o servidor desfaz em silêncio.
+     *
+     * @return array<string, string>
+     */
+    public function alvoFixo(): array
+    {
+        return [];
+    }
+
+    /**
+     * Esta spec REPRESENTA a sua `chaveFonte()` quando várias dividem a mesma?
+     *
+     * 🔴 Existe desde 10/11/2026, quando a CND estadual passou a ter dezessete endpoints por UF
+     * sobre a MESMA chave `cnd_estadual`. Sete lugares vão de chave de fonte para UMA spec — peça
+     * comercial, PDF do catálogo, vitrine pública, portal de chamadas, consumo, webhook e
+     * acompanhamento de protocolo — e todos eram `$mapa[$chave] = $slug` dentro de um laço: com
+     * dezessete specs na mesma chave, vencia a última, e o material comercial passaria a mandar o
+     * cliente para a UF que por acaso ficasse no fim da lista.
+     *
+     * `true` por padrão porque o caso comum é uma spec por chave. Quem divide a chave com irmãs
+     * devolve `false`, e a spec que aceita o recorte por parâmetro (a unificada) fica como a
+     * canônica. Ver {@see CatalogoApisProprias::canonicaDe()}.
+     */
+    public function canonicaDaFonte(): bool
+    {
+        return true;
+    }
+
     public function metodo(): string
     {
         return 'POST';
@@ -119,7 +158,7 @@ abstract class EspecificacaoApiBase implements EspecificacaoApi
             $alvo = $uf === 'BR' ? [] : [EscopoConsulta::CAMPO_UF => $uf];
 
             // 🔴 O CANAL entra aqui (2026-09-02). Esta página vende a API, e desde o preço único
-            // de canal (`api.preco_consulta`) o valor da tela e o da API deixaram de ser o mesmo
+            // de canal (hoje as faixas de `FaixaPrecoApi`) o valor da tela e o da API deixaram de ser o mesmo
             // número: sem esta chave a doc publicaria o preço de quem clica — inclusive R$ 0,00
             // para as fontes que o Corporativo tem inclusas — e a fatura viria diferente.
             $alvo['canal'] = \App\Support\Consultas\MargemOnrResolver::CANAL_API;
@@ -202,28 +241,30 @@ abstract class EspecificacaoApiBase implements EspecificacaoApi
     /**
      * Nota padrão das fontes sensíveis (LGPD art. 11).
      *
-     * 🔴 Não é decoração: desde 2026-08-28 o escopo de fonte sensível É emissível, e o controle
-     * migrou para dentro do contrato — `finalidade` obrigatória a cada chamada, guardada por
-     * `ExecutarConsultaController`. Quem integra precisa saber disso ANTES de escrever o cliente.
+     * 🔴 **O controle desta nota mudou em 2026-11-09, e o texto mudou com ele.** De 2026-08-28 até
+     * ali, o escopo sensível era emissível e o contrato cobrava `finalidade` a cada chamada: o
+     * integrador declarava o propósito e ele ia para a trilha junto do token. O campo foi retirado
+     * da API inteira por decisão do Felipe, então prometer a trilha aqui seria doc mentindo sobre
+     * código. O que sobra, e é o que a nota diz agora, é a liberação POR CONTA
+     * ({@see \App\Support\FonteSensivel::liberadaPara}) — controle de QUEM, não de por quê.
      *
      * @return array{titulo: string, nivel: string, paragrafos: list<string>}
      */
     protected function notaSensivel(): array
     {
         return [
-            'titulo' => 'Fonte sensível: `finalidade` é obrigatória em toda chamada',
+            'titulo' => 'Fonte sensível: habilitada conta a conta',
             'nivel' => 'critico',
             'paragrafos' => [
-                'Esta consulta devolve dado pessoal de terceiro (LGPD art. 11). Diferente das demais, '
-                    .'`finalidade` não é opcional aqui e não vale só no primeiro pedido: ela é exigida a '
-                    .'CADA chamada, com no mínimo 10 caracteres, e vai para a trilha de auditoria junto '
-                    .'com o token que pediu.',
-                'Um cabeçalho `Authorization: Bearer` não declara finalidade nenhuma — é por isso que o '
-                    .'campo existe. Chamada sem ele morre em `422`, antes de qualquer efeito e sem '
-                    .'cobrança.',
-                'A finalidade é SUA e você responde por ela. Escreva o motivo real da diligência, não '
-                    .'um texto fixo de dez caracteres: a trilha é o que sustenta a consulta se alguém '
-                    .'perguntar.',
+                'Esta consulta devolve dado pessoal de terceiro (LGPD art. 11). O escopo no token não '
+                    .'basta: a fonte é habilitada conta a conta pela nossa operação, e a chamada de uma '
+                    .'conta sem habilitação morre em `403`, antes de qualquer efeito e sem cobrança.',
+                'Você é o controlador do tratamento que faz com o resultado. A base legal da consulta é '
+                    .'do sistema; o uso que você dá ao dado, e a finalidade dele, são seus e você responde '
+                    .'por eles — inclusive perante o titular.',
+                'Guarde do seu lado o motivo de cada diligência. Nós registramos a chamada e o token que '
+                    .'a pediu; o propósito não é mais declarado na requisição, então ele existe apenas nos '
+                    .'seus registros.',
             ],
         ];
     }

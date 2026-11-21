@@ -24,9 +24,13 @@ beforeEach(function () {
         ]),
         'advocacia.custo_maximo.car_imovel' => 0,
         'advocacia.custo_maximo.car_demonstrativo' => 0,
-        'api.preco_consulta' => 0.30,
-        'api.precos_por_fonte.car_imovel' => 2.99,
-        'api.precos_por_fonte.car_demonstrativo' => 2.99,
+        // 2026-11-08: o CAR saiu de `api.precos_por_fonte` — é caminho nosso (SICAR), então vale a
+        // faixa própria. Estes casos exercitam a faixa como piso do canal, e por isso ela é a
+        // variável de cenário aqui (0,30 / 0,0), não o valor de produção.
+        'api.faixa_propria' => 0.30,
+        'api.faixa_propria_avulsa' => 0.30,
+        'api.precos_por_fonte.car_imovel' => null,
+        'api.precos_por_fonte.car_demonstrativo' => null,
     ]);
 });
 
@@ -95,7 +99,7 @@ it('distingue cota esgotada de plano sem cota', function (bool $temCota, string 
     }
 
     cotarCarJustificativa($this, $token)
-        ->assertJsonPath('data.0.preco.total', 2.99)
+        ->assertJsonPath('data.0.preco.total', (float) config('api.faixa_propria'))
         ->assertJsonPath('data.0.preco.motivo', 'cobranca_avulsa')
         ->assertJsonPath('data.0.cota.status', $status)
         ->assertJsonPath('data.0.cota.unidades_previstas', 0);
@@ -106,7 +110,7 @@ it('explica fonte fora da cota mesmo quando o plano tem unidades', function () {
     config(['planos.ordinarias' => array_diff(config('planos.ordinarias'), ['car_imovel'])]);
 
     cotarCarJustificativa($this, $token)
-        ->assertJsonPath('data.0.preco.total', 2.99)
+        ->assertJsonPath('data.0.preco.total', (float) config('api.faixa_propria'))
         ->assertJsonPath('data.0.cota.status', 'fonte_fora_da_cota')
         ->assertJsonPath('data.0.cota.restante', null)
         ->assertJsonPath('data.0.cota.unidades_previstas', 0);
@@ -115,7 +119,7 @@ it('explica fonte fora da cota mesmo quando o plano tem unidades', function () {
 it('plano gratuito não significa consulta gratuita', function () {
     [, $token] = contaJustificativa('free');
     cotarCarJustificativa($this, $token)
-        ->assertJsonPath('data.0.preco.total', 2.99)
+        ->assertJsonPath('data.0.preco.total', (float) config('api.faixa_propria'))
         ->assertJsonPath('data.0.preco.motivo', 'cobranca_avulsa')
         ->assertJsonPath('data.0.cota.status', 'plano_sem_cota');
 });
@@ -155,7 +159,7 @@ it('trial vencido não publica cota de avaliação nem gratuidade', function () 
         'trial_started_at' => now()->subDays(8), 'trial_expires_at' => now()->subDay(),
     ])->save();
     cotarCarJustificativa($this, $token)
-        ->assertJsonPath('data.0.preco.total', 2.99)
+        ->assertJsonPath('data.0.preco.total', (float) config('api.faixa_propria'))
         ->assertJsonPath('data.0.cota.origem', 'plano')
         ->assertJsonPath('data.0.cota.status', 'plano_sem_cota');
 });
@@ -167,7 +171,7 @@ it('informa o motivo efetivo do acordo e o piso que continua cobrado', function 
         'fontes' => ['car_imovel' => ['modo' => $modo, 'valor' => $valor]],
         'cotas' => ['consultas_inclusas_mes' => 0],
     ]]);
-    config(['api.preco_consulta' => $piso]);
+    config(['api.faixa_propria' => $piso, 'api.faixa_propria_avulsa' => $piso]);
 
     $resposta = cotarCarJustificativa($this, $token)
         ->assertJsonPath('data.0.preco.total', $total)
@@ -196,19 +200,35 @@ it('a cota prevalece sobre o acordo quando efetivamente aplicada', function () {
         ->assertJsonPath('data.0.cota.unidades_previstas', 1);
 });
 
-it('explica cartório na cota ou com serviço, preservando o emolumento', function (bool $cota) {
-    // A cota encolhe para o teste; o Escritório fica no degrau dele (taxa R$ 2 na pesquisa prévia,
-    // reajustada em 29/10/2026 — era R$ 1).
-    [$dono, $token] = contaJustificativa('escritorio');
-    ajustarCotaJustificativa($dono, $cota ? 2 : 0, ['cartorio_na_cota' => true]);
+/**
+ * Cartório EXTRAORDINÁRIO (31/10/2026): o Escritório paga a taxa do degrau dele — R$ 2,90 na
+ * pesquisa prévia — e o pedido não consome cota. O emolumento de MS (R$ 16,90) continua repasse
+ * puro ao lado dela. Antes media 18,90 com cota e 26,90 sem, trocando o motivo.
+ */
+it('explica a taxa do plano no cartório, sem consumir cota', function () {
+    [, $token] = contaJustificativa('escritorio');
     $this->withHeader('Authorization', 'Bearer '.$token)
         ->postJson('/v1/orcamento/pesquisa-previa-bens', ['cpf_cnpj' => '19131243000197', 'uf' => 'MS'])
         ->assertOk()
-        ->assertJsonPath('data.0.preco.total', $cota ? 18.90 : 26.90)
-        ->assertJsonPath('data.0.preco.motivo', $cota ? 'taxa_na_cota' : 'emolumentos_e_servico')
-        ->assertJsonPath('data.0.cota.unidades_previstas', $cota ? 1 : 0);
+        ->assertJsonPath('data.0.preco.total', 19.80)
+        ->assertJsonPath('data.0.preco.motivo', 'taxa_do_plano')
+        // 🔴 Zero: cartório não gasta cota.
+        ->assertJsonPath('data.0.cota.unidades_previstas', 0);
     Http::assertNothingSent();
-})->with([true, false]);
+});
+
+it('sem plano, o cartório paga a tabela do canal', function () {
+    // `contaJustificativa()` assina o Profissional por padrão, e ele TEM degrau — por isso o
+    // Gratuito vem escrito aqui: é o único jeito de medir a tabela do canal.
+    [, $token] = contaJustificativa('free');
+    $this->withHeader('Authorization', 'Bearer '.$token)
+        ->postJson('/v1/orcamento/pesquisa-previa-bens', ['cpf_cnpj' => '19131243000197', 'uf' => 'MS'])
+        ->assertOk()
+        // R$ 16,90 de emolumento + R$ 9,90 da tabela da API.
+        ->assertJsonPath('data.0.preco.total', 26.80)
+        ->assertJsonPath('data.0.preco.motivo', 'emolumentos_e_servico');
+    Http::assertNothingSent();
+});
 
 it('indisponibilidade mantém preço e justificativa nulos com motivo próprio', function (?string $uf) {
     [, $token] = contaJustificativa();
@@ -240,7 +260,7 @@ it('peso maior que o restante informa insuficiente sem consumir a última unidad
 it('fonte gratuita não vira cortesia e só é grátis no canal quando o piso permite', function (float $piso) {
     [$dono, $token] = contaJustificativa();
     ajustarCotaJustificativa($dono, 0, ['extraordinarias_margem_centavos' => 10]);
-    config(['advocacia.precos.car_imovel' => 0.0, 'api.preco_consulta' => $piso]);
+    config(['advocacia.precos.car_imovel' => 0.0, 'api.faixa_propria' => $piso, 'api.faixa_propria_avulsa' => $piso]);
     cotarCarJustificativa($this, $token)
         ->assertJsonPath('data.0.preco.total', $piso)
         ->assertJsonPath('data.0.preco.motivo', 'fonte_gratuita')
@@ -292,7 +312,7 @@ it('reorçar reflete a cota gasta por outra execução sem ter reservado no orç
         'fonte_chave' => 'car_demonstrativo', 'alvo_chave' => 'outra-execucao', 'created_at' => now(),
     ]);
     cotarCarJustificativa($this, $token)
-        ->assertJsonPath('data.0.preco.total', 2.99)
+        ->assertJsonPath('data.0.preco.total', (float) config('api.faixa_propria'))
         ->assertJsonPath('data.0.preco.motivo', 'cobranca_avulsa')
         ->assertJsonPath('data.0.cota.status', 'esgotada');
 });

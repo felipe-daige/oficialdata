@@ -12,8 +12,9 @@ uses(RefreshDatabase::class);
 
 /**
  * Token sem escolha de API (Felipe, 2026-10-16): todo token chama todas as APIs abertas, inclusive
- * as que abrirem depois. Fonte sensível continua presa à liberação por CONTA e à `finalidade`, na
- * execução — o token não a abre por tabela.
+ * as que abrirem depois. Fonte sensível continua presa à liberação por CONTA, na execução — o token
+ * não a abre por tabela. A segunda trava que havia ali, `finalidade` obrigatória por chamada, saiu
+ * da API em 2026-11-09.
  */
 function contaTokenTodas(bool $admin = false): array
 {
@@ -72,30 +73,44 @@ it('a tela emite sem pedir APIs e diz que o token chama todas', function () {
 });
 
 /*
- * CNDT segue restrita ao admin. Inteiro teor abriu após a entrega real em 19/10/2026.
+ * 🔴 **O exemplo de "restrita ao admin" era a CNDT, e ela ABRIU em 10/11/2026** — a decisão de
+ * abrir era de 16/10 e nunca chegou ao código. O que este teste guarda não é a CNDT: é que um token
+ * `consultas:todas` **não** alcança API de rota admin, e que a rota existe para o admin provar.
+ * O exemplo passou a ser `cnd-estadual-sp`, uma das quinze UFs cujo gate segue fechado por decisão
+ * (a virada é conjunta, Felipe 30/10/2026).
+ *
+ * Inteiro teor abriu após a entrega real em 19/10/2026; a CNDT está aqui agora pelo lado aberto.
  */
-it('CNDT continua restrita ao admin e inteiro teor abre para a conta comum', function () {
+it('API de rota admin não abre para a conta comum; CNDT e inteiro teor abrem', function () {
     $catalogo = app(CatalogoApisProprias::class);
+    [$conta] = contaTokenTodas();
 
-    foreach (['cndt'] as $slug) {
+    foreach (['cnd-estadual-sp'] as $slug) {
         $spec = $catalogo->porSlug($slug);
         expect($spec->integravel())->toBeFalse($slug)
-            ->and($spec->somenteAdmin())->toBeTrue($slug);
+            ->and($spec->somenteAdmin())->toBeTrue($slug)
+            ->and($catalogo->abertaPara($spec, $conta))->toBeFalse($slug);
     }
-    [$conta] = contaTokenTodas();
-    expect($catalogo->porSlug('certidao-inteiro-teor')->integravel())->toBeTrue()
-        ->and($catalogo->porSlug('certidao-inteiro-teor')->somenteAdmin())->toBeFalse()
-        ->and($catalogo->abertaPara($catalogo->porSlug('certidao-inteiro-teor'), $conta))->toBeTrue();
-    expect(app('router')->getRoutes()->getByName('api.v1.consultas.cndt'))->not->toBeNull()
+
+    foreach (['certidao-inteiro-teor', 'cndt'] as $slug) {
+        expect($catalogo->porSlug($slug)->integravel())->toBeTrue($slug)
+            ->and($catalogo->porSlug($slug)->somenteAdmin())->toBeFalse($slug)
+            ->and($catalogo->abertaPara($catalogo->porSlug($slug), $conta))->toBeTrue($slug);
+    }
+
+    // A rota EXISTE nos dois casos — quem barra o cliente é `abertaPara()`, no controller.
+    expect(app('router')->getRoutes()->getByName('api.v1.consultas.cnd-estadual-sp'))->not->toBeNull()
+        ->and(app('router')->getRoutes()->getByName('api.v1.consultas.cndt'))->not->toBeNull()
         ->and(app('router')->getRoutes()->getByName('api.v1.consultas.certidao-inteiro-teor'))->not->toBeNull();
 });
 
-it('conta que não é admin toma recusa na CNDT, sem cobrar e sem lote', function () {
+it('conta que não é admin toma recusa na API de rota admin, sem cobrar e sem lote', function () {
     [$conta, $owner] = contaTokenTodas();
     $texto = app(TokenApiService::class)->emitir($conta, $owner, 'ERP')['texto'];
 
+    // `cnd-estadual-sp` não publica `uf` (a rota fixa SP), então o payload é só o documento.
     $this->withHeaders(['Authorization' => "Bearer {$texto}", 'Idempotency-Key' => (string) Str::uuid()])
-        ->postJson('/v1/consultas/cndt', ['cpf_cnpj' => '19131243000197'])
+        ->postJson('/v1/consultas/cnd-estadual-sp', ['cpf_cnpj' => '19131243000197'])
         ->assertStatus(404);
 
     expect(App\Models\ConsultaLote::where('user_id', $owner->id)->count())->toBe(0);

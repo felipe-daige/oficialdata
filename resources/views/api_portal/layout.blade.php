@@ -36,7 +36,13 @@
     <div class="portal-body">
         @include('autenticado.partials.topbar-mobile', ['espacoApi' => true])
         @include('autenticado.partials.topbar', ['espacoApi' => true])
-        <main id="conteudo-api" class="portal-content" tabindex="-1">
+        {{-- Telas de cartões (referência, contrato da fonte, catálogo) usam a largura toda
+             (Felipe, 12/11/2026); o guia é prosa e mantém a medida de leitura. --}}
+        @php
+            $portalLarga = in_array($initialView ?? '', ['api_portal.documentacao', 'autenticado.apis.index', 'autenticado.apis.doc'], true)
+                && ($documentacaoView ?? null) !== 'api_docs.guia';
+        @endphp
+        <main id="conteudo-api" class="portal-content{{ $portalLarga ? ' portal-content--larga' : '' }}" tabindex="-1">
             @if($errors->any() && ! str_contains($initialView ?? '', 'tokens'))
                 <div class="portal-notice portal-notice--error" role="alert">{{ $errors->first() }}</div>
             @endif

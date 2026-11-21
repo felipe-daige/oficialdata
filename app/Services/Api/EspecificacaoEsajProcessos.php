@@ -117,21 +117,49 @@ abstract class EspecificacaoEsajProcessos extends EspecificacaoApiBase
         ];
     }
 
+    /**
+     * 🔴 **Corrigida em 09/11/2026 contra a resposta REAL, medida em produção.**
+     *
+     * Esta tabela publicava `status_consulta`, `total_processos` e `processos[]`. O motor nunca
+     * devolveu nada disso: o bloco de `EsajProcessosFonteBase` é `status`, `nada_consta`,
+     * `total_registros` e `registros[]`, e cada linha de `registros[]` tem `processo` (não
+     * `numero`). Medido no smoke de `processos-tjmg-primeiro-grau` (protocolo 1092): veio
+     * `{"status":"Negativa","registros":[],"total_registros":0,"nada_consta":true}`.
+     *
+     * É a mesma classe de defeito do `422` de 29/10/2026 — doc que o cliente lê e payload que o
+     * servidor manda em desacordo —, só que na SAÍDA. Nenhuma das 7 specs da família estava aberta,
+     * então ninguém tinha batido nisso; as duas do eproc iam abrir herdando o erro.
+     */
     public function camposResposta(): array
     {
         return [
-            ['caminho' => 'status_consulta', 'tipo' => 'string', 'descricao' => '`SUCESSO`, `NAO_ENCONTRADO` ou `INDISPONIVEL`. Parte sem processo é resposta, não falha.'],
-            ['caminho' => 'total_processos', 'tipo' => 'integer', 'descricao' => 'Quantos processos o portal contou para o documento — o total da relação, não o da página.'],
-            ['caminho' => 'processos[].numero', 'tipo' => 'string', 'descricao' => 'Número CNJ do processo.'],
-            ['caminho' => 'processos[].classe', 'tipo' => 'string', 'descricao' => 'Classe processual, como o tribunal a nomeia.'],
-            ['caminho' => 'processos[].assunto', 'tipo' => 'string', 'descricao' => 'Assunto do feito.'],
-            ['caminho' => 'processos[].foro', 'tipo' => 'string', 'descricao' => 'Foro/comarca onde o processo tramita.'],
-            ['caminho' => 'processos[].vara', 'tipo' => 'string', 'descricao' => 'Vara e, quando o portal a publica, o juiz.'],
-            ['caminho' => 'processos[].situacao', 'tipo' => 'string', 'descricao' => 'Situação do cabeçalho ("Extinto", "Cancelado", "Tramitação prioritária"). Não existe na fonte paga do mesmo acervo.'],
-            ['caminho' => 'processos[].partes[]', 'tipo' => 'array', 'descricao' => 'Partes com o RÓTULO que o tribunal usou (`reqda`, `exectda`, `perito`…), não uma lista fechada de polos.'],
-            ['caminho' => 'processos[].movimentacoes[]', 'tipo' => 'array', 'descricao' => 'Linha do tempo do feito, com o teor do ato embutido quando o portal o publica.'],
-            ['caminho' => 'processos[].janela_movimentacoes', 'tipo' => 'string', 'descricao' => '🔴 Declaração de JANELA da origem. Presente quando a captura veio por uma porta que mostra só os últimos eventos — sem este campo, uma trilha decepada é indistinguível de uma completa.'],
-            ['caminho' => 'consultado_em', 'tipo' => 'datetime', 'descricao' => 'Quando lemos o portal, em ISO-8601.'],
+            ['caminho' => 'status', 'tipo' => 'string', 'descricao' => '`Positiva` (há processos), `Negativa` (nenhum) ou `INDETERMINADO` quando a origem não serviu a relação. Parte sem processo é resposta, não falha.'],
+            ['caminho' => 'nada_consta', 'tipo' => 'boolean', 'descricao' => 'Atalho do veredito: `true` quando a relação veio vazia.'],
+            ['caminho' => 'total_registros', 'tipo' => 'integer', 'descricao' => '⚠️ O total que a ORIGEM declara para o documento, não o que coube nesta página.'],
+            ['caminho' => 'total_detalhados', 'tipo' => 'integer', 'descricao' => 'Quantos processos tiveram a ficha aberta nesta consulta — é o tamanho de `registros[]`.'],
+            ['caminho' => 'registros[].processo', 'tipo' => 'string', 'descricao' => 'Número CNJ do processo.'],
+            ['caminho' => 'registros[].classe', 'tipo' => 'string', 'descricao' => 'Classe processual, como o tribunal a nomeia.'],
+            ['caminho' => 'registros[].assunto', 'tipo' => 'string', 'descricao' => 'Assunto do feito.'],
+            ['caminho' => 'registros[].foro', 'tipo' => 'string', 'descricao' => 'Foro/comarca onde o processo tramita.'],
+            ['caminho' => 'registros[].vara', 'tipo' => 'string', 'descricao' => 'Vara do feito.'],
+            ['caminho' => 'registros[].valor_acao', 'tipo' => 'string', 'descricao' => 'Valor da causa, como publicado.'],
+            ['caminho' => 'registros[].distribuicao', 'tipo' => 'string', 'descricao' => 'Data de distribuição (1º grau).'],
+            ['caminho' => 'registros[].recebido_em', 'tipo' => 'string', 'descricao' => '⚠️ Só no 2º grau, e de propósito: a 2ª instância não tem distribuição, tem ingresso do recurso no tribunal.'],
+            ['caminho' => 'registros[].juiz', 'tipo' => 'string', 'descricao' => 'Magistrado do feito (1º grau).'],
+            ['caminho' => 'registros[].relator', 'tipo' => 'string', 'descricao' => 'Relator (2º grau) — chave separada de `juiz` porque chamar desembargador de juiz é errado.'],
+            ['caminho' => 'registros[].partes', 'tipo' => 'string', 'descricao' => 'As partes numa string, com o RÓTULO que o tribunal usou (`Agravante: Fulano; Agravado: Sicrano`), não uma lista fechada de polos.'],
+            ['caminho' => 'registros[].parte_consultada', 'tipo' => 'string', 'descricao' => '🔴 Quem foi consultado e em que polo (`Impetrado: …`) — responde "meu alvo processa ou é processado?". Vazia quando a origem não publica a parte naquela linha, e silêncio da origem é silêncio nosso.'],
+            ['caminho' => 'registros[].situacao', 'tipo' => 'string', 'descricao' => 'Desfecho do cabeçalho ("Extinto", "Remetido a Outro Tribunal"). Não existe na fonte paga do mesmo acervo.'],
+            ['caminho' => 'registros[].apensos', 'tipo' => 'string', 'descricao' => 'Processos apensados, quando a ficha os conta.'],
+            ['caminho' => 'registros[].processo_principal', 'tipo' => 'string', 'descricao' => 'O principal, quando este é incidente. Não é a mesma relação que `apensos`.'],
+            ['caminho' => 'registros[].ultima_movimentacao', 'tipo' => 'string', 'descricao' => 'Data e teor resumido do último ato.'],
+            ['caminho' => 'registros[].total_movimentacoes', 'tipo' => 'string', 'descricao' => '⚠️ String, não inteiro: quando a origem não serve a trilha, vem a FRASE "não servidas pela origem nesta consulta" em vez de um `0` que seria afirmação falsa.'],
+            ['caminho' => 'pagina_atual', 'tipo' => 'integer', 'descricao' => 'Página que esta consulta leu.'],
+            ['caminho' => 'total_paginas', 'tipo' => 'integer', 'descricao' => 'Páginas que a origem declara para a relação.'],
+            ['caminho' => 'tem_mais_paginas', 'tipo' => 'boolean', 'descricao' => 'Há continuação a pedir. Cada página é uma consulta à parte, cobrada.'],
+            ['caminho' => 'relacao_limitada', 'tipo' => 'boolean', 'descricao' => '🔴 A relação bateu no TETO da origem: `total_registros` é limite, não acervo, e acima dele não existe página a comprar.'],
+            ['caminho' => 'fichas_truncadas', 'tipo' => 'integer', 'descricao' => 'Quantas fichas a origem serviu incompletas nesta consulta.'],
+            ['caminho' => 'mensagem', 'tipo' => 'string', 'descricao' => 'Frase pronta para tela e laudo, já com as ressalvas de teto e de outro sistema quando elas valem.'],
         ];
     }
 
@@ -142,27 +170,35 @@ abstract class EspecificacaoEsajProcessos extends EspecificacaoApiBase
 
     public function exemploResposta(): array
     {
+        // 🔴 Forma MEDIDA (ver o docblock de `camposResposta()`), não desenhada: `registros[]` com
+        // `processo`, e as partes numa STRING com o rótulo da origem.
         return [
-            'status_consulta' => 'SUCESSO',
-            'total_processos' => 12,
-            'processos' => [
+            'status' => 'Positiva',
+            'nada_consta' => false,
+            'total_registros' => 12,
+            'total_detalhados' => 12,
+            'registros' => [
                 [
-                    'numero' => '0041913-62.2006.8.26.0224',
+                    'processo' => '0041913-62.2006.8.26.0224',
                     'classe' => 'Procedimento Comum Cível',
                     'assunto' => 'Prestação de Serviços',
                     'foro' => 'Foro de Guarulhos',
                     'vara' => '3ª Vara Cível',
+                    'valor_acao' => 'R$ 48.300,00',
+                    'distribuicao' => '14/03/2024',
+                    'partes' => 'Reqte: Fulano de Tal; Reqda: Empresa Exemplo S.A.',
+                    'parte_consultada' => 'Reqda: Empresa Exemplo S.A.',
                     'situacao' => 'Extinto',
-                    'partes' => [
-                        ['nome' => 'Fulano de Tal', 'rotulo' => 'reqte'],
-                        ['nome' => 'Empresa Exemplo S.A.', 'rotulo' => 'reqda'],
-                    ],
-                    'movimentacoes' => [
-                        ['data' => '2026-08-14', 'movimento' => 'Certidão de Publicação Expedida'],
-                    ],
+                    'ultima_movimentacao' => '14/08/2026 — Certidão de Publicação Expedida',
+                    'total_movimentacoes' => '37',
                 ],
             ],
-            'consultado_em' => '2026-09-02T10:12:44-03:00',
+            'pagina_atual' => 1,
+            'total_paginas' => 1,
+            'tem_mais_paginas' => false,
+            'relacao_limitada' => false,
+            'fichas_truncadas' => 0,
+            'mensagem' => 'Foram localizados 12 processo(s) para o documento consultado.',
         ];
     }
 

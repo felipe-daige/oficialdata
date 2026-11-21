@@ -72,7 +72,6 @@ it('recusa a consulta por API quando a conta não tem a fonte sensível liberada
     $r = $this->withHeaders(cabecalhosSensivel($texto))->postJson('/v1/consultas/pesquisa-previa-bens', [
         'cpf_cnpj' => '11222333000181',
         'uf' => 'SP',
-        'finalidade' => 'Execução de título extrajudicial, processo 1234567-89.2026.8.26.0100.',
     ]);
 
     expect($r->status())->toBe(403)
@@ -89,7 +88,6 @@ it('deixa passar depois da liberação da conta', function () {
     $r = $this->withHeaders(cabecalhosSensivel($texto))->postJson('/v1/consultas/pesquisa-previa-bens', [
         'cpf_cnpj' => '11222333000181',
         'uf' => 'SP',
-        'finalidade' => 'Execução de título extrajudicial, processo 1234567-89.2026.8.26.0100.',
     ]);
 
     expect($r->status())->not->toBe(403);

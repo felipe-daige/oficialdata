@@ -258,6 +258,52 @@ class GeradorOpenApi
             ],
         ];
 
+        // Leitura da matrícula por IA (docs/plataforma/api/leitura-matricula.md): opcional, à parte,
+        // sobre o PDF já entregue. Preço lido do config para a doc nunca divergir da cobrança.
+        $avulso = number_format((float) config('api.leitura_matricula.preco_avulso', 2.90), 2, ',', '.');
+        $assinante = number_format((float) config('api.leitura_matricula.preco_assinante', 1.90), 2, ',', '.');
+        $paths['/v1/consultas/{protocolo}/leitura'] = [
+            'post' => [
+                'tags' => ['Token'],
+                'summary' => 'Ler a matrícula com IA (opcional, cobra à parte)',
+                'description' => 'Lê o PDF de Visualização de Matrícula ou Certidão de Inteiro Teor JÁ entregue pelo '
+                    .'protocolo e devolve imóvel, dono atual, cadeia de donos, ônus e alertas em JSON. Não fala com o '
+                    ."cartório de novo. Cobra R\$ {$avulso} por documento (R\$ {$assinante} no plano Integrador); pedir "
+                    .'de novo o mesmo documento devolve a mesma leitura sem cobrar. Sem corpo.'
+                    ."\n\nResponde `202` e leva de 15 a 75 s: acompanhe pelo GET no mesmo endereço. Documento ilegível "
+                    .'(`611`) ou falha nossa (`615`) devolvem o valor ao saldo. A leitura é automatizada e não '
+                    .'substitui a certidão nem a conferência profissional.',
+                'operationId' => 'pedirLeituraMatricula',
+                'parameters' => [$this->parametroProtocolo()],
+                'responses' => [
+                    '202' => $this->respostaEnvelope('Leitura aceita e em andamento. `header.price` é o valor debitado agora (0 no reuso).'),
+                    '200' => $this->respostaEnvelope('Leitura já concluída (reuso, sem cobrança), ou `code` 611/615 sem leitura e com o valor devolvido.'),
+                    '402' => $this->respostaEnvelope('Saldo insuficiente. Nada foi cobrado.'),
+                    '409' => $this->respostaEnvelope('Certidão ainda em emissão. Peça a leitura depois da entrega; nada foi cobrado.'),
+                    '422' => $this->respostaEnvelope('O protocolo não é de matrícula nem de inteiro teor.'),
+                    '401' => $this->respostaEnvelope('Token ausente ou inválido.'),
+                    '403' => $this->respostaEnvelope('Token sem o escopo da consulta deste protocolo.'),
+                    '404' => $this->respostaEnvelope('Protocolo inexistente ou de outra conta.'),
+                    '503' => $this->respostaEnvelope('Leitura pausada temporariamente. Nada foi cobrado.'),
+                ],
+            ],
+            'get' => [
+                'tags' => ['Token'],
+                'summary' => 'Resultado da leitura da matrícula',
+                'description' => 'Acompanha a leitura pedida no POST. Não cobra. `202` = em andamento (repita após '
+                    .'`data[0].intervalo_consulta_segundos`); `200` com `code` 200 traz `data[0].leitura`; `code` 611 ou '
+                    .'615 = sem leitura, valor devolvido.',
+                'operationId' => 'consultarLeituraMatricula',
+                'parameters' => [$this->parametroProtocolo()],
+                'responses' => [
+                    '200' => $this->respostaEnvelope('Leitura concluída (`code` 200) ou terminada sem leitura (`code` 611/615).'),
+                    '202' => $this->respostaEnvelope('Leitura em andamento.'),
+                    '401' => $this->respostaEnvelope('Token ausente ou inválido.'),
+                    '404' => $this->respostaEnvelope('Protocolo inexistente, de outra conta, ou leitura ainda não pedida.'),
+                ],
+            ],
+        ];
+
         return $paths;
     }
 

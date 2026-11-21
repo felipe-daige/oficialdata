@@ -220,7 +220,7 @@ class DocsController extends Controller
             'hoje' => HoraBr::agora('d/m/Y'),
             'base' => Marca::urlApi(),
             'taxasOnr' => (array) config('api.onr_taxas'),
-            'tarifaApi' => (float) config('api.preco_consulta', 0.40),
+            'tarifaApi' => (float) config('api.faixa_propria_avulsa', 0.33),
             'documentosOnr' => $documentosOnr,
             'custoExecucaoOnr' => (float) app(\App\Services\Admin\ComercialParametroService::class)->valor('custo_api_repasse_cartorio', 0.48),
         ])->download('oficialdata-precos-api.pdf');

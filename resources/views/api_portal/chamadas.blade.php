@@ -8,6 +8,6 @@
 </form>
 <section class="portal-card portal-table-card"><div class="portal-table-scroll" tabindex="0" role="region" aria-label="Histórico de chamadas"><table class="portal-table"><thead><tr><th>Protocolo</th><th>API</th><th>Data</th><th>Estado</th><th>Valor líquido</th></tr></thead><tbody>
 @forelse($chamadas as $chamada)<tr><td>#{{ $chamada['protocolo'] }}</td><td>{{ $chamada['nome'] }}</td><td>{{ \App\Support\HoraBr::de($chamada['em']) }}</td><td>{{ $chamada['estado'] }}</td><td>@brl($chamada['preco'])@if($chamada['estornado'] > 0)<small>Estorno: @brl($chamada['estornado'])</small>@endif</td></tr>
-@empty<tr><td colspan="5"><div class="portal-empty"><h2>Nenhuma chamada encontrada</h2><p>Seus pedidos aparecerão aqui quando sua integração começar a consultar.</p><a href="{{ \App\Support\Api\PortalApi::url('/catalogo') }}">Conhecer as APIs →</a></div></td></tr>@endforelse
+@empty<tr><td colspan="5"><div class="portal-empty"><h2>Nenhuma chamada encontrada</h2><p>Seus pedidos aparecerão aqui quando sua integração começar a consultar.</p><a href="{{ \App\Support\Api\PortalApi::url('/documentacao') }}">Conhecer as APIs →</a></div></td></tr>@endforelse
 </tbody></table></div><div class="portal-pagination">{{ $chamadas->links() }}</div></section>
 <p class="portal-note">Orçamento, acompanhamento, download e repetição idempotente não criam novos pedidos. O saldo e a cota também atendem ao uso da plataforma.</p>

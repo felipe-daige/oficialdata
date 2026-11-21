@@ -9,6 +9,7 @@ use App\Services\Advocacia\CatalogoFontesAvulsas;
 use App\Services\Api\CatalogoApisProprias;
 use App\Services\Api\TokenApiService;
 use App\Services\SaldoService;
+use App\Support\Api\FaixaPrecoApi;
 use App\Support\Consultas\MargemOnrResolver;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
@@ -69,13 +70,12 @@ function blocoCndtTela(string $status = 'Positiva'): array
 
 beforeEach(function () {
     Bus::fake();
-    config()->set('api.preco_consulta', 0.30);
     config()->set('consultas.cndt_provider', 'infosimples');
     config()->set('consultas.infosimples_ativo', true);
     config()->set('consultas.providers.infosimples.token', 'token-de-teste');
 });
 
-it('a CNDT pela API debita R$ 0,30 no aceite quando a cota acabou', function () {
+it('a CNDT pela API debita a faixa do canal no aceite quando a cota acabou', function () {
     [, $owner, $texto] = contaApiCndt();
     $plano = $owner->subscription->plan;
     $plano->update(['capabilities' => array_merge((array) $plano->capabilities, ['consultas_inclusas_mes' => 0])]);
@@ -84,8 +84,10 @@ it('a CNDT pela API debita R$ 0,30 no aceite quando a cota acabou', function () 
     $r = $this->withHeaders(['Authorization' => "Bearer {$texto}", 'Idempotency-Key' => (string) Str::uuid()])
         ->postJson('/v1/consultas/cndt', ['cpf_cnpj' => '19131243000197']);
 
-    $r->assertStatus(202)->assertJsonPath('header.price', 0.3);
-    expect(round($antes - (float) app(SaldoService::class)->getBalance($owner->fresh()), 2))->toBe(0.30)
+    // A faixa segue o PROVIDER: este arquivo força `cndt_provider = infosimples`, então a
+    // chamada sai por revenda e custa R$ 0,39. Pelo robô próprio seria a faixa de R$ 0,19.
+    $r->assertStatus(202)->assertJsonPath('header.price', FaixaPrecoApi::precoDe('cndt'));
+    expect(round($antes - (float) app(SaldoService::class)->getBalance($owner->fresh()), 2))->toBe(FaixaPrecoApi::precoDe('cndt'))
         ->and(ConsultaLote::where('user_id', $owner->id)->firstOrFail()->fontes_selecionadas)->toContain('cndt');
 });
 
@@ -149,10 +151,19 @@ it('o piso de R$ 0,30 vale para quem recebe a fonte de graça ou ao custo na tel
     }
 });
 
-it('a CNDT, só admin, não publica preço na vitrine', function () {
+/*
+ * 🔴 Era "a CNDT, só admin, não publica preço na vitrine", e a regra que ele testava continua de pé:
+ * `EspecificacaoApiBase::precos()` devolve `null` enquanto `integravel()` é falso, para a página
+ * escrever "Preço a definir" em vez de anunciar número de porta fechada. O que mudou é que a CNDT
+ * ABRIU (10/11/2026), então ela passou para o outro lado da mesma regra — e o exemplo de porta
+ * fechada virou uma UF da CND estadual de gate fechado, que é onde a regra ainda morde.
+ */
+it('a CNDT, aberta, publica a faixa própria; porta fechada segue sem preço', function () {
     config()->set('consultas.cndt_provider', 'rpa_cndt');
+    $catalogo = app(CatalogoApisProprias::class);
 
-    expect(app(CatalogoApisProprias::class)->porSlug('cndt')->precos())->toBe(['BR' => null]);
+    expect($catalogo->porSlug('cndt')->precos())->toBe(['BR' => (float) config('api.faixa_propria_avulsa')])
+        ->and($catalogo->porSlug('cnd-estadual-sp')->precos())->toBe(['SP' => null]);
 });
 
 /*
@@ -175,7 +186,7 @@ it('assinante com cota sobrando não paga a CNDT pela API e gasta 1 da cota', fu
         ->and(App\Models\FranquiaConsumoRegistro::where('consulta_lote_id', (int) $r->json('data.0.protocolo'))->sum('unidades'))->toBe(1);
 });
 
-it('conta sem plano, liberada à mão, usa a API e paga R$ 0,30', function () {
+it('conta sem plano, liberada à mão, usa a API e paga a faixa do canal', function () {
     $owner = User::factory()->create(['empresa' => 'Integrador sem plano', 'is_admin' => true]);
     $conta = app(AccountService::class)->ensureForOwner($owner)->account;
     liberarApiTeste($owner);
@@ -190,5 +201,5 @@ it('conta sem plano, liberada à mão, usa a API e paga R$ 0,30', function () {
     $this->withHeaders(['Authorization' => "Bearer {$texto}", 'Idempotency-Key' => (string) Str::uuid()])
         ->postJson('/v1/consultas/cndt', ['cpf_cnpj' => '19131243000197'])
         ->assertStatus(202)
-        ->assertJsonPath('header.price', 0.3);
+        ->assertJsonPath('header.price', FaixaPrecoApi::precoDe('cndt'));
 });

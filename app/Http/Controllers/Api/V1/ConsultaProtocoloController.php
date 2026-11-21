@@ -74,6 +74,12 @@ class ConsultaProtocoloController extends Controller
             ], $request);
         }
 
+        // 🔴 Lote de API MULTI-FONTE (busca nacional, 11/11/2026) é lido pela MARCA, antes da dedução
+        // por fonte: as fontes dele têm spec própria e seriam projetadas como a API de um tribunal.
+        if (($multi = \App\Support\Api\ApiDoLote::multiFonte($lote)) !== null) {
+            return $this->responderMultiFonte($request, $lote, $multi, $token);
+        }
+
         [$slug, $chaveFonte] = $this->fonteDoLote($lote);
 
         if ($slug === null || $chaveFonte === null) {
@@ -137,6 +143,73 @@ class ConsultaProtocoloController extends Controller
             ->sum('amount');
 
         return $this->responderConcluida($request, $resultado, $chaveFonte, max(0.0, round($preco - $estorno, 2)), (string) $lote->id, $estorno > 0);
+    }
+
+    /**
+     * Acompanhamento da busca processual nacional: `202` enquanto a cadeia roda (com o progresso
+     * barato, lido do banco), `200` com o `data[0]` de {@see \App\Services\Api\BuscaNacional\ProjecaoBuscaNacional}.
+     * Não cobra e não fala com origem, como o resto deste controller.
+     */
+    private function responderMultiFonte(Request $request, ConsultaLote $lote, \App\Services\Api\Contracts\EspecificacaoApi $spec, $token): JsonResponse
+    {
+        if (! $this->escopos->permite($token, $spec->slug())) {
+            return RespostaApi::erroTransporte(403, 'Escopo insuficiente.', [
+                "Este token não tem o escopo `{$this->escopos->paraSlug($spec->slug())}`, que é o da consulta deste protocolo.",
+            ], $request);
+        }
+
+        $projecao = app(\App\Services\Api\BuscaNacional\ProjecaoBuscaNacional::class);
+        $linhas = ConsultaResultado::where('consulta_lote_id', $lote->id)->get(['resultado_dados', 'consultado_em']);
+        $dados = [];
+        foreach ($linhas as $linha) {
+            $dados += is_array($linha->resultado_dados) ? $linha->resultado_dados : [];
+        }
+        $cobrado = (float) ($lote->creditos_cobrados ?? 0);
+
+        if (in_array($lote->status, [ConsultaLote::STATUS_PENDENTE, ConsultaLote::STATUS_PROCESSANDO], true)) {
+            return RespostaApi::json(202, RespostaApi::envelope(
+                code: 202,
+                codeMessage: 'Busca em execução.',
+                data: [[
+                    'protocolo' => (string) $lote->id,
+                    'estado' => 'processando',
+                    'iniciada_em' => $lote->created_at?->toIso8601String(),
+                    'intervalo_consulta_segundos' => $spec->limites()['intervalo_consulta_segundos'] ?? 60,
+                    'tribunais_previstos' => count((array) ($lote->resultado_resumo['busca_nacional']['fontes'] ?? [])),
+                    'tribunais_distintos' => $projecao->tribunaisDistintos((array) ($lote->resultado_resumo['busca_nacional']['fontes'] ?? [])),
+                    'tribunais_concluidos' => $projecao->concluidos($lote, $dados),
+                ]],
+                // Coberta pela cota cobra R$ 0 e gasta 1 unidade: é cobrada, como o aceite disse.
+                billable: $cobrado > 0 || ! empty($lote->resultado_resumo['busca_nacional']['cota_registro_id']),
+                price: $cobrado,
+                request: $request,
+            ), $request);
+        }
+
+        if ($lote->status === ConsultaLote::STATUS_ERRO && $linhas->isEmpty()) {
+            return RespostaApi::resultado6xx(601, 'A busca falhou ao iniciar.', [
+                (string) ($lote->error_message ?: 'Falha interna ao iniciar a busca.'),
+                'O valor foi devolvido ao seu saldo.',
+            ], $request);
+        }
+
+        $estorno = (float) SaldoTransacao::where('type', 'consulta_refund')
+            ->where('source_type', ConsultaLote::class)
+            ->where('source_id', $lote->id)
+            ->sum('amount');
+        $preco = max(0.0, round($cobrado - $estorno, 2));
+        // Coberta pela cota: R$ 0, mas a unidade foi gasta enquanto não voltou (amostra #1132).
+        $cotaId = $lote->resultado_resumo['busca_nacional']['cota_registro_id'] ?? null;
+        $cotaGasta = ! empty($cotaId) && \App\Models\FranquiaConsumoRegistro::whereKey($cotaId)->whereNull('estornado_em')->exists();
+
+        return RespostaApi::json(200, RespostaApi::envelope(
+            code: 200,
+            codeMessage: 'OK',
+            data: [$projecao->projetar($lote, $dados, $linhas->first()?->consultado_em)],
+            billable: $preco > 0 || $cotaGasta,
+            price: $preco,
+            request: $request,
+        ), $request);
     }
 
     private function responderConcluida(Request $request, ConsultaResultado $resultado, string $chaveFonte, float $preco, string $protocolo, bool $estornado = false): JsonResponse
@@ -261,7 +334,9 @@ class ConsultaProtocoloController extends Controller
     private function responderEmEmissao(Request $request, array $payload, float $preco, string $protocolo, string $chaveFonte, bool $estornado = false): JsonResponse
     {
         $previsao = $this->texto($payload, 'previsao_entrega_em');
-        $spec = collect($this->catalogo->todas())->first(fn ($spec) => $spec->chaveFonte() === $chaveFonte);
+        // A spec CANÔNICA da chave, nunca a primeira do catálogo: dezessete endpoints por UF
+        // dividem `cnd_estadual` desde 10/11/2026, e `first()` dependia da ORDEM da lista.
+        $spec = $this->catalogo->canonicaDe($chaveFonte);
         $intervalo = $spec?->limites()['intervalo_consulta_segundos'] ?? $this->esperaAte($previsao);
 
         return RespostaApi::json(202, RespostaApi::envelope(
@@ -364,7 +439,10 @@ class ConsultaProtocoloController extends Controller
         }
         unset($dados['documento_original_arquivo']);
 
-        $spec = collect($this->catalogo->todas())->first(fn ($s) => $s->chaveFonte() === $chaveFonte);
+        // Idem: a canônica da chave. As irmãs por UF projetam o MESMO bloco da unificada
+        // (delegam a ela), então escolher a canônica não muda contrato nenhum — só para de
+        // depender de qual spec aparece primeiro em `CatalogoApisProprias::ESPECIFICACOES`.
+        $spec = $this->catalogo->canonicaDe($chaveFonte);
         if ($spec instanceof EspecificacaoApiBase) {
             $dados = $spec->projetarResposta($dados);
         }

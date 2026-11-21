@@ -24,6 +24,32 @@ class EspecificacaoCndMunicipalDireta extends EspecificacaoApiBase
         return 'cnd-municipal-direta';
     }
 
+    /**
+     * ✅ **ABERTA a cliente em 2026-11-09**, com a cobertura de UM município — e é isso que a página
+     * precisa dizer em voz alta.
+     *
+     * As duas metades da prova, porque nenhuma das duas sozinha bastava:
+     *
+     * 1. **A porta**, medida hoje com o alvo próprio (CNPJ da OficialData): `200` em 63,6 s, parser
+     *    rodando, desfecho `nao_encontrado` com a mensagem da origem "CNPJ NÃO LOCALIZADO – PROCURE
+     *    A PREFEITURA". Isso é resposta, não falha: a empresa não tem cadastro em Piumhi. R$ 0,00 de
+     *    custo — nem o solver foi consumido.
+     * 2. **A emissão**, que alvo próprio NÃO consegue provar nesta fonte: só emite documento quem tem
+     *    cadastro NAQUELE município. A prova é a de 2026-08-27, em produção, com uma empresa de
+     *    Piumhi — certidões 50423 e 50424, PDF real da prefeitura, validade de 60 dias (ver o log de
+     *    `docs/plataforma/camada-consultas/webcidadao.md`). Pedir um alvo de Piumhi para repetir hoje
+     *    seria consultar terceiro, que é justamente o que a regra do alvo próprio proíbe.
+     *
+     * 🔴 **Cobertura = Piumhi/MG, e só.** Município fora da lista é recusado na entrada, sem cobrar
+     * ({@see CndMunicipalDiretaFonte::coberturaPorUf()}), e o parâmetro `municipio` é obrigatório
+     * justamente para que ninguém receba a certidão da cidade errada. Cidade nova é uma linha de
+     * config depois do smoke dela — não desenvolvimento.
+     */
+    public function integravel(): bool
+    {
+        return true;
+    }
+
     public function chaveFonte(): ?string
     {
         return 'cnd_municipal_direta';

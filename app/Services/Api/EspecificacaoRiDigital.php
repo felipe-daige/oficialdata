@@ -38,7 +38,7 @@ abstract class EspecificacaoRiDigital extends EspecificacaoApiBase
 
     public function orgao(): array
     {
-        return \App\Support\RegistroImoveisApresentacao::marca();
+        return \App\Support\RegistroImoveisApresentacao::marcaApi();
     }
 
     protected function nomeOrgao(): string
@@ -248,6 +248,44 @@ abstract class EspecificacaoRiDigital extends EspecificacaoApiBase
                 ],
             ],
         ];
+    }
+
+    /**
+     * Preço de REFERÊNCIA por UF, no avulso do canal API: o menor emolumento medido na UF
+     * ({@see \App\Services\Consultas\Cartorio\EmolumentosOnr}) + execução + taxa da requisição,
+     * pela mesma conta que debita ({@see \App\Support\Consultas\PrecoOnr::detalhar()}).
+     *
+     * Existe para a doc das três APIs do registro de imóveis ter a MESMA seção "Preço por UF"
+     * (Felipe, 13/11/2026). Não substitui `precos()`: o card e a vitrine seguem com o piso
+     * nacional em `BR`, e o menor valor daqui é esse mesmo piso. `null` = UF sem medição — sem
+     * referência, o que não é o mesmo que indisponível; quem decide é o orçamento do imóvel.
+     *
+     * Fora da interface, como `cobertura()`: a view checa antes de usar.
+     *
+     * @return array<string, float|null>
+     */
+    public function precosReferenciaPorUf(): array
+    {
+        $chave = (string) $this->chaveFonte();
+        $servico = $chave === 'registradores_matricula' ? 'visualizacao' : 'certidao';
+        $execucao = (float) app(\App\Services\Admin\ComercialParametroService::class)
+            ->valor('custo_api_repasse_cartorio', 0.48);
+        $alvo = ['canal' => \App\Support\Consultas\MargemOnrResolver::CANAL_API];
+
+        $out = [];
+        foreach (\App\Services\Consultas\Cartorio\EmolumentosOnr::ufs() as $uf => $dados) {
+            $valores = array_filter(
+                array_column((array) ($dados['municipios'] ?? []), $servico),
+                fn ($valor) => is_numeric($valor) && $valor > 0,
+            );
+
+            $out[(string) $uf] = $valores === []
+                ? null
+                : (float) \App\Support\Consultas\PrecoOnr::detalhar($chave, (float) min($valores), $execucao, $alvo)['total'];
+        }
+        ksort($out);
+
+        return $out;
     }
 
     /** `/visualizacao-matricula` — sufixo comum ao caminho da consulta e ao do orçamento. */

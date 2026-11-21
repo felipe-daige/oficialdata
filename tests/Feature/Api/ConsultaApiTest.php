@@ -167,16 +167,39 @@ it('fonte inaplicável ao alvo responde 602 sem cobrar e sem lote', function () 
     expect(app(SaldoService::class)->getBalance($owner))->toBe($saldoAntes);
 });
 
-it('não cadastra pessoa física sem finalidade declarada', function () {
+/**
+ * 🔴 **Inverso do teste que existia aqui até 2026-11-09.** Ele guardava o `422` do cadastro de PF
+ * nova sem `finalidade` declarada (LGPD). O campo saiu da API por decisão do Felipe, e o que
+ * precisa de guarda agora é que o CPF novo entre: um 422 sobrevivente recusaria integração por um
+ * campo que a doc não publica mais.
+ *
+ * `nome` vai no payload porque `pesquisa-previa-bens` o exige para CPF (`obrigatorio_pf`) — aquele
+ * guard é da ORIGEM e não tem relação com este, mas é o que responde primeiro e esconderia o
+ * resultado.
+ *
+ * 🔴 **O CPF precisa ser VÁLIDO, e o do teste anterior não era.** Ele usava `19839388005`, que não
+ * passa no dígito verificador: a recusa que o teste lia como "finalidade obrigatória" era na
+ * verdade "Documento inválido", emitida antes daquele guard. A asserção nunca exercitou a regra que
+ * dizia guardar — descoberto em 09/11/2026, ao inverter o teste.
+ */
+it('cadastra pessoa física sem finalidade declarada, e sem bloco de LGPD no alvo', function () {
     [, $owner, $texto] = contaApi();
 
     $this->withHeaders(cabecalhos($texto))
-        ->postJson('/v1/consultas/pesquisa-previa-bens', ['cpf_cnpj' => '19839388005', 'uf' => 'MS'])
-        ->assertStatus(422);
+        ->postJson('/v1/consultas/pesquisa-previa-bens', [
+            'cpf_cnpj' => '44227304873',
+            'uf' => 'MS',
+            'nome' => 'MARIA DE SOUZA LIMA',
+        ])
+        ->assertStatus(202);
 
-    // LGPD: criar cadastro de PF exige finalidade. Sem ela, nem o cadastro nasce.
-    expect(Participante::where('user_id', $owner->id)->count())->toBe(0);
-    expect(ConsultaLote::where('user_id', $owner->id)->count())->toBe(0);
+    $alvo = Participante::where('user_id', $owner->id)->sole();
+
+    expect($alvo->documento)->toBe('44227304873')
+        ->and($alvo->origem_ref['fonte'] ?? null)->toBe('api_publica')
+        // Sem declaração não há o que guardar: o bloco `lgpd` não é mais gravado por esta rota.
+        ->and($alvo->origem_ref)->not->toHaveKey('lgpd');
+    expect(ConsultaLote::where('user_id', $owner->id)->count())->toBe(1);
 });
 
 it('reaproveita o alvo já cadastrado em vez de duplicar', function () {
@@ -567,13 +590,14 @@ it('o download do documento exige o escopo da fonte daquele protocolo', function
 
     Auth::forgetGuards();
 
-    // Com o escopo certo: sem arquivo local, cai no link da origem com o aviso de expiração —
-    // e NÃO cobra, porque baixar de novo o que já foi pago não é uma segunda consulta.
+    // Com o escopo certo e SEM arquivo local: desde a cópia sem identificação do requerente
+    // ({@see \App\Services\Consultas\Cartorio\DocumentoSemRequerente}), o documento de cartório
+    // não cai mais no link da origem. O PDF da origem traz o "SOLICITADO POR:", que é justamente o
+    // que a cópia existe para ocultar: entregá-lo vazaria o requerente. Falha fechada, em 422.
     $this->withHeader('Authorization', "Bearer {$texto}")
         ->getJson("/v1/consultas/{$lote->id}/documento")
-        ->assertOk()
-        ->assertJsonPath('header.billable', false)
-        ->assertJsonPath('data.0.documento_url_origem', 'https://origem/certidao.pdf');
+        ->assertStatus(422)
+        ->assertJsonPath('header.billable', false);
 });
 
 it('o documento de outra conta responde 404, igual a protocolo inexistente', function () {
@@ -830,7 +854,8 @@ it('a API cobra a margem do CANAL, não a do tier do plano', function () {
     // mais caro que o cliente Corporativo da tela, que é o inverso de um canal de revenda.
     $porApi = $base + ['canal' => App\Support\Consultas\MargemOnrResolver::CANAL_API];
 
-    expect($fonte->precoPara($porApi))->toEqualWithDelta($emolumento + 10.0, 0.01);
+    // Taxa do canal em `api.onr_taxas` (reajuste de 31/10/2026: 10/15/20 → 9,90/14,90/19,90).
+    expect($fonte->precoPara($porApi))->toEqualWithDelta($emolumento + (float) config('api.onr_taxas.pesquisa_previa_bens'), 0.01);
 
     // O canal vence o tier nos dois sentidos: o Corporativo (5%) também paga 10% pela API — o
     // número é do canal, não um teto nem um piso sobre a escada.
@@ -877,7 +902,7 @@ it('o cliente não escolhe a própria margem mandando `canal` no payload', funct
 
     // 🔴 A prova é o PREÇO, não o alvo persistido: continua a margem de API (10%), não uma que o
     // cliente tenha escolhido — nem a de tier, nem uma inventada.
-    expect((float) $r->json('header.price'))->toEqualWithDelta($emolumento + 10.0, 0.01);
+    expect((float) $r->json('header.price'))->toEqualWithDelta($emolumento + (float) config('api.onr_taxas.pesquisa_previa_bens'), 0.01);
 });
 
 it('TJGO orça e executa o mesmo recorte, mantendo idempotência e preço', function () {
@@ -939,4 +964,74 @@ it('TJGO entrega os campos documentados na raiz de data e preserva paginação',
     }
     expect($resposta->json('data.0'))->not->toHaveKey('tjgo_projudi_processos')
         ->and($spec->exemploResposta())->not->toHaveKey('tjgo_projudi_processos');
+});
+
+/*
+ * 🔴 Lotes #1105/#1106 e #1111–#1114 (2026-11-11, integração da LM Corretora): seis pedidos da
+ * certidão do TJMG aceitos com `202`, R$ 0,33 debitados em cada um e nenhum protocolo no tribunal
+ * — a comarca não era decidível, o job recusou dentro do lote e o fechamento estornou. O orçamento
+ * tinha dito `disponivel: true` no segundo anterior, porque a matriz da porta não pergunta
+ * `aplicavelPara()`: ela lê `requisitos_alvo`, `FonteRecusaDefinitiva` e `FonteCoberturaAlvo`, e
+ * esta fonte não declarava nenhum dos três.
+ *
+ * O teste conta LOTE e SALDO: "respondeu 422" não prova o conserto, o que prova é não ter débito
+ * nem lote — e o texto nomear o campo que faltou, que é o que o integrador copia.
+ */
+it('TJMG sem comarca recusa na porta, sem lote e sem debito, e o orcamento concorda', function () {
+    config(['advocacia.fontes_publicas_liberadas' => ['certidao_tjmg_civel']]);
+    [$conta, $owner] = contaApi();
+    $texto = app(TokenApiService::class)->emitir($conta, $owner, 'TJMG', ['consultas:certidao-tjmg-civel'])['texto'];
+    $saldo = app(SaldoService::class)->getBalance($owner);
+    $body = ['cpf_cnpj' => '11144477735', 'nome' => 'FULANO DE TAL'];
+
+    $orc = $this->withHeader('Authorization', "Bearer {$texto}")
+        ->postJson('/v1/orcamento/certidao-tjmg-civel', $body)->assertOk();
+
+    expect($orc->json('data.0.disponivel'))->toBeFalse()
+        ->and($orc->json('data.0.motivo'))->toContain('comarca_id')
+        // Preço `null`, nunca zero: zero se lê como "de graça".
+        ->and($orc->json('data.0.preco.total'))->toBeNull();
+
+    Auth::forgetGuards();
+    $r = $this->withHeaders(cabecalhos($texto))->postJson('/v1/consultas/certidao-tjmg-civel', $body);
+
+    // Invariante 2 do padrão: quem diz o desfecho é o `code`, não o HTTP — célula excluída é
+    // `602` (fatal permanente) com `200` de transporte, e sem cobrar.
+    $r->assertOk()->assertJsonPath('code', 602);
+    expect($r->json('code_message'))->toContain('comarca_id')
+        ->and($r->json('header.billable'))->toBeFalse()
+        ->and(ConsultaLote::where('user_id', $owner->id)->count())->toBe(0)
+        ->and(app(SaldoService::class)->getBalance($owner))->toBe($saldo);
+});
+
+it('orcamento do TJMG devolve a comarca deduzida de municipio que NAO e sede', function () {
+    config(['advocacia.fontes_publicas_liberadas' => ['certidao_tjmg_civel']]);
+    [$conta, $owner] = contaApi();
+    $texto = app(TokenApiService::class)->emitir($conta, $owner, 'TJMG', ['consultas:certidao-tjmg-civel'])['texto'];
+
+    // Confins não é sede: responde em Pedro Leopoldo. É o caso que a doc dizia não resolver.
+    $orc = $this->withHeader('Authorization', "Bearer {$texto}")
+        ->postJson('/v1/orcamento/certidao-tjmg-civel', ['cpf_cnpj' => '11144477735', 'municipio' => 'Confins'])
+        ->assertOk();
+
+    expect($orc->json('data.0.disponivel'))->toBeTrue()
+        ->and($orc->json('data.0.alvo.comarca'))->toBe('PEDRO LEOPOLDO')
+        ->and($orc->json('data.0.alvo.comarca_id'))->toBe(App\Support\ComarcaTjmg::porSlug('pedro-leopoldo')['id']);
+});
+
+it('TJMG com comarca_id passa a porta e cobra uma vez', function () {
+    config(['advocacia.fontes_publicas_liberadas' => ['certidao_tjmg_civel']]);
+    [$conta, $owner] = contaApi();
+    $texto = app(TokenApiService::class)->emitir($conta, $owner, 'TJMG', ['consultas:certidao-tjmg-civel'])['texto'];
+    $body = ['cpf_cnpj' => '11144477735', 'nome' => 'FULANO DE TAL',
+        'comarca_id' => App\Support\ComarcaTjmg::porSlug('belo-horizonte')['id']];
+
+    $r = $this->withHeaders(cabecalhos($texto))->postJson('/v1/consultas/certidao-tjmg-civel', $body);
+
+    $r->assertStatus(202);
+    expect(ConsultaLote::where('user_id', $owner->id)->count())->toBe(1);
+    Bus::assertBatched(fn ($batch) => collect($batch->jobs)->contains(
+        fn ($job) => $job instanceof \App\Jobs\ProcessarConsultaJob
+            && (string) ($job->alvo['comarca_id'] ?? '') === (string) App\Support\ComarcaTjmg::porSlug('belo-horizonte')['id'],
+    ));
 });

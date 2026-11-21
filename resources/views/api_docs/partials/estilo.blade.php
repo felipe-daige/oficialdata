@@ -119,9 +119,10 @@
   .docs-foot__in a { color: var(--ink-soft); text-decoration: none; }
   .docs-foot__in a:hover { color: var(--ink); }
 
+  /* Sem teto (12/11/2026), como o conteúdo da fonte logo abaixo: mesma goteira, mesmo prumo. */
   .docs-aviso {
-    max-width: var(--doc-largura);
-    margin: 1.5rem auto 0;
+    max-width: none;
+    margin: 1.5rem 0 0;
     padding: 0 clamp(1rem, 4vw, 2.5rem);
   }
   .docs-aviso > p {
@@ -664,10 +665,12 @@
      Enquanto havia só o primeiro, a página de fonte saía inteira fora de esquadro em relação à
      faixa de aviso logo acima dela — e trocar um pelo outro só mudava qual das duas quebrava.
   */
+  /* 12/11/2026 (Felipe): as telas de cartões usam a largura toda — o teto de `--doc-largura`
+     deixava a página da fonte presa no meio do monitor. Fica só a goteira. */
   .docs-repaint main > .w-full,
   .docs-repaint main .min-h-screen > .w-full {
-    max-width: var(--doc-largura);
-    margin-inline: auto;
+    max-width: none;
+    margin-inline: 0;
     /* A MESMA goteira da casca (`.docs-top__in`, `.docs-aviso`, `.docs-foot__in`). Só limitar a
        largura não bastava: a view traz `px-3 sm:px-4 lg:px-6`, e 24px contra os 40px da casca
        deixavam a faixa de aviso 16px fora do prumo do cartão logo abaixo dela. */

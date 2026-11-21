@@ -50,6 +50,27 @@ it('fila andando não avisa ninguém', function () {
     Notification::assertNothingSent();
 });
 
+// A busca nacional roda na fila `api-busca` (worker próprio). Uma busca enfileira todas as fatias
+// de uma vez e o único processo as consome em série: a última espera a busca inteira, então o
+// limite dela é o da busca (`api.busca_nacional.sonda_idade_maxima_minutos`), não 10 min.
+it('fila da busca nacional parada além do limite dela avisa o operador', function () {
+    config(['api.busca_nacional.fila' => 'api-busca', 'api.busca_nacional.sonda_idade_maxima_minutos' => 30]);
+    jobNaFila('api-busca', 40);
+
+    $this->artisan('api:sonda-fila')->assertExitCode(1);
+
+    Notification::assertSentTo($this->admin, ApiFilaParadaAdmin::class, fn (ApiFilaParadaAdmin $n) => $n->pendentes === 1);
+});
+
+it('fatia da busca esperando a anterior, dentro do limite da busca, não avisa', function () {
+    config(['api.busca_nacional.fila' => 'api-busca', 'api.busca_nacional.sonda_idade_maxima_minutos' => 30]);
+    jobNaFila('api-busca', 15);
+
+    $this->artisan('api:sonda-fila')->assertExitCode(0);
+
+    Notification::assertNothingSent();
+});
+
 it('job velho de OUTRA fila não é problema da API', function () {
     jobNaFila('default', 60);
 
@@ -77,4 +98,18 @@ it('não repete o aviso dentro da janela', function () {
     $this->artisan('api:sonda-fila');
 
     Notification::assertSentToTimes($this->admin, ApiFilaParadaAdmin::class, 1);
+});
+
+it('job do assistente parado além do limite avisa o operador, com o worker certo', function () {
+    jobNaFila('assistente', 15);
+
+    $this->artisan('api:sonda-fila')->assertExitCode(1);
+
+    Notification::assertSentTo($this->admin, ApiFilaParadaAdmin::class,
+        fn (ApiFilaParadaAdmin $n) => $n->fila === 'assistente' && str_contains(ApiFilaParadaAdmin::acao($n->fila), 'worker-assistente')
+            && str_contains($n->toMail($this->admin)->subject, 'assistente') && ! str_contains($n->toMail($this->admin)->subject, 'API'));
+});
+
+it('o assunto do aviso da fila api continua o de sempre', function () {
+    expect((new ApiFilaParadaAdmin(1, 15, 'api'))->toMail($this->admin)->subject)->toBe('[OficialData] Fila da API parada há 15 min');
 });

@@ -65,13 +65,6 @@ class EspecificacaoBuscaCpfPorNome extends EspecificacaoSkynetBase
                     .'termo de busca sozinho.',
                 'exemplo' => 'MARIA DE SOUZA LIMA',
             ],
-            [
-                'nome' => 'finalidade',
-                'tipo' => 'string',
-                'obrigatorio' => true,
-                'descricao' => '🔴 Fonte sensível: mínimo 10 caracteres, exigida em TODA chamada, gravada na trilha.',
-                'exemplo' => 'Qualificação de sócio informado em contrato social para due diligence',
-            ],
         ];
     }
 
@@ -94,7 +87,6 @@ class EspecificacaoBuscaCpfPorNome extends EspecificacaoSkynetBase
         return [
             'cpf_cnpj' => '12345678000190',
             'nome_busca' => 'MARIA DE SOUZA LIMA',
-            'finalidade' => 'Qualificação de sócio informado em contrato social para due diligence',
         ];
     }
 

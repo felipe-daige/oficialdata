@@ -358,7 +358,7 @@ curl <span class="c-str">"{{ $base }}/v1/cartorios?uf=RJ&amp;municipio=niteroi"<
         </div>
 
         <div class="note note--danger">
-          <span class="note-label">finalidade é declaração legal</span>
+          <span class="note-label">imovel_finalidade é declaração legal</span>
           <p>
             O campo é declarado <em>ao cartório</em>, em nome de quem pede — não é filtro nem
             preferência técnica. <code>1</code> = avaliação de crédito · <code>2</code> = investigação
@@ -441,6 +441,50 @@ curl <span class="c-str">"{{ $base }}/v1/cartorios?uf=RJ&amp;municipio=niteroi"<
           </p>
         </div>
       </div>
+
+      <div class="step" id="leitura">
+        <div class="step-head"><span class="step-num">05</span><h3>Ler a matrícula com IA (opcional)</h3></div>
+        <p>
+          O PDF do cartório é imagem escaneada, sem texto. A leitura devolve os dados em JSON:
+          imóvel, dono atual, cadeia de donos, ônus vigentes e cancelados, e alertas. Vale para
+          Visualização de Matrícula e Certidão de Inteiro Teor <strong>já entregues</strong>. Não
+          fala com o cartório de novo.
+        </p>
+        <p>
+          <strong>Cobra à parte:</strong> R$ {{ number_format((float) config('api.leitura_matricula.preco_avulso', 2.90), 2, ',', '.') }}
+          por documento, ou R$ {{ number_format((float) config('api.leitura_matricula.preco_assinante', 1.90), 2, ',', '.') }}
+          no plano Integrador. Pedir de novo o mesmo documento não cobra outra vez.
+        </p>
+<pre><code>curl -X POST {{ $base }}/v1/consultas/4713/leitura \
+  -H <span class="c-str">"Authorization: Bearer od_SEU_TOKEN"</span></code></pre>
+        <p>
+          Responde <strong>202</strong> e leva de 15 a 75 segundos. Acompanhe sem custo com
+          <code>GET /v1/consultas/4713/leitura</code> até <code>estado</code> virar <code>concluida</code>:
+        </p>
+<pre><code>{
+  <span class="c-key">"code"</span>: 200,
+  <span class="c-key">"data"</span>: [{
+    <span class="c-key">"estado"</span>: <span class="c-str">"concluida"</span>,
+    <span class="c-key">"leitura"</span>: {
+      <span class="c-key">"imovel"</span>: { <span class="c-key">"matricula"</span>: <span class="c-str">"28.651"</span>, <span class="c-key">"cartorio"</span>: <span class="c-str">"1º Ofício de Registro de Imóveis de Lages/SC"</span> },
+      <span class="c-key">"proprietarios_atuais"</span>: [{ <span class="c-key">"nome"</span>: <span class="c-str">"CAIXA ECONÔMICA FEDERAL"</span>, <span class="c-key">"forma_aquisicao"</span>: <span class="c-str">"Consolidação da propriedade fiduciária"</span> }],
+      <span class="c-key">"cadeia"</span>: [ … ],
+      <span class="c-key">"onus_vigentes"</span>: [{ <span class="c-key">"tipo"</span>: <span class="c-str">"alienacao_fiduciaria"</span>, <span class="c-key">"valor"</span>: <span class="c-str">"R$ 106.712,32"</span> }],
+      <span class="c-key">"onus_cancelados"</span>: [ … ]
+    },
+    <span class="c-key">"alertas"</span>: [ … ]
+  }]
+}</code></pre>
+        <div class="note note--money">
+          <span class="note-label">Quando não cobra</span>
+          <p>
+            Documento ilegível responde <code>611</code> e falha nossa responde <code>615</code>:
+            nos dois o valor volta ao saldo. Certidão ainda em emissão recebe <code>409</code> sem
+            cobrança — peça a leitura depois da entrega. A leitura é automatizada e não substitui a
+            certidão nem a conferência profissional.
+          </p>
+        </div>
+      </div>
     </section>
 
     <section id="idempotencia">
@@ -490,8 +534,9 @@ curl <span class="c-str">"{{ $base }}/v1/cartorios?uf=RJ&amp;municipio=niteroi"<
         Fora da cota, a taxa é fixa por pedido: R$ {{ number_format($taxasOnr['pesquisa_previa_bens'], 2, ',', '.') }}
         na Pesquisa Prévia, R$ {{ number_format($taxasOnr['registradores_matricula'], 2, ',', '.') }}
         na Visualização e R$ {{ number_format($taxasOnr['registradores_certidao'], 2, ',', '.') }} no Inteiro Teor.
-        Some o emolumento e o custo de execução aplicável. Com assinatura, o pedido gasta 1 consulta da cota
-        e paga o emolumento mais uma taxa reduzida, sem custo de execução: {{ \App\Support\Consultas\PrecoOnr::textoTaxasNaCota() }}
+        Some o emolumento e o custo de execução aplicável. Pedidos de cartório <strong>não consomem a cota</strong>
+        do plano: com assinatura, paga-se o emolumento mais a taxa do seu plano, sem custo de execução —
+        {{ \App\Support\Consultas\PrecoOnr::textoTaxasNaCota() }}
         (pesquisa prévia, visualização e inteiro teor). Não há faixas de volume.
         Acordos vigentes podem alterar o orçamento da conta. Orçamento e acompanhamento não cobram novamente.
         O emolumento é fixado por lei estadual, e é por isso que a mesma consulta custa 16× mais no
@@ -505,6 +550,7 @@ curl <span class="c-str">"{{ $base }}/v1/cartorios?uf=RJ&amp;municipio=niteroi"<
           <tbody>
             <tr><td>Visualização de Matrícula</td><td class="num">R$ {{ number_format($precoMatricula, 2, ',', '.') }}</td><td>Tabela do cartório</td></tr>
             <tr><td>Certidão de Inteiro Teor</td><td class="num">R$ {{ number_format($precoCertidao, 2, ',', '.') }}</td><td>Tabela do cartório</td></tr>
+            <tr><td>Leitura por IA (opcional, por documento)</td><td class="num">R$ {{ number_format((float) config('api.leitura_matricula.preco_avulso', 2.90), 2, ',', '.') }}</td><td>R$ {{ number_format((float) config('api.leitura_matricula.preco_assinante', 1.90), 2, ',', '.') }} no plano Integrador</td></tr>
           </tbody>
         </table>
       </div>

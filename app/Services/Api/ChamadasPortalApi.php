@@ -49,7 +49,15 @@ final class ChamadasPortalApi
             ->when($filtros['protocolo'] ?? null, fn ($q, $id) => $q->where('id', $id));
         $catalogo = app(CatalogoApisProprias::class);
         if ($slug = ($filtros['api'] ?? null)) {
-            $query->whereJsonContains('fontes_selecionadas', $catalogo->porSlug($slug)?->chaveFonte() ?? '__inexistente__');
+            // ⚠️ O filtro é por FONTE, porque é só isso que o lote guarda. Filtrar por
+            // `cnd-estadual-sp` traz também os de `cnd-estadual-mg` e os da unificada: as
+            // dezessete UFs e a unificada gravam a mesma `cnd_estadual`, e a UF vive dentro do
+            // alvo, não em `fontes_selecionadas`. Separar exigiria indexar o slug chamado no lote.
+            $specFiltro = $catalogo->porSlug($slug);
+            // API multi-fonte (busca nacional) se filtra pela MARCA do lote, não por uma fonte.
+            $specFiltro instanceof \App\Services\Api\Contracts\EspecificacaoMultiFonte
+                ? $query->where('resultado_resumo->api_slug', $slug)
+                : $query->whereJsonContains('fontes_selecionadas', $specFiltro?->chaveFonte() ?? '__inexistente__');
         }
         $pagina = $query->orderByDesc('id')->paginate(20)->withQueryString();
         $ids = $pagina->getCollection()->pluck('id');
@@ -58,12 +66,18 @@ final class ChamadasPortalApi
             ->selectRaw('source_id, SUM(amount) AS total')->groupBy('source_id')->pluck('total', 'source_id');
         $emEmissao = CertidaoPedido::query()->where('user_id', $dono->id)->whereIn('consulta_lote_id', $ids)
             ->whereIn('estado', CertidaoPedido::ABERTOS)->pluck('consulta_lote_id')->all();
+        // 🔴 O nome da spec CANÔNICA da chave (ver `CatalogoApisProprias::canonicas()`). O lote
+        // guarda a CHAVE da fonte (`cnd_estadual`), nunca o slug chamado, então um lote de
+        // `/v1/consultas/cnd-estadual-sp` e um de `/v1/consultas/cnd-estadual` são
+        // indistinguíveis aqui — e, com dezessete irmãs na mesma chave, o laço anterior rotulava
+        // todos com a UF que calhasse de ser a última. "CND Estadual" para todos é o rótulo
+        // honesto: é o produto que foi comprado.
         $nomes = [];
-        foreach ($catalogo->todas() as $spec) {
-            $nomes[$spec->chaveFonte() ?? ''] = $spec->nome();
+        foreach ($catalogo->canonicas() as $chave => $spec) {
+            $nomes[$chave] = $spec->nome();
         }
         $pagina->through(fn ($lote) => ['protocolo' => $lote->id,
-            'nome' => $nomes[((array) $lote->fontes_selecionadas)[0] ?? ''] ?? 'Consulta',
+            'nome' => \App\Support\Api\ApiDoLote::multiFonte($lote)?->nome() ?? $nomes[((array) $lote->fontes_selecionadas)[0] ?? ''] ?? 'Consulta',
             'estado' => in_array($lote->id, $emEmissao, true) ? 'Em emissão' : ConsultaLote::statusLabel($lote->status),
             'bruto' => (float) $lote->creditos_cobrados,
             'estornado' => (float) ($estornos[$lote->id] ?? 0),

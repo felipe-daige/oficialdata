@@ -114,6 +114,14 @@ class OrcamentoController extends Controller
         }
         $explicacao = $this->justificativa->apresentar($chaveFonte, $dono, $preco, $coberta);
 
+        // Certidão do TJMG é por comarca e ela é DEDUZIDA do `municipio`: o orçamento devolve qual
+        // seria pesquisada, para o integrador conferir de graça antes de protocolar um ato que não
+        // tem desfazer. Só aparece nas fontes por comarca; nas demais a chave nem existe.
+        $fonte = app(\App\Services\Consultas\FonteRegistry::class)->get($chaveFonte);
+        $comarca = $fonte instanceof \App\Services\Consultas\Fontes\Advocacia\CertidaoTjmgFonte
+            ? $fonte->comarcaDoAlvo($alvo)
+            : null;
+
         return RespostaApi::sucessoSemCobranca([[
             'consulta' => [
                 'slug' => $spec->slug(),
@@ -129,6 +137,7 @@ class OrcamentoController extends Controller
                 'documento' => '***'.substr($documento, -4),
                 'tipo_pessoa' => $tipoPessoa,
                 'uf' => $alvo[EscopoConsulta::CAMPO_UF] ?: null,
+                ...($comarca !== null ? ['comarca' => $comarca['nome'], 'comarca_id' => $comarca['id']] : []),
             ],
             // A resposta do orçamento é 200 mesmo quando NÃO se vende: a pergunta foi respondida.
             // Quem diz o desfecho é este par, e não o status HTTP (invariante 2).
@@ -204,6 +213,12 @@ class OrcamentoController extends Controller
             // 🔴 O MESMO canal do endpoint que cobra. É esta linha que faz o orçamento e a fatura
             // dizerem o mesmo número.
             'canal' => \App\Support\Consultas\MargemOnrResolver::CANAL_API,
+            // 🔴 Documento oficial é PEDIDO, e por isso decidido pelo servidor como `canal` e
+            // `user_id`: ele soma R$ 0,10 ({@see \App\Support\Api\FaixaPrecoApi::taxaDoDocumento})
+            // e, sem ele, nada é arquivado. Lido por nome próprio do payload, nunca por
+            // `CamposDeAlvo`, senão uma spec que publicasse um parâmetro com este nome deixaria o
+            // cliente escolher se paga a taxa.
+            'documento_oficial' => $request->boolean('documento_oficial'),
         ]);
     }
 

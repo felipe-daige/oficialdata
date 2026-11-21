@@ -65,13 +65,6 @@ class EspecificacaoConfirmacaoVeicular extends EspecificacaoSkynetBase
                 'descricao' => '🔴 A placa pesquisada, no padrão antigo ou Mercosul. É este campo que vai à origem.',
                 'exemplo' => 'ABC1D23',
             ],
-            [
-                'nome' => 'finalidade',
-                'tipo' => 'string',
-                'obrigatorio' => true,
-                'descricao' => '🔴 Fonte sensível: mínimo 10 caracteres, exigida em TODA chamada, gravada na trilha.',
-                'exemplo' => 'Verificação de titularidade de veículo indicado para penhora',
-            ],
         ];
     }
 
@@ -111,7 +104,6 @@ class EspecificacaoConfirmacaoVeicular extends EspecificacaoSkynetBase
         return [
             'cpf_cnpj' => '12345678909',
             'placa' => 'ABC1D23',
-            'finalidade' => 'Verificação de titularidade de veículo indicado para penhora',
         ];
     }
 

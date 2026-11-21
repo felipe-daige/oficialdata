@@ -51,7 +51,6 @@ it('CPF sem nome é recusado na entrada, sem cobrar nem criar lote', function ()
 
     $r = postPrevia($this, $texto, [
         'cpf_cnpj' => '44227304873', 'uf' => 'SP',
-        'finalidade' => 'Execução de título extrajudicial, processo 1234567-89.2026.8.26.0100.',
     ]);
 
     expect($r->status())->toBe(422)
@@ -65,7 +64,6 @@ it('CPF com nome segue normalmente', function () {
 
     $r = postPrevia($this, $texto, [
         'cpf_cnpj' => '44227304873', 'uf' => 'SP', 'nome' => 'FULANO DE TAL',
-        'finalidade' => 'Execução de título extrajudicial, processo 1234567-89.2026.8.26.0100.',
     ]);
 
     expect($r->status())->toBe(202);

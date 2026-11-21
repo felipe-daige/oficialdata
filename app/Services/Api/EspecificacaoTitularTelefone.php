@@ -63,13 +63,6 @@ class EspecificacaoTitularTelefone extends EspecificacaoSkynetBase
                 'descricao' => '🔴 O número pesquisado, com DDD. É este campo que vai à origem.',
                 'exemplo' => '31900000000',
             ],
-            [
-                'nome' => 'finalidade',
-                'tipo' => 'string',
-                'obrigatorio' => true,
-                'descricao' => '🔴 Fonte sensível: mínimo 10 caracteres, exigida em TODA chamada, gravada na trilha.',
-                'exemplo' => 'Identificação de titular de linha indicada na petição inicial',
-            ],
         ];
     }
 
@@ -99,7 +92,6 @@ class EspecificacaoTitularTelefone extends EspecificacaoSkynetBase
         return [
             'cpf_cnpj' => '12345678909',
             'telefone' => '31900000000',
-            'finalidade' => 'Identificação de titular de linha indicada na petição inicial',
         ];
     }
 

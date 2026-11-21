@@ -80,13 +80,6 @@ class EspecificacaoCarImovel extends EspecificacaoApiBase
                     .'Com ou sem os pontos.',
                 'exemplo' => 'MG-3103405-4266.D811.310B.4471.B6F1.8330.051D.1255',
             ],
-            [
-                'nome' => 'finalidade',
-                'tipo' => 'string',
-                'obrigatorio' => false,
-                'descricao' => 'Obrigatória (mínimo 10 caracteres) quando `cpf_cnpj` é um CPF que ainda não está no seu cadastro.',
-                'exemplo' => 'Due diligence ambiental de imóvel rural',
-            ],
         ];
     }
 

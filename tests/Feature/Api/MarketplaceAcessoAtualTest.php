@@ -66,14 +66,15 @@ it('preserva a condição de piloto nos preços API e rotula documentos como pre
     $conta->forceFill(['api_liberada_em' => now()])->save();
     config([
         'api.piloto_contas' => [$conta->id => now('America/Sao_Paulo')->addDays(14)->toDateString()],
-        'api.onr_taxas_piloto_contas' => [$conta->id],
         'api.onr_taxas.registradores_matricula' => 15,
-        'api.onr_taxas_piloto.registradores_matricula' => 10,
+        'planos.integradores.integrador.taxas.registradores_matricula' => 10,
         'api.rate_limit.por_conta_minuto' => 137,
     ]);
 
     $html = $this->actingAs($owner)->get('/app/apis', ['X-Requested-With' => 'XMLHttpRequest'])->assertOk()->getContent();
-    expect($html)->toContain('19,93', 'a partir de ·', '137', 'requisições/min por conta')
+    // 19,45 = emolumento + taxa de 10, SEM os R$ 0,48 de execução: desde 10/11/2026 o piloto paga a
+    // taxa do Integrador, e taxa de plano absorve a execução. Antes somava, e o card dizia 19,93.
+    expect($html)->toContain('19,45', 'a partir de ·', '137', 'requisições/min por conta')
         ->not->toContain('24,93');
 });
 
@@ -82,7 +83,7 @@ it('membro vê os preços da conta e orientação para o responsável sem acesso
     $conta->forceFill(['api_liberada_em' => now()])->save();
     config([
         'api.piloto_contas' => [$conta->id => now('America/Sao_Paulo')->addDays(14)->toDateString()],
-        'api.onr_taxas_piloto_contas' => [$conta->id],
+        'planos.integradores.integrador.taxas.registradores_matricula' => 10,
     ]);
     $membro = User::factory()->create();
     AccountMember::create([
@@ -92,7 +93,7 @@ it('membro vê os preços da conta e orientação para o responsável sem acesso
     ]);
 
     $html = $this->actingAs($membro)->get('/app/apis')->assertOk()->getContent();
-    expect($html)->toContain('Peça o token ao responsável', '19,93')
+    expect($html)->toContain('Peça o token ao responsável', '19,45')
         ->not->toContain('data-api-token-cta', 'Adicionar saldo', 'Pedir acesso à API');
     $this->actingAs($membro)->get('/app/apis/tokens')->assertForbidden();
 });

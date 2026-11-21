@@ -74,7 +74,7 @@ tr { page-break-inside: avoid; }
         @endforeach
     </tbody>
 </table>
-<p class="apoio">Taxas fixas, sem faixas de volume. Com assinatura, o pedido gasta 1 consulta da cota e a taxa cai para {{ \App\Support\Consultas\PrecoOnr::textoTaxasNaCota() }}. Orçamento e acompanhamento não geram nova cobrança.</p>
+<p class="apoio">Taxas fixas, sem faixas de volume. Pedidos de cartório não consomem a cota do plano; com assinatura, a taxa cai para {{ \App\Support\Consultas\PrecoOnr::textoTaxasNaCota() }}. Orçamento e acompanhamento não geram nova cobrança.</p>
 <p class="apoio"><strong>Confira antes de executar:</strong> o orçamento do alvo real informa preço e disponibilidade sem cobrar. Assinatura Corporativo e acordos vigentes podem alterar as condições da conta.</p>
 <div class="contact apoio">
     <strong>Documentação e integração</strong><br>

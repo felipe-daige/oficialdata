@@ -43,6 +43,11 @@ class JustificativaOrcamento
             'preco_ao_custo' => 'Aplica-se a condição de preço ao custo da sua conta.',
             'somente_emolumentos' => 'A cota cobre o serviço; o valor corresponde somente aos emolumentos do cartório.',
             'taxa_na_cota' => 'A cota cobre o pedido com a taxa reduzida do seu plano; somam-se os emolumentos do cartório.',
+            // Sem estes ramos os dois motivos caem no `default` ("preço avulso na API"), que é o
+            // oposto do que o cliente está pagando. O do integrador faltava desde que a categoria
+            // nasceu, em 30/10/2026.
+            'taxa_do_plano' => 'Aplica-se a taxa de cartório do seu plano, com a execução por nossa conta; somam-se os emolumentos do cartório. O pedido não consome a cota.',
+            'taxa_integrador' => 'Aplica-se a taxa de cartório do plano Integrador; somam-se os emolumentos do cartório.',
             'emolumentos_e_servico' => 'O valor inclui os emolumentos do cartório e a cobrança pelo serviço.',
             default => 'Aplica-se o preço avulso desta consulta na API.',
         };

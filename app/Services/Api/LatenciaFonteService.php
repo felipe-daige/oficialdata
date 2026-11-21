@@ -45,13 +45,42 @@ class LatenciaFonteService
      */
     public function medir(string $chaveFonte): array
     {
+        return $this->percentis("api:latencia:{$chaveFonte}", $chaveFonte, fn ($q) => $q
+            // 🔴 O lote da API tem UMA fonte, e é por isso que o `@>` responde a pergunta
+            // certa. Num lote de várias, este filtro acharia o lote pela fonte e atribuiria
+            // a ela a espera da mais lenta do grupo.
+            ->whereRaw('fontes_selecionadas @> ?::jsonb', [json_encode([$chaveFonte])])
+            // 🔴 E a busca processual nacional É um lote de várias (todos os tribunais, 11/11/2026):
+            // sem isto, a busca de dezenas de minutos virava a latência do endpoint do TJMG.
+            ->whereRaw("(resultado_resumo->'busca_nacional') is null"));
+    }
+
+    /**
+     * p50 e p95 de uma API multi-fonte pela marca do lote (`resultado_resumo.api_slug`). Só a busca
+     * REAL: o resultado guardado (`reaproveitado_de`) fecha na hora e puxaria o percentil para zero.
+     *
+     * @return array{latencia_p50_s: int|null, latencia_p95_s: int|null, amostras: int}
+     */
+    public function medirApi(string $slug): array
+    {
+        return $this->percentis("api:latencia:api:{$slug}", $slug, fn ($q) => $q
+            ->whereRaw("resultado_resumo->>'api_slug' = ?", [$slug])
+            ->whereRaw("(resultado_resumo->'reaproveitado_de') is null"));
+    }
+
+    /**
+     * @param  \Closure(\Illuminate\Database\Query\Builder): \Illuminate\Database\Query\Builder  $filtro
+     * @return array{latencia_p50_s: int|null, latencia_p95_s: int|null, amostras: int}
+     */
+    private function percentis(string $chaveCache, string $rotulo, \Closure $filtro): array
+    {
         $vazio = ['latencia_p50_s' => null, 'latencia_p95_s' => null, 'amostras' => 0];
 
         try {
             // Cache de 1 h: isto alimenta a página de documentação e o orçamento, que são lidos com
             // frequência, e o percentil de 30 dias não muda de minuto a minuto.
-            return Cache::remember("api:latencia:{$chaveFonte}", 3600, function () use ($chaveFonte, $vazio) {
-                $linha = DB::table('consulta_lotes')
+            return Cache::remember($chaveCache, 3600, function () use ($filtro, $vazio) {
+                $consulta = DB::table('consulta_lotes')
                     ->selectRaw('count(*) as amostras')
                     // `percentile_cont` interpola entre as duas amostras vizinhas — o percentil
                     // "de verdade". `percentile_disc` devolveria sempre um valor observado, o que
@@ -66,12 +95,8 @@ class LatenciaFonteService
                     // publicaria uma latência NEGATIVA na documentação, e ninguém revisa um
                     // número que a página gerou sozinha.
                     ->whereRaw('processado_em >= created_at')
-                    ->where('created_at', '>=', now()->subDays(self::JANELA_DIAS))
-                    // 🔴 O lote da API tem UMA fonte, e é por isso que o `@>` responde a pergunta
-                    // certa. Num lote de várias, este filtro acharia o lote pela fonte e atribuiria
-                    // a ela a espera da mais lenta do grupo.
-                    ->whereRaw('fontes_selecionadas @> ?::jsonb', [json_encode([$chaveFonte])])
-                    ->first();
+                    ->where('created_at', '>=', now()->subDays(self::JANELA_DIAS));
+                $linha = $filtro($consulta)->first();
 
                 $amostras = (int) ($linha->amostras ?? 0);
 
@@ -94,7 +119,7 @@ class LatenciaFonteService
             // Documentação nunca cai por causa de telemetria. Sem medição, a página volta a dizer
             // "não medido" — que é a verdade.
             Log::warning('Falha ao medir latência da fonte (ignorada)', [
-                'fonte' => $chaveFonte,
+                'fonte' => $rotulo,
                 'erro' => $e->getMessage(),
             ]);
 

@@ -33,7 +33,7 @@ it('a raiz pública apresenta a documentação e reserva o login ao painel', fun
         ->assertRedirect('https://api.oficialdata.com.br/docs')
         ->assertHeader('Cache-Control', 'no-store, private');
     $this->get('https://api.oficialdata.com.br/docs')->assertOk()
-        ->assertSee('Documentação da API')
+        ->assertSee('API OficialData')
         ->assertSee('class="lp-header"', false)->assertSee('data-public-header="api"', false)
         ->assertDontSee('class="docs-top"', false)
         ->assertSee('href="https://api.oficialdata.com.br/entrar"', false)
@@ -77,7 +77,7 @@ it('a documentação do portal mantém referência guia e contratos dentro do lo
     $this->get('https://api.oficialdata.com.br/documentacao')->assertOk()
         ->assertSee('href="https://api.oficialdata.com.br/documentacao/guia"', false)
         ->assertSee('href="https://api.oficialdata.com.br/documentacao/visualizacao-matricula"', false)
-        ->assertSee('Preços da sua conta');
+        ->assertSee('Assinante');
     $this->get('https://api.oficialdata.com.br/documentacao/nao-existe')->assertNotFound();
     // Documentação pública e API Bearer continuam independentes da sessão do painel.
     $this->get('https://api.oficialdata.com.br/docs')->assertOk()->assertDontSee('portal-sidebar', false);
@@ -335,7 +335,11 @@ it('a passagem estilizada mantém o segredo no POST e conecta ao destino solicit
 
 it('as páginas do portal usam menu próprio e não autenticam a API com sessão de browser', function () {
     $dono = donoPortalApi();
-    foreach (['/', '/tokens', '/catalogo', '/chamadas', '/saldo', '/suporte', '/catalogo/visualizacao-matricula', '/documentacao', '/documentacao/guia', '/documentacao/visualizacao-matricula'] as $path) {
+    $this->actingAs($dono)->get('https://api.oficialdata.com.br/catalogo')
+        ->assertStatus(301)->assertRedirect('https://api.oficialdata.com.br/documentacao');
+    $this->get('https://api.oficialdata.com.br/catalogo/visualizacao-matricula')
+        ->assertStatus(301)->assertRedirect('https://api.oficialdata.com.br/documentacao/visualizacao-matricula');
+    foreach (['/', '/tokens', '/chamadas', '/saldo', '/suporte', '/documentacao', '/documentacao/guia', '/documentacao/visualizacao-matricula'] as $path) {
         $r = $this->actingAs($dono)->get('https://api.oficialdata.com.br'.$path)->assertOk();
         $r->assertSee('portal-sidebar', false)->assertSee('Trocar para Plataforma')
             ->assertSee('css/api-paleta.css', false)->assertSee('css/layout-canonico.css', false)
@@ -365,10 +369,15 @@ it('as páginas do portal usam menu próprio e não autenticam a API com sessão
 
 it('webhook só abre para ator admin e mantém o selo lateral canônico', function () {
     $dono = donoPortalApi();
-    $inicio = $this->actingAs($dono)->get('https://api.oficialdata.com.br/')->assertOk()->getContent();
+    $inicio = $this->actingAs($dono)->get('https://api.oficialdata.com.br/')->assertOk()
+        ->assertDontSee('href="https://oficialdata.com.br/app/admin"', false)->getContent();
     $dom = new DOMDocument;
     @$dom->loadHTML('<?xml encoding="UTF-8">'.$inicio);
     $xpath = new DOMXPath($dom);
+    expect($xpath->query('//div[contains(@class,"sidebar__user-menu")]//a[@href="https://api.oficialdata.com.br/saldo"]')->length)->toBe(1)
+        ->and($xpath->query('//div[contains(@class,"sidebar__user-menu")]//a[@href="https://oficialdata.com.br/app/perfil"]')->length)->toBe(1)
+        ->and($xpath->query('//div[contains(@class,"sidebar__user-menu")]//a[@href="https://oficialdata.com.br/app/status"]')->length)->toBe(1)
+        ->and($xpath->query('//div[contains(@class,"sidebar__user-menu")]//a[@href="https://api.oficialdata.com.br/suporte"]')->length)->toBe(1);
     $item = $xpath->query('//nav[contains(@class,"sidebar__nav")]//a[contains(@href,"/webhook")]')->item(0);
     expect($item)->not->toBeNull();
     expect(trim($xpath->query('./span[contains(@class,"sidebar__item-label")]', $item)->item(0)->textContent))->toBe('Webhook');
@@ -376,6 +385,7 @@ it('webhook só abre para ator admin e mantém o selo lateral canônico', functi
     $this->get('https://api.oficialdata.com.br/webhook')->assertForbidden();
     $dono->forceFill(['is_admin' => true])->save();
     $admin = $this->actingAs($dono->fresh())->get('https://api.oficialdata.com.br/webhook')->assertOk()->assertSee('Acompanhe pelo protocolo');
+    $admin->assertSee('href="https://oficialdata.com.br/app/admin"', false);
     if ($dir = getenv('PORTAL_API_RENDER_DIR')) {
         file_put_contents($dir.'/webhook-admin.html', $admin->getContent());
     }
@@ -383,6 +393,13 @@ it('webhook só abre para ator admin e mantém o selo lateral canônico', functi
     AccountMember::create(['account_id' => $dono->ownedAccount->id, 'user_id' => $membro->id,
         'papel' => AccountMember::PAPEL_LEITURA, 'permissoes' => AccountMember::permissoesPadrao(AccountMember::PAPEL_LEITURA)]);
     $this->actingAs($membro)->get('https://api.oficialdata.com.br/webhook')->assertForbidden();
+    $membroInicio = $this->get('https://api.oficialdata.com.br/')->assertOk()
+        ->assertDontSee('href="https://oficialdata.com.br/app/admin"', false)
+        ->assertSee($membro->email)->getContent();
+    @$dom->loadHTML('<?xml encoding="UTF-8">'.$membroInicio);
+    $xpath = new DOMXPath($dom);
+    expect($xpath->query('//div[contains(@class,"sidebar__user-menu")]//a[@href="https://api.oficialdata.com.br/saldo"]')->length)->toBe(0)
+        ->and($xpath->query('//div[contains(@class,"sidebar__user-menu")]//a[@href="https://oficialdata.com.br/app/perfil"]')->length)->toBe(1);
     Http::assertNothingSent();
 });
 
@@ -448,11 +465,23 @@ it('chamadas contam somente pedidos da conta e conciliam estornos no total e na 
     $this->get('https://api.oficialdata.com.br/chamadas?protocolo='.$lote->id)->assertOk()->assertSee(\App\Support\Dinheiro::brl(10));
 });
 
-it('filtros inválidos não provocam consulta externa e o portal não abre CNDT ao cliente', function () {
+/*
+ * 🔴 **A CNDT era o exemplo de "porta fechada" desta asserção, e ela ABRIU em 10/11/2026** — o
+ * `cndt.md` dizia "aberta desde 16/10" e o código seguia `somenteAdmin()`. A regra testada não era
+ * sobre a CNDT: é que a página de catálogo de uma API SEM porta ao cliente não publica os exemplos
+ * executáveis (`data-aba-codigo="node"`), porque exemplo de chamada que devolve 404 é convite ao
+ * erro. O exemplo passou para `cnd-estadual-sp`, uma das quinze UFs de gate fechado; e a CNDT entra
+ * pelo lado oposto, provando que a página de uma API ABERTA publica os exemplos.
+ */
+it('filtros inválidos não provocam consulta externa e o portal não publica exemplo de porta fechada', function () {
     $dono = donoPortalApi();
     $this->actingAs($dono)->getJson('https://api.oficialdata.com.br/chamadas?protocolo=errado')->assertUnprocessable();
-    $r = $this->get('https://api.oficialdata.com.br/catalogo/cndt')->assertOk();
-    $r->assertDontSee('data-aba-codigo="node"', false);
+
+    $this->get('https://api.oficialdata.com.br/documentacao/cnd-estadual-sp')->assertOk()
+        ->assertDontSee('data-aba-codigo="node"', false);
+    $this->get('https://api.oficialdata.com.br/documentacao/cndt')->assertOk()
+        ->assertSee('data-aba-codigo="node"', false);
+
     Http::assertNothingSent();
 });
 

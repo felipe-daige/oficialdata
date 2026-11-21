@@ -59,13 +59,6 @@ class EspecificacaoTitularEmail extends EspecificacaoSkynetBase
                 'descricao' => '🔴 O endereço pesquisado. É este campo que vai à origem.',
                 'exemplo' => 'contato@exemplo.com.br',
             ],
-            [
-                'nome' => 'finalidade',
-                'tipo' => 'string',
-                'obrigatorio' => true,
-                'descricao' => '🔴 Fonte sensível: mínimo 10 caracteres, exigida em TODA chamada, gravada na trilha.',
-                'exemplo' => 'Identificação de remetente de e-mail juntado aos autos',
-            ],
         ];
     }
 
@@ -88,7 +81,6 @@ class EspecificacaoTitularEmail extends EspecificacaoSkynetBase
         return [
             'cpf_cnpj' => '12345678909',
             'email' => 'contato@exemplo.com.br',
-            'finalidade' => 'Identificação de remetente de e-mail juntado aos autos',
         ];
     }
 

@@ -15,6 +15,8 @@
             'preco_ao_custo' => 'Aplica-se a condição de preço ao custo da conta, com o piso do canal quando indicado.',
             'somente_emolumentos' => 'A cota cobre o serviço; permanece o emolumento do cartório.',
             'taxa_na_cota' => 'A cota cobre o pedido com a taxa reduzida do plano; soma-se o emolumento do cartório.',
+            'taxa_do_plano' => 'Aplica-se a taxa de cartório do plano, com a execução por nossa conta; soma-se o emolumento. O pedido não consome cota.',
+            'taxa_integrador' => 'Aplica-se a taxa de cartório do plano Integrador; soma-se o emolumento do cartório.',
             'emolumentos_e_servico' => 'O valor inclui emolumentos do cartório e a cobrança pelo serviço.',
         ] as $motivoPreco => $descricaoPreco)
             <div>

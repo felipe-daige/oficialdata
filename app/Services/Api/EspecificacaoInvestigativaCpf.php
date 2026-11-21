@@ -55,13 +55,6 @@ class EspecificacaoInvestigativaCpf extends EspecificacaoSkynetBase
                 'descricao' => 'CPF (11 dígitos) da pessoa investigada. Com ou sem máscara.',
                 'exemplo' => '12345678909',
             ],
-            [
-                'nome' => 'finalidade',
-                'tipo' => 'string',
-                'obrigatorio' => true,
-                'descricao' => '🔴 Fonte sensível: mínimo 10 caracteres, exigida em TODA chamada, gravada na trilha.',
-                'exemplo' => 'Localização de réu para citação no processo 0000000-00.2026.8.13.0024',
-            ],
         ];
     }
 
@@ -97,7 +90,6 @@ class EspecificacaoInvestigativaCpf extends EspecificacaoSkynetBase
     {
         return [
             'cpf_cnpj' => '12345678909',
-            'finalidade' => 'Localização de réu para citação no processo 0000000-00.2026.8.13.0024',
         ];
     }
 

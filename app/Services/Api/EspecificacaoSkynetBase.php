@@ -14,8 +14,12 @@ namespace App\Services\Api;
  * duas vezes — é o padrão de spam que custa a CONTA, não a mensagem.
  *
  * 🔴 **Todas são fonte sensível.** Devolvem dado pessoal de terceiro que não pediu nada a ninguém.
- * Desde 2026-08-28 o escopo delas É emissível e o controle vive dentro do contrato: `finalidade`
- * obrigatória a cada chamada, guardada no `ExecutarConsultaController` e gravada na trilha.
+ * Desde 2026-08-28 o escopo delas É emissível, e de lá até 2026-11-09 o controle foi `finalidade`
+ * obrigatória a cada chamada, gravada na trilha com o token. O campo saiu da API por decisão do
+ * Felipe: o que decide quem chama passou a ser SÓ a liberação por conta
+ * ({@see \App\Support\FonteSensivel::liberadaPara}), e o propósito de cada consulta deixou de ser
+ * declarado. Para estas cinco é a diferença mais sensível da mudança — registrada aqui de
+ * propósito, porque é delas que a pergunta vai voltar.
  *
  * Desenho da ponte: `docs/plataforma/telegram.md`.
  */

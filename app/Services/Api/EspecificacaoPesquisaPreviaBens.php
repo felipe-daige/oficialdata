@@ -58,7 +58,7 @@ class EspecificacaoPesquisaPreviaBens implements EspecificacaoApi
 
     public function orgao(): array
     {
-        return \App\Support\RegistroImoveisApresentacao::marca();
+        return \App\Support\RegistroImoveisApresentacao::marcaApi();
     }
 
     /**
@@ -69,9 +69,10 @@ class EspecificacaoPesquisaPreviaBens implements EspecificacaoApi
      * container). Com a porta no ar e o caminho provado ponta a ponta, manter o selo faria a tela
      * de emissão desabilitar a única API que já cobra desde 2026-08-22.
      */
+    /** Saiu do beta em 11/11/2026 (Felipe): é a cadeia que a casa vende a integrador. */
     public function estado(): string
     {
-        return self::BETA;
+        return self::DISPONIVEL;
     }
 
     public function integravel(): bool
@@ -120,12 +121,14 @@ class EspecificacaoPesquisaPreviaBens implements EspecificacaoApi
                 'exemplo' => 'EMPRESA EXEMPLO LTDA',
             ],
             [
-                // 🔴 `imovel_finalidade`, e NÃO `finalidade`, pelo mesmo motivo das duas do RI Digital:
-                // `finalidade` já é nome próprio do controller — a declaração de LGPD do cadastro de
-                // pessoa física, um texto livre. Publicar um integer com esse nome fazia a chamada do
-                // exemplo desta spec morrer em `422` ("The finalidade field must be a string") e, quando
-                // enviada como texto, ser lida como LGPD e nunca chegar ao cartório. Ver
-                // {@see \App\Support\Api\CamposDeAlvo::PROPRIOS}.
+                // 🔴 `imovel_finalidade`, e NÃO `finalidade` — o nome FICA assim mesmo agora que o
+                // segundo campo não existe mais na API (2026-11-09). Dois motivos: é a declaração
+                // AO CARTÓRIO, um código de 1 a 3, e renomeá-lo quebraria o payload de quem já
+                // integra. O histórico que justificou a distinção: `finalidade` era nome próprio do
+                // controller (texto livre de LGPD), então um integer com esse nome fazia a chamada
+                // do exemplo desta spec morrer em `422` ("The finalidade field must be a string") e,
+                // enviada como texto, era lida como LGPD e nunca chegava ao cartório.
+                // Ver {@see \App\Support\Api\CamposDeAlvo::PROPRIOS}.
                 'nome' => 'imovel_finalidade',
                 'tipo' => 'integer',
                 'obrigatorio' => false,
@@ -133,23 +136,6 @@ class EspecificacaoPesquisaPreviaBens implements EspecificacaoApi
                     .'`2` = investigação jurídica sobre o imóvel e sua titularidade (padrão) · `3` = o '
                     .'solicitante É titular de direito real. Ver a nota "Finalidade é declaração legal".',
                 'exemplo' => 2,
-            ],
-            [
-                // 🔴 Campo DIFERENTE do `imovel_finalidade` acima — e é o que faltou no relatório de
-                // 29/10/2026: o cliente mandou `imovel_finalidade` certo e levou `422` porque esta
-                // spec nunca publicou `finalidade`, que o cadastro de PF nova exige
-                // ({@see \App\Http\Controllers\Api\V1\ExecutarConsultaController}). É campo de
-                // LGPD, texto livre, e não vira campo de alvo
-                // ({@see \App\Support\Api\CamposDeAlvo::PROPRIOS}).
-                'nome' => 'finalidade',
-                'tipo' => 'string',
-                'obrigatorio' => false,
-                'descricao' => 'Motivo da consulta, em texto livre. **Obrigatória (mínimo 10 caracteres) quando '
-                    .'`cpf_cnpj` é um CPF que ainda não está no seu cadastro**: cadastrar uma pessoa física exige '
-                    .'finalidade declarada, e a chamada sem ela é recusada com `422`, sem cobrança. Para CNPJ, e '
-                    .'para CPF já cadastrado, é opcional. Não confundir com `imovel_finalidade`, que é a '
-                    .'declaração ao cartório.',
-                'exemplo' => 'Investigação patrimonial de réu em execução de título extrajudicial',
             ],
         ];
     }
@@ -252,8 +238,10 @@ class EspecificacaoPesquisaPreviaBens implements EspecificacaoApi
                 'nivel' => 'critico',
                 'paragrafos' => [
                     'Cada pedido pesquisa um estado. Para pesquisar em outro, faça um novo pedido, com cobrança separada.',
-                    'Confira o valor no orçamento antes de iniciar. O preço é o emolumento do cartório mais a taxa fixa do canal API; '
-                        .'dentro da cota do plano, a taxa é reduzida: '.\App\Support\Consultas\PrecoOnr::textoTaxasNaCota().'. Acordos vigentes prevalecem.',
+                    // Pedido de cartório não gasta cota desde 31/10/2026: é extraordinário, e a taxa
+                    // vem do degrau do plano em qualquer canal.
+                    'Confira o valor no orçamento antes de iniciar. O preço é o emolumento do cartório mais a taxa do serviço, e o pedido não consome a cota do plano. '
+                        .'Sem assinatura vale a taxa do canal API; com assinatura, a do seu plano: '.\App\Support\Consultas\PrecoOnr::textoTaxasNaCota().'. Acordos vigentes prevalecem.',
                     'O Maranhão está fora da venda: a origem devolve emolumento R$ 0,00, que é preço desconhecido, não gratuito.',
                 ],
             ],

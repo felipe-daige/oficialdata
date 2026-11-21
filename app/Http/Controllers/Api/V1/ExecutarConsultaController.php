@@ -8,7 +8,6 @@ use App\Models\Cliente;
 use App\Models\ConsultaLote;
 use App\Models\Participante;
 use App\Models\User;
-use App\Services\Advocacia\CatalogoFontesAvulsas;
 use App\Services\Api\CatalogoApisProprias;
 use App\Services\Api\Contracts\EspecificacaoApi;
 use App\Services\Consultas\Aplicabilidade\AplicabilidadeMatriz;
@@ -16,12 +15,10 @@ use App\Services\Consultas\Aplicabilidade\Modo;
 use App\Services\Consultas\Exceptions\CapGratuitoAtingido;
 use App\Services\Consultas\Exceptions\SaldoInsuficiente;
 use App\Services\Consultas\ExecutarLoteAvulsoService;
-use App\Support\Api\CamposDeAlvo;
 use App\Support\Api\RespostaApi;
 use App\Support\Cnpj;
 use App\Support\Cpf;
 use App\Support\Documento;
-use App\Support\PapelParticipante;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -49,7 +46,9 @@ class ExecutarConsultaController extends Controller
 {
     public function __construct(
         private readonly CatalogoApisProprias $catalogo,
-        private readonly CatalogoFontesAvulsas $fontes,
+        // `CatalogoFontesAvulsas` saiu daqui em 2026-11-09: a única razão de ele estar injetado era
+        // `chavesSensiveis()`, lido pelo gate de `finalidade` que deixou de existir. Quem decide
+        // acesso a fonte sensível neste controller é `FonteSensivel::liberadaPara`, que é estático.
         private readonly AplicabilidadeMatriz $matriz,
         private readonly ExecutarLoteAvulsoService $executor,
     ) {}
@@ -121,10 +120,14 @@ class ExecutarConsultaController extends Controller
             'uf' => ['nullable', 'string', \App\Support\Uf::regra('UF da consulta')],
             'municipio' => ['nullable', 'string', 'max:80'],
             'nome' => ['nullable', 'string', 'max:200'],
-            // LGPD (F5 do alvo avulso): criar cadastro de PF exige finalidade declarada. Só é
-            // exigida quando o alvo AINDA NÃO existe — repetir a exigência para quem já está no
-            // cadastro seria pedir declaração para um dado que já foi declarado.
-            'finalidade' => ['nullable', 'string', 'max:2000'],
+            // 🔴 **Não existe `finalidade` nesta API** (Felipe, 2026-11-09). O campo era a
+            // declaração de propósito de LGPD do canal: exigido para cadastrar PF nova e, nas
+            // fontes sensíveis, a cada chamada. Os dois gates foram retirados por decisão
+            // comercial — integrador não declara motivo. O que restou de controle é o acesso POR
+            // CONTA (`App\Support\FonteSensivel::liberadaPara`, logo abaixo), que continua
+            // decidindo QUEM chama. Não republicar o parâmetro sem decisão nova: `max:2000` aqui
+            // com os gates fora só devolveria um campo que não faz nada, e a doc voltaria a
+            // prometer trilha que não existe mais.
             // A quem o alvo fica associado. Omitido, vale a empresa própria da conta — a mesma
             // regra da tela (`VinculoParticipante::donoPadrao`): participante nunca nasce órfão.
             'cliente_id' => ['nullable', 'integer'],
@@ -140,7 +143,6 @@ class ExecutarConsultaController extends Controller
             ], $request);
         }
 
-        $finalidade = trim((string) ($validado['finalidade'] ?? ''));
         $existente = $this->alvoExistente($dono, $documento);
         $jaCadastrado = $existente !== null;
 
@@ -156,24 +158,14 @@ class ExecutarConsultaController extends Controller
             ], $request);
         }
 
-        if ($tipoPessoa === 'PF' && ! $jaCadastrado && mb_strlen($finalidade) < 10) {
-            return RespostaApi::erroTransporte(422, 'Finalidade obrigatória.', [
-                'Cadastrar uma pessoa física exige `finalidade` declarada (mínimo 10 caracteres).',
-                'A base legal é do sistema; a finalidade é sua, e fica na trilha de auditoria.',
-            ], $request);
-        }
-
-        // 🔴 Fonte sensível (LGPD art. 11) exige finalidade A CADA consulta, e não só ao cadastrar o
-        // alvo — é a mesma regra da tela (`advocacia.fontes_sensiveis`), que pede declaração por
-        // consulta e grava trilha. Até 2026-08-28 o escopo destas fontes simplesmente não era
-        // emissível; a decisão de vender por API moveu o controle para cá, onde ele é verificável.
-        // Um cabeçalho `Bearer` não declara finalidade nenhuma: por isso o campo é obrigatório.
-        if (in_array($chaveFonte, $this->fontes->chavesSensiveis(), true) && mb_strlen($finalidade) < 10) {
-            return RespostaApi::erroTransporte(422, 'Finalidade obrigatória.', [
-                "A consulta `{$slug}` devolve dado pessoal sensível de terceiro e exige `finalidade` declarada (mínimo 10 caracteres) em toda chamada.",
-                'A base legal é do sistema; a finalidade é sua, e fica na trilha de auditoria junto com o token que pediu.',
-            ], $request);
-        }
+        // 🔴 **Os dois gates de `finalidade` saíram em 2026-11-09, por decisão do Felipe.** Eram:
+        // (1) cadastrar PF nova exigia propósito declarado, com mínimo de 10 caracteres; (2) fonte
+        // sensível (LGPD art. 11) exigia o mesmo A CADA chamada, e era o controle que substituiu o
+        // escopo não-emissível de 2026-08-28. Nenhum dos dois existe mais neste canal: o CPF novo
+        // nasce no cadastro sem declaração, e `origem_ref.lgpd` deixa de ser gravado pela API.
+        //
+        // O que SOBROU de controle, e por isso a porta abaixo não se toca: a liberação POR CONTA.
+        // Ela decide quem alcança fonte sensível; a finalidade dizia por quê.
 
         // 🔴 Segunda porta da liberação POR CONTA (`App\Support\FonteSensivel`). A primeira é o
         // catálogo, e ela não cobre este caminho: o escopo sensível É emissível de propósito
@@ -201,7 +193,7 @@ class ExecutarConsultaController extends Controller
             ], $request);
         }
 
-        $referencia = $this->resolverAlvo($dono, $documento, $tipoPessoa, $validado['nome'] ?? null, $finalidade, $clienteId);
+        $referencia = $this->resolverAlvo($dono, $documento, $tipoPessoa, $validado['nome'] ?? null, $clienteId);
         $alvo = $this->montarAlvo($request, $referencia, $documento, $tipoPessoa, $dono, $spec);
 
         // Passos 3 e 4 da §1.3: a fonte roda neste alvo? `Modo::EXECUCAO` porque o dinheiro sai
@@ -322,113 +314,26 @@ class ExecutarConsultaController extends Controller
         return null;
     }
 
-    /**
-     * A quem o alvo novo fica associado: o `cliente_id` informado (conferido contra a conta) ou a
-     * empresa própria. `null` significa que não há a quem associar — e aí o cadastro não nasce.
-     */
+    /** Delegados ao {@see \App\Services\Api\ResolvedorAlvoApi} (11/11/2026): o mesmo alvo serve a busca nacional. */
     private function clienteDoAlvo(User $dono, ?int $informado): ?int
     {
-        if ($informado !== null) {
-            // Conferir a posse é obrigatório: `cliente_id` vem do cliente, e sem esta linha uma
-            // conta associaria o próprio alvo ao cliente de outra.
-            return Cliente::where('user_id', $dono->id)->where('id', $informado)->exists() ? $informado : null;
-        }
-
-        return \App\Support\VinculoParticipante::donoPadrao($dono);
+        return app(\App\Services\Api\ResolvedorAlvoApi::class)->clienteDoAlvo($dono, $informado);
     }
 
-    /** Participante ou Cliente já cadastrado com este documento — no mesmo usuário é um OU outro. */
     private function alvoExistente(User $user, string $documento): ?array
     {
-        $cliente = Cliente::where('user_id', $user->id)->where('documento', $documento)->first();
-        if ($cliente !== null) {
-            return ['tipo' => 'cliente', 'id' => (int) $cliente->id, 'nome' => $cliente->nome ?? $cliente->razao_social];
-        }
-
-        $participante = Participante::where('user_id', $user->id)->where('documento', $documento)->first();
-
-        return $participante === null
-            ? null
-            : ['tipo' => 'participante', 'id' => (int) $participante->id, 'nome' => $participante->razao_social];
+        return app(\App\Services\Api\ResolvedorAlvoApi::class)->alvoExistente($user, $documento);
     }
 
-    /**
-     * O alvo do lote precisa existir no cadastro: é ele que o motor consulta e onde o resultado é
-     * persistido. Documento novo vira `Participante` — nunca `Cliente`, que é uma promoção
-     * deliberada e não pode acontecer por causa de uma chamada de API.
-     *
-     * @return array{tipo: string, id: int, nome: ?string}
-     */
-    private function resolverAlvo(User $user, string $documento, string $tipoPessoa, ?string $nome, string $finalidade, ?int $clienteId): array
+    /** @return array{tipo: string, id: int, nome: ?string} */
+    private function resolverAlvo(User $user, string $documento, string $tipoPessoa, ?string $nome, ?int $clienteId): array
     {
-        $existente = $this->alvoExistente($user, $documento);
-        if ($existente !== null) {
-            return $existente;
-        }
-
-        $nome = trim((string) $nome) ?: null;
-
-        $ref = ['fonte' => 'api_publica', 'criado_em' => now()->toIso8601String()];
-        if ($tipoPessoa === 'PF' && $finalidade !== '') {
-            $ref['lgpd'] = [
-                'finalidade' => $finalidade,
-                'base_legal' => config('advocacia.sensivel.base_legal'),
-                'declarado_em' => now()->toIso8601String(),
-            ];
-        }
-
-        $participante = Participante::create([
-            'user_id' => $user->id,
-            'cliente_id' => $clienteId,
-            'documento' => $documento,
-            'tipo_documento' => $tipoPessoa,
-            'razao_social' => $nome,
-            'origem_tipo' => 'MANUAL',
-            'origem_ref' => $ref,
-            'papel' => PapelParticipante::PADRAO,
-        ]);
-
-        return ['tipo' => 'participante', 'id' => (int) $participante->id, 'nome' => $nome];
+        return app(\App\Services\Api\ResolvedorAlvoApi::class)->resolverAlvo($user, $documento, $tipoPessoa, $nome, $clienteId);
     }
 
-    /**
-     * Alvo no formato que a matriz e o motor já entendem — o mesmo de
-     * `ConsultaController::contextoDePreco` mais a identidade do cadastro.
-     *
-     * @param  array{tipo: string, id: int, nome: ?string}  $referencia
-     * @return array<string, mixed>
-     */
+    /** @return array<string, mixed> */
     private function montarAlvo(Request $request, array $referencia, string $documento, string $tipoPessoa, User $dono, ?EspecificacaoApi $spec = null): array
     {
-        $alvo = [
-            'tipo' => $referencia['tipo'],
-            'id' => $referencia['id'],
-            'documento' => $documento,
-            'tipo_pessoa' => $tipoPessoa,
-            'razao_social' => $referencia['nome'],
-            'nome' => $referencia['nome'],
-        ];
-
-        // Os campos de endereçamento vêm do {@see CamposDeAlvo}, que é a MESMA lista que o
-        // orçamento usa. Enquanto cada controller montava a sua, o `imovel_finalidade` das duas do
-        // RI Digital chegava ao executar e sumia no orçar — e orçar num formato próprio é orçar
-        // outra coisa.
-        // 🔴 As chaves decididas pelo SERVIDOR entram DEPOIS do payload, nunca antes. `array_merge`
-        // deixa o segundo vencer, e `canal`/`user_id` decidem QUANTO se cobra e de QUEM: se um dia
-        // uma spec publicar um parâmetro com um desses nomes, o cliente escolheria a própria margem
-        // (ou o próprio pagador) mandando um campo. Nenhuma publica hoje — e é justamente por isso
-        // que a ordem tem de ser esta, antes de alguém publicar sem perceber.
-        return array_merge($alvo, CamposDeAlvo::daRequisicao($request, $spec), [
-            // Quem paga, para o eixo de tier da margem.
-            'user_id' => (int) $dono->id,
-            // 🔴 A venda pela API paga a margem do CANAL (`config('api.margem_onr_pct')`), não a do
-            // tier — quem integra é revendedor e precisa de margem própria em cima da nossa. Tem de
-            // estar nos DOIS controllers: orçamento que não bate com a fatura é pior que não orçar.
-            'canal' => \App\Support\Consultas\MargemOnrResolver::CANAL_API,
-            '_preco_onr' => [$spec->chaveFonte() => \App\Support\Consultas\PrecoOnr::condicao($spec->chaveFonte(), [
-                'user_id' => (int) $dono->id,
-                'canal' => \App\Support\Consultas\MargemOnrResolver::CANAL_API,
-            ])],
-        ]);
+        return app(\App\Services\Api\ResolvedorAlvoApi::class)->montarAlvo($request, $referencia, $documento, $tipoPessoa, $dono, $spec);
     }
 }

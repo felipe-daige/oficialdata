@@ -3,7 +3,11 @@
 namespace App\Services\Api;
 
 /**
- * CDT — Certidão de Débitos Tributários da SEFAZ-MG, direto na origem.
+ * CDT — Certidão de Débitos Tributários da SEFAZ-MG, num endpoint só desta UF.
+ *
+ * ✅ **ABERTA ao cliente**: o caminho de MG (`sefaz_mg_cdt`) é um dos dois desta família com gate
+ * liberado — o outro é o RS. Smoke pago autorizado no protocolo 1098 (09/11/2026), `200` com
+ * certidão NEGATIVA emitida pela SEFAZ-MG, código `2F99F9BECF6359BBFEC0A248D4412060`.
  *
  * 🔴 **Não é RPA.** O portal exige LOGIN, e o login é o certificado digital A1 no handshake TLS
  * (mTLS). Depois de autenticado, o fluxo inteiro fecha em HTTP: a consulta é um `GET` que já
@@ -12,118 +16,49 @@ namespace App\Services\Api;
  * 🔴 **Os dois caminhos pela InfoSimples estão fechados** (`620` faturado no GOV.BR, `604` na cifra
  * de parâmetros deles). Esta é a única forma de vender a CND estadual de Minas hoje.
  *
+ * ⚠️ **A classe conserva o nome `...DiretaMg` de propósito** — renomeá-la não acrescenta nada e o
+ * nome é citado em docs e handoffs. O que MUDOU em 10/11/2026 foi a `chaveFonte()`: era
+ * `cnd_estadual_direta_mg` (a chave da fonte registrada, usada pela TELA) e agora é `cnd_estadual`
+ * com a UF fixada, igual às dezesseis irmãs. É a mesma SEFAZ, o mesmo robô e o mesmo preço; o que
+ * se ganha é um contrato só para os dezessete endpoints, e o ramo de API do
+ * {@see \App\Services\Consultas\CaminhoDiretoResolver} — que nunca devolve revenda — passando a
+ * valer para MG também. A tela segue em `cnd_estadual_direta_mg`, intocada.
+ *
+ * Desenho, preço e derivação de `integravel()`: {@see EspecificacaoCndEstadualPorUfBase}.
  * Medição fim a fim: `docs/plataforma/camada-consultas/sefaz-mg-cdt.md`.
  */
-class EspecificacaoCndEstadualDiretaMg extends EspecificacaoApiBase
+class EspecificacaoCndEstadualDiretaMg extends EspecificacaoCndEstadualPorUfBase
 {
-    public function slug(): string
+    public const UF = 'MG';
+
+    protected const ORGAO = 'SEFAZ-MG';
+
+    protected const ESTADO = 'Minas Gerais';
+
+    /**
+     * Sobrescreve o piso derivado da base: MG está VENDIDA, com ato real.
+     *
+     * 🔴 O `pronta()` desta UF exige `temCertificado()` ({@see CndEstadualDiretaMgFonte}), e o
+     * certificado não é critério de catálogo: um A1 expirado é indisponibilidade retentável, não
+     * descatalogação. Deixar a derivação decidir aqui tiraria MG da vitrine, do `/openapi.json` e da
+     * documentação no dia em que o certificado vencesse — enquanto o desfecho correto, que já
+     * acontece, é a consulta morrer em `602` sem cobrar. Ver o docblock da base.
+     *
+     * Prova: protocolo 1098, 09/11/2026, `200` com certidão NEGATIVA da SEFAZ-MG, código
+     * `2F99F9BECF6359BBFEC0A248D4412060`, válida até 07/02/2027.
+     */
+    public function integravel(): bool
     {
-        return 'cnd-estadual-mg';
+        return true;
     }
 
-    public function chaveFonte(): ?string
-    {
-        return 'cnd_estadual_direta_mg';
-    }
-
-    public function nome(): string
-    {
-        return 'CND Estadual — Minas Gerais';
-    }
-
-    public function resumo(): string
-    {
-        return 'Certidão de Débitos Tributários da SEFAZ-MG para CPF ou CNPJ, com o PDF oficial do estado.';
-    }
-
-    public function descricao(): array
-    {
-        return [
-            'Emite a CDT — Certidão de Débitos Tributários — da Secretaria de Fazenda de Minas Gerais '
-                .'para pessoa física ou jurídica, e devolve o PDF oficial junto com o veredito já lido.',
-            'A origem é pública e gratuita, mas exige autenticação por certificado digital. Quem entra no '
-                .'portal é a NOSSA credencial — você não precisa ter, nem enviar, certificado nenhum.',
-            'É o caminho que existe: a mesma certidão pelos dois endpoints do provedor está indisponível.',
-        ];
-    }
-
-    protected function jurisdicao(): array
-    {
-        return ['MG'];
-    }
-
-    public function parametros(): array
-    {
-        return [
-            [
-                'nome' => 'cpf_cnpj',
-                'tipo' => 'string',
-                'obrigatorio' => true,
-                'descricao' => 'CPF (11 dígitos) ou CNPJ (14 dígitos) do contribuinte. Com ou sem máscara.',
-                'exemplo' => '12345678000190',
-            ],
-        ];
-    }
-
-    public function camposResposta(): array
-    {
-        return [
-            ['caminho' => 'status', 'tipo' => 'string', 'descricao' => 'Veredito lido do documento: negativa, positiva com efeito de negativa, ou positiva.'],
-            ['caminho' => 'tipo_documento', 'tipo' => 'string', 'descricao' => 'O que a SEFAZ de fato emitiu — a certidão pode sair como "positiva com efeitos de negativa", que não é a mesma coisa que negativa.'],
-            ['caminho' => 'contribuinte', 'tipo' => 'string', 'descricao' => 'Nome como consta no cadastro estadual.', 'nulo' => true],
-            ['caminho' => 'inscricao_estadual', 'tipo' => 'string', 'descricao' => 'Inscrição estadual do contribuinte, quando existe. Ausência não é erro: PF e empresa sem IE em MG simplesmente não têm.', 'nulo' => true],
-            ['caminho' => 'debitos', 'tipo' => 'array', 'descricao' => 'Débitos discriminados, quando a certidão é positiva.', 'nulo' => true],
-            ['caminho' => 'certidao_codigo', 'tipo' => 'string', 'descricao' => 'Código de controle para conferência no portal da SEFAZ.', 'nulo' => true],
-            ['caminho' => 'emissao_data', 'tipo' => 'date', 'descricao' => 'Emissão, em ISO-8601.', 'nulo' => true],
-            ['caminho' => 'data_validade', 'tipo' => 'date', 'descricao' => 'Validade declarada, em ISO-8601.', 'nulo' => true],
-            ['caminho' => 'uf', 'tipo' => 'string(2)', 'descricao' => 'Sempre `MG` — esta API é de um estado só.'],
-            ['caminho' => 'consultado_em', 'tipo' => 'datetime', 'descricao' => 'Quando consultamos a origem, em ISO-8601.'],
-        ];
-    }
-
-    public function exemploRequisicao(): array
-    {
-        return ['cpf_cnpj' => '12345678000190'];
-    }
-
-    public function exemploResposta(): array
-    {
-        return [
-            'status' => 'Negativa',
-            'tipo_documento' => 'Certidão de Débitos Tributários Negativa',
-            'contribuinte' => 'EMPRESA EXEMPLO LTDA',
-            'inscricao_estadual' => '0011234560012',
-            'certidao_codigo' => '2026000123456',
-            'emissao_data' => '2026-08-28',
-            'data_validade' => '2026-10-27',
-            'uf' => 'MG',
-            'consultado_em' => '2026-08-28T09:20:41-03:00',
-        ];
-    }
-
+    /**
+     * As três da família mais a do certificado — que é de MG, não da família: só aqui a porta é
+     * mTLS, e a validade do NOSSO certificado é a disponibilidade da fonte.
+     */
     public function notas(): array
     {
-        return [
-            [
-                'titulo' => 'Um estado só, e de propósito',
-                'nivel' => 'critico',
-                'paragrafos' => [
-                    'Esta API é Minas Gerais. Não existe parâmetro de UF, e não existe fallback para outro '
-                        .'estado: cada SEFAZ é um sistema diferente, com login diferente.',
-                    'CND estadual de outras UFs sai pelo caminho revendido, que é outro produto no catálogo.',
-                ],
-            ],
-            [
-                'titulo' => '"Positiva com efeitos de negativa" não é negativa',
-                'nivel' => 'atencao',
-                'paragrafos' => [
-                    'Existe débito, e ele está com exigibilidade suspensa — parcelado, garantido ou discutido. '
-                        .'O documento serve para quase tudo que uma negativa serve, mas o texto é outro e há '
-                        .'contratante que recusa.',
-                    'Por isso `status` e `tipo_documento` são campos separados. Ler só o primeiro perde a '
-                        .'distinção que decide se o edital aceita.',
-                ],
-            ],
+        return array_merge(parent::notas(), [
             [
                 'titulo' => 'O certificado é nosso, não seu',
                 'nivel' => 'info',
@@ -134,6 +69,6 @@ class EspecificacaoCndEstadualDiretaMg extends EspecificacaoApiBase
                         .'NOSSO certificado. Ele expirar é indisponibilidade, e é retentável.',
                 ],
             ],
-        ];
+        ]);
     }
 }

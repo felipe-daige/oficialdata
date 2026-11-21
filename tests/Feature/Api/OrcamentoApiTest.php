@@ -60,7 +60,8 @@ it('mantém taxa fixa ONR independente do volume mensal cobrado da conta', funct
 
     $this->withHeader('Authorization', "Bearer {$texto}")
         ->postJson('/v1/orcamento/pesquisa-previa-bens', ['cpf_cnpj' => '19131243000197', 'uf' => 'MS'])
-        ->assertOk()->assertJsonPath('data.0.preco.total', 26.90);
+        // Emolumento de MS + a taxa do canal (`api.onr_taxas`, R$ 9,90 desde 31/10/2026).
+        ->assertOk()->assertJsonPath('data.0.preco.total', round((float) config('rpa.onr.cobertura_por_uf.MS.valor') + (float) config('api.onr_taxas.pesquisa_previa_bens'), 2));
 
 })->with([0, 249, 250, 499, 500]);
 
@@ -90,7 +91,9 @@ it('orça o alvo real com o preço que a venda cobraria', function () {
     // ⚠️ Era R$ 21,13 (margem do tier "demais", 25%) até a margem virar eixo de CANAL: quem compra
     // por API é revendedor e paga 10%, qualquer que seja o plano. Na TELA a escada por tier
     // continua valendo — ver `MargemOnrResolver`.
-    expect($r->json('data.0.preco.total'))->toBe(26.90);
+    // Emolumento de MS + a taxa do canal (`api.onr_taxas`, R$ 9,90 desde 31/10/2026).
+    expect($r->json('data.0.preco.total'))->toBe(round((float) config('rpa.onr.cobertura_por_uf.MS.valor')
+        + (float) config('api.onr_taxas.pesquisa_previa_bens'), 2));
     // Invariante 7: o que não foi medido é `null`. O p95 da Pesquisa Prévia foi medido na tela
     // (11 pedidos, máximo 126 s, publicado arredondado para 130 s).
     expect($r->json('data.0.limites.latencia_p95_s'))->toBe(130);
@@ -109,9 +112,11 @@ it('assinante com cota sobrando orça o cartório como a venda cobra', function 
         ->postJson('/v1/orcamento/pesquisa-previa-bens', ['cpf_cnpj' => '19131243000197', 'uf' => 'MS'])
         ->assertOk()->assertJsonPath('data.0.preco.total', $total);
 })->with([
+    // Reajuste de 31/10/2026 (`planos.onr.taxas_por_degrau`): Profissional 3 → 4 e Escritório
+    // 2 → 2,90, que empata com o Integrador de propósito. Emolumento de MS: R$ 16,90.
     'Essencial: emolumento + R$ 6' => ['essencial', 22.90],
-    'Profissional: emolumento + R$ 3' => ['profissional', 19.90],
-    'Escritório: emolumento + R$ 2' => ['escritorio', 18.90],
+    'Profissional: emolumento + R$ 4' => ['profissional', 20.90],
+    'Escritório: emolumento + R$ 2,90' => ['escritorio', 19.80],
 ]);
 
 /** Plano do teste sem cota: o preço volta a ser emolumento + taxa fixa do canal. */

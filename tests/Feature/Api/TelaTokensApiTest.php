@@ -343,4 +343,3 @@ it('a tela pede DD/MM/AAAA e não deixa o navegador escolher o formato', functio
     expect($html)->not->toContain('name="expira_em" id="expira_em" type="date"');
     expect($html)->not->toContain('type="date" name="expira_em"');
 });
-

@@ -19,7 +19,7 @@ use App\Services\Consultas\Manifesto\ManifestoFonte;
  * latência e o exemplo têm uma fonte só.
  *
  * Endpoint aberto em 2026-10-16 (beta), a pedido da conta 86 (imobiliária, dossiê de compra e
- * venda), no preço padrão da API (`api.preco_consulta`, R$ 0,30). 🔴 A resposta é o contrato v1 do
+ * venda), na faixa própria da API (`api.faixa_propria`, R$ 0,19 desde 08/11/2026). 🔴 A resposta é o contrato v1 do
  * {@see CndtResultadoV1}, não o bloco da tela: {@see projetarResposta()}.
  */
 class EspecificacaoCndt extends EspecificacaoApiBase
@@ -40,13 +40,31 @@ class EspecificacaoCndt extends EspecificacaoApiBase
     }
 
     /**
-     * Só admin, para teste interno (Felipe, 2026-10-16): para o cliente é "em breve" — o card fica
-     * na lista das que vão abrir e o endpoint responde 404. Abrir = trocar por `integravel()` true
-     * e `estado()` BETA, mais `route:cache`.
+     * ✅ **ABERTA a cliente em 2026-11-10, por decisão do Felipe.**
+     *
+     * 🔴 **O doc dizia "aberta" desde 16/10/2026 e o código nunca foi virado** — ficou
+     * `somenteAdmin()`, com a rota existindo só para admin e o cliente recebendo 404.
+     * `docs/provedores/tst/review-cndt-gate-api.md` registra a decisão de abrir de 16/10 como já
+     * tomada, e `cndt.md` publicava "§API pública — ABERTA em 2026-10-16 (beta)". Era doc mentindo
+     * sobre código, do lado mais caro: um integrador que lesse a página montaria a chamada e
+     * levaria 404. Os dois docs foram corrigidos junto desta linha.
+     *
+     * O que sustenta a abertura, conferido em 10/11/2026 e não herdado do doc: `pronta()` = true,
+     * `provider()` = `rpa_cndt` (caminho nosso, faixa própria R$ 0,33 avulso / R$ 0,19 no
+     * Integrador), `FaixaPrecoApi::precoCobreCusto('cndt')` = true, e a saúde real de 14/14
+     * emissões em 14 dias que o review mediu.
+     *
+     * Origem GRATUITA e sem login (Lei 12.440/2011): o preço paga o captcha, a leitura, a
+     * classificação nos três desfechos e o arquivamento — nunca o dado.
      */
-    public function somenteAdmin(): bool
+    public function integravel(): bool
     {
         return true;
+    }
+
+    public function estado(): string
+    {
+        return self::BETA;
     }
 
     public function resumo(): string
@@ -117,14 +135,6 @@ class EspecificacaoCndt extends EspecificacaoApiBase
                     .'tipo de pessoa é deduzido pelo tamanho.',
                 'exemplo' => '19131243000197',
             ],
-            [
-                'nome' => 'finalidade',
-                'tipo' => 'string',
-                'obrigatorio' => false,
-                'descricao' => 'Motivo da consulta, com no mínimo 10 caracteres. 🔴 Obrigatório na PRIMEIRA '
-                    .'consulta de um CPF que ainda não está no seu cadastro (LGPD); depois disso, opcional.',
-                'exemplo' => 'Due diligence do vendedor na compra do imóvel da matrícula 21916',
-            ],
         ];
     }
 
@@ -154,7 +164,7 @@ class EspecificacaoCndt extends EspecificacaoApiBase
         return [
             'code' => 202,
             'code_message' => 'Consulta aceita.',
-            'header' => ['billable' => true, 'price' => (float) config('api.preco_consulta', 0.30), 'api_version' => 'v1'],
+            'header' => ['billable' => true, 'price' => \App\Support\Api\FaixaPrecoApi::precoDe('cndt'), 'api_version' => 'v1'],
             'data_count' => 1,
             'data' => [[
                 'protocolo' => '4711',
