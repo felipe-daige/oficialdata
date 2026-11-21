@@ -1,5 +1,8 @@
 <?php
 
+// Preços atualizados em 21/11/2026: o usuário sem plano é Gratuito, e certidão no Gratuito custa R$ 4,90
+// (`advocacia.preco_gratuito_por_categoria`); o retry cobra 50% = R$ 2,45 por fonte.
+
 use App\Models\ConsultaKit;
 use App\Models\ConsultaLote;
 use App\Models\ConsultaPendencia;
@@ -87,10 +90,10 @@ it('lote à la carte deixa de precificar R$ 0,00: cobra por FONTE com erro, não
     expect($out['por_fonte'])->toBeTrue();
     expect($out['elegiveis'])->toHaveCount(2);
     // R$ 1,00 por fonte × 50% = R$ 0,50 cada → R$ 1,00 no CNPJ (não os R$ 3,00 do carrinho).
-    expect(collect($out['elegiveis'])->pluck('preco_creditos')->all())->toBe([0.5, 0.5]);
+    expect(collect($out['elegiveis'])->pluck('preco_creditos')->all())->toBe([2.45, 2.45]);
     expect($out['alvos'])->toHaveCount(1);
-    expect($out['alvos'][0]['preco_creditos'])->toBe(1.0);
-    expect($out['total_preco_creditos'])->toBe(1.0);
+    expect($out['alvos'][0]['preco_creditos'])->toBe(4.9);
+    expect($out['total_preco_creditos'])->toBe(4.9);
     expect($out['desconto_pct_efetivo'])->toBe(50);
 });
 
@@ -103,7 +106,7 @@ it('reconsultar 1 fonte custa 1 fonte — o preço acompanha quantas falharam', 
         'cnd_federal' => ['origem' => 'integracao', 'status' => 'retry', 'codigo' => 615, 'tentativas' => 0],
     ]);
 
-    expect(app(RetryConsultaService::class)->pendentesRetry($lote->fresh())['total_preco_creditos'])->toBe(0.5);
+    expect(app(RetryConsultaService::class)->pendentesRetry($lote->fresh())['total_preco_creditos'])->toBe(2.45);
 });
 
 it('kit nao desconta fonte elegivel ao preco fixo do plano: retry cobra 50% do unitario do plano', function () {
@@ -131,7 +134,7 @@ it('kit nao desconta fonte elegivel ao preco fixo do plano: retry cobra 50% do u
     ]);
 
     // R$ 1,00 (unitário do plano, kit não desconta) × 50% de retry = R$ 0,50.
-    expect(app(RetryConsultaService::class)->pendentesRetry($lote->fresh())['total_preco_creditos'])->toBe(0.5);
+    expect(app(RetryConsultaService::class)->pendentesRetry($lote->fresh())['total_preco_creditos'])->toBe(2.45);
 });
 
 it('fonte PENDURADA não é elegível nem entra no preço (o valor dela já está retido)', function () {
@@ -155,7 +158,7 @@ it('fonte PENDURADA não é elegível nem entra no preço (o valor dela já est�
 
     expect(collect($out['elegiveis'])->pluck('fonte')->all())->toBe(['cnd_federal']);
     expect(collect($out['inelegiveis'])->firstWhere('fonte', 'crf_fgts')['motivo'])->toBe('pendurada');
-    expect($out['total_preco_creditos'])->toBe(0.5); // só a cnd_federal
+    expect($out['total_preco_creditos'])->toBe(2.45); // só a cnd_federal
 });
 
 it('pendência já encerrada volta a ser reconsultável (o valor não está mais retido)', function () {
@@ -194,11 +197,11 @@ it('executar debita a soma das fontes e grava o envelope de cobrança POR FONTE'
 
     app(RetryConsultaService::class)->executar($lote->fresh());
 
-    expect(app(SaldoService::class)->getBalance($user->fresh()))->toBe($saldoAntes - 1.0);
+    expect(app(SaldoService::class)->getBalance($user->fresh()))->toBe($saldoAntes - 4.9);
     $envelope = Cache::get("consulta_retry_charge:{$lote->id}:participante:{$p->id}");
     expect($envelope['fontes'])->toHaveCount(2)
-        ->and($envelope['fontes']['cnd_federal'])->toBe(0.5)
-        ->and($envelope['fontes']['crf_fgts'])->toBe(0.5);
+        ->and($envelope['fontes']['cnd_federal'])->toBe(2.45)
+        ->and($envelope['fontes']['crf_fgts'])->toBe(2.45);
     Bus::assertBatched(fn ($batch) => $batch->name === "consulta-retry-{$lote->id}");
 });
 
@@ -264,7 +267,7 @@ it('GET retry/pendentes de lote à la carte lista os elegíveis (antes voltava s
         ->getJson(route('app.consulta.lote.retry.pendentes', ['id' => $lote->id]))
         ->assertOk()
         ->assertJsonPath('por_fonte', true)
-        ->assertJsonPath('total_preco_creditos', 0.5)
+        ->assertJsonPath('total_preco_creditos', 2.45)
         ->assertJsonPath('elegiveis.0.fonte', 'cnd_federal');
 });
 
@@ -283,7 +286,7 @@ it('GET retry/pendentes?html=1 devolve o corpo e o rodapé do modal renderizados
         ->assertOk();
 
     expect($res->json('corpo'))->toContain('form-retry-'.$lote->id)->toContain('Vai reconsultar')
-        ->and($res->json('rodape'))->toContain('Confirmar reconsulta')->toContain(\App\Support\Dinheiro::brl(0.5))->toContain(\App\Support\Dinheiro::brl(9.5));
+        ->and($res->json('rodape'))->toContain('Confirmar reconsulta')->toContain(\App\Support\Dinheiro::brl(2.45))->toContain(\App\Support\Dinheiro::brl(7.55));
 });
 
 it('POST retry de lote à la carte cobra e despacha (não é mais 422)', function () {
@@ -300,7 +303,7 @@ it('POST retry de lote à la carte cobra e despacha (não é mais 422)', functio
     $this->actingAs($user)
         ->postJson(route('app.consulta.lote.retry', ['id' => $lote->id]))
         ->assertOk()
-        ->assertJsonPath('valor_cobrado_reais', 0.5);
+        ->assertJsonPath('valor_cobrado_reais', 2.45);
 
     // Só a fonte com erro é reconsultada — não o carrinho inteiro.
     $erros = ConsultaResultado::where('consulta_lote_id', $lote->id)->first()->resultado_dados['_fontes_erro'];
@@ -327,7 +330,7 @@ it('fonte com origem fora do ar (pausada/breaker) não é oferecida — cobraria
     $out = app(RetryConsultaService::class)->pendentesRetry($lote->fresh());
 
     expect(collect($out['elegiveis'])->pluck('fonte')->all())->toBe(['cnd_federal']);
-    expect($out['total_preco_creditos'])->toBe(0.5);
+    expect($out['total_preco_creditos'])->toBe(2.45);
 });
 
 it('fonte que exige entrada extra ausente no contexto não é oferecida (cairia em nao_aplicavel)', function () {
@@ -372,7 +375,7 @@ it('montarJob leva precosVenda no lote à la carte (pendura retém o preço PAGO
 
     $job = app(RetryConsultaService::class)->montarJob($lote->fresh(), 'participante', $p->id, ['cnd_federal']);
 
-    expect($job->precosVenda)->toBe(['cnd_federal' => 1.0]);
+    expect($job->precosVenda)->toBe(['cnd_federal' => 4.9]);
 });
 
 it('settlement NÃO estorna fonte que a própria reconsulta pendurou (o valor já está retido lá)', function () {
@@ -416,7 +419,7 @@ it('fonte NAO IDEMPOTENTE nunca é oferecida — repetir paga outro emolumento n
     $out = app(RetryConsultaService::class)->pendentesRetry($lote->fresh());
 
     expect(collect($out['elegiveis'])->pluck('fonte')->all())->toBe(['cnd_federal']);
-    expect($out['total_preco_creditos'])->toBe(0.5); // não cobra a que não pode repetir
+    expect($out['total_preco_creditos'])->toBe(2.45); // não cobra a que não pode repetir
 
     $barrada = collect($out['inelegiveis'])->firstWhere('fonte', 'registradores_matricula');
     expect($barrada['motivo'])->toBe('nao_idempotente');
@@ -447,7 +450,7 @@ it('reconsulta pelo caminho DIRETO custa o preço da fonte vendida, não R$ 0,00
 
     expect($out['elegiveis'])->toHaveCount(1)
         ->and($out['elegiveis'][0]['fonte'])->toBe('cnd_federal_direta')
-        ->and($out['elegiveis'][0]['preco_cheio_creditos'])->toBe(1.0)
-        ->and($out['elegiveis'][0]['preco_creditos'])->toBe(0.5)
-        ->and($out['total_preco_creditos'])->toBe(0.5);
+        ->and($out['elegiveis'][0]['preco_cheio_creditos'])->toBe(4.9)
+        ->and($out['elegiveis'][0]['preco_creditos'])->toBe(2.45)
+        ->and($out['total_preco_creditos'])->toBe(2.45);
 });

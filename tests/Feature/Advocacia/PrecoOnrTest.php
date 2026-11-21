@@ -15,9 +15,12 @@ beforeEach(function () {
     });
 });
 
-// Taxa regressiva (Felipe, 2026-10-27): o desconto do plano vale também na taxa de cartório, com
-// piso na taxa da API — a tela nunca sai mais barata que o revendedor. Emolumento e execução à parte.
-it('cobra a taxa regressiva do plano, com piso na taxa da API, sem consumir a cota ordinária', function ($codigo, $previa, $visualizacao, $certidao) {
+// Regra vigente (Felipe, 27/10/2026, `d30317fc`; teste atualizado em 21/11): cartório gasta 1 da cota em
+// TODO plano da escada, na tela e na API, e dentro dela paga emolumento + taxa do degrau
+// (`planos.onr.taxas_por_degrau`: Essencial 6/8/10, Profissional 4/5/7, Escritório para cima
+// 2,90/3,90/4,90), com a execução por nossa conta. O Gratuito, sem cota, paga a taxa da tela 30/30/40
+// mais emolumento e execução. Emolumento do mock: prévia 7,62 (com a execução), demais 23,36 e 57,57.
+it('cobra a taxa do degrau na cota e a taxa cheia no Gratuito', function ($codigo, $previa, $visualizacao, $certidao) {
     $user = usuarioNoPlano($codigo);
     $catalogo = app(CatalogoFontesAvulsas::class);
     $alvo = ['uf' => 'SP', 'imovel_uf' => 'SP', 'imovel_municipio' => 'São Paulo', 'imovel_cartorio' => '1'];
@@ -26,28 +29,34 @@ it('cobra a taxa regressiva do plano, com piso na taxa da API, sem consumir a co
             ->and(\App\Support\Planos\EscadaPlanos::ordinaria($chave))->toBeFalse();
     }
 })->with([
-    'Gratuito 30/30/40' => ['free', 37.62, 53.84, 98.05],
-    'Essencial −15%' => ['essencial', 33.12, 49.34, 92.05],
-    'Profissional −30%' => ['profissional', 28.62, 44.84, 86.05],
-    'Escritório −50%' => ['escritorio', 22.62, 38.84, 78.05],
-    'Comercial −80%, piso da API 10/15/20' => ['corporativo', 17.62, 38.84, 78.05],
+    'Gratuito 30/30/40 + execução' => ['free', 37.62, 53.84, 98.05],
+    'Essencial 6/8/10' => ['essencial', 13.62, 31.36, 67.57],
+    'Profissional 4/5/7' => ['profissional', 11.62, 28.36, 64.57],
+    'Escritório 2,90/3,90/4,90' => ['escritorio', 10.52, 27.26, 62.47],
+    'Comercial 2,90/3,90/4,90' => ['corporativo', 10.52, 27.26, 62.47],
 ]);
 
-it('usa taxa fixa de API em todos os planos públicos', function ($codigo) {
+// API: fora da cota, a taxa avulsa 9,90/14,90/19,90 (Felipe, 31/10/2026, `api.onr_taxas`); na cota, a
+// MESMA taxa do degrau da tela.
+it('na API o Gratuito paga a taxa avulsa e o plano paga a taxa do degrau, igual à tela', function ($codigo, $previa, $visualizacao, $certidao) {
     $user = usuarioNoPlano($codigo);
     $alvo = ['canal' => 'api', 'uf' => 'SP', 'imovel_uf' => 'SP', 'imovel_municipio' => 'São Paulo', 'imovel_cartorio' => '1'];
-    foreach (array_combine(PrecoOnr::FONTES, [17.62, 38.84, 78.05]) as $chave => $preco) {
+    foreach (array_combine(PrecoOnr::FONTES, [$previa, $visualizacao, $certidao]) as $chave => $preco) {
         expect(app(CatalogoFontesAvulsas::class)->precoDe($chave, $alvo, $user->id))->toBe($preco);
     }
-})->with(['free', 'essencial', 'profissional', 'escritorio', 'corporativo']);
+})->with([
+    'Gratuito, avulso 9,90/14,90/19,90' => ['free', 17.52, 38.74, 77.95],
+    'Essencial na cota' => ['essencial', 13.62, 31.36, 67.57],
+    'Comercial na cota' => ['corporativo', 10.52, 27.26, 62.47],
+]);
 
 it('fecha a decomposição do Comercial com a taxa do plano', function () {
     $user = usuarioNoPlano('corporativo');
     $detalhe = PrecoOnr::detalhar('registradores_matricula', 23.36, 0.48, ['user_id' => $user->id]);
-    expect($detalhe['taxa_servico'])->toBe(15.0)
+    expect($detalhe['taxa_servico'])->toBe(3.9)
         ->and($detalhe['operacional'])->toBe(0.0)
         ->and($detalhe['cobertura_pct'])->toBe(0.0)
-        ->and($detalhe['total'])->toBe(38.84)
+        ->and($detalhe['total'])->toBe(27.26)
         ->and(round($detalhe['emolumento'] + $detalhe['custo_api'] + $detalhe['taxa_servico'] + $detalhe['operacional'] + $detalhe['impostos_taxas'], 2))->toBe($detalhe['total']);
 });
 
@@ -56,7 +65,7 @@ it('a cotação da tela do Comercial informa o mesmo preço da cobrança', funct
     $this->mock(\App\Services\Consultas\Cartorio\CaixaOnr::class)->shouldReceive('motivoSemCaixa')->andReturn(null);
     $this->actingAs($user)
         ->getJson('/app/consulta/nova/fontes/preco-cartorio?uf=SP&municipio=São%20Paulo&cartorio=1&fonte=registradores_matricula')
-        ->assertOk()->assertJsonPath('preco.total', 38.84);
+        ->assertOk()->assertJsonPath('preco.total', 27.26);
 });
 
 it('preserva custo e preço fixo negociados na tela e na API', function () {
@@ -89,6 +98,6 @@ it('preserva condição congelada e pedidos aceitos antes do reajuste', function
     $alvo = ['canal' => 'api'];
     $alvo['_preco_onr']['pesquisa_previa_bens'] = PrecoOnr::condicao('pesquisa_previa_bens', $alvo);
     config()->set('api.onr_taxas.pesquisa_previa_bens', 99);
-    expect(PrecoOnr::detalhar('pesquisa_previa_bens', 7.62, alvo: $alvo)['total'])->toBe(17.62)
+    expect(PrecoOnr::detalhar('pesquisa_previa_bens', 7.62, alvo: $alvo)['total'])->toBe(17.52)
         ->and(PrecoOnr::detalhar('pesquisa_previa_bens', 7.62, alvo: ['canal' => 'api', '_margem_onr_pct' => 20])['total'])->toBe(9.14);
 });
