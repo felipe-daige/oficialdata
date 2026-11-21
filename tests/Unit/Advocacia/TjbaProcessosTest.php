@@ -60,6 +60,66 @@ it('SAJ 204 é vazio, falha de transporte ou envelope não são nada consta', fu
     Http::assertSent(fn ($req) => str_ends_with($req->url(), '/cpfCnpj/01234567890'));
 })->with([[204, '', 'nao_encontrado'], [503, '', 'retry'], [200, ['erro' => 'outro formato'], 'retry'], [200, [['id' => 'incompleto']], 'retry']]);
 
+it('SAJ com relação só de outro sistema devolve INDETERMINADO, nunca nada consta', function () {
+    // 🔴 Medido ao vivo em 06/11/2026: o MESMO CNPJ devolveu 4 processos e, minutos depois,
+    // `nao_encontrado`. Dois caminhos chegavam ao mesmo veredito "Negativa / nada consta": o 204,
+    // em que a ORIGEM declara vazio, e o 200 cuja relação esvazia no filtro `sistemaOrigem`. O
+    // segundo afirma ausência de processo sobre uma resposta em que o tribunal LISTOU o documento
+    // — só que em outro sistema dele. É o mesmo defeito que `documento_nao_indexado` já barra.
+    $lista = array_values(array_filter(tjbaListaTeste(), fn ($r) => $r['sistemaOrigem'] !== 'SAJPG'));
+    Http::fake(['*' => Http::response($lista, 200)]);
+
+    $r = app(TjbaSajProvider::class)->consultar('tjba-saj/primeiro-grau', ['documento' => '01234567890']);
+    $bloco = (new TjbaSajPrimeiroGrauFonte)->normalizar($r->raw)['tjba_saj_primeiro_grau'];
+
+    expect($r->status)->toBe('sucesso')
+        ->and($bloco['status'])->toBe('INDETERMINADO')
+        ->and($bloco['nada_consta'])->toBeFalse()
+        ->and($bloco['total_registros'])->toBe(0)
+        ->and($bloco['mensagem'])->toContain('outro sistema');
+});
+
+it('SAJ positivo DECLARA quantas linhas da mesma relação ficaram fora deste acervo', function () {
+    // 🔴 Medido em 2026-11-07: `cpfCnpj/{doc}` é o MESMO path nos dois graus — uma resposta da
+    // origem carrega SAJPG e SAJSG, e cada fonte descarta as linhas da outra. O CNPJ de controle
+    // devolveu 24 no 1º grau e 3 no 2º, da mesma relação. Antes disso o número descartado só
+    // aparecia quando a lista filtrada ficava VAZIA; com lista cheia ele era perdido em silêncio e
+    // o recorte passava por acervo inteiro.
+    Http::fakeSequence()->push(tjbaListaTeste())->push(['partes' => [], 'movimentacoes' => []]);
+
+    $r = app(TjbaSajProvider::class)->consultar('tjba-saj/primeiro-grau', ['documento' => '01234567890']);
+    $bloco = (new TjbaSajPrimeiroGrauFonte)->normalizar($r->raw)['tjba_saj_primeiro_grau'];
+
+    // Dos três registros da relação (SAJPG, SAJSG, PJE1G) só o SAJPG é desta fonte.
+    expect($r->raw['data'][0]['relacao_outro_sistema'])->toBe(2)
+        ->and($bloco['status'])->toBe('Positiva')
+        ->and($bloco['nada_consta'])->toBeFalse()
+        ->and($bloco['total_registros'])->toBe(1)
+        ->and($bloco['relacao_outro_sistema'])->toBe(2)
+        ->and($bloco['mensagem'])->toContain('ainda 2 processo(s) deste documento fora do acervo desta fonte');
+});
+
+it('SAJ sem sobra na relação não inventa aviso de outro acervo', function () {
+    $lista = array_values(array_filter(tjbaListaTeste(), fn ($r) => $r['sistemaOrigem'] === 'SAJPG'));
+    Http::fakeSequence()->push($lista)->push(['partes' => [], 'movimentacoes' => []]);
+
+    $r = app(TjbaSajProvider::class)->consultar('tjba-saj/primeiro-grau', ['documento' => '01234567890']);
+    $bloco = (new TjbaSajPrimeiroGrauFonte)->normalizar($r->raw)['tjba_saj_primeiro_grau'];
+
+    expect($bloco['status'])->toBe('Positiva')
+        ->and($bloco['relacao_outro_sistema'])->toBe(0)
+        ->and($bloco['mensagem'])->not->toContain('fora do acervo desta fonte');
+});
+
+it('SAJ 204 continua sendo Negativa de verdade — a origem é quem declara o vazio', function () {
+    Http::fake(['*' => Http::response('', 204)]);
+
+    $r = app(TjbaSajProvider::class)->consultar('tjba-saj/primeiro-grau', ['documento' => '01234567890']);
+    $bloco = (new TjbaSajPrimeiroGrauFonte)->normalizar($r->raw, $r->status)['tjba_saj_primeiro_grau'];
+
+    expect($bloco['status'])->toBe('Negativa')->and($bloco['nada_consta'])->toBeTrue();
+});
+
 it('SAJ preserva a UF depois do número da OAB e escapa o nome na URL', function ($params, $suffix) {
     Http::fake(['*' => Http::response('', 204)]);
     app(TjbaSajProvider::class)->consultar('tjba-saj/primeiro-grau', $params);

@@ -2,7 +2,7 @@
 
 namespace App\Services\Consultas\Fontes;
 
-class CndMunicipalFonte extends FonteCertidaoInfoSimples implements \App\Services\Consultas\Contracts\FonteCoberturaAlvo
+class CndMunicipalFonte extends FonteCertidaoInfoSimples implements \App\Services\Consultas\Contracts\FonteCoberturaAlvo, \App\Services\Consultas\Contracts\FonteDocumentoOficialDaOrigem
 {
     public function chave(): string
     {

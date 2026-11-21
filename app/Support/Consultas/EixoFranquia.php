@@ -44,6 +44,9 @@ final class EixoFranquia
     /** `$cartorio`: o plano leva cartório ONR na cota ({@see \App\Support\Planos\EscadaPlanos::cartorioNaCota}). */
     public static function de(string $chave, bool $ordinarias = false, bool $investigativo = false, bool $cartorio = false): ?string
     {
+        if ($chave === CndEstadualAdministrativa::CHAVE) {
+            return self::de('cnd_estadual', $ordinarias, $investigativo, $cartorio);
+        }
         // Investigativo (2026-10-14): só localização e crédito têm cota; o resto é avulso com o
         // desconto do plano. Vem antes da regra "sensível → null" de propósito: a cota de
         // localização É o produto deste plano.
@@ -96,6 +99,9 @@ final class EixoFranquia
      */
     public static function unidades(string $chave, bool $ordinarias = false, bool $investigativo = false): int
     {
+        if ($chave === CndEstadualAdministrativa::CHAVE) {
+            return self::unidades('cnd_estadual', $ordinarias, $investigativo);
+        }
         if ($ordinarias || $investigativo) {
             return 1;
         }

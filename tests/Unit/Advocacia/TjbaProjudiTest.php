@@ -9,6 +9,9 @@ beforeEach(function () {
     config(['consultas.providers.tjba_projudi.localizar_ficha_api' => false]);
     config(['consultas.providers.tjba_projudi.habilitado' => true, 'consultas.providers.tjba_projudi.max_fichas' => 0,
         'services.twocaptcha.key' => 'teste', 'advocacia.fontes_publicas_liberadas' => ['tjba_projudi_primeiro_grau']]);
+    // Sessão e solver pela MESMA saída residencial (16/11/2026): ticket de outro IP derruba a sessão.
+    config()->set('rpa.proxy_residencial', ['ativo' => true, 'host' => 'geo.iproyal.com', 'porta' => 12321,
+        'usuario' => 'usuario', 'senha' => 'segredo', 'tipo' => 'http', 'pais' => 'country-br', 'sessao_ttl' => 'lifetime-30m']);
     Http::preventStrayRequests();
     $this->mock(TencentCaptcha::class)->shouldReceive('resolver')->andReturn(['ret' => 0, 'appid' => '189907471', 'ticket' => 'teste', 'randstr' => 'teste']);
 });
@@ -70,6 +73,41 @@ it('percorre todas as páginas mantendo documento e sem cobrar captcha por pági
         ->and($r->raw['data'][0]['relacao_truncada'])->toBeFalse();
     Http::assertSent(fn ($req) => $req->method() === 'POST' && ($req['pagina'] ?? null) === '2' && $req['cpfCnpj'] === '29979036000140');
     Http::assertNotSent(fn ($req) => str_contains($req->url(), '/acoes/'));
+});
+
+it('teto de tempo PARA a paginação e declara o recorte, em vez de matar o job com o captcha pago', function () {
+    // 🔴 Medido em 07/11/2026: a EMBASA (`13504675000110`) tem 12.478 processos ativos em 446
+    // páginas e a corrida levou ~620 s — o job desta fonte dava 600 s, então o cliente pagava o
+    // captcha e não recebia nada. `tempo_max_s = 0` força o corte na 1ª página.
+    config(['consultas.providers.tjba_projudi.tempo_max_s' => 0]);
+    Http::fakeSequence()->push('público')->push(projudiFormTeste())->push(projudiListaTeste());
+    $f = new TjbaProjudiPrimeiroGrauFonte;
+    $r = (new TjbaProjudiProvider)->consultar($f->slug(), ['documento' => '29979036000140', 'somente_relacao' => true]);
+    $d = $r->raw['data'][0];
+
+    expect($r->status)->toBe('sucesso')->and($d['processos'])->toHaveCount(1)
+        ->and($d['total_encontrado'])->toBe(2)
+        ->and($d['relacao_truncada'])->toBeTrue()
+        ->and($d['paginas_lidas'])->toBe(1)
+        ->and($d['paginas'])->toBe(2);
+    // A 2ª página NÃO foi pedida: 3 requisições (acesso público, formulário, página 1).
+    Http::assertSentCount(3);
+
+    $bloco = $f->normalizar($r->raw)['tjba_projudi_primeiro_grau'];
+    expect($bloco['status'])->toBe('Positiva')
+        ->and($bloco['relacao_limitada'])->toBeTrue()
+        ->and($bloco['mensagem'])->toContain('a origem declara 2 processo(s) ativo(s) e esta leitura trouxe 1 (1 de 2 páginas)')
+        ->and($bloco['mensagem'])->toContain('Faltam 1 processo(s), que NÃO são ausência');
+});
+
+it('relação completa continua exigindo que a soma feche o total da origem', function () {
+    // A guarda antiga (filtro ignorado pela origem) não pode ter sido afrouxada pelo recorte:
+    // sem `relacao_truncada` a soma tem de fechar, e aqui a 2ª página some do caminho.
+    config(['consultas.providers.tjba_projudi.tempo_max_s' => 700]);
+    Http::fakeSequence()->push('público')->push(projudiFormTeste())
+        ->push(str_replace('página 1 de 2', 'página 1 de 1', projudiListaTeste()));
+    $r = (new TjbaProjudiProvider)->consultar('tjba-projudi/primeiro-grau', ['documento' => '29979036000140', 'somente_relacao' => true]);
+    expect($r->status)->toBe('retry')->and($r->mensagem)->toContain('não corresponde ao total');
 });
 
 it('rejeita paginação repetida sem devolver carteira parcial', function () {
@@ -280,4 +318,74 @@ it('persiste e declara o recorte pelo caminho vendido da fonte', function () {
         ->and($fonte->dadosProcessoDe($registro)['extras']['eventos_nao_publicados'])->toBe(['de' => 1, 'ate' => 13])
         ->and($fonte->dadosProcessoDe($registro)['extras']['janela_movimentacoes'])->toBe('eventos_publicos_parciais');
     expect($fonte->normalizar($r->raw)[$fonte->chave()]['mensagem'])->toContain('não publica os eventos 1 a 13');
+});
+
+/*
+ * 16/11/2026 — as 30 falhas da busca nacional (#1128–#1130) eram duas coisas, medidas na origem com o
+ * CNPJ da casa (docs/provedores/tjba/smokes.md): o vazio da origem não traz a linha "N resultados
+ * encontrados" (o parser lançava "Contagem pública ausente"), e o ticket resolvido pelo 2Captcha
+ * noutro IP fazia a origem encerrar a sessão ("A sessão expirou").
+ */
+function projudiVazioTeste(string $documento = '63112970000107'): string
+{
+    $html = file_get_contents(base_path('tests/Fixtures/TjbaProjudi/relacao-vazia-cnpj.html'));
+
+    return str_replace('<td>63112970000107</td>', '<td>'.$documento.'</td>', $html);
+}
+
+it('vazio da origem, com os critérios conferidos, é nada consta — não retry', function () {
+    Http::fakeSequence()->push('público')->push(projudiFormTeste())->push(projudiVazioTeste());
+    $r = (new TjbaProjudiProvider)->consultar('tjba-projudi/primeiro-grau', ['documento' => '63112970000107']);
+
+    expect($r->mensagem)->toBeNull()
+        ->and($r->status)->toBe('nao_encontrado')
+        ->and($r->price)->toBe(0.04)
+        ->and($r->raw['data'][0]['total_encontrado'])->toBe(0)
+        ->and($r->raw['data'][0]['processos'])->toBe([]);
+});
+
+it('vazio com critério de outro documento não vira nada consta', function () {
+    Http::fakeSequence()->push('público')->push(projudiFormTeste())->push(projudiVazioTeste('00000000000191'));
+    $r = (new TjbaProjudiProvider)->consultar('tjba-projudi/primeiro-grau', ['documento' => '63112970000107']);
+
+    expect($r->status)->toBe('retry')->and($r->mensagem)->toContain('Critérios públicos');
+});
+
+it('página sem critérios nem contagem segue retry', function () {
+    $semCriterios = preg_replace('~<table id="tbCriteriosBuscaProcessos".*?</table>~s', '', projudiVazioTeste());
+    Http::fakeSequence()->push('público')->push(projudiFormTeste())->push($semCriterios);
+    $r = (new TjbaProjudiProvider)->consultar('tjba-projudi/primeiro-grau', ['documento' => '63112970000107']);
+
+    expect($r->status)->toBe('retry')->and($r->mensagem)->toContain('Contagem pública ausente');
+});
+
+it('sessão encerrada pela origem depois do captcha diz o motivo no retry', function () {
+    Http::fakeSequence()->push('público')->push(projudiFormTeste())
+        ->push(file_get_contents(base_path('tests/Fixtures/TjbaProjudi/sessao-expirada.html')));
+    $r = (new TjbaProjudiProvider)->consultar('tjba-projudi/primeiro-grau', ['documento' => '63112970000107']);
+
+    expect($r->status)->toBe('retry')->and($r->mensagem)->toContain('encerrou a sessão')->and($r->price)->toBe(0.04);
+});
+
+it('o captcha é resolvido pela mesma saída residencial pegajosa da consulta', function () {
+    $this->mock(TencentCaptcha::class)->shouldReceive('resolver')->once()
+        ->with('189907471', 'https://projudi.tjba.jus.br/projudi/buscas/ProcessosParte',
+            Mockery::on(fn ($p) => is_array($p) && $p['host'] === 'geo.iproyal.com' && $p['porta'] === 12321
+                && str_contains($p['senha'], 'session-')))
+        ->andReturn(['ret' => 0, 'appid' => '189907471', 'ticket' => 'teste', 'randstr' => 'teste']);
+    Http::fakeSequence()->push('público')->push(projudiFormTeste())->push(projudiVazioTeste());
+
+    expect((new TjbaProjudiProvider)->consultar('tjba-projudi/primeiro-grau', ['documento' => '63112970000107'])->status)
+        ->toBe('nao_encontrado');
+});
+
+it('sem saída residencial não compra captcha nem toca a origem, e a fonte não fica pronta', function () {
+    config()->set('rpa.proxy_residencial.ativo', false);
+    $this->mock(TencentCaptcha::class)->shouldNotReceive('resolver');
+    Http::fake();
+    $r = (new TjbaProjudiProvider)->consultar('tjba-projudi/primeiro-grau', ['documento' => '63112970000107']);
+
+    expect($r->status)->toBe('fatal')->and($r->price)->toBe(0.0)
+        ->and((new TjbaProjudiPrimeiroGrauFonte)->pronta())->toBeFalse();
+    Http::assertNothingSent();
 });

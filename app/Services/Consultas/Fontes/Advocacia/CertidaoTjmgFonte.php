@@ -3,6 +3,8 @@
 namespace App\Services\Consultas\Fontes\Advocacia;
 
 use App\Services\Consultas\Contracts\Fonte;
+use App\Services\Consultas\Contracts\FonteCoberturaAlvo;
+use App\Services\Consultas\Contracts\FonteDocumentoOficialDaOrigem;
 use App\Services\Consultas\Contracts\FonteDocumentoVigente;
 use App\Services\Consultas\Contracts\FonteNaoIdempotente;
 use App\Support\CertidaoBadge;
@@ -21,8 +23,8 @@ use App\Support\Documento;
  *
  * 🔴 **A certidão é POR COMARCA, não estadual** — o próprio PDF diz: *"abrange os processos… apenas
  * da comarca pesquisada"*. Não existe "certidão cível de Minas Gerais". A comarca é PARÂMETRO, como
- * a UF na CND Estadual; `ComarcaTjmg::resolver()` sugere pelo município do alvo (só acerta as 298
- * sedes) e devolve `null` — "não sei qual" — nos demais. Chutar a comarca vizinha entrega um
+ * a UF na CND Estadual; `ComarcaTjmg::resolver()` decide pelo município do alvo (os 853 de MG,
+ * mapa do Guia Judiciário) e devolve `null` — "não sei qual" — no que não conhece. Chutar a comarca vizinha entrega um
  * documento inútil que o cliente pagou.
  *
  * 🔴 **Negativa aqui NÃO é "nunca teve processo".** O PDF cita o Provimento 355/2018: a certidão
@@ -32,7 +34,7 @@ use App\Support\Documento;
  * 🔴 **`FonteNaoIdempotente`:** depois do `iniciar`, existe uma solicitação real num tribunal,
  * assinada em nome de uma pessoa nossa. Reexecução do job pergunta o ANDAMENTO, jamais reprotocola.
  */
-abstract class CertidaoTjmgFonte implements Fonte, FonteDocumentoVigente, FonteNaoIdempotente
+abstract class CertidaoTjmgFonte implements Fonte, FonteCoberturaAlvo, FonteDocumentoOficialDaOrigem, FonteDocumentoVigente, FonteNaoIdempotente
 {
     /** `CIVEL` ou `CRIMINAL` — o `tipoNaturezaCertidao` do formulário. */
     abstract public function natureza(): string;
@@ -118,10 +120,70 @@ abstract class CertidaoTjmgFonte implements Fonte, FonteDocumentoVigente, FonteN
             // (`EscopoConsulta::CAMPO_COMARCA`) isto deixou de ser um beco — há onde escolher.
             return $municipio === ''
                 ? 'A certidão do TJMG é por comarca: escolha a comarca em "Onde consultar".'
-                : "A certidão do TJMG é por comarca, e {$municipio} não é sede de comarca — escolha a comarca competente em \"Onde consultar\".";
+                : "A certidão do TJMG é por comarca, e não reconhecemos {$municipio} como município de Minas Gerais — escolha a comarca competente em \"Onde consultar\".";
         }
 
         return 'Certidão do TJMG indisponível para este alvo.';
+    }
+
+    /**
+     * A recusa que a PORTA da API pode dar de graça — e que faltava nos lotes #1105/#1106 e
+     * #1111–#1114 (2026-11-11, integração da LM Corretora).
+     *
+     * 🔴 A `AplicabilidadeMatriz` **não chama `aplicavelPara()`**: ela pergunta
+     * `advocacia.requisitos_alvo`, `FonteRecusaDefinitiva` e este contrato. Esta fonte não
+     * declarava nenhum dos três, então a comarca — que `aplicavelPara()` exige — não era cobrada na
+     * entrada: seis pedidos saíram com `202`, R$ 0,33 debitados em cada, o job recusou dentro do
+     * lote e o fechamento estornou. O dinheiro voltou; o que não voltou foi o tempo do integrador,
+     * que leu "Não se aplica" seis vezes sem saber que o payload precisava de `comarca_id`.
+     *
+     * ⚠️ **Só no canal API, e é deliberado.** Na tela a comarca se escolhe em "Onde consultar", e
+     * aquele bloco só é desenhado para fonte MARCADA (`EscopoConsulta::campos`): recusar na matriz
+     * antes da escolha esconderia o card de quem ainda ia preencher o campo — alarme falso que
+     * fecha a venda, exatamente o que o contrato manda evitar devolvendo `null` no "ainda não sei".
+     * Na API não existe esse segundo momento: o payload é tudo o que haverá, e nenhuma fonte grátis
+     * roda antes para preencher o município (ver `CatalogoFontesAvulsas::fontesExecutaveisPara`
+     * com `modoApi`), então aqui "não sei" é "nunca vou saber".
+     */
+    public function foraDeCobertura(array $alvo): ?string
+    {
+        // 🔴 Julga a COMARCA e só ela, nunca `aplicavelPara()` inteiro. O alvo do
+        // `OrcamentoController` não carrega `nome` por construção (está em `CamposDeAlvo::PROPRIOS`,
+        // porque lá ele alimenta o cadastro do alvo, que o orçamento não cria): perguntar
+        // `aplicavelPara()` aqui faria TODO orçamento do TJMG sair `disponivel: false`, inclusive o
+        // do pedido que a execução aceitaria. O `nome` tem porta própria — `obrigatorio_pf` no
+        // parâmetro da spec, lido pelo `ExecutarConsultaController` antes de cobrar.
+        if (($alvo['canal'] ?? '') !== \App\Support\Consultas\MargemOnrResolver::CANAL_API
+            || $this->comarcaId($alvo) !== null) {
+            return null;
+        }
+
+        // Nomeia o CAMPO do payload, não o seletor da tela: quem lê isto está montando um JSON.
+        $municipio = trim((string) ($alvo['municipio'] ?? ''));
+
+        return $municipio === ''
+            ? 'A certidão do TJMG é por comarca: envie `municipio` com a cidade mineira da pessoa '
+                .'(qualquer município de Minas Gerais; a comarca competente é identificada '
+                .'automaticamente) ou, se preferir, `comarca_id`. Nada foi protocolado nem cobrado.'
+            : "A certidão do TJMG é por comarca, e `municipio` \"{$municipio}\" não foi reconhecido "
+                .'como município de Minas Gerais — confira a grafia ou envie `comarca_id`. Nada foi '
+                .'protocolado nem cobrado.';
+    }
+
+    /**
+     * A comarca que ESTE alvo pesquisaria, para o `/v1/orcamento` dizer antes de protocolar.
+     *
+     * Existe no lugar de um endpoint "município → comarca_id" (decisão de 2026-11-11): o integrador
+     * manda `municipio`, e o orçamento, que é grátis, devolve a comarca deduzida para conferência.
+     * Publicar a lista de ids transformaria o `value` do select do RUPE em contrato nosso.
+     *
+     * @return array{id: int, nome: string}|null
+     */
+    public function comarcaDoAlvo(array $alvo): ?array
+    {
+        $comarca = ComarcaTjmg::porId($this->comarcaId($alvo));
+
+        return $comarca ? ['id' => (int) $comarca['id'], 'nome' => (string) $comarca['nome']] : null;
     }
 
     /** @return array<string, mixed> */
@@ -145,6 +207,23 @@ abstract class CertidaoTjmgFonte implements Fonte, FonteDocumentoVigente, FonteN
      */
     public function normalizar(array $raw, string $status = 'sucesso'): array
     {
+        // 🔴 NADA foi perguntado ao tribunal: o `ProcessarConsultaJob` recusou o par (fonte, alvo)
+        // antes da chamada e injetou o `_motivo`. Caindo no bloco genérico abaixo, o card dizia
+        // "Não foi possível consultar o TJMG agora" — que descreve uma tentativa que falhou e
+        // esconde a única informação acionável, a comarca que falta (lotes #1105 em diante).
+        // Vocabulário `INDISPONIVEL` = `ResultadoFonte::STATUS_SEM_RESPOSTA`, como na
+        // `CertidaoStjDiretaFonte` e na `FonteCertidaoInfoSimples`.
+        if ($status === 'nao_aplicavel') {
+            return [
+                $this->chave() => [
+                    'status' => 'INDISPONIVEL',
+                    'status_consulta' => 'INDISPONIVEL',
+                    'mensagem' => (string) ($raw['_motivo'] ?? 'Certidão do TJMG indisponível para este alvo.'),
+                    'numero_solicitacao' => null,
+                ],
+            ];
+        }
+
         if ($status !== 'sucesso' || ($raw['status_consulta'] ?? '') !== 'sucesso') {
             return [
                 $this->chave() => [
@@ -324,7 +403,7 @@ abstract class CertidaoTjmgFonte implements Fonte, FonteDocumentoVigente, FonteN
     }
 
     /**
-     * Comarca escolhida pelo usuário; sem ela, a sede do município do alvo. `null` = "não sei
+     * Comarca escolhida pelo usuário; sem ela, a que julga o município do alvo. `null` = "não sei
      * qual", e a consulta fica indisponível em vez de sair na comarca errada.
      */
     private function comarcaId(array $alvo): ?int
@@ -341,7 +420,7 @@ abstract class CertidaoTjmgFonte implements Fonte, FonteDocumentoVigente, FonteN
             }
         }
 
-        // Sugestão pelo município: só acerta as 298 sedes, e é honesto sobre o resto.
+        // Pelo município: os 853 de MG resolvem (`ComarcaTjmg::resolver`); o resto é `null`.
         $uf = strtoupper(trim((string) ($alvo['uf'] ?? '')));
 
         if ($uf !== '' && $uf !== 'MG') {

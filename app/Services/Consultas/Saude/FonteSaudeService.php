@@ -49,6 +49,12 @@ class FonteSaudeService
     public const MOTIVO_EGRESSO = 'Saída residencial: ';
 
     /**
+     * Prefixo do motivo escrito quando o bot do Skynet pediu captcha. Resolver o captcha reabre só
+     * o que o captcha derrubou ({@see \App\Services\Telegram\VerificacaoSkynet}).
+     */
+    public const MOTIVO_VERIFICACAO = 'Verificação humana: ';
+
+    /**
      * Mapa chave => ['status','origem'] memoizado NO PROCESSO, por cima do cache de 30 s.
      *
      * Estático de propósito: `FonteRegistry::indisponivel()` resolve o serviço com `app()` a cada
@@ -772,6 +778,27 @@ class FonteSaudeService
     public function marcarMensalidadeVencida(string $fonte, string $motivo): void
     {
         $this->publicar($fonte, IntegracaoStatus::STATUS_FORA, self::MOTIVO_MENSALIDADE.$motivo);
+    }
+
+    /** Captcha do bot pendente: sai da venda na primeira ocorrência, como a mensalidade. */
+    public function marcarVerificacaoPendente(string $fonte, string $motivo): void
+    {
+        $this->publicar($fonte, IntegracaoStatus::STATUS_FORA, self::MOTIVO_VERIFICACAO.$motivo);
+    }
+
+    /** Captcha resolvido: reabre APENAS o que o captcha derrubou. */
+    public function reabrirSeDerrubadaPelaVerificacao(string $fonte): void
+    {
+        $linha = IntegracaoStatus::where('chave', $fonte)->first();
+
+        if ($linha === null
+            || $linha->status !== IntegracaoStatus::STATUS_FORA
+            || ! str_starts_with((string) $linha->motivo_auto, self::MOTIVO_VERIFICACAO)) {
+            return;
+        }
+
+        $this->zerarVotos($fonte);
+        $this->publicar($fonte, IntegracaoStatus::STATUS_OPERACIONAL, 'Captcha do bot resolvido.');
     }
 
     /**

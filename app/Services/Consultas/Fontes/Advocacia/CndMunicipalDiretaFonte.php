@@ -3,6 +3,7 @@
 namespace App\Services\Consultas\Fontes\Advocacia;
 
 use App\Services\Consultas\Contracts\Fonte;
+use App\Services\Consultas\Contracts\FonteDocumentoOficialDaOrigem;
 use App\Services\Consultas\Contracts\FonteDocumentoVigente;
 
 /**
@@ -27,7 +28,7 @@ use App\Services\Consultas\Contracts\FonteDocumentoVigente;
  * ⚠️ **Consome resolução de captcha** (dinheiro nosso, ~US$ 0,0008), embora a origem seja gratuita.
  * O preço cobrado do cliente é o da CND municipal e já embute isso com folga.
  */
-class CndMunicipalDiretaFonte implements Fonte, FonteDocumentoVigente
+class CndMunicipalDiretaFonte implements Fonte, FonteDocumentoOficialDaOrigem, FonteDocumentoVigente
 {
     public function chave(): string
     {

@@ -40,7 +40,12 @@ class TjtoEprocProvider implements ConsultaProvider
             return $this->falha('Informe CPF/CNPJ válido.');
         }
         $form = $this->transporte->requisitar($grau, 'PREPARAR');
-        if (! isset($form['sitekey'], $form['url']) || $form['sitekey'] !== '6LeU9DIpAAAAAA1cd41V-SIHh7owOwzeBQ4i3724') {
+        // A chave do reCAPTCHA é lida do iframe do próprio formulário, não fixada: em 16/11/2026 o
+        // TJTO tinha trocado a única (`6LeU9DIp…`) por uma por grau, e a comparação literal recusava
+        // os dois formulários antes do solver. A guarda que sobra é de formato e de origem.
+        if (! isset($form['sitekey'], $form['url'])
+            || ! preg_match('/^6L[\w-]{38}$/', (string) $form['sitekey'])
+            || parse_url((string) $form['url'], PHP_URL_HOST) !== 'eproc'.$grau.'.tjto.jus.br') {
             return $this->falha('Formulário público do TJTO não reconhecido.');
         }
         $token = $this->captcha->resolverRecaptchaV2($form['sitekey'], $form['url'], tetoSegundos: 180);

@@ -16,16 +16,34 @@ use Illuminate\Validation\ValidationException;
 /** Separa a CND por UF sem alterar o endereço do alvo nem repetir as demais fontes. */
 class CndEstadualMultiUf
 {
+    /**
+     * Fontes cuja pergunta é "em quais estados?" e que por isso dividem o lote por UF.
+     *
+     * 🔴 Fonte única do seletor: o backend decide quem entra, e a tela LÊ esta lista
+     * (`cnd-multiuf-chaves` no catálogo) em vez de repetir as chaves no JS. Quando as duas listas
+     * eram escritas à mão, a própria ganhou o card antes do seletor — a UF vinha do endereço do
+     * alvo, e um alvo de GO não tinha como pedir a CND de MT.
+     *
+     * A SELEÇÃO de UF é uma só por alvo (`cnd_estadual_ufs`) e vale para todas as fontes desta
+     * lista que estiverem marcadas: o lote é fatiado por estado, e cada fatia leva as fontes
+     * marcadas daquele estado. Duas listas de UF no mesmo alvo dariam dois recortes concorrentes
+     * para a mesma pergunta.
+     *
+     * @var list<string>
+     */
+    public const CHAVES = ['cnd_estadual', 'cnd_estadual_propria'];
+
     public static function solicitada(array $fontes, array $alvos): bool
     {
-        return in_array('cnd_estadual', $fontes, true)
+        return array_intersect(self::CHAVES, $fontes) !== []
             && collect($alvos)->contains(fn ($a) => array_key_exists('cnd_estadual_ufs', $a));
     }
 
     public function grupos(array $fontes, array $alvos, Modo $modo): array
     {
         $entradas = [];
-        $outras = array_values(array_diff($fontes, ['cnd_estadual']));
+        $porUf = array_values(array_intersect(self::CHAVES, $fontes));
+        $outras = array_values(array_diff($fontes, self::CHAVES));
         if ($outras !== []) {
             $entradas['outras'] = ['fontes' => $outras, 'alvos' => array_map(
                 fn ($alvo) => ['_cnd_complemento_kit' => true] + $alvo, $alvos,
@@ -42,7 +60,7 @@ class CndEstadualMultiUf
                 $local[EscopoConsulta::CHAVE_ESCOLHIDOS] = array_values(array_unique([
                     ...($alvo[EscopoConsulta::CHAVE_ESCOLHIDOS] ?? []), 'uf',
                 ]));
-                $entradas[$uf]['fontes'] = ['cnd_estadual'];
+                $entradas[$uf]['fontes'] = $porUf;
                 $entradas[$uf]['alvos'][] = $local;
             }
         }
@@ -55,11 +73,23 @@ class CndEstadualMultiUf
                     $chave = \App\Services\Consultas\Aplicabilidade\Matriz::chaveDe($alvo);
                     $aplicaveis = $matriz->fontesDe($alvo);
                     $exclusoes = $matriz->exclusoesDe($alvo);
-                    $fonte = app(CaminhoDiretoResolver::class)->efetiva(app(FonteRegistry::class)->get('cnd_estadual'), $alvo);
-                    if (in_array('cnd_estadual', $aplicaveis, true) && ! $fonte->aplicavelPara($alvo)) {
-                        $aplicaveis = [];
-                        $exclusoes['cnd_estadual'] = ['motivo' => 'indisponivel', 'campos' => [], 'detalhe' => $fonte instanceof Contracts\FonteComDiagnostico
-                            ? $fonte->motivoIndisponivel($alvo) : "CND Estadual indisponível em {$uf}."];
+                    // Uma fatia pode levar DUAS CNDs estaduais (revenda e própria), e elas não têm
+                    // a mesma cobertura: a própria emite em 12 UFs, a paga em quase todas. Excluir
+                    // em bloco — como fazia o `$aplicaveis = []` de quando havia uma fonte só —
+                    // derrubaria a que funciona naquele estado junto com a que não funciona.
+                    foreach ($porUf as $chaveCnd) {
+                        if (! in_array($chaveCnd, $aplicaveis, true)) {
+                            continue;
+                        }
+                        $registrada = app(FonteRegistry::class)->get($chaveCnd);
+                        $fonte = $registrada === null ? null : app(CaminhoDiretoResolver::class)->efetiva($registrada, $alvo);
+                        if ($fonte !== null && $fonte->aplicavelPara($alvo)) {
+                            continue;
+                        }
+                        $aplicaveis = array_values(array_diff($aplicaveis, [$chaveCnd]));
+                        $exclusoes[$chaveCnd] = ['motivo' => 'indisponivel', 'campos' => [], 'detalhe' => $fonte instanceof Contracts\FonteComDiagnostico
+                            ? $fonte->motivoIndisponivel($alvo)
+                            : \App\Support\NomeFonte::de($chaveCnd).' indisponível em '.$uf.'.'];
                     }
                     $linhas[$chave] = ['alvo' => $alvo, 'aplicaveis' => $aplicaveis, 'exclusoes' => $exclusoes];
                     $ordem[] = $chave;

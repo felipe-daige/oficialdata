@@ -126,9 +126,52 @@ class SollosProvider implements ConsultaProvider
 
         return match (true) {
             $codigo === 202, $codigo === 504, $codigo >= 500 => 'retry',
-            $codigo === 400 => 'erro_participante',
+            // 🔴 `400` tem dois significados opostos na mesma origem: erro do ALVO (cobra, porque
+            // alguém respondeu recusando os dados) e consulta desligada/sem saldo na NOSSA conta
+            // (estorna, porque nada foi perguntado sobre o alvo). Ver `falha_nossa_400`.
+            $codigo === 400 => $this->falhaNossa($body) ? 'fatal' : 'erro_participante',
             default => 'fatal', // 401, 403, 404: credencial, limite ou consulta inexistente
         };
+    }
+
+    /**
+     * O corpo deste `400` descreve a NOSSA conta (consulta desligada, sem saldo) em vez do alvo?
+     *
+     * Medido no lote #1110 (2026-11-11): id #39 devolveu `400` com "Esta consulta está desativada."
+     * e o cliente pagou R$ 1,49 por uma chamada que nunca passou da porta da Sollos. As assinaturas
+     * moram em `consultas.providers.sollos.falha_nossa_400` para que um recado novo seja coberto
+     * sem deploy — mesma escolha de `consultas.falha_tecnica_612`, e mesma direção: allowlist de
+     * falha nossa, nunca denylist de erro do alvo.
+     *
+     * @param  array<string, mixed>  $body
+     */
+    private function falhaNossa(array $body): bool
+    {
+        // `data_get` e o filtro de escalar porque o corpo é de FORA: `resultados` já veio string
+        // em erro de transporte, e `message` pode vir como lista de validação.
+        $partes = [];
+        foreach ([data_get($body, 'resultados.error'), $body['message'] ?? null, $body['error'] ?? null] as $valor) {
+            if (is_string($valor) || is_numeric($valor)) {
+                $partes[] = (string) $valor;
+            }
+        }
+
+        $texto = $this->semAcento(implode(' ', $partes));
+
+        foreach ((array) config('consultas.providers.sollos.falha_nossa_400', []) as $assinatura) {
+            if ($assinatura !== '' && str_contains($texto, $this->semAcento((string) $assinatura))) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function semAcento(string $texto): string
+    {
+        $ascii = @iconv('UTF-8', 'ASCII//TRANSLIT', $texto);
+
+        return mb_strtolower($ascii === false ? $texto : $ascii);
     }
 
     private function mensagemDe(array $body, int $codigo): string

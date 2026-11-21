@@ -207,6 +207,28 @@ class CaminhoDiretoResolver
      */
     public function efetiva(Fonte $fonte, array $alvo): Fonte
     {
+        if ($fonte instanceof \App\Services\Consultas\Fontes\CndEstadualPropriaFonte) {
+            $origem = match (strtoupper(trim((string) ($alvo['uf'] ?? '')))) {
+                'MG' => $this->estadualMg,
+                'RS' => $this->estadualRs,
+                'GO' => $this->estadualGo,
+                'BA' => $this->estadualBa,
+                'MS' => $this->estadualMs,
+                'MT' => $this->estadualMt,
+                'MA' => $this->estadualMa,
+                'AP' => $this->estadualAp,
+                'PB' => $this->estadualPb,
+                'DF' => $this->estadualDf,
+                'AM' => $this->estadualAm,
+                'CE' => $this->estadualCe,
+                'RR' => $this->estadualRr,
+                default => null,
+            };
+
+            return $origem === null ? $fonte
+                : new \App\Services\Consultas\Fontes\CndEstadualApiFonte($origem, $fonte->chave());
+        }
+
         if ($fonte->chave() === 'registradores_matricula'
             && config('consultas.registradores.direta.protocolo.matricula', false)) {
             // Cutover explícito: configuração/saúde/alvo não devolvem a emissão à revenda paga.
@@ -221,8 +243,20 @@ class CaminhoDiretoResolver
             return $this->municipal;
         }
 
-        // A API estadual vende execução própria. Uma UF fechada nunca volta à revenda,
+        // A API estadual vende execução própria. Uma UF com caminho nosso NUNCA volta à revenda,
         // inclusive se o gate mudar entre orçamento, aceite e execução do job.
+        //
+        // 🔴 **EXCEÇÃO EXPLÍCITA desde 10/11/2026, por decisão do Felipe** (*"permito ... as 10 UF
+        // sem caminho"*): as UFs em `api.cnd_estadual_revenda_ufs` saem pela REVENDA neste canal,
+        // em vez de recusar. É a primeira vez que a regra *"API própria nunca executa o provider de
+        // revenda herdado"* é aberta, e ela continua valendo para todo o resto — inclusive para as
+        // UFs cujo caminho nosso existe e está com o gate fechado, que seguem recusando de graça.
+        //
+        // ⚠️ A lista é EXPLÍCITA de propósito, não derivada de "não tem caminho próprio". Derivar
+        // faria as 14 UFs de gate fechado caírem na revenda no dia em que alguém mexesse no gate —
+        // e vender revenda onde estamos construindo caminho nosso é decisão comercial, não efeito
+        // colateral. Quem está nela paga a FAIXA DE REVENDA (R$ 0,66 / R$ 0,39), e é
+        // `FaixaPrecoApi` quem garante isso, perguntando ao resolver qual fonte de fato roda.
         if ($fonte instanceof CndEstadualFonte && ($alvo['canal'] ?? '') === 'api') {
             $propria = match (strtoupper((string) ($alvo['uf'] ?? ''))) {
                 'MG' => $this->estadualMg,
@@ -245,8 +279,29 @@ class CaminhoDiretoResolver
                 default => new \App\Services\Consultas\Fontes\CndEstadualApiIndisponivelFonte,
             };
 
-            return $propria instanceof \App\Services\Consultas\Fontes\CndEstadualApiIndisponivelFonte
-                ? $propria : new \App\Services\Consultas\Fontes\CndEstadualApiFonte($propria);
+            if (! $propria instanceof \App\Services\Consultas\Fontes\CndEstadualApiIndisponivelFonte) {
+                return new \App\Services\Consultas\Fontes\CndEstadualApiFonte($propria);
+            }
+
+            // Sem caminho nosso: só a UF autorizada à revenda segue; as demais recusam de graça.
+            // `aplicavelPara()` fica no `&&` porque a revenda também recusa por cobertura, janela do
+            // portal e credencial gov.br — autorizar a UF não a torna consultável a qualquer hora.
+            if (! in_array(strtoupper((string) ($alvo['uf'] ?? '')), array_map('strtoupper', (array) config('api.cnd_estadual_revenda_ufs', [])), true)
+                || ! $fonte->aplicavelPara($alvo)) {
+                return $propria;
+            }
+
+            // 🔴 **O PI não sai pela chamada genérica, e isso foi medido em 10/11/2026.** Sondado o
+            // `sefaz/pi/certidao-debitos` de uma etapa, voltou `609` — é o mesmo defeito do lote
+            // 1015: aquela chamada só SOLICITA e nunca entrega. Quem entrega é a `CndEstadualPiFonte`,
+            // em duas etapas (`certidao-debitos` + `visualizar-cert`), sob a mesma chave e com gate
+            // próprio já aberto. Sem esta linha, autorizar o PI à revenda venderia a chamada que não
+            // entrega — exatamente o que o gate de duas etapas existe para evitar.
+            if ($this->estadualPi->pronta() && $this->estadualPi->aplicavelPara($alvo)) {
+                return $this->estadualPi;
+            }
+
+            return $fonte;
         }
 
         if ($fonte instanceof CndEstadualFonte

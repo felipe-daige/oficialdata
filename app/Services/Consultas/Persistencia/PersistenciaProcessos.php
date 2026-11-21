@@ -309,6 +309,13 @@ class PersistenciaProcessos
         $doTribunal = fn () => ProcessoMovimentacao::where('processo_id', $processo->id)
             ->where(fn ($q) => $q->whereNull('rotulo')->orWhere('rotulo', '!=', 'djen'));
         $conhecidos = $novo ? [] : $doTribunal()->pluck('hash')->all();
+        // Mesmo ato com outra grafia na mesma data (ver `ProcessoMovimentacao::textoComparavel()`).
+        $comparaveis = [];
+        if (! $novo) {
+            foreach ($doTribunal()->get(['data', 'texto']) as $existente) {
+                $comparaveis[$existente->data->format('Y-m-d').'|'.ProcessoMovimentacao::textoComparavel((string) $existente->texto)] = true;
+            }
+        }
         // Linha de base: nenhuma movimentação conhecida, OU outra instância deste mesmo número já
         // abriu a linha de base nesta gravação (ver `gravar()`).
         $linhaDeBase = $linhaDeBaseHerdada || $conhecidos === [];
@@ -518,6 +525,13 @@ class PersistenciaProcessos
                     }
                 }
 
+                continue;
+            }
+
+            // Origem reescreveu o texto de um ato já conhecido ("1ª V." → "1 V."): hash novo, ato
+            // velho. Sem isto ele vira novidade e sai no aviso. Ato sequenciado tem identidade própria.
+            if ($hash === $hashLegado
+                && isset($comparaveis[$mov['data'].'|'.ProcessoMovimentacao::textoComparavel($mov['texto'])])) {
                 continue;
             }
 

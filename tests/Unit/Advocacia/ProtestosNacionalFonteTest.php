@@ -117,6 +117,37 @@ test('provider: 400 é erro do alvo e 401 é fatal', function () {
         ->and((new SollosProvider)->consultar('2', [])->status)->toBe('fatal');
 });
 
+/*
+ * 🔴 Lote #1110 (2026-11-11, API da LM Corretora): a Sollos devolveu `400` com "Esta consulta está
+ * desativada." na #39 (protestos resumo, PF) — a CONSULTA está desligada na nossa conta, o alvo não
+ * tem defeito nenhum. Classificado como `erro_participante` ("alguém respondeu recusando os dados
+ * do alvo"), o valor NÃO estornava: o cliente pagou R$ 1,49 por uma consulta que nunca saiu da
+ * nossa porta. `fatal` devolve o dinheiro no fechamento do lote e abre o breaker, que é o que tira
+ * a fonte da venda enquanto o id seguir desligado.
+ *
+ * ⚠️ Allowlist de assinatura, nunca "todo 400 estorna": o `400` normal É do alvo (CPF malformado,
+ * parâmetro faltando) e aí cobrar é justo. A direção do erro importa — ver `falha_tecnica_612`.
+ */
+test('provider: 400 de consulta desativada é falha NOSSA, estornável', function () {
+    Http::fake(['sollos.test/consultas/executar/39' => Http::response(
+        ['status' => 'completed', 'success' => false, 'resultados' => ['error' => 'Esta consulta está desativada.']], 400,
+    )]);
+
+    $r = (new SollosProvider)->consultar('39', ['cpf' => '01185774688']);
+
+    expect($r->status)->toBe('fatal')
+        ->and($r->billable)->toBeFalse()
+        ->and($r->mensagem)->toContain('desativada');
+});
+
+test('provider: 400 de saldo da nossa conta também estorna', function () {
+    Http::fake(['sollos.test/consultas/executar/39' => Http::response(
+        ['success' => false, 'message' => 'Saldo insuficiente para executar a consulta.'], 400,
+    )]);
+
+    expect((new SollosProvider)->consultar('39', ['cpf' => '01185774688'])->status)->toBe('fatal');
+});
+
 test('provider: assíncrona busca o resultado pelo consultaId', function () {
     Http::fake([
         'sollos.test/consultas/executar/*' => Http::response(['consultaId' => 'abc', 'message' => 'Consulta enfileirada com sucesso.'], 202),

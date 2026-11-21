@@ -79,7 +79,17 @@ class TjbaSajProvider implements ConsultaProvider
                 return $this->resposta('retry', 'A API do TJBA devolveu registros não reconhecidos.');
             }
         }
+        // 🔴 Quantos o tribunal listou ANTES do nosso recorte por sistema. Sem este número os dois
+        // desfechos abaixo eram o mesmo `nao_encontrado`, e o segundo virava "nada consta" sobre uma
+        // resposta em que a origem LISTOU o documento — só que em outro sistema dela.
+        $naRelacao = count($lista);
         $lista = array_values(array_filter($lista, fn ($r) => $r['sistemaOrigem'] === $sistema));
+        // 🔴 Medido em 2026-11-07: o `path` é `cpfCnpj/{doc}` IGUAL para os dois graus — uma só
+        // resposta da origem carrega SAJPG e SAJSG, e cada fonte descarta as linhas da outra. O
+        // mesmo CNPJ devolveu 24 linhas no 1º grau e 3 no 2º, da MESMA relação. Publicar o número
+        // descartado é o que permite o card dizer "24 aqui, 3 em outro acervo deste tribunal" em
+        // vez de deixar o recorte passar por acervo inteiro.
+        $noutroSistema = $naRelacao - count($lista);
         if ($numero !== '') {
             foreach ($lista as $registro) {
                 if (preg_replace('/\D/', '', $registro['numProcessoCnj']) !== $numero) {
@@ -88,6 +98,14 @@ class TjbaSajProvider implements ConsultaProvider
             }
         }
         if ($lista === []) {
+            // A origem respondeu `200` COM relação: ela conhece este documento. Dizer Negativa aqui
+            // afirmaria ausência de processo sobre uma busca que deu resultado, e é o que explica a
+            // oscilação medida em 06/11/2026 (mesmo CNPJ: 4 processos, depois "nada consta").
+            if ($naRelacao > 0) {
+                return $this->resposta('sucesso', 'A relação do tribunal não traz processo deste alvo no acervo consultado.',
+                    ['relacao_outro_sistema' => $naRelacao], paginas: $paginas);
+            }
+
             return $this->resposta('nao_encontrado', 'Nenhum processo deste alvo no acervo SAJ consultado.', paginas: $paginas);
         }
         $total = count($lista);
@@ -136,6 +154,7 @@ class TjbaSajProvider implements ConsultaProvider
         return $this->resposta('sucesso', data: ['processos' => $processos, 'pagina_atual' => 1,
             'paginas' => 1, 'total_encontrado' => $total, 'relacao_truncada' => $total > $limite,
             'fichas_truncadas' => count(array_filter($processos, fn ($p) => $p['movimentacoes_nao_servidas'])),
+            'relacao_outro_sistema' => $noutroSistema,
             'acervo_historico' => true], paginas: $paginas);
     }
 

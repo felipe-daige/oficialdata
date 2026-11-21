@@ -519,6 +519,9 @@ class ComprovanteArquivador
                 'fonteLabel' => $rotulo,
                 'chaveFonte' => $chaveFonte,
                 'documento' => (string) ($contexto['documento'] ?? ''),
+                // Busca por telefone, placa, e-mail ou nome: o comprovante abre pelo termo
+                // pesquisado e por quem a origem revelou, não por quem pediu.
+                'busca' => is_array($contexto['busca'] ?? null) ? $contexto['busca'] : null,
                 'alvoNome' => (string) ($contexto['alvo_nome'] ?? ''),
                 'mensagemOrigem' => (string) ($contexto['mensagem'] ?? ''),
                 'codigo' => $contexto['codigo'] ?? null,

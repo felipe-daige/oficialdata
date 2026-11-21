@@ -217,9 +217,67 @@ it('dia único acima de 30 ou orçamento esgotado vira período pendente, nunca 
     $f = new TjbaPjePrimeiroGrauFonte;
     $r = app(TjbaPjeProvider::class)->consultar($f->slug(), ['documento' => '29979036000140', 'somente_relacao' => true]);
     $d = $r->raw['data'][0];
+    // 🔴 O buraco sai com TAMANHO, não como "pode faltar período": a origem declarou 50 (com corte,
+    // logo piso) e entregou 30, então faltam ao menos 20. As duas fatias filhas nem foram buscadas,
+    // e isso vem declarado em vez de somado como zero.
+    $bloco = $f->normalizar($r->raw)['tjba_pje_primeiro_grau'];
     expect($r->status)->toBe('sucesso')->and($d['processos'])->toHaveCount(30)
         ->and($d['relacao_truncada'])->toBeTrue()->and($d['periodos_pendentes'])->toHaveCount(2)
-        ->and($f->normalizar($r->raw)['tjba_pje_primeiro_grau']['mensagem'])->toContain('possivelmente incompleta');
+        ->and($d['periodos_pendentes'][0]['declarados'])->toBeNull()
+        ->and($d['relacao_raiz'])->toBe(['declarados' => 50, 'limitada' => true])
+        ->and($bloco['relacao_limitada'])->toBeTrue()
+        ->and($bloco['mensagem'])->toContain('Lista incompleta')
+        ->and($d['periodos_pendentes'][0]['motivo'])->toBe('nao_pesquisado')
+        ->and($bloco['mensagem'])->toContain('Faltam ao menos 20 processo(s) em 2 período(s) de autuação')
+        // 🔴 "não chegaram a ser pesquisados", NUNCA "não responderam": o limite é nosso
+        // (orçamento de captchas), e culpar a origem por ele é afirmação falsa sobre o tribunal.
+        ->and($bloco['mensagem'])->toContain('2 período(s) de autuação não chegaram a ser pesquisados por limite desta consulta')
+        ->and($bloco['mensagem'])->not->toContain('não responderam');
+});
+
+it('PJe não inventa tamanho quando a origem corta toda contagem em 50', function () {
+    // 🔴 Forma MEDIDA em 07/11/2026 no Bradesco (`60746948000112`), R$ 1,56 em 39 captchas: a
+    // relação entregou 514 processos, 32 janelas de autuação (1987 a 2026) nunca foram pesquisadas,
+    // e a raiz declarou `50, limitada` — porque o PJe BA corta TODA contagem em "somente os 50
+    // primeiros". Logo `50 - 514` é negativo e a frase "Faltam N" não pode aparecer: para litigante
+    // massivo o tamanho do buraco é indeclarável pela origem, e o que se declara é quantas janelas
+    // ficaram de fora e qual intervalo elas cobrem.
+    $pendentes = [];
+    foreach ([['1987-03-20', '1989-03-12'], ['2024-11-14', '2025-11-10'], ['2025-11-11', '2026-11-06']] as [$de, $ate]) {
+        $pendentes[] = ['de' => $de, 'ate' => $ate, 'declarados' => null, 'entregues' => 0,
+            'limitada' => null, 'motivo' => 'nao_pesquisado'];
+    }
+    $raw = ['data' => [['processos' => [['processo' => '8000001-00.2024.8.05.0001']], 'pagina_atual' => 1,
+        'paginas' => 1, 'total_encontrado' => 514, 'relacao_truncada' => true,
+        'periodos_pendentes' => $pendentes, 'relacao_raiz' => ['declarados' => 50, 'limitada' => true]]]];
+
+    $bloco = (new TjbaPjePrimeiroGrauFonte)->normalizar($raw)['tjba_pje_primeiro_grau'];
+
+    expect($bloco['relacao_limitada'])->toBeTrue()
+        ->and($bloco['mensagem'])->not->toContain('Faltam')
+        ->and($bloco['mensagem'])->toContain('3 período(s) de autuação não chegaram a ser pesquisados')
+        ->and($bloco['mensagem'])->toContain('cobrindo 20/03/1987 a 06/11/2026')
+        ->and($bloco['mensagem'])->toContain('a origem não publica quantos processos há neles');
+});
+
+it('PJe declara o tamanho do buraco pela fatia que a origem contou', function () {
+    // Fatia pendente que RESPONDEU: dia único com 42 declarados e 30 entregues — o buraco é exato
+    // (12), não piso, e é o número que a frase genérica anterior escondia.
+    $hoje = now('America/Sao_Paulo')->toDateString();
+    config(['consultas.providers.tjba_pje.max_buscas_particao' => 1]);
+    Http::fakeSequence()->push(tjbaPjeFormTeste())->push(tjbaPjeRelacaoTeste(1, 30, 42));
+    $f = new TjbaPjePrimeiroGrauFonte;
+    $r = app(TjbaPjeProvider::class)->consultar($f->slug(), [
+        'documento' => '29979036000140', 'somente_relacao' => true, 'autuacao_desde' => $hoje,
+    ]);
+    $d = $r->raw['data'][0];
+
+    expect($d['periodos_pendentes'])->toHaveCount(1)
+        ->and($d['periodos_pendentes'][0]['declarados'])->toBe(42)
+        ->and($d['periodos_pendentes'][0]['entregues'])->toBe(30)
+        ->and($d['periodos_pendentes'][0]['limitada'])->toBeFalse()
+        ->and($f->normalizar($r->raw)['tjba_pje_primeiro_grau']['mensagem'])
+        ->toContain('Faltam 12 processo(s) em 1 período(s) de autuação');
 });
 
 it('falha passageira da origem é retentada; fatia que falha três vezes fica pendente', function () {

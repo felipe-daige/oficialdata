@@ -9,10 +9,10 @@ use App\Support\Egresso\Egresso;
  * MA, MT, PA, PI, RO, RR, TO), 1º e 2º grau, sem captcha. Medida em 2026-10-16.
  *
  * Card ÚNICO para os dois graus: a busca por CPF/CNPJ lê os dois e o grau vai POR PROCESSO (como no
- * TJMT); por número, o provider abre a ficha no grau em que o processo está. A origem mostra no
- * máximo 30 processos por busca e não pagina — o provider particiona por data de autuação e
- * declara em `periodos_pendentes` o que não coube. Sem teto declarado aqui: a relação não é corte.
- * `caderno()` é inerte. Contrato: docs/provedores/trf1/pje-consulta-publica.md.
+ * TJMT); por número, o provider abre a ficha no grau em que o processo está. A origem (API JSON do
+ * PJe 2.x desde 13/11/2026) mostra no máximo 300 processos por busca — o provider particiona por
+ * data de autuação e declara em `periodos_pendentes` o que não coube. Sem teto declarado aqui: a
+ * relação não é corte. `caderno()` é inerte. Contrato: docs/provedores/trf1/README.md.
  */
 class Trf1PjeProcessosFonte extends EsajProcessosFonteBase
 {

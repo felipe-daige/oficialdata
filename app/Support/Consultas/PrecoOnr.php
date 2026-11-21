@@ -18,10 +18,10 @@ final class PrecoOnr
         // `ExecutarLoteAvulsoService::aplicarFranquia()` na célula que a cota cobriu, na tela e na
         // API, e viaja no alvo do job para o preço congelado do pedido (estorno) bater com o débito.
         // 🔴 Toda chamada pela API paga a operação UMA vez (Felipe, 2026-10-16): ou gasta 1 da cota,
-        // ou a NOSSA parte não fica abaixo do piso `api.preco_consulta`. Na cota, só o emolumento —
+        // ou a NOSSA parte não fica abaixo do piso `api.piso_taxa_cartorio`. Na cota, só o emolumento —
         // a assinatura já pagou captcha, robô e servidor; ao custo, a taxa some mas o piso fica.
         $piso = ($alvo['canal'] ?? null) === MargemOnrResolver::CANAL_API
-            ? max(0.0, (float) config('api.preco_consulta', 0.30))
+            ? max(0.0, (float) config('api.piso_taxa_cartorio', 0.30))
             : 0.0;
 
         // Desde 2026-10-27 a cota cobra a taxa reduzida do degrau (`taxaNaCota`), congelada no alvo
@@ -41,6 +41,42 @@ final class PrecoOnr
             return ['taxa' => $piso, 'cobertura_pct' => 0.0, 'operacional' => 0.0];
         }
 
+        // Taxa de cartório COMBINADA COM A CONTA (Felipe, 2026-10-29): vale na tela e na API, com a
+        // execução por nossa conta — igual ao que a cota faz. Os dois caminhos vizinhos não serviam:
+        // o acordo personalizado troca a tabela de preço inteira (na conta 79 mudou 313 preços e foi
+        // revertido) e o piloto da API concede a taxa do Integrador, igual para todos os que entram nele.
+        $combinada = self::taxaCombinadaDaConta($fonte, $userId);
+        if ($combinada !== null) {
+            $explicacao['motivo'] = 'preco_negociado';
+            $explicacao['piso_minimo_aplicado'] = $combinada < $piso;
+
+            return ['taxa' => max($piso, $combinada), 'cobertura_pct' => 0.0, 'operacional' => 0.0, 'execucao_absorvida' => true];
+        }
+
+        // Plano da categoria INTEGRADOR (Felipe, 2026-10-30): taxa de atacado nos dois canais, com a
+        // execução por nossa conta. Vem DEPOIS do acordo por conta — exceção negociada continua
+        // soberana — e ANTES do canal, porque o que define o preço é o plano, não o transporte.
+        $integrador = self::taxaDoPlanoIntegrador($fonte, $userId);
+        if ($integrador !== null) {
+            $explicacao['motivo'] = 'taxa_integrador';
+            $explicacao['piso_minimo_aplicado'] = $integrador < $piso;
+
+            return ['taxa' => max($piso, $integrador), 'cobertura_pct' => 0.0, 'operacional' => 0.0, 'execucao_absorvida' => true];
+        }
+
+        // Taxa do DEGRAU do plano (Felipe, 2026-10-31), nos dois canais, com a execução por nossa
+        // conta. Vem ANTES do canal pelo mesmo motivo do integrador: quem define o preço é o plano,
+        // não o transporte — um Escritório que integra não deve pagar a tabela do avulso. Antes de
+        // 31/10 esta taxa só existia DENTRO da cota; o cartório virou extraordinário
+        // ({@see \App\Support\Planos\EscadaPlanos::cartorioNaCota}) e a taxa passou a valer sempre.
+        $doPlano = self::taxaDoDegrau($fonte, $userId);
+        if ($doPlano !== null) {
+            $explicacao['motivo'] = 'taxa_do_plano';
+            $explicacao['piso_minimo_aplicado'] = $doPlano < $piso;
+
+            return ['taxa' => max($piso, $doPlano), 'cobertura_pct' => 0.0, 'operacional' => 0.0, 'execucao_absorvida' => true];
+        }
+
         if (($alvo['canal'] ?? null) === MargemOnrResolver::CANAL_API) {
             // Condição aceita pelo servidor, conservada para a conferência assíncrona.
             if (isset($alvo['_preco_onr'][$fonte])) {
@@ -52,13 +88,9 @@ final class PrecoOnr
                 return ['taxa' => 0.0, 'cobertura_pct' => 0.0, 'operacional' => 0.0, 'percentual_legado' => (float) $alvo['_margem_onr_pct']];
             }
 
-            // Piloto de API vigente segue na taxa combinada até o último dia (reajuste de
-            // 2026-10-14): mudar o preço no meio do teste é mudar a regra do teste.
-            $piloto = self::taxasDoPiloto($userId);
-            $taxas = $piloto ?? (array) config('api.onr_taxas', []);
-            if ($piloto !== null) {
-                $explicacao['motivo'] = 'preco_negociado';
-            }
+            // O piloto NÃO chega aqui: desde 2026-11-10 ele paga a taxa do Integrador, resolvida
+            // acima junto com o plano. Esta é a tabela de quem não tem plano nem piloto.
+            $taxas = (array) config('api.onr_taxas', []);
             $explicacao['piso_minimo_aplicado'] = (float) ($taxas[$fonte] ?? 0) < $piso;
 
             return ['taxa' => max($piso, (float) ($taxas[$fonte] ?? 0)), 'cobertura_pct' => 0.0, 'operacional' => 0.0];
@@ -72,23 +104,90 @@ final class PrecoOnr
     }
 
     /**
-     * Taxas de API do piloto (`api.onr_taxas_piloto`) quando a conta está em piloto vigente E foi
-     * vendida nessa taxa (`api.onr_taxas_piloto_contas`). Piloto sozinho só abre o acesso.
+     * Taxa combinada com a CONTA (`planos.onr.taxas_por_conta`), em qualquer canal. `null` = sem
+     * acordo de taxa nesta fonte; fonte ausente no mapa da conta segue o preço normal, para o
+     * acordo cobrir só o que foi negociado.
      */
-    private static function taxasDoPiloto(int $userId): ?array
+    private static function taxaCombinadaDaConta(string $fonte, int $userId): ?float
     {
-        $taxas = (array) config('api.onr_taxas_piloto', []);
-        $conta = $taxas !== [] && $userId > 0 ? User::find($userId)?->accountOwner()->ownedAccount()->first() : null;
+        $mapa = (array) config('planos.onr.taxas_por_conta', []);
+        if ($mapa === [] || $userId <= 0) {
+            return null;
+        }
+        $conta = User::find($userId)?->accountOwner()->ownedAccount()->first();
+        $taxa = $conta === null ? null : ($mapa[$conta->id][$fonte] ?? null);
 
-        return $conta !== null
-            && in_array($conta->id, array_map('intval', (array) config('api.onr_taxas_piloto_contas', [])), true)
-            && \App\Support\AcessoApi::emPiloto($conta) ? $taxas : null;
+        return is_numeric($taxa) ? max(0.0, (float) $taxa) : null;
     }
 
     /**
-     * Taxa do cartório DENTRO da cota para este usuário (tela e API): a do degrau do plano
-     * (`planos.onr.taxas_na_cota`), zero nas contas com promessa de custo. `null` = o plano não
-     * põe cartório na cota.
+     * Taxa de atacado do plano da categoria integrador (`planos.integradores.<codigo>.taxas`).
+     * `null` = o plano contratado não é de integrador (nem piloto vigente), ou a taxa não cobre
+     * esta fonte.
+     *
+     * 🔴 **O piloto da API paga ESTA taxa** (Felipe, 2026-11-10). Antes havia uma tabela própria
+     * (`api.onr_taxas_piloto`, 5/10/15) mais a lista das contas que a tinham comprado: um terceiro
+     * preço de cartório, que o sistema não oferece em lugar nenhum, então quem testava via um
+     * número que não existiria depois do teste. O piloto é o plano Integrador por 15 dias — o
+     * mesmo preço de quem assina —, e por isso vale nos DOIS canais, como a taxa do plano.
+     */
+    private static function taxaDoPlanoIntegrador(string $fonte, int $userId): ?float
+    {
+        // Sem categoria integrador configurada não há plano para resolver: não vale carregar o
+        // usuário e as capabilities em TODO cálculo de preço de cartório.
+        $integradores = (array) config('planos.integradores', []);
+        if ($integradores === []) {
+            return null;
+        }
+        $user = $userId > 0 ? User::find($userId) : null;
+        if ($user === null) {
+            return null;
+        }
+        $caps = \App\Support\Planos\EscadaPlanos::caps($user);
+        if (($caps['categoria'] ?? null) === \App\Models\SubscriptionPlan::CATEGORIA_INTEGRADOR) {
+            // O plano que VALE, não o contratado: no trial de integrador a conta é Gratuito.
+            $codigo = \App\Support\Planos\EscadaPlanos::codigo($user);
+        } else {
+            // Piloto vigente sem assinatura: a condição do teste É a do Integrador, até o último
+            // dia (`AcessoApi::emPiloto`, dia comercial de Brasília). Depois disso o preço volta
+            // sozinho para a tabela do canal, sem mexer em config nenhuma.
+            $conta = $user->accountOwner()->ownedAccount()->first();
+            if ($conta === null || ! \App\Support\AcessoApi::emPiloto($conta)) {
+                return null;
+            }
+            $codigo = (string) array_key_first($integradores);
+        }
+        $taxa = config("planos.integradores.{$codigo}.taxas.{$fonte}");
+
+        return is_numeric($taxa) ? max(0.0, (float) $taxa) : null;
+    }
+
+    /**
+     * Taxa do degrau da escada do plano contratado (`planos.onr.taxas_por_degrau`). `null` = o
+     * plano não está na escada ordinária (Gratuito, investigativo, integrador) ou a cota dele não
+     * alcança nem o primeiro degrau — nesses casos quem responde é o canal ou a tabela da tela.
+     */
+    private static function taxaDoDegrau(string $fonte, int $userId): ?float
+    {
+        $user = $userId > 0 ? User::find($userId) : null;
+        if ($user === null) {
+            return null;
+        }
+        $degrau = \App\Support\Planos\EscadaPlanos::degrauCartorio(\App\Support\Planos\EscadaPlanos::caps($user));
+        $taxa = $degrau === null ? null : config("planos.onr.taxas_por_degrau.{$degrau}.{$fonte}");
+
+        return is_numeric($taxa) ? max(0.0, (float) $taxa) : null;
+    }
+
+    /**
+     * ⚠️ **Caminho LEGADO desde 2026-10-31.** O cartório virou extraordinário
+     * ({@see \App\Support\Planos\EscadaPlanos::cartorioNaCota}), então `aplicarFranquia` nunca
+     * mais cobre uma fonte ONR e este método não decide cobrança nova. Fica porque
+     * `cota_sem_taxa_contas` e a marca congelada `_cota_onr_taxa` ainda descrevem pedidos
+     * PROTOCOLADOS antes da virada, cujo estorno tem de devolver o que foi debitado.
+     *
+     * Taxa do cartório dentro da cota: a do degrau do plano (`planos.onr.taxas_por_degrau`), zero
+     * nas contas com promessa de custo. `null` = o plano não põe cartório na cota (hoje, nenhum).
      */
     public static function taxaNaCota(string $fonte, User|int|null $user): ?float
     {
@@ -102,21 +201,25 @@ final class PrecoOnr
             return 0.0;
         }
 
-        return (float) config("planos.onr.taxas_na_cota.{$degrau}.{$fonte}", 0.0);
+        return (float) config("planos.onr.taxas_por_degrau.{$degrau}.{$fonte}", 0.0);
     }
 
     /** Nome de cada degrau nos textos ao cliente. O último vale "do X em diante" (é o topo da escada). */
     private const NOMES_DEGRAU = ['essencial' => 'Essencial', 'profissional' => 'Profissional', 'escritorio' => 'Escritório'];
 
     /**
-     * As taxas dentro da cota, por degrau, em uma frase — pesquisa prévia, visualização e inteiro
-     * teor, nessa ordem. Fonte ÚNICA do texto de guia, notas, PDF e vitrine: a config muda e todos
-     * acompanham, em vez de cada tela repetir números à mão.
+     * As taxas por degrau em uma frase — pesquisa prévia, visualização e inteiro teor, nessa ordem.
+     * Fonte ÚNICA do texto de guia, notas, PDF e vitrine: a config muda e todos acompanham, em vez
+     * de cada tela repetir números à mão.
+     *
+     * ⚠️ O nome diz "na cota" por história (a taxa nasceu lá em 27/10/2026). Desde 31/10 o cartório
+     * é extraordinário e a taxa vale SEMPRE, então quem chama não deve emoldurá-la com "dentro da
+     * cota" — a frase é a taxa do plano, simplesmente.
      */
     public static function textoTaxasNaCota(): string
     {
         $real = fn (float $v): string => 'R$ '.(floor($v) == $v ? (string) (int) $v : number_format($v, 2, ',', '.'));
-        $taxas = (array) config('planos.onr.taxas_na_cota', []);
+        $taxas = (array) config('planos.onr.taxas_por_degrau', []);
         $ultimo = array_key_last($taxas);
 
         $partes = [];
@@ -135,6 +238,12 @@ final class PrecoOnr
     /** A taxa da tela para um plano do catálogo, pelo `desconto` do plano em `config/planos.php`. */
     public static function paraPlano(string $fonte, string $codigo): array
     {
+        // Integrador tem taxa escrita, não desconto sobre a tabela da tela.
+        $taxa = config("planos.integradores.{$codigo}.taxas.{$fonte}");
+        if (is_numeric($taxa)) {
+            return ['taxa' => (float) $taxa, 'cobertura_pct' => 0.0, 'operacional' => 0.0];
+        }
+
         $desconto = config("planos.escada.{$codigo}.desconto") ?? config("planos.investigativos.{$codigo}.desconto") ?? 0;
 
         return self::comDesconto($fonte, (float) $desconto);
@@ -170,7 +279,7 @@ final class PrecoOnr
     {
         $condicao ??= self::condicao($fonte, $alvo);
         // Na cota a execução é nossa: o assinante paga emolumento + a taxa do degrau.
-        if (($condicao['na_cota'] ?? false) || ($condicao['so_emolumento'] ?? false)) {
+        if (($condicao['na_cota'] ?? false) || ($condicao['so_emolumento'] ?? false) || ($condicao['execucao_absorvida'] ?? false)) {
             $execucao = 0.0;
         }
         if (isset($condicao['percentual_legado'])) {

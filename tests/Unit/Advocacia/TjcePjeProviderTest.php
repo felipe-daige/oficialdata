@@ -126,7 +126,8 @@ it('não busca por documento nem número de outro tribunal, e desligada não sai
 
     expect($r->status)->toBe('fatal')->and(Http::recorded())->toHaveCount(0);
 })->with([
-    'CNPJ' => [['documento' => '07954480000179'], 'tjce-pje/primeiro-grau', true],
+    // Desde 13/11/2026 o 1º grau busca por documento (TjcePjeDocumentoTest); o 2º grau segue só por número.
+    'CNPJ no 2º grau' => [['documento' => '07954480000179'], 'tjce-pje/segundo-grau', true],
     'número do TJMG' => [['processo' => '50016511520268130460'], 'tjce-pje/primeiro-grau', true],
     'slug do TJMG' => [['processo' => '30363764920248060001'], 'tjmg-pje/primeiro-grau', true],
     'desligada' => [['processo' => '30363764920248060001'], 'tjce-pje/primeiro-grau', false],

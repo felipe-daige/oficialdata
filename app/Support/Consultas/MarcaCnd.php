@@ -12,7 +12,7 @@ final class MarcaCnd
 
     public static function para(string $chave, array $dados): ?array
     {
-        if (! in_array($chave, ['cnd_estadual', 'cnd_estadual_direta_mg', 'cnd_municipal', 'cnd_municipal_direta'], true)) {
+        if (! in_array($chave, ['cnd_estadual', 'cnd_estadual_propria', 'cnd_estadual_direta_mg', 'cnd_municipal', 'cnd_municipal_direta'], true)) {
             return null;
         }
 
@@ -46,7 +46,7 @@ final class MarcaCnd
             JSON_THROW_ON_ERROR,
         );
 
-        if (in_array($chave, ['cnd_estadual', 'cnd_estadual_direta_mg'], true)) {
+        if (in_array($chave, ['cnd_estadual', 'cnd_estadual_propria', 'cnd_estadual_direta_mg'], true)) {
             return self::apresentar($catalogo['estados'][$uf] ?? null);
         }
 

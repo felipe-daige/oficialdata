@@ -15,6 +15,7 @@ use App\Models\ProcessoMovimentacao;
 use App\Models\VigilanciaParte;
 use App\Services\Arquivos\ArquivoUsuarioService;
 use App\Services\Consultas\ResultadoDetalhePresenter;
+use App\Services\Investigacao\Cruzamento\CruzamentoFontesService;
 use App\Services\PrivCpfDataService;
 use App\Services\Rfb\NomeCanonico;
 use App\Support\Bem;
@@ -182,6 +183,7 @@ class DossieDoNo
                 $participantes,
             ),
             'sinais' => $this->sinais($userId, $temAlvo, $porAlvo, $processos, $participanteIds),
+            'cruzamento' => $this->cruzamento($temAlvo, $porAlvo),
             'gasto' => $this->grafo->gastoDoDocumento($userId, $documento),
             'totais' => [
                 'consultas' => $consultas['total'],
@@ -189,6 +191,37 @@ class DossieDoNo
                 'processos' => $processos->count(),
             ],
         ];
+    }
+
+    /**
+     * Cruzamento de fontes do alvo: corrobora átomos (endereço, telefone) por nº de
+     * fontes e aponta divergência de identidade. Leitura pura sobre os
+     * `resultado_dados` já comprados (keyed por chave de fonte). Não consulta, não cobra.
+     *
+     * @return array{multi: list<array>, identidade: list<array>}
+     */
+    private function cruzamento(bool $temAlvo, callable $porAlvo): array
+    {
+        if (! $temAlvo) {
+            return ['multi' => [], 'identidade' => []];
+        }
+
+        $linhas = $porAlvo(ConsultaResultado::query())
+            ->where('status', ConsultaResultado::STATUS_SUCESSO)
+            ->orderByDesc('consultado_em')
+            ->limit(self::LIMITE_CONSULTAS)
+            ->get(['id', 'cliente_id', 'participante_id', 'resultado_dados']);
+
+        $resultados = [];
+        foreach ($linhas as $linha) {
+            foreach ((array) ($linha->resultado_dados ?? []) as $chave => $bloco) {
+                if (is_array($bloco)) {
+                    $resultados[] = ['chave' => (string) $chave, 'resultado' => $bloco];
+                }
+            }
+        }
+
+        return (new CruzamentoFontesService)->cruzar($resultados);
     }
 
     // ── Identidade ──────────────────────────────────────────────────────────────

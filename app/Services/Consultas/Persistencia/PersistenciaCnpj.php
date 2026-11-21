@@ -8,6 +8,7 @@ use App\Models\Participante;
 use App\Services\Consultas\ComprovanteArquivador;
 use App\Services\Consultas\Dto\ResultadoFonte;
 use App\Support\Documento;
+use Illuminate\Support\Carbon;
 
 class PersistenciaCnpj
 {
@@ -24,6 +25,23 @@ class PersistenciaCnpj
     public function comPrecosVenda(?array $precos): void
     {
         $this->precosVenda = $precos;
+    }
+
+    /**
+     * Início de cada chamada de fonte, por lote · alvo · chave. O `gravar` seguinte da mesma
+     * fonte consome a marca e grava `_fontes_meta.<chave>.inicio` + `duracao_ms` (inclui throttle
+     * e retry, que é o que o cliente espera). Chave com o alvo inteiro: o objeto pode viver entre
+     * jobs no worker, e uma marca órfã nunca pode virar a duração de outro alvo.
+     *
+     * Felipe, 11/11/2026: medir sempre quanto demora cada etapa e o total.
+     *
+     * @var array<string, Carbon>
+     */
+    private array $inicios = [];
+
+    public function iniciarFonte(int $loteId, string $alvoTipo, int $alvoId, string $chave): void
+    {
+        $this->inicios["{$loteId}:{$alvoTipo}:{$alvoId}:{$chave}"] = now();
     }
 
     /**
@@ -287,6 +305,26 @@ class PersistenciaCnpj
             'preco' => $meta[$resultado->chave]['preco'] ?? $this->precoVendaDe($resultado->chave),
             'em' => now()->toIso8601String(),
         ];
+        // Retry regrava o meta: `inicio` fica o da 1ª tentativa e `duracao_ms` SOMA as tentativas
+        // (tempo ocupado na origem; a espera do cooldown entre elas fica de fora, `em` − `inicio`
+        // a inclui).
+        $marca = "{$loteId}:{$alvoTipo}:{$alvoId}:{$resultado->chave}";
+        $anterior = (array) (($dados['_fontes_meta'] ?? [])[$resultado->chave] ?? []);
+        if (isset($anterior['inicio'])) {
+            $meta[$resultado->chave]['inicio'] = $anterior['inicio'];
+            $meta[$resultado->chave]['duracao_ms'] = (int) ($anterior['duracao_ms'] ?? 0);
+        }
+        if (isset($this->inicios[$marca])) {
+            $inicio = $this->inicios[$marca];
+            unset($this->inicios[$marca]);
+            $meta[$resultado->chave]['inicio'] ??= $inicio->format('Y-m-d\TH:i:s.vP');
+            $meta[$resultado->chave]['duracao_ms'] = ($meta[$resultado->chave]['duracao_ms'] ?? 0)
+                + max(0, (int) round(now()->getTimestampMs() - $inicio->getTimestampMs()));
+            // Fim com milissegundos, ao lado de `inicio`. `em` fica em segundos porque há leitor que
+            // o compara como texto (`RedeOficialPresenter`); com ele, fatia de menos de 1 s saía
+            // com duração negativa no relatório (TJDFT, #1130).
+            $meta[$resultado->chave]['fim'] = now()->format('Y-m-d\TH:i:s.vP');
+        }
         $dados['_fontes_meta'] = $meta;
 
         $linha->resultado_dados = $dados;

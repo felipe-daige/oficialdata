@@ -101,11 +101,14 @@ class FecharRetryService
 
             // Limpa o estorno cheio que o job do retry possa ter re-gravado p/ este alvo
             // (evita double-refund se um fechar() normal rodar depois) + o envelope já consumido.
-            Cache::forget("consulta_estorno:{$loteId}:{$tipo}:{$id}");
             // Idem a lista de fontes da cota: a reconsulta é cobrada em R$, nunca em cota, e a cota
             // destas fontes já voltou (ou não) no fechamento original. Deixá-la aqui faria um
             // `fechar()` posterior marcar de novo o que a reconsulta entregou.
-            Cache::forget("consulta_estorno_fontes:{$loteId}:{$tipo}:{$id}");
+            // Busca nacional: também as chaves por fatia (`ChavesEstornoLote`).
+            foreach (\App\Support\Consultas\ChavesEstornoLote::fatiasDoResumo(\App\Models\ConsultaLote::find($loteId)?->resultado_resumo) as $fatia) {
+                Cache::forget(\App\Support\Consultas\ChavesEstornoLote::valor((int) $loteId, (string) $tipo, (int) $id, $fatia));
+                Cache::forget(\App\Support\Consultas\ChavesEstornoLote::fontes((int) $loteId, (string) $tipo, (int) $id, $fatia));
+            }
             Cache::forget("consulta_retry_charge:{$loteId}:{$tipo}:{$id}");
         }
 

@@ -93,7 +93,7 @@ final class FranquiaConsumo
                 $servico->processosMonitorados($dono->id),
                 $ent->processosMonitoradosInclusos($user),
             ),
-            'renova_em' => $dono->hasActiveTrial() && $dono->trial_source === 'trial_empresarial_admin'
+            'renova_em' => $dono->hasActiveTrial() && \App\Support\TrialOferta::ehManual($dono->trial_source)
                 ? $dono->trial_expires_at : $inicio->copy()->addMonthNoOverflow(),
         ];
     }

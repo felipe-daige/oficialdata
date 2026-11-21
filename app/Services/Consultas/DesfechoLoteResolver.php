@@ -75,7 +75,25 @@ class DesfechoLoteResolver
         }
 
         return $lote->created_at !== null
-            && $lote->created_at->lt(now()->subMinutes($this->janelaMinutos()));
+            && $lote->created_at->lt(now()->subMinutes($this->janelaMinutosDe($lote)));
+    }
+
+    /**
+     * A janela de "travado" DESTE lote. A busca processual nacional da API roda em cadeia de fatias
+     * e leva mais que a janela padrão; fechá-la no meio estornaria tribunal que ainda ia rodar.
+     */
+    public function janelaMinutosDe(ConsultaLote $lote): int
+    {
+        if (($lote->resultado_resumo['api_slug'] ?? null) === \App\Services\Api\EspecificacaoBuscaProcessualNacional::SLUG) {
+            // Pior caso da cadeia: cada fatia pode levar o `retry_after` inteiro (job morto e
+            // re-reservado) antes da próxima começar. A busca de CNPJ tem ~10 fatias.
+            $fatias = max(1, (int) ($lote->resultado_resumo['busca_nacional']['fatias'] ?? 1));
+            $porFatia = (int) ceil((int) config('queue.connections.database.retry_after', 90) / 60);
+
+            return max($this->janelaMinutos(), (int) config('api.busca_nacional.janela_lote_minutos', 90), $fatias * $porFatia + 10);
+        }
+
+        return $this->janelaMinutos();
     }
 
     /**

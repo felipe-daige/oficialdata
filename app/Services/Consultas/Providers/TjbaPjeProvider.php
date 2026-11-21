@@ -117,7 +117,8 @@ class TjbaPjeProvider implements ConsultaProvider
                 }
                 $orcamento = max(1, (int) config('consultas.providers.tjba_pje.max_buscas_particao', 25));
                 $pendentes = [];
-                $lista = $this->particionar($filtro, new \DateTimeImmutable($desde), new \DateTimeImmutable(now('America/Sao_Paulo')->toDateString()), $orcamento, $pendentes);
+                $raiz = null;
+                $lista = $this->particionar($filtro, new \DateTimeImmutable($desde), new \DateTimeImmutable(now('America/Sao_Paulo')->toDateString()), $orcamento, $pendentes, $raiz);
             }
             $lista = array_values(array_column($lista, null, 'processo'));
             if ($lista === [] && $pendentes !== []) {
@@ -145,6 +146,10 @@ class TjbaPjeProvider implements ConsultaProvider
             return $this->resposta($total ? 'sucesso' : 'nao_encontrado', null, ['data' => [[
                 'processos' => $lista, 'pagina_atual' => 1, 'paginas' => 1, 'total_encontrado' => $total,
                 'relacao_truncada' => $pendentes !== [], 'periodos_pendentes' => $pendentes,
+                // O que a origem declarou para o período INTEIRO, antes de qualquer corte: é o único
+                // número disponível quando as fatias pendentes nem responderam (`declarados` null).
+                // `limitada` significa corte em 50 — total é PISO, nunca contagem.
+                'relacao_raiz' => $raiz ?? null,
                 'buscas_realizadas' => $this->buscas, 'homonimos_descartados' => $homonimos,
                 'fichas_truncadas' => count(array_filter($lista, fn ($p) => $p['movimentacoes_nao_servidas'] ?? true)),
             ]]], true);
@@ -167,7 +172,7 @@ class TjbaPjeProvider implements ConsultaProvider
      * tempo cresce com a PROFUNDIDADE da árvore, não com o número de buscas. Sequencial, uma OAB
      * com ~230 processos estourou o tempo do job em 17 buscas (2026-10-05).
      */
-    private function particionar(array $filtro, \DateTimeImmutable $de, \DateTimeImmutable $ate, int &$orcamento, array &$pendentes): array
+    private function particionar(array $filtro, \DateTimeImmutable $de, \DateTimeImmutable $ate, int &$orcamento, array &$pendentes, ?array &$raiz = null): array
     {
         $nos = [['de' => $de, 'ate' => $ate, 'tentativas' => 0, 'r' => null, 'filhos' => [], 'estado' => 'aberto']];
         $fila = [0];
@@ -215,6 +220,10 @@ class TjbaPjeProvider implements ConsultaProvider
             }
         }
 
+        if (isset($nos[0]['r'])) {
+            $raiz = ['declarados' => (int) $nos[0]['r']['total'], 'limitada' => (bool) $nos[0]['r']['limitada']];
+        }
+
         return $this->coletar($nos, 0, $pendentes)[0];
     }
 
@@ -226,7 +235,31 @@ class TjbaPjeProvider implements ConsultaProvider
             return [$no['r']['lista'], false];
         }
         if ($no['estado'] !== 'dividido') {
-            $pendentes[] = [$no['de']->format('Y-m-d'), $no['ate']->format('Y-m-d')];
+            // 🔴 O TAMANHO do buraco, não só onde ele está. A fatia pendente quase sempre tem o
+            // total DECLARADO pela origem (ela só deixa de declarar quando a busca nem respondeu, e
+            // aí `r` é null): sem gravar esse número, a fonte só conseguia dizer "pode faltar
+            // período", que é verdade inútil — o cliente não sabe se faltam 2 ou 400 processos.
+            // `declarados` null = fatia sem contagem da origem, buraco de tamanho desconhecido;
+            // `limitada` = a origem cortou em 50 e o total é PISO, não contagem.
+            //
+            // 🔴 `motivo` separa dois fatos que viravam a mesma frase e NÃO são a mesma coisa:
+            // `nao_pesquisado` = a fatia nunca foi buscada porque o orçamento de captchas ou o
+            // tempo acabou (medido em 07/11/2026 no Bradesco: 32 janelas assim, de 1987 a 2026,
+            // com 39 das 40 buscas gastas); `falhou` = foi buscada e a origem não respondeu 3×;
+            // `contado` = a origem declarou o total da fatia e o buraco é subtração exata.
+            $entregues = count($no['r']['lista'] ?? []);
+            $pendentes[] = [
+                'de' => $no['de']->format('Y-m-d'),
+                'ate' => $no['ate']->format('Y-m-d'),
+                'declarados' => isset($no['r']['total']) ? (int) $no['r']['total'] : null,
+                'entregues' => $entregues,
+                'limitada' => isset($no['r']) ? (bool) $no['r']['limitada'] : null,
+                'motivo' => match (true) {
+                    isset($no['r']['total']) => 'contado',
+                    $no['estado'] === 'pendente' => 'falhou',
+                    default => 'nao_pesquisado',
+                },
+            ];
 
             // A 1ª página de uma fatia pendente (os mais antigos dela) continua sendo processo real.
             return [$no['r']['lista'] ?? [], true];

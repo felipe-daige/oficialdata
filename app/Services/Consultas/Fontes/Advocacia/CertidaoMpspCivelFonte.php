@@ -32,9 +32,9 @@ use App\Support\Documento;
  * — o MESMO endpoint da emissão. Ela reserve o documento, não um veredito em texto. (O botão ainda
  * nasce `disabled` e só o callback do widget real do reCAPTCHA o habilita.) Não reabrir esse caminho.
  *
- * ⚠️ **A criminal NÃO acompanha.** Mesmo fluxo, mesmo endpoint, e a origem devolve `Erro 400`
- * (3 medições em 2026-09-09, PF e PJ). O provider aceita `Criminal` para o dia em que voltar não
- * exigir deploy, mas não existe fonte publicada para ela.
+ * A criminal tem fonte própria {@see CertidaoMpspCriminalFonte}. A falha `Erro 400` medida na
+ * manhã de 2026-09-09 foi transitória; voltou à tarde. Natureza é conferida pelo cabeçalho do
+ * documento, pois a frase de veredito é igual à da cível.
  *
  * ⚠️ **A origem limita cadência**: ~10 pedidos numa hora e ela começa a falhar de formas variadas.
  * Por isso a falha do provider é `retry` por padrão.

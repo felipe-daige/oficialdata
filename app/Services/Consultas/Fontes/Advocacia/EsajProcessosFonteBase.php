@@ -484,6 +484,33 @@ abstract class EsajProcessosFonteBase implements Fonte, FonteAutoDescrita, Fonte
         }
 
         $registros = $this->registrosDe($raw);
+        // Linhas que a origem LISTOU para o documento e que o recorte por sistema/grau descartou.
+        $noutroSistema = (int) ($data['relacao_outro_sistema'] ?? 0);
+
+        // 🔴 A relação VEIO e não estava vazia — o tribunal conhece este documento; o que não há é
+        // processo dele NESTE acervo (sistema/grau), porque os que existem correm em outro sistema
+        // do mesmo tribunal. Negativa aqui afirmaria ausência sobre uma busca que deu resultado, e
+        // era o que produzia a oscilação medida no TJBA em 06/11/2026: o mesmo CNPJ devolveu 4
+        // processos numa chamada e "nada consta" na seguinte. Mesma regra do `documento_nao_indexado`
+        // logo acima: sem veredito, nunca "nada consta".
+        //
+        // 🔴 O guard `$registros === []` não é decoração: desde 2026-11-07 o provider publica o
+        // número também quando SOBRA processo no acervo desta fonte (medido no TJBA: o mesmo CNPJ
+        // traz 24 linhas SAJPG e 3 SAJSG na MESMA relação). Sem ele, este `return` precoce jogaria
+        // o positivo fora e devolveria INDETERMINADO com zero registros.
+        if ($noutroSistema > 0 && $registros === []) {
+            return $this->bloco([
+                'status' => 'INDETERMINADO',
+                'nada_consta' => false,
+                'total_registros' => 0,
+                'registros' => [],
+                'mensagem' => 'A relação deste tribunal traz '.$noutroSistema
+                    .' processo(s) para o documento consultado, nenhum no acervo desta fonte — eles correm em '
+                    .'outro sistema do mesmo tribunal. Esta consulta NÃO afirma ausência de processos: '
+                    .'consulte a fonte do sistema correspondente.',
+            ]);
+        }
+
         $total = (int) ($data['total_encontrado'] ?? count($registros));
         $truncadas = (int) ($data['fichas_truncadas'] ?? 0);
         // Teto MEDIDO deste acervo (`teto_relacao` na config do portal). Sem teto declarado nada é
@@ -518,7 +545,17 @@ abstract class EsajProcessosFonteBase implements Fonte, FonteAutoDescrita, Fonte
             'relacao_limitada' => $limitada,
             'relacao_parcial' => (bool) ($data['parcial'] ?? false),
             'acervos' => $data['acervos'] ?? [],
+            // 🔴 Positivo com sobra: a MESMA relação trouxe linhas que este acervo não serve, e o
+            // número delas é informação do cliente — "achei 24 aqui" sem dizer "e há 3 em outro
+            // sistema deste tribunal" faz o recorte parecer o acervo inteiro. Vale só quando há
+            // registro, porque sem registro o `return` precoce acima já respondeu INDETERMINADO.
+            'relacao_outro_sistema' => $noutroSistema,
             'mensagem' => $this->mensagem($total, count($registros), $truncadas, $limitada)
+                .($noutroSistema > 0 && $registros !== []
+                    ? ' A mesma relação do tribunal traz ainda '.$noutroSistema
+                        .' processo(s) deste documento fora do acervo desta fonte, em outro sistema ou grau dele;'
+                        .' consulte a fonte correspondente para vê-los.'
+                    : '')
                 .(($data['parcial'] ?? false) ? ' Consulta parcial: os acervos têm paginação e desfechos próprios; esta página não conclui todos eles.' : ''),
             'consultado_em' => now()->toIso8601String(),
         ]);

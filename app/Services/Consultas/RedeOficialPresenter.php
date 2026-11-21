@@ -199,8 +199,23 @@ class RedeOficialPresenter
                 $estado === 'falha' => 'erro',
                 default => null,
             };
+            // Veredito cru e o bloco do documento ARQUIVADO (a URL da origem expira), para quem lê
+            // este retrato fora da tela do lote — o cartão da Clara (20/11/2026). Mesma ordem de
+            // leitura do aviso de conclusão: `status`, depois `status_consulta`.
+            [$veredito, $documento] = [null, null];
+            foreach ($blocos as $atributo => $bloco) {
+                if (! is_array($bloco)) {
+                    continue;
+                }
+                $status = trim((string) ($bloco['status'] ?? '')) ?: trim((string) ($bloco['status_consulta'] ?? ''));
+                $veredito ??= $status !== '' ? $status : null;
+                if ($documento === null && trim((string) ($bloco['comprovante_arquivo'] ?? '')) !== '' && empty($bloco['comprovante_excluido_em'])) {
+                    $documento = (string) $atributo;
+                }
+            }
             $out[] = [
                 'chave' => $chave, 'executada' => $real, 'nome' => $fonte['nome'],
+                'veredito' => $veredito, 'documento' => $documento,
                 'marca' => \App\Support\Consultas\MarcaCnd::para($real, $dados)
                     ?? app(\App\Services\Advocacia\CatalogoFontesAvulsas::class)->marcaOrgao($chave),
                 'sigla' => SiglaFonte::de($chave, $fonte['nome']),

@@ -4,44 +4,58 @@ namespace App\Services\Consultas\Providers;
 
 use App\Services\Consultas\Contracts\ConsultaProvider;
 use App\Services\Consultas\Dto\RespostaProvider;
-use App\Services\Consultas\PjeLegado\RichFacesPje;
 use App\Support\Documento;
 use App\Support\Egresso\Egresso;
-use DOMElement;
-use DOMXPath;
-use GuzzleHttp\Cookie\CookieJar;
+use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Support\Facades\Http;
 
 /**
- * TRF1 pela consulta pública do PJe 1.x, 1º e 2º grau. hCaptcha presente e DESLIGADO
- * (`executarReCaptcha(){ if (false) {…} }`) — se religar, a busca falha em vez de afirmar vazio.
+ * TRF1 pela consulta pública do PJe **2.x** — a API JSON por trás da SPA Angular —, 1º e 2º grau.
  *
- * A relação mostra no máximo 30 processos, os mais ANTIGOS, e não pagina; o filtro de data de
- * autuação funciona e o teto vale depois dele. A busca por CPF/CNPJ divide o período ao meio
- * enquanto a janela devolver o teto, mais recente primeiro, dentro de um orçamento de buscas e de
- * tempo: o que não coube vira período pendente, nunca ausência. Medido em 2026-10-16 (Energisa MT:
- * 321 processos em 33 buscas, 410 s, de madrugada). Contrato: docs/provedores/trf1/pje-consulta-publica.md.
+ * Em 01/11/2026 a origem trocou o PJe 1.x (RichFaces, `listView.seam`) pela SPA, e o raspador
+ * antigo morreu com o `.seam` (404). A SPA lê `assets/env.js` → `apiUrl` por grau e consome
+ * `GET {apiUrl}/v1/processos`, com o envelope `{status, code, messages[], result, pageInfo}` — o
+ * mesmo da família que o `PjeConsultaPublicaProvider` já atende no TJDFT. Sem captcha: o código da
+ * SPA o suporta (header `X-Captcha-Token`), mas `env.js` do TRF1 não o liga (medido em 13/11/2026);
+ * se religar, a busca devolve erro e a janela fica pendente, nunca vazia.
+ *
+ * 🔴 **Por que não o provider genérico:** lá o teto da busca é de 2.000 e a resposta ao corte é
+ * uma janela RECENTE (o miolo some, declarado). No TRF1 o teto é de **300, mesmo com `size=300`**,
+ * e o aviso "somente os 300 primeiros" vem em `messages`; litigante de massa (INSS, CEF, União) é
+ * a regra aqui, então a partição por data — que cobre tudo dentro de um orçamento e declara o que
+ * sobrou como período pendente — rende mais que o corte.
+ *
+ * A busca por CPF/CNPJ divide o período ao meio enquanto a janela bater no teto, mais recente
+ * primeiro, dentro de um orçamento de buscas e de tempo: o que não coube vira período pendente,
+ * nunca ausência. Medido em 13/11/2026: CNPJ sem processo 0,1 s; INSS no 2º grau 28,8 s; INSS no
+ * 1º grau 85 s numa janela de 7 dias — o tempo segue a parte, não a janela.
+ *
+ * O `idProcesso` da relação é um token que MUDA a cada busca: serve só para abrir a ficha logo em
+ * seguida e nunca sai deste provider (não vira link nem dado gravado).
+ *
+ * Contrato: docs/provedores/trf1/README.md (seção de 13/11/2026).
  */
 class Trf1PjeProvider implements ConsultaProvider
 {
-    public const TETO = 30;
+    /** Teto da relação por busca, medido com `size=300` (e o default 30 × 10 páginas dá o mesmo). */
+    public const TETO = 300;
 
     /** Ponto do `Egresso`: a chave da fonte. Sem declaração própria, sai direto. */
     private const PONTO = 'trf1_pje_processos';
 
-    private const CNJ = '/\d{7}-\d{2}\.\d{4}\.4\.01\.\d{4}/';
+    private const CNJ = '/^\d{7}-\d{2}\.\d{4}\.4\.01\.\d{4}$/';
 
-    /** Frase da origem para busca aceita sem processo; qualquer OUTRA mensagem é falha. */
-    private const SEM_RESULTADO = '/Sua pesquisa n[ãa]o encontrou nenhum processo dispon[íi]vel\.?/u';
+    /** Único aviso que a origem dá numa busca aceita; qualquer OUTRA mensagem é falha. */
+    private const AVISO_TETO = '/somente os \d+ primeiros/u';
 
     /** Coleções de partes da ficha → chave do polo no registro (rótulo do card). */
-    private const POLOS = [
-        'processoPartesPoloAtivoResumidoTableBinding' => 'ativo',
-        'processoPartesPoloPassivoResumidoTableBinding' => 'passivo',
-        'processoParteOutrosInteressadosResumidoTableBinding' => 'interessados',
-    ];
+    private const POLOS = ['poloAtivo' => 'ativo', 'poloPassivo' => 'passivo', 'outrosInteressados' => 'interessados'];
 
     /** @var list<array<string, mixed>> */
     private array $evidencias = [];
+
+    /** Token da origem por processo e grau, só durante esta consulta. @var array<string, string> */
+    private array $tokens = [];
 
     private int $buscas = 0;
 
@@ -55,8 +69,9 @@ class Trf1PjeProvider implements ConsultaProvider
     public function consultar(string $slug, array $params): RespostaProvider
     {
         $this->evidencias = [];
+        $this->tokens = [];
         $this->buscas = 0;
-        $this->inicio = microtime(true);
+        $this->inicio = $this->agora();
 
         if ($slug !== 'trf1-pje/processos' || ! config('consultas.providers.trf1_pje.habilitado')) {
             return $this->resposta('fatal', 'Consulta PJe TRF1 desabilitada ou slug inválido.');
@@ -98,7 +113,7 @@ class Trf1PjeProvider implements ConsultaProvider
         $mascara = substr($numero, 0, 7).'-'.substr($numero, 7, 2).'.'.substr($numero, 9, 4).'.4.01.'.substr($numero, 16, 4);
         $achados = [];
         foreach (substr($numero, 16, 4) === '0000' ? [2, 1] : [1, 2] as $grau) {
-            $r = $this->tentar(fn () => $this->buscar($grau, ['numero' => $mascara]));
+            $r = $this->tentar(fn () => $this->buscar($grau, ['numeroProcesso' => $mascara]));
             if ($r === null) {
                 if ($achados === []) {
                     return $this->resposta('retry', 'O PJe do TRF1 não respondeu à pesquisa por número. Tente novamente.');
@@ -109,11 +124,9 @@ class Trf1PjeProvider implements ConsultaProvider
                 continue;
             }
             $processo = $r['lista'][0];
-            if ($r['total'] !== 1 || preg_replace('/\D/', '', $processo['processo']) !== $numero) {
+            if ($r['total'] !== 1 || $processo['processo'] !== $mascara) {
                 return $this->resposta('retry', 'O PJe do TRF1 não confirmou o número consultado. Tente novamente.');
             }
-            // A mesma ficha levou 9 s e 47 s em duas leituras seguidas (2026-10-16): três tentativas,
-            // como na busca, antes de devolver o processo à fila.
             $ficha = $this->tentar(fn () => $this->comFicha($processo, $grau));
             if ($ficha === null) {
                 return $this->resposta('retry', 'O PJe do TRF1 não abriu a ficha do processo. Tente novamente.');
@@ -128,7 +141,7 @@ class Trf1PjeProvider implements ConsultaProvider
 
     private function porDocumento(string $documento, \DateTimeImmutable $desde, bool $somenteRelacao): RespostaProvider
     {
-        $filtro = ['documento' => (string) Documento::formatar($documento)];
+        $filtro = ['documento' => $documento];
         $hoje = new \DateTimeImmutable(now('America/Sao_Paulo')->toDateString());
         $orcamento = max(2, (int) config('consultas.providers.trf1_pje.max_buscas', 40));
         $reserva = min($orcamento - 1, max(1, (int) config('consultas.providers.trf1_pje.buscas_reservadas_2g', 8)));
@@ -156,7 +169,7 @@ class Trf1PjeProvider implements ConsultaProvider
         $teto = $somenteRelacao ? 0 : max(0, (int) config('consultas.providers.trf1_pje.max_fichas', 0));
         $naoAbertas = 0;
         foreach ($lista as $i => $processo) {
-            if ($i < $teto && ! $this->tempoEsgotado($prazo)) {
+            if ($i < $teto && $this->cabeChamada($prazo)) {
                 try {
                     $lista[$i] = $this->comFicha($processo, $processo['grau']);
 
@@ -172,7 +185,7 @@ class Trf1PjeProvider implements ConsultaProvider
     }
 
     /**
-     * Divide [de, ate] ao meio enquanto a janela devolver o teto. Pilha: a metade recente sai antes,
+     * Divide [de, ate] ao meio enquanto a janela bater no teto. Pilha: a metade recente sai antes,
      * então se o orçamento ou o tempo acabar fica pendente o acervo antigo. Dia único no teto e
      * janela que falha três vezes também ficam pendentes. Cada tentativa gasta uma busca.
      *
@@ -189,7 +202,7 @@ class Trf1PjeProvider implements ConsultaProvider
         while ($pilha !== []) {
             [$a, $b] = array_pop($pilha);
             $r = null;
-            for ($t = 1; $t <= 3 && $r === null && $usadas < $orcamento && ! $this->tempoEsgotado($prazo); $t++) {
+            for ($t = 1; $t <= 3 && $r === null && $usadas < $orcamento && $this->cabeChamada($prazo); $t++) {
                 $usadas++;
                 try {
                     $r = $this->buscar($grau, $filtro, $a, $b);
@@ -208,7 +221,7 @@ class Trf1PjeProvider implements ConsultaProvider
             foreach ($r['lista'] as $p) {
                 $achados[$p['processo']] = $p;
             }
-            if ($r['total'] < self::TETO && ! $r['limitada']) {
+            if (! $r['limitada']) {
                 continue;
             }
             if ($a == $b) {
@@ -225,95 +238,83 @@ class Trf1PjeProvider implements ConsultaProvider
     }
 
     /**
-     * Uma pesquisa = sessão nova de formulário. A origem devolve a MESMA tabela vazia com
-     * "resultados encontrados" sem número quando o banco dela falha ("Falha na transação", medido
-     * em 2026-10-16): zero só com a frase de vazio, e qualquer outra mensagem é falha.
+     * Uma pesquisa = uma chamada (`size` = teto). Vazio só com `status = ok`, lista vazia e
+     * `count = 0`; envelope incompleto, contagem que não fecha ou mensagem que não seja o aviso de
+     * teto é falha da janela.
      *
-     * @param  array<string, string>  $filtro  `documento` (com máscara) ou `numero` (CNJ com máscara)
+     * @param  array<string, string>  $filtro  `documento` (só dígitos) ou `numeroProcesso` (CNJ com máscara)
      * @return array{total: int, limitada: bool, lista: list<array<string, mixed>>}
      */
     private function buscar(int $grau, array $filtro, ?\DateTimeImmutable $de = null, ?\DateTimeImmutable $ate = null): array
     {
-        $pje = $this->pje($grau);
-        $f = $pje->formulario();
-        if (! preg_match('/function executarReCaptcha\(\)\s*\{\s*if \(false\)/', $f['html'])) {
-            throw new \RuntimeException('O PJe do TRF1 ligou o captcha da consulta pública.');
+        $query = ['page' => 0, 'size' => self::TETO] + $filtro;
+        if ($de !== null && $ate !== null) {
+            // 🔴 O fim da origem é EXCLUSIVO — ela compara com a meia-noite do dia. Medido em
+            // 13/11/2026 na Energisa (2º grau): [11/02, 11/02] = 0, [11/02, 12/02] = 1 (autuado
+            // 11/02 14h03) e [1960, 11/02] + [11/02, 14/11] = 176 + 14 = 190, o total exato. Mandar
+            // `$ate` cru zera toda janela de um dia e corta o dia de hoje da janela de topo — e zero
+            // aqui é veredito de ausência. Dentro do provider o período é fechado em dias; na
+            // origem vai como [de, ate + 1).
+            $query += ['dataAutuacaoInicio' => $de->format('Y-m-d'), 'dataAutuacaoFim' => $ate->modify('+1 day')->format('Y-m-d')];
         }
-        $campos = $f['campos'];
-        $nomes = ['numero' => 'fPP:numProcesso-inputNumeroProcessoDecoration:numProcesso-inputNumeroProcesso',
-            'documento' => 'fPP:dpDec:documentoParte'];
-        foreach ($filtro as $chave => $valor) {
-            $campos[$nomes[$chave]] = $valor;
-        }
-        foreach (['Inicio' => $de, 'Fim' => $ate] as $lado => $data) {
-            if ($data !== null) {
-                $campos["fPP:dataAutuacaoDecoration:dataAutuacao{$lado}InputDate"] = $data->format('d/m/Y');
-                $campos["fPP:dataAutuacaoDecoration:dataAutuacao{$lado}InputCurrentDate"] = $data->format('m/Y');
-            }
-        }
-        $campos += ['AJAXREQUEST' => '_viewRoot', 'AJAX:EVENTS_COUNT' => '1', $f['botao'] => $f['botao']];
         $this->buscas++;
-        $html = $pje->request($f['acao'], $campos);
-        if (str_contains($html, 'content="redirect"')) {
-            throw new \RuntimeException('A origem encerrou a sessão da pesquisa.');
+        $corpo = $this->get($grau, 'processos', $query);
+        $itens = $corpo['result'] ?? null;
+        $total = $corpo['pageInfo']['count'] ?? null;
+        if (! is_array($itens) || ! array_is_list($itens) || ! is_int($total)) {
+            throw new \RuntimeException('A relação do PJe do TRF1 veio sem lista ou sem contagem.');
         }
-        $x = RichFacesPje::dom($html);
-        $mensagem = RichFacesPje::mensagens($x);
-        if (trim((string) preg_replace(self::SEM_RESULTADO, '', $mensagem)) !== '') {
-            // Nunca o texto: a mensagem de erro da origem carrega URL com `jsessionid`.
-            throw new \RuntimeException('O PJe do TRF1 devolveu erro na pesquisa.');
+        $mensagens = implode(' ', array_map('strval', (array) ($corpo['messages'] ?? [])));
+        $aviso = preg_match(self::AVISO_TETO, $mensagens) === 1;
+        if (trim((string) preg_replace('/Sua consulta retornou muitos processos e somente os \d+ primeiros serão exibidos\.\s*Por favor, refine sua pesquisa\./u', '', $mensagens)) !== '') {
+            // Nunca o texto: mensagem da origem pode carregar sessão ou dado de terceiro.
+            throw new \RuntimeException('O PJe do TRF1 devolveu mensagem desconhecida na pesquisa.');
         }
-        if (! $x->query('//table[@id="fPP:processosTable"]')->item(0)) {
-            throw new \RuntimeException('Tabela de processos ausente.');
-        }
-        $lista = $pje->relacao($x, self::CNJ, fn (DOMElement $row, DOMXPath $x) => $this->linha($row, $x, $grau));
-        // Com os polos lidos, a chave `partes` (vazia, do núcleo) sai — senão o card a imprime.
-        $lista = array_map(fn (array $p) => isset($p['partes_rotulos']) ? array_diff_key($p, ['partes' => true]) : $p, $lista);
-        $total = RichFacesPje::totalDeclarado($x, $lista);
-        if ($total > self::TETO || count($lista) !== $total) {
+        if (count($itens) !== min($total, self::TETO)) {
             throw new \RuntimeException('A relação do PJe do TRF1 não fecha com o total declarado.');
         }
-        if ($total === 0 && ! preg_match(self::SEM_RESULTADO, $mensagem)) {
-            throw new \RuntimeException('O PJe do TRF1 não confirmou a ausência de processos.');
-        }
+        $lista = array_map(fn ($item) => $this->linha(is_array($item) ? $item : [], $grau), $itens);
 
-        return ['total' => $total, 'lista' => $lista,
-            'limitada' => str_contains(RichFacesPje::texto($x->query('//body')->item(0)), 'somente os '.self::TETO.' primeiros')];
+        // 300 sem aviso também é teto: a origem não pagina além disso, então não há como provar que acabou.
+        return ['total' => $total, 'lista' => $lista, 'limitada' => $aviso || $total >= self::TETO];
     }
 
     /**
-     * O que a linha publica além do número: classe, assunto, partes ("AUTOR X RÉU", PF às vezes
-     * abreviada) e a última movimentação com data. O número vem do `<b>`, nunca do texto corrido.
+     * O que a linha publica além do número: classe, assunto, o primeiro de cada polo (com "e outros")
+     * e a última movimentação com data. O token fica em `$tokens`, nunca no registro.
      *
+     * @param  array<string, mixed>  $item
      * @return array<string, mixed>
      */
-    private function linha(DOMElement $row, DOMXPath $x, int $grau): array
+    private function linha(array $item, int $grau): array
     {
-        $out = ['grau' => $grau, 'sistema_origem' => 'PJe', 'identidade_confirmada' => true, 'ultimo_evento_em' => ''];
-        $celulas = $x->query('./td', $row);
-        $processo = $celulas->item(1);
-        if (! $processo instanceof DOMElement) {
-            return $out;
+        $numero = (string) ($item['numeroProcesso'] ?? '');
+        $token = (string) ($item['idProcesso'] ?? '');
+        if (! preg_match(self::CNJ, $numero) || $token === '') {
+            throw new \RuntimeException('Registro sem CNJ do TRF1 ou sem identificador da ficha.');
         }
-        $titulo = RichFacesPje::texto($x->query('.//b', $processo)->item(0));
-        $texto = RichFacesPje::texto($processo);
-        if ($titulo !== '' && str_contains($texto, $titulo)) {
-            [$classe, $partes] = explode($titulo, $texto, 2);
-            $out['classe'] = trim($classe);
-            // Por polo, como a ficha ("ATIVO X PASSIVO" é o formato do PJe): a chave `partes` sairia
-            // no card como "Partes: Partes: …" (visto na tela em 2026-10-16).
-            $polos = preg_split('/\s+X\s+/u', trim($partes), 2);
-            $out += count($polos) === 2 && $polos[0] !== '' && $polos[1] !== ''
-                ? ['ativo' => $polos[0], 'passivo' => $polos[1], 'partes_rotulos' => ['ativo', 'passivo']]
-                : ['envolvidos' => trim($partes), 'partes_rotulos' => ['envolvidos']];
+        $this->tokens[$numero.'|'.$grau] = $token;
+
+        $out = ['processo' => $numero, 'grau' => $grau, 'sistema_origem' => 'PJe', 'identidade_confirmada' => true,
+            'ultimas_movimentacoes' => [], 'movimentacoes_nao_servidas' => true, 'ultimo_evento_em' => '',
+            'classe' => trim((string) ($item['classe'] ?? '')), 'assunto' => trim((string) ($item['assunto'] ?? ''))];
+
+        $rotulos = [];
+        foreach (['poloAtivo' => 'ativo', 'poloPassivo' => 'passivo'] as $campo => $rotulo) {
+            $polo = $item['partes'][$campo] ?? null;
+            $nome = is_array($polo) ? trim((string) ($polo['nomeParte'] ?? '')) : '';
+            if ($nome === '') {
+                continue;
+            }
+            $outros = (int) ($polo['qntOutros'] ?? 0);
+            $out[$rotulo] = $nome.($outros > 0 ? " e outros ({$outros})" : '');
+            $rotulos[] = $rotulo;
         }
-        if (preg_match(self::CNJ, $titulo, $n)) {
-            $out['processo'] = $n[0];
+        if ($rotulos !== []) {
+            $out['partes_rotulos'] = $rotulos;
         }
-        if (preg_match('/\d{4}\.4\.01\.\d{4}\s*-\s*(.+)$/u', $titulo, $a)) {
-            $out['assunto'] = trim($a[1]);
-        }
-        $movimento = RichFacesPje::texto($celulas->item(2));
+
+        $movimento = (string) ($item['ultimaMovimentacao'] ?? '');
         if (preg_match('/^(.*)\((\d{2})\/(\d{2})\/(\d{4})(?: (\d{2}:\d{2}:\d{2}))?\)\s*$/su', $movimento, $m)) {
             $hora = $m[5] ?? '';
             $out['ultimas_movimentacoes'] = [['data' => "{$m[2]}/{$m[3]}/{$m[4]}".($hora !== '' ? " {$hora}" : ''), 'movimento' => trim($m[1])]];
@@ -324,25 +325,136 @@ class Trf1PjeProvider implements ConsultaProvider
     }
 
     /**
-     * Ficha pública da linha, numa sessão própria (a paginação RichFaces guarda estado). As partes
-     * saem por polo; os "outros interessados" (MPF, fiscal da lei) quando a ficha os traz.
+     * Ficha pública: `dados`, os três polos e a trilha inteira, paginados até o total declarado.
+     * O número de `dados` tem de ser o da linha — token trocado não abre o processo errado.
      *
      * @param  array<string, mixed>  $processo
      * @return array<string, mixed>
      */
     private function comFicha(array $processo, int $grau): array
     {
-        $sufixos = array_keys(self::POLOS);
-        $ficha = $this->pje($grau)->ficha($processo['url'], $processo['processo'], array_slice($sufixos, 0, 2), [$sufixos[2]]);
-        $polos = [];
-        foreach (self::POLOS as $sufixo => $rotulo) {
-            if (($ficha['partes_colecoes'][$sufixo] ?? []) !== []) {
-                $polos[$rotulo] = implode(', ', $ficha['partes_colecoes'][$sufixo]);
+        $token = $this->tokens[$processo['processo'].'|'.$grau] ?? '';
+        if ($token === '') {
+            throw new \RuntimeException('Processo sem identificador da ficha.');
+        }
+        $base = 'processos/'.rawurlencode($token);
+        $dados = $this->get($grau, $base.'/dados', [])['result'] ?? null;
+        if (! is_array($dados) || ($dados['numeroProcesso'] ?? null) !== $processo['processo']) {
+            throw new \RuntimeException('Ficha não confirmou o número.');
+        }
+
+        $ficha = [];
+        foreach (['classeJudicial' => 'classe', 'assunto' => 'assunto', 'jurisdicao' => 'foro'] as $campo => $chave) {
+            if (trim((string) ($dados[$campo] ?? '')) !== '') {
+                $ficha[$chave] = trim((string) $dados[$campo]);
             }
         }
-        unset($ficha['partes_colecoes'], $processo['partes']);
+        $vara = array_filter([trim((string) ($dados['orgaoJulgador'] ?? '')), trim((string) ($dados['orgaoJulgadorColegiado'] ?? ''))]);
+        if ($vara !== []) {
+            $ficha['vara'] = implode(' · ', $vara);
+        }
+        if (preg_match('/^(\d{4})-(\d{2})-(\d{2})/', (string) ($dados['dataDistribuicao'] ?? ''), $d)) {
+            $ficha['distribuicao'] = "{$d[3]}/{$d[2]}/{$d[1]}";
+        }
 
-        return array_merge($processo, $ficha, $polos, ['partes_rotulos' => array_keys($polos)]);
+        $polos = [];
+        foreach (self::POLOS as $colecao => $rotulo) {
+            $partes = array_filter(array_map(fn ($p) => trim((string) ($p['participante'] ?? '')), $this->colecao($grau, $base.'/'.$colecao)));
+            if ($partes !== []) {
+                $polos[$rotulo] = implode(', ', $partes);
+            }
+        }
+
+        $movimentos = [];
+        foreach ($this->colecao($grau, $base.'/movimentacoes') as $m) {
+            $data = (string) ($m['dataAtualizacao'] ?? '');
+            if (! preg_match('/^\d{2}\/\d{2}\/\d{4}(?: \d{2}:\d{2}:\d{2})?$/', $data)) {
+                throw new \RuntimeException('Movimentação não reconhecida.');
+            }
+            $movimentos[] = ['data' => $data, 'movimento' => trim((string) ($m['movimento'] ?? ''))];
+        }
+
+        // Polos da ficha substituem os da linha (que trazem só o primeiro de cada lado).
+        $processo = array_diff_key($processo, array_flip(['ativo', 'passivo', 'interessados', 'partes_rotulos', 'partes']));
+
+        return array_merge($processo, $ficha, $polos, [
+            'partes_rotulos' => array_keys($polos),
+            'ultimas_movimentacoes' => $movimentos,
+            'total_movimentacoes' => count($movimentos),
+            'movimentacoes_nao_servidas' => false,
+        ]);
+    }
+
+    /**
+     * Coleção paginada da ficha (partes de 10 em 10 e trilha de 15 em 15 no default da origem;
+     * pedimos `tamanho_colecao`). Lê até o total declarado; contagem que muda ou não fecha é falha.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function colecao(int $grau, string $caminho): array
+    {
+        $tamanho = max(1, (int) config('consultas.providers.trf1_pje.tamanho_colecao', 100));
+        $itens = [];
+        $total = null;
+        for ($pagina = 0; $pagina < 1000; $pagina++) {
+            $corpo = $this->get($grau, $caminho, ['page' => $pagina, 'size' => $tamanho]);
+            $lote = $corpo['result'] ?? null;
+            $contagem = $corpo['pageInfo']['count'] ?? null;
+            if (! is_array($lote) || ! array_is_list($lote) || ! is_int($contagem) || ($total !== null && $contagem !== $total)) {
+                throw new \RuntimeException('Coleção da ficha sem contagem estável.');
+            }
+            $total = $contagem;
+            if ($total > 100000) {
+                throw new \RuntimeException('Ficha excedeu o limite de leitura.');
+            }
+            foreach ($lote as $item) {
+                $itens[] = is_array($item) ? $item : [];
+            }
+            if (count($itens) >= $total || $lote === []) {
+                break;
+            }
+        }
+        if (count($itens) !== $total) {
+            throw new \RuntimeException('Contagem da ficha divergente.');
+        }
+
+        return $itens;
+    }
+
+    /**
+     * Uma chamada à API do grau. Devolve o envelope com `status = ok`; qualquer outra coisa é
+     * exceção SEM o corpo da origem na mensagem. Cada chamada vira evidência com o JSON cru.
+     *
+     * @param  array<string, mixed>  $query
+     * @return array<string, mixed>
+     */
+    private function get(int $grau, string $caminho, array $query): array
+    {
+        $base = rtrim((string) config('consultas.providers.trf1_pje.'.($grau === 1 ? 'url_primeiro_grau' : 'url_segundo_grau')), '/');
+        $url = $base.'/consultapublica/api/v1/'.$caminho;
+        $resposta = $this->http()->get($url, $query);
+        $corpo = $resposta->body();
+        $this->evidencias[] = ['titulo' => "TRF1 — PJe {$grau}º grau", 'url' => $url, 'metodo' => 'GET', 'params' => $query,
+            'http' => $resposta->status(), 'bytes' => strlen($corpo), 'sha256' => hash('sha256', $corpo),
+            'formato' => 'json', 'corpo' => $corpo];
+
+        $json = $resposta->json();
+        if (! $resposta->successful() || ! is_array($json) || ($json['status'] ?? null) !== 'ok') {
+            throw new \RuntimeException("O PJe do TRF1 recusou a chamada (HTTP {$resposta->status()}).");
+        }
+
+        return $json;
+    }
+
+    private function http(): PendingRequest
+    {
+        // Só IPv4: pelo IPv6 a origem devolvia a página "PJe indisponível" (2026-10-16).
+        return Egresso::para(self::PONTO)->aplicar(Http::withOptions(['force_ip_resolve' => 'v4'])
+            ->withUserAgent((string) config('consultas.providers.trf1_pje.user_agent'))
+            ->withHeaders(['Accept-Language' => 'pt-BR,pt;q=0.9'])
+            ->acceptJson()
+            ->connectTimeout(10)
+            ->timeout((int) config('consultas.providers.trf1_pje.timeout', 90)));
     }
 
     /** @return array<string, mixed>|null */
@@ -361,22 +473,24 @@ class Trf1PjeProvider implements ConsultaProvider
         return null;
     }
 
-    private function pje(int $grau): RichFacesPje
+    /**
+     * Só começa a chamada que ainda termina antes do prazo, contando o `timeout` inteiro dela.
+     *
+     * 🔴 Conferir só "o prazo já passou?" deixava começar uma busca a segundos do limite: medido em
+     * 13/11/2026 (INSS desde 11/11), cada busca do 1º grau levou ~85 s, a última atravessou a reserva
+     * e o 2º grau ficou sem nenhuma busca — e a consulta chegou a 498 s num job de 600.
+     */
+    private function cabeChamada(int $prazo): bool
     {
-        $base = rtrim((string) config('consultas.providers.trf1_pje.'.($grau === 1 ? 'url_primeiro_grau' : 'url_segundo_grau')), '/');
-        $proxy = Egresso::para(self::PONTO)->url();
+        $margem = min(max(1, (int) config('consultas.providers.trf1_pje.timeout', 90)), intdiv(max(0, $prazo), 2));
 
-        // Só IPv4: pelo IPv6 a origem devolve a página "PJe indisponível" (2026-10-16).
-        return new RichFacesPje($base, '/consultapublica', new CookieJar, "TRF1 — PJe {$grau}º grau",
-            fn (array $e) => $this->evidencias[] = $e,
-            ['force_ip_resolve' => 'v4'] + ($proxy === null ? [] : ['proxy' => $proxy]),
-            ['User-Agent' => (string) config('consultas.providers.trf1_pje.user_agent'), 'Accept-Language' => 'pt-BR,pt;q=0.9'],
-            (int) config('consultas.providers.trf1_pje.timeout', 90));
+        return $this->agora() - $this->inicio + $margem <= $prazo;
     }
 
-    private function tempoEsgotado(int $prazo): bool
+    /** Relógio em segundos; o teste o substitui para medir o orçamento de tempo sem esperar. */
+    protected function agora(): float
     {
-        return microtime(true) - $this->inicio > $prazo;
+        return microtime(true);
     }
 
     /**

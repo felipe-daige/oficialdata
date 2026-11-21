@@ -92,6 +92,7 @@ class ResultadoDetalhePresenter
         'certidao_obito',
         'cnd_federal',
         'cnd_estadual',
+        'cnd_estadual_propria',
         // Caminho DIRETO da `cnd_estadual` em MG (CDT da SEFAZ-MG). Fica ao lado dela porque é o
         // mesmo produto — quem lê o detalhe vê "CND Estadual", não dois cards concorrentes.
         'cnd_estadual_direta_mg',
@@ -397,7 +398,9 @@ class ResultadoDetalhePresenter
         'trt10_pje_consulta_api_segundo_grau',
         'trt11_pje_consulta_api_primeiro_grau',
         'trt11_pje_consulta_api_segundo_grau',
+        'trt12_pje_consulta_api_primeiro_grau',
         'trt13_pje_consulta_api_primeiro_grau',
+        'trt12_pje_consulta_api_segundo_grau',
         'trt13_pje_consulta_api_segundo_grau',
         'trt14_pje_consulta_api_primeiro_grau',
         'trt14_pje_consulta_api_segundo_grau',
@@ -424,6 +427,9 @@ class ResultadoDetalhePresenter
         // TRF6 pelo eproc — acervo DIFERENTE do que a PJe do mesmo tribunal lê, não duplicata.
         'trf6_eproc_processos',
         'trf6_eproc_segundo_grau',
+        'trf2_eproc_rj_primeiro_grau',
+        'trf2_eproc_es_primeiro_grau',
+        'trf2_eproc_segundo_grau',
         'tjto_eproc_primeiro_grau',
         'tjto_eproc_segundo_grau',
         'trf4_processos_primeiro_grau',
@@ -438,6 +444,58 @@ class ResultadoDetalhePresenter
         // TJCE pelo PJe (2026-10-23), só por número, 1º e 2º grau.
         'tjce_pje_primeiro_grau',
         'tjce_pje_segundo_grau',
+        // AP, MA e RO pelo PJe (14/11/2026), por número e por CPF/CNPJ.
+        'tjap_pje_primeiro_grau',
+        'tjap_pje_segundo_grau',
+        'tjma_pje_primeiro_grau',
+        'tjma_pje_segundo_grau',
+        'tjro_pje_primeiro_grau',
+        'tjro_pje_segundo_grau',
+        'tjpe_pje_primeiro_grau',
+        'tjpe_pje_segundo_grau',
+        'trf5_pje_segundo_grau',
+        'trf5_pje_primeiro_grau',
+        'trf3_pje_primeiro_grau',
+        'trf3_pje_segundo_grau',
+        'tjrn_pje_primeiro_grau',
+        'tjrn_pje_segundo_grau',
+        'tjpb_pje_primeiro_grau',
+        'tjrr_projudi_primeiro_grau',
+        'tjpa_processos_primeiro_grau',
+        'pdpj_processos_tjes',
+        'pdpj_processos_tjpi',
+        'pdpj_processos_tjrs',
+        'pdpj_processos_tjam',
+        'pdpj_processos_tjpr',
+        'pdpj_processos_stj',
+        'pdpj_processos_tjac',
+        'pdpj_processos_tjal',
+        'pdpj_processos_tjap',
+        'pdpj_processos_tjba',
+        'pdpj_processos_tjce',
+        'pdpj_processos_tjdft',
+        'pdpj_processos_tjgo',
+        'pdpj_processos_tjma',
+        'pdpj_processos_tjmt',
+        'pdpj_processos_tjms',
+        'pdpj_processos_tjmg',
+        'pdpj_processos_tjpa',
+        'pdpj_processos_tjpb',
+        'pdpj_processos_tjpe',
+        'pdpj_processos_tjrj',
+        'pdpj_processos_tjrn',
+        'pdpj_processos_tjro',
+        'pdpj_processos_tjrr',
+        'pdpj_processos_tjsc',
+        'pdpj_processos_tjse',
+        'pdpj_processos_tjsp',
+        'pdpj_processos_tjto',
+        'pdpj_processos_trf1',
+        'pdpj_processos_trf2',
+        'pdpj_processos_trf3',
+        'pdpj_processos_trf4',
+        'pdpj_processos_trf5',
+        'pdpj_processos_trf6',
         'tjpr_scmpp_primeiro_grau',
         'tjpr_scmpp_segundo_grau',
         // 🔴 A consulta PÚBLICA do Projudi (2026-09-21) é outra porta do mesmo TJPR — e foi ao
@@ -521,6 +579,33 @@ class ResultadoDetalhePresenter
      * regularidade. Sem isto a coluna CERTIDÕES exibia "—" num lote que o cliente acabou de pagar,
      * e a linha inteira parecia vazia (relato do lote 275).
      */
+    /**
+     * `ORDEM` + as variantes por grau do PDPJ de reserva (18/11/2026), geradas da própria fonte: são 56
+     * chaves e fora da ordem a fonte roda, cobra e não aparece no detalhe.
+     *
+     * @return list<string>
+     */
+    private static function ordem(): array
+    {
+        static $ordem = null;
+
+        return $ordem ??= [...self::ORDEM, ...\App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte::reservasPorGrau()];
+    }
+
+    /**
+     * `SIGLAS` + as variantes por grau do PDPJ de reserva (`TRF5-PDPJ-1`), pelo mesmo motivo de `ordem()`.
+     *
+     * @return array<string, string>
+     */
+    private static function siglas(): array
+    {
+        static $siglas = null;
+
+        return $siglas ??= [...self::SIGLAS, ...\App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte::porGrau(
+            fn (string $s, int $g) => strtoupper($s).'-PDPJ-'.$g,
+        )];
+    }
+
     private const SIGLAS_DADOS = [
         'busca_cpf_por_nome' => 'NOME→CPF',
         'titular_telefone' => 'TEL→CPF',
@@ -617,6 +702,7 @@ class ResultadoDetalhePresenter
         'certidao_tjto_geral_2g' => 'TJTO',
         'cnd_federal' => 'FED',
         'cnd_estadual' => 'EST',
+        'cnd_estadual_propria' => 'EST',
         'cnd_municipal' => 'MUN',
         'cnd_municipal_direta' => 'MUN',
         'cnd_estadual_direta_mg' => 'EST',
@@ -809,7 +895,9 @@ class ResultadoDetalhePresenter
         'trt10_pje_consulta_api_segundo_grau' => 'TRT10-2',
         'trt11_pje_consulta_api_primeiro_grau' => 'TRT11-1',
         'trt11_pje_consulta_api_segundo_grau' => 'TRT11-2',
+        'trt12_pje_consulta_api_primeiro_grau' => 'TRT12-1',
         'trt13_pje_consulta_api_primeiro_grau' => 'TRT13-1',
+        'trt12_pje_consulta_api_segundo_grau' => 'TRT12-2',
         'trt13_pje_consulta_api_segundo_grau' => 'TRT13-2',
         'trt14_pje_consulta_api_primeiro_grau' => 'TRT14-1',
         'trt14_pje_consulta_api_segundo_grau' => 'TRT14-2',
@@ -837,6 +925,9 @@ class ResultadoDetalhePresenter
         // fita precisa mostrar por qual porta a resposta veio.
         'trf6_eproc_processos' => 'TRF6-EPR',
         'trf6_eproc_segundo_grau' => 'TRF6-EPR-2G',
+        'trf2_eproc_rj_primeiro_grau' => 'TRF2-RJ',
+        'trf2_eproc_es_primeiro_grau' => 'TRF2-ES',
+        'trf2_eproc_segundo_grau' => 'TRF2-2G',
         'tjto_eproc_primeiro_grau' => 'TJTO-EPR-1G',
         'tjto_eproc_segundo_grau' => 'TJTO-EPR-2G',
         'trf4_processos_primeiro_grau' => 'TRF4-1',
@@ -847,6 +938,57 @@ class ResultadoDetalhePresenter
         'tjrj_dcp_processos' => 'TJRJ-D1',
         'tjce_pje_primeiro_grau' => 'TJCE-P1',
         'tjce_pje_segundo_grau' => 'TJCE-P2',
+        'tjap_pje_primeiro_grau' => 'TJAP-P1',
+        'tjap_pje_segundo_grau' => 'TJAP-P2',
+        'tjma_pje_primeiro_grau' => 'TJMA-P1',
+        'tjma_pje_segundo_grau' => 'TJMA-P2',
+        'tjro_pje_primeiro_grau' => 'TJRO-P1',
+        'tjro_pje_segundo_grau' => 'TJRO-P2',
+        'tjpe_pje_primeiro_grau' => 'TJPE-P1',
+        'tjpe_pje_segundo_grau' => 'TJPE-P2',
+        'trf5_pje_segundo_grau' => 'TRF5-P2',
+        'trf5_pje_primeiro_grau' => 'TRF5-P1',
+        'trf3_pje_primeiro_grau' => 'TRF3-P1',
+        'trf3_pje_segundo_grau' => 'TRF3-P2',
+        'tjrn_pje_primeiro_grau' => 'TJRN-P1',
+        'tjrn_pje_segundo_grau' => 'TJRN-P2',
+        'tjpb_pje_primeiro_grau' => 'TJPB-P1',
+        'tjrr_projudi_primeiro_grau' => 'TJRR-J1',
+        'tjpa_processos_primeiro_grau' => 'TJPA-P1',
+        'pdpj_processos_tjes' => 'TJES-PDPJ',
+        'pdpj_processos_tjpi' => 'TJPI-PDPJ',
+        'pdpj_processos_tjrs' => 'TJRS-PDPJ',
+        'pdpj_processos_tjam' => 'TJAM-PDPJ',
+        'pdpj_processos_tjpr' => 'TJPR-PDPJ',
+        'pdpj_processos_stj' => 'STJ-PDPJ',
+        'pdpj_processos_tjac' => 'TJAC-PDPJ',
+        'pdpj_processos_tjal' => 'TJAL-PDPJ',
+        'pdpj_processos_tjap' => 'TJAP-PDPJ',
+        'pdpj_processos_tjba' => 'TJBA-PDPJ',
+        'pdpj_processos_tjce' => 'TJCE-PDPJ',
+        'pdpj_processos_tjdft' => 'TJDFT-PDPJ',
+        'pdpj_processos_tjgo' => 'TJGO-PDPJ',
+        'pdpj_processos_tjma' => 'TJMA-PDPJ',
+        'pdpj_processos_tjmt' => 'TJMT-PDPJ',
+        'pdpj_processos_tjms' => 'TJMS-PDPJ',
+        'pdpj_processos_tjmg' => 'TJMG-PDPJ',
+        'pdpj_processos_tjpa' => 'TJPA-PDPJ',
+        'pdpj_processos_tjpb' => 'TJPB-PDPJ',
+        'pdpj_processos_tjpe' => 'TJPE-PDPJ',
+        'pdpj_processos_tjrj' => 'TJRJ-PDPJ',
+        'pdpj_processos_tjrn' => 'TJRN-PDPJ',
+        'pdpj_processos_tjro' => 'TJRO-PDPJ',
+        'pdpj_processos_tjrr' => 'TJRR-PDPJ',
+        'pdpj_processos_tjsc' => 'TJSC-PDPJ',
+        'pdpj_processos_tjse' => 'TJSE-PDPJ',
+        'pdpj_processos_tjsp' => 'TJSP-PDPJ',
+        'pdpj_processos_tjto' => 'TJTO-PDPJ',
+        'pdpj_processos_trf1' => 'TRF1-PDPJ',
+        'pdpj_processos_trf2' => 'TRF2-PDPJ',
+        'pdpj_processos_trf3' => 'TRF3-PDPJ',
+        'pdpj_processos_trf4' => 'TRF4-PDPJ',
+        'pdpj_processos_trf5' => 'TRF5-PDPJ',
+        'pdpj_processos_trf6' => 'TRF6-PDPJ',
         'tjpr_scmpp_primeiro_grau' => 'TJPR-1',
         'tjpr_scmpp_segundo_grau' => 'TJPR-2',
         'tjpr_projudi_primeiro_grau' => 'TJPR-PJ-1',
@@ -942,6 +1084,7 @@ class ResultadoDetalhePresenter
         'certidao_tjto_geral_2g' => 'O Tribunal de Justiça do Estado do Tocantins (TJTO)',
         'cnd_federal' => 'A Receita Federal/PGFN',
         'cnd_estadual' => 'A Secretaria da Fazenda Estadual (SEFAZ)',
+        'cnd_estadual_propria' => 'A Secretaria da Fazenda Estadual (SEFAZ)',
         'cnd_municipal' => 'A Prefeitura',
         'cnd_municipal_direta' => 'A Prefeitura',
         'cnd_estadual_direta_mg' => 'A Secretaria de Estado de Fazenda de Minas Gerais (SEFAZ-MG)',
@@ -1160,7 +1303,9 @@ class ResultadoDetalhePresenter
         'trt10_pje_consulta_api_segundo_grau' => 'O Tribunal Regional do Trabalho da 10ª Região (Distrito Federal e Tocantins)',
         'trt11_pje_consulta_api_primeiro_grau' => 'O Tribunal Regional do Trabalho da 11ª Região (Amazonas e Roraima)',
         'trt11_pje_consulta_api_segundo_grau' => 'O Tribunal Regional do Trabalho da 11ª Região (Amazonas e Roraima)',
+        'trt12_pje_consulta_api_primeiro_grau' => 'O Tribunal Regional do Trabalho da 12ª Região (Santa Catarina)',
         'trt13_pje_consulta_api_primeiro_grau' => 'O Tribunal Regional do Trabalho da 13ª Região (Paraíba)',
+        'trt12_pje_consulta_api_segundo_grau' => 'O Tribunal Regional do Trabalho da 12ª Região (Santa Catarina)',
         'trt13_pje_consulta_api_segundo_grau' => 'O Tribunal Regional do Trabalho da 13ª Região (Paraíba)',
         'trt14_pje_consulta_api_primeiro_grau' => 'O Tribunal Regional do Trabalho da 14ª Região (Rondônia e Acre)',
         'trt14_pje_consulta_api_segundo_grau' => 'O Tribunal Regional do Trabalho da 14ª Região (Rondônia e Acre)',
@@ -1309,7 +1454,7 @@ class ResultadoDetalhePresenter
      */
     private const CAMINHOS_DIRETOS = CaminhoDiretoResolver::CAMINHOS_DIRETOS;
 
-    private const CERTIDOES_BADGE = ['cnd_federal', 'cnd_federal_direta', 'cnd_estadual', 'cnd_estadual_direta_mg', 'cnd_municipal', 'cnd_municipal_direta', 'crf_fgts', 'cndt'];
+    private const CERTIDOES_BADGE = ['cnd_federal', 'cnd_federal_direta', 'cnd_estadual', 'cnd_estadual_propria', 'cnd_estadual_direta_mg', 'cnd_municipal', 'cnd_municipal_direta', 'crf_fgts', 'cndt'];
 
     /**
      * Fontes que por construção não têm badge de regularidade (alias de {@see FonteSemVeredito}).
@@ -1357,7 +1502,7 @@ class ResultadoDetalhePresenter
      */
     public function esperadasDoPlano(?array $consultasIncluidas): array
     {
-        return array_values(array_intersect($consultasIncluidas ?? [], self::ORDEM));
+        return array_values(array_intersect($consultasIncluidas ?? [], self::ordem()));
     }
 
     /**
@@ -1372,7 +1517,7 @@ class ResultadoDetalhePresenter
      */
     public function esperadasTodas(?array $restringirA = null): array
     {
-        $todas = self::ORDEM;
+        $todas = self::ordem();
 
         return $restringirA === null
             ? $todas
@@ -1424,9 +1569,9 @@ class ResultadoDetalhePresenter
     /**
      * Detalhe COMPLETO da última consulta bem-sucedida de um participante, no contrato do partial
      * `autenticado.consulta.partials.detalhe-blocos` — o mesmo conteúdo do "Ver detalhes" da
-     * Consulta CNPJ e do Score Fiscal.
+     * Consulta CNPJ e do Score de Risco.
      *
-     * FONTE ÚNICA: quem precisa mostrar o resultado de um CNPJ (Consulta CNPJ, Score Fiscal,
+     * FONTE ÚNICA: quem precisa mostrar o resultado de um CNPJ (Consulta CNPJ, Score de Risco,
      * Clearance completo) monta por aqui e renderiza o MESMO partial — as telas não podem divergir
      * na leitura de `consulta_resultados` (ver memory feedback_fonte_unica_entre_features).
      *
@@ -1434,7 +1579,7 @@ class ResultadoDetalhePresenter
      *
      * @param  bool  $somenteConsultadas  true = mostra APENAS as fontes que trouxeram dado.
      *                                    Por padrão (false) as fontes que o PLANO pedia mas que não
-     *                                    voltaram viram placeholder de falha — é o que o Score Fiscal
+     *                                    voltaram viram placeholder de falha — é o que o Score de Risco
      *                                    quer (distinguir "pediu e falhou" de "não pediu").
      * @param  array<int,string>|null  $somenteFontes  Restringe a estas chaves de fonte (o `cadastro`
      *                                                 entra sempre — é a identidade do CNPJ). Serve pra um produto
@@ -1513,7 +1658,7 @@ class ResultadoDetalhePresenter
         // só porque saiu primeiro. `ORDEM` é a sequência de leitura que o resto do produto usa.
         $porChave = $registros->keyBy('tipo');
 
-        foreach (self::ORDEM as $chave) {
+        foreach (self::ordem() as $chave) {
             $registro = $porChave->get($chave);
             if ($registro === null) {
                 continue;
@@ -1528,7 +1673,7 @@ class ResultadoDetalhePresenter
                 // Fonte que se autodescreve responde antes do truncamento em 4 letras — sem isso,
                 // um tribunal novo apareceria ao cliente como `TJCE` virando `TJCE` por acaso, ou
                 // como `CERT` no caso geral. Ver `MetadadosFonte`.
-                'sigla' => self::SIGLAS[$chave] ?? MetadadosFonte::sigla($chave) ?? mb_strtoupper(mb_substr($chave, 0, 4)),
+                'sigla' => self::siglas()[$chave] ?? MetadadosFonte::sigla($chave) ?? mb_strtoupper(mb_substr($chave, 0, 4)),
                 'titulo' => $this->tituloCertidao($chave),
                 'label' => $badge['label'] ?? ($registro->status ?: '—'),
                 'hex' => $badge['hex'] ?? CertidaoBadge::HEX_NEUTRO,
@@ -1594,7 +1739,7 @@ class ResultadoDetalhePresenter
         $jaPresentes = $blocos->pluck('chave')->all();
         $blocos = $blocos
             ->concat($blocosRegistro->reject(fn ($b, $chave) => in_array($chave, $jaPresentes, true))->values())
-            ->sortBy(fn (array $b) => array_search($b['chave'] ?? '', self::ORDEM, true) ?: PHP_INT_MAX)
+            ->sortBy(fn (array $b) => array_search($b['chave'] ?? '', self::ordem(), true) ?: PHP_INT_MAX)
             ->values()
             ->all();
 
@@ -1813,13 +1958,20 @@ class ResultadoDetalhePresenter
         // Quando o alvo é filial, a CND Federal é emitida para a matriz (regra RFB) — explica no card.
         $notaFederal = $somenteClassificacao ? null : $this->notaMatrizFederal($resultado);
 
-        if ($cadastro = $this->blocoCadastro($dados)) {
+        // Busca endereçada por telefone, placa, e-mail, nome ou matrícula: o cadastro gravado é o
+        // de quem PEDIU, não o do assunto. O motor já não o consulta desde 06/11/2026
+        // (`dados_receita.alvo_nao_e_assunto`); isto cala o card nos lotes anteriores (871, 1059).
+        $semAssuntoCadastral = \App\Support\Consultas\BuscaReversa::semAssuntoCadastral($resultado->lote?->fontes_selecionadas);
+
+        if ($semAssuntoCadastral) {
+            // nada a exibir: nem o card nem a falha do cadastro pertencem a esta busca
+        } elseif ($cadastro = $this->blocoCadastro($dados)) {
             $blocos[] = $cadastro;
         } elseif (isset($errosFonte['cadastro'])) {
             $blocos[] = $this->blocoFalhou('cadastro', $errosFonte['cadastro']);
         }
 
-        foreach (self::ORDEM as $chave) {
+        foreach (self::ordem() as $chave) {
             // Caminho direto que não fechou o produto: quem responde é a chave vendida, e o card
             // dela já está (ou estará) nesta mesma lista.
             if ($this->suplantadaPelaVendida($chave, $dados)) {
@@ -2040,7 +2192,9 @@ class ResultadoDetalhePresenter
                 'trt10_pje_consulta_api_segundo_grau',
                 'trt11_pje_consulta_api_primeiro_grau',
                 'trt11_pje_consulta_api_segundo_grau',
+                'trt12_pje_consulta_api_primeiro_grau',
                 'trt13_pje_consulta_api_primeiro_grau',
+                'trt12_pje_consulta_api_segundo_grau',
                 'trt13_pje_consulta_api_segundo_grau',
                 'trt14_pje_consulta_api_primeiro_grau',
                 'trt14_pje_consulta_api_segundo_grau',
@@ -2559,7 +2713,7 @@ class ResultadoDetalhePresenter
 
         $strip = [];
 
-        foreach (self::SIGLAS as $chave => $sigla) {
+        foreach (self::siglas() as $chave => $sigla) {
             // Mesma regra do laço de cards: um produto, um chip. O da via direta que não fechou
             // contradiria o da vendida, com o mesmo nome e a mesma sigla.
             if ($this->suplantadaPelaVendida($chave, $dados)) {
@@ -2633,7 +2787,7 @@ class ResultadoDetalhePresenter
                 : CertidaoBadge::classificar($d, true);
 
             $estado = $this->bucketHex($badge['hex'] ?? null);
-            $uf = in_array($chave, ['cnd_estadual', 'cnd_estadual_direta_mg', 'cnd_municipal', 'cnd_municipal_direta'], true)
+            $uf = in_array($chave, ['cnd_estadual', 'cnd_estadual_propria', 'cnd_estadual_direta_mg', 'cnd_municipal', 'cnd_municipal_direta'], true)
                 ? (trim((string) ($d['uf'] ?? '')) ?: $ufFallback)
                 : null;
 
@@ -3251,7 +3405,7 @@ class ResultadoDetalhePresenter
 
         // Ordena por_fonte na ordem canônica.
         $porFonte = [];
-        foreach (self::ORDEM as $chave) {
+        foreach (self::ordem() as $chave) {
             if (isset($fonteAgg[$chave])) {
                 $porFonte[] = $fonteAgg[$chave];
             }
@@ -6119,7 +6273,7 @@ class ResultadoDetalhePresenter
      */
     private function siglaDoOrgao(string $chave): ?string
     {
-        return self::SIGLAS[$chave] ?? self::SIGLAS_DADOS[$chave] ?? MetadadosFonte::sigla($chave);
+        return self::siglas()[$chave] ?? self::SIGLAS_DADOS[$chave] ?? MetadadosFonte::sigla($chave);
     }
 
     /**
@@ -6918,7 +7072,7 @@ class ResultadoDetalhePresenter
         $badge = $trfUnificada ?? $badge;
 
         // CND Estadual/Municipal: a resposta pode vir sem UF — completa com a UF do alvo.
-        $uf = trim((string) ($d['uf'] ?? '')) ?: (in_array($chave, ['cnd_estadual', 'cnd_estadual_direta_mg', 'cnd_municipal', 'cnd_municipal_direta'], true) ? $ufFallback : null);
+        $uf = trim((string) ($d['uf'] ?? '')) ?: (in_array($chave, ['cnd_estadual', 'cnd_estadual_propria', 'cnd_estadual_direta_mg', 'cnd_municipal', 'cnd_municipal_direta'], true) ? $ufFallback : null);
 
         // O `status` das certidões sem `tipo` é DERIVADO por nós de conseguiu_emitir=false
         // ("Positiva") — quando a classificação é INDETERMINADA (nada foi emitido), exibir
@@ -7401,7 +7555,8 @@ class ResultadoDetalhePresenter
 
         return match ($chave) {
             'cnd_federal' => 'CND Federal (Receita/PGFN)',
-            'cnd_estadual' => 'CND Estadual (SEFAZ'.$sufixoUf.')',
+            'cnd_estadual' => 'CND Estadual — InfoSimples (SEFAZ'.$sufixoUf.')',
+            'cnd_estadual_propria' => 'CND Estadual — própria (SEFAZ'.$sufixoUf.')',
             'cnd_municipal' => 'CND Municipal'.($uf ? ' ('.strtoupper($uf).')' : ''),
             'cnd_estadual_direta_mg' => 'CND Estadual (SEFAZ-MG)',
             // Mesmo título da paga: o cliente comprou "CND Federal" e recebeu exatamente isso.
@@ -7425,6 +7580,7 @@ class ResultadoDetalhePresenter
     private const RECORTE_LOCAL = [
         'sintegra' => 'uf',
         'cnd_estadual' => 'uf',
+        'cnd_estadual_propria' => 'uf',
         'cnd_estadual_direta_mg' => 'uf',
         'cnd_municipal' => 'municipio',
         'cnd_municipal_direta' => 'municipio',

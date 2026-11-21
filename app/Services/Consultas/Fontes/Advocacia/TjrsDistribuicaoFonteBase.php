@@ -32,9 +32,10 @@ use App\Support\Documento;
  * acusar ninguém. Vender "consta processo" daqui exige a prova do §5 de
  * `docs/verticais/advocacia/certidoes-distribuicao-nacional.md`, que ainda não existe.
  *
- * ⚠️ **PF existe na origem e NÃO foi exercida** (o formulário tem sexo, filiação, nascimento,
- * nacionalidade, estado civil e RG/órgão/UF). `aceitaPessoa()` devolver só PJ é recorte NOSSO —
- * [[feedback-aceitapessoa-mais-estreito-que-a-origem]].
+ * PF medida em 2026-09-21: onze documentos emitidos com qualificação completa. Os sete cíveis
+ * aceitam PF/PJ; folha corrida, criminal e as duas LC 135/2010 aceitam somente PF. Requisitos em
+ * `requisitosPf()`; as de 2º grau conferem identidade pelo RG e têm finalidade própria, conforme
+ * `TjrsInelegibilidadeFonteBase`. Contrato: docs/verticais/advocacia/certidoes-distribuicao-tjrs.md.
  */
 abstract class TjrsDistribuicaoFonteBase implements Fonte, FonteCoberturaAlvo, FonteDocumentoVigente
 {

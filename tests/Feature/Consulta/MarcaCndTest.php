@@ -74,7 +74,7 @@ it('renderiza o arquivo local com identificação e fundo preservado no tema esc
     $marca = MarcaCnd::para('cnd_municipal', ['uf' => 'SP', 'municipio' => 'São Paulo']);
     $html = Blade::render('<x-icone-fonte chave="cnd_municipal" :marca-institucional="$marca" :px="52" />', compact('marca'));
 
-    expect($html)->toContain($marca['logo'])
+    expect($html)->toContain(\App\Support\LogoMiniatura::caminho($marca['logo']))
         ->toContain('Prefeitura de São Paulo')
         ->toContain('background-color: var(--fonte-logo-fundo)')
         ->not->toContain('background-color: #ffffff');

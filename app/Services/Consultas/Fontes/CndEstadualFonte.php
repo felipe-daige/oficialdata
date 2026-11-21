@@ -7,7 +7,7 @@ use App\Services\Consultas\Contracts\FonteLeComprovante;
 use App\Services\Consultas\Fontes\Concerns\CredencialGovBr;
 use App\Services\Consultas\JanelaPortal;
 
-class CndEstadualFonte extends FonteCertidaoInfoSimples implements FonteComDiagnostico, FonteLeComprovante
+class CndEstadualFonte extends FonteCertidaoInfoSimples implements \App\Services\Consultas\Contracts\FonteDocumentoOficialDaOrigem, FonteComDiagnostico, FonteLeComprovante
 {
     use CredencialGovBr;
 

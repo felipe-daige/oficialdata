@@ -2,6 +2,8 @@
 
 namespace App\Services\Consultas\Fontes\Advocacia;
 
+use App\Support\Egresso\Egresso;
+
 class TjbaProjudiPrimeiroGrauFonte extends EsajProcessosFonteBase implements \App\Services\Consultas\Contracts\FonteFichaCompletavel, \App\Services\Consultas\Contracts\FonteReconheceNumero
 {
     public function chave(): string
@@ -66,8 +68,10 @@ class TjbaProjudiPrimeiroGrauFonte extends EsajProcessosFonteBase implements \Ap
 
     public function pronta(): bool
     {
+        // Sessão e captcha pela saída residencial (16/11/2026) — sem ela a origem encerra a sessão.
         return (bool) config('consultas.providers.tjba_projudi.habilitado') && filled(config('services.twocaptcha.key'))
-            && in_array($this->chave(), (array) config('advocacia.fontes_publicas_liberadas'), true);
+            && in_array($this->chave(), (array) config('advocacia.fontes_publicas_liberadas'), true)
+            && Egresso::pronto($this->chave());
     }
 
     public function custoCreditos(): float
@@ -119,6 +123,21 @@ class TjbaProjudiPrimeiroGrauFonte extends EsajProcessosFonteBase implements \Ap
         }
         // O provider já percorreu a relação inteira; não oferecer compra de páginas repetidas.
         $out[$this->chave()]['tem_mais_paginas'] = false;
+        // 🔴 Litigante massivo: a relação pagina de 28 em 28 — EMBASA deu 12.478 processos em 446
+        // páginas (~625 s) e o Bradesco 17.239 em 616 (~708 s), medidos em 07/11/2026. Quando o teto
+        // de tempo do provider corta, o recorte vai na FRASE com os números da origem — nunca
+        // "achei 3.000" calado sobre 17.239.
+        if ($raw['data'][0]['relacao_truncada'] ?? false) {
+            $lidas = (int) ($raw['data'][0]['paginas_lidas'] ?? 0);
+            $paginas = (int) ($raw['data'][0]['paginas'] ?? 0);
+            $total = (int) ($raw['data'][0]['total_encontrado'] ?? 0);
+            $trazidos = count($raw['data'][0]['processos'] ?? []);
+            $out[$this->chave()]['relacao_limitada'] = true;
+            $out[$this->chave()]['mensagem'] .= ' Relação cortada pelo tempo da consulta pública: a origem declara '
+                .$total.' processo(s) ativo(s) e esta leitura trouxe '.$trazidos
+                .($paginas > 0 ? ' ('.$lidas.' de '.$paginas.' páginas)' : '')
+                .'. Faltam '.max(0, $total - $trazidos).' processo(s), que NÃO são ausência.';
+        }
         $total = count($raw['data'][0]['processos'] ?? []);
         $out[$this->chave()]['total_detalhados'] = $total - (int) ($raw['data'][0]['fichas_truncadas'] ?? $total);
         $out[$this->chave()]['mensagem'] .= ' Pesquisa pública do Projudi restrita aos processos ativos. Não cobre sigilosos, arquivados ou outros sistemas.';

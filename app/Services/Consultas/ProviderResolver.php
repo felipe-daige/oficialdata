@@ -67,6 +67,7 @@ class ProviderResolver
             'directdata' => app(DirectDataProvider::class),
             // Sollos Consultas (2026-10-07): protestos nacionais hoje; crédito e cadastral depois.
             'sollos' => app(\App\Services\Consultas\Providers\SollosProvider::class),
+            'appconsultaai' => app(\App\Services\Consultas\Providers\AppConsultaAiProvider::class),
             // Origem PÚBLICA e gratuita, raspada por HTTP direto — sem token, sem fatura e sem o
             // container de RPA (o formulário responde a curl puro, medido). Entra aqui pelo mesmo
             // motivo do `rfb_dump`: herdar job, progresso, estorno, trilha e detecção de saúde.
@@ -176,6 +177,10 @@ class ProviderResolver
             'tjba_saj' => app(\App\Services\Consultas\Providers\TjbaSajProvider::class),
             'tjba_pje' => app(\App\Services\Consultas\Providers\TjbaPjeProvider::class),
             'tjba_projudi' => app(\App\Services\Consultas\Providers\TjbaProjudiProvider::class),
+            'tjrr_projudi' => app(\App\Services\Consultas\Providers\TjrrProjudiProvider::class),
+            'tjpa_processos' => app(\App\Services\Consultas\Providers\TjpaProcessosProvider::class),
+            // PDPJ/CNJ (18/11/2026): processos por documento filtrados por tribunal, pela sessão gov.br do :90.
+            'pdpj' => app(\App\Services\Consultas\Providers\PdpjProvider::class),
             'tjrj_certidoes' => app(TjrjCertidoesProvider::class),
             // eproc PADRÃO — o que NÃO é o do TJSP. A `consulta_unificada` do TJSP continua
             // dentro do `esaj` porque é instalação atípica (Turnstile, 10 eventos e ponto);
@@ -198,6 +203,8 @@ class ProviderResolver
             'tjmg_pje' => app(\App\Services\Consultas\Providers\TjmgPjeProvider::class),
             // TJCE pelo PJe 1.x (2026-10-23) — só por número, 1º e 2º grau.
             'tjce_pje' => app(\App\Services\Consultas\Providers\TjcePjeProvider::class),
+            // PJe 1.x dos tribunais em que a consulta pública é só o PJe (AP, MA, RO — 14/11/2026), por config.
+            'pje_legado' => app(\App\Services\Consultas\Providers\PjeLegadoPortaisProvider::class),
             // TJRJ pelo sistema antigo (DCP), API da Consulta Processual (2026-10-23) — só por número, o `0…`.
             'tjrj_dcp' => app(\App\Services\Consultas\Providers\TjrjDcpProvider::class),
             'eproc_distribuicao' => app(\App\Services\Consultas\Providers\IndiceDistribuicaoProvider::class),

@@ -23,6 +23,9 @@ class PortaDeVenda
 
     public const PREFIXO = 'saude:porta:falha:';
 
+    /** Alvo que derrubou a fonte, por fonte — é quem pode devolvê-la. */
+    public const PREFIXO_ALVO = 'saude:porta:alvo:';
+
     /** @var list<string> */
     private array $sairam = [];
 
@@ -44,6 +47,14 @@ class PortaDeVenda
             Cache::forget(self::PREFIXO.$alvo);
             foreach ($fontes as $fonte) {
                 $derrubada = $this->derrubadaPeloCanario($fonte);
+                // 🔴 Só reabre o que ESTE alvo derrubou. Dois alvos podem cobrir a mesma fonte (no
+                // GeoSampa o lote compartilhado cobre os 9 slugs e passa a cada 6 h, enquanto o alvo
+                // da camada falha a cada 10 min): o VIVO de um não desmente a falha do outro. Sem
+                // o corte a fonte oscilou fora↔operacional 16×/dia de 29/10 a 11/11/2026, e cada
+                // volta avisou o operador. Fonte derrubada por outro alvo fica como está.
+                if ($derrubada && ! $this->derrubadaPorEsteAlvo($fonte, $alvo)) {
+                    continue;
+                }
                 $this->saude->reabrirSeDerrubadaPeloCanario($fonte);
                 if ($derrubada && ! $this->derrubadaPeloCanario($fonte)) {
                     $this->voltaram[] = "{$fonte} voltou à venda ({$rotulo})";
@@ -68,6 +79,7 @@ class PortaDeVenda
                 continue; // já fora: a falha seguinte não repete o aviso
             }
             $this->saude->marcarFormaQuebrada($fonte, "teste de porta {$rotulo}: {$estado} desde ".PainelSessoes::hora($primeira));
+            Cache::forever(self::PREFIXO_ALVO.$fonte, $alvo);
             $this->sairam[] = "{$fonte} saiu da venda ({$rotulo}: {$estado})";
         }
     }
@@ -90,6 +102,18 @@ class PortaDeVenda
         AvisarPortaAdminJob::dispatch("OficialData: teste de porta das fontes próprias.\n".implode("\n", $linhas)
             ."\nPainel: ".url('/app/admin/sessoes/fontes'));
         $this->sairam = $this->voltaram = [];
+    }
+
+    /**
+     * Pelo id do alvo, não pelo rótulo: o caminho das sessões muda o rótulo conforme o sinal culpado
+     * ("sessão MTE …" na queda, "sessão sessão" no VIVO) e o id `sessao:{fonte}` é o que se repete.
+     * Queda anterior a esta marca (sem alvo gravado) reabre como antes.
+     */
+    private function derrubadaPorEsteAlvo(string $fonte, string $alvo): bool
+    {
+        $gravado = Cache::get(self::PREFIXO_ALVO.$fonte);
+
+        return ! is_string($gravado) || $gravado === $alvo;
     }
 
     private function derrubadaPeloCanario(string $fonte): bool

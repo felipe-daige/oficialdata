@@ -60,15 +60,32 @@ class SefazMtCndProvider implements ConsultaProvider
     private const RECUSA_WAF = '/Request\s+Rejected|URL\s+was\s+rejected/i';
 
     /**
-     * A tela de espera do requerimento: `<meta refresh>` com os segundos e a URL do resultado.
+     * A tela de espera do requerimento: `<meta refresh>` com os segundos e, QUANDO HOUVER, a URL.
      *
      * 🔴 **MT é ASSÍNCRONO, e isso só apareceu no primeiro ato (31/10/2026).** O POST não devolve
-     * a certidão: devolve "REQUERIMENTO", uma tela sem corpo que carrega o número da solicitação no
-     * próprio `meta refresh` e manda voltar em 15 s. Tratar essa tela como desfecho desconhecido é
-     * o erro caro aqui — a certidão ESTÁ sendo emitida, e desistir dela deixa o ato pago na origem
-     * sem documento na nossa mão.
+     * a certidão: devolve "REQUERIMENTO", uma tela sem corpo que manda voltar em 15 s. Tratar essa
+     * tela como desfecho desconhecido é o erro caro aqui — a certidão ESTÁ sendo emitida, e
+     * desistir dela deixa o ato pago na origem sem documento na nossa mão.
+     *
+     * 🔴 **A `url=` é OPCIONAL, e exigi-la quebrou o MT inteiro (medido em 10/11/2026).** No ato de
+     * 31/10 a tela trazia `content="15;url=...ServletRotdAberto?numeroSolicitacaoCnd=N"`. Hoje ela
+     * traz apenas `content="15"` — refresh sem destino, que em HTML significa *recarregue ESTA
+     * mesma URL*. Com o `;\s*url=` obrigatório o `preg_match` falhava, `aguardarRequerimento()`
+     * devolvia a própria tela de espera e ela caía no desfecho desconhecido: `retry` em 0,47 s,
+     * **com o requerimento já aberto na origem**. Era o pior desfecho possível — ato feito,
+     * documento abandonado — e fazia a UF parecer não homologada quando o que mudou foi o `content`.
      */
-    private const ESPERA = '/<meta[^>]*http-equiv=["\']?refresh["\']?[^>]*content=["\']?\s*(\d+)\s*;\s*url=([^"\'>]+)/i';
+    private const ESPERA = '/<meta[^>]*http-equiv=["\']?refresh["\']?[^>]*content=["\']?\s*(\d+)\s*(?:;\s*url=([^"\'>]+))?/i';
+
+    /**
+     * A tela de espera SEM `url=`, reconhecida pelo que ela tem de próprio.
+     *
+     * Exigida só no caso sem destino: com a `url=` opcional, o padrão de `ESPERA` passa a casar
+     * qualquer `meta refresh` da origem, e seguir às cegas um refresh de página de erro gastaria as
+     * quatro voltas antes de desistir. Os dois marcadores são do REQUERIMENTO e foram medidos na
+     * tela de 10/11/2026: o título do bloco e o GIF de "aguarde".
+     */
+    private const ESPERA_SEM_URL = '/REQUERIMENTO|aguarde\.gif/i';
 
     /** O número de solicitação que a origem cria para o ato — protocolo dela, vai no raw. */
     private ?string $solicitacao = null;
@@ -160,7 +177,12 @@ class SefazMtCndProvider implements ConsultaProvider
                 return $resposta;
             }
 
-            $destino = $this->absoluta(html_entity_decode($achado[2], ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+            $destino = $this->destinoDaEspera($resposta, $achado);
+
+            if ($destino === null) {
+                return $resposta;
+            }
+
             $this->solicitacao = $this->casar('/numeroSolicitacaoCnd=(\d+)/i', $destino) ?: $this->solicitacao;
 
             sleep(min(max((int) $achado[1], 1), $teto));
@@ -174,6 +196,36 @@ class SefazMtCndProvider implements ConsultaProvider
 
         // Estourou o teto de voltas: a certidão pode estar pronta mais tarde, então é `retry`.
         return preg_match(self::ESPERA, $resposta->body()) === 1 ? null : $resposta;
+    }
+
+    /**
+     * Para onde voltar depois da espera — a `url=` do refresh ou, sem ela, a MESMA URL.
+     *
+     * `null` quando não há destino confiável: refresh sem `url=` numa tela que não é o REQUERIMENTO,
+     * ou tela de espera legítima cuja URL efetiva o cliente não soube dizer. Devolver `null` faz o
+     * laço entregar a resposta como está, e ela segue para a classificação — que chama `retry`, e
+     * nunca veredito, o que é o desfecho honesto para uma tela não reconhecida.
+     *
+     * @param  array<int, string>  $achado  o casamento de `ESPERA`: [0] tudo, [1] segundos, [2] url
+     */
+    private function destinoDaEspera(Response $resposta, array $achado): ?string
+    {
+        $url = trim((string) ($achado[2] ?? ''));
+
+        if ($url !== '') {
+            return $this->absoluta(html_entity_decode($url, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+        }
+
+        if (preg_match(self::ESPERA_SEM_URL, $resposta->body()) !== 1) {
+            return null;
+        }
+
+        // Refresh sem destino recarrega a própria URL, e a sessão de cookies é que carrega o
+        // requerimento — por isso basta repetir o GET. Nunca o POST: repeti-lo emitiria uma
+        // segunda certidão, que é ato pago novo na origem.
+        $efetiva = trim((string) $resposta->effectiveUri());
+
+        return $efetiva !== '' ? $efetiva : null;
     }
 
     /** URL do `meta refresh` é relativa à raiz; o host vem da URL do pedido. */

@@ -4,9 +4,13 @@ namespace App\Services\Consultas\Providers;
 
 use App\Services\Consultas\Contracts\ConsultaProvider;
 use App\Services\Consultas\Dto\RespostaProvider;
+use App\Services\Consultas\PjeLegado\PonteNavegadorPje;
 use App\Support\Documento;
+use GuzzleHttp\Psr7\Response as PsrResponse;
 use Illuminate\Http\Client\Response;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
 
 /**
  * PJe **Consulta Pública 2.x** — a API REST por trás da SPA Angular dos tribunais que migraram.
@@ -49,6 +53,11 @@ class PjeConsultaPublicaProvider implements ConsultaProvider
         return 'pje_consulta_publica';
     }
 
+    /** O portal desta consulta (transporte, fichas e janela são por portal). @var array<string, mixed> */
+    private array $portalAtual = [];
+
+    private ?string $sessaoNavegador = null;
+
     public function consultar(string $slug, array $params): RespostaProvider
     {
         $portal = $this->portalDe($slug);
@@ -56,6 +65,27 @@ class PjeConsultaPublicaProvider implements ConsultaProvider
         if ($portal === []) {
             return $this->falha('Tribunal sem portal `pje_consulta_publica` configurado.');
         }
+
+        $this->portalAtual = $portal;
+        $this->sessaoNavegador = null;
+
+        if (! $this->aguardarRitmo(implode('.', array_slice(explode('/', $slug), 1, 2)))) {
+            return new RespostaProvider('retry', 0, [], 'O tribunal limita o ritmo de consultas; tente de novo em instantes.', false, 0.0);
+        }
+
+        try {
+            return $this->executar($portal, $params);
+        } finally {
+            // Uma aba por consulta (busca e fichas na mesma sessão); fecha ao terminar.
+            if ($this->sessaoNavegador !== null) {
+                app(PonteNavegadorPje::class)->fechar($this->sessaoNavegador);
+            }
+        }
+    }
+
+    /** @param  array<string, mixed>  $portal */
+    private function executar(array $portal, array $params): RespostaProvider
+    {
 
         $tamanho = $this->tamanhoDaPagina($portal);
         $url = rtrim((string) $portal['url'], '/').'/v1/processos';
@@ -108,7 +138,9 @@ class PjeConsultaPublicaProvider implements ConsultaProvider
          * ⚠️ Só dispara NO TETO. Alvo normal cabe inteiro na primeira busca (Brasil Salomão: 2;
          * CEMIG: 12), e uma segunda chamada ali seria carga à toa num servidor público gratuito.
          */
-        if (count($relacao) >= $tamanho) {
+        // Portal que recusa rajada (Akamai do TRF3) declara `janela_recente: false`: a relação no teto
+        // fica marcada como limitada, sem as buscas extras.
+        if (count($relacao) >= $tamanho && ($portal['janela_recente'] ?? true)) {
             $janela = $this->janelaRecente($url, $documento, $tamanho, $portal, $relacao, $paginas);
         }
 
@@ -163,7 +195,7 @@ class PjeConsultaPublicaProvider implements ConsultaProvider
      */
     private function completarFichas(string $url, array $relacao, array &$processos, string $documentoAlvo = ''): int
     {
-        $teto = max(0, (int) config('consultas.providers.pje_consulta_publica.max_fichas', 25));
+        $teto = max(0, (int) ($this->portalAtual['max_fichas'] ?? config('consultas.providers.pje_consulta_publica.max_fichas', 25)));
         $abertas = 0;
 
         foreach ($relacao as $i => $bruto) {
@@ -547,10 +579,7 @@ class PjeConsultaPublicaProvider implements ConsultaProvider
     private function json(string $url)
     {
         try {
-            $resposta = Http::timeout((int) config('consultas.providers.pje_consulta_publica.timeout', 45))
-                ->acceptJson()
-                ->withHeaders(['User-Agent' => (string) config('consultas.providers.pje_consulta_publica.user_agent', 'Mozilla/5.0')])
-                ->get($url);
+            $resposta = $this->obter($url);
         } catch (\Throwable) {
             return null;
         }
@@ -710,10 +739,7 @@ class PjeConsultaPublicaProvider implements ConsultaProvider
     private function buscar(string $url, array $query): array|RespostaProvider
     {
         try {
-            $resposta = Http::timeout((int) config('consultas.providers.pje_consulta_publica.timeout', 45))
-                ->acceptJson()
-                ->withHeaders(['User-Agent' => (string) config('consultas.providers.pje_consulta_publica.user_agent', 'Mozilla/5.0')])
-                ->get($url, $query);
+            $resposta = $this->obter($url, $query);
         } catch (\Throwable $e) {
             // Transporte não é resposta: o breaker PRECISA enxergar isto como origem fora do ar.
             return new RespostaProvider('retry', 0, [], 'A consulta pública do PJe não respondeu: '.$e->getMessage(), false, 0.0);
@@ -940,6 +966,62 @@ class PjeConsultaPublicaProvider implements ConsultaProvider
         $portal = config('consultas.providers.pje_consulta_publica.portais.'.$partes[1].'.'.$partes[2]);
 
         return is_array($portal) && (string) ($portal['url'] ?? '') !== '' ? $portal : [];
+    }
+
+    /**
+     * Um GET na origem: HTTP direto, ou a ponte do navegador honesto quando o portal declara
+     * `via_navegador` (o Akamai do TRF3 segura o TLS de quem não é navegador, 15/11/2026).
+     *
+     * @param  array<string, mixed>  $query
+     */
+    private function obter(string $url, array $query = []): Response
+    {
+        $timeout = (int) config('consultas.providers.pje_consulta_publica.timeout', 45);
+
+        if (($this->portalAtual['via_navegador'] ?? false) === true) {
+            // Ritmo de gente entre as chamadas da mesma consulta: rajada derruba o Akamai do TRF3.
+            $pausa = (int) ($this->portalAtual['pausa_entre_requisicoes_ms'] ?? 0);
+            if ($pausa > 0 && $this->sessaoNavegador !== null) {
+                usleep($pausa * 1000);
+            }
+            $this->sessaoNavegador ??= Str::random(10);
+            $alvo = $query === [] ? $url : $url.(str_contains($url, '?') ? '&' : '?').http_build_query($query);
+            $r = app(PonteNavegadorPje::class)->requisitar($this->sessaoNavegador, $alvo, null, max(10, $timeout + 15));
+
+            if ($r === null) {
+                throw new \RuntimeException('O navegador não trouxe a resposta da origem.');
+            }
+
+            return new Response(new PsrResponse($r['http'], ['Content-Type' => 'application/json'], $r['corpo']));
+        }
+
+        return Http::timeout($timeout)
+            ->acceptJson()
+            ->withHeaders(['User-Agent' => (string) config('consultas.providers.pje_consulta_publica.user_agent', 'Mozilla/5.0')])
+            // `null`, nunca `[]`: com array vazio o Guzzle SUBSTITUI a query da URL e a ficha perdia
+            // `?page=0&size=500` (pegou no teste do TJDFT, 16/11/2026).
+            ->get($url, $query === [] ? null : $query);
+    }
+
+    /**
+     * Uma consulta por `intervalo_minimo_s` no sistema inteiro, para o portal que recusa rajada.
+     * Espera até `espera_ritmo_max_s` pela vez; depois, `retry` sem tocar a origem.
+     */
+    private function aguardarRitmo(string $portal): bool
+    {
+        $intervalo = (int) ($this->portalAtual['intervalo_minimo_s'] ?? 0);
+        if ($intervalo <= 0) {
+            return true;
+        }
+        $limite = microtime(true) + max(0, (int) ($this->portalAtual['espera_ritmo_max_s'] ?? 0));
+        while (! Cache::add('pje_consulta_publica:ritmo:'.$portal, 1, $intervalo)) {
+            if (microtime(true) >= $limite) {
+                return false;
+            }
+            usleep(2_000_000);
+        }
+
+        return true;
     }
 
     private function falha(string $mensagem): RespostaProvider

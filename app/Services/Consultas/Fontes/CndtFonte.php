@@ -11,7 +11,7 @@ use App\Services\Consultas\Manifesto\ManifestoFonte;
 use App\Services\Rpa\CndtDisponibilidade;
 use App\Support\Egresso\Egresso;
 
-class CndtFonte extends FonteCertidaoInfoSimples implements FonteCodigoNoPdf, FonteComercial
+class CndtFonte extends FonteCertidaoInfoSimples implements FonteCodigoNoPdf, FonteComercial, \App\Services\Consultas\Contracts\FonteDocumentoOficialDaOrigem
 {
     public function chave(): string
     {

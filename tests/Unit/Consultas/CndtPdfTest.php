@@ -57,3 +57,35 @@ it('devolve null quando o texto não permite concluir — nunca chuta negativa',
         ->and((new CndtPdf)->classe(''))->toBeNull()
         ->and((new CndtPdf)->texto(''))->toBe('');
 });
+
+/**
+ * 🔴 Lote #1155 (20/11/2026): CNDT emitida, PDF do mesmo tamanho dos que liam bem, e o texto saiu
+ * "1 1" — só o stream do número da página. O stream do conteúdo não inflou porque o `trim("\r\n")`
+ * do binário comprimido comia o último byte do adler32 quando ele era 0x0A/0x0D (~1 em 128
+ * emissões), e o `gzuncompress` recusa checksum truncado. O disjuntor abriu na 1ª (CLASSE_ILEGIVEL)
+ * e a CNDT sumiu da venda para todo mundo por 10 minutos.
+ */
+it('lê o stream cujo zlib termina em quebra de linha — o byte faz parte do checksum', function (string $fimDeLinha, string $byteFinal) {
+    $conteudo = null;
+    for ($i = 0; $i < 20000 && $conteudo === null; $i++) {
+        $candidato = gzcompress("BT /F1 12 Tf (CERTID\xC3O NEGATIVA DE D\xC9BITOS TRABALHISTAS) Tj ET % ".str_repeat('x', $i % 400).chr(65 + intdiv($i, 400) % 26));
+        if (substr($candidato, -1) === $byteFinal) {
+            $conteudo = $candidato;
+        }
+    }
+    expect($conteudo)->not->toBeNull();
+
+    $pagina = gzcompress('BT (1) Tj ET');
+    $pdf = "%PDF-1.5\n1 0 obj<</Length ".strlen($conteudo)."/Filter/FlateDecode>>stream{$fimDeLinha}{$conteudo}{$fimDeLinha}endstream\nendobj\n"
+        .'2 0 obj<</Length '.strlen($pagina)."/Filter/FlateDecode>>stream{$fimDeLinha}{$pagina}{$fimDeLinha}endstream\nendobj\n%%EOF";
+
+    $leitor = new CndtPdf;
+    $texto = $leitor->texto($pdf);
+
+    expect($texto)->toContain('CERTIDÃO NEGATIVA DE DÉBITOS TRABALHISTAS')
+        ->and($leitor->classe($texto))->toBe(CndtClasse::NEGATIVA);
+})->with([
+    'LF antes do endstream, dado termina em LF' => ["\n", "\n"],
+    'CRLF antes do endstream, dado termina em CR' => ["\r\n", "\r"],
+    'CRLF antes do endstream, dado termina em LF' => ["\r\n", "\n"],
+]);

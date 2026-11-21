@@ -214,12 +214,13 @@ class PendenciaService
             // então o estorno em R$ acima não devolve nada dela — quem volta é a unidade da cota.
             // A reserva guarda a chave VENDIDA; a pendência pode vir pela da direta.
             if ($fresca->tipo === ConsultaPendencia::TIPO_CONSULTA_CNPJ && $fresca->referencia_id !== null) {
-                \App\Models\FranquiaConsumoRegistro::query()
-                    ->where('consulta_lote_id', $fresca->referencia_id)
-                    ->where('alvo_chave', "{$fresca->alvo_tipo}:{$fresca->alvo_id}")
-                    ->where('fonte_chave', EntregaPendencia::chaveDoProduto((string) $fresca->fonte))
-                    ->whereNull('estornado_em')
-                    ->update(['estornado_em' => now()]);
+                // Busca processual: a unidade é do grupo e só volta se a busca inteira falhou.
+                app(\App\Services\Consultas\FranquiaCota::class)->estornarFontes(
+                    \App\Models\FranquiaConsumoRegistro::query()
+                        ->where('consulta_lote_id', $fresca->referencia_id)
+                        ->where('alvo_chave', "{$fresca->alvo_tipo}:{$fresca->alvo_id}"),
+                    [EntregaPendencia::chaveDoProduto((string) $fresca->fonte)],
+                );
             }
 
             $fresca->forceFill([

@@ -61,6 +61,9 @@ class CustoFonte
      */
     public static function de(?string $chave): ?float
     {
+        if ($chave === CndEstadualAdministrativa::CHAVE) {
+            return self::de('cnd_estadual');
+        }
         if ($chave === null || $chave === '') {
             return null;
         }

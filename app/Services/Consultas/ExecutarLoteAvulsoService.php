@@ -55,8 +55,15 @@ class ExecutarLoteAvulsoService
      */
     public function executar(User $user, Matriz $matriz, array $opcoes): array
     {
+        if (in_array(\App\Support\Consultas\CndEstadualAdministrativa::CHAVE, $matriz->fontesSelecionadas(), true)) {
+            abort_unless(\App\Support\Consultas\CndEstadualAdministrativa::permitida(), 403);
+            abort_if(isset($opcoes['frequencia_dias']), 422, 'A CND estadual própria exige execução administrativa manual.');
+        }
         // A API também trava: cartório ONR pela API disputa a cota desde 2026-10-15.
-        if (\App\Support\Planos\EscadaPlanos::ativa($user) || \App\Support\Planos\EscadaPlanos::investigativo($user)) {
+        // Busca processual nacional (API, 11/11/2026) também trava: a cotação decide se a busca sai
+        // pela cota (R$ 0 + 1 unidade), e entre ela e a reserva outro lote não pode levar a unidade.
+        if (\App\Support\Planos\EscadaPlanos::ativa($user) || \App\Support\Planos\EscadaPlanos::investigativo($user)
+            || ! empty($opcoes['busca_nacional'])) {
             return \Illuminate\Support\Facades\DB::transaction(function () use ($user, $matriz, $opcoes) {
                 $conta = $user->accountOwner()->ownedAccount;
                 if ($conta) {
@@ -94,8 +101,30 @@ class ExecutarLoteAvulsoService
         // Preço de cada alvo UMA vez, sem cota (já com o abatimento da ficha paga no modal): é
         // este mapa que vira o `precosVenda` do job.
         $precosPorAlvo = [];
+        $buscaNacional = ! empty($opcoes['busca_nacional']);
+        $cotacoesBusca = [];
         foreach ($alvos as $alvo) {
             $chaveAlvo = Matriz::chaveDe($alvo);
+            if ($buscaNacional) {
+                // 🔴 Preço por BUSCA, não por tribunal ({@see \App\Support\Api\PrecoBuscaNacional}):
+                // o total rateado vira o `precosVenda` do job, e o estorno por fonte que já existe
+                // devolve `total ÷ N` por tribunal que falhar.
+                // Complemento (20/11/2026): preço FIXO vindo do controller (a parte dos tribunais que
+                // falharam na origem), nunca cota — a busca de origem já gastou a dela.
+                $cotacoesBusca[$chaveAlvo] = isset($opcoes['preco_busca'])
+                    ? ['coberta' => false, 'total' => (float) $opcoes['preco_busca'], 'motivo' => 'complemento',
+                        'precos' => \App\Support\Api\PrecoBuscaNacional::ratear((float) $opcoes['preco_busca'], $matriz->fontesDe($alvo))]
+                    : \App\Support\Api\PrecoBuscaNacional::cotar($user, $matriz->fontesDe($alvo));
+                $precosPorAlvo[$chaveAlvo] = [
+                    'precos' => $cotacoesBusca[$chaveAlvo]['precos'],
+                    'total' => $cotacoesBusca[$chaveAlvo]['total'],
+                    'bruto' => $cotacoesBusca[$chaveAlvo]['total'],
+                    'desconto_reais' => 0.0,
+                    'kit' => null,
+                ];
+
+                continue;
+            }
             $precosPorAlvo[$chaveAlvo] = $this->precificarAlvo(
                 $matriz->fontesDe($alvo),
                 $user,
@@ -106,14 +135,18 @@ class ExecutarLoteAvulsoService
 
         // Cota do plano (escada 2026-10), na tela E na API (Felipe, 2026-10-16 — a decisão F7, que
         // deixava a API fora da cota, caiu): toda chamada paga a operação UMA vez, ou gastando 1 da
-        // cota (R$ 0; cartório pelo emolumento), ou pelo piso do canal (`api.preco_consulta`).
+        // cota (R$ 0; cartório pelo emolumento), ou pela faixa do canal (`FaixaPrecoApi`).
         $semCota = [];
         $alvosPorChave = [];
         foreach ($alvos as $alvo) {
             $alvosPorChave[Matriz::chaveDe($alvo)] = $alvo;
         }
+        // A busca nacional não disputa a cota célula a célula: ela é UMA unidade, já decidida na
+        // cotação acima e reservada depois de o lote nascer (`reservarBusca`).
         ['precos_por_alvo' => $precosPorAlvo, 'cobertas' => $celulasCobertas, 'cota_onr' => $cotaOnr, 'cota_onr_taxa' => $cotaOnrTaxa] =
-            $this->aplicarFranquia($user, $precosPorAlvo, $semCota, $alvosPorChave);
+            $buscaNacional
+                ? ['precos_por_alvo' => $precosPorAlvo, 'cobertas' => [], 'cota_onr' => [], 'cota_onr_taxa' => []]
+                : $this->aplicarFranquia($user, $precosPorAlvo, $semCota, $alvosPorChave);
 
         $custoTotal = round(array_sum(array_column($precosPorAlvo, 'total')), 2);
 
@@ -137,10 +170,6 @@ class ExecutarLoteAvulsoService
             throw new SaldoInsuficiente($custoTotal, (float) $this->saldo->getBalance($user));
         }
 
-        $modo = (string) ($opcoes['modo'] ?? 'avulsa_fontes');
-        $frequenciaDias = $opcoes['frequencia_dias'] ?? null;
-        $finalidadeSensivel = $opcoes['finalidade_sensivel'] ?? null;
-
         // 🔴 O débito é AGREGADO (um valor só), então o crédito de campanha só pode cobrir a parte
         // ORDINÁRIA: a parcela de repasse (emolumento de cartório) exige saldo próprio. Fonte de
         // repasse se descobre pela interface `FontePrecoDinamico`, nunca por lista à mão. A
@@ -155,6 +184,10 @@ class ExecutarLoteAvulsoService
         if ($parcelaSemCortesia > 0 && ! $this->saldo->saldoProprioSuficiente($user, $custoTotal, $parcelaSemCortesia)) {
             throw new SaldoInsuficiente($custoTotal, (float) $this->saldo->getBalance($user), $this->saldo->motivoSaldoProprio());
         }
+
+        $modo = (string) ($opcoes['modo'] ?? 'avulsa_fontes');
+        $frequenciaDias = $opcoes['frequencia_dias'] ?? null;
+        $finalidadeSensivel = $opcoes['finalidade_sensivel'] ?? null;
 
         $lote = null;
         $debitado = false;
@@ -188,8 +221,30 @@ class ExecutarLoteAvulsoService
                 'total_participantes' => $totalAlvos,
                 'creditos_cobrados' => $custoTotal,
                 'tab_id' => $tabId,
-                'resultado_resumo' => isset($opcoes['cnd_multiuf']) ? ['cnd_multiuf' => $opcoes['cnd_multiuf']]
-                    : (! empty($opcoes['telefone_direto']) ? ['telefone_direto' => true] : null),
+                'resultado_resumo' => isset($opcoes['api_slug'])
+                    // Marca de QUAL API criou o lote (busca nacional, 11/11/2026): o lote multi-fonte
+                    // não se deixa deduzir pela fonte, e o acompanhamento, o consumo e o webhook
+                    // leem esta chave antes da dedução. Ver `App\Support\Api\ApiDoLote`.
+                    ? array_filter([
+                        'api_slug' => (string) $opcoes['api_slug'],
+                        'busca_nacional' => $buscaNacional ? [
+                            // Chave do reaproveitamento de 24 h (`ReaproveitamentoBuscaNacional`).
+                            'documento' => (string) ($alvos->first()['documento'] ?? ''),
+                            'fontes' => $fontesAplicaveis,
+                            'precos' => array_merge(...array_values(array_column($precosPorAlvo, 'precos'))),
+                            'cota_registro_id' => null,
+                            'fatias' => count((array) ($opcoes['fatias'] ?? [])) ?: 1,
+                            // Quais fontes cada fatia roda: o fechamento estorna o tribunal de fatia
+                            // que não liquidou (cadeia morta) mesmo com erro já gravado.
+                            'composicao_fatias' => array_values(array_map('array_values', (array) ($opcoes['fatias'] ?? []))),
+                        ] + array_filter([
+                            // Complemento: busca de origem e o que dela já entregou (a projeção lê de lá).
+                            'complementa' => $opcoes['complementa'] ?? null,
+                            'herdadas' => isset($opcoes['herdadas']) ? array_values((array) $opcoes['herdadas']) : null,
+                        ], fn ($v) => $v !== null) : null,
+                    ], fn ($v) => $v !== null)
+                    : (isset($opcoes['cnd_multiuf']) ? ['cnd_multiuf' => $opcoes['cnd_multiuf']]
+                    : (! empty($opcoes['telefone_direto']) ? ['telefone_direto' => true] : null)),
                 // QUEM criou este lote. Até 2026-08-31 o `$modo` só ia para o log, e o fechamento
                 // não tinha como saber se devia chamar o webhook do cliente — a mesma fonte é
                 // vendida na tela, então inferir pela fonte faria o ERP dele reagir a um clique
@@ -210,6 +265,22 @@ class ExecutarLoteAvulsoService
             // A trava da conta cobre preço e reserva nas duas categorias: outro lote não pode
             // levar a última unidade entre a cotação gratuita e a gravação do consumo.
             $this->franquia->reservar($user, $lote->id, $celulasCobertas);
+
+            // Busca nacional coberta pela cota: UMA linha, de 1 unidade. Se a unidade sumiu sob a
+            // trava (não deveria: a cotação rodou na mesma transação), aborta — o `catch` abaixo
+            // estorna e marca o lote em erro. Nunca busca a R$ 0 sem unidade gravada.
+            foreach ($cotacoesBusca as $chaveAlvo => $cotacao) {
+                if (! $cotacao['coberta']) {
+                    continue;
+                }
+                $registro = $this->franquia->reservarBusca($user, (string) $chaveAlvo, (int) $lote->id);
+                if ($registro === null) {
+                    throw new \RuntimeException('A cota da busca processual acabou durante o aceite.');
+                }
+                $resumo = (array) $lote->resultado_resumo;
+                $resumo['busca_nacional']['cota_registro_id'] = $registro;
+                $lote->forceFill(['resultado_resumo' => $resumo])->save();
+            }
 
             // A ficha comprada no modal passa a pertencer a ESTE lote antes do dispatch. Falhar
             // aqui aborta e estorna o débito novo; nunca seguimos cobrando a fonte outra vez.
@@ -320,8 +391,32 @@ class ExecutarLoteAvulsoService
                     ),
                     precosVenda: $precos,
                     preconsultas: $token !== null ? ['investigativa_cpf' => $token] : null,
+                    atorEstadualAdminId: in_array(\App\Support\Consultas\CndEstadualAdministrativa::CHAVE, $matriz->fontesDe($alvo), true)
+                        ? \App\Support\Consultas\CndEstadualAdministrativa::ator()?->id : null,
                 );
             })->all();
+
+            // Busca nacional: cada alvo vira uma CADEIA de jobs, um por fatia (sistema). Cadeia, não
+            // paralelo — `PersistenciaCnpj::gravar` regrava a linha do alvo sem trava. Cada job tem o
+            // próprio teto de tempo e a própria chave de estorno (`fatia`). Ver `FatiasBuscaNacional`.
+            if (! empty($opcoes['fatias'])) {
+                $jobs = array_map(function (ProcessarConsultaJob $job) use ($opcoes) {
+                    $cadeia = [];
+                    foreach (array_values((array) $opcoes['fatias']) as $i => $fatia) {
+                        $somente = array_values(array_intersect((array) $job->somenteFontes, (array) $fatia));
+                        if ($somente === []) {
+                            continue;
+                        }
+                        $parte = clone $job;
+                        $parte->somenteFontes = $somente;
+                        $parte->precosVenda = array_intersect_key((array) $job->precosVenda, array_flip($somente));
+                        $parte->fatia = $i;
+                        $cadeia[] = $parte;
+                    }
+
+                    return $cadeia;
+                }, $jobs);
+            }
 
             // Contratação da repetição. Roda DEPOIS de o lote existir (o ciclo 1 aponta para ele) e
             // ANTES do dispatch (o `then()` precisa saber quais ciclos finalizar). Congela, por
@@ -365,7 +460,17 @@ class ExecutarLoteAvulsoService
             // 🔴 Lote da API na fila PRÓPRIA (`worker-api` no compose), nunca na `default` da tela:
             // um integrador com 300 alvos não pode passar na frente de quem clicou. Ver `api.fila`.
             if ($modo === 'api') {
-                $batch->onQueue((string) config('api.fila', 'api'));
+                $batch->onQueue((string) ($opcoes['fila'] ?? config('api.fila', 'api')));
+            }
+
+            // Busca nacional: um elo da cadeia que falha de vez CANCELA o batch e o `then()` nunca
+            // dispara — o integrador faria polling de `202` até a janela do lote vencer, com nada
+            // rodando. Fecha na hora; o fechamento devolve o que não rodou (`FechamentoBuscaNacional`).
+            if ($buscaNacional) {
+                $batch->catch(function () use ($lote) {
+                    app(FecharLoteService::class)
+                        ->fechar($lote->id, resumo: ['engine' => 'laravel', 'modo' => 'busca_nacional', 'origem' => 'cadeia_falhou']);
+                });
             }
 
             $batch->dispatch();

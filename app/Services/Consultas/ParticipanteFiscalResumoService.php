@@ -241,7 +241,7 @@ class ParticipanteFiscalResumoService
      * FONTE ÚNICA (2026-07-04): lê de `participante_scores.dados_consultados` — a projeção
      * canônica (mesclada) das consultas, MESMA fonte do Score, Alertas e Cruzamentos. Antes lia
      * o último `consulta_resultados` cru, que perdia a certidão anterior quando a última consulta
-     * era só-cadastral (divergência com o score, que preserva). Ver docs/produtos/score-fiscal/alertas/README.md.
+     * era só-cadastral (divergência com o score, que preserva). Ver docs/produtos/score-risco/alertas/README.md.
      *
      * @return array<int, string> [participante_id => 'regular'|'irregular'|'indeterminada']
      */

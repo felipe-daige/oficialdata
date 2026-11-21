@@ -261,10 +261,13 @@ it('deriva do config quais fontes dependem da saida residencial', function () {
     expect(ProxyResidencial::fontesDependentes())->toBe([
         'cndt',
         // Projudi entra pelo Catalogo do Egresso (residencial obrigatório, sem flag de config).
+        // TJBA: sessão e captcha pela residencial desde 16/11/2026 (o ticket de outro IP derruba a sessão).
+        'tjba_projudi_primeiro_grau',
         'tjgo_projudi_processos',
         'tjpr_projudi_primeiro_grau',
         'tjpr_projudi_segundo_grau',
         'tjrj_eproc_segundo_grau',
+        'tjrr_projudi_primeiro_grau',
         'trt15_pje_consulta_api_primeiro_grau',
         'trt15_pje_consulta_api_segundo_grau',
     ]);

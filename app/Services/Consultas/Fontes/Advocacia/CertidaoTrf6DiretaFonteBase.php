@@ -3,6 +3,7 @@
 namespace App\Services\Consultas\Fontes\Advocacia;
 
 use App\Services\Consultas\Contracts\Fonte;
+use App\Services\Consultas\Contracts\FonteDocumentoOficialDaOrigem;
 use App\Services\Consultas\Contracts\FonteDocumentoVigente;
 use App\Support\Documento;
 
@@ -29,7 +30,7 @@ use App\Support\Documento;
  *
  * Sem validade: os 90 dias dos dois PDFs são do código de autenticidade, não da certidão.
  */
-abstract class CertidaoTrf6DiretaFonteBase implements Fonte, FonteDocumentoVigente
+abstract class CertidaoTrf6DiretaFonteBase implements Fonte, FonteDocumentoOficialDaOrigem, FonteDocumentoVigente
 {
     private const PORTAIS = ['pje' => 'PJe', 'eproc' => 'eproc'];
 

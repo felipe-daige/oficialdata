@@ -95,6 +95,25 @@ class AplicabilidadeMatriz
     ): ?array {
         $nome = \App\Support\NomeFonte::de($chave);
 
+        if ($chave === \App\Support\Consultas\CndEstadualAdministrativa::CHAVE) {
+            if (! \App\Support\Consultas\CndEstadualAdministrativa::permitida()
+                || ! in_array($chave, $disponiveis, true)) {
+                return $this->exclusao(Matriz::INDISPONIVEL, 'Consulta própria disponível somente para administradores.');
+            }
+            if (trim((string) ($alvo['uf'] ?? '')) === '') {
+                return $this->exclusao(Matriz::FALTA_DADO, 'Informe a UF da CND Estadual — própria.', ['uf']);
+            }
+            $propria = app(\App\Services\Consultas\CaminhoDiretoResolver::class)->efetiva(
+                new \App\Services\Consultas\Fontes\CndEstadualPropriaFonte, $alvo,
+            );
+            if (! $propria->pronta() || ! in_array($tipoPessoa, $propria->aceitaPessoa(), true)
+                || ! $propria->aplicavelPara($alvo)) {
+                return $this->exclusao(Matriz::INDISPONIVEL,
+                    'CND estadual própria da UF indisponível ou fora do escopo homologado. Nenhuma emissão ou fallback pago.',
+                );
+            }
+        }
+
         $estadualPropria = $chave === 'cnd_estadual' && ($alvo['canal'] ?? '') === 'api';
         if ($estadualPropria) {
             $propria = app(\App\Services\Consultas\CaminhoDiretoResolver::class)->efetiva(
@@ -108,6 +127,25 @@ class AplicabilidadeMatriz
                         : 'CND estadual própria da UF está em manutenção ou fora do escopo homologado. Nenhum pedido, cobrança ou fallback pago.',
                 );
             }
+        }
+
+        // Fonte que só existe dentro de um produto composto (CEAT Digital por TRT da busca nacional):
+        // sem linha no catálogo, quem responde é ela mesma. Ver `Contracts\FonteForaDoCatalogo`.
+        $foraDoCatalogo = $this->catalogo->fonteDe($chave);
+        if ($foraDoCatalogo instanceof \App\Services\Consultas\Contracts\FonteForaDoCatalogo) {
+            if (! $foraDoCatalogo->pronta()) {
+                return $this->exclusao(Matriz::INDISPONIVEL, $nome.' está indisponível no momento e não será consultada.');
+            }
+            if ($tipoPessoa !== '' && ! in_array($tipoPessoa, $foraDoCatalogo->aceitaPessoa(), true)) {
+                return $this->exclusao(Matriz::INCOMPATIVEL_TIPO, $nome.' não aceita '.($tipoPessoa === 'PF' ? 'CPF' : 'CNPJ').'.');
+            }
+            if (! $foraDoCatalogo->aplicavelPara($alvo)) {
+                return $this->exclusao(Matriz::INDISPONIVEL, method_exists($foraDoCatalogo, 'motivoIndisponivel')
+                    ? (string) $foraDoCatalogo->motivoIndisponivel($alvo)
+                    : $nome.' não se aplica a este alvo.');
+            }
+
+            return null;
         }
 
         if (! $estadualPropria && ! in_array($chave, $disponiveis, true)) {

@@ -220,10 +220,11 @@ class BuscaCpfPorNomeFonte extends FonteSkynetBase implements FonteComprovanteFi
                 'titulo' => 'Candidatos devolvidos pela origem (todos, inclusive os descartados)',
                 'linhas' => array_values(array_filter(array_map(
                     fn (array $c) => trim(implode(' · ', array_filter([
-                        $c['nome'] ?? null,
-                        $c['cpf_formatado'] ?? null,
-                        $c['nascimento'] ?? null,
-                        $c['sexo'] ?? null,
+                        // Rotulado: o comprovante lê "Rótulo: valor" e monta a tabela (13/11/2026).
+                        filled($c['nome'] ?? null) ? 'Nome: '.$c['nome'] : null,
+                        filled($c['cpf_formatado'] ?? null) ? 'CPF: '.$c['cpf_formatado'] : null,
+                        filled($c['nascimento'] ?? null) ? 'Nascimento: '.$c['nascimento'] : null,
+                        filled($c['sexo'] ?? null) ? 'Sexo: '.$c['sexo'] : null,
                     ]))),
                     $candidatos,
                 ))),

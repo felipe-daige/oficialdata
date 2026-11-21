@@ -330,6 +330,16 @@ class EprocProvider implements ConsultaProvider
             return $this->falha('O eproc não respondeu ao formulário de consulta.');
         }
 
+        // TRF2: nomes sorteados a cada carga. Casar pelo rótulo ANTES de comprar captcha; campo que
+        // não casa não vira POST com nome adivinhado.
+        $mapa = null;
+        if ($portal['campos_sorteados']) {
+            $mapa = \App\Services\Consultas\Eproc\CamposSorteados::mapear($this->corpo($formulario));
+            if ($mapa === null) {
+                return $this->falha('O formulário do eproc mudou: um campo de busca não foi reconhecido pelo rótulo.');
+            }
+        }
+
         $captcha = $this->resolverCaptcha($portal, $this->corpo($formulario));
 
         if ($captcha === null) {
@@ -339,7 +349,7 @@ class EprocProvider implements ConsultaProvider
         }
 
         $custo = $this->custoCaptcha($portal);
-        $resposta = $this->buscar($portal, $jar, $captcha, $numero, $documento, $chave, $oab, $nome);
+        $resposta = $this->buscar($portal, $jar, $captcha, $numero, $documento, $chave, $oab, $nome, $mapa);
 
         if ($resposta === null || ! $resposta->successful()) {
             return $this->retry('O eproc não respondeu à consulta.', $custo);
@@ -856,7 +866,8 @@ class EprocProvider implements ConsultaProvider
 
     /** @param  array<string, int|string>  $captcha  os campos que {@see self::resolverCaptcha()} devolveu */
     /** @param  ?string  $oab  já na grafia do eproc (`App\Support\Oab::paraEproc()`) */
-    private function buscar(array $portal, CookieJar $jar, array $captcha, ?string $numero, ?string $documento, string $chave = '', ?string $oab = null, string $nome = ''): ?Response
+    /** @param  ?array<string, string>  $mapa  nomes sorteados da carga ({@see \App\Services\Consultas\Eproc\CamposSorteados}) */
+    private function buscar(array $portal, CookieJar $jar, array $captcha, ?string $numero, ?string $documento, string $chave = '', ?string $oab = null, string $nome = '', ?array $mapa = null): ?Response
     {
         $campos = [
             'hdnInfraTipoPagina' => 1,
@@ -875,6 +886,10 @@ class EprocProvider implements ConsultaProvider
             // 11 dígitos é CPF, 14 é CNPJ. O rádio é obrigatório: sem ele a origem devolve a
             // relação do tipo errado, ou nada.
             $campos['rdoTipo'] = strlen($documento) === 11 ? 'CPF' : 'CNPJ';
+        }
+
+        if ($mapa !== null) {
+            $campos = \App\Services\Consultas\Eproc\CamposSorteados::renomear($campos, $mapa);
         }
 
         $url = $this->url($portal, 'externo_controlador.php?acao=processo_consulta_publica'
@@ -1193,6 +1208,8 @@ class EprocProvider implements ConsultaProvider
             'fixar_no' => (bool) ($portal['fixar_no'] ?? false),
             'ficha_exige_sessao' => (bool) ($portal['ficha_exige_sessao'] ?? false),
             'busca_nome' => (bool) ($portal['busca_nome'] ?? false),
+            // TRF2: nomes de campo sorteados a cada carga, casados pelo rótulo (16/11/2026).
+            'campos_sorteados' => (bool) ($portal['campos_sorteados'] ?? false),
             'no' => null,
         ];
     }

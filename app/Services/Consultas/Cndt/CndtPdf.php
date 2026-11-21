@@ -83,11 +83,9 @@ class CndtPdf
 
         if (preg_match_all('~stream\r?\n(.*?)endstream~s', $pdf, $m) > 0) {
             foreach (array_slice($m[1], 0, self::MAX_STREAMS) as $stream) {
-                // O `@` é deliberado: stream não-inflável (imagem, fonte) é o caso NORMAL, e deixar
-                // o warning subir encheria o log a cada certidão entregue.
-                $texto = @gzuncompress(trim($stream, "\r\n"));
+                $texto = $this->inflar($stream);
 
-                if (is_string($texto) && $texto !== '') {
+                if ($texto !== null) {
                     $inflados[] = $texto;
                 }
             }
@@ -106,6 +104,47 @@ class CndtPdf
         $bruto = implode(' ', $literais).' '.implode('', $literais);
 
         return mb_substr(trim((string) preg_replace('/\s+/', ' ', $this->paraUtf8($bruto))), 0, self::MAX_TEXTO);
+    }
+
+    /**
+     * Um stream `FlateDecode` inflado, ou `null` quando não infla (imagem, fonte: caso NORMAL).
+     *
+     * 🔴 **Nunca `trim()` no binário comprimido.** Até 20/11/2026 a linha era
+     * `gzuncompress(trim($stream, "\r\n"))`: quando o último byte do adler32 do zlib era 0x0A ou
+     * 0x0D (~1 em 128 emissões, varia com o texto da certidão), o `trim` o comia junto com a quebra
+     * de linha antes do `endstream`, o `gzuncompress` recusava o checksum truncado e o texto do
+     * conteúdo sumia — sobrava o "1" do número da página. Foi o lote #1155: CNDT emitida, "classe
+     * ilegível", disjuntor aberto e a fonte fora da venda.
+     *
+     * Por isso tira só UMA quebra de linha (a do PDF, antes do `endstream`) e, se o `gzuncompress`
+     * ainda recusar, infla o deflate cru sem o cabeçalho de 2 bytes: o `gzinflate` não confere o
+     * adler32 do fim, então um byte de checksum perdido deixa de derrubar a leitura. O conteúdo
+     * continua íntegro — o checksum é só o trailer.
+     */
+    private function inflar(string $stream): ?string
+    {
+        $dados = (string) preg_replace('/(?:\r\n|\n|\r)\z/', '', $stream);
+
+        foreach ([$dados, $stream] as $candidato) {
+            // O `@` é deliberado: stream não-inflável é o caso NORMAL, e deixar o warning subir
+            // encheria o log a cada certidão entregue.
+            $texto = @gzuncompress($candidato);
+
+            if (is_string($texto) && $texto !== '') {
+                return $texto;
+            }
+        }
+
+        // Só com cabeçalho zlib de verdade (CMF 0x78): imagem JPEG/PNG não passa por aqui.
+        if (strlen($dados) > 2 && $dados[0] === "\x78") {
+            $texto = @gzinflate(substr($dados, 2));
+
+            if (is_string($texto) && $texto !== '') {
+                return $texto;
+            }
+        }
+
+        return null;
     }
 
     /**

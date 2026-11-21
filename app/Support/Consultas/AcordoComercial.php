@@ -206,6 +206,27 @@ final class AcordoComercial
             // que existe sem virar prejuízo.
             $modo === 'cortesia' && self::ehRepasse($chave) => 'custo',
 
+            // 🔴 **Cortesia também não cobre fonte cujo caminho próprio atende só PARTE do país**
+            // (Felipe, 2026-11-09: *"então não entra por 00... entra por preço de revenda"*).
+            //
+            // É o mesmo raciocínio do emolumento, uma linha acima: a cortesia é benefício sobre a
+            // NOSSA margem, e aqui, fora das UFs que o robô cobre, a chamada sai por provedor que
+            // fatura. A `cnd_estadual` tem caminho nosso em MG e RS; nas outras 15 UFs da vitrine
+            // ela sai pela InfoSimples a R$ 0,2232 (65 chamadas em 60 dias até 08/11/2026). A
+            // `cnd_municipal` é pior: o caminho próprio (`webcidadao`) atende **só Piumhi/MG**.
+            //
+            // Zerá-la pagava o provedor e não cobrava nada — era a falha de
+            // `PrecoCanalApiTest > Corporativo paga o custo do provedor atual na tela`, que
+            // acusava R$ 0,00 onde o custo é R$ 0,28. Degrada para `custo`, o mais barato que
+            // existe sem virar prejuízo, exatamente como o repasse.
+            //
+            // ⚠️ **Não dá para derivar isso de `CustoFonte::de()`**: aquele aplica o atalho do
+            // caminho direto e devolve R$ 0,00 para estas duas chaves justamente porque existe
+            // direta liberada — o mesmo engano que o docblock de `FaixaPrecoApi` registra. Por
+            // isso a lista é declarada em `advocacia.fontes_custo_parcial_por_uf`: chave nova com
+            // cobertura parcial entra lá no mesmo commit em que o caminho próprio nasce.
+            $modo === 'cortesia' && self::ehCustoParcialPorUf($chave) => 'custo',
+
             // Repasse nunca recebe margem avulsa: emolumento segue a regra própria de cada plano.
             $modo === 'custo_mais' && self::ehRepasse($chave) => 'normal',
 
@@ -243,6 +264,16 @@ final class AcordoComercial
             instanceof \App\Services\Consultas\Contracts\FontePrecoDinamico;
     }
 
+    /**
+     * O caminho próprio desta chave cobre só PARTE do país? Então há fatura de terceiro no resto.
+     *
+     * Declarada em config e não inferida: ver a razão no `match` de {@see regraSemImpostos()}.
+     */
+    public static function ehCustoParcialPorUf(string $chave): bool
+    {
+        return in_array($chave, (array) config('advocacia.fontes_custo_parcial_por_uf', []), true);
+    }
+
     /** Gratuidade pública exige fonte própria sem custo; dados sensíveis continuam cobrados. */
     public static function permiteGratuidade(string $chave): bool
     {
@@ -268,11 +299,17 @@ final class AcordoComercial
      */
     public static function piso(string $chave, float $valor, ?int $userId = null): float
     {
+        if ($chave === CndEstadualAdministrativa::CHAVE) {
+            return self::piso('cnd_estadual', $valor, $userId);
+        }
         if (self::permiteGratuidade($chave)) {
             return round($valor, 2);
         }
 
-        $valor = self::pisoSeAplica($userId, $chave) ? max(1.0, $valor) : $valor;
+        // Tribunal da busca processual de preço único (10/11/2026): o R$ 1,00 é por BUSCA, aplicado
+        // em `CatalogoFontesAvulsas::precificar()`. Por tribunal, 39 tribunais dariam R$ 39.
+        $porBusca = BuscaProcessual::abrange($chave);
+        $valor = ! $porBusca && self::pisoSeAplica($userId, $chave) ? max(1.0, $valor) : $valor;
 
         // 🔴 Piso no CUSTO, para qualquer fonte e qualquer plano (D20, 2026-09-14). Vender abaixo
         // do que a fonte nos custa é prejuízo por chamada, e o catálogo tem caso vivo: medido em
@@ -309,6 +346,12 @@ final class AcordoComercial
         // investigação de CPF) não é isca de tabela. A escada nova baixou o preço das fontes
         // COMUNS; ninguém pediu para baixar o dessas.
         return self::ehSensivel($chave) || ! self::temAssinaturaPaga($userId);
+    }
+
+    /** O piso de R$ 1,00 de quem não assina vale para este comprador? (por busca, na processual) */
+    public static function semAssinaturaPaga(?int $userId): bool
+    {
+        return ! self::temAssinaturaPaga($userId);
     }
 
     /**

@@ -40,10 +40,11 @@ use Illuminate\Support\Facades\Log;
  * ⚠️ **RJ-only, e é recorte da ORIGEM.** O TJRJ só pesquisa as comarcas dele; empresa de outro
  * estado não tem comarca fluminense de sede. Alvo de fora fica fora da venda com o motivo dito.
  *
- * ⚠️ **PJ apenas, e este é recorte NOSSO** ([[feedback-aceitapessoa-mais-estreito-que-a-origem]]).
+ * PF depende de `advocacia.fontes_pf_liberadas`, além do escopo e dos gates de execução.
  * O CJE atende pessoa física — o formulário do requerido tem data de nascimento e filiação, com a
  * escotilha "Não é possível informar" que esta fonte já usa para PJ. O ramo PF nunca foi exercido
- * contra a origem, então nasce atrás de `advocacia.fontes_pf_liberadas`, como o
+ * contra a origem no reconhecimento inicial; liberação configurada não prova homologação. O gate é
+ * `advocacia.fontes_pf_liberadas`, como o
  * `pge_sp_divida_ativa` e a família SAJ. Está declarado em `foraDeCobertura()`, que o comprador lê.
  *
  * 🔴 **O requerente é o PRÓPRIO consultado.** O CJE limita **10 requerimentos por dia por

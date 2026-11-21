@@ -59,7 +59,7 @@ class FranquiaCota
         $restante = $eixo === null ? null : $this->restante($user, $eixo);
         $ilimitada = $eixo === EixoFranquia::LOCALIZACAO && $this->ent->localizacaoIlimitada($user);
         $owner = $user->accountOwner();
-        $trial = $owner->hasActiveTrial() && $owner->trial_source === 'trial_empresarial_admin'
+        $trial = $owner->hasActiveTrial() && \App\Support\TrialOferta::ehManual($owner->trial_source)
             && ! ($owner->subscription?->vigente() && $owner->subscription?->plan?->codigo === \App\Models\SubscriptionPlan::CODIGO_PERSONALIZADO);
 
         return [
@@ -118,6 +118,42 @@ class FranquiaCota
         });
     }
 
+    /**
+     * A busca processual nacional da API cabe na cota de consultas? Uma busca = 1 unidade, seja
+     * qual for o número de tribunais (docs/plataforma/api/busca-processual-nacional.md §3).
+     */
+    public function cabeBusca(User $user): bool
+    {
+        return $this->restante($user, EixoFranquia::CONSULTAS) >= 1;
+    }
+
+    /**
+     * Reserva a UMA unidade da busca nacional: uma linha só, com `fonte_chave` próprio — nunca a de
+     * um tribunal, para o estorno por fonte (`estornarFontes`) não devolvê-la quando um tribunal
+     * falha e os outros entregam. Quem a devolve é o fechamento da busca, se nada entregou.
+     */
+    public function reservarBusca(User $user, string $alvo, int $loteId): ?int
+    {
+        $conta = $user->accountOwner()->ownedAccount;
+        if ($conta === null) {
+            return null;
+        }
+
+        return DB::transaction(function () use ($user, $conta, $alvo, $loteId) {
+            Account::whereKey($conta->id)->lockForUpdate()->first();
+            if (! $this->cabeBusca($user)) {
+                return null;
+            }
+
+            return FranquiaConsumoRegistro::create([
+                'account_id' => $conta->id, 'eixo' => EixoFranquia::CONSULTAS, 'unidades' => 1,
+                'fonte_chave' => \App\Support\Api\PrecoBuscaNacional::CHAVE_COTA,
+                'alvo_chave' => mb_substr($alvo, 0, 120),
+                'consulta_lote_id' => $loteId, 'created_at' => now(),
+            ])->id;
+        });
+    }
+
     public function estornarRegistro(?int $id): void
     {
         if ($id !== null) {
@@ -158,19 +194,106 @@ class FranquiaCota
 
         [$ordinarias, $investigativo, $cartorio] = $this->modos($user);
         $resultado = [];
+        // 1 busca = 1 da cota (10/11/2026): a primeira célula da busca do alvo decide pelo grupo.
+        $buscas = [];
         foreach ($celulas as $celula) {
             $eixo = EixoFranquia::de($celula['fonte'], $ordinarias, $investigativo, $cartorio);
             $unidades = EixoFranquia::unidades($celula['fonte'], $ordinarias, $investigativo);
+            $busca = self::daBusca($celula['fonte'], $eixo) ? $celula['alvo'] : null;
+            if ($busca !== null && array_key_exists($busca, $buscas)) {
+                $resultado[$celula['alvo'].'|'.$celula['fonte']] = $buscas[$busca];
+
+                continue;
+            }
             $cabe = $eixo !== null && $restante[$eixo] >= $unidades;
 
             if ($cabe) {
                 $restante[$eixo] -= $unidades;
+            }
+            if ($busca !== null) {
+                $buscas[$busca] = $cabe;
             }
 
             $resultado[$celula['alvo'].'|'.$celula['fonte']] = $cabe;
         }
 
         return $resultado;
+    }
+
+    /**
+     * A célula pertence à busca processual de preço único? Então ela e os outros tribunais do mesmo
+     * alvo, no mesmo pedido, gastam UMA unidade (Felipe, 10/11/2026).
+     */
+    private static function daBusca(string $fonte, ?string $eixo): bool
+    {
+        return $eixo === EixoFranquia::CONSULTAS && \App\Support\Consultas\BuscaProcessual::abrange($fonte);
+    }
+
+    /**
+     * Unidades que um conjunto de células cobertas consome — a busca processual do alvo conta 1.
+     *
+     * @param  list<array{alvo:string, fonte:string}>  $cobertas
+     */
+    public function unidades(User $user, array $cobertas): int
+    {
+        [$ordinarias, $investigativo, $cartorio] = $this->modos($user);
+        $buscas = [];
+        $total = 0;
+        foreach ($cobertas as $celula) {
+            $eixo = EixoFranquia::de($celula['fonte'], $ordinarias, $investigativo, $cartorio);
+            if ($eixo === null) {
+                continue;
+            }
+            if (self::daBusca($celula['fonte'], $eixo)) {
+                if (isset($buscas[$celula['alvo']])) {
+                    continue;
+                }
+                $buscas[$celula['alvo']] = true;
+            }
+            $total += EixoFranquia::unidades($celula['fonte'], $ordinarias, $investigativo);
+        }
+
+        return $total;
+    }
+
+    /**
+     * Estorna a cota das fontes dadas, dentro das linhas já filtradas pelo chamador (lote + alvo, ou
+     * ids de um pedido). Na busca processual a unidade é do GRUPO: se a linha que a carrega volta e
+     * outro tribunal do mesmo alvo segue entregue, a unidade passa para ele — a cota só volta
+     * quando a busca inteira falhou.
+     *
+     * @param  \Illuminate\Database\Eloquent\Builder<FranquiaConsumoRegistro>  $linhas
+     * @param  list<string>  $fontes
+     */
+    public function estornarFontes(\Illuminate\Database\Eloquent\Builder $linhas, array $fontes): void
+    {
+        if ($fontes === []) {
+            return;
+        }
+
+        DB::transaction(function () use ($linhas, $fontes) {
+            $vivas = (clone $linhas)->whereNull('estornado_em')->lockForUpdate()->get();
+            $estornar = $vivas->whereIn('fonte_chave', $fontes);
+            foreach ($estornar as $linha) {
+                if ((int) $linha->unidades < 1 || ! self::daBusca((string) $linha->fonte_chave, $linha->eixo)) {
+                    continue;
+                }
+                $herdeira = $vivas->first(fn (FranquiaConsumoRegistro $v) => $v->id !== $linha->id
+                    && $v->alvo_chave === $linha->alvo_chave
+                    && $v->consulta_lote_id === $linha->consulta_lote_id
+                    && (int) $v->unidades === 0
+                    && ! in_array($v->fonte_chave, $fontes, true)
+                    && self::daBusca((string) $v->fonte_chave, $v->eixo));
+                if ($herdeira !== null) {
+                    $herdeira->update(['unidades' => $linha->unidades]);
+                    $herdeira->unidades = $linha->unidades;
+                    $linha->update(['unidades' => 0]);
+                }
+            }
+            if ($estornar->isNotEmpty()) {
+                FranquiaConsumoRegistro::whereIn('id', $estornar->pluck('id'))->update(['estornado_em' => now()]);
+            }
+        });
     }
 
     /** @param  list<array{alvo:string, fonte:string}>  $cobertas */
@@ -194,13 +317,27 @@ class FranquiaCota
 
             [$ordinarias, $investigativo, $cartorio] = $this->modos($user);
             $gravadas = 0;
+            // Mesma regra do `alocar()`: os tribunais seguintes da busca do alvo gravam 0 unidade.
+            $buscas = [];
             foreach ($cobertas as $celula) {
                 $eixo = EixoFranquia::de($celula['fonte'], $ordinarias, $investigativo, $cartorio);
                 $unidades = EixoFranquia::unidades($celula['fonte'], $ordinarias, $investigativo);
-                if ($eixo === null || $restante[$eixo] < $unidades) {
-                    continue;
+                $busca = self::daBusca($celula['fonte'], $eixo) ? $celula['alvo'] : null;
+                if ($busca !== null && array_key_exists($busca, $buscas)) {
+                    if (! $buscas[$busca]) {
+                        continue;
+                    }
+                    $unidades = 0;
+                } else {
+                    $cabe = $eixo !== null && $restante[$eixo] >= $unidades;
+                    if ($busca !== null) {
+                        $buscas[$busca] = $cabe;
+                    }
+                    if (! $cabe) {
+                        continue;
+                    }
+                    $restante[$eixo] -= $unidades;
                 }
-                $restante[$eixo] -= $unidades;
                 $gravadas++;
 
                 FranquiaConsumoRegistro::create([
@@ -224,7 +361,7 @@ class FranquiaCota
      */
     public static function inicioDoCiclo(User $dono): CarbonInterface
     {
-        if ($dono->hasActiveTrial() && $dono->trial_source === 'trial_empresarial_admin') {
+        if ($dono->hasActiveTrial() && \App\Support\TrialOferta::ehManual($dono->trial_source)) {
             return $dono->trial_started_at->copy();
         }
         $assinatura = $dono->subscription;

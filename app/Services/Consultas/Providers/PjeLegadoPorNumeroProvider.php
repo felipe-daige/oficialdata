@@ -120,6 +120,9 @@ abstract class PjeLegadoPorNumeroProvider implements ConsultaProvider
         }
 
         $x = RichFacesPje::dom($html);
+        if (RichFacesPje::semResultadoDeclarado($x)) {
+            return ['total' => 0, 'lista' => []];
+        }
         if (trim(RichFacesPje::mensagens($x)) !== '') {
             // Nunca o texto: a mensagem de erro da origem carrega URL com `jsessionid`.
             throw new \RuntimeException('O PJe devolveu mensagem na pesquisa.');
@@ -144,7 +147,7 @@ abstract class PjeLegadoPorNumeroProvider implements ConsultaProvider
      * @param  array<string, mixed>  $processo
      * @return array<string, mixed>
      */
-    private function comFicha(array $instancia, array $processo): array
+    protected function comFicha(array $instancia, array $processo): array
     {
         $ficha = $this->pje($instancia)->ficha($processo['url'], $processo['processo'], array_keys(self::POLOS));
 
@@ -165,7 +168,7 @@ abstract class PjeLegadoPorNumeroProvider implements ConsultaProvider
     }
 
     /** @return array<string, mixed>|null */
-    private function tentar(\Closure $busca): ?array
+    protected function tentar(\Closure $busca): ?array
     {
         for ($t = 1; $t <= 3; $t++) {
             try {
@@ -181,27 +184,57 @@ abstract class PjeLegadoPorNumeroProvider implements ConsultaProvider
     }
 
     /** @param  array{grau: int, contexto: string, ponto: string}  $instancia */
-    private function pje(array $instancia): RichFacesPje
+    protected function pje(array $instancia): RichFacesPje
     {
         $chave = 'consultas.providers.'.$this->chaveConfig();
-        $base = rtrim((string) config("{$chave}.url", $this->urlPadrao()), '/');
-        $proxy = Egresso::para($instancia['ponto'])->url();
+        // Host por grau quando o portal publica cada grau num host (TJMA `pje`/`pje2`, TJRO `pjepg`/`pjesg`).
+        $base = rtrim((string) ($instancia['url'] ?? config("{$chave}.url", $this->urlPadrao())), '/');
+        $ua = (string) config("{$chave}.user_agent",
+            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36');
+        $cabecalhos = ['User-Agent' => $ua, 'Accept-Language' => 'pt-BR,pt;q=0.9'];
+        $extra = $this->transporte($instancia, $base, $cabecalhos);
+        $proxy = Egresso::para($instancia['ponto'], $extra['sessao'])->url();
+        $cabecalhos = $extra['cabecalhos'] + $cabecalhos;
 
-        return new RichFacesPje($base, $instancia['contexto'], new CookieJar, "{$this->sigla()} — PJe {$instancia['grau']}º grau",
+        return new RichFacesPje($base, $instancia['contexto'], new CookieJar(false, $extra['cookies']), "{$this->sigla()} — PJe {$instancia['grau']}º grau",
             fn (array $e) => $this->evidencias[] = $e,
             ['force_ip_resolve' => 'v4'] + ($proxy === null ? [] : ['proxy' => $proxy]),
-            ['User-Agent' => (string) config("{$chave}.user_agent",
-                'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36'),
-                'Accept-Language' => 'pt-BR,pt;q=0.9'],
+            $cabecalhos,
             (int) config("{$chave}.timeout", 60),
             // Queda de conexão no meio da paginação (TJCE, 2026-10-23): repete a página, não a ficha.
             tentativasTransporte: 3,
             pausaTransporteMs: (int) config("{$chave}.pausa_retentativa_ms", 3000),
             // Portal que corta o TLS em rajada (TJCE): espaçamento medido, por portal, entre requisições.
-            pausaEntreRequisicoesMs: (int) config("{$chave}.pausa_entre_requisicoes_ms", 0));
+            pausaEntreRequisicoesMs: (int) config("{$chave}.pausa_entre_requisicoes_ms", 0),
+            transporte: $this->transporteNavegador($instancia));
     }
 
-    private function padraoCnj(): string
+    /**
+     * Quem leva as requisições quando o HTTP direto não alcança a origem (Akamai do TRF3, que só deixa
+     * passar navegador). Padrão: nulo, HTTP direto.
+     *
+     * @param  array{grau: int, contexto: string, ponto: string}  $instancia
+     * @return (\Closure(string, ?array<string, mixed>): ?array{http: int, corpo: string})|null
+     */
+    protected function transporteNavegador(array $instancia): ?\Closure
+    {
+        return null;
+    }
+
+    /**
+     * Sessão de egresso, cabeçalhos e cookies extras da instância — portal atrás de borda que exige
+     * passaporte (AWS WAF do TJPE) sobrescreve. Padrão: nada.
+     *
+     * @param  array{grau: int, contexto: string, ponto: string}  $instancia
+     * @param  array<string, string>  $cabecalhos
+     * @return array{sessao: string, cabecalhos: array<string, string>, cookies: list<array<string, mixed>>}
+     */
+    protected function transporte(array $instancia, string $base, array $cabecalhos): array
+    {
+        return ['sessao' => '', 'cabecalhos' => [], 'cookies' => []];
+    }
+
+    protected function padraoCnj(): string
     {
         $s = $this->segmento();
 
@@ -227,7 +260,7 @@ abstract class PjeLegadoPorNumeroProvider implements ConsultaProvider
         ]]];
     }
 
-    private function resposta(string $status, ?string $mensagem, array $raw = []): RespostaProvider
+    protected function resposta(string $status, ?string $mensagem, array $raw = []): RespostaProvider
     {
         return new RespostaProvider($status, 200, $raw, $mensagem, billable: false, price: 0.0, paginas: $this->evidencias,
             origemRespondeu: in_array($status, ['sucesso', 'nao_encontrado'], true) ? true : null);

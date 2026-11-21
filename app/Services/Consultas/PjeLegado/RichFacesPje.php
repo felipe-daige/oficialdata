@@ -27,6 +27,10 @@ final class RichFacesPje
      * @param  int  $tentativasTransporte  tentativas por requisição quando a CONEXÃO cai (nunca por status
      *                                     HTTP). O TJCE derruba o TLS no meio da paginação da ficha
      *                                     (2026-10-23); repetir a página é mais barato que reler a ficha.
+     * @param  \Closure|null  $transporte  `fn (string $url, ?array $params): ?array{http, corpo}` — quem leva a
+     *                                     requisição quando não é o HTTP direto: a ponte do navegador honesto
+     *                                     do TRF3, cujo Akamai segura o TLS de clientes não navegadores
+     *                                     (15/11/2026). Resposta nula = "o transporte não trouxe a página".
      */
     public function __construct(
         private string $base,
@@ -40,6 +44,7 @@ final class RichFacesPje
         private int $tentativasTransporte = 1,
         private int $pausaTransporteMs = 0,
         private int $pausaEntreRequisicoesMs = 0,
+        private ?\Closure $transporte = null,
     ) {}
 
     /**
@@ -317,6 +322,10 @@ final class RichFacesPje
 
     public function request(string $url, ?array $params = null, bool $evidencia = true): string
     {
+        if ($this->transporte !== null) {
+            return $this->viaTransporte($url, $params, $evidencia);
+        }
+
         $http = Http::withOptions(['cookies' => $this->cookies] + $this->opcoesHttp)
             ->withHeaders($this->cabecalhos)->connectTimeout(10)->timeout($this->timeout);
         $this->espacar();
@@ -340,6 +349,26 @@ final class RichFacesPje
         if ($evidencia && $this->registrar !== null) {
             ($this->registrar)(['titulo' => $this->titulo, 'url' => $url, 'metodo' => $params === null ? 'GET' : 'POST',
                 'params' => [], 'http' => $r->status(), 'bytes' => strlen($r->body()), 'sha256' => hash('sha256', $r->body()), 'html' => $html]);
+        }
+
+        return $html;
+    }
+
+    /** Mesmo contrato do HTTP direto: 2xx, até 5 MB, UTF-8 garantido e evidência da página. */
+    private function viaTransporte(string $url, ?array $params, bool $evidencia): string
+    {
+        $this->espacar();
+        $r = ($this->transporte)($url, $params);
+        if ($r === null) {
+            throw new \RuntimeException('O navegador não trouxe a página da origem.');
+        }
+        if ($r['http'] < 200 || $r['http'] > 299 || strlen($r['corpo']) > 5000000) {
+            throw new \RuntimeException('Origem indisponível (HTTP '.$r['http'].').');
+        }
+        $html = mb_check_encoding($r['corpo'], 'UTF-8') ? $r['corpo'] : mb_convert_encoding($r['corpo'], 'UTF-8', 'ISO-8859-1');
+        if ($evidencia && $this->registrar !== null) {
+            ($this->registrar)(['titulo' => $this->titulo, 'url' => $url, 'metodo' => $params === null ? 'GET' : 'POST',
+                'params' => [], 'http' => $r['http'], 'bytes' => strlen($r['corpo']), 'sha256' => hash('sha256', $r['corpo']), 'html' => $html]);
         }
 
         return $html;
@@ -375,6 +404,23 @@ final class RichFacesPje
         }
 
         return implode(' ', $texts);
+    }
+
+    /** O aviso de pesquisa vazia que o TRF3 dá (o TJCE devolve a tabela vazia calado), medido em 15/11/2026. */
+    private const SEM_RESULTADO = '/^(Sua pesquisa não encontrou nenhum processo disponível\.\s*)+$/u';
+
+    /**
+     * A resposta é "nenhum processo", declarada pela origem: a ÚNICA mensagem é o aviso de pesquisa
+     * vazia e a tabela veio sem linha. Qualquer outro texto continua falha — nunca vira nada consta.
+     */
+    public static function semResultadoDeclarado(DOMXPath $x): bool
+    {
+        $msg = trim(self::mensagens($x));
+        $aviso = self::texto($x->query('//div[contains(@class,"alert-danger")]')->item(0));
+
+        return $msg !== '' && preg_match(self::SEM_RESULTADO, $msg) === 1
+            && ($aviso === '' || preg_match(self::SEM_RESULTADO, $aviso) === 1)
+            && $x->query('//table[@id="fPP:processosTable"]//a[contains(@onclick,"DetalheProcessoConsultaPublica")]')->length === 0;
     }
 
     public static function campos(DOMXPath $x, DOMElement $form): array

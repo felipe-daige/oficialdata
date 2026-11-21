@@ -1,0 +1,361 @@
+
+
+
+
+
+
+
+
+
+
+
+<script type="text/javascript">
+    function DoPrinting(){
+        if (!window.print){
+            alert("Use o Netscape  ou Internet Explorer \n nas versões 4.0 ou superior!")
+            return
+        }
+        window.print()
+    }
+
+    ok=false;
+
+    function CheckAll() {
+        if(!ok){
+            for (var i=0;i<document.formProcessos.elements.length;i++) {
+                var x = document.formProcessos.elements[i];
+                if (x.name == 'processos') {
+                    x.checked = true;
+                    ok=true;
+                }
+            }
+        }
+        else{
+            for (var i=0;i<document.formProcessos.elements.length;i++) {
+                var x = document.formProcessos.elements[i];
+                if (x.name == 'processos') {
+                    x.checked = false;
+                    ok=false;
+                }
+            }
+        }
+    }
+        
+</script>
+
+
+
+
+<script type="text/javascript">
+	// a alteracao no nome dos campos de checkbox foi necessaria pois algumas servlets 
+	// usam um nome difeerente na busca dos parametros
+	function alterarNameCheck(nomeAtual, nomeNovo) {
+		for (var i=0;i<document.formProcessos.elements.length;i++) {
+            var x = document.formProcessos.elements[i];
+            if (x.name == nomeAtual) {
+            	x.setAttribute("name", nomeNovo);
+            }
+        }
+	}
+
+    
+    
+    
+
+	   
+</script>
+
+<link href="/projudi/estilo.css" rel="stylesheet" type="text/css">
+<div align="center">
+    <p class="tituloPagina">Processos Obtidos Por Busca</p>
+    
+
+
+
+
+
+
+<link href="/projudi/estilo.css" rel="stylesheet" type="text/css">
+
+
+
+
+
+    <!--Critérios Informados-->
+    
+
+
+
+
+
+
+
+
+    <link href="/projudi/estilo.css" rel="stylesheet" type="text/css">
+    <style type="text/css">
+        .tbCriterios td{
+            padding-left:10px;
+            padding-top:2px;
+            padding-bottom:3px;
+        }
+        /*- Menu Tabs--------------------------- */
+        #tabs {
+            float:left;
+            font-size:93%;
+            line-height:normal;
+        }
+        #tabs ul {
+            margin:0;
+            padding:3px 10px 0 0px;
+            list-style:none;
+            width:100%;
+        }
+        #tabs li {
+            display:inline;
+            margin:0;
+            padding:0;
+        }
+        #tabs a {
+            float:left;
+            background:url("/projudi/imagens/tabs/tableft.gif") no-repeat left top;
+            margin:0;
+            padding:0 0 0 4px;
+            text-decoration:none;
+            cursor:pointer;
+        }
+        #tabs a span {
+            float:left;
+            display:block;
+            background:url("/projudi/imagens/tabs/tabright.gif") no-repeat right top;
+            padding:5px 15px 4px 6px;
+            color:#FFFFFF;
+        }
+        #tabs a.selecionado {
+            float:left;
+            background:url("/projudi/imagens/tabs/tableft_selected.gif") no-repeat left top;
+            margin:0;
+            padding:0 0 0 4px;
+            text-decoration:none;
+            cursor:pointer;
+        }
+        #tabs a.selecionado span {
+            float:left;
+            display:block;
+            background:url("/projudi/imagens/tabs/tabright_selected.gif") no-repeat right top;
+            padding:5px 15px 4px 6px;
+            color:#666;
+        }
+        /* Commented Backslash Hack hides rule from IE5-Mac \*/
+        #tabs a span {float:none;}
+        /* End IE5-Mac hack */
+        #tabs a:hover span {
+            color:#990000;
+        }
+        #tabs a:hover {
+            background-position:0% -42px;
+        }
+        #tabs a:hover span {
+            background-position:100% -42px;
+        }
+        /*- Menu Tabs B--------------------------- */
+     </style>
+
+
+     <!--Critérios Informados-->
+    <table id="tbCriteriosBuscaProcessos" class="tbCriterios"  cellpadding="0" cellspacing="0" width="99%">
+        <tr class="primeiraLinha">
+            <td colspan="2" style="padding-top:5px;padding-bottom:5px;">Critérios Informados</td>
+        </tr>
+        
+            <tr>
+                <td style="width:1%;" nowrap><b>CPF/CNPJ</b>:</td>
+                <td>63112970000107</td>
+            </tr>
+        
+            <tr>
+                <td style="width:1%;" nowrap><b>Status do Processo</b>:</td>
+                <td>ATIVO</td>
+            </tr>
+        
+            <tr>
+                <td style="width:1%;" nowrap><b>Segredo de Justiça</b>:</td>
+                <td>NÃO</td>
+            </tr>
+        
+        <tr class="ultimaLinha">
+            <td colspan="2" style="padding-top:5px;padding-bottom:5px;"><a href="/projudi/buscas/ProcessosParte">Nova busca</a> </td>
+        </tr>
+    </table>
+    <!-- Fim - Critérios Informados-->
+    
+    <!-- Fim - Critérios Informados-->
+    <form name="formEnvia" id="formEnvia" method="post" >
+		<input name="codParte" id="codParte" type="hidden" value="">
+        <input name="nome" id="nome" type="hidden" value="">
+        <input name="cpfCnpj" id="cpfCnpj" type="hidden" value="63112970000107">
+        <input name="sentencaInteira" id="sentencaInteira" type="hidden" value="">
+        
+        <input name="tipoParteProcesso" id="tipoParteProcesso" type="hidden" value="-1">
+        <input name="codVara" id="codVara" type="hidden" value="-1">
+        <input name="numeroProcesso" id="numeroProcesso" type="hidden" value="">
+        <input name="codObjetoPedido" id="codObjetoPedido" type="hidden" value="-1">
+        <input name="codFaseProcessual" id="codFaseProcessual" type="hidden" value="-1">
+        <input name="tipoAcao" id="tipoAcao" type="hidden" value="-1">
+        <input name="codPrioridadeProcessual" id="codPrioridadeProcessual" type="hidden" value="-1">
+        <input name="codStatusProcesso" id="codStatusProcesso" type="hidden" value="0">
+        <input name="codNatureza" id="codNatureza" type="hidden" value="-1">
+        <input name="segredo" id="segredo" type="hidden" value="0">
+        <input name="vinculado" id="vinculado" type="hidden" value="">
+        <input name="codTipoLocalizador" id="codTipoLocalizador" type="hidden" value="">
+        <input name="codSituacao" id="codSituacao" type="hidden" value="-1">
+        <input name="dataInicio" id="dataInicio" type="hidden" value="">
+        <input name="dataFim" id="dataFim" type="hidden" value="">
+        <input name="loginJuiz" id="loginJuiz" type="hidden" value="">
+        <input name="codCartorioExtrajudicial" id="codCartorioExtrajudicial" type="hidden" value="">
+        <input name="codNucleoMP" id="codNucleoMP" type="hidden" value="">
+        <input name="seqCategoriaClasse" id="seqCategoriaClasse" type="hidden" value="">
+        <input name="pesquisaRecursivaClasse" id="pesquisaRecursivaClasse" type="hidden" value="">
+        <input name="seqCategoriaAssunto" id="seqCategoriaAssunto" type="hidden" value="">
+        <input name="pesquisaRecursivaAssunto" id="pesquisaRecursivaAssunto" type="hidden" value="">
+        <input name="dataFato" id="dataFato" type="hidden" value="">
+        <input name="delegaciaOrigem" id="delegaciaOrigem" type="hidden" value="-1">
+        <input name="numeroProcessoTCO" id="numeroProcessoTCO" type="hidden" value="">
+        <input name="dataTCO" id="dataTCO" type="hidden" value="">
+        <input name="codTipoRegistroOcorrencia" id="codTipoRegistroOcorrencia" type="hidden" value="-1">
+        <input name="tipoRegistroOutros" id="tipoRegistroOutros" type="hidden" value="">
+        <input name="numeroRegistro" id="numeroRegistro" type="hidden" value="">
+        <input name="oab" id="oab" type="hidden" value="">
+        <input name="complementoOAB" id="complmentoOAB" type="hidden" value="">
+        <input name="estadoOAB" id="estadoOAB" type="hidden" value="">
+     	<input name="migradoSaipro" id="migradoSaipro" type="hidden" value="">
+     	<input name="distribuidoPorDependencia" id="distribuidoPorDependencia" type="hidden" value="">
+     	<input name="elegivelNegVirtual" id="elegivelNegVirtual" type="hidden" value="">
+     	<input name="codTipoConclusao" id="codTipoConclusao" type="hidden" value="">
+
+        
+
+    </form>
+
+    
+
+        <form action="/projudi/acoes/AdicionaAdvogadoOuProcurador" name="formProcessos" id="formProcessos" method="post">            
+		<input name="codParte" id="codParte" type="hidden" value="">
+        <input name="nome" id="nome" type="hidden" value="">
+        <input name="cpfCnpj" id="cpfCnpj" type="hidden" value="63112970000107">
+        <input name="sentencaInteira" id="sentencaInteira" type="hidden" value="">
+        
+        <input name="tipoParteProcesso" id="tipoParteProcesso" type="hidden" value="-1">
+        <input name="codVara" id="codVara" type="hidden" value="-1">
+        <input name="numeroProcesso" id="numeroProcesso" type="hidden" value="">
+        <input name="codObjetoPedido" id="codObjetoPedido" type="hidden" value="-1">
+        <input name="codFaseProcessual" id="codFaseProcessual" type="hidden" value="-1">
+        <input name="tipoAcao" id="tipoAcao" type="hidden" value="-1">
+        <input name="codPrioridadeProcessual" id="codPrioridadeProcessual" type="hidden" value="-1">
+        <input name="codStatusProcesso" id="codStatusProcesso" type="hidden" value="0">
+        <input name="codNatureza" id="codNatureza" type="hidden" value="-1">
+        <input name="segredo" id="segredo" type="hidden" value="0">
+        <input name="vinculado" id="vinculado" type="hidden" value="">
+        <input name="codTipoLocalizador" id="codTipoLocalizador" type="hidden" value="">
+        <input name="codSituacao" id="codSituacao" type="hidden" value="-1">
+        <input name="dataInicio" id="dataInicio" type="hidden" value="">
+        <input name="dataFim" id="dataFim" type="hidden" value="">
+        <input name="loginJuiz" id="loginJuiz" type="hidden" value="">
+        <input name="codCartorioExtrajudicial" id="codCartorioExtrajudicial" type="hidden" value="">
+        <input name="codNucleoMP" id="codNucleoMP" type="hidden" value="">
+        <input name="seqCategoriaClasse" id="seqCategoriaClasse" type="hidden" value="">
+        <input name="pesquisaRecursivaClasse" id="pesquisaRecursivaClasse" type="hidden" value="">
+        <input name="seqCategoriaAssunto" id="seqCategoriaAssunto" type="hidden" value="">
+        <input name="pesquisaRecursivaAssunto" id="pesquisaRecursivaAssunto" type="hidden" value="">
+        <input name="dataFato" id="dataFato" type="hidden" value="">
+        <input name="delegaciaOrigem" id="delegaciaOrigem" type="hidden" value="-1">
+        <input name="numeroProcessoTCO" id="numeroProcessoTCO" type="hidden" value="">
+        <input name="dataTCO" id="dataTCO" type="hidden" value="">
+        <input name="codTipoRegistroOcorrencia" id="codTipoRegistroOcorrencia" type="hidden" value="-1">
+        <input name="tipoRegistroOutros" id="tipoRegistroOutros" type="hidden" value="">
+        <input name="numeroRegistro" id="numeroRegistro" type="hidden" value="">
+        <input name="oab" id="oab" type="hidden" value="">
+        <input name="complementoOAB" id="complmentoOAB" type="hidden" value="">
+        <input name="estadoOAB" id="estadoOAB" type="hidden" value="">
+     	<input name="migradoSaipro" id="migradoSaipro" type="hidden" value="">
+     	<input name="distribuidoPorDependencia" id="distribuidoPorDependencia" type="hidden" value="">
+     	<input name="elegivelNegVirtual" id="elegivelNegVirtual" type="hidden" value="">
+     	<input name="codTipoConclusao" id="codTipoConclusao" type="hidden" value="">
+
+        
+
+
+            <table width="99%" border="0" cellpadding="0" cellspacing="0" bordercolor="#666666">
+                <tr class="primeiraLinha">
+                    <td colspan="100%">
+                        <strong>
+                            &nbsp;
+                        </strong>
+                    </td>
+                </tr>
+
+                <tr class="subTituloTabela">
+                    <td colspan="100%" align="right" class="primeiraLinha">
+                        
+                        
+                        
+                        
+                        
+                    </td>
+                </tr>
+
+                
+                <tr class="subTituloTabela">
+                    <td>
+                        
+                    </td>
+                    <td><a class="asc" href="javascript:ordenarLista('Processo.NUMEROPROCESSO','DESC')" title="Clique para ordenar descendente">N&ordm; do processo&nbsp;&nbsp;&nbsp;&nbsp;</a>
+</td>
+                    <td>Promovente(s)</td>
+                    <td>Promovido(s)</td>
+                    <td nowrap><a class="" href="javascript:ordenarLista('Processo.DATARECEBIMENTO','ASC')" title="Clique para ordenar ascendente">Distribui&ccedil;&atilde;o</a>
+</td>
+                    <td><div align="center">Classe</div></td>
+                    
+                    
+                </tr>
+                
+            </table>
+        </form>
+    <script type="text/javascript" language="JavaScript">
+function ordenarLista(coluna, ordem) {
+  var infoForm = document.getElementById('formEnvia'); 
+  infoForm.coluna.value = coluna;
+  infoForm.ordem.value = ordem;
+  infoForm.pagina.value = 1;
+  infoForm.submit(); 
+}
+function goToPage(page) {
+  var infoForm = document.getElementById('formEnvia'); 
+  infoForm.pagina.value = page;
+  infoForm.submit(); 
+}
+ // Cria os campos do paginador no formulario que sera submetido
+ var formInformado = document.getElementById('formEnvia');
+ var pag = document.createElement("input");
+ var col = document.createElement("input");
+ var ord = document.createElement("input");
+ pag.setAttribute("id", "pagina");
+ pag.setAttribute("type", "hidden");
+ pag.setAttribute("name", "pagina");
+ pag.setAttribute("value", "1");
+ col.setAttribute("id", "coluna");
+ col.setAttribute("type", "hidden");
+ col.setAttribute("name", "coluna");
+ col.setAttribute("value", "Processo.NUMEROPROCESSO");
+ ord.setAttribute("id", "ordem");
+ ord.setAttribute("type", "hidden");
+ ord.setAttribute("name", "ordem");
+ ord.setAttribute("value", "ASC");
+ formInformado.appendChild(pag);
+ formInformado.appendChild(col);
+ formInformado.appendChild(ord);
+</script>
+
+    <br/>
+    <div align="center"><img src="/projudi/imagens/botoes/bot-Imprimir.gif" OnClick="javascript:DoPrinting()"></div>
+</div>

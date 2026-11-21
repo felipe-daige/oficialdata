@@ -6,12 +6,15 @@ use App\Services\Captcha\TencentCaptcha;
 use App\Services\Consultas\Contracts\ConsultaProvider;
 use App\Services\Consultas\Dto\RespostaProvider;
 use App\Support\Documento;
+use App\Support\Egresso\Egresso;
+use App\Support\Egresso\Saida;
 use App\Support\Oab;
 use DOMDocument;
 use DOMElement;
 use DOMXPath;
 use GuzzleHttp\Cookie\CookieJar;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
 use RuntimeException;
 
 /** Consulta pública de processos ativos. Contrato: docs/provedores/tjba/sistemas.md. */
@@ -29,9 +32,33 @@ class TjbaProjudiProvider implements ConsultaProvider
 
     private int $documentosConsultados = 0;
 
+    private float $inicio = 0;
+
+    /**
+     * 🔴 Saída residencial PEGAJOSA para a consulta inteira, e o captcha resolvido por ELA (16/11/2026).
+     * Do datacenter, com o ticket resolvido pelo 2Captcha noutro IP, a origem passou a encerrar a
+     * sessão no POST ("A sessão expirou", 716 bytes) — 30 de 30 na busca nacional de 11–12/11. Com a
+     * sessão e o solver na mesma saída, o ticket passou e a pesquisa voltou (docs/provedores/tjba/smokes.md).
+     */
+    private ?Saida $saida = null;
+
     public function nome(): string
     {
         return 'tjba_projudi';
+    }
+
+    /**
+     * 🔴 O teto de TEMPO, e por que ele não é zelo: a relação pública do Projudi pagina de 28 em 28
+     * e o provider percorre TODAS as páginas. Medido em 07/11/2026, **2 de 2**: EMBASA
+     * (`13504675000110`) devolveu 12.478 processos em 446 páginas em ~625 s, e o Bradesco
+     * (`60746948000112`) 17.239 em 616 páginas em ~708 s. O job desta fonte dava 600 s
+     * (`consultas.orcamento_job`), então o cliente que pedisse um desses alvos teria o captcha
+     * PAGO, o job morto no meio e NADA entregue — `feedback_sem_emissao_cobra_quando_ha_resposta`
+     * ao contrário. Aqui a consulta para sozinha, declara o recorte e entrega o que leu.
+     */
+    private function tempoEsgotado(): bool
+    {
+        return microtime(true) - $this->inicio > (int) config('consultas.providers.tjba_projudi.tempo_max_s', 700);
     }
 
     public function consultar(string $slug, array $params): RespostaProvider
@@ -39,6 +66,7 @@ class TjbaProjudiProvider implements ConsultaProvider
         $this->evidencias = [];
         $this->custo = 0;
         $this->documentosConsultados = 0;
+        $this->inicio = microtime(true);
         $this->cookies = new CookieJar;
         if ($slug !== 'tjba-projudi/primeiro-grau' || ! config('consultas.providers.tjba_projudi.habilitado')) {
             return $this->resposta('fatal', 'Projudi TJBA desabilitado ou grau não homologado.');
@@ -52,6 +80,10 @@ class TjbaProjudiProvider implements ConsultaProvider
             || ($numero === '' && $documento !== '' && ! preg_match('/^\d{11}(?:\d{3})?$/', $documento))
             || ($nominal && (mb_strlen($nome) > 100 || count(preg_split('/\s+/', $nome)) < 2))) {
             return $this->resposta('fatal', 'Informe número CNJ do TJBA, CPF/CNPJ numérico, OAB com UF ou nome completo.');
+        }
+        $this->saida = Egresso::para('tjba_projudi_primeiro_grau', Str::random(10));
+        if ($this->saida->recusa() || $this->saida->url() === null) {
+            return $this->resposta('fatal', 'A consulta ao Projudi TJBA exige a saída residencial, que está desligada.');
         }
         try {
             if ($numero !== '' && empty($params['ficha_url']) && config('consultas.providers.tjba_projudi.localizar_ficha_api')) {
@@ -88,7 +120,7 @@ class TjbaProjudiProvider implements ConsultaProvider
                 throw new RuntimeException('Captcha mudou de contrato.');
             }
             $this->custo = (float) config('consultas.providers.tjba_projudi.custo_captcha', 0.04);
-            $solucao = app(TencentCaptcha::class)->resolver('189907471', self::BASE.self::PESQUISA);
+            $solucao = app(TencentCaptcha::class)->resolver('189907471', self::BASE.self::PESQUISA, $this->saida->campos());
             if ($solucao === null) {
                 throw new RuntimeException('Captcha não resolvido.');
             }
@@ -131,16 +163,29 @@ class TjbaProjudiProvider implements ConsultaProvider
                         $lista[$p['processo']] = $p;
                     }
                     if ($pagina < $paginas) {
+                        // Para ANTES de pedir a próxima página: o que já está em mãos é entregue
+                        // com o recorte declarado, em vez de o job morrer com o captcha pago.
+                        if ($this->tempoEsgotado()) {
+                            $truncada = true;
+                            $paginasLidas = $pagina;
+                            break;
+                        }
                         $proxima = $relacao['campos'];
                         $proxima['pagina'] = (string) ($pagina + 1);
                         $proxima['coluna'] = 'Processo.NUMEROPROCESSO';
                         $proxima['ordem'] = 'ASC';
                         $html = $this->request(self::PESQUISA, $proxima);
                     }
+                    $paginasLidas = $pagina;
                 }
                 $lista = array_values($lista);
-                if (count($lista) !== $total) {
+                // Sem recorte a soma TEM de fechar o total da origem — é a guarda contra filtro
+                // ignorado. Com recorte declarado, o esperado é justamente trazer MENOS.
+                if (! ($truncada ?? false) && count($lista) !== $total) {
                     throw new RuntimeException('A relação não corresponde ao total da origem.');
+                }
+                if (($truncada ?? false) && count($lista) >= $total) {
+                    throw new RuntimeException('Recorte declarado sem relação menor que o total da origem.');
                 }
                 if ($numero !== '' && $total > 0 && ($total !== 1 || preg_replace('/\D/', '', $lista[0]['processo']) !== $numero)) {
                     throw new RuntimeException('Número pesquisado não confirmado.');
@@ -161,7 +206,8 @@ class TjbaProjudiProvider implements ConsultaProvider
 
             return $this->resposta($total ? 'sucesso' : 'nao_encontrado', null, ['data' => [[
                 'processos' => $lista, 'total_encontrado' => $total, 'pagina_atual' => 1, 'paginas' => $paginas,
-                'relacao_truncada' => false, 'busca_nominal' => $nominal, 'escopo' => 'Processos públicos ativos do Projudi TJBA',
+                'relacao_truncada' => (bool) ($truncada ?? false), 'paginas_lidas' => (int) ($paginasLidas ?? $paginas),
+                'busca_nominal' => $nominal, 'escopo' => 'Processos públicos ativos do Projudi TJBA',
                 'fichas_truncadas' => count(array_filter($lista, fn ($p) => $p['movimentacoes_nao_servidas'] ?? true)),
             ]]], true);
         } catch (\Throwable $e) {
@@ -209,8 +255,19 @@ class TjbaProjudiProvider implements ConsultaProvider
     public function relacao(string $html): array
     {
         $x = $this->dom($html);
-        if (! preg_match('/([\d.]+)\s+resultados encontrados\s*-\s*página\s+(\d+)\s+de\s+(\d+)/u', $this->texto($x->query('//body')->item(0)), $m)) {
-            throw new RuntimeException('Contagem pública ausente.');
+        $corpo = $this->texto($x->query('//body')->item(0));
+        if (! preg_match('/([\d.]+)\s+resultados encontrados\s*-\s*página\s+(\d+)\s+de\s+(\d+)/u', $corpo, $m)) {
+            if (str_contains($html, '/projudi/SessionExpired')) {
+                throw new RuntimeException('A origem encerrou a sessão antes de devolver a pesquisa (ticket do captcha recusado).');
+            }
+            if (str_contains($corpo, 'CAPTCHA inválido')) {
+                throw new RuntimeException('A origem recusou o captcha.');
+            }
+            if (! $this->vazioDeclarado($x)) {
+                throw new RuntimeException('Contagem pública ausente.');
+            }
+            // Vazio: a origem não imprime "0 resultados" — o cabeçalho da relação vem em branco.
+            $m = [1 => '0', 2 => '1', 3 => '1'];
         }
         $form = $x->query('//form[@id="formEnvia"]')->item(0);
         if (! $form instanceof DOMElement && (int) $m[1] !== 0) {
@@ -235,6 +292,20 @@ class TjbaProjudiProvider implements ConsultaProvider
 
         return ['total' => (int) str_replace('.', '', $m[1]), 'pagina' => (int) $m[2], 'paginas' => (int) $m[3],
             'processos' => $lista, 'criterios' => $criterios, 'campos' => $form ? $this->campos($x, $form) : []];
+    }
+
+    /**
+     * O vazio da origem (medido em 16/11/2026, CNPJ da casa): sem a linha "N resultados encontrados",
+     * mas com a página de relação inteira — critérios informados, `formEnvia` e o cabeçalho da tabela
+     * — e nenhum processo. Página sem essas peças (formulário de volta, erro) NÃO é vazio. Quem
+     * confere que os critérios são os do alvo é o laço da consulta, igual ao de uma relação cheia.
+     */
+    private function vazioDeclarado(DOMXPath $x): bool
+    {
+        return $x->query('//table[@id="tbCriteriosBuscaProcessos"]//tr[td[2]]')->length > 0
+            && $x->query('//form[@id="formEnvia"]')->length === 1
+            && $x->query('//form[@id="formProcessos"]//a[contains(@href,"Processo.NUMEROPROCESSO")]')->length > 0
+            && $x->query('//a[contains(@href,"/projudi/listagens/DadosProcesso?numeroProcesso=")]')->length === 0;
     }
 
     public function ficha(string $html, string $numero): array
@@ -450,6 +521,7 @@ class TjbaProjudiProvider implements ConsultaProvider
     private function request(string $path, ?array $params = null, int $timeout = 45): string
     {
         $http = Http::withOptions(['cookies' => $this->cookies])->connectTimeout(10)->timeout($timeout);
+        $http = $this->saida?->aplicar($http) ?? $http;
         $r = $params === null ? $http->get(self::BASE.$path) : $http->asForm()->post(self::BASE.$path, $params);
         if (! $r->successful() || strlen($r->body()) > 5000000) {
             throw new RuntimeException('Origem indisponível.');

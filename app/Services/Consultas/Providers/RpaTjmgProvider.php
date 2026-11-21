@@ -102,7 +102,15 @@ class RpaTjmgProvider implements ConsultaProvider
 
         // A partir daqui o pedido EXISTE no tribunal. Falha adiante nunca deve reprotocolar — é o
         // que `FonteNaoIdempotente` garante do lado do job.
-        $andamento = ['numero_solicitacao' => $numero] + $this->andamento($numero);
+        // 🔴 A COMARCA viaja do PEDIDO para a resposta, porque a tela de andamento não a repete.
+        // Sem esta linha `normalizar()` lia `$raw['comarca_id']` inexistente e devolvia
+        // `comarca: null` num documento que é POR COMARCA — e a `mensagem` do bloco, montada em
+        // volta do nome dela, saía vazia. Medido no protocolo 1093 (smoke de 2026-11-09, API da LM):
+        // `comarca_id` aceito, usado no pedido e impresso no PDF, e invisível na resposta.
+        $andamento = [
+            'numero_solicitacao' => $numero,
+            'comarca_id' => ((int) ($params['comarca_id'] ?? 0)) ?: null,
+        ] + $this->andamento($numero);
 
         return $this->resposta($this->exigirNatureza($andamento, $natureza));
     }

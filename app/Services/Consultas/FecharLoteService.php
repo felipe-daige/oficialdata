@@ -64,28 +64,6 @@ class FecharLoteService
         $alvos = ConsultaResultado::where('consulta_lote_id', $loteId)
             ->get(['participante_id', 'cliente_id']);
 
-        $creditosFalhos = 0.0;
-        foreach ($alvos as $alvo) {
-            [$tipo, $id] = $alvo->cliente_id
-                ? ['cliente', $alvo->cliente_id]
-                : ['participante', $alvo->participante_id];
-            $creditosFalhos += (float) Cache::pull("consulta_estorno:{$loteId}:{$tipo}:{$id}", 0);
-
-            // Cota da franquia (escada 2026-10): a fonte COBERTA que falhou saiu a R$ 0, então o
-            // estorno acima não devolve nada dela — quem volta é a unidade da cota. A lista é a do
-            // job (mesmo critério do estorno em R$, chave vendida); `whereNull` torna o
-            // fechamento repetido inofensivo.
-            $fontesFalhas = (array) Cache::pull("consulta_estorno_fontes:{$loteId}:{$tipo}:{$id}", []);
-            if ($fontesFalhas !== []) {
-                FranquiaConsumoRegistro::query()
-                    ->where('consulta_lote_id', $loteId)
-                    ->where('alvo_chave', "{$tipo}:{$id}")
-                    ->whereIn('fonte_chave', $fontesFalhas)
-                    ->whereNull('estornado_em')
-                    ->update(['estornado_em' => now()]);
-            }
-        }
-
         // 🔴 Rede de segurança do lote que cobrou e não entregou NADA.
         //
         // O estorno acima é preciso e depende do JOB ter registrado a falha no cache. Isso cobre a
@@ -106,7 +84,7 @@ class FecharLoteService
             ->whereNotNull('consultado_em')
             ->exists();
 
-        DB::transaction(function () use ($loteId, $creditosFalhos, $resumo, $nadaEntregue) {
+        DB::transaction(function () use ($loteId, $alvos, $resumo, $nadaEntregue) {
             /** @var ConsultaLote $lote */
             $lote = ConsultaLote::lockForUpdate()->findOrFail($loteId);
 
@@ -121,12 +99,82 @@ class FecharLoteService
                 ConsultaLote::STATUS_ERRO,
             ], true);
 
+            // Consumir o cache somente com o lote travado: outro fechamento não pode levar
+            // o crédito antes de quem efetivamente fecha. Job tardio não autoriza novo estorno.
+            $creditosFalhos = 0.0;
+            // Busca nacional (11/11/2026): o alvo roda em CADEIA de fatias, cada uma com chave de
+            // estorno própria ({@see \App\Support\Consultas\ChavesEstornoLote}); lote comum só tem a
+            // chave sem fatia, como sempre.
+            $fatias = \App\Support\Consultas\ChavesEstornoLote::fatiasDoResumo($lote->resultado_resumo);
+            $fontesFalhasDoLote = [];
+            $fatiasLiquidadas = [];
+            foreach ($alvos as $alvo) {
+                [$tipo, $id] = $alvo->cliente_id
+                    ? ['cliente', $alvo->cliente_id]
+                    : ['participante', $alvo->participante_id];
+                $valor = 0.0;
+                $fontesFalhas = [];
+                foreach ($fatias as $fatia) {
+                    // Fatia LIQUIDADA = o job dela chegou ao fim e escreveu a chave. Fatia sem chave
+                    // morreu no meio: o fechamento da busca estorna o que ela não entregou.
+                    if ($fatia !== null && (Cache::has(\App\Support\Consultas\ChavesEstornoLote::valor($loteId, $tipo, (int) $id, $fatia))
+                        || Cache::has(\App\Support\Consultas\ChavesEstornoLote::fontes($loteId, $tipo, (int) $id, $fatia)))) {
+                        $fatiasLiquidadas[$fatia] = true;
+                    }
+                    $valor += (float) Cache::pull(\App\Support\Consultas\ChavesEstornoLote::valor($loteId, $tipo, (int) $id, $fatia), 0);
+                    $fontesFalhas = array_merge($fontesFalhas, (array) Cache::pull(\App\Support\Consultas\ChavesEstornoLote::fontes($loteId, $tipo, (int) $id, $fatia), []));
+                }
+                $fontesFalhas = array_values(array_unique($fontesFalhas));
+                if ($jaFechado) {
+                    continue;
+                }
+                $fontesFalhasDoLote = array_merge($fontesFalhasDoLote, $fontesFalhas);
+
+                $creditosFalhos += $valor;
+                // Preço zero também devolve a unidade de cota, pela chave vendida.
+                if ($fontesFalhas !== []) {
+                    // Busca processual: a unidade é do grupo e só volta se a busca inteira falhou.
+                    app(\App\Services\Consultas\FranquiaCota::class)->estornarFontes(
+                        FranquiaConsumoRegistro::query()
+                            ->where('consulta_lote_id', $loteId)
+                            ->where('alvo_chave', "{$tipo}:{$id}"),
+                        array_values($fontesFalhas),
+                    );
+                }
+            }
+
+            // Busca nacional: devolve o tribunal que nunca rodou (fatia morta, worker reiniciado) e,
+            // se nada entregou, a unidade de cota. Mesmo `! $jaFechado` do estorno acima.
+            if (! $jaFechado && isset($lote->resultado_resumo['busca_nacional'])) {
+                $ajuste = app(\App\Services\Api\BuscaNacional\FechamentoBuscaNacional::class)
+                    ->ajustar($lote, array_values(array_unique($fontesFalhasDoLote)), array_keys($fatiasLiquidadas));
+                $creditosFalhos += $ajuste['estorno_extra'];
+                if ($ajuste['devolver_cota']) {
+                    app(\App\Services\Consultas\FranquiaCota::class)
+                        ->estornarRegistro($lote->resultado_resumo['busca_nacional']['cota_registro_id'] ?? null);
+                }
+            }
+
             $lote->status = ConsultaLote::STATUS_CONCLUIDO;
+            // Marca da API e plano da busca nacional sobrevivem ao fechamento: o acompanhamento,
+            // o consumo e o webhook leem `api_slug` depois daqui.
+            foreach (['api_slug', 'busca_nacional', 'reaproveitado_de'] as $chavePreservada) {
+                if (isset($lote->resultado_resumo[$chavePreservada])) {
+                    $resumo[$chavePreservada] = $lote->resultado_resumo[$chavePreservada];
+                }
+            }
+            // Quantos tribunais entregaram: o reaproveitamento de 24 h só vale busca que entregou.
+            if (isset($ajuste['entregues'], $resumo['busca_nacional'])) {
+                $resumo['busca_nacional']['entregues'] = $ajuste['entregues'];
+            }
             if (isset($lote->resultado_resumo['cnd_multiuf'])) {
                 $resumo['cnd_multiuf'] = $lote->resultado_resumo['cnd_multiuf'];
             }
             if ($lote->resultado_resumo['telefone_direto'] ?? false) {
                 $resumo['telefone_direto'] = true;
+            }
+            if (isset($lote->resultado_resumo['pedido_busca'])) {
+                $resumo['pedido_busca'] = $lote->resultado_resumo['pedido_busca'];
             }
             $lote->resultado_resumo = $resumo;
             $lote->processado_em = now();
@@ -178,7 +226,7 @@ class FecharLoteService
             }
         });
 
-        // Score Fiscal: recalcula/persiste o score de cada participante consultado a partir
+        // Score de Risco: recalcula/persiste o score de cada participante consultado a partir
         // do resultado_dados. Fora da transação monetária — falha aqui nunca desfaz o estorno.
         $this->persistirScores($loteId);
         app(ConcluirTelefoneDireto::class)->execute($loteId);

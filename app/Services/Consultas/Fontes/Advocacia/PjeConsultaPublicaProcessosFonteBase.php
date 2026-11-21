@@ -51,7 +51,10 @@ abstract class PjeConsultaPublicaProcessosFonteBase extends EsajProcessosFonteBa
     {
         $portal = $this->portal();
 
-        if (($portal['via_navegador'] ?? false) === true) {
+        // Atrás de bot manager (Akamai do TRF3) a fonte só nasce com a ponte do navegador de pé
+        // (16/11/2026); sem ela só saberia dar `retry`.
+        if (($portal['via_navegador'] ?? false) === true
+            && ! app(\App\Services\Consultas\PjeLegado\PonteNavegadorPje::class)->disponivel()) {
             return false;
         }
 

@@ -1,0 +1,25 @@
+<?php
+
+namespace App\Services\Consultas\Fontes\Advocacia;
+
+/**
+ * TJPE pelo PJe, 2º grau: por número e por CPF/CNPJ, pela saída residencial (o AWS WAF da
+ * origem desafia o IP de datacenter) — 14/11/2026. Base: {@see PjeLegadoPortalFonteBase}.
+ */
+class TjpePjeSegundoGrauFonte extends PjeLegadoPortalFonteBase
+{
+    protected function tribunal(): string
+    {
+        return 'tjpe';
+    }
+
+    protected function caderno(): string
+    {
+        return 'segundo-grau';
+    }
+
+    protected function estadoPorExtenso(): string
+    {
+        return 'de Pernambuco';
+    }
+}

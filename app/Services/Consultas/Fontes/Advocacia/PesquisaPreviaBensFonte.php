@@ -231,13 +231,20 @@ class PesquisaPreviaBensFonte implements Fonte, FonteDocumentoEntrega, FonteEspe
         return (float) (config('rpa.onr.cobertura_por_uf.'.strtoupper(trim($uf)).'.valor') ?? 0);
     }
 
-    /** Piso real: a UF mais barata medida (SP, R$ 7,62) com a margem do tier "demais" (piso conservador). */
-    public function precoReferencia(): float
+    /**
+     * Piso real: a UF mais barata medida (SP, R$ 7,62) com a taxa de quem está olhando.
+     *
+     * 🔴 O `$alvo` VAI para o `detalhar`: é nele que viaja o `user_id`, e é por ele que a taxa sai
+     * a do plano ou a combinada com a conta. Ignorando o argumento, o card do catálogo anunciava
+     * o piso com a taxa de tabela (R$ 30) para todo mundo — R$ 37,62 para a conta que paga R$ 2 —
+     * enquanto as irmãs matrícula e inteiro teor já mostravam o número certo.
+     */
+    public function precoReferencia(array $alvo = []): float
     {
         $ufs = (array) config('rpa.onr.cobertura_por_uf', []);
         $valores = array_filter(array_map(fn ($u) => (float) ($u['valor'] ?? 0), $ufs), fn ($v) => $v > 0);
 
-        return $valores === [] ? 0.0 : \App\Support\Consultas\PrecoOnr::detalhar($this->chave(), min($valores))['total'];
+        return $valores === [] ? 0.0 : \App\Support\Consultas\PrecoOnr::detalhar($this->chave(), min($valores), alvo: $alvo)['total'];
     }
 
     /**

@@ -68,6 +68,12 @@ class SkynetProvider implements ConsultaProvider
             return $this->planoVencido('bloqueio já registrado: a assinatura do provedor está vencida.');
         }
 
+        // 🔴 Captcha do bot pendente: nada sai até alguém resolver no app. Cada pergunta nova só
+        // renovaria o desafio (`VerificacaoSkynet`).
+        if ($this->verificacao()->pendente()) {
+            return $this->captchaPendente('bloqueio já registrado: o bot pediu captcha.');
+        }
+
         try {
             $r = $this->ponte->perguntar(
                 "{$slug} {$argumento}",
@@ -117,6 +123,14 @@ class SkynetProvider implements ConsultaProvider
             $this->mensalidades()->registrarExpiracao($this->nome(), mb_substr($texto, 0, 300));
 
             return $this->planoVencido(mb_substr($texto, 0, 300));
+        }
+
+        // Também fala da NOSSA conta: o bot pediu captcha (13/11/2026). Antes caía no portão de
+        // formato, era estornado e a fila seguia perguntando, renovando o desafio a cada vez.
+        if (RespostaSkynet::pediuVerificacao($slug, $texto)) {
+            $this->verificacao()->registrar($texto, $r['respostas'] ?? []);
+
+            return $this->captchaPendente(mb_substr($texto, 0, 300));
         }
 
         // 🔴 O bot respondeu — mas respondeu O QUÊ? Sem esta pergunta, aviso de limite do plano,
@@ -177,6 +191,28 @@ class SkynetProvider implements ConsultaProvider
             'fatal',
             0,
             ['erro' => 'PLANO_EXPIRADO', '_motivo' => $mensagem, 'contato_suporte' => true, 'evidencia' => $evidencia],
+            $mensagem,
+            billable: false,
+        );
+    }
+
+    private function verificacao(): \App\Services\Telegram\VerificacaoSkynet
+    {
+        return app(\App\Services\Telegram\VerificacaoSkynet::class);
+    }
+
+    /**
+     * Desfecho de toda consulta que esbarra no captcha. `fatal` e `billable: false` pelo mesmo
+     * motivo do {@see planoVencido()}: repetir sozinho não resolve, e a origem não consultou nada.
+     */
+    private function captchaPendente(string $evidencia): RespostaProvider
+    {
+        $mensagem = $this->verificacao()->mensagemAoCliente();
+
+        return new RespostaProvider(
+            'fatal',
+            0,
+            ['erro' => 'VERIFICACAO_PENDENTE', '_motivo' => $mensagem, 'evidencia' => $evidencia],
             $mensagem,
             billable: false,
         );

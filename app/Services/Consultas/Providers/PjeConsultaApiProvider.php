@@ -5,6 +5,8 @@ namespace App\Services\Consultas\Providers;
 use App\Services\Captcha\TwoCaptcha;
 use App\Services\Consultas\Anubis\DesafioAnubis;
 use App\Services\Consultas\Anubis\PassaporteAnubis;
+use App\Services\Consultas\AwsWaf\AwsWafFalhou;
+use App\Services\Consultas\AwsWaf\PassaporteAwsWaf;
 use App\Services\Consultas\Contracts\ConsultaProvider;
 use App\Services\Consultas\Dto\RespostaProvider;
 use App\Services\Consultas\PjeConsultaApi\FichaParser;
@@ -91,11 +93,31 @@ class PjeConsultaApiProvider implements ConsultaProvider
     /** A origem devolveu o desafio do Anubis nesta consulta? Nasce em `consultar()`. */
     private bool $barradoPeloAnubis = false;
 
+    public const MSG_AWS_WAF = 'O tribunal está exigindo a verificação do AWS WAF; o passaporte é renovado na próxima consulta.';
+
+    /**
+     * Passaporte do AWS WAF desta consulta (`token` + `sessao`), em portal `aws_waf: true` (TRT12).
+     * 🔴 Com ele a sessão de saída NÃO é a desta consulta: é a do passaporte, porque o token é preso
+     * ao IP em que nasceu. Ver {@see PassaporteAwsWaf}.
+     *
+     * @var array{token: string, sessao: string}|null
+     */
+    private ?array $waf = null;
+
+    /** A borda recusou o passaporte (`403`) nesta consulta? */
+    private bool $barradoPeloWaf = false;
+
     public function __construct(
         private readonly FichaParser $parser = new FichaParser,
         private ?TwoCaptcha $solver = null,
         private ?PassaporteAnubis $passaporte = null,
+        private ?PassaporteAwsWaf $passaporteWaf = null,
     ) {}
+
+    private function passaporteWaf(): PassaporteAwsWaf
+    {
+        return $this->passaporteWaf ??= app(PassaporteAwsWaf::class);
+    }
 
     private function passaporte(): PassaporteAnubis
     {
@@ -133,6 +155,12 @@ class PjeConsultaApiProvider implements ConsultaProvider
         $this->sessao = Str::random(12);
 
         try {
+            $this->waf = $portal['aws_waf'] ? $this->passaporteWaf()->obter($portal['chave']) : null;
+        } catch (AwsWafFalhou) {
+            return ['estado' => 'BLOQUEADO', 'http' => 0, 'bytes' => 0, 'via' => $via];
+        }
+
+        try {
             $resposta = $this->cliente($portal, 0)
                 ->withOptions(['on_stats' => function (TransferStats $stats) use (&$bytes) {
                     foreach (['size_download', 'size_upload', 'header_size', 'request_size'] as $medida) {
@@ -145,6 +173,7 @@ class PjeConsultaApiProvider implements ConsultaProvider
             return ['estado' => str_contains($e->getMessage(), '402') ? 'SEM_SALDO_PROXY' : 'ERRO_REDE', 'http' => 0, 'bytes' => $bytes, 'via' => $via];
         } finally {
             $this->sessao = null;
+            $this->waf = null;
         }
 
         $http = $resposta->status();
@@ -184,9 +213,24 @@ class PjeConsultaApiProvider implements ConsultaProvider
         // Uma sessão de saída para as TRÊS chamadas. Ver o cabeçalho da classe.
         $this->sessao = Str::random(12);
         $this->barradoPeloAnubis = false;
+        $this->barradoPeloWaf = false;
+        $this->waf = null;
+
+        if ($portal['aws_waf']) {
+            try {
+                $this->waf = $this->passaporteWaf()->obter($portal['chave']);
+            } catch (AwsWafFalhou $e) {
+                // Antes de qualquer chamada à origem e de qualquer captcha: R$ 0,00 e `retry`.
+                return $this->retry(self::MSG_AWS_WAF.' ('.$e->getMessage().')', 0.0);
+            }
+        }
 
         try {
             $resposta = $this->consultarProcesso($portal, $numero);
+
+            if ($this->barradoPeloWaf) {
+                return $this->retry(self::MSG_AWS_WAF, $resposta->price ?? 0.0);
+            }
 
             // 🔴 Desafio do Anubis no meio do caminho: nunca veredito. O passaporte já foi
             // invalidado em `tentar()`; o `pje:anubis-renovar` renova no próximo ciclo.
@@ -195,10 +239,11 @@ class PjeConsultaApiProvider implements ConsultaProvider
                 : $resposta;
         } finally {
             $this->sessao = null;
+            $this->waf = null;
         }
     }
 
-    /** @param array{base: string, grau: int, via_proxy_residencial: bool, ponto: string, chave: string, anubis: bool} $portal */
+    /** @param array{base: string, grau: int, via_proxy_residencial: bool, ponto: string, chave: string, anubis: bool, aws_waf: bool} $portal */
     private function consultarProcesso(array $portal, string $numero): RespostaProvider
     {
         $basicos = $this->dadosBasicos($portal, $numero);
@@ -284,7 +329,7 @@ class PjeConsultaApiProvider implements ConsultaProvider
      * origem, `null` é falha nossa, e confundi-los transformaria indisponibilidade em "nada
      * consta".
      *
-     * @param  array{base: string, grau: int, via_proxy_residencial: bool, ponto: string, chave: string, anubis: bool}  $portal
+     * @param  array{base: string, grau: int, via_proxy_residencial: bool, ponto: string, chave: string, anubis: bool, aws_waf: bool}  $portal
      * @return array<string, mixed>|null
      */
     private function dadosBasicos(array $portal, string $numero): ?array
@@ -337,7 +382,7 @@ class PjeConsultaApiProvider implements ConsultaProvider
     /**
      * Passo 2 — o desafio para ESTE processo.
      *
-     * @param  array{base: string, grau: int, via_proxy_residencial: bool, ponto: string, chave: string, anubis: bool}  $portal
+     * @param  array{base: string, grau: int, via_proxy_residencial: bool, ponto: string, chave: string, anubis: bool, aws_waf: bool}  $portal
      * @return array{token: string, imagem: string}|null
      */
     private function captcha(array $portal, int $id): ?array
@@ -361,7 +406,7 @@ class PjeConsultaApiProvider implements ConsultaProvider
      * ⚠️ Pelo NÚMERO a origem devolve `500 ARQ-505 "Tipo de argumento inválido"`. O `id` é interno
      * do tribunal e sai do passo 1 — é por isso que os três saltos não podem virar dois.
      *
-     * @param  array{base: string, grau: int, via_proxy_residencial: bool, ponto: string, chave: string, anubis: bool}  $portal
+     * @param  array{base: string, grau: int, via_proxy_residencial: bool, ponto: string, chave: string, anubis: bool, aws_waf: bool}  $portal
      * @return array<string, mixed>|null
      */
     private function fichaCompleta(array $portal, int $id, string $token, string $resposta): ?array
@@ -406,7 +451,7 @@ class PjeConsultaApiProvider implements ConsultaProvider
      * `403` não entra no laço: é veredito de borda, e insistir só queima banda residencial, que é
      * cobrada por GB.
      *
-     * @param  array{base: string, grau: int, via_proxy_residencial: bool, ponto: string, chave: string, anubis: bool}  $portal
+     * @param  array{base: string, grau: int, via_proxy_residencial: bool, ponto: string, chave: string, anubis: bool, aws_waf: bool}  $portal
      * @param  array<string, mixed>  $query
      */
     private function tentar(array $portal, string $caminho, array $query = []): ?Response
@@ -431,6 +476,13 @@ class PjeConsultaApiProvider implements ConsultaProvider
             }
 
             if ($resposta->status() === 403) {
+                // Portal com AWS WAF: `403` é o passaporte vencido (IP trocou, token recusado).
+                // Invalida para a PRÓXIMA consulta renovar; esta responde `retry`.
+                if ($portal['aws_waf']) {
+                    $this->passaporteWaf()->invalidar($portal['chave']);
+                    $this->barradoPeloWaf = true;
+                }
+
                 return null;
             }
         }
@@ -439,7 +491,7 @@ class PjeConsultaApiProvider implements ConsultaProvider
     }
 
     /**
-     * @param  array{base: string, grau: int, via_proxy_residencial: bool, ponto: string, chave: string, anubis: bool}  $portal
+     * @param  array{base: string, grau: int, via_proxy_residencial: bool, ponto: string, chave: string, anubis: bool, aws_waf: bool}  $portal
      * @param  int  $tentativa  entra na sessão pegajosa: nó novo a cada volta
      */
     private function cliente(array $portal, int $tentativa)
@@ -468,12 +520,51 @@ class PjeConsultaApiProvider implements ConsultaProvider
             $http = $http->withHeaders(['Cookie' => $cookie]);
         }
 
+        // AWS WAF (TRT12): o token E a sessão do passaporte. Trocar de nó a cada tentativa, como os
+        // outros portais fazem, mataria o token — ele só vale no IP em que nasceu.
+        if ($portal['aws_waf'] && $this->waf !== null) {
+            return Egresso::para($portal['ponto'], $this->waf['sessao'])
+                ->aplicar($http->withHeaders(self::cabecalhosDeNavegador() + ['Cookie' => 'aws-waf-token='.$this->waf['token']]));
+        }
+
         // Saída residencial com sessão pegajosa por tentativa (nó novo a cada volta) — declarada
         // pelo `via_proxy_residencial` do portal e resolvida em App\Support\Egresso.
         return Egresso::para($portal['ponto'], $this->sessao.$tentativa)->aplicar($http);
     }
 
-    /** @param array{base: string, grau: int, via_proxy_residencial: bool, ponto: string, chave: string, anubis: bool} $portal */
+    /**
+     * Client hints e `Sec-Fetch-*` que um Chrome manda num `fetch` do próprio SPA, coerentes com o
+     * User-Agent configurado.
+     *
+     * 🔴 Sem eles o AWS WAF do TRT12 recusa o token VÁLIDO, no MESMO IP em que nasceu (`403`, medido
+     * em 13/11/2026: token + IP iguais ao do Chrome davam 403; o mesmo pedido com estes cabeçalhos,
+     * 200, tanto com o UA do Chrome do nó quanto com o da config). O UA em si não precisa casar com o
+     * do navegador que tirou o token; o que a regra confere é a presença de `sec-ch-ua`.
+     *
+     * @return array<string, string>
+     */
+    public static function cabecalhosDeNavegador(): array
+    {
+        $ua = (string) config('consultas.providers.pje_consulta_api.user_agent');
+        $versao = preg_match('#Chrome/(\d+)#', $ua, $m) ? $m[1] : '128';
+        $plataforma = match (true) {
+            str_contains($ua, 'Windows') => 'Windows',
+            str_contains($ua, 'Mac OS') => 'macOS',
+            default => 'Linux',
+        };
+
+        return [
+            'Accept' => 'application/json, text/plain, */*',
+            'sec-ch-ua' => "\"Chromium\";v=\"{$versao}\", \"Google Chrome\";v=\"{$versao}\", \"Not;A=Brand\";v=\"24\"",
+            'sec-ch-ua-mobile' => '?0',
+            'sec-ch-ua-platform' => "\"{$plataforma}\"",
+            'Sec-Fetch-Site' => 'same-origin',
+            'Sec-Fetch-Mode' => 'cors',
+            'Sec-Fetch-Dest' => 'empty',
+        ];
+    }
+
+    /** @param array{base: string, grau: int, via_proxy_residencial: bool, ponto: string, chave: string, anubis: bool, aws_waf: bool} $portal */
     private function url(array $portal, string $caminho): string
     {
         return $portal['base'].'/pje-consulta-api/api/'.ltrim($caminho, '/');
@@ -481,7 +572,7 @@ class PjeConsultaApiProvider implements ConsultaProvider
 
     // ------------------------------------------------------------------ config
 
-    /** @return array{base: string, grau: int, via_proxy_residencial: bool, ponto: string, chave: string, anubis: bool}|null */
+    /** @return array{base: string, grau: int, via_proxy_residencial: bool, ponto: string, chave: string, anubis: bool, aws_waf: bool}|null */
     private function portalDe(string $slug): ?array
     {
         $partes = explode('/', trim($slug, '/'));
@@ -504,6 +595,7 @@ class PjeConsultaApiProvider implements ConsultaProvider
             'ponto' => $partes[1].'_pje_consulta_api_'.str_replace('-', '_', $partes[2]),
             'chave' => $partes[1],
             'anubis' => (bool) ($portal['anubis'] ?? false),
+            'aws_waf' => (bool) ($portal['aws_waf'] ?? false),
         ];
     }
 

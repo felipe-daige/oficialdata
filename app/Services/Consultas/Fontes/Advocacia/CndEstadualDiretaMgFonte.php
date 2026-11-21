@@ -3,6 +3,7 @@
 namespace App\Services\Consultas\Fontes\Advocacia;
 
 use App\Services\Consultas\Contracts\Fonte;
+use App\Services\Consultas\Contracts\FonteDocumentoOficialDaOrigem;
 use App\Services\Consultas\Contracts\FonteDocumentoVigente;
 use App\Services\Consultas\SefazMg\SefazMgSessao;
 
@@ -33,7 +34,7 @@ use App\Services\Consultas\SefazMg\SefazMgSessao;
  *
  * Contrato, medições e armadilhas: `docs/plataforma/camada-consultas/sefaz-mg-cdt.md`.
  */
-class CndEstadualDiretaMgFonte implements Fonte, FonteDocumentoVigente
+class CndEstadualDiretaMgFonte implements Fonte, FonteDocumentoOficialDaOrigem, FonteDocumentoVigente
 {
     /** A única UF que este caminho atende. Estado novo é outro portal, não outra linha de config. */
     public const UF = 'MG';
