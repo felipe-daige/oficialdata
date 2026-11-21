@@ -1,0 +1,835 @@
+.assistente{--assistente-gutter:24px;max-width:960px;margin:0 auto;padding:24px;color:var(--ui-text,#111827);font:16px/1.6 var(--font-sans,Inter,sans-serif)}.assistente__header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:24px}.assistente h1{font-size:28px;line-height:1.25;font-weight:700}.assistente p{margin:0 0 12px}.assistente__header p,.assistente__estado{color:var(--ui-text-soft,#374151);font-size:14px}.assistente__intro,.assistente__turno,.assistente__resultado{padding:20px;border:1px solid var(--ui-border,#d1d5db);border-radius:16px;background:var(--ui-surface,#fff);margin-bottom:16px;overflow-wrap:anywhere}.assistente button,.assistente a{font:inherit;font-size:14px;font-weight:600;min-height:44px;border-radius:10px;padding:10px 14px;border:1px solid var(--ui-border,#d1d5db);color:inherit;background:var(--ui-surface,#fff);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}.assistente button:hover,.assistente a:hover{border-color:var(--ui-action,#1e4679)}.assistente button:focus-visible,.assistente a:focus-visible,.assistente textarea:focus-visible{outline:3px solid var(--ui-focus,#7fb0ff);outline-offset:3px}.assistente__sugestoes{display:flex;gap:8px;flex-wrap:wrap}.assistente__texto{white-space:pre-wrap}.assistente__turno--usuario{margin-left:48px;background:var(--ui-surface-strong,#e5e7eb)}.assistente__turno strong{display:block;margin-bottom:8px}.assistente form{position:sticky;bottom:var(--assistente-teclado,0px);z-index:20;padding-top:10px;padding-bottom:12px;background:transparent}
+/* Pílula de envio (desenho C, escolhido em 12/11/2026): campo e botão na MESMA linha, contorno fino, sem
+   sombra e sem faixa com linha por baixo — a faixa de ponta a ponta e o halo de 4px no foco liam como
+   "caixa inchada". O campo de UMA linha tem a altura do botão (44px no celular, 40px no desktop) e a
+   pílula é esse tanto mais 5px de folga em volta: é a proporção que fica harmônica nos dois tamanhos.
+   Cresce com o texto até 5 linhas e depois rola por dentro, para o envio nunca empurrar a conversa. */
+.assistente__caixa{display:flex;align-items:flex-end;gap:8px;padding:5px 5px 5px 18px;
+  border:1px solid var(--ui-border,#d1d5db);border-radius:28px;background:var(--ui-surface-raised,#fff);
+  transition:border-color .18s ease}
+.assistente__caixa:hover{border-color:var(--ui-border-strong,#9ca3af)}
+/* Foco: SÓ a borda muda para o azul de ação — sem anel nem sombra. O anel de 3px a 14% (12/11/2026,
+   manhã) lia como "sombreado em volta da barra" porque o campo fica focado quase o tempo todo.
+   `--ui-action` e não o sólido porque no escuro o sólido (#315d8d) some sobre a pílula elevada. */
+.assistente__caixa:focus-within{border-color:var(--ui-action,#1e4679)}
+/* Mesmo peso extra da busca: o tema pinta `textarea` com fundo próprio e a pílula ficava com um retângulo
+   de outra cor dentro dela. */
+.assistente .assistente__caixa textarea:not([readonly]){flex:1 1 auto;min-width:0;border:0;background:transparent;
+  padding:10px 0;min-height:24px;max-height:140px;line-height:24px;resize:none;overflow-y:auto;box-shadow:none;border-radius:0;
+  scrollbar-width:thin;
+  -webkit-mask-image:linear-gradient(to bottom,transparent,#000 10px,#000 calc(100% - 10px),transparent);
+  mask-image:linear-gradient(to bottom,transparent,#000 10px,#000 calc(100% - 10px),transparent)}
+/* A máscara cobre só o padding (10px em cima e embaixo): com uma linha não toca o texto; no teto, a linha
+   que entra ou sai pela borda arredondada se dissolve em vez de aparecer cortada ao meio. */
+.assistente .assistente__caixa textarea:focus-visible{outline:none}
+/* Pé FORA da pílula: dica de teclado à esquerda (só no desktop, e só com foco), aviso ao centro e
+   contador à direita (só perto do teto). Grade de 3 colunas para o aviso não pular quando a dica ou o
+   contador aparecem e somem. */
+.assistente__caixa-pe{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;margin-top:8px;padding:0 14px;min-height:16px}
+.assistente__dica{display:none;grid-column:1}
+.assistente__contador{grid-column:3;justify-self:end;font-size:12px;line-height:16px;font-variant-numeric:tabular-nums;color:var(--ui-text-muted,#6b7280)}
+.assistente__contador[hidden]{display:none}
+.assistente .assistente__enviar{position:relative;flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;
+  width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;color:#fff;
+  background:var(--ui-action-solido,#1e4679);border-color:var(--ui-action-solido,#1e4679);
+  transition:background-color .18s ease,border-color .18s ease,transform .16s cubic-bezier(.3,1.4,.5,1)}
+.assistente .assistente__enviar:hover:not(:disabled){background:var(--ui-action-hover,#285990);border-color:var(--ui-action-hover,#285990)}
+.assistente .assistente__enviar:active:not(:disabled){transform:scale(.92)}
+.assistente .assistente__enviar:disabled{background:var(--ui-surface-strong,#e5e7eb);border-color:var(--ui-border,#d1d5db)}
+.assistente__enviar svg{width:20px;height:20px;transition:transform .22s cubic-bezier(.3,1.4,.5,1),opacity .15s ease}
+.assistente__enviar:disabled svg{transform:scale(.84);opacity:.65}
+/* Turno em andamento: a seta dá lugar a um anel girando. O botão segue `disabled` — não há como
+   interromper o turno, então ele não finge ser um "parar". */
+.assistente--ocupado .assistente__enviar svg{opacity:0;transform:scale(.4)}
+.assistente--ocupado .assistente__enviar::after{content:"";position:absolute;inset:11px;border-radius:50%;
+  border:2px solid color-mix(in srgb,var(--ui-text-muted,#6b7280) 30%,transparent);border-top-color:var(--ui-text-soft,#374151);
+  animation:assistente-giro .7s linear infinite}
+@keyframes assistente-giro{to{transform:rotate(360deg)}}
+/* Enquanto o turno corre, o estado mora na bolha do assistente (rótulo + etapas). A linha acima do
+   envio continua anunciando para leitor de tela, mas sai da vista: duas frases iguais na tela, e a
+   caixa pulando 30px a cada troca, eram ruído. Erro aparece nela porque a classe cai junto com o turno. */
+.assistente--ocupado .assistente__estado:not(:empty){position:absolute;width:1px;height:1px;min-height:0;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(min-width:641px){
+  .assistente__caixa{padding:5px 5px 5px 20px;border-radius:26px}
+  .assistente .assistente__caixa textarea:not([readonly]){padding:8px 0;max-height:136px}
+  .assistente__caixa-pe{padding:0 16px}
+  .assistente__dica{display:block;font-size:12px;line-height:16px;color:var(--ui-text-muted,#6b7280);opacity:0;transition:opacity .2s ease}
+  .assistente form:focus-within .assistente__dica{opacity:1}
+  .assistente__dica kbd{font:inherit;font-weight:600;padding:1px 5px;border:1px solid var(--ui-border,#d1d5db);border-radius:5px;background:var(--ui-surface-muted,#f9fafb)}
+  .assistente .assistente__enviar{width:40px;height:40px;min-height:40px}
+  .assistente--ocupado .assistente__enviar::after{inset:10px}
+}
+/* Tela de toque larga (tablet): não há Enter/Shift a ensinar. `visibility` e não `display` — a dica
+   é quem empurra o botão para a direita. */
+@media(hover:none){.assistente__dica{visibility:hidden}}
+/* `.assistente p` (0,1,1) vencia `.assistente__aviso` (0,1,0) na margem; por isso o seletor com `p`. */
+.assistente p.assistente__aviso{grid-column:2;margin:0;font-size:12px;line-height:16px;text-align:center;color:var(--ui-text-muted,#6b7280)}.assistente label{display:block;font-weight:600;margin-bottom:8px}.assistente textarea{font:inherit;color:inherit;background:var(--ui-surface,#fff);border:1px solid var(--ui-border-strong,#9ca3af);border-radius:12px;padding:14px;width:100%;resize:vertical;box-sizing:border-box}.assistente__envio{display:flex;gap:16px;align-items:center;justify-content:space-between;margin-top:12px}.assistente__envio span{font-size:14px;color:var(--ui-text-soft,#374151)}.assistente button[type=submit],.assistente [data-confirmar]{color:#fff;background:var(--ui-action-solido,#1e4679);border-color:var(--ui-action-solido,#1e4679)}.assistente button[type=submit]:hover:not(:disabled),.assistente [data-confirmar]:hover:not(:disabled){background:var(--ui-action-hover,#285990);border-color:var(--ui-action-hover,#285990)}.assistente__resultado pre{white-space:pre-wrap;font:14px/1.6 var(--font-sans,Inter,sans-serif);margin:12px 0}.assistente__resultado a{margin:6px}.assistente__resultado details{margin:12px 0}.assistente__resultado summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px;font-weight:600;list-style:none}.assistente__resultado summary::-webkit-details-marker{display:none}.assistente__resultado summary::before{content:"";width:0;height:0;border-left:6px solid currentColor;border-top:5px solid transparent;border-bottom:5px solid transparent;flex-shrink:0;transition:transform .15s}.assistente__resultado details[open]>summary::before{transform:rotate(90deg)}.assistente__confirmacao{display:flex;gap:10px;align-items:flex-start;font-size:14px}.assistente__confirmacao input{margin-top:7px;width:18px;height:18px;flex-shrink:0}@media(max-width:640px){.assistente{--assistente-gutter:8px;padding:16px 8px}.assistente h1{font-size:24px}.assistente__header{align-items:flex-start}.assistente__turno--usuario{margin-left:16px}.assistente__intro,.assistente__turno,.assistente__resultado{padding:16px}.assistente__envio{align-items:stretch;flex-direction:column}.assistente__sugestoes button{width:100%;justify-content:center}}
+/* A tela NÃO redefine os tokens do tema: `resources/css/dark-theme.css` é o único dono deles, e
+   uma segunda paleta aqui deixava o assistente com outro azul e outro cinza que o resto do app
+   nos dois temas. Os fallbacks após a vírgula valem só para a prévia isolada do componente. */
+.assistente .assistente__confirmacao{display:flex;font-weight:400}
+.assistente button:disabled{opacity:1;cursor:not-allowed;color:var(--ui-text-soft,#374151);background:var(--ui-surface-strong,#e5e7eb);border-color:var(--ui-border,#d1d5db)}
+/* Turno ao vivo: lista de etapas e marcação de resposta incompleta (tokens do tema, sem paleta própria). */
+.assistente__atividade{margin:0}
+.assistente__etapas-janela{display:grid;grid-template-rows:1fr;transition:grid-template-rows .28s cubic-bezier(.2,.8,.2,1),opacity .2s ease}
+.assistente__etapas{list-style:none;margin:0;padding:0 0 10px;min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:6px}
+.assistente__etapas[hidden]{display:none}
+/* `--atraso` vem do JS: etapas que chegam na mesma leitura do stream entram em cascata, não em bloco. */
+.assistente__etapa{display:flex;align-items:center;gap:10px;font-size:14px;line-height:20px;color:var(--ui-text-soft,#374151);
+  animation:assistente-etapa-entra .36s cubic-bezier(.2,.8,.2,1) var(--atraso,0ms) both}
+.assistente__etapa-marca{flex:0 0 auto;display:flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;
+  color:var(--ui-text-muted,#6b7280);background:var(--ui-surface-strong,#e5e7eb);border:1px solid var(--ui-border,#d1d5db)}
+.assistente__etapa--ok .assistente__etapa-marca{color:var(--ui-tint-green-text,#15803d);background:var(--ui-tint-green-bg,#f0fdf4);border-color:var(--ui-tint-green-border,#bbf7d0)}
+.assistente__etapa-marca svg{width:12px;height:12px}
+.assistente__etapa-marca path{stroke-dasharray:18;stroke-dashoffset:18;animation:assistente-check .3s ease-out calc(var(--atraso,0ms) + .2s) forwards}
+@keyframes assistente-etapa-entra{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes assistente-check{to{stroke-dashoffset:0}}
+/* Turno terminado com 3+ etapas: a lista recolhe para uma linha ("4 etapas concluídas") que reabre. */
+.assistente .assistente__etapas-resumo{display:inline-flex;align-items:center;gap:8px;min-height:32px;padding:4px 10px 4px 6px;margin:0 0 6px -6px;
+  border:0;border-radius:8px;background:transparent;font-size:14px;font-weight:500;color:var(--ui-text-muted,#6b7280);
+  animation:assistente-etapa-entra .3s ease both}
+.assistente .assistente__etapas-resumo:hover{background:var(--ui-surface-strong,#e5e7eb);color:var(--ui-text,#111827)}
+.assistente__etapas-resumo svg{width:14px;height:14px;transition:transform .24s cubic-bezier(.2,.8,.2,1)}
+.assistente__etapas-resumo[aria-expanded="true"] svg{transform:rotate(90deg)}
+.assistente__atividade--recolhida .assistente__etapas-janela{grid-template-rows:0fr;opacity:0}
+.assistente__atividade--recolhida.assistente__atividade--aberta .assistente__etapas-janela{grid-template-rows:1fr;opacity:1}
+@media(pointer:coarse){.assistente .assistente__etapas-resumo{min-height:44px;margin-bottom:0}}
+.assistente__turno--incompleto{border-style:dashed}
+.assistente__texto{min-height:1.6em}
+.assistente textarea,.assistente__envio{max-width:100%}
+/* Resultado de movimentações: cabeçalho com a janela e uma linha por processo. Só tokens do tema. */
+.assistente__rhead{display:flex;flex-direction:column;gap:2px;margin-bottom:14px}
+.assistente__rhead strong{display:block;font-size:16px}
+.assistente__rsub{font-size:14px;color:var(--ui-text-soft,#374151)}
+.assistente__mov{border-top:1px solid var(--ui-border,#d1d5db);padding:14px 0 2px}
+.assistente__mov:first-of-type{border-top:0;padding-top:0}
+.assistente__mov-topo{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:4px}
+.assistente__mov-num{font-weight:600;font-variant-numeric:tabular-nums}
+.assistente__selo{font-size:12px;font-weight:600;line-height:1;padding:5px 9px;border-radius:999px;border:1px solid var(--ui-border,#d1d5db);color:var(--ui-text-soft,#374151);white-space:nowrap}
+.assistente__selo--on{border-color:var(--ui-action,#1e4679);color:var(--ui-action,#1e4679)}
+.assistente__mov-meta,.assistente__mov-contagem{font-size:14px;margin:0 0 2px}
+.assistente__mov-meta{color:var(--ui-text-soft,#374151)}
+.assistente__mov-texto{margin:8px 0 4px;padding:8px 12px;border:0;border-left:3px solid var(--ui-border-strong,#9ca3af);border-radius:0 8px 8px 0;background:var(--ui-surface-strong,#e5e7eb);font-size:14px;line-height:1.5}
+/* Link do processo é ação secundária: alvo de 44px preservado, peso visual de link, não de botão —
+   três caixas azuladas empilhadas roubavam a leitura do que a linha afirma. */
+.assistente__mov a{margin:0;padding:10px 0;min-height:44px;border:0;background:none;gap:6px;color:var(--ui-action,#1e4679);text-decoration:underline;text-underline-offset:3px}
+.assistente__mov a::after{content:"→"}
+.assistente__mov a:hover{color:var(--ui-action-hover,#285990);border-color:transparent}
+.assistente__nota{font-size:13px;color:var(--ui-text-soft,#374151);margin:12px 0 0}
+.assistente__nota+.assistente__nota{margin-top:4px}
+/* Enquanto o modelo pensa: três pontos no lugar do texto. Enquanto escreve: cursor no fim da linha.
+   Decoração (`aria-hidden`); o estado falado fica em `[data-estado]`, que é `role=status`. */
+.assistente__pensando{display:flex;align-items:center;gap:10px;min-height:24px;max-height:32px;overflow:hidden;
+  animation:assistente-etapa-entra .3s ease both;transition:opacity .18s ease,max-height .24s ease}
+.assistente__pensando--saindo{opacity:0;max-height:0;min-height:0}
+/* Enquanto só há a linha de "pensando", o texto vazio não reserva a própria linha (o piso de 1.6em dobrava a altura da bolha). */
+.assistente .assistente__turno .assistente__texto--vivo:empty{min-height:0}
+.assistente__orbe{position:relative;flex:0 0 auto;display:flex;align-items:center;justify-content:center;width:22px;height:22px;color:var(--ui-action,#1e4679)}
+/* Halo: um anel de luz que nasce atrás da estrela e se desfaz para fora, como um pulso de sonar. */
+.assistente__orbe::before{content:"";position:absolute;inset:-3px;border-radius:50%;
+  background:radial-gradient(circle,color-mix(in srgb,var(--ui-focus,#7fb0ff) 70%,transparent) 0%,transparent 68%);
+  animation:assistente-halo 2.4s ease-out infinite}
+.assistente__orbe svg{position:relative;width:20px;height:20px;overflow:visible}
+.assistente__orbe path{transform-box:fill-box;transform-origin:center}
+/* A estrela tem 4 pontas: meia volta (180°) cai sobre ela mesma e o laço fecha sem salto. */
+.assistente__orbe-a{animation:assistente-orbe-a 2.4s cubic-bezier(.6,0,.3,1) infinite}
+.assistente__orbe-b{animation:assistente-orbe-b 1.2s ease-in-out .3s infinite}
+@keyframes assistente-orbe-a{0%{transform:scale(.82) rotate(0deg)}50%{transform:scale(1.08) rotate(90deg)}100%{transform:scale(.82) rotate(180deg)}}
+@keyframes assistente-orbe-b{0%,100%{transform:scale(0) rotate(-45deg);opacity:0}50%{transform:scale(1.15) rotate(0deg);opacity:1}}
+@keyframes assistente-halo{0%{transform:scale(.45);opacity:.75}70%,100%{transform:scale(1.35);opacity:0}}
+/* Brilho que atravessa o rótulo: o degradê tem 220% da largura e a faixa clara mora no meio dele;
+   de 120% a -20% ela entra por fora de uma borda e sai por fora da outra, então o laço não dá salto.
+   🔴 O fundo PRECISA repetir: com `no-repeat` o degradê deslocado deixa até 24% do rótulo sem fundo, e
+   texto recortado sem fundo é transparente — a frase perdia o começo a cada volta (medido em 12/11/2026). */
+.assistente__pensando-rotulo{display:inline-block;font-size:14px;line-height:20px;font-weight:500;color:var(--ui-text-muted,#6b7280);
+  background:linear-gradient(90deg,var(--ui-text-muted,#6b7280) 0%,var(--ui-text-muted,#6b7280) 35%,var(--ui-text,#111827) 50%,var(--ui-text-muted,#6b7280) 65%,var(--ui-text-muted,#6b7280) 100%);
+  background-size:220% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+  animation:assistente-brilho 1.8s linear infinite;transition:opacity .15s ease,transform .15s ease}
+/* Troca de frase: a antiga sobe e some (transição), a nova entra por baixo (animação somada ao brilho). */
+.assistente__pensando-rotulo--sai{opacity:0;transform:translateY(-6px)}
+.assistente__pensando-rotulo--entra{animation:assistente-brilho 1.8s linear infinite,assistente-rotulo-entra .32s cubic-bezier(.2,.8,.2,1) both}
+@keyframes assistente-rotulo-entra{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+/* Reticências em onda: cada ponto acende e sobe meio pixel, um depois do outro. */
+/* Cor própria: `inline-block` com transform não recebe o fundo recortado do pai e sairia transparente. */
+.assistente__reticencias i{display:inline-block;font-style:normal;-webkit-text-fill-color:var(--ui-text-muted,#6b7280);animation:assistente-ponto 1.2s ease-in-out infinite}
+.assistente__reticencias i:nth-child(2){animation-delay:.16s}
+.assistente__reticencias i:nth-child(3){animation-delay:.32s}
+@keyframes assistente-ponto{0%,70%,100%{opacity:.25;transform:translateY(0)}35%{opacity:1;transform:translateY(-2px)}}
+@keyframes assistente-brilho{from{background-position:120% 0}to{background-position:-20% 0}}
+.assistente__texto--vivo:not(:empty)::after{content:"";display:inline-block;width:2px;height:1.05em;margin-left:2px;vertical-align:-.15em;background:currentColor;animation:assistente-cursor 1s step-end infinite}
+@keyframes assistente-cursor{0%,100%{opacity:1}50%{opacity:0}}
+.assistente__estado:not(:empty){display:flex;align-items:center;gap:8px;min-height:1.4em;margin:0 0 8px}
+@media(prefers-reduced-motion:reduce){.assistente__orbe path,.assistente__orbe::before,.assistente__reticencias i,.assistente__pensando-rotulo--entra,.assistente__pensando,.assistente__pensando-rotulo,.assistente__etapa,.assistente__etapas-resumo,.assistente__texto--vivo::after{animation:none}.assistente__pensando-rotulo{background:none;-webkit-text-fill-color:currentColor}.assistente__orbe::before{display:none}.assistente__etapa-marca path{animation:none;stroke-dashoffset:0}.assistente__etapas-janela,.assistente__pensando,.assistente__enviar,.assistente__enviar svg{transition:none}.assistente--ocupado .assistente__enviar::after{animation-duration:1.6s}}
+/* Celular: com a caixa de envio FIXA, cada pixel dela é conversa que some. O rótulo vira texto só para
+   leitor de tela (o placeholder já diz o mesmo), a área de digitação cai para duas linhas e o aviso encolhe. */
+@media(max-width:640px){
+  .assistente form{padding-top:6px;padding-bottom:6px}
+  .assistente p.assistente__aviso{font-size:11px;line-height:14px}
+}
+@media(max-width:640px){.assistente__mov-topo{align-items:flex-start}.assistente__rhead strong{font-size:15px}.assistente__mov-texto{padding:8px 10px}.assistente__mov-num{font-size:15px}}
+/* ---- Gaveta de conversas (direção A) --------------------------------------------------------
+   Por cima do conteúdo no celular, fixa ao lado a partir de 1024px. Só tokens do tema: a tela não
+   tem paleta própria. Alvos de 44px, rótulos 16px e títulos de grupo 13px, como a sidebar. */
+.assistente{position:relative}
+.assistente__oculto{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+/* Barra e caixa de envio FIXAS: a conversa rola entre as duas. `--assistente-topo` é a altura da topbar
+   do app, medida em JS — a topbar é `sticky` e cravar 64px aqui quebraria no celular, onde ela é maior. */
+/* Barra e envio vão de ponta a ponta da área de conteúdo: margem negativa igual ao padding lateral da seção,
+   devolvido como padding interno. Sem isso a faixa fixa ficava uma ilha no meio, com o conteúdo passando
+   pelas laterais ao rolar. */
+.assistente__barra,.assistente form{margin-inline:calc(-1 * var(--assistente-gutter,24px));padding-inline:var(--assistente-gutter,24px)}
+.assistente__barra{position:sticky;top:var(--assistente-topo,0px);z-index:20;display:block;
+  padding-top:10px;padding-bottom:10px;margin-bottom:14px;border-bottom:1px solid var(--ui-border-soft,#e5e7eb);
+  background:var(--ui-surface,#fff)}
+/* A faixa e a coluna interna que a barra, a conversa e o envio COMPARTILHAM. Sem ela a barra alinhava na
+   borda da area de conteudo e a conversa no centro de uma coluna de 900px: em 1920px os dois comecavam
+   com 200px de diferenca, e a tela parecia torta. Medido em 09/11/2026. */
+.assistente__palco{display:flex;flex-direction:column;min-height:0}
+.assistente__faixa{display:flex;align-items:center;gap:10px;width:100%;max-width:var(--assistente-col,none);margin-inline:auto}
+.assistente__faixa--envio{flex-direction:column;align-items:stretch;gap:0}
+/* Marca da conversa: so identidade, sem acao. O quadrado herda o azul do tema, nunca uma paleta propria. */
+.assistente__marca{flex:0 0 auto;display:flex;align-items:center;justify-content:center;width:34px;height:34px;
+  border-radius:11px;color:var(--ui-action,#1e4679);background:var(--ui-surface-strong,#e5e7eb)}
+.assistente__marca svg{width:18px;height:18px}
+.assistente .assistente__barra-titulo{flex:1 1 auto;min-width:0;text-align:left;margin:0;font-size:16px;line-height:20px;font-weight:600}
+.assistente__barra-titulo span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.assistente__barra-titulo small{display:block;font-size:12px;line-height:16px;font-weight:500;color:var(--ui-text-muted,#6b7280);margin-top:1px}
+/* Selo do piloto: era a segunda linha do titulo e competia com ele. Vira etiqueta a direita e some no celular,
+   onde a barra ja disputa cada pixel com a conversa. */
+.assistente__selo-piloto{flex:0 0 auto;display:none;align-items:center;font-size:12px;font-weight:600;line-height:1;
+  padding:6px 10px;border:1px solid var(--ui-border,#d1d5db);border-radius:999px;color:var(--ui-text-muted,#6b7280);white-space:nowrap}
+.assistente .assistente__icone{flex:0 0 auto;width:44px;min-height:44px;padding:0;justify-content:center;border-color:transparent;background:none}
+.assistente .assistente__icone:hover{background:var(--ui-surface-strong,#e5e7eb);border-color:transparent}
+.assistente__icone svg{width:22px;height:22px}
+/* 🔴 Visibilidade por classe, nunca por `[hidden]`: o preflight do Tailwind v4 marca
+   `[hidden]{display:none!important}` e o `!important` derrubava a gaveta fixa do desktop. */
+.assistente__veu{display:none;position:fixed;inset:0;z-index:40;background:rgba(15,23,42,.45)}
+.assistente__gaveta{display:none;position:fixed;inset:0 auto 0 0;z-index:41;width:min(320px,86vw);flex-direction:column;
+  background:var(--ui-surface,#fff);border-right:1px solid var(--ui-border,#d1d5db);box-shadow:12px 0 32px rgba(15,23,42,.22)}
+.assistente--gaveta-aberta .assistente__veu{display:block}
+.assistente--gaveta-aberta .assistente__gaveta{display:flex}
+/* A gaveta recebe o foco ao abrir (sem puxar o teclado do celular); o anel seria ruído numa faixa inteira. */
+.assistente__gaveta:focus{outline:none}
+.assistente__gaveta-topo{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px 10px 10px 16px}
+.assistente__gaveta-topo strong{font-size:16px}
+.assistente .assistente__gaveta-topo button{width:44px;min-height:44px;padding:0;justify-content:center;border-color:transparent;background:none}
+.assistente .assistente__gaveta-topo button:hover{background:var(--ui-surface-strong,#e5e7eb);border-color:transparent}
+/* Recolher existe só no desktop: no celular a gaveta já é sobreposta e o X ao lado fecha. `.assistente`
+   repetido porque `.assistente button` (0,1,1) venceria um `.assistente__recolher` sozinho (0,1,0) e o
+   botão aparecia no celular, ao lado do X — medido em 390px. */
+.assistente .assistente__recolher{display:none}
+.assistente__gaveta-topo svg{width:20px;height:20px}
+.assistente__busca{display:flex;align-items:center;gap:8px;margin:0 16px 10px;padding:0 12px;border:1px solid var(--ui-border,#d1d5db);
+  border-radius:11px;background:var(--ui-surface-muted,#f9fafb);color:var(--ui-text-muted,#6b7280)}
+.assistente__busca svg{width:16px;height:16px;flex:0 0 auto}
+/* `.assistente` repetido de propósito: sem o peso extra, a regra de input do tema repintava o campo com um
+   fundo próprio, e ele aparecia como um retângulo de outra cor dentro da pílula de busca (visível no escuro). */
+/* Os três `:not` são de propósito: o tema pinta `[data-theme=dark] input:not(…):not(…):not(…)` e vencia
+   por um ponto de especificidade, deixando um retângulo de outra cor dentro da pílula de busca. */
+.assistente .assistente__busca input:not([type=checkbox]):not([type=radio]):not([type=range]){flex:1 1 auto;min-width:0;min-height:44px;border:0;
+  background:transparent;font:inherit;font-size:15px;color:var(--ui-text,#111827);box-shadow:none;padding:0;border-radius:0}
+.assistente__busca input:focus{outline:none}
+.assistente__busca:focus-within{border-color:var(--ui-action-solido,#1e4679);outline:3px solid var(--ui-focus,#7fb0ff);outline-offset:2px}
+.assistente .assistente__nova{margin:0 16px 12px;justify-content:center;gap:8px;color:#fff;
+  background:var(--ui-action-solido,#1e4679);border-color:var(--ui-action-solido,#1e4679)}
+.assistente .assistente__nova:hover{background:var(--ui-action-hover,#285990);border-color:var(--ui-action-hover,#285990)}
+.assistente__nova svg{width:18px;height:18px}
+.assistente__rolo{flex:1 1 auto;overflow-y:auto;padding:0 8px 8px}
+/* Cabeçalho de data: gruda no topo do rolo, para a pessoa saber de que dia é a linha que está lendo
+   depois de rolar. Menor e mais claro que o título do item — ele é rótulo, não conteúdo. */
+.assistente__grupo{position:sticky;top:0;z-index:1;margin:12px 0 2px;padding:3px 8px;font-size:11px;font-weight:700;
+  letter-spacing:.08em;text-transform:uppercase;color:var(--ui-text-muted,#6b7280);background:var(--ui-surface,#fff)}
+.assistente__grupo:first-child{margin-top:4px}
+/* O item é uma pastilha arredondada, não uma faixa de borda a borda com filete azul: a lista inteira
+   lia como um muro de títulos de 16px, todos do mesmo peso. O realce de hover mostra onde o clique cai. */
+.assistente__item{display:block}
+.assistente__item-linha{position:relative;display:flex;align-items:center;gap:2px;padding-left:8px;border-radius:10px}
+.assistente__item:hover .assistente__item-linha{background:var(--ui-surface-muted,#f9fafb)}
+.assistente__item--ativo .assistente__item-linha{background:var(--ui-surface-strong,#e5e7eb)}
+.assistente__item-texto{flex:1 1 auto;min-width:0;padding:7px 0}
+.assistente .assistente__item-link{min-width:0;min-height:26px;padding:0;border:0;background:none;font-size:15px;
+  font-weight:600;text-decoration:none;color:var(--ui-text,#111827);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:22px}
+/* A LINHA toda abre a conversa, não só as letras do título: o `::after` do link cobre a pastilha inteira,
+   e `.assistente__item-acoes` sobe um nível para o ⋯ continuar clicável por cima dele. O overlay é da
+   LINHA, nunca do item: ancorado no item ele cobriria também o menu Renomear/Excluir, que é bloco irmão. */
+.assistente__item-link::after{content:"";position:absolute;inset:0;border-radius:10px}
+.assistente__item--ativo .assistente__item-link{color:var(--ui-action,#1e4679)}
+/* Na pastilha ativa o cinza de apoio cai para 3,6:1 contra o fundo claro (medido): ali ele usa o tom
+   forte do tema. No escuro o fundo ativo é escuro e o cinza claro já passa, mas o tom forte também. */
+.assistente__item--ativo .assistente__item-apoio{color:var(--ui-text-soft,#374151)}
+/* Linha de apoio: a última atividade da conversa. O alvo de toque de 44px é da linha inteira (28+16+padding). */
+.assistente__item-apoio{display:block;font-size:12px;line-height:15px;color:var(--ui-text-muted,#6b7280);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.assistente__item-apoio[hidden]{display:none}
+/* Sem sublinhado no hover: quem responde ao ponteiro é a pastilha inteira (fundo), não a palavra. */
+.assistente .assistente__item-link:hover{border-color:transparent;text-decoration:none}
+.assistente__item-acoes{position:relative;z-index:1;flex:0 0 auto}
+.assistente .assistente__item-mais{width:36px;min-height:40px;padding:0;justify-content:center;border-color:transparent;background:none;
+  font-size:18px;line-height:1;color:var(--ui-text-muted,#6b7280)}
+/* No mouse o ⋯ aparece só na linha sob o ponteiro (ou com foco de teclado dentro dela): uma coluna de
+   reticências competia com os títulos. `pointer-events:none` enquanto invisível para o clique na linha
+   não morrer num botão que ninguém vê — o Tab continua chegando nele, e o `:focus-within` o revela.
+   Em tela de toque não existe hover, então ele fica sempre visível. */
+@media(hover:hover){
+  .assistente .assistente__item-mais{opacity:0;pointer-events:none;transition:opacity .12s ease}
+  .assistente .assistente__item:hover .assistente__item-mais,
+  .assistente .assistente__item:focus-within .assistente__item-mais,
+  .assistente .assistente__item-mais[aria-expanded=true]{opacity:1;pointer-events:auto}
+}
+.assistente .assistente__item-mais:hover{background:var(--ui-surface-strong,#e5e7eb);border-color:transparent;color:var(--ui-text,#111827)}
+/* Bloco dentro do item, não camada flutuante: `.assistente__rolo` tem `overflow-y:auto` e clipava o
+   menu do último item da página, deixando Renomear/Excluir fora de alcance. */
+.assistente__item-menu{display:flex;flex-direction:column;margin:0 0 8px;
+  border:1px solid var(--ui-border,#d1d5db);border-radius:12px;background:var(--ui-surface-raised,#fff);overflow:hidden}
+.assistente__item-menu[hidden]{display:none}
+.assistente .assistente__item-acao{width:100%;justify-content:flex-start;border:0;border-radius:0;background:none;font-weight:500}
+.assistente .assistente__item-acao:hover{background:var(--ui-surface-strong,#e5e7eb);border-color:transparent}
+.assistente__item-campo{flex:1 1 auto;min-width:0;min-height:44px;font:inherit;font-size:16px;color:var(--ui-text,#111827);
+  background:var(--ui-surface,#fff);border:1px solid var(--ui-border-strong,#9ca3af);border-radius:10px;padding:8px 10px;margin:4px 0}
+.assistente__item-campo:focus-visible{outline:3px solid var(--ui-focus,#7fb0ff);outline-offset:2px}
+.assistente__lista-estado{margin:8px;font-size:13px;color:var(--ui-text-muted,#6b7280)}
+.assistente__lista-estado:empty{display:none}
+.assistente .assistente__mais{margin:8px 0 12px;justify-content:center;width:100%;min-height:40px;font-size:13px}
+.assistente__gaveta-pe{display:flex;flex-direction:column;gap:2px;padding:12px 16px;border-top:1px solid var(--ui-border-soft,#e5e7eb);
+  font-size:13px;color:var(--ui-text-muted,#6b7280)}
+.assistente .assistente__anteriores{display:flex;margin:0 auto 16px;font-weight:500}
+.assistente .assistente__botao-perigo{color:#fff;background:#b42318;border-color:#b42318}
+.assistente .assistente__botao-perigo:hover{background:#912018;border-color:#912018}
+.assistente .assistente__botao-secundario{background:var(--ui-surface,#fff)}
+@media(min-width:1024px){
+  /* Sem `max-width` na seção: as faixas fixas chegam às bordas. Quem segura a largura de leitura é a coluna
+     da conversa, centralizada logo abaixo. */
+  .assistente{--assistente-col:900px;max-width:none;padding:0 24px 0 336px}
+  /* `width:100%` junto do `margin:auto`: no palco (flex em coluna) a margem automatica no eixo CRUZADO
+     desliga o `stretch`, e a conversa vazia media ZERO de largura — a coluna pulava de tamanho conforme o
+     tamanho da mensagem. O botao de mensagens anteriores fica de fora de proposito: ele deve ter a largura
+     do proprio rotulo. */
+  .assistente__conversa,.assistente__intro,.assistente__estado{width:100%}
+  .assistente__conversa,.assistente__intro,.assistente__estado,.assistente__anteriores{max-width:var(--assistente-col,900px);margin-left:auto;margin-right:auto}
+  .assistente__barra,.assistente form{margin-left:-32px;padding-left:32px}
+  /* A gaveta fica colada à esquerda da seção e rola com ela. Tentei `sticky` num grid de duas colunas e o
+     layout quebrou: sem `grid-template-rows`, o `-1` de `grid-row:1 / -1` aponta para a última linha
+     EXPLÍCITA (que não existe), a gaveta virou uma linha de 100vh e empurrou a barra para o meio da tela.
+     Medido em 1440×900 em 09/11/2026. Quem gruda são a barra e a caixa de envio, que é o que foi pedido. */
+  /* `float` + `sticky`: o float tira a gaveta do fluxo dos blocos (o `padding-left` da seção é quem reserva
+     a coluna), e sobre um float o `sticky` funciona — ao contrário do `absolute`, que ignora `top`.
+     `z-index:1` porque aqui não há véu: com o 41 do celular ela passava POR CIMA da topbar do app ao rolar. */
+  .assistente__gaveta{display:flex;position:sticky;float:left;z-index:1;margin-left:-336px;width:304px;box-shadow:none;
+    right:auto;bottom:auto;left:auto;top:var(--assistente-topo,0px);height:calc(100vh - var(--assistente-topo,0px))}
+  .assistente__veu,.assistente__icone[data-gaveta-abrir],.assistente__gaveta-topo button{display:none}
+  /* Gaveta RETRÁTIL (pedido de 10/11/2026): no desktop ela era permanente e comia 336px de largura sem
+     oferecer como sair. O ⟨ do topo recolhe; o ☰ da barra — o mesmo botão que no celular abre a gaveta —
+     reaparece e devolve a coluna. O estado é uma CLASSE na seção (não `hidden` no `aside`, que o
+     preflight do Tailwind v4 venceria) e fica no `localStorage`, porque o SPA repinta a tela inteira. */
+  .assistente .assistente__gaveta-topo .assistente__recolher{display:inline-flex}
+  .assistente.assistente--gaveta-recolhida{padding-left:24px}
+  .assistente.assistente--gaveta-recolhida .assistente__gaveta{display:none}
+  .assistente--gaveta-recolhida .assistente__icone[data-gaveta-abrir]{display:inline-flex}
+  /* A barra e o envio avançam 32px à esquerda do conteúdo para encostar na gaveta (336-32=304, a largura
+     dela). Sem gaveta esse recuo viraria 8px de transbordamento para fora do padding da seção. */
+  .assistente--gaveta-recolhida .assistente__barra,
+  .assistente--gaveta-recolhida form{margin-left:-24px;padding-left:24px}
+  /* Recolhida, o ☰ vai para o EXTREMO ESQUERDO da área de conteúdo, não para dentro da coluna de
+     leitura: a faixa é centralizada em 900px, e em 1440px o botão nascia a ~140px da borda, solto no
+     meio do nada. `absolute` sobre a barra o tira do flex da faixa, então marca, título e conversa
+     continuam alinhados na mesma coluna. */
+  /* 🔴 `top:auto` junto do `relative`: o desktop deixa a barra `static`, e é isso que torna INERTE o
+     `top:var(--assistente-topo)` do `sticky` do celular. Trocando para `relative` aquele `top` volta a
+     valer e a barra desce 64px — ela nascia POR BAIXO da conversa. Medido em 1024/1280/1440 px. */
+  .assistente--gaveta-recolhida .assistente__barra{position:relative;top:auto;container-type:inline-size}
+  /* Só pinamos quando sobra espaço fora da coluna de leitura: abaixo disso a faixa já ocupa a barra
+     inteira e o botão no fluxo normal JÁ está na borda — pinado ali ele cairia por cima da marca.
+     Container query, e não media query, porque a largura que decide é a da BARRA: a sidebar do app
+     varia entre 64 e 256px e a janela não diz onde a barra começa. */
+  /* 976px é a largura de conteúdo da barra em 1280px de janela com a sidebar aberta: ali a folga de
+     cada lado da coluna de 900px é 38px, e o botão pinado (8+44) termina 10px antes da marca. Abaixo
+     disso a faixa já ocupa a barra inteira e o botão em fluxo JÁ está na borda. */
+  @container (min-width: 976px){
+    .assistente--gaveta-recolhida .assistente__icone[data-gaveta-abrir]{position:absolute;left:8px;top:50%;
+      transform:translateY(-50%);margin:0}
+  }
+  .assistente__selo-piloto{display:inline-flex}
+  .assistente__barra{padding-top:12px;padding-bottom:12px}
+  .assistente__palco{height:calc(100vh - var(--assistente-topo,0px))}
+  .assistente__barra{position:static;flex:0 0 auto}
+  .assistente__anteriores,.assistente__estado{flex:0 0 auto}
+  .assistente__intro{flex:0 1 auto;min-height:0;overflow-y:auto}
+  .assistente__conversa{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+  /* `relative`, nao `static`: o degrade e um `::before` com `bottom:100%` e precisa deste bloco como
+     ancora — solto, ele iria parar na secao inteira. */
+  .assistente form{position:relative;bottom:auto;border-top:0}
+  .assistente__conversa{padding-bottom:24px}
+  .assistente form::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:56px;pointer-events:none;
+    background:linear-gradient(to top,var(--assistente-fundo,#fff),transparent);
+    -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+    -webkit-mask-image:linear-gradient(to top,#000 0%,#000 34%,rgba(0,0,0,.6) 58%,transparent 100%);
+    mask-image:linear-gradient(to top,#000 0%,#000 34%,rgba(0,0,0,.6) 58%,transparent 100%)}
+  /* A linha de estado (`[data-estado]`) e ESTATICA e vive exatamente dentro dos 56px da rampa acima do
+     envio — diferente da conversa, que passa por ali rolando. Sem isto o texto dela ("Conversa
+     reiniciada...", "Pensando no seu pedido...") nasce ja dentro da base opaca do degrade e le como
+     defeito. `z-index` acima do 20 do form (que herda do `sticky` do mobile) e fundo do tema para a
+     linha ficar por cima da rampa sem furar o visual. */
+  .assistente__estado:not(:empty){position:relative;z-index:21;background:var(--assistente-fundo,#fff)}
+  /* A base da rampa e OPACA de proposito (os primeiros ~19px): texto que entra nela desaparece inteiro,
+     em vez de aparecer pela metade, que era o que lia como defeito. So a partir dai o degrade suaviza. */
+  .assistente form::before{background:linear-gradient(to top,
+    var(--assistente-fundo,#fff) 0%,
+    var(--assistente-fundo,#fff) 34%,
+    color-mix(in srgb,var(--assistente-fundo,#fff) 78%,transparent) 54%,
+    color-mix(in srgb,var(--assistente-fundo,#fff) 42%,transparent) 73%,
+    color-mix(in srgb,var(--assistente-fundo,#fff) 16%,transparent) 88%,
+    transparent 100%)}
+}
+
+/* A rampa e a linha de estado precisam acompanhar o fundo da página ao trocar o tema.
+   Sem a variável declarada, o fallback branco da rampa cria uma faixa no modo escuro. */
+.assistente{--assistente-fundo:var(--ui-surface,#fff)}
+[data-theme="dark"] .assistente{--assistente-fundo:var(--ui-canvas,#10161b)}
+
+/* Saídas para o resto do app: só existem onde a topbar foi escondida. Duas AÇÕES lado a lado, de
+   largura igual — empilhadas como links azuis elas repetiam "… do OficialData" e comiam 88px do pé
+   da gaveta (10/11/2026). Rótulo curto; a frase inteira vai no `aria-label`. */
+.assistente__saidas{display:none;gap:8px;margin:0 0 10px}
+.assistente .assistente__saida{flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;gap:8px;
+  min-height:44px;padding:0 10px;border:1px solid var(--ui-border,#d1d5db);border-radius:10px;
+  background:var(--ui-surface,#fff);font-size:14px;font-weight:600;color:var(--ui-text,#111827);
+  text-decoration:none;white-space:nowrap}
+.assistente .assistente__saida:hover{border-color:var(--ui-action,#1e4679);color:var(--ui-action,#1e4679)}
+.assistente__saida svg{width:18px;height:18px;flex:0 0 auto}
+
+/* ---- Celular/tablet: tela cheia de chat, colada no viewport VISUAL ----------------------------
+   Duas medições de 09/11/2026 (Android, prints do Felipe) definem esta seção:
+
+   1. `sticky` gruda no viewport de LAYOUT. Quando o teclado abre, nem iOS nem Android encolhem esse
+      viewport — eles ROLAM o viewport VISUAL dentro dele. A barra da conversa e a topbar do app saíam
+      por cima da área visível e a caixa de envio ficava boiando no meio da tela.
+   2. Trocar `sticky` por uma coluna de altura `visualViewport.height` no fluxo normal NÃO basta: a
+      coluna continua ancorada no TOPO do layout viewport, que com o teclado aberto está acima da área
+      visível. A tela inteira apareceu PRETA — o conteúdo estava desenhado fora de vista.
+
+   Por isso a seção é `fixed` e carrega os DOIS números do `visualViewport`: `--assistente-vv-top`
+   (`offsetTop`, o quanto o navegador deslocou a área visível) e `--assistente-vv` (`height`, a altura
+   dela). `100dvh` não serve em lugar nenhum disto: não desconta teclado nem deslocamento.
+
+   A topbar do app sai no celular de propósito — é o pedido do Felipe, "igual ao ChatGPT, só abre o
+   chat". A barra da conversa passa a ser o cabeçalho, e a saída para o resto do app fica no rodapé da
+   gaveta (`.assistente__saidas`: Menu e Início), que no celular é o único lugar de onde o resto do
+   app ainda é alcançável. */
+@media(max-width:1023px){
+  /* Nada rola fora da conversa: sem rolagem de página, não há o que o teclado empurre para fora.
+     O `:has` é de propósito — se o SPA mantiver esta folha carregada em outra tela, a regra deixa de
+     casar e nem o `overflow` nem a topbar escondida sobrevivem à navegação. */
+  html:has([data-assistente]),body:has([data-assistente]){overflow:hidden}
+  body:has([data-assistente]) .min-h-screen{min-height:0}
+  body:has([data-assistente]) .mobile-auth-topbar{display:none}
+  .assistente{position:fixed;left:0;right:0;
+    top:var(--assistente-vv-top,0px);height:var(--assistente-vv,100dvh);z-index:35;
+    display:flex;flex-direction:column;padding-top:0;padding-bottom:0;
+    background:var(--ui-surface,#fff)}
+  .assistente__palco{flex:1 1 auto;min-height:0}
+  .assistente__barra,.assistente form{position:static;flex:0 0 auto}
+  .assistente__barra{padding-top:calc(8px + env(safe-area-inset-top,0px));padding-bottom:8px;margin-bottom:10px}
+  .assistente form{padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}
+  .assistente__anteriores,.assistente__estado{flex:0 0 auto}
+  /* Intro e conversa dividem a sobra. `min-height:0` é obrigatório: sem ele o item de flex não encolhe
+     abaixo do próprio conteúdo e a coluna estoura para fora da tela, levando o envio junto. */
+  .assistente__intro{flex:0 1 auto;min-height:0;overflow-y:auto}
+  .assistente__conversa{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-bottom:12px}
+  /* A gaveta cobre a mesma área visível que a seção, não o layout viewport. */
+  .assistente__veu,.assistente__gaveta{top:var(--assistente-vv-top,0px);height:var(--assistente-vv,100dvh);bottom:auto}
+  .assistente__saidas{display:flex}
+}
+/* Tablet de TOQUE (768–1023 px): aqui NAO existe rail (ele pede `hover: hover`), e a sidebar fica em
+   fluxo, 256 px, com `z-index: auto`. A tela cheia do chat e `fixed` com `z-index: 35` e cobre a
+   sidebar inteira — o botao "Menu do OficialData" abriria um menu invisivel. Nesta faixa ela volta a
+   ser gaveta, como no celular: `z-index: 50` (acima do chat) e o veu do layout, que e 40, por cima
+   dele. No celular (<768 px) nada disso e preciso: a base ja e `fixed` + `translateX(-100%)`.
+   O seletor leva `aside.sidebar` de proposito: com `.sidebar` ele EMPATA com
+   `html.sidebar-rail .sidebar` e passaria a depender da ordem dos arquivos. */
+@media (min-width:768px) and (max-width:1023px) and (hover:none){
+  body:has([data-assistente]) aside.sidebar{position:fixed;top:0;bottom:0;left:0;
+    width:min(320px,88vw);height:100dvh;max-height:100dvh;z-index:50;
+    transform:translateX(-100%);transition:transform .25s ease}
+  body:has([data-assistente]) aside.sidebar.sidebar--open{transform:none}
+  body:has([data-assistente]) aside.sidebar>.sidebar__panel{position:absolute;inset:0;width:100%;height:100%}
+  /* O X de fechar e `md:hidden`; aqui ela e gaveta, entao ele volta — sem ele so o veu fecha. */
+  body:has([data-assistente]) aside.sidebar .sidebar__close-btn{display:inline-flex}
+}
+/* Painel de fontes: a tabela que se bate o olho, com a caixa de marcar e o atalho para a tela. */
+/* `.assistente label` e (0,1,1) e forcava display:block + bold na linha inteira: a caixa caia
+   acima do nome e o texto de apoio nascia negrito. Por isso a linha precisa de (0,2,0). */
+.assistente .assistente__fonte{display:flex;gap:12px;align-items:flex-start;padding:12px 0;margin:0;font-weight:400;border-top:1px solid var(--ui-border,#d1d5db);cursor:pointer}
+.assistente .assistente__fonte:first-of-type{border-top:0}
+.assistente .assistente__fonte input{margin-top:3px;width:18px;height:18px;flex-shrink:0;accent-color:var(--ui-action-solido,#1e4679)}
+.assistente .assistente__fonte--off{cursor:default;color:var(--ui-text-soft,#374151)}
+.assistente .assistente__fonte--destaque{border-left:3px solid var(--ui-action,#1e4679);padding-left:10px}
+.assistente .assistente__selo--destaque{border-color:var(--ui-action,#1e4679);color:var(--ui-action,#1e4679)}
+/* 🔴 Medido em 2026-11-11 (claro e escuro, desktop e celular): a linha APAGADA saia com nome em
+   #374151 no claro e #c7d2d9 no escuro, peso 600 — quase igual a consultavel (#111827 / #e6ecef,
+   peso 600, mesmo tamanho). O unico sinal real de "nao da para marcar" era a AUSENCIA da caixa,
+   que some da vista num cartao de 13 perguntas. Agora o nome cai para o tom `muted` e perde um
+   degrau de peso: continua legivel (>= 4.5:1 nos dois temas) e para de parecer acionavel. */
+.assistente__fonte--off .assistente__fonte-nome{font-weight:500;color:var(--ui-text-muted,#6b7280)}
+/* O cabecalho de BLOCO ("Nao se aplicam a este alvo · 2") vem sempre DEPOIS de uma linha de fonte —
+   e so ele. O subtitulo do cartao usa a mesma classe, mas vive dentro do `<header>`, entao este
+   seletor nao o alcanca. Sem isto os quatro blocos se distinguiam so pelo texto, no mesmo tom e
+   peso das legendas. */
+.assistente .assistente__fonte + .assistente__rsub{margin-top:18px;font-weight:600;font-size:13px;color:var(--ui-text-muted,#6b7280)}
+.assistente__fonte-corpo{flex:1;min-width:0}
+.assistente__fonte-topo{display:flex;gap:12px;align-items:baseline;justify-content:space-between}
+.assistente__fonte-nome{font-size:15px;font-weight:600;line-height:1.35}
+.assistente__fonte-preco{font-size:14px;font-weight:600;white-space:nowrap;color:var(--ui-text-soft,#374151);display:inline-flex;align-items:baseline;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+/* Preco na cota: riscado o avulso + R$ 0,00 + a palavra, tudo no slot do preco. Os filhos
+   mantem o `nowrap` (nenhum valor quebra no meio); a quebra, quando falta largura, acontece
+   ENTRE eles por causa do `flex-wrap` acima. */
+.assistente__fonte-preco>*{white-space:nowrap}
+.assistente__fonte-preco-riscado{font-weight:500;color:var(--ui-text-muted,#6b7280)}
+.assistente__fonte-preco-cota{font-weight:700;color:var(--ui-tint-green-text,#15803d)}
+.assistente__fonte-preco-nota{font-size:13px;font-weight:600;color:var(--ui-text-soft,#374151)}
+.assistente__fonte-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.assistente__fonte-exige{font-size:13px;line-height:1.45;margin:6px 0 0;color:var(--ui-text-soft,#374151)}
+/* Rodape da cesta: resumo, marcar todas e o CTA. Fica colado no fim do cartao, nao flutua. */
+/* 🔴 11/11/2026: a cesta e o ponto de DECISAO do cartao e saia como uma frase de 14 px ao lado de
+   tres controles do mesmo peso. Virou barra: fundo tingido, total em numero grande, um CTA cheio e os
+   caminhos secundarios como links. No desktop ela gruda no pe da area de rolagem enquanto o cartao
+   esta na tela (`sticky`), para o total acompanhar quem marca fonte numa lista de 12+ linhas. No
+   celular NAO gruda: empilhada ela ocuparia um terco da altura util do chat. */
+.assistente__cesta{display:flex;gap:14px 24px;align-items:center;flex-wrap:wrap;margin:18px 0 0;padding:16px 18px;border:1px solid var(--ui-tint-action-border,#bfdbfe);border-radius:14px;background:var(--ui-tint-action-bg,#eff6ff);position:sticky;bottom:8px;z-index:2;box-shadow:0 10px 24px -14px var(--ui-shadow,rgba(15,23,42,.35))}
+.assistente__cesta-soma{flex:1;min-width:200px;display:flex;flex-direction:column;gap:1px}
+.assistente__cesta-rotulo{font-size:13px;font-weight:600;line-height:1.3;color:var(--ui-text-soft,#374151)}
+.assistente__cesta-valor{font-size:28px;font-weight:700;line-height:1.15;letter-spacing:-.01em;font-variant-numeric:tabular-nums;color:var(--ui-text,#111827)}
+.assistente__cesta--vazia .assistente__cesta-valor{color:var(--ui-text-muted,#6b7280)}
+.assistente__cesta-resumo{font-size:14px;font-weight:500;line-height:1.4;color:var(--ui-text-soft,#374151)}
+.assistente__cesta-acoes{display:flex;flex-direction:column;align-items:stretch;gap:8px;min-width:240px}
+.assistente__cesta-extras{display:flex;gap:16px;justify-content:center;align-items:center;flex-wrap:wrap}
+/* "Marcar todas" e acao de apoio: link, nao botao — com caixa ele disputava o olho com o CTA. */
+.assistente .assistente__cesta-todas{margin:0;padding:4px 0;min-height:0;font-size:14px;font-weight:600;color:var(--ui-action,#1e4679);background:none;border:0;border-radius:0;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.assistente .assistente__cesta-todas:hover{background:none;color:var(--ui-action-hover,#285990)}
+.assistente .assistente__cesta-cta{margin:0;min-height:48px;padding:12px 22px;justify-content:center;font-size:16px;font-weight:700;color:#fff;background:var(--ui-action-solido,#1e4679);border-color:var(--ui-action-solido,#1e4679)}
+.assistente__cesta-garantia{flex-basis:100%;margin:0;font-size:13px;line-height:1.4;color:var(--ui-text-soft,#374151)}
+.assistente .assistente__cesta .assistente__cesta-garantia{margin:0}
+/* Oferta do relatorio: o segundo produto do cartao. Painel proprio com faixa de acento, nome grande,
+   preco por versao e botao — nao mais uma linha de lista com um link solto. */
+/* Oferta do relatorio: bloco proprio, FORA do cartao de fontes e logo abaixo dele. E o unico de fundo
+   cheio da conversa: azul solido, texto branco, preco grande e botao branco — painel claro com faixa
+   lateral ainda lia "apagado" (11/11/2026). Cores fixas (branco sobre `--ui-action-solido`) valem nos
+   dois temas: 9,6:1 no claro, 6,6:1 no escuro. */
+.assistente__oferta{display:flex;gap:18px 28px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:16px 0 0;padding:20px 22px;border:1px solid var(--ui-action-solido,#1e4679);border-radius:14px;color:#fff;background:var(--ui-action-solido,#1e4679);box-shadow:0 12px 28px -16px var(--ui-shadow,rgba(15,23,42,.45))}
+.assistente__oferta--solta{margin:0 0 16px;border-radius:16px}
+.assistente__oferta-corpo{flex:1;min-width:240px}
+.assistente__oferta-olho{display:inline-block;padding:4px 10px;font-size:12px;font-weight:700;line-height:1.3;letter-spacing:.02em;border-radius:999px;color:#fff;background:rgba(255,255,255,.16)}
+.assistente__oferta-nome{display:block;margin-top:10px;font-size:22px;font-weight:700;line-height:1.25;color:#fff}
+.assistente .assistente__oferta-texto{margin:6px 0 0;font-size:15px;line-height:1.5;color:rgba(255,255,255,.9)}
+.assistente__oferta-precos{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.assistente__oferta-preco{display:inline-flex;flex-direction:column;gap:0;padding:8px 14px;font-size:13px;font-weight:600;line-height:1.3;border:1px solid rgba(255,255,255,.28);border-radius:10px;background:rgba(255,255,255,.1);color:rgba(255,255,255,.9)}
+.assistente__oferta-preco strong{font-size:20px;font-weight:700;line-height:1.25;font-variant-numeric:tabular-nums;color:#fff}
+.assistente__oferta-pe{display:flex;flex-direction:column;gap:8px;align-items:stretch;max-width:260px}
+.assistente .assistente__oferta-cta{display:inline-flex;align-items:center;justify-content:center;min-height:50px;height:50px;margin:0;padding:0 26px;font-size:16px;line-height:1.2;font-weight:700;text-decoration:none;white-space:nowrap;color:#1e4679;background:#fff;border:1px solid #fff;border-radius:10px}
+.assistente .assistente__oferta-cta:hover{color:#1e4679;background:#e6eef8;border-color:#e6eef8}
+.assistente .assistente__oferta-cta:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.assistente__oferta-nota{font-size:12px;line-height:1.4;color:rgba(255,255,255,.85)}
+/* Perguntas que dependem do estado: um bloco com o seletor que resolve, no lugar de N linhas apagadas. */
+.assistente__uf{display:flex;gap:12px 20px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:16px 0 0;padding:14px 18px;border:1px dashed var(--ui-border-strong,#9ca3af);border-radius:14px}
+.assistente__uf-texto{flex:1;min-width:220px;display:flex;flex-direction:column;gap:2px}
+.assistente__uf-texto strong{font-size:15px;font-weight:600;line-height:1.35}
+.assistente__uf-texto span{font-size:14px;line-height:1.45;color:var(--ui-text-soft,#374151)}
+.assistente__uf-campos{display:flex;gap:8px;align-items:center}
+.assistente .assistente__uf select{font:inherit;font-size:15px;min-height:44px;padding:8px 12px;color:var(--ui-text,#111827);background:var(--ui-surface,#fff);border:1px solid var(--ui-border-strong,#9ca3af);border-radius:10px}
+.assistente .assistente__uf select:focus-visible{outline:2px solid var(--ui-focus,#1e4679);outline-offset:2px}
+.assistente .assistente__uf button{margin:0;min-height:44px}
+.assistente .assistente__uf + .assistente__nota{margin-top:14px}
+.assistente .assistente__cesta-cta:hover{background:var(--ui-action-hover,#285990);border-color:var(--ui-action-hover,#285990)}
+.assistente .assistente__cesta-cta[aria-disabled=true]{color:var(--ui-text-soft,#374151);background:var(--ui-surface-strong,#e5e7eb);border-color:var(--ui-border,#d1d5db);cursor:not-allowed}
+/* NAO reusar `.assistente__grupo`: e o cabecalho de data da gaveta (caixa alta, 700, tracking).
+   O nome colidia e o panorama saia em versalete; a regra daqui ainda punha borda naquele. */
+/* O item do panorama virou <button> (abre o detalhe do grupo sem turno de IA). Precisa zerar a
+   aparencia de botao do navegador e do app: largura cheia, fundo transparente, texto alinhado a
+   esquerda e a MESMA borda de antes, senao a lista do panorama sai como pilha de botoes cinza. */
+.assistente .assistente__panorama-item{display:block;width:100%;margin:0;padding:10px 0;font:inherit;color:inherit;text-align:left;background:none;border:0;border-top:1px solid var(--ui-border,#d1d5db);border-radius:0;cursor:pointer}
+.assistente .assistente__panorama-item:first-of-type{border-top:0}
+.assistente .assistente__panorama-item:hover:not(:disabled) .assistente__fonte-nome{text-decoration:underline}
+.assistente .assistente__panorama-item:disabled{color:var(--ui-text-soft,#374151);cursor:default}
+/* Com a seta, o topo passou a ter TRES filhos e o `space-between` jogava a contagem para o meio,
+   cada linha num x diferente. `margin-left:auto` devolve a contagem para a direita, colada na seta. */
+.assistente .assistente__panorama-item .assistente__fonte-preco{margin-left:auto}
+/* Seta: o sinal de que a linha abre. Anda 2px no hover — o mesmo gesto do resto do app. */
+.assistente__panorama-seta{font-size:18px;line-height:1;color:var(--ui-text-soft,#374151);transition:transform .22s cubic-bezier(.2,.7,.2,1)}
+.assistente .assistente__panorama-item:hover:not(:disabled) .assistente__panorama-seta{transform:translateX(2px);color:var(--ui-action-solido,#1e4679)}
+/* No celular a regra geral vira o topo em COLUNA (nome em cima, valor embaixo) — certo para a linha de
+   fonte, que tem preco e selos, errado aqui: o panorama sao 12 grupos de duas palavras, e virar coluna
+   dobrava o cartao para 24 linhas. O item do panorama continua em linha, com a seta ancorada a direita. */
+@media(max-width:640px){
+  .assistente .assistente__panorama-item .assistente__fonte-topo{flex-direction:row;align-items:baseline;position:relative;padding-right:16px}
+  .assistente .assistente__panorama-item .assistente__fonte-preco{align-self:baseline}
+  .assistente__panorama-seta{position:absolute;right:0;top:50%;transform:translateY(-50%)}
+  .assistente .assistente__panorama-item:hover:not(:disabled) .assistente__panorama-seta{transform:translateY(-50%) translateX(2px)}
+}
+@media(max-width:640px){
+  .assistente__fonte-topo{flex-direction:column;gap:2px}
+  .assistente__fonte-preco{align-self:flex-start}
+  .assistente__cesta{align-items:stretch;flex-direction:column;position:static;padding:14px;box-shadow:none}
+  .assistente__cesta-soma,.assistente__cesta-acoes{min-width:0;flex:none}
+  .assistente__cesta-valor{font-size:26px}
+  .assistente__oferta,.assistente__uf{flex-direction:column;align-items:stretch;padding:14px}
+  .assistente__oferta-corpo,.assistente__uf-texto{min-width:0;flex:none}
+  .assistente__oferta-pe{max-width:none}
+  .assistente__uf-campos select{flex:1}
+}
+/* Cartao INLINE: o grupo aberto do panorama mora DENTRO da linha clicada, nao no fim do log. Entao
+   ele nao pode levar a casca de cartao (borda, raio, fundo, margem) — dois quadros encaixados viram
+   moldura dupla. Fica so o recuo que mostra que o conteudo pertence a linha de cima. */
+/* Abre deslizando: grid de uma linha de 0fr a 1fr anima ate a altura real, sem medir em JS. O recuo
+   de baixo entra junto (fechada ela nao ocupa nem 1px) e o miolo surge com fade e 4px de descida. */
+.assistente .assistente__panorama-corpo{display:grid;grid-template-rows:0fr;padding:0;transition:grid-template-rows .26s cubic-bezier(.2,.7,.2,1),padding .26s cubic-bezier(.2,.7,.2,1)}
+.assistente .assistente__panorama-corpo--aberto{grid-template-rows:1fr;padding:0 0 8px}
+.assistente .assistente__panorama-miolo{min-height:0;overflow:hidden;opacity:0;transform:translateY(-4px);transition:opacity .22s cubic-bezier(.2,.7,.2,1),transform .26s cubic-bezier(.2,.7,.2,1)}
+.assistente .assistente__panorama-corpo--aberto > .assistente__panorama-miolo{opacity:1;transform:none}
+/* Corte so durante a transicao: aberta e parada, a cesta sticky volta a grudar e o foco nao e cortado. */
+.assistente .assistente__panorama-corpo--assentado > .assistente__panorama-miolo{overflow:visible;transform:none}
+/* Primeiro clique busca o grupo: a seta pulsa enquanto espera, para a linha nao parecer morta. */
+/* (0,3,0) vence o `.assistente button:disabled` (0,2,1), que pintava a linha de bloco cinza no meio do clique. */
+.assistente .assistente__panorama-item[aria-busy=true]{cursor:progress;color:inherit;background:none;border-color:var(--ui-border,#d1d5db)}
+.assistente .assistente__panorama-item[aria-busy=true] .assistente__panorama-seta{animation:assistente-seta-espera 1s ease-in-out infinite}
+/* So opacidade: no celular a seta se posiciona com `transform`, e um pulso com translate a faria pular. */
+@keyframes assistente-seta-espera{50%{opacity:.3}}
+@media(prefers-reduced-motion:reduce){
+  .assistente .assistente__panorama-corpo,.assistente .assistente__panorama-miolo{transition:none}
+  .assistente .assistente__panorama-item[aria-busy=true] .assistente__panorama-seta{animation:none}
+}
+.assistente .assistente__resultado--inline{margin:0;padding:0 0 0 12px;border:0;border-left:2px solid var(--ui-border,#d1d5db);border-radius:0;background:none}
+.assistente .assistente__resultado--inline .assistente__rhead{margin-bottom:8px}
+/* Seta deitada = fechado, de pe = aberto: a MESMA pista do `details` do resto da tela. O hover
+   mantem o deslocamento, por isso a rotacao vem depois e repete o translate quando aberto. */
+.assistente .assistente__panorama-item[aria-expanded=true] .assistente__panorama-seta{transform:rotate(90deg)}
+.assistente .assistente__panorama-item[aria-expanded=true]:hover:not(:disabled) .assistente__panorama-seta{transform:rotate(90deg) translateX(2px)}
+@media(max-width:640px){
+  .assistente .assistente__panorama-item[aria-expanded=true] .assistente__panorama-seta{transform:translateY(-50%) rotate(90deg)}
+  .assistente .assistente__panorama-item[aria-expanded=true]:hover:not(:disabled) .assistente__panorama-seta{transform:translateY(-50%) rotate(90deg) translateX(2px)}
+}
+/* Consulta pelo chat: cartao de confirmacao. Campos que so a pessoa preenche (dado que falta do alvo,
+   nome do cadastro novo, finalidade de LGPD) e a linha de preco/situacao. (0,2,0) pelos mesmos
+   motivos da linha de fonte: `.assistente label` e `.assistente textarea` sao (0,1,1). */
+.assistente .assistente__campo{display:block;margin:12px 0 0;font-size:14px;font-weight:600}
+.assistente .assistente__campo span{display:block;margin-bottom:4px}
+.assistente .assistente__campo input,.assistente .assistente__campo select,.assistente .assistente__campo textarea{font:inherit;font-weight:400;color:var(--ui-text,#111827);background:var(--ui-surface,#fff);border:1px solid var(--ui-border-strong,#9ca3af);border-radius:10px;padding:10px 12px;width:100%;max-width:420px;min-height:44px;box-sizing:border-box}
+.assistente .assistente__campo textarea{max-width:100%;resize:vertical}
+.assistente .assistente__campo input:focus-visible,.assistente .assistente__campo select:focus-visible,.assistente .assistente__campo textarea:focus-visible{outline:2px solid var(--ui-focus,#1e4679);outline-offset:2px}
+.assistente__cesta-preco{margin:14px 0 0;font-size:15px;font-weight:700}
+/* Linha do tempo da consulta no cartão (20/11/2026, ideia A). Cores pelos tokens de tinta do tema, que
+   existem no claro e no escuro; o selo do veredito pinta por `background-color` inline (regra do DS). */
+.assistente__tempo{display:flex;flex-direction:column;gap:12px;margin-top:16px;padding-top:16px;border-top:1px solid var(--ui-border-soft,#e5e7eb)}
+.assistente__tempo-topo{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.assistente .assistente__tempo-resumo{margin:0;font-size:15px;font-weight:600;color:var(--ui-text,#111827)}
+.assistente__tempo-relogio{flex:none;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--ui-text-soft,#374151);background:var(--ui-surface-muted,#f3f4f6);border-radius:999px;padding:4px 12px}
+.assistente__tempo-relogio:empty{display:none}
+.assistente__tempo-barra{height:8px;border-radius:999px;background:var(--ui-surface-strong,#e5e7eb);overflow:hidden}
+.assistente__tempo-barra span{display:block;height:100%;border-radius:999px;background:var(--ui-action-solido,#1e4679);transition:width .4s ease}
+.assistente__tempo-lista{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-direction:column}
+.assistente__tempo-fonte{position:relative;display:grid;grid-template-columns:28px minmax(0,1fr);column-gap:14px;padding-bottom:16px}
+.assistente__tempo-fonte:last-child{padding-bottom:0}
+.assistente__tempo-fonte:not(:last-child)::before{content:"";position:absolute;left:13px;top:32px;bottom:4px;width:2px;border-radius:2px;background:var(--ui-border,#d1d5db)}
+.assistente__tempo-marco{width:28px;height:28px;border-radius:999px;display:flex;align-items:center;justify-content:center;background:var(--ui-surface-muted,#f3f4f6);color:var(--ui-text-muted,#6b7280)}
+.assistente__tempo-marco svg{width:16px;height:16px}
+.assistente__tempo-fonte[data-estado="recebida"] .assistente__tempo-marco{background:var(--ui-tint-green-bg,#f0fdf4);color:var(--ui-tint-green-text,#166534)}
+.assistente__tempo-fonte[data-estado="processando"] .assistente__tempo-marco{background:var(--ui-tint-action-bg,#eff6ff);color:var(--ui-tint-action-text,#1e4679)}
+.assistente__tempo-fonte[data-estado="processando"] .assistente__tempo-marco svg{animation:assistente-giro 1s linear infinite}
+.assistente__tempo-fonte:is([data-estado="em_emissao"],[data-estado="aguardando_retorno"]) .assistente__tempo-marco{background:var(--ui-tint-amber-bg,#fffbeb);color:var(--ui-tint-amber-text,#92400e)}
+.assistente__tempo-fonte[data-estado="falha"] .assistente__tempo-marco{background:var(--ui-tint-red-bg,#fef2f2);color:var(--ui-tint-red-text,#991b1b)}
+.assistente__tempo-corpo{display:flex;flex-direction:column;gap:2px;min-width:0}
+.assistente__tempo-linha{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 12px;min-height:28px}
+.assistente__tempo-nome{font-size:15px;font-weight:600}
+.assistente__tempo-acoes{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.assistente__tempo-chip,.assistente__tempo-selo{font-size:13px;font-weight:600;line-height:18px;border-radius:999px;padding:4px 10px}
+.assistente__tempo-chip{background:var(--ui-surface-muted,#f3f4f6);color:var(--ui-text-soft,#374151)}
+.assistente__tempo-fonte[data-estado="recebida"] .assistente__tempo-chip{background:var(--ui-tint-green-bg,#f0fdf4);color:var(--ui-tint-green-text,#166534)}
+.assistente__tempo-fonte[data-estado="processando"] .assistente__tempo-chip{background:var(--ui-tint-action-bg,#eff6ff);color:var(--ui-tint-action-text,#1e4679)}
+.assistente__tempo-fonte:is([data-estado="em_emissao"],[data-estado="aguardando_retorno"]) .assistente__tempo-chip{background:var(--ui-tint-amber-bg,#fffbeb);color:var(--ui-tint-amber-text,#92400e)}
+.assistente__tempo-fonte[data-estado="falha"] .assistente__tempo-chip{background:var(--ui-tint-red-bg,#fef2f2);color:var(--ui-tint-red-text,#991b1b)}
+.assistente .assistente__tempo-pdf{margin:0;min-height:36px;padding:6px 12px;font-size:13px}
+.assistente .assistente__tempo-sub{margin:0;font-size:13px;color:var(--ui-text-soft,#4b5563)}
+.assistente .assistente__tempo-aviso{margin:6px 0 0;font-size:13px;border-radius:10px;padding:8px 12px;background:var(--ui-tint-amber-bg,#fffbeb);color:var(--ui-tint-amber-text,#92400e)}
+.assistente .assistente__tempo-pe{margin:0;font-size:13px;color:var(--ui-text-muted,#6b7280)}
+/* Fonte que nao concluiu: o "Tentar de novo" prepara pedido novo (o Confirmar continua no cartao seguinte). */
+.assistente .assistente__tempo-refazer{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:10px;padding-top:10px;border-top:1px solid var(--ui-border-soft,#e5e7eb)}
+.assistente .assistente__tempo-refazer .assistente__cesta-cta{min-height:44px;padding:10px 18px;font-size:15px}
+.assistente .assistente__tempo-refazer .assistente__cesta-cta:disabled{color:var(--ui-text-soft,#374151);background:var(--ui-surface-strong,#e5e7eb);border-color:var(--ui-border,#d1d5db);cursor:not-allowed}
+.assistente .assistente__tempo-refazer .assistente__tempo-sub{flex:1 1 220px}
+/* Espera assíncrona (duas etapas, e-mail): painel âmbar com o texto da vitrine; esqueleto do clique pulsa. */
+.assistente__tempo-espera{display:flex;align-items:flex-start;gap:10px;margin-top:8px;padding:10px 12px;border-radius:12px;border:1px solid var(--ui-tint-amber-border,#fde68a);background:var(--ui-tint-amber-bg,#fffbeb);color:var(--ui-tint-amber-text,#92400e)}
+.assistente__tempo-espera-icone{flex:none;display:flex;width:20px;height:20px;margin-top:1px}
+.assistente__tempo-espera-icone svg{width:20px;height:20px}
+.assistente__tempo-espera strong{font-size:14px}
+.assistente__tempo-espera-rotulo{font-size:13px;font-weight:600}
+.assistente .assistente__tempo-espera p{margin:2px 0 0;font-size:13px;line-height:1.5}
+/* Indeterminada enquanto nenhuma fonte concluiu (nao so no esqueleto do clique): 4% parado lia como "zerou". */
+.assistente__tempo--indeterminada .assistente__tempo-barra span{width:30%!important;animation:assistente-tempo-vai 1.4s ease-in-out infinite}
+.assistente__tempo--iniciando .assistente__tempo-fonte{animation:assistente-tempo-pulsa 1.6s ease-in-out infinite}
+@keyframes assistente-tempo-vai{0%{transform:translateX(-100%)}100%{transform:translateX(340%)}}
+@keyframes assistente-tempo-pulsa{0%,100%{opacity:1}50%{opacity:.55}}
+@media (prefers-reduced-motion:reduce){.assistente__tempo--indeterminada .assistente__tempo-barra span,.assistente__tempo--iniciando .assistente__tempo-fonte{animation:none}}
+/* Prévia do resultado na linha do tempo: capa do documento (abre o visualizador) + recorte da resposta.
+   Informações centralizadas na altura da capa (pedido de 20/11/2026: no topo, sobrava vazio embaixo). */
+.assistente__tempo-previa{display:flex;align-items:center;gap:14px;margin-top:10px;padding:12px;border:1px solid var(--ui-border-soft,#e5e7eb);border-radius:12px;background:var(--ui-surface-muted,#f9fafb)}
+.assistente .assistente__tempo-doc{margin:0;flex:none;display:flex;flex-direction:column;align-items:center;gap:6px;width:100px;min-height:0;padding:6px 6px 8px;border-radius:10px;font-size:12px;line-height:16px;text-align:center;background:var(--ui-surface,#fff)}
+.assistente__tempo-doc img{display:block;width:86px;height:112px;object-fit:cover;object-position:top;border-radius:6px;border:1px solid var(--ui-border-soft,#e5e7eb);background:#fff}
+.assistente__tempo-doc--sem-capa::before{content:"PDF";display:flex;align-items:center;justify-content:center;width:86px;height:112px;border-radius:6px;background:var(--ui-surface-muted,#f3f4f6);color:var(--ui-text-muted,#6b7280);font-weight:700;letter-spacing:.08em}
+.assistente__tempo-dados{flex:1;min-width:0;display:flex;flex-direction:column;gap:10px}
+.assistente .assistente__tempo-msg{margin:0;font-size:14px;color:var(--ui-text,#111827)}
+.assistente__tempo-campos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px;margin:0}
+.assistente__tempo-campos div{min-width:0}
+.assistente__tempo-campos dt{font-size:12px;line-height:16px;color:var(--ui-text-muted,#6b7280)}
+.assistente__tempo-campos dd{margin:0;font-size:14px;font-weight:600;overflow-wrap:anywhere}
+.assistente .assistente__tempo-campos a{margin:0;display:inline;min-height:0;padding:0;border:0;border-radius:0;background:none;color:var(--ui-action,#1e4679);text-decoration:underline;text-underline-offset:3px}
+.assistente .assistente__tempo-lista-previa p{margin:0;font-size:13px;font-weight:600}
+.assistente__tempo-lista-previa ul{margin:4px 0 0;padding-left:18px;font-size:13px;color:var(--ui-text-soft,#4b5563)}
+@media (max-width:520px){.assistente__tempo-campos{grid-template-columns:minmax(0,1fr)}.assistente .assistente__tempo-doc{width:84px}.assistente__tempo-doc img,.assistente__tempo-doc--sem-capa::before{width:70px;height:92px}}
+@media (prefers-reduced-motion:reduce){.assistente__tempo-barra span{transition:none}.assistente__tempo-fonte[data-estado="processando"] .assistente__tempo-marco svg{animation:none}}
+.assistente .assistente__cesta-tela{display:inline;margin:0;padding:4px 0;min-height:0;font-size:14px;font-weight:600;color:var(--ui-action,#1e4679);background:none;border:0;border-radius:0;text-decoration:underline;text-underline-offset:3px}
+.assistente .assistente__cesta-tela:hover{background:none;color:var(--ui-action-hover,#285990)}
+.assistente .assistente__cesta-tela[hidden]{display:none}
+.assistente__resultado--cesta .assistente__fonte{cursor:default}
+/* Marca do orgao na linha da fonte (lista de selecao e cartao da consulta). A placa e sempre clara
+   quando ha logo: as marcas oficiais foram desenhadas para fundo branco, inclusive no tema escuro.
+   Sem logo, a sigla fica numa placa azul-clara fixa, legivel nos dois temas. */
+.assistente__fonte-logo{position:relative;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:8px;overflow:hidden;border:1px solid #c7d7ea;background-color:#e8f0f9;color:#1e4679;font-size:10px;font-weight:700;line-height:1;letter-spacing:0;white-space:nowrap}
+.assistente__fonte-logo--marca{background-color:#fff;border-color:#d9dee5}
+.assistente .assistente__fonte-logo--longa{font-size:8px;letter-spacing:-.02em}
+.assistente__fonte-logo img{position:absolute;inset:0;width:100%;height:100%;padding:3px;box-sizing:border-box;object-fit:contain;background-color:#fff}
+.assistente .assistente__fonte input[type=checkbox]{margin-top:7px}
+.assistente__fonte-logo + .assistente__fonte-corpo{padding-top:5px}
+.assistente .assistente__fonte--fixa{cursor:default;padding:9px 0}
+.assistente .assistente__fonte--fixa .assistente__fonte-logo{width:28px;height:28px;border-radius:7px;font-size:9px}
+.assistente .assistente__fonte--fixa .assistente__fonte-corpo{padding-top:4px}
+.assistente .assistente__fonte--fixa .assistente__fonte-nome{font-weight:500}
+/* "Quem sera consultado?": o documento e a unica coisa que falta, entao ele e o bloco de destaque do
+   cartao e a lista do que foi escolhido fica embaixo, como conferencia. */
+.assistente__cesta-entrada{margin:0 0 4px;padding:16px 18px;border:1px solid var(--ui-tint-action-border,#bfdbfe);border-radius:14px;background:var(--ui-tint-action-bg,#eff6ff)}
+.assistente .assistente__doc-rotulo{display:block;margin:0 0 6px;font-size:14px;font-weight:600}
+.assistente__doc-linha{display:flex;gap:10px;align-items:stretch;flex-wrap:wrap}
+.assistente .assistente__doc-linha input{flex:1 1 240px;min-width:0;max-width:340px;min-height:48px;box-sizing:border-box;padding:10px 14px;font:inherit;font-size:17px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:.01em;color:var(--ui-text,#111827);background:var(--ui-surface,#fff);border:1px solid var(--ui-border-strong,#9ca3af);border-radius:10px}
+.assistente .assistente__doc-linha input::placeholder{font-weight:400;font-size:15px;letter-spacing:0;color:var(--ui-text-muted,#6b7280)}
+.assistente .assistente__doc-linha input:focus-visible{outline:2px solid var(--ui-focus,#1e4679);outline-offset:2px}
+.assistente .assistente__doc[data-estado=ok] input{border-color:#15803d;box-shadow:inset 0 0 0 1px #15803d}
+.assistente .assistente__doc[data-estado=erro] input{border-color:#b91c1c;box-shadow:inset 0 0 0 1px #b91c1c}
+.assistente .assistente__doc-dica{margin:8px 0 0;font-size:13px;line-height:1.45;font-weight:500;color:var(--ui-text-soft,#374151)}
+.assistente .assistente__doc[data-estado=ok] .assistente__doc-dica{font-weight:600;color:var(--ui-tint-green-text,#15803d)}
+.assistente .assistente__doc[data-estado=erro] .assistente__doc-dica,.assistente .assistente__doc-erro{font-weight:600;color:var(--ui-tint-red-text,#b91c1c)}
+.assistente .assistente__doc-erro:empty{display:none}
+.assistente .assistente__cesta-lista{margin:16px 0 2px;font-size:13px;font-weight:600;color:var(--ui-text-muted,#6b7280)}
+@media(max-width:640px){
+  .assistente__cesta-entrada{padding:14px}
+  .assistente .assistente__doc-linha input{flex-basis:100%;max-width:none}
+  .assistente .assistente__doc-linha .assistente__cesta-cta{width:100%}
+}
+
+/* Roteiros de consulta como ESCOLHA por clique (12/11/2026): cada pauta é um botão — ícone, nome, o que
+   avalia e seta — e o clique vira o pedido da conversa. Pedido do dono: todos do MESMO tamanho e
+   uniformes. Por isso `grid-auto-rows:1fr` (toda linha da grade tem a altura da mais alta), descrição
+   cortada em 2 linhas e um tom só para todos os ícones. Escolhido ganha borda cheia e visto; os outros
+   somem até "Ver os outros roteiros", para o cartão dizer depois que caminho a conversa tomou. */
+.assistente__opcoes{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));grid-auto-rows:1fr;gap:10px;margin-top:16px}
+.assistente .assistente__opcao{display:flex;align-items:center;gap:14px;width:100%;height:100%;min-height:88px;margin:0;padding:14px 14px 14px 16px;
+  text-align:left;font-weight:400;border:1px solid var(--ui-border,#d1d5db);border-radius:14px;background:var(--ui-surface,#fff);
+  color:var(--ui-text,#111827);box-shadow:none;transition:border-color .15s ease,background-color .15s ease}
+.assistente .assistente__opcao:hover:not(:disabled){border-color:var(--ui-action,#1e4679);background:var(--ui-tint-action-bg,#eff6ff)}
+.assistente__opcao-icone{flex:0 0 auto;display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:12px;
+  color:var(--ui-tint-action-text,#1d4ed8);background:var(--ui-tint-action-bg,#eff6ff);border:1px solid var(--ui-tint-action-border,#bfdbfe);
+  transition:background-color .15s ease,color .15s ease,border-color .15s ease}
+.assistente__opcao-icone svg{width:22px;height:22px}
+.assistente .assistente__opcao:hover:not(:disabled):not(.assistente__opcao--escolhida) .assistente__opcao-icone{background:var(--ui-surface,#fff)}
+.assistente__opcao-corpo{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.assistente__opcao-nome{font-size:16px;font-weight:600;line-height:1.3;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.assistente__opcao-texto{font-size:14px;line-height:1.45;color:var(--ui-text-soft,#374151);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.assistente__opcao-seta{flex:0 0 auto;display:flex;width:18px;height:18px;color:var(--ui-text-muted,#6b7280);transition:transform .15s ease,color .15s ease}
+.assistente__opcao-seta svg{width:100%;height:100%}
+.assistente .assistente__opcao:hover:not(:disabled):not(.assistente__opcao--escolhida) .assistente__opcao-seta{color:var(--ui-action,#1e4679);transform:translateX(3px)}
+/* Escolhido */
+.assistente .assistente__opcao--escolhida,.assistente .assistente__opcao--escolhida:hover:not(:disabled){cursor:default;
+  border-color:var(--ui-action-solido,#1e4679);background:var(--ui-tint-action-bg,#eff6ff);box-shadow:inset 0 0 0 1px var(--ui-action-solido,#1e4679)}
+.assistente .assistente__opcao--escolhida .assistente__opcao-icone{color:#fff;background:var(--ui-action-solido,#1e4679);border-color:var(--ui-action-solido,#1e4679)}
+.assistente .assistente__opcao--escolhida .assistente__opcao-seta{width:20px;height:20px;color:var(--ui-action,#1e4679);transform:none}
+.assistente__opcoes--decidido{grid-template-columns:1fr}
+.assistente__opcoes--decidido:not(.assistente__opcoes--todos) .assistente__opcao:not(.assistente__opcao--escolhida){display:none}
+.assistente .assistente__opcoes--decidido .assistente__opcao:disabled{opacity:.5;cursor:default;color:var(--ui-text,#111827);
+  background:var(--ui-surface,#fff);border-color:var(--ui-border,#d1d5db)}
+.assistente__opcoes--decidido + .assistente__opcoes-dica{display:none}
+/* Rodapé */
+.assistente .assistente__opcoes-dica{margin:12px 0 0;font-size:14px;line-height:1.45;color:var(--ui-text-muted,#6b7280)}
+.assistente .assistente__opcoes-outros{margin:8px 0 0;padding:10px 2px;min-height:44px;border:0;background:none;font-size:14px;font-weight:600;
+  color:var(--ui-action,#1e4679);text-decoration:underline;text-underline-offset:3px}
+.assistente .assistente__opcoes-outros:hover{color:var(--ui-action-hover,#285990)}
+.assistente .assistente__opcoes-outros[hidden]{display:none}
+.assistente__opcoes-dica ~ .assistente__nota{margin-top:4px}
+@media(max-width:640px){
+  .assistente__opcoes{gap:8px}
+  .assistente .assistente__opcao{min-height:80px;padding:12px 12px 12px 14px;gap:12px}
+  .assistente__opcao-icone{width:40px;height:40px;border-radius:11px}
+  .assistente__opcao-icone svg{width:20px;height:20px}
+}
+@media(prefers-reduced-motion:reduce){.assistente .assistente__opcao,.assistente__opcao-seta,.assistente__opcao-icone{transition:none}
+  .assistente .assistente__opcao:hover:not(:disabled) .assistente__opcao-seta{transform:none}}
+/* Texto ao vivo: cada gota acende (ver `pintarTexto`). Cartao ao vivo: acende subindo e as linhas descem
+   em cascata (ver `surgir`). `backwards`, nunca `both`, no cartao: terminado, nenhum transform fica de pe
+   (a cesta sticky e os menus seguem normais). Pedido de 12/11/2026. */
+.assistente__gota{animation:assistente-gota .45s cubic-bezier(.25,.6,.3,1) both}
+@keyframes assistente-gota{from{opacity:0}to{opacity:1}}
+.assistente__surge{animation:assistente-surge .46s cubic-bezier(.2,.8,.2,1) var(--surge-atraso,0ms) backwards}
+.assistente__surge>*{animation:assistente-surge-linha .42s cubic-bezier(.2,.8,.2,1) calc(var(--surge-atraso,0ms) + 120ms + var(--surge-cascata,0ms)) backwards}
+@keyframes assistente-surge{from{opacity:0;transform:translateY(10px)}}
+@keyframes assistente-surge-linha{from{opacity:0;transform:translateY(6px)}}
+@media(prefers-reduced-motion:reduce){.assistente__gota,.assistente__surge,.assistente__surge>*{animation:none}}
+/* Título da intro ("Como posso ajudar?"). No cartão da intro (celular e tablet) é um título comum; no estado
+   vazio do desktop, abaixo, vira a chamada centralizada acima da pílula. */
+.assistente .assistente__intro-titulo{margin:0 0 8px;font-size:22px;line-height:1.25;font-weight:600;color:var(--ui-text,#111827)}
+/* Conversa VAZIA no desktop (pedido de 12/11/2026, "igual ao ChatGPT"): enquanto não há mensagem, título,
+   texto da intro, pílula e sugestões ficam no MEIO do palco, e a pílula nasce com duas linhas de altura. No
+   primeiro envio o JS derruba `assistente--vazia` e tudo volta ao pé, onde fica. `display:contents` na
+   intro é o que deixa os filhos dela e o `form` se ordenarem no mesmo flex (`order`), sem mexer no DOM:
+   título e parágrafos antes da pílula, sugestões depois. Só a partir de 1024px: no celular o teclado
+   manda e a caixa fica embaixo. */
+@media(min-width:1024px){
+  .assistente--vazia .assistente__conversa{display:none}
+  .assistente--vazia .assistente__intro:not([hidden]){display:contents}
+  .assistente--vazia .assistente__estado{order:0}
+  .assistente--vazia .assistente__intro-titulo{order:1;margin:auto auto 10px;font-size:30px;line-height:1.2;text-align:center}
+  .assistente--vazia .assistente__intro p{order:1;width:100%;max-width:640px;margin:0 auto 6px;text-align:center;font-size:15px;line-height:1.55;color:var(--ui-text-soft,#374151)}
+  /* `.assistente.assistente--vazia`, nunca `.assistente--vazia .assistente`: as duas classes moram no MESMO
+     elemento, e o descendente nunca casava — a pílula ficava no topo, sem o teto de 760px (medido 12/11). */
+  .assistente.assistente--vazia form{order:2;position:relative;width:100%;max-width:760px;margin:18px auto 0;padding:0}
+  .assistente.assistente--vazia form::before{display:none}
+  /* 64px = duas linhas de 24px + 20px de padding (o `textarea` é border-box). */
+  .assistente--vazia .assistente__caixa textarea:not([readonly]){min-height:64px}
+  .assistente--vazia .assistente__sugestoes{order:3;justify-content:center;width:100%;max-width:760px;margin:16px auto auto}
+}
+
+/* Canal API (2026-11-12, barra no topo 13/11): estado da conta + acoes antes da lista; doc como link. */
+.assistente__api-grupo{margin:22px 0 4px;font-size:13px;font-weight:700;letter-spacing:.02em;text-transform:uppercase;color:var(--ui-text-muted,#6b7280)}
+.assistente__api-barra{display:flex;flex-direction:column;gap:10px;margin:0 0 24px;padding:12px 14px;border:1px solid var(--ui-border,#e5e7eb);border-radius:10px;background:var(--ui-surface-strong,#f3f4f6)}
+.assistente__api-estado{display:flex;gap:8px;align-items:flex-start;font-size:14px;line-height:1.45;color:var(--ui-text,#111827)}
+.assistente__api-ponto{flex:none;width:10px;height:10px;margin-top:5px;border-radius:50%;background:var(--ui-text-muted,#6b7280)}
+.assistente__api-ponto--ok{background:var(--ui-tint-green-text,#15803d)}
+.assistente__api-ponto--espera{background:#d97706}
+.assistente__api-acoes{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.assistente .assistente__api-btn{display:inline-flex;align-items:center;min-height:40px;padding:8px 14px;border:1px solid var(--ui-border,#d1d5db);border-radius:8px;font-size:14px;font-weight:600;color:var(--ui-text,#111827);background:var(--ui-surface,#fff);text-decoration:none;cursor:pointer}
+.assistente .assistente__api-btn:hover{border-color:var(--ui-text-muted,#6b7280)}
+.assistente .assistente__api-btn--primario{background:var(--ui-action-solido,#1d4ed8);border-color:transparent;color:#fff}
+.assistente .assistente__api-btn--primario:hover{filter:brightness(1.08);border-color:transparent}
+.assistente .assistente__api-doc{display:inline-flex;align-items:center;min-height:40px;padding:8px 14px;border:1px solid var(--ui-border,#d1d5db);border-radius:8px;font-size:14px;font-weight:600;color:var(--ui-text,#111827);background:var(--ui-surface,#fff);text-decoration:none}
+.assistente .assistente__api-doc:hover{border-color:var(--ui-text-muted,#6b7280);text-decoration:underline}
+@media(max-width:640px){.assistente__api-barra{margin-bottom:20px}.assistente .assistente__api-btn,.assistente .assistente__api-doc{width:100%;justify-content:center}}
+
+/* Os editores oficiais compartilham o cartão e ganham espaço quando necessário. */
+.assistente__calculadora { padding:0!important; overflow:hidden; }
+.assistente__calc-topo { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:12px; border-bottom:1px solid var(--ui-border); }
+.assistente__calc-topo strong { flex:1; font-size:16px; }
+.assistente__calculadora button { min-height:44px; padding:8px 12px; font-size:14px; color:var(--ui-action); background:var(--ui-surface); border:1px solid var(--ui-border); border-radius:8px; }
+.assistente__calculadora > button { display:block; width:calc(100% - 24px); margin:12px; text-align:left; }
+.assistente__calculadora > strong { display:block; padding:12px; }
+.assistente__calculadora button:focus-visible { outline:2px solid var(--ui-focus,var(--ui-action)); outline-offset:2px; }
+.assistente__calculadora iframe { display:block; width:100%; height:540px; max-height:65dvh; border:0; background:var(--ui-surface); }
+.assistente__calculadora--ampliada { position:fixed; inset:16px 16px 16px max(16px,calc(100vw - 1050px)); z-index:100; display:flex; flex-direction:column; box-shadow:0 0 0 100vmax #0008; background:var(--ui-surface); }
+.assistente__calculadora--ampliada iframe { flex:1; min-height:0; height:100%; max-height:none; }
+@media(max-width:767px) { .assistente__calculadora--ampliada { inset:0; border-radius:0; } .assistente__calculadora iframe { height:460px; } }
+/* Aviso de tratamento de dados: texto de apoio, 14 px (piso), cor suave; o link do pé é texto, não botão. */
+.assistente p.assistente__privacidade{font-size:14px;line-height:20px;color:var(--ui-text-muted,#6b7280)}
+.assistente p.assistente__aviso a{display:inline;min-height:0;padding:0;border:0;border-radius:0;background:none;font-size:inherit;font-weight:600;text-decoration:underline;color:inherit}
