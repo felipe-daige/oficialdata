@@ -47,7 +47,7 @@ it('renderiza os 4 tiers pagos ativos com preços e assentos aprovados', functio
     expect($html)->toContain('Monitoramento por OAB')
         ->and($html)->toContain('Consultas ordinárias por mês (inclui certidões)')
         ->and($html)->toContain('Consultas extraordinárias')
-        ->and($html)->toContain('em extras e relatórios');
+        ->and($html)->toContain('em consultas extraordinárias, excedentes e relatórios');
     foreach (['15/mês', '35/mês', '100/mês', '320/mês'] as $cota) {
         expect($html)->toContain($cota);
     }
@@ -280,8 +280,11 @@ it('deriva os valores da matriz das capabilities do plano', function () {
     // Cotas mensais (escada 2026-10 §3) substituem o saldo incluso nos quatro pagos.
     expect($colunas['essencial']['valores']['franquia_consultas'])->toBe('10/mês')
         ->and($colunas['profissional']['valores']['franquia_consultas'])->toBe('20/mês')
-        ->and($colunas['escritorio']['valores']['franquia_processos'])->toBe('60')
-        ->and($colunas['corporativo']['valores']['franquia_processos'])->toBe('150');
+        // Processos acompanhados inclusos: 5 · 15 · 40 · 100 desde 2026-10-31, quando a cota
+        // passou a sair de `planos.escada.*.processos` (antes `EscadaPlanos` a zerava e o 60/150
+        // do seeder era número morto).
+        ->and($colunas['escritorio']['valores']['franquia_processos'])->toBe('40')
+        ->and($colunas['corporativo']['valores']['franquia_processos'])->toBe('100');
 
     // Só a página pública passa `null` como plano atual: visitante não tem assinatura.
     expect($colunas['profissional']['is_atual'])->toBeFalse()
@@ -296,7 +299,7 @@ it('deriva os valores da matriz das capabilities do plano', function () {
  * Escada 2026-10 (task-2 "planos no ar"): confere a tela de ponta a ponta para um assinante do
  * Gratuito. O grupo que guarda os assentos (`Acessos individuais inclusos`/`Acesso adicional`)
  * permanece rotulado `Equipe` — a página inteira (não só a matriz) já contém a palavra "Equipe"
- * de propósito, via o item "Equipe e acessos" do catálogo do Ctrl+K embutido no layout
+ * de propósito, via o item "Equipe" do catálogo do Ctrl+K embutido no layout
  * (`resources/views/autenticado/layouts/app.blade.php`, `window.paletteRegistry`), que nada tem a
  * ver com o nome antigo do tier `escritorio`. A checagem que faz sentido aqui não é "nunca contém
  * Equipe" — é "não renderiza mais `escritorio` com o rótulo antigo", igual ao padrão já usado no
@@ -341,7 +344,7 @@ it('planos simples: 4 cards pagos com público, "Mais escolhido" no Pro e a matr
         ->toContain('20 certidões e 20 consultas por mês incluídas')
         ->toContain('+ 10 pesquisas de protesto e dívida ativa por mês')
         ->toContain('Passou da cota? 20% de desconto nas consultas')
-        ->toContain('25 processos de terceiros')
+        ->toContain('15 processos de terceiros acompanhados, inclusos')
         ->toContain('3 usuários')
         ->toContain('Usuários ilimitados')
         ->toContain('Reuniões ilimitadas com o nosso time')

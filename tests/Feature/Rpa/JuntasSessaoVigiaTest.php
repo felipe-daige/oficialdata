@@ -118,8 +118,12 @@ it('o CCC entra na mesma vigilância: queda avisa o admin com o passo do atenden
     $caidas = app(\App\Services\Rpa\JuntasSessaoVigia::class)->registrar(['ccc' => ['estado' => 'CAIU']]);
 
     expect($caidas)->toBe(['ccc']);
+    // 🔴 A instrução do CCC mudou em 03 e 05/11/2026 (sidecar + pausa humana) e esta asserção
+    // ficou presa no texto velho do `encadear`, que o catálogo não tem mais. O que importa provar é
+    // que o aviso carrega o PASSO vigente — hoje, conferir a pausa humana antes de refazer login.
     \Illuminate\Support\Facades\Notification::assertSentTo($admin, \App\Notifications\JuntaSessaoCaiuAdmin::class,
-        fn ($n) => str_contains($n->toMail($admin)->render(), 'encadear --rotulo tjsp-eproc-processos --alvos ccc'));
+        fn ($n) => str_contains($n->toMail($admin)->render(), 'intervencao-humana.json')
+            && str_contains($n->toMail($admin)->render(), 'retomar-humano'));
 });
 
 it('inclui os dois servicos PDPJ sem criar resultado comercial', function () use ($relatar) {

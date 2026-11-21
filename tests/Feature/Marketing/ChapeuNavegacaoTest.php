@@ -158,3 +158,19 @@ it('cliente e visitante não recebem grupos do console', function () {
     actingAs($this->cliente)->get('/app/admin')->assertForbidden();
     actingAs($this->cliente)->get('/app/whatsapp')->assertForbidden();
 });
+
+it('as quatro abas entregam a estrutura compartilhada também por SPA', function () {
+    foreach ([
+        '/app/whatsapp' => 'whatsapp',
+        '/app/marketing' => 'clientes',
+        '/app/marketing/funil' => 'funil',
+        '/app/admin/novidades' => 'novidades',
+    ] as $url => $tab) {
+        $response = actingAs($this->admin)->get($url, ['X-Requested-With' => 'XMLHttpRequest']);
+        $response->assertOk()
+            ->assertSee('data-comunicacao-tab="'.$tab.'"', false)
+            ->assertSee('comunicacao.css', false)
+            ->assertSee('data-comunicacao-destino="novidades"', false)
+            ->assertDontSee('<html', false);
+    }
+});

@@ -233,16 +233,59 @@ beforeEach(function () {
     config()->set('consultas.providers.infosimples.token', 'token-pago-nunca-usado');
 });
 
-it('mantém API comercial fechada para cliente e preço público indefinido', function () {
+/**
+ * 🔴 **Inverso do que este teste afirmava até 2026-11-09**, quando a API foi ABERTA a cliente
+ * (decisão do Felipe, depois do smoke pago: protocolo 1098, certidão da SEFAZ-MG emitida).
+ *
+ * Ele guardava "fechada para cliente e preço público indefinido" — `404` para quem não é admin e
+ * `precos()` todo nulo. Isso deixou de ser verdade de propósito. O que precisa de guarda agora é o
+ * que a abertura NÃO mudou:
+ *
+ * - cliente comum (não-admin) ALCANÇA a API, e não toma mais `404`;
+ * - a UF sem caminho nosso continua recusada **sem cobrar** e **sem chamar a origem** — é a recusa
+ *   defensiva, que é o que torna honesta a cobertura anunciada;
+ * - `precos()` publica só as UFs que de fato atendem, derivadas do resolver.
+ */
+it('abre para cliente comum e publica preço só das UFs que atendem', function () {
+    // 🔴 **O exemplo de UF recusada era `AC`, e ele deixou de servir em 10/11/2026**: o Felipe
+    // autorizou a revenda em UFs sem caminho nosso, e o AC foi uma das sete PROVADAS, então hoje ele
+    // atende. O exemplo passou a ser `ES`, que é a recusa pelo motivo mais forte que existe nesta
+    // frente: ele foi AUTORIZADO e reprovado pela sondagem paga (`615`, provedor pausado), então
+    // ficou fora de `api.cnd_estadual_revenda_ufs` — nem caminho nosso, nem revenda liberada.
     [, $token] = contaApiEstadual(false);
-    $this->withToken($token)->postJson('/v1/orcamento/cnd-estadual', ['cpf_cnpj' => '63112970000107', 'uf' => 'PB'])->assertNotFound();
-    $this->withToken($token)->postJson('/v1/consultas/cnd-estadual', ['cpf_cnpj' => '63112970000107', 'uf' => 'PB'])->assertNotFound();
-    expect(app(CatalogoApisProprias::class)->porSlug('cnd-estadual')->integravel())->toBeFalse()
-        ->and(array_filter(app(CatalogoApisProprias::class)->porSlug('cnd-estadual')->precos(), fn ($p) => $p !== null))->toBe([])
+
+    // Porta aberta: resposta CLASSIFICADA para UF sem caminho nosso, não mais `404` de rota fechada.
+    $this->withToken($token)->postJson('/v1/orcamento/cnd-estadual', ['cpf_cnpj' => '63112970000107', 'uf' => 'ES'])
+        ->assertOk()->assertJsonPath('data.0.disponivel', false);
+    $this->withToken($token)->postJson('/v1/consultas/cnd-estadual', ['cpf_cnpj' => '63112970000107', 'uf' => 'ES'])
+        ->assertOk()->assertJsonPath('code', 602)->assertJsonPath('header.billable', false);
+
+    $spec = app(CatalogoApisProprias::class)->porSlug('cnd-estadual');
+    $publicadas = $spec->precos();
+
+    // 🔴 A asserção é sobre a INVARIANTE, não sobre a lista: quais UFs atendem depende de
+    // credencial, e o ambiente de teste não tem a de MG (aqui sai só RS; em produção, MG e RS).
+    // Fixar nomes faria o teste falhar por configuração de ambiente em vez de por regressão.
+    expect($spec->integravel())->toBeTrue()
+        ->and($publicadas)->not->toBe([])
+        // Preço publicado é preço real: `null` aqui é "a definir", e API aberta não tem isso.
+        ->and(array_filter($publicadas, fn ($p) => $p === null))->toBe([])
+        // Derivada, não escrita: nenhuma lista de UF é anunciada por inteiro. As candidatas passaram
+        // de 17 para as 27 em 10/11/2026 (antes o endpoint ATENDIA 13 e ANUNCIAVA 3, porque UF de
+        // revenda nunca era perguntada), então o teto da invariante subiu com elas.
+        ->and(count($publicadas))->toBeLessThan(27)
+        ->and(array_keys($publicadas))->not->toContain('ES')
         ->and(ConsultaLote::count())->toBe(0);
     Http::assertNothingSent();
 });
 
+/*
+ * 🔴 `AC` saiu deste conjunto em 10/11/2026 e entrou `ES`. O AC passou a ATENDER — foi uma das sete
+ * UFs provadas na sondagem paga e está em `api.cnd_estadual_revenda_ufs`. O ES recusa pelo motivo
+ * mais informativo da frente: autorizado pelo Felipe e reprovado pela medição (`615`, API do
+ * provedor pausada), ficou fora da lista. `PE` continua aqui pelo mesmo tipo de razão, não pela
+ * mesma razão: o caminho próprio dele emite dívida ativa, que não serve para licitação.
+ */
 it('orçamento recusa UF fechada desconhecida ausente alvo não homologado e PE sem revenda', function (string $uf, string $doc) {
     [$owner, $token] = contaApiEstadual();
     if ($uf === 'PB' && $doc === '63112970000107') {
@@ -255,7 +298,7 @@ it('orçamento recusa UF fechada desconhecida ausente alvo não homologado e PE 
         ->assertOk()->assertJsonPath('code', 602)->assertJsonPath('header.billable', false);
     expect(ConsultaLote::count())->toBe(0)->and(app(SaldoService::class)->getBalance($owner))->toBe($saldo);
     Http::assertNothingSent();
-})->with([['PB', '63112970000107'], ['AC', '63112970000107'], ['', '63112970000107'],
+})->with([['PB', '63112970000107'], ['ES', '63112970000107'], ['', '63112970000107'],
     ['SP', '63112970000107'], ['PE', '63112970000107'], ['PB', '19131243000197'],
     ['AP', '63112970000107'], ['GO', '63112970000107'], ['BA', '63112970000107'],
     ['MS', '63112970000107'], ['MT', '63112970000107'], ['MA', '63112970000107'],
@@ -284,7 +327,7 @@ it('atravessa orçamento aceite fila parser arquivo acompanhamento e download pa
     $protocolos = [];
     foreach ($pdfs as $doc => $pdf) {
         Auth::forgetGuards();
-        $payload = ['cpf_cnpj' => (string) $doc, 'uf' => 'PB'];
+        $payload = ['cpf_cnpj' => (string) $doc, 'uf' => 'PB', 'documento_oficial' => true];
         $orcamento = $this->withToken($token)->postJson('/v1/orcamento/cnd-estadual', $payload)->assertOk()
             ->assertJsonPath('data.0.disponivel', true);
         Http::assertSentCount(count($protocolos));
@@ -395,7 +438,7 @@ it('integrador comum atravessa orçamento débito fila arquivo download e isolam
     [$owner, $token] = contaApiEstadual(false);
     expect((bool) $owner->is_admin)->toBeFalse();
     $saldo = app(SaldoService::class)->getBalance($owner);
-    $payload = ['cpf_cnpj' => '63112970000107', 'uf' => $uf];
+    $payload = ['cpf_cnpj' => '63112970000107', 'uf' => $uf, 'documento_oficial' => true];
     $orc = $this->withToken($token)->postJson('/v1/orcamento/cnd-estadual', $payload)->assertOk()
         ->assertJsonPath('data.0.disponivel', true);
     $preco = (float) $orc->json('data.0.preco.total');
@@ -422,7 +465,7 @@ it('integrador comum atravessa orçamento débito fila arquivo download e isolam
     $enviadas = count(Http::recorded());
     $this->withToken($token)->postJson('/v1/consultas/cnd-estadual', $payload)
         ->assertStatus(202)->assertJsonPath('data.0.protocolo', (string) $id);
-    $this->withToken($token)->postJson('/v1/consultas/cnd-estadual', ['cpf_cnpj' => '44230464000160', 'uf' => $uf])->assertStatus(422);
+    $this->withToken($token)->postJson('/v1/consultas/cnd-estadual', ['cpf_cnpj' => '44230464000160', 'uf' => $uf, 'documento_oficial' => true])->assertStatus(422);
     expect(count(Http::recorded()))->toBe($enviadas)
         ->and(round($saldo - app(SaldoService::class)->getBalance($owner->fresh()), 2))->toBe($preco);
     [, $outro] = contaApiEstadual(false);
@@ -442,7 +485,7 @@ it('integrador comum recebe falha sem PDF com estorno e sem repetição automát
     origemEstadualLocal($uf, 'falha');
     [$owner, $token] = contaApiEstadual(false);
     $saldo = app(SaldoService::class)->getBalance($owner);
-    $r = $this->withToken($token)->postJson('/v1/consultas/cnd-estadual', ['cpf_cnpj' => '63112970000107', 'uf' => $uf])->assertStatus(202);
+    $r = $this->withToken($token)->postJson('/v1/consultas/cnd-estadual', ['cpf_cnpj' => '63112970000107', 'uf' => $uf, 'documento_oficial' => true])->assertStatus(202);
     expect(app(SaldoService::class)->getBalance($owner))->toBeLessThan($saldo);
     $id = (int) $r->json('data.0.protocolo');
     executarJobEstadualApi($id);
@@ -461,7 +504,7 @@ it('restrição MG RS permanece resposta cobrada sem PDF e não vira negativa', 
     origemEstadualLocal($uf, 'restrita');
     [$owner, $token] = contaApiEstadual(false);
     $saldo = app(SaldoService::class)->getBalance($owner);
-    $r = $this->withToken($token)->postJson('/v1/consultas/cnd-estadual', ['cpf_cnpj' => '63112970000107', 'uf' => $uf])->assertStatus(202);
+    $r = $this->withToken($token)->postJson('/v1/consultas/cnd-estadual', ['cpf_cnpj' => '63112970000107', 'uf' => $uf, 'documento_oficial' => true])->assertStatus(202);
     $id = (int) $r->json('data.0.protocolo');
     $preco = (float) $r->json('header.price');
     executarJobEstadualApi($id);
@@ -485,7 +528,7 @@ it('lote local de vinte intenções estaduais respeita cinco em voo e devolve pr
     config()->set('api.em_voo.global', 15);
     [$owner, $token] = contaApiEstadual(false);
     $saldo = app(SaldoService::class)->getBalance($owner);
-    $payload = ['cpf_cnpj' => '63112970000107', 'uf' => $uf];
+    $payload = ['cpf_cnpj' => '63112970000107', 'uf' => $uf, 'documento_oficial' => true];
     $orc = $this->withToken($token)->postJson('/v1/orcamento/cnd-estadual', $payload)->assertOk();
     $preco = (float) $orc->json('data.0.preco.total');
     $protocolos = [];
@@ -555,7 +598,7 @@ it('MS recupera download no mesmo protocolo arquiva original e preserva ledger s
         };
     });
     [$owner, $token] = contaApiEstadual(false);
-    $r = $this->withToken($token)->postJson('/v1/consultas/cnd-estadual', ['cpf_cnpj' => '63112970000107', 'uf' => 'MS'])->assertStatus(202);
+    $r = $this->withToken($token)->postJson('/v1/consultas/cnd-estadual', ['cpf_cnpj' => '63112970000107', 'uf' => 'MS', 'documento_oficial' => true])->assertStatus(202);
     $id = (int) $r->json('data.0.protocolo');
     executarJobEstadualApi($id);
     Auth::forgetGuards();
@@ -584,7 +627,7 @@ it('MS recuperação sem PDF ou com identidade divergente não entrega nem reabr
     origemCincoUfsLocal('MS', trocarAlvo: $trocarAlvo,
         downloadMs: $trocarAlvo ? null : fn () => Http::response('origem sem documento', 503));
     [$owner, $token] = contaApiEstadual(false);
-    $r = $this->withToken($token)->postJson('/v1/consultas/cnd-estadual', ['cpf_cnpj' => '63112970000107', 'uf' => 'MS'])->assertStatus(202);
+    $r = $this->withToken($token)->postJson('/v1/consultas/cnd-estadual', ['cpf_cnpj' => '63112970000107', 'uf' => 'MS', 'documento_oficial' => true])->assertStatus(202);
     $id = (int) $r->json('data.0.protocolo');
     executarJobEstadualApi($id);
     $ledger = App\Models\SaldoTransacao::count();
@@ -605,7 +648,7 @@ it('GO BA MS MT MA atravessam API fila parser arquivo download isolamento e repl
     admitirIntegradorEstadualNoTeste($uf);
     $pdf = origemCincoUfsLocal($uf, ocrNativo: $ocrNativo);
     [, $token] = contaApiEstadual(false);
-    $body = ['cpf_cnpj' => '63112970000107', 'uf' => $uf];
+    $body = ['cpf_cnpj' => '63112970000107', 'uf' => $uf, 'documento_oficial' => true];
     $this->withToken($token)->postJson('/v1/orcamento/cnd-estadual', $body)->assertOk()->assertJsonPath('data.0.disponivel', true);
     Http::assertNothingSent();
     $key = (string) Str::uuid();
@@ -621,7 +664,7 @@ it('GO BA MS MT MA atravessam API fila parser arquivo download isolamento e repl
     expect($dl->streamedContent())->toBe($pdf);
     $sent = count(Http::recorded());
     $this->withToken($token)->postJson('/v1/consultas/cnd-estadual', $body)->assertStatus(202)->assertJsonPath('data.0.protocolo', (string) $id);
-    $this->withToken($token)->postJson('/v1/consultas/cnd-estadual', ['cpf_cnpj' => '44230464000160', 'uf' => $uf])->assertStatus(422);
+    $this->withToken($token)->postJson('/v1/consultas/cnd-estadual', ['cpf_cnpj' => '44230464000160', 'uf' => $uf, 'documento_oficial' => true])->assertStatus(422);
     executarJobEstadualApi($id);
     expect(count(Http::recorded()))->toBe($sent);
     [, $outro] = contaApiEstadual(false);
@@ -639,7 +682,7 @@ it('GO BA MS MT MA recusam PDF de outro alvo ou falha e não repetem job', funct
     origemCincoUfsLocal($uf, trocarAlvo: true, falhar: $falhar);
     [$owner, $token] = contaApiEstadual(false);
     $saldo = app(SaldoService::class)->getBalance($owner);
-    $r = $this->withToken($token)->postJson('/v1/consultas/cnd-estadual', ['cpf_cnpj' => '63112970000107', 'uf' => $uf])->assertStatus(202);
+    $r = $this->withToken($token)->postJson('/v1/consultas/cnd-estadual', ['cpf_cnpj' => '63112970000107', 'uf' => $uf, 'documento_oficial' => true])->assertStatus(202);
     $id = (int) $r->json('data.0.protocolo');
     executarJobEstadualApi($id);
     $n = count(Http::recorded());
@@ -709,7 +752,7 @@ it('AM atravessa API comum fila arquivo privado download HTML original e impress
     admitirIntegradorEstadualNoTeste('AM');
     [$html, $pdf] = origemAmLocal();
     [$owner, $token] = contaApiEstadual(false);
-    $body = ['cpf_cnpj' => '63112970000107', 'uf' => 'AM'];
+    $body = ['cpf_cnpj' => '63112970000107', 'uf' => 'AM', 'documento_oficial' => true];
     $this->withToken($token)->postJson('/v1/orcamento/cnd-estadual', $body)->assertOk()->assertJsonPath('data.0.disponivel', true);
     Http::assertNothingSent();
     $r = $this->withToken($token)->withHeader('Idempotency-Key', (string) Str::uuid())
@@ -746,7 +789,7 @@ it('AM falha identidade e hash não entregam arquivos nem repetem o pedido', fun
     admitirIntegradorEstadualNoTeste('AM');
     origemAmLocal($cenario);
     [$owner, $token] = contaApiEstadual(false);
-    $r = $this->withToken($token)->postJson('/v1/consultas/cnd-estadual', ['cpf_cnpj' => '63112970000107', 'uf' => 'AM'])->assertStatus(202);
+    $r = $this->withToken($token)->postJson('/v1/consultas/cnd-estadual', ['cpf_cnpj' => '63112970000107', 'uf' => 'AM', 'documento_oficial' => true])->assertStatus(202);
     $id = (int) $r->json('data.0.protocolo');
     executarJobEstadualApi($id);
     Auth::forgetGuards();
@@ -760,7 +803,7 @@ it('AM reconcilia somente arquivos do mesmo pedido sem POST emissor ou novo lan�
     admitirIntegradorEstadualNoTeste('AM');
     origemAmLocal('falha');
     [$owner, $token] = contaApiEstadual(false);
-    $r = $this->withToken($token)->postJson('/v1/consultas/cnd-estadual', ['cpf_cnpj' => '63112970000107', 'uf' => 'AM'])->assertStatus(202);
+    $r = $this->withToken($token)->postJson('/v1/consultas/cnd-estadual', ['cpf_cnpj' => '63112970000107', 'uf' => 'AM', 'documento_oficial' => true])->assertStatus(202);
     $id = (int) $r->json('data.0.protocolo');
     executarJobEstadualApi($id);
     $ledger = App\Models\SaldoTransacao::count();
@@ -807,7 +850,7 @@ it('CE atravessa API comum fila arquivo privado download HTML original e impress
     admitirIntegradorEstadualNoTeste('CE');
     [$html, $pdf] = origemCeLocal();
     [$owner, $token] = contaApiEstadual(false);
-    $body = ['cpf_cnpj' => '63112970000107', 'uf' => 'CE'];
+    $body = ['cpf_cnpj' => '63112970000107', 'uf' => 'CE', 'documento_oficial' => true];
     $this->withToken($token)->postJson('/v1/orcamento/cnd-estadual', $body)->assertOk()->assertJsonPath('data.0.disponivel', true);
     Http::assertNothingSent();
     $r = $this->withToken($token)->withHeader('Idempotency-Key', (string) Str::uuid())
@@ -844,7 +887,7 @@ it('CE falha identidade e hash não entregam arquivos nem repetem o pedido', fun
     admitirIntegradorEstadualNoTeste('CE');
     origemCeLocal($cenario);
     [$owner, $token] = contaApiEstadual(false);
-    $r = $this->withToken($token)->postJson('/v1/consultas/cnd-estadual', ['cpf_cnpj' => '63112970000107', 'uf' => 'CE'])->assertStatus(202);
+    $r = $this->withToken($token)->postJson('/v1/consultas/cnd-estadual', ['cpf_cnpj' => '63112970000107', 'uf' => 'CE', 'documento_oficial' => true])->assertStatus(202);
     $id = (int) $r->json('data.0.protocolo');
     executarJobEstadualApi($id);
     Auth::forgetGuards();
@@ -858,7 +901,7 @@ it('CE reconcilia somente arquivos do mesmo pedido sem POST emissor ou novo lan�
     admitirIntegradorEstadualNoTeste('CE');
     origemCeLocal('falha');
     [$owner, $token] = contaApiEstadual(false);
-    $r = $this->withToken($token)->postJson('/v1/consultas/cnd-estadual', ['cpf_cnpj' => '63112970000107', 'uf' => 'CE'])->assertStatus(202);
+    $r = $this->withToken($token)->postJson('/v1/consultas/cnd-estadual', ['cpf_cnpj' => '63112970000107', 'uf' => 'CE', 'documento_oficial' => true])->assertStatus(202);
     $id = (int) $r->json('data.0.protocolo');
     executarJobEstadualApi($id);
     $ledger = App\Models\SaldoTransacao::count();
@@ -898,7 +941,7 @@ it('AL entrega original por API comum e isola arquivo replay e intenção, trans
     admitirIntegradorEstadualNoTeste('AL');
     [$pdf] = origemAlLocal();
     [$owner, $token] = contaApiEstadual(false);
-    $body = ['cpf_cnpj' => '63112970000107', 'uf' => 'AL'];
+    $body = ['cpf_cnpj' => '63112970000107', 'uf' => 'AL', 'documento_oficial' => true];
     $key = (string) Str::uuid();
     $r = $this->withToken($token)->withHeader('Idempotency-Key', $key)->postJson('/v1/consultas/cnd-estadual', $body)->assertStatus(202);
     $id = (int) $r->json('data.0.protocolo');
@@ -921,7 +964,7 @@ it('AL recuperação de falha transporta apenas arquivo da mesma intenção sem 
     admitirIntegradorEstadualNoTeste('AL');
     origemAlLocal('falha');
     [$owner, $token] = contaApiEstadual(false);
-    $r = $this->withToken($token)->postJson('/v1/consultas/cnd-estadual', ['cpf_cnpj' => '63112970000107', 'uf' => 'AL'])->assertStatus(202);
+    $r = $this->withToken($token)->postJson('/v1/consultas/cnd-estadual', ['cpf_cnpj' => '63112970000107', 'uf' => 'AL', 'documento_oficial' => true])->assertStatus(202);
     $id = (int) $r->json('data.0.protocolo');
     executarJobEstadualApi($id);
     $n = App\Models\SaldoTransacao::count();
@@ -954,7 +997,7 @@ it('SC entrega original por API comum e isola arquivo replay e intenção, trans
     admitirIntegradorEstadualNoTeste('SC');
     [$pdf] = origemScLocal();
     [$owner, $token] = contaApiEstadual(false);
-    $body = ['cpf_cnpj' => '63112970000107', 'uf' => 'SC'];
+    $body = ['cpf_cnpj' => '63112970000107', 'uf' => 'SC', 'documento_oficial' => true];
     $key = (string) Str::uuid();
     $r = $this->withToken($token)->withHeader('Idempotency-Key', $key)->postJson('/v1/consultas/cnd-estadual', $body)->assertStatus(202);
     $id = (int) $r->json('data.0.protocolo');
@@ -977,7 +1020,7 @@ it('SC recuperação de falha transporta apenas arquivo da mesma intenção sem 
     admitirIntegradorEstadualNoTeste('SC');
     origemScLocal('falha');
     [$owner, $token] = contaApiEstadual(false);
-    $r = $this->withToken($token)->postJson('/v1/consultas/cnd-estadual', ['cpf_cnpj' => '63112970000107', 'uf' => 'SC'])->assertStatus(202);
+    $r = $this->withToken($token)->postJson('/v1/consultas/cnd-estadual', ['cpf_cnpj' => '63112970000107', 'uf' => 'SC', 'documento_oficial' => true])->assertStatus(202);
     $id = (int) $r->json('data.0.protocolo');
     executarJobEstadualApi($id);
     $n = App\Models\SaldoTransacao::count();
@@ -1010,7 +1053,7 @@ it('RR entrega original por API comum e isola arquivo replay e intenção, trans
     admitirIntegradorEstadualNoTeste('RR');
     [$pdf] = origemRrLocal();
     [$owner, $token] = contaApiEstadual(false);
-    $body = ['cpf_cnpj' => '63112970000107', 'uf' => 'RR'];
+    $body = ['cpf_cnpj' => '63112970000107', 'uf' => 'RR', 'documento_oficial' => true];
     $key = (string) Str::uuid();
     $r = $this->withToken($token)->withHeader('Idempotency-Key', $key)->postJson('/v1/consultas/cnd-estadual', $body)->assertStatus(202);
     $id = (int) $r->json('data.0.protocolo');
@@ -1033,7 +1076,7 @@ it('RR recuperação de falha transporta apenas arquivo da mesma intenção sem 
     admitirIntegradorEstadualNoTeste('RR');
     origemRrLocal('falha');
     [$owner, $token] = contaApiEstadual(false);
-    $r = $this->withToken($token)->postJson('/v1/consultas/cnd-estadual', ['cpf_cnpj' => '63112970000107', 'uf' => 'RR'])->assertStatus(202);
+    $r = $this->withToken($token)->postJson('/v1/consultas/cnd-estadual', ['cpf_cnpj' => '63112970000107', 'uf' => 'RR', 'documento_oficial' => true])->assertStatus(202);
     $id = (int) $r->json('data.0.protocolo');
     executarJobEstadualApi($id);
     $n = App\Models\SaldoTransacao::count();

@@ -168,7 +168,9 @@ it('o documento entregue sob a chave vendida é servido', function () {
         'registradores_matricula' => ['status_consulta' => 'SUCESSO', 'comprovante_arquivo' => $path],
     ])]);
 
+    // Sem PyMuPDF no runner a cópia sem requerente falha fechada (422) — ver `runnerTemPyMuPdf()`
+    // em `InteiroTeorProprioTest`. A imagem de produção tem a biblioteca.
     $this->withHeader('Authorization', "Bearer {$texto}")
         ->get("/v1/consultas/{$lote->id}/documento")
-        ->assertOk();
+        ->assertStatus(runnerTemPyMuPdf() ? 200 : 422);
 });

@@ -35,7 +35,7 @@ test('toda fonte registrada é renderizável no detalhe do resultado', function 
     $propriedade->setAccessible(true);
 
     $registradas = array_keys($propriedade->getValue($registry));
-    $ordem = (new ReflectionClass(ResultadoDetalhePresenter::class))->getConstant('ORDEM');
+    $ordem = (new ReflectionMethod(ResultadoDetalhePresenter::class, 'ordem'))->invoke(null);
 
     // `cadastro` e `analise_fiscal` têm card próprio (`blocoCadastro`), fora da ORDEM.
     // Direta que só confere entrega no card da chave vendida, sem duplicar produto.
@@ -54,7 +54,7 @@ test('a ORDEM não tem chave órfã', function () {
     $propriedade->setAccessible(true);
 
     $registradas = array_keys($propriedade->getValue($registry));
-    $ordem = (new ReflectionClass(ResultadoDetalhePresenter::class))->getConstant('ORDEM');
+    $ordem = (new ReflectionMethod(ResultadoDetalhePresenter::class, 'ordem'))->invoke(null);
 
     $orfas = array_values(array_diff($ordem, $registradas));
 
@@ -85,7 +85,7 @@ test('toda fonte registrada tem sigla na fita da tabela', function () use ($card
 
     $reflexao = new ReflectionClass(ResultadoDetalhePresenter::class);
     $comSigla = array_merge(
-        array_keys($reflexao->getConstant('SIGLAS')),
+        array_keys((new ReflectionMethod(ResultadoDetalhePresenter::class, 'siglas'))->invoke(null)),
         array_keys($reflexao->getConstant('SIGLAS_DADOS')),
     );
 

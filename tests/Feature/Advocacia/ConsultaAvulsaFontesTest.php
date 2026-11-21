@@ -866,7 +866,7 @@ it('tela /app/consultas mostra tudo que tem integracao, vendavel ou em manutenca
         // as 18 que faltavam foram mapeadas em `config/orgaos.php` e nenhuma cai mais no
         // fallback, então o teste passaria a cobrar de volta o buraco que a tarefa fechou.
         ->assertSee('data-orgao-sigla', false)
-        ->assertSee('/images/orgaos/receita-federal.svg', false)
+        ->assertSee('/'.\App\Support\LogoMiniatura::caminho('images/orgaos/receita-federal.svg'), false)
         ->assertSee('title="Receita Federal do Brasil"', false)
         // O catálogo é a ETAPA 1 da trilha, não mais um modal: o painel `.modal-panel` morreu e o
         // que prova que a vitrine está na página é o painel da etapa com os cards dentro.

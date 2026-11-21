@@ -95,11 +95,13 @@ test('cotas mensais aparecem nos quatro pagos, não só no topo (escada 2026-10)
         ->and((int) $topo->capability('processos_monitorados_inclusos'))->toBe(100);
 
     $esperado = [
-        // Repasse de 2026-10-08: consultas 10 · 20 · 60 · 200.
-        'essencial' => [10, 10],
-        'profissional' => [20, 25],
-        'escritorio' => [60, 60],
-        'corporativo' => [200, 150],
+        // Cotas vigentes (`planos.escada`): consultas 15 · 35 · 100 · 320 (2026-10-14, eram
+        // 10/20/60/200) e processos acompanhados 5 · 15 · 40 · 100 (2026-10-31, quando a cota de
+        // processos passou a existir de fato — antes `EscadaPlanos` a zerava).
+        'essencial' => [15, 5],
+        'profissional' => [35, 15],
+        'escritorio' => [100, 40],
+        'corporativo' => [320, 100],
     ];
     foreach ($esperado as $codigo => [$consultas, $processos]) {
         $plano = SubscriptionPlan::where('codigo', $codigo)->firstOrFail();
@@ -153,7 +155,9 @@ test('acessores devolvem a franquia por tier, nulo só no Gratuito (escada 2026-
     expect($ent->consultasInclusasMes($topo))->toBe(3000)
         ->and($ent->processosMonitoradosInclusos($topo))->toBe(100)
         ->and($ent->consultasInclusasMes($mil200))->toBe(320)
-        ->and($ent->processosMonitoradosInclusos($mil200))->toBe(150)
+        // 100, não 150: a cota de processos passou a sair de `planos.escada.*.processos` em
+        // 2026-10-31, e o 150 do seeder era número morto — `EscadaPlanos` zerava a capability.
+        ->and($ent->processosMonitoradosInclusos($mil200))->toBe(100)
         ->and($ent->consultasInclusasMes($free))->toBeNull()
         ->and($ent->processosMonitoradosInclusos($free))->toBeNull();
 });

@@ -67,7 +67,7 @@ it('preserva custo e preço fixo negociados na tela e na API', function () {
         'custo_com_impostos' => true,
         'fontes' => ['registradores_certidao' => ['modo' => 'fixo', 'valor' => 70.0]],
     ]]);
-    config()->set('api.preco_consulta', 0.30);
+    config()->set('api.piso_taxa_cartorio', 0.30);
     foreach (['tela', 'api'] as $canal) {
         $catalogo = app(CatalogoFontesAvulsas::class);
         $alvo = ['canal' => $canal, 'uf' => 'SP', 'imovel_uf' => 'SP', 'imovel_municipio' => 'São Paulo', 'imovel_cartorio' => '1'];

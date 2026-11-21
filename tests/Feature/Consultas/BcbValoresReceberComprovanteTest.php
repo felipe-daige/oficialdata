@@ -136,7 +136,7 @@ it('o comprovante emitido depois data a consulta pela hora real dela', function 
         'hashDoc' => 'teste',
     ])->render();
 
-    expect($html)->toMatch('/Data\/hora da consulta<\/td><td>13\/09\/2026 16:46/')
-        ->and($html)->toContain('Emitido em: 13/09/2026 17:30')
+    expect($html)->toContain('<td class="k">Consulta</td><td class="v">13/09/2026 16:46</td>')
+        ->and($html)->toContain('<td class="k">Emissão</td><td class="v">13/09/2026 17:30</td>')
         ->and($html)->toContain('Possui valores a receber');
 });

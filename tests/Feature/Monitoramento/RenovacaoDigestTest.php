@@ -96,7 +96,7 @@ it('renovação e pausa no mesmo dia aparecem separadas', function () {
     $n = new MonitoramentoDigestNotification([rdRenovada($user, 1), rdPausa($user)]);
 
     expect($n->toMail($user)->subject)->toBe('1 certidão renovada e 1 renovação não feita hoje')
-        ->and($n->toWhatsapp($user)->texto)->toContain('1 certidão renovada hoje. 1 renovação de certidão não foi feita');
+        ->and($n->toWhatsapp($user)->texto)->toContain("1 certidão renovada hoje\n1 renovação de certidão não foi feita");
 });
 
 it('CRF "Irregular" conta como apontamento no WhatsApp', function () {
@@ -278,7 +278,7 @@ it('resultado e prevista no mesmo dia: blocos separados, resultados primeiro', f
 
     expect($mail->subject)->toBe('1 certidão renovada hoje')
         ->and(strpos($html, 'Certidões renovadas'))->toBeLessThan(strpos($html, 'Próximas renovações'))
-        ->and($n->toWhatsapp($user)->texto)->toContain('1 certidão renovada hoje. 1 renovação de certidão prevista para os próximos dias');
+        ->and($n->toWhatsapp($user)->texto)->toContain("1 certidão renovada hoje\n1 renovação de certidão prevista para os próximos dias");
 });
 
 it('o resumo das 18h sai num dia só com previstas', function () {
@@ -299,11 +299,12 @@ it('o WhatsApp lista cada certidão em tópicos: hoje e próximos dias', functio
         rdFaltaSaldo($user),
     ]))->toWhatsapp($user)->texto;
 
-    expect($texto)->toContain("*Hoje*\n• A Receita ainda não emitiu a CND Federal de AGIL LTDA. Tentamos de novo em 16/11.")
-        ->and($texto)->toContain("*Próximos dias*\n• Falta saldo para as 2 renovações")
-        ->and($texto)->toContain('• Vamos renovar a CRF FGTS de AGIL LTDA em 28/10.')
-        ->and($texto)->not->toContain('R$')
-        ->and(strpos($texto, '*Hoje*'))->toBeLessThan(strpos($texto, '*Próximos dias*'))
+    // Um bloco por certidão (18/11/2026): o de hoje vem antes dos próximos dias.
+    expect($texto)->toContain("\n*A Receita ainda não emitiu a CND Federal de AGIL LTDA. Tentamos de novo em 16/11.*\n*Situação:* Ainda não emitida")
+        ->and($texto)->toContain("\n*Falta saldo para as 2 renovações")
+        ->and($texto)->toContain('*Vamos renovar a CRF FGTS de AGIL LTDA em 28/10.*')
+        ->and($texto)->not->toContain('R$')->and($texto)->not->toContain('•')
+        ->and(strpos($texto, '*A Receita'))->toBeLessThan(strpos($texto, '*Falta saldo'))
         ->and(preg_match('/[\x{1F300}-\x{1FAFF}\x{2600}-\x{27BF}]/u', $texto))->toBe(0);
 });
 
@@ -311,16 +312,16 @@ it('dia sem previstas não abre a seção de próximos dias', function () {
     $user = User::factory()->create(['name' => 'Maria Souza']);
     $texto = (new MonitoramentoDigestNotification([rdRenovada($user, 1)]))->toWhatsapp($user)->texto;
 
-    expect($texto)->toContain("*Hoje*\n• Certidão 1 de ACME renovada · vale até 12/04/2027")
-        ->and($texto)->not->toContain('Próximos dias');
+    expect($texto)->toContain("\n*Certidão 1 de ACME renovada*\n*Válida até:* 12/04/2027\n*Situação:* Renovada")
+        ->and($texto)->not->toContain('Prevista');
 });
 
-it('muitos tópicos: mostra 10 por seção e manda o resto para o e-mail', function () {
+it('muitos tópicos: mostra 3 por seção e manda o resto para o e-mail', function () {
     $user = User::factory()->create(['name' => 'Maria Souza']);
     $texto = (new MonitoramentoDigestNotification(array_map(fn ($i) => rdRenovada($user, $i), range(1, 12))))->toWhatsapp($user)->texto;
 
-    expect(substr_count($texto, "\n• Certidão "))->toBe(10)
-        ->and($texto)->toContain('• E mais 2 no e-mail.');
+    expect(substr_count($texto, "\n*Certidão "))->toBe(3)
+        ->and($texto)->toContain('+ 9 no e-mail');
 });
 
 it('mantém datas e dados da previsão sem preço ou menção à tabela nos dois canais', function (string $mensagem) {
@@ -331,8 +332,9 @@ it('mantém datas e dados da previsão sem preço ou menção à tabela nos dois
     ]);
     $n = new MonitoramentoDigestNotification([$alerta]);
 
-    foreach ([(string) $n->toMail($user)->render(), $n->toWhatsapp($user)->texto] as $texto) {
-        expect($texto)->toContain('CNDT', 'AGIL LTDA', 'Renovar em 28/10.')
+    // No WhatsApp a data vira linha rotulada (18/11/2026); o e-mail conserva a frase.
+    foreach ([[(string) $n->toMail($user)->render(), 'Renovar em 28/10.'], [$n->toWhatsapp($user)->texto, '*Renovação prevista:* 28/10']] as [$texto, $data]) {
+        expect($texto)->toContain('CNDT', 'AGIL LTDA', $data)
             ->not->toContain('R$', 'Sem custo', 'tabela do dia', 'tabela de hoje');
     }
 })->with([

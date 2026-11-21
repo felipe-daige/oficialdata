@@ -1313,13 +1313,16 @@ test('cadencia sem preco na tabela e recusada em vez de cobrar a vizinha', funct
 
     $parte = parteVigiavel($this->user->id);
 
-    // 15 dias não tem preço: arredondar para a linha de 7 venderia metade do serviço pelo preço
-    // inteiro. A validação responde 422 antes de qualquer cobrança.
+    // 60 dias não tem preço: arredondar para a linha de 30 venderia dois meses de serviço pelo
+    // preço de um. A validação responde 422 antes de qualquer cobrança.
+    //
+    // ⚠️ Este teste usava 15 dias até 28/10/2026, quando a quinzenal ganhou preço próprio nas duas
+    // tabelas. O guarda não mudou — mudou o exemplo de cadência que ainda não tem linha.
     $this->actingAs($this->user)
         ->postJson('/app/vigilancia', [
             'alvo' => 'participante:'.$parte->id,
             'tribunal' => '8.26',
-            'frequencia_dias' => 15,
+            'frequencia_dias' => 60,
         ])
         ->assertStatus(422);
 
@@ -1544,11 +1547,12 @@ test('tribunal de robo proprio tem tabela propria e o pago segue na de sempre', 
 
     // No TJSP os dois graus são o e-SAJ que lemos direto (custo R$ 0,00) e dividem a tabela do
     // robô próprio; o TJRJ pela InfoSimples (R$ 0,24 por chamada) fica na tabela paga.
-    expect($vigilancias->precos(null, '8.26', 1))->toBe([1 => 3.00, 3 => 1.50, 7 => 1.00, 30 => 0.50])
-        ->and($vigilancias->precos(null, '8.26', 2))->toBe([1 => 3.00, 3 => 1.50, 7 => 1.00, 30 => 0.50])
-        ->and($vigilancias->precos(null, '8.19', 1))->toBe([1 => 7.00, 3 => 3.00, 7 => 2.00, 30 => 1.00])
+    // A quinzenal (15) entrou em 28/10/2026 nas duas tabelas: R$ 1,50 na paga, R$ 0,75 na própria.
+    expect($vigilancias->precos(null, '8.26', 1))->toBe([1 => 3.00, 3 => 1.50, 7 => 1.00, 15 => 0.75, 30 => 0.50])
+        ->and($vigilancias->precos(null, '8.26', 2))->toBe([1 => 3.00, 3 => 1.50, 7 => 1.00, 15 => 0.75, 30 => 0.50])
+        ->and($vigilancias->precos(null, '8.19', 1))->toBe([1 => 7.00, 3 => 3.00, 7 => 2.00, 15 => 1.50, 30 => 1.00])
         // Sem destino a tabela é a PAGA: default barato precificaria de graça o tribunal caro.
-        ->and($vigilancias->precos())->toBe([1 => 7.00, 3 => 3.00, 7 => 2.00, 30 => 1.00]);
+        ->and($vigilancias->precos())->toBe([1 => 7.00, 3 => 3.00, 7 => 2.00, 15 => 1.50, 30 => 1.00]);
 });
 
 test('no Corporativo a vigilancia sai AO CUSTO da fonte, nao de graca', function () {

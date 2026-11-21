@@ -75,6 +75,6 @@ it('mostra as marcas novas na vitrine de consultas', function () {
     // Uma de cada marca criada em 2026-09-14. Olha o HTML SERVIDO, e não só o config: o que o
     // cliente vê é o que precisa estar certo.
     foreach (['tjal', 'tjce', 'tjac', 'tjam', 'registro-civil'] as $arquivo) {
-        expect($html)->toContain("images/orgaos/{$arquivo}.png");
+        expect($html)->toContain(\App\Support\LogoMiniatura::caminho("images/orgaos/{$arquivo}.png"));
     }
 });

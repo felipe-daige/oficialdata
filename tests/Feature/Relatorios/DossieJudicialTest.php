@@ -389,3 +389,108 @@ test('fonte do MP estadual entra em SP e declara o proprio limite, nao o texto d
         ->and($mp['limite'])->toContain('não é certidão de tribunal')
         ->and($mp['limite'])->not->toContain('Certidão do tribunal estadual');
 });
+
+// Preço único da busca processual (10/11/2026): o relatório é a soma do catálogo, com a cota.
+function adminNoPlanoDossie($test, string $codigo): void
+{
+    (new Database\Seeders\SubscriptionPlanSeeder)->run();
+    App\Models\AccountSubscription::create(['user_id' => $test->admin->id, 'status' => 'ativa', 'ciclo' => 'mensal',
+        'subscription_plan_id' => App\Models\SubscriptionPlan::where('codigo', $codigo)->value('id')]);
+    App\Models\Account::firstOrCreate(['owner_user_id' => $test->admin->id], ['nome' => 'Conta admin']);
+    $test->admin = $test->admin->fresh();
+    $test->actingAs($test->admin);
+}
+
+function restanteDossie($test): int
+{
+    return app(App\Services\Consultas\FranquiaCota::class)->restante($test->admin->fresh(), App\Support\Consultas\EixoFranquia::CONSULTAS);
+}
+
+/** Entrega os lotes do pedido; as chaves de `$falhas` não respondem. */
+function entregarDossieUnico(RelatorioPedido $pedido, array $falhas): void
+{
+    app()->call([new GerarDossieJudicialJob($pedido->id), 'handle']);
+    $pedido->refresh();
+    foreach (ConsultaLote::whereIn('id', $pedido->todosLotes())->get() as $lote) {
+        $dados = ['_fontes_meta' => []];
+        foreach ($lote->fontes_selecionadas as $chave) {
+            $dados[$chave] = in_array($chave, $falhas, true) ? ['status' => 'ERRO'] : ['status' => 'Negativa', 'total_registros' => 0, 'registros' => []];
+            // `fatal` é falha estornável: a montagem lê "não respondeu" e devolve a fonte.
+            $dados['_fontes_meta'][$chave] = ['status' => in_array($chave, $falhas, true) ? 'fatal' : 'sucesso', 'em' => now()->toIso8601String()];
+        }
+        ConsultaResultado::create(['consulta_lote_id' => $lote->id, 'alvo_tipo' => $pedido->alvo_tipo,
+            'cliente_id' => $pedido->alvo_tipo === 'cliente' ? $pedido->alvo_id : null,
+            'participante_id' => $pedido->alvo_tipo === 'participante' ? $pedido->alvo_id : null,
+            'alvo_documento' => $pedido->documento, 'status' => 'sucesso', 'resultado_dados' => $dados]);
+        $lote->update(['status' => 'concluido', 'processado_em' => now()]);
+    }
+    app(MontarDossieJudicial::class)->gerar($pedido->fresh());
+}
+
+test('preço único: as três classes não cobram serviço de montagem', function () {
+    config()->set('advocacia.busca_processual.preco_unico', true);
+    foreach (array_keys(DossieJudicial::CLASSES) as $classe) {
+        $oferta = ofertaJudicial($this, ['classe' => $classe]);
+
+        expect($oferta['preco']['servico'])->toEqual(0)
+            ->and($oferta['preco']['total'])->toEqual(round(array_sum(array_column($oferta['fontes'], 'preco')), 2));
+    }
+});
+
+test('preço único: a varredura custa o mesmo que a busca com os mesmos tribunais', function () {
+    config()->set('advocacia.busca_processual.preco_unico', true);
+    $oferta = ofertaJudicial($this, ['classe' => 'varredura', 'esferas' => ['estadual']]);
+    $chaves = array_column($oferta['fontes'], 'chave');
+
+    expect($chaves)->toEqualCanonicalizing(['tjsp_esaj_primeiro_grau', 'tjsp_esaj_segundo_grau'])
+        ->and($oferta['preco']['total'])->toEqual(app(App\Services\Advocacia\CatalogoFontesAvulsas::class)->precificar($chaves, $this->admin->id)['total']);
+});
+
+test('preço único: o relatório usa a cota do plano, 1 por busca', function () {
+    config()->set('advocacia.busca_processual.preco_unico', true);
+    adminNoPlanoDossie($this, 'escritorio');
+    $antes = restanteDossie($this);
+
+    $oferta = ofertaJudicial($this, ['classe' => 'varredura', 'esferas' => ['estadual']]);
+    $pedido = comprarJudicial($this, $oferta);
+
+    expect($oferta['preco']['total'])->toEqual(0)
+        ->and(restanteDossie($this))->toBe($antes - 1)
+        ->and(data_get($pedido->composicao, 'judicial.franquia_ids'))->toHaveCount(2);
+});
+
+test('preço único: tribunal sem entrega não devolve a cota enquanto outro do grupo entregou', function () {
+    config()->set('advocacia.busca_processual.preco_unico', true);
+    adminNoPlanoDossie($this, 'escritorio');
+    $antes = restanteDossie($this);
+    $pedido = comprarJudicial($this, ofertaJudicial($this, ['classe' => 'varredura', 'esferas' => ['estadual']]));
+
+    // Cai o tribunal que CARREGA a unidade (a primeira linha do grupo): ela tem de passar para o 2º grau.
+    expect(App\Models\FranquiaConsumoRegistro::where('unidades', 1)->value('fonte_chave'))->toBe('tjsp_esaj_primeiro_grau');
+    entregarDossieUnico($pedido, ['tjsp_esaj_primeiro_grau']);
+
+    expect($pedido->fresh()->pronto())->toBeTrue()
+        ->and(restanteDossie($this))->toBe($antes - 1);
+});
+
+test('preço único: a busca inteira sem entrega devolve a cota', function () {
+    config()->set('advocacia.busca_processual.preco_unico', true);
+    adminNoPlanoDossie($this, 'escritorio');
+    $antes = restanteDossie($this);
+    $pedido = comprarJudicial($this, ofertaJudicial($this, ['classe' => 'varredura', 'esferas' => ['estadual']]));
+
+    entregarDossieUnico($pedido, ['tjsp_esaj_primeiro_grau', 'tjsp_esaj_segundo_grau']);
+
+    expect(restanteDossie($this))->toBe($antes);
+});
+
+test('preço único: o estorno total do relatório devolve a cota', function () {
+    config()->set('advocacia.busca_processual.preco_unico', true);
+    adminNoPlanoDossie($this, 'escritorio');
+    $antes = restanteDossie($this);
+    $pedido = comprarJudicial($this, ofertaJudicial($this, ['classe' => 'varredura', 'esferas' => ['estadual']]));
+
+    app(App\Services\Relatorios\RelatorioPedidoService::class)->estornarTotal($pedido, 'teste');
+
+    expect(restanteDossie($this))->toBe($antes);
+});

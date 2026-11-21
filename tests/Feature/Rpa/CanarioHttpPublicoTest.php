@@ -345,13 +345,28 @@ it('SIARE aceita opções efêmeras por rótulo e recusa form sem CPF ou CNPJ', 
         ->and(CanariosHttpPublicos::interpretar($spec, 200, str_replace('CNPJ', 'OUTRO', $html))['estado'])->toBe('CONTRATO_ALTERADO');
 });
 
-it('TRF1 exige form real ViewState documento e captcha desligado nos dois graus', function () {
-    $html = file_get_contents(base_path('tests/Fixtures/Trf1Pje/formulario.html'));
-    foreach (['http_trf1_1g', 'http_trf1_2g'] as $id) {
+/** Resposta real da API do TRF1 ao número zerado (13/11/2026): vazio legítimo, sem captcha. */
+function canarioTrf1Vazio(): string
+{
+    return '{"status":"ok","code":"200","messages":[],"result":[],"pageInfo":{"current":1,"last":0,"size":1,"count":0}}';
+}
+
+it('TRF1 pergunta à API JSON pelo número zerado e só aprova o vazio íntegro, nos dois graus', function () {
+    foreach (['http_trf1_1g' => 'pje1g', 'http_trf1_2g' => 'pje2g'] as $id => $host) {
         $spec = CanariosHttpPublicos::catalogo()[$id];
-        expect(CanariosHttpPublicos::interpretar($spec, 200, $html)['estado'])->toBe('VIVO')
-            ->and(CanariosHttpPublicos::interpretar($spec, 200, str_replace('if (false)', 'if (true)', $html))['estado'])->toBe('CONTRATO_ALTERADO')
-            ->and(CanariosHttpPublicos::interpretar($spec, 200, str_replace('javax.faces.ViewState', 'outroCampo', $html))['estado'])->toBe('CONTRATO_ALTERADO');
+        expect(CanariosHttpPublicos::interpretar($spec, 200, canarioTrf1Vazio())['estado'])->toBe('VIVO')
+            // Captcha religado no servidor: a busca sem token volta como erro.
+            ->and(CanariosHttpPublicos::interpretar($spec, 200, '{"status":"error","code":"400","messages":["Por favor, complete a verificação do CAPTCHA."]}')['estado'])->toBe('CONTRATO_ALTERADO')
+            // Filtro ignorado: lista cheia para um número que não existe.
+            ->and(CanariosHttpPublicos::interpretar($spec, 200, str_replace(['"result":[]', '"count":0'], ['"result":[{"x":1}]', '"count":1'], canarioTrf1Vazio()))['estado'])->toBe('CONTRATO_ALTERADO')
+            // A SPA antiga respondendo HTML no lugar da API.
+            ->and(CanariosHttpPublicos::interpretar($spec, 200, '<!doctype html><html lang="en">')['estado'])->toBe('CONTRATO_ALTERADO');
+
+        Http::fake(['*' => Http::response(canarioTrf1Vazio())]);
+        expect(app(CanariosHttpPublicos::class)->medir($spec)['estado'])->toBe('VIVO');
+        Http::assertSent(fn ($r) => $r->method() === 'GET'
+            && str_starts_with($r->url(), "https://{$host}-consultapublica.trf1.jus.br/consultapublica/api/v1/processos?")
+            && $r['numeroProcesso'] === '0000000-00.0000.4.01.0000' && (int) $r['size'] === 1 && ! isset($r['documento']));
     }
 });
 
@@ -415,16 +430,14 @@ function canarioCorpoSemFimDeConexao(string $corpo): \GuzzleHttp\Promise\Promise
     return \GuzzleHttp\Promise\Create::promiseFor(new \GuzzleHttp\Psr7\Response(200, [], $stream));
 }
 
-it('TRF1 que entrega a página e prende a conexão aberta segue VIVO, nunca INDEFINIDO', function () {
-    // Medido em 2026-10-16: 48 KB com </html> em 0,2 s e a conexão aberta até o read_timeout.
-    $html = file_get_contents(base_path('tests/Fixtures/Trf1Pje/formulario.html'));
-    Http::fake(fn () => canarioCorpoSemFimDeConexao($html));
+it('origem que entrega a resposta e prende a conexão aberta segue VIVO, nunca INDEFINIDO', function () {
+    // Medido no TRF1 em 2026-10-16 (ainda PJe 1.x): página inteira em 0,2 s e a conexão aberta até o read_timeout.
+    Http::fake(fn () => canarioCorpoSemFimDeConexao(canarioTrf1Vazio()));
     expect(app(CanariosHttpPublicos::class)->medir(CanariosHttpPublicos::catalogo()['http_trf1_1g'])['estado'])->toBe('VIVO');
 });
 
 it('conexão cortada antes do contrato completo é rede, não contrato alterado nem VIVO', function () {
-    $html = file_get_contents(base_path('tests/Fixtures/Trf1Pje/formulario.html'));
-    Http::fake(fn () => canarioCorpoSemFimDeConexao(substr($html, 0, 200)));
+    Http::fake(fn () => canarioCorpoSemFimDeConexao(substr(canarioTrf1Vazio(), 0, 40)));
     expect(app(CanariosHttpPublicos::class)->medir(CanariosHttpPublicos::catalogo()['http_trf1_1g'])['estado'])->toBe('ERRO_REDE');
 });
 
@@ -691,9 +704,28 @@ it('leva 3: cada alvo conhece as fontes do seu portal', function () {
 
     expect($mapa['http_tjba_certidoes'])->toHaveCount(11)->toContain('tjba_carteira_cnpj', 'certidao_tjba_civel')
         ->and($mapa['http_tjba_pje_1g'])->toBe(['tjba_pje_primeiro_grau'])
-        ->and($mapa['http_tjba_pje_2g'])->toBe(['tjba_pje_segundo_grau'])
+        // O 2º grau sai pela residencial (Egresso), e o canário mede do datacenter: ver o teste abaixo.
+        ->and($mapa['http_tjba_pje_2g'])->toBe([])
         ->and($mapa['http_tjmt_processos'])->toBe(['tjmt_processos'])
         ->and($mapa['http_pge_sp'])->toBe(['pge_sp_divida_ativa']);
+});
+
+it('fonte que o produto não lê pela saída direta fica fora do canário de porta do datacenter', function () {
+    // TJBA PJe 2º grau: 403 para o datacenter, aberto pela residencial (medido em 02/11/2026). O
+    // canário só mede direto — residencial é cobrada por GB e teste automático nunca sai por ela —,
+    // então o 403 dele descrevia um caminho que o produto não usa e prendia a fonte em `fora` para
+    // sempre (de 22/10 a 13/11/2026). Igual a provider desabilitado: sem fonte, sem medição.
+    config(['consultas.providers.tjba_pje.habilitado' => true]);
+    expect(\App\Support\Egresso\Egresso::para('tjba_pje_segundo_grau')->tipo === 'direto'
+        && ! \App\Support\Egresso\Egresso::para('tjba_pje_segundo_grau')->recusa())->toBeFalse()
+        ->and(\App\Support\Egresso\Egresso::para('tjba_pje_primeiro_grau')->tipo)->toBe('direto');
+
+    $mapa = CanariosHttpPublicos::fontesPorAlvo(app(FonteRegistry::class));
+    expect($mapa['http_tjba_pje_2g'])->toBe([])
+        ->and($mapa['http_tjba_pje_1g'])->toBe(['tjba_pje_primeiro_grau']);
+
+    $this->artisan('rpa:canario-publico --alvo=http_tjba_pje_2g --forcar --sem-aviso')->assertSuccessful();
+    Http::assertNothingSent();
 });
 
 it('TJMT processos pergunta só pelo número zerado, sem documento', function () {

@@ -17,7 +17,8 @@ uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
 it('não oferece retry de protestos nacionais antes do primeiro depósito', function () {
     config()->set('advocacia.fontes_exigem_deposito', ['protestos']);
     [$lote, $participante, $user] = montarLoteAlaCarte(['protestos']);
-    $user->forceFill(['trial_used' => true, 'trial_expires_at' => now()->addDays(30)])->save();
+    // Saldo de bônus sem depósito: a trava segue (sem saldo nenhum a fonte abre — Pix da 1ª consulta).
+    $user->forceFill(['trial_used' => true, 'trial_expires_at' => now()->addDays(30), 'credits' => 10])->save();
     gravarFontesErroAvulso($lote->id, $participante->id, [
         'protestos' => ['origem' => 'integracao', 'status' => 'retry', 'codigo' => 615, 'tentativas' => 0],
     ]);

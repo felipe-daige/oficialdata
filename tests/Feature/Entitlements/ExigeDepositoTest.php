@@ -97,9 +97,29 @@ it('não libera com bônus de trial nem crédito manual — e fim do trial não 
     expect(ExigeDeposito::bloqueada('registradores_matricula', $this->user->id))->toBeTrue();
 
     $this->travelTo($this->user->trial_expires_at);
-    $gratuito = User::factory()->create();
+    // Gratuito com saldo de bônus segue travado; sem saldo nenhum abre (Pix da primeira consulta).
+    $gratuito = User::factory()->create(['credits' => 10]);
     expect(ExigeDeposito::bloqueada('protestos', $this->user->id))->toBeTrue()
         ->and(ExigeDeposito::bloqueada('protestos', $gratuito->id))->toBeTrue();
+});
+
+it('conta sem saldo e sem deposito fica liberada: so consulta pagando o Pix da primeira consulta', function () {
+    $semSaldo = User::factory()->create(['credits' => 0]);
+    $comBonus = User::factory()->create(['credits' => 15]);
+
+    expect(ExigeDeposito::bloqueada('registradores_matricula', $semSaldo->id))->toBeFalse()
+        ->and(ExigeDeposito::bloqueada('protestos', $semSaldo->id))->toBeFalse()
+        ->and(ExigeDeposito::bloqueada('registradores_matricula', $comBonus->id))->toBeTrue();
+});
+
+it('trial ativo com saldo zero segue travado: a cota do trial pagaria a fonte sem deposito', function () {
+    $trial = User::factory()->create(['credits' => 0, 'trial_used' => true, 'trial_expires_at' => now()->addDays(7)]);
+
+    expect(ExigeDeposito::bloqueada('protestos', $trial->id))->toBeTrue()
+        ->and(ExigeDeposito::bloqueada('registradores_matricula', $trial->id))->toBeTrue();
+
+    $this->travelTo(now()->addDays(8));
+    expect(ExigeDeposito::bloqueada('protestos', $trial->fresh()->id))->toBeFalse();
 });
 
 it('assinatura paga libera sem depósito', function () {
@@ -126,7 +146,7 @@ it('não toca fonte fora da lista', function () {
 });
 
 it('dispensa somente as fontes da conta autorizada, sem depósito ou mudança comercial', function () {
-    $outra = User::factory()->create();
+    $outra = User::factory()->create(['credits' => 20]);
     app(\App\Services\Accounts\AccountService::class)->ensureForOwner($outra);
     $conta = app(\App\Services\Accounts\AccountService::class)->ensureForOwner($this->user)->account;
     config(['advocacia.fontes_dispensa_deposito_por_conta' => [
