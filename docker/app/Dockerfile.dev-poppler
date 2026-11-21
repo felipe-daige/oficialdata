@@ -1,0 +1,40 @@
+# Imagem de TESTE (`app-test`) = `oficialdata:dev-amd64` + os binários de PDF que a produção tem.
+#
+# 🔴 Por que existe: a imagem de prod instala `poppler-utils` e `python3-fitz` (ver `Dockerfile`,
+# stage 3), e a de teste não. Nove testes falhavam SÓ por isso, e nenhum deles era regressão:
+#
+#   * `tests/Feature/Api/CndEstadualApiTest.php` — 7 casos (CE, AL, SC, RR). Sem `pdftotext`/
+#     `pdftoppm` o PDF é escrito num pipe de processo morto e o erro sai como
+#     `fwrite(): Write of N bytes failed with errno=32 Broken pipe`, que o Laravel converte em
+#     `500` na rota, `615` no resultado ou `SEM_DOCUMENTO` na recuperação — nunca em "falta o
+#     binário". Diagnóstico caro: a stack aponta `symfony/process` dentro do compile de ROTA,
+#     porque o `Process` é coletado no destrutor.
+#   * `AprofundamentoEmpresasTest` e `RelatorioBensTest` — leem o PDF gerado com `pdftotext` para
+#     conferir o texto da página. Sem o binário, `shell_exec` devolve `null`.
+#
+# `python3-fitz` (PyMuPDF) entra pelo mesmo motivo: `DocumentoSemRequerente` chama
+# `ocultar_requerente.py`, que faz `import fitz`.
+#
+# ⚠️ Base construída por outro caminho (não por `Dockerfile.dev`, cuja base `-arm64` não existe
+# mais nesta máquina — ver o aviso no topo daquele arquivo). Aqui a base é a PRÓPRIA imagem de teste
+# em uso, então nada muda além dos pacotes do Debian: nem PHP, nem vendor, nem código.
+#
+# Build (contexto vazio basta, tudo vem de imagem):
+#   docker build -f docker/app/Dockerfile.dev-poppler -t oficialdata:dev-amd64-poppler docker/app
+#
+# Depois: a linha `image:` do serviço `app-test` no `docker-compose.yml` e
+#   docker compose --profile test up -d --force-recreate app-test
+#
+# Rollback: voltar aquela linha para `oficialdata:dev-amd64` e recriar o serviço.
+ARG BASE=oficialdata:dev-amd64
+FROM ${BASE}
+
+# `--no-install-recommends` pelo mesmo motivo da receita de prod: poppler arrasta um mundo de
+# recomendados que não servem a um runner de teste.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends poppler-utils python3-fitz \
+    && rm -rf /var/lib/apt/lists/*
+
+# Falha o BUILD se algum binário não entrar: imagem de teste que mente sobre o que tem devolve
+# vermelho falso, que é exatamente o problema que esta receita existe para apagar.
+RUN pdftotext -v && pdftoppm -v && pdfinfo -v && python3 -c "import fitz; print('fitz', fitz.__doc__)"

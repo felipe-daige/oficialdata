@@ -50,6 +50,8 @@ WORKDIR /var/www/html
 RUN apt-get update && apt-get install -y \
     nginx \
     poppler-utils \
+    python3-fitz \
+    python3-fitz \
     supervisor \
     libicu-dev \
     libzip-dev \
