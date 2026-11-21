@@ -86,8 +86,9 @@ it('PDF da consulta estende o layout-mestre e colore o risco', function () {
     expect($html)->toContain('OficialData');
     // risco colorido por token (algum badge com background-color hex)
     expect($html)->toContain('background-color:');
-    // Resultado de cada fonte aparece antes dos campos e do comprovante.
-    expect($html)->toContain('>Resultados</div>')->toContain('Resultado da fonte')
+    // Quadro de fontes (uma linha por fonte) vem antes do detalhamento e do comprovante.
+    expect($html)->toContain('fontes consultadas')->toContain('class="quadro-fontes"')->toContain('Detalhamento por fonte')
+        ->not->toContain('Resultado deste documento')
         ->not->toContain('Certidões &amp; comprovantes');
     // nao duplica o brand block do layout antigo
     expect($html)->not->toContain('Identificação do Relatório');
@@ -102,7 +103,7 @@ it('view PDF renderiza detalhamento completo com links de comprovante clicaveis'
     $html = view('reports.consulta-lote', $service->dadosRelatorio($lote))->render();
 
     expect($html)->not->toContain('Abrir certidão / comprovante');
-    expect(strpos($html, 'Certidões e comprovantes'))->toBeGreaterThan(strrpos($html, 'Resultado da fonte'));
+    expect(strpos($html, 'Certidões e comprovantes'))->toBeGreaterThan(strrpos($html, 'Detalhamento por fonte'));
 
     // Links reunidos no final do documento
     expect($html)->toContain('https://ex.com/cnd-federal.pdf')
@@ -155,7 +156,7 @@ it('capa identifica cliente e datas reais sem confundir emissão com consulta', 
 
     // Capa de parecer (2026-10-07): a identificação mora na capa, o alcance na página 2.
     $html = view('reports.consulta-lote', $dados)->render();
-    expect($html)->toContain('Fornecedor Detalhe', 'Responsável pela emissão', 'Cliente vinculado', 'Alcance da pesquisa', '21/09/2026 12:30')
+    expect($html)->toContain('FORNECEDOR DETALHE', 'Responsável pela emissão', 'Cliente vinculado', 'RESULTADO DA PESQUISA', '21/09/2026 12:30')
         ->not->toContain('Modelo do relatório', '>Documentos<', 'Parecer jurídico');
 });
 

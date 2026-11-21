@@ -262,7 +262,38 @@ class EfdImportacaoController extends Controller
         $user = Auth::user();
         $userId = (int) $user->id;
 
+        $filtros = $request->validate([
+            'busca' => 'nullable|string|max:100',
+            'tipo' => 'nullable|in:efd,xml',
+            'competencia' => 'nullable|date_format:Y-m',
+        ]);
+        $filtrar = function ($query, bool $efd) use ($filtros) {
+            if ($busca = trim($filtros['busca'] ?? '')) {
+                $query->where(function ($q) use ($busca, $efd) {
+                    \App\Services\Consultas\BuscaHistorico::campos($q, $efd ? ['filename', 'cnpj'] : ['filename'], $busca);
+                    $cliente = fn ($alvo) => \App\Services\Consultas\BuscaHistorico::campos($alvo, ['nome', 'razao_social', 'nome_fantasia', 'documento'], $busca);
+                    $q->orWhereHas('cliente', $cliente);
+                    if (! $efd) {
+                        $q->orWhereHas('notas.cliente', $cliente);
+                    }
+                });
+            }
+            if (! empty($filtros['competencia'])) {
+                $inicio = \Carbon\Carbon::createFromFormat('!Y-m', $filtros['competencia']);
+                $fim = $inicio->copy()->addMonth();
+                if ($efd) {
+                    $query->where('periodo_inicio', '<', $fim)->where('periodo_fim', '>=', $inicio);
+                } else {
+                    $query->whereHas('notas', fn ($nota) => $nota->where('data_emissao', '>=', $inicio)->where('data_emissao', '<', $fim));
+                }
+            }
+            if (! empty($filtros['tipo']) && $filtros['tipo'] !== ($efd ? 'efd' : 'xml')) {
+                $query->whereRaw('1 = 0');
+            }
+        };
+
         $efdImportacoes = EfdImportacao::where('user_id', $userId)
+            ->tap(fn ($query) => $filtrar($query, true))
             ->with('cliente')
             ->orderBy('created_at', 'desc')
             ->get()
@@ -274,6 +305,7 @@ class EfdImportacaoController extends Controller
             });
 
         $xmlRows = XmlImportacao::where('user_id', $userId)
+            ->tap(fn ($query) => $filtrar($query, false))
             ->with('cliente')
             ->orderBy('created_at', 'desc')
             ->get();
@@ -321,7 +353,7 @@ class EfdImportacaoController extends Controller
                 '_preview' => $this->historicoImportacaoPresenter->paraImportacao($importacao),
             ]));
 
-        $data = ['importacoes' => $importacoes];
+        $data = ['importacoes' => $importacoes, 'filtros' => $filtros];
 
         if ($this->isAjaxRequest($request)) {
             return response(view($view, $data)->render())->header('Content-Type', 'text/html');

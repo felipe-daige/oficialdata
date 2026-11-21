@@ -419,6 +419,15 @@ class AlertaCentralService
      */
     private function notificarSeRelevante(Alerta $alerta): void
     {
+        // Fecha só a fila legada. O ledger novo controla cada canal separadamente.
+        if (($alerta->detalhes['avisos_personalizados'] ?? false) === true) {
+            if ($alerta->notificado_em === null) {
+                $alerta->forceFill(['notificado_em' => now()])->saveQuietly();
+            }
+
+            return;
+        }
+
         // 🔴 `rede` NUNCA manda e-mail imediato, em nenhuma severidade. O achado é útil e não é
         // urgente: nada vence, nada prescreve, e o cruzamento continua verdadeiro amanhã. A
         // severidade dele existe para ORDENAR o centro de alertas, não para tocar a campainha —

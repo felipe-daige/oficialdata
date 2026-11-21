@@ -57,6 +57,12 @@ class RelatoriosController extends Controller
         // Só o pedido aberto na tela leva a trilha; o histórico abaixo usa o payload de sempre.
         $pedidoSelecionado = null;
         if ($request->filled('pedido')) {
+            $judicial = RelatorioPedido::where('user_id', $this->owner()->id)->find((int) $request->input('pedido'));
+            if ($judicial && \App\Services\Relatorios\DossieJudicial::ehJudicial($judicial)) {
+                abort_unless($this->ator()?->is_admin, 403);
+
+                return redirect()->route('app.relatorios.judicial', ['pedido' => $judicial->id]);
+            }
             $selecionado = $this->pedidoDaConta((int) $request->query('pedido'));
             $pedidoSelecionado = $this->pedidos->paraTela($selecionado);
             if (($trilha = $this->trilhaOuNada($selecionado)) !== null) {
@@ -67,7 +73,7 @@ class RelatoriosController extends Controller
         $liberado = RelatorioPedidoService::liberadoPara($this->ator());
 
         $historico = $liberado
-            ? RelatorioPedido::where('user_id', $owner->id)->when(! RelatorioPedidoService::completoLiberado($this->ator()), fn ($q) => $q->where('tipo', '!=', 'completo'))->latest('id')->limit(30)->get()
+            ? RelatorioPedido::where('user_id', $owner->id)->when(! $this->ator()?->is_admin, fn ($q) => $q->where('tipo', 'not like', 'judicial_%'))->when(! RelatorioPedidoService::completoLiberado($this->ator()), fn ($q) => $q->where('tipo', '!=', 'completo'))->latest('id')->limit(30)->get()
                 ->map(fn (RelatorioPedido $p) => $this->pedidos->paraTela($p))->all()
             : [];
 
@@ -119,16 +125,10 @@ class RelatoriosController extends Controller
             'data_fim' => ['nullable', 'date_format:Y-m-d', ...($request->filled('data_inicio') ? ['after_or_equal:data_inicio'] : [])],
         ]);
         $query = RelatorioPedido::where('user_id', $this->owner()->id)
+            ->when(! $this->ator()?->is_admin, fn ($q) => $q->where('tipo', 'not like', 'judicial_%'))
             ->when(! RelatorioPedidoService::completoLiberado($this->ator()), fn ($q) => $q->where('tipo', '!=', 'completo'));
         if ($busca = trim($filtros['busca'] ?? '')) {
-            $documento = Documento::normalizar($busca);
-            $query->where(function ($q) use ($busca, $documento) {
-                $q->where('nome_informado', 'ilike', '%'.$busca.'%')
-                    ->orWhereRaw("dados_identificacao->>'nome' ilike ?", ['%'.$busca.'%']);
-                if ($documento !== '') {
-                    $q->orWhere('documento', 'ilike', '%'.$documento.'%');
-                }
-            });
+            \App\Services\Consultas\BuscaHistorico::campos($query, ['nome_informado', 'dados_identificacao->nome', 'documento'], $busca);
         }
         foreach (['tipo', 'status'] as $campo) {
             if (! empty($filtros[$campo])) {
@@ -145,7 +145,7 @@ class RelatoriosController extends Controller
             'historico' => $paginacao->getCollection()->map(fn (RelatorioPedido $p) => $this->pedidos->paraTela($p))->all(),
             'paginacao' => $paginacao,
             'filtros' => $filtros,
-            'tipos' => array_filter(RelatorioPedido::TIPOS, fn ($tipo) => $tipo !== 'completo' || RelatorioPedidoService::completoLiberado($this->ator()), ARRAY_FILTER_USE_KEY),
+            'tipos' => array_filter(RelatorioPedido::TIPOS, fn ($tipo) => (! str_starts_with($tipo, 'judicial_') || $this->ator()?->is_admin) && ($tipo !== 'completo' || RelatorioPedidoService::completoLiberado($this->ator())), ARRAY_FILTER_USE_KEY),
         ];
         $view = 'autenticado.relatorios.historico';
 
@@ -514,6 +514,7 @@ class RelatoriosController extends Controller
     private function pedidoDaConta(int $id): RelatorioPedido
     {
         $pedido = RelatorioPedido::where('user_id', $this->owner()->id)->findOrFail($id);
+        abort_if(\App\Services\Relatorios\DossieJudicial::ehJudicial($pedido) && ! $this->ator()?->is_admin, 403);
         abort_unless(RelatorioPedidoService::liberadoPara($this->ator()), 403);
         abort_if($pedido->tipo === 'completo' && ! RelatorioPedidoService::completoLiberado($this->ator()), 403);
 

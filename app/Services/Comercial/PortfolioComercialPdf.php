@@ -29,7 +29,7 @@ final class PortfolioComercialPdf
     {
         $dados = $this->api->dados();
         // Certidões já estão no inventário completo; seus preços não entram no catálogo.
-        unset($dados['certidoes'], $dados['taxasPiloto']);
+        unset($dados['certidoes']);
         $colunas = MatrizPlanos::colunas(SubscriptionPlan::allActive());
         $dados['juridicos'] = [];
         $dados['investigativos'] = [];
@@ -38,6 +38,13 @@ final class PortfolioComercialPdf
                 continue;
             }
             $plano = $coluna['plano'];
+            // Integrador (2026-10-30): este deck tem DOIS grupos, jurídicos e investigativos, e o
+            // `else` abaixo jogaria a categoria nova em "Planos jurídicos" — anunciando como plano
+            // jurídico um plano sem cota, sem OAB e sem tela. O caminho comercial dele é a proposta
+            // da API (`PropostaApiPdf`). Seção própria é pendência no backlog.
+            if ($plano->categoria() === SubscriptionPlan::CATEGORIA_INTEGRADOR) {
+                continue;
+            }
             $linha = [
                 'codigo' => $codigo, 'nome' => $plano->nome,
                 'mensal' => $plano->preco_mensal_centavos / 100,
@@ -58,7 +65,7 @@ final class PortfolioComercialPdf
             'desconto_extras' => 60, 'desconto_relatorios' => 80,
         ];
         $dados['apisAbertas'] = $this->apisAbertas();
-        $dados['precoApiPadrao'] = (float) config('api.preco_consulta', 0.30);
+        $dados['precoApiPadrao'] = (float) config('api.faixa_propria_avulsa', 0.33);
         $dados['secoesFontes'] = $this->fontes();
         $dados['totalFontes'] = array_sum(array_column($dados['secoesFontes'], 'total'));
         $dados['relatorios'] = [

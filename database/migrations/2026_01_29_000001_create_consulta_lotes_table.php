@@ -77,6 +77,11 @@ return new class extends Migration
             $table->string('publico', 20)->default('todos');
             $table->boolean('ativo')->default(true);
             $table->integer('ordem')->default(0);
+            // Kit que nasceu de uma pauta: `fontes` é SNAPSHOT congelado em `fontes_em` (preço fechado,
+            // nunca absorve fonte nova sozinho). `pauta:drift` só avisa. NULL = kit à mão.
+            // Sem FK: consulta_pautas é criada mais abaixo nesta migration.
+            $table->unsignedBigInteger('pauta_id')->nullable()->index();
+            $table->timestamp('fontes_em')->nullable();
             $table->timestamps();
 
             $table->index(['user_id', 'ativo']);
@@ -91,6 +96,46 @@ return new class extends Migration
             $table->timestamps();
 
             $table->unique(['kit_id', 'user_id']);
+        });
+
+        // Perguntas de negócio e pautas por intenção (catálogo por pergunta, fase 2, 2026-11-10).
+        // Pergunta = o que o cliente quer saber; aponta para fontes. Pauta = intenção → perguntas.
+        // Spec: docs/plataforma/camada-consultas/perguntas-fase-2-curadoria.md.
+        Schema::create('consulta_perguntas', function (Blueprint $table) {
+            $table->id();
+            $table->string('chave', 80)->unique();
+            $table->string('rotulo', 120);
+            $table->string('texto', 255);
+            $table->string('eixo', 40);
+            $table->string('tipo_pessoa', 2)->nullable(); // null | PF | PJ
+            $table->string('uf', 2)->nullable(); // null = nacional
+            $table->jsonb('fontes')->default('[]'); // todas as fontes que respondem
+            $table->jsonb('padrao')->default('[]'); // subconjunto marcado por padrão (exclui o caro)
+            $table->string('cobertura', 20); // nacional | por_uf | sem_entrega | fora_do_catalogo
+            $table->text('resposta')->nullable(); // o que dizer quando não entregamos
+            $table->unsignedInteger('ordem')->default(0);
+            $table->boolean('ativo')->default(true);
+            $table->timestamps();
+        });
+
+        Schema::create('consulta_pautas', function (Blueprint $table) {
+            $table->id();
+            $table->string('chave', 60)->unique();
+            $table->string('rotulo', 120);
+            $table->string('texto', 255)->nullable();
+            $table->string('tipo_pessoa', 2)->nullable();
+            $table->unsignedInteger('ordem')->default(0);
+            $table->boolean('ativo')->default(true);
+            $table->timestamps();
+        });
+
+        // pergunta_chave é string livre: aceita o token {uf} e as perguntas de tribunal derivadas,
+        // que não têm linha em consulta_perguntas.
+        Schema::create('consulta_pauta_perguntas', function (Blueprint $table) {
+            $table->foreignId('pauta_id')->constrained('consulta_pautas')->onDelete('cascade');
+            $table->string('pergunta_chave', 80);
+            $table->unsignedInteger('ordem')->default(0);
+            $table->index(['pauta_id', 'ordem']);
         });
 
         // Preço de venda por FONTE (R$), editável no admin (/app/admin/fontes). Vazia = cai no
@@ -175,7 +220,7 @@ return new class extends Migration
             $table->decimal('valor_cobrado', 10, 2)->default(0);
             $table->unsignedBigInteger('saldo_transacao_id')->nullable();
             $table->timestamp('estornado_em')->nullable();
-            // resultado · pedido · bens · relatorio
+            // resultado · pedido · bens · relatorio · api
             $table->string('origem', 20)->default('resultado');
             $table->timestamps();
 
@@ -191,6 +236,9 @@ return new class extends Migration
     {
         Schema::dropIfExists('matricula_leituras');
         Schema::dropIfExists('relatorio_pedidos');
+        Schema::dropIfExists('consulta_pauta_perguntas');
+        Schema::dropIfExists('consulta_pautas');
+        Schema::dropIfExists('consulta_perguntas');
         Schema::dropIfExists('fonte_precos');
         Schema::dropIfExists('consulta_kit_usuarios');
         Schema::dropIfExists('consulta_kits');

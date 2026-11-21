@@ -61,7 +61,12 @@ class EnforceAccountAccess
             && $request->isMethod('PATCH')
             && (int) $request->user()?->id === (int) $context->actor()->id;
 
-        if ($context->isReadOnly() && ! $editaProprioPerfil && ! in_array($request->method(), ['GET', 'HEAD', 'OPTIONS'], true)) {
+        // Confirmar o PRÓPRIO celular/e-mail também não altera a conta, e sem isto o membro de
+        // leitura travado pela verificação de contato ficaria sem saída (403 no envio do código).
+        // docs/plataforma/verificacao-celular.md
+        $confirmaProprioContato = $request->routeIs('app.verificar-contato.*', 'verification.send');
+
+        if ($context->isReadOnly() && ! $editaProprioPerfil && ! $confirmaProprioContato && ! in_array($request->method(), ['GET', 'HEAD', 'OPTIONS'], true)) {
             return $this->deny($request, 'Seu acesso é somente para leitura.');
         }
 

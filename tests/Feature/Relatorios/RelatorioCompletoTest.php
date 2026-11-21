@@ -174,9 +174,14 @@ it('inclui teto de páginas pagas e protesto com datas no orçamento conservador
     completoComposicao(['cadastro', 'cadastro_quod', 'credito_score_pj', 'protestos_resumo', 'protestos', 'tjba_pje_primeiro_grau']);
     config()->set('advocacia.custo_proprio.tjba_pje_primeiro_grau', 0.4);
     $p = app(RelatorioPedidoService::class)->precificar($u, 'PJ', ['BA'], 'BA', 'completo');
+    // 🔴 R$ 11,88, não R$ 12,16: o pior caso perdeu os R$ 0,28 do RESUMO em 2026-11-11, quando a
+    // consulta COM datas passou a entrar direto e o resumo saiu da composição (a Sollos desativou
+    // #39/#40 no nosso contrato). A de datas segue contada UMA vez — o que o orçamento conservador
+    // tem de garantir é que ela não seja contada duas, agora que não vem mais por cascata.
     expect($p['chamadas_estimadas']['tjba_pje_primeiro_grau'])->toBe(20)
         ->and($p['chamadas_estimadas']['protestos'])->toBe(1)
-        ->and($p['custo_estimado'])->toBe(12.16)
+        ->and($p['chamadas_estimadas'])->not->toHaveKey('protestos_resumo')
+        ->and($p['custo_estimado'])->toBe(11.88)
         ->and($p['limites_estimativa'])->toContain('Retentativas');
 });
 

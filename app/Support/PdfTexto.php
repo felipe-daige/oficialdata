@@ -5,8 +5,9 @@ namespace App\Support;
 use Illuminate\Support\Facades\Process;
 
 /**
- * Bytes de PDF → texto pelo `pdftotext -layout` (poppler, presente em app, worker e app-test desde
- * a imagem `app-20261007-poppler-amd64`). Falha devolve string vazia — quem lê decide o que isso vale.
+ * Bytes de PDF → texto pelo `pdftotext -layout` (dependência: poppler-utils).
+ * A receita produtiva inclui o binário; verificar sua presença ao rodar em outra imagem de teste.
+ * Falha devolve string vazia — quem lê decide o que isso vale.
  */
 class PdfTexto
 {

@@ -107,6 +107,38 @@ class TwoCaptcha
     }
 
     /**
+     * O token do Turnstile da PÁGINA DE DESAFIO do Cloudflare ("Um momento…"), ou `null`.
+     *
+     * Não é o Turnstile de formulário: o desafio exige os parâmetros que a página passa ao
+     * `turnstile.render` (`action`, `cData`, `chlPageData`) e o MESMO user-agent do navegador que vai
+     * receber o token pelo callback. Medido no TJPB em 16/11/2026: token devolvido em ~12 s, o
+     * Cloudflare emitiu o `cf_clearance` para a nossa aba (US$ 0,0075). Autorizado pelo Felipe.
+     */
+    public function resolverTurnstileDesafio(
+        string $siteKey,
+        string $pageUrl,
+        string $action,
+        string $cData,
+        string $pageData,
+        ?string $userAgent = null,
+    ): ?string {
+        $task = [
+            'type' => 'TurnstileTaskProxyless',
+            'websiteURL' => $pageUrl,
+            'websiteKey' => $siteKey,
+            'action' => $action,
+            'data' => $cData,
+            'pagedata' => $pageData,
+        ];
+
+        if (filled($userAgent)) {
+            $task['userAgent'] = $userAgent;
+        }
+
+        return $this->resolver($task, $pageUrl);
+    }
+
+    /**
      * Devolve o `g-recaptcha-response` do reCAPTCHA v2 checkbox, ou `null` se não resolveu.
      *
      * Sem proxy configurado cai em `RecaptchaV2TaskProxyless` (o 2Captcha ainda oferece). Com proxy,

@@ -171,10 +171,13 @@ class CatalogoPecaComercial
     private function apisAbertas(): array
     {
         $mapa = [];
-        foreach ($this->apis->publicas() as $spec) {
+        // 🔴 A spec CANÔNICA da chave, não "a última do laço": desde 10/11/2026 a `cnd_estadual`
+        // tem dezessete endpoints por UF além da unificada, e `$mapa[$chave] = $slug` dentro do
+        // laço mandaria a peça comercial anunciar a UF que calhasse de ficar no fim da lista.
+        foreach ($this->apis->canonicas() as $chave => $spec) {
             /** @var EspecificacaoApi $spec */
-            if ($spec->integravel() && $spec->chaveFonte() !== null) {
-                $mapa[$spec->chaveFonte()] = $spec->slug();
+            if ($spec->integravel() && isset($this->apis->publicas()[$spec->slug()])) {
+                $mapa[$chave] = $spec->slug();
             }
         }
 

@@ -44,7 +44,8 @@ final class AcessoApi
      * R$ 500 depositados e piloto deixaram de ser exigidos: o saldo é pré-pago e o débito acontece no
      * aceite (`402` sem saldo), então nenhum deles protegia dinheiro — só afastava o integrador que
      * quer testar. O plano agora pesa no PREÇO (cota vale pela API), não no acesso.
-     * `piloto()` segue existindo para a taxa de piloto do ONR (`PrecoOnr::taxasDoPiloto`).
+     * `piloto()` segue existindo para a taxa do cartório: desde 2026-11-10 o piloto concede a taxa
+     * do plano Integrador por prazo ({@see \App\Support\Consultas\PrecoOnr::taxaDoPlanoIntegrador()}).
      */
     public static function bloqueio(?Account $conta): ?string
     {
@@ -61,7 +62,26 @@ final class AcessoApi
             return null;
         }
 
+        // Categoria INTEGRADOR (Felipe, 2026-10-30): aqui o PLANO é o acesso. Única exceção ao gate
+        // de maturidade, e ela se justifica pelo que o gate protege: ele existe para que ninguém
+        // descubra o teto de vazão com o ERP em produção — quem assina um plano chamado Integrador
+        // já declarou que vem integrar, e o teto continua defendido onde ele mora de verdade
+        // (`api.em_voo`, balde de 120 req/min e fila própria do `worker-api`).
+        if (self::planoDeIntegrador($dono)) {
+            return null;
+        }
+
         return $conta->api_liberada_em === null ? self::BLOQUEIO_LIBERACAO : null;
+    }
+
+    /**
+     * O plano CONTRATADO do dono é da categoria integrador? Trial não serve: `EscadaPlanos::caps`
+     * já lê o contratado, e é ele que o cliente está pagando para integrar.
+     */
+    private static function planoDeIntegrador(User $dono): bool
+    {
+        return (\App\Support\Planos\EscadaPlanos::caps($dono)['categoria'] ?? null)
+            === \App\Models\SubscriptionPlan::CATEGORIA_INTEGRADOR;
     }
 
     /**

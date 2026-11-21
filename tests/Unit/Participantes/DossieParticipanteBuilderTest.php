@@ -26,7 +26,7 @@ it('monta payload com blocos esperados mesmo sem consulta nem movimentacao', fun
         ->and($d)->toHaveKey('gerado_em');
 });
 
-it('CPF sem fonte de crédito fica não avaliado e nunca recebe fallback médio', function () {
+it('CPF sem consulta fica não avaliado no Score de Risco e nunca recebe fallback médio', function () {
     $cpf = Participante::create([
         'cliente_id' => donoTeste($this->user->id),
         'user_id' => $this->user->id,
@@ -37,14 +37,40 @@ it('CPF sem fonte de crédito fica não avaliado e nunca recebe fallback médio'
     $d = $this->builder->montar($cpf);
 
     expect($d['score'])
-        ->toMatchArray([
-            'tipo' => 'credito_cpf',
-            'score_total' => null,
-            'classificacao' => 'nao_avaliado',
-            'avaliado' => false,
-        ])
-        ->and($d['consulta']['aplicavel'])->toBeFalse()
+        ->toMatchArray(['score_total' => null, 'classificacao' => 'nao_avaliado'])
+        ->and($d['score'])->not->toHaveKey('tipo')
+        ->and($d['score']['detalhamento'])->toHaveCount(count(\App\Services\Risco\Eixo::TODOS))
         ->and($d['consulta']['tem'])->toBeFalse();
+});
+
+it('CPF com consulta mostra os blocos de fontes no dossiê', function () {
+    $cpf = Participante::create([
+        'cliente_id' => donoTeste($this->user->id),
+        'user_id' => $this->user->id,
+        'documento' => '12345678909',
+        'razao_social' => 'PESSOA FISICA',
+    ]);
+    $plano = MonitoramentoPlano::ativos()->first() ?? MonitoramentoPlano::create([
+        'nome' => 'Gratuito', 'codigo' => 'gratuito', 'ativo' => true,
+        'creditos_por_consulta' => 0, 'consultas_incluidas' => [], 'etapas' => [],
+    ]);
+    $lote = ConsultaLote::create([
+        'user_id' => $this->user->id, 'plano_id' => $plano->id,
+        'status' => ConsultaLote::STATUS_FINALIZADO, 'total_participantes' => 1, 'creditos_cobrados' => 0,
+        'tab_id' => 'tab-cpf-'.uniqid(), 'processado_em' => now(),
+    ]);
+    ConsultaResultado::create([
+        'consulta_lote_id' => $lote->id, 'participante_id' => $cpf->id,
+        'status' => ConsultaResultado::STATUS_SUCESSO,
+        'resultado_dados' => ['cnd_federal' => ['status' => 'NEGATIVA']],
+        'consultado_em' => now(),
+    ]);
+
+    $d = $this->builder->montar($cpf);
+
+    expect($d['consulta']['tem'])->toBeTrue()
+        ->and($d['consulta']['blocos'])->not->toBeEmpty()
+        ->and($d['consulta']['consultado_em'])->not->toBeNull();
 });
 
 it('inclui dados da ultima consulta sucesso quando existe', function () {
@@ -81,7 +107,7 @@ it('inclui dados da ultima consulta sucesso quando existe', function () {
         ->and($d['consulta']['consultado_em'])->not->toBeNull();
 });
 
-it('score inclui detalhamento por categoria (label+peso+avaliado)', function () {
+it('score inclui detalhamento por eixo (label+avaliado)', function () {
     $plano = MonitoramentoPlano::ativos()->first() ?? MonitoramentoPlano::create([
         'nome' => 'Gratuito', 'codigo' => 'gratuito', 'ativo' => true,
         'creditos_por_consulta' => 0, 'consultas_incluidas' => [], 'etapas' => [],
@@ -101,10 +127,9 @@ it('score inclui detalhamento por categoria (label+peso+avaliado)', function () 
     $d = $this->builder->montar($this->p);
 
     expect($d['score'])->toHaveKey('detalhamento');
-    expect(array_keys($d['score']['detalhamento']))
-        ->toBe(array_keys(app(\App\Services\RiskScoreService::class)->getPesos()));
+    expect(array_keys($d['score']['detalhamento']))->toEqualCanonicalizing(\App\Services\Risco\Eixo::TODOS);
     expect($d['score']['detalhamento']['cadastral']['avaliado'])->toBeTrue();
-    expect($d['score']['detalhamento']['cadastral']['label'])->toBe('Situação Cadastral');
+    expect($d['score']['detalhamento']['cadastral']['label'])->toBe('Cadastral');
 });
 
 it('inclui top_produtos e top_cfops do acervo EFD do participante', function () {

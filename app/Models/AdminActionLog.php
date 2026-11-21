@@ -27,6 +27,8 @@ class AdminActionLog extends Model
             'exigir_primeiro_deposito_fontes' => 'Primeiro depósito exigido para consultas',
             'liberar_api' => 'Acesso à API liberado',
             'revogar_acesso_api' => 'Acesso à API revogado',
+            'liberar_assistente' => 'Clara liberada para a conta',
+            'revogar_assistente' => 'Clara retirada da conta',
             'assinatura_editar' => 'Assinatura atualizada',
             'assinatura_remover' => 'Assinatura removida',
             'trial_editar' => 'Período de teste atualizado',
@@ -53,6 +55,7 @@ class AdminActionLog extends Model
             'cadastro_opcao_criar' => 'Opção de cadastro criada',
             'cadastro_opcao_editar' => 'Opção de cadastro atualizada',
             'cadastro_opcao_desativar' => 'Opção de cadastro desativada',
+            'ver_conversa_assistente' => 'Conversa do assistente lida',
             default => \Illuminate\Support\Str::ucfirst(str_replace('_', ' ', (string) $this->acao)),
         };
     }

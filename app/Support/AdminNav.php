@@ -49,6 +49,7 @@ final class AdminNav
                 'qualificacoes' => ['Pedidos de trial', '/app/admin/qualificacoes'],
                 'analista' => ['Analista de uso', '/app/admin/analista'],
                 'kits' => ['Kits', '/app/admin/kits'],
+                'perguntas' => ['Perguntas e pautas', '/app/admin/perguntas'],
                 'parametros' => ['Parâmetros', '/app/admin/comercial'],
                 'cadastro' => ['Cadastro', '/app/admin/cadastro'],
             ]],
@@ -67,8 +68,8 @@ final class AdminNav
                 'mensageria' => ['WhatsApp', '/app/whatsapp'],
                 'marketing' => ['Clientes novos', '/app/marketing'],
                 'funil' => ['Funil', '/app/marketing/funil'],
-                // PDFs comerciais (27/10): propostas, portfólio e catálogo para baixar.
-                'materiais' => ['PDFs comerciais', '/app/marketing/materiais'],
+                // Materiais comerciais (27/10): propostas, portfólio e catálogo; vídeo de anúncio desde 18/11.
+                'materiais' => ['Materiais comerciais', '/app/marketing/materiais'],
                 'novidades' => ['Novidades', '/app/admin/novidades'],
                 'atalho-analista' => ['Analista de uso', '/app/admin/analista'],
             ]],
@@ -79,9 +80,16 @@ final class AdminNav
                 'bases-locais' => ['Bases locais', '/app/admin/bases-locais'],
                 'auditoria' => ['Auditoria', '/app/admin/auditoria'],
             ]],
+            // Uso da Clara (18/11/2026): grupo próprio na sidebar do console, não escondido em Sistema.
+            // Conversas abre primeiro (quem falou, custo); Pedidos é o corpus por intenção. Os dois
+            // contam só clientes por padrão.
+            'assistente' => ['rotulo' => 'Clara · uso', 'href' => '/app/admin/assistente/conversas', 'filhos' => [
+                'assistente-conversas' => ['Conversas', '/app/admin/assistente/conversas'],
+                'assistente-pedidos' => ['Pedidos', '/app/admin/assistente/pedidos'],
+            ]],
         ];
 
-        return array_replace(array_fill_keys(['visao', 'usuarios', 'trilha-consultas', 'operacao', 'comercial', 'fontes', 'sessoes', 'mensageria', 'sistema'], []), $grupos);
+        return array_replace(array_fill_keys(['visao', 'usuarios', 'trilha-consultas', 'operacao', 'comercial', 'fontes', 'sessoes', 'mensageria', 'assistente', 'sistema'], []), $grupos);
     }
 
     /** Mesmas permissões dos middlewares; sempre recebe o ator, nunca o dono da conta. */

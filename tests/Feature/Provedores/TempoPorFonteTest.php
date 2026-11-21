@@ -151,10 +151,85 @@ it('a tela de tempos abre para admin e fecha para quem não é', function () {
     $this->actingAs($admin)->get('/app/admin/fontes/tempos')
         ->assertOk()
         ->assertSee('Tempo por fonte')
-        ->assertSee('Matrícula do imóvel')
+        ->assertSee('Visualização da matrícula')
         ->assertSee('2 min 5 s');
 
     $this->actingAs(User::factory()->create(['is_admin' => false]))
         ->get('/app/admin/fontes/tempos')
         ->assertForbidden();
+});
+
+/**
+ * Matrículas por UF (2026-11-13): "quanto demora a resposta das 3 APIs de matrícula no estado X?"
+ * — pergunta recorrente de cliente. Histórico inteiro, falha e dado sujo fora.
+ */
+function pedidoMatriculaUf(User $user, string $tipo, ?string $uf, int $minutos, string $estado = CertidaoPedido::BAIXADA, string $inicio = '2026-11-10 13:00:00'): void
+{
+    CertidaoPedido::create([
+        'user_id' => $user->id, 'alvo_tipo' => 'cliente', 'alvo_documento' => '01540022838',
+        'tipo' => $tipo, 'slug_obter' => 'x', 'estado' => $estado, 'tentativas' => 1,
+        'correlacao' => ['numero_pedido' => uniqid()], 'alvo_contexto' => $uf === null ? [] : ['uf' => $uf],
+        'solicitado_em' => $inicio, 'concluido_em' => \Carbon\Carbon::parse($inicio)->addMinutes($minutos),
+    ]);
+}
+
+it('agrupa a entrega das matrículas por UF e serviço', function () {
+    $user = User::factory()->create();
+    pedidoMatriculaUf($user, 'registradores_matricula', 'MT', 2);
+    pedidoMatriculaUf($user, 'registradores_matricula', ' mt ', 4);
+    pedidoMatriculaUf($user, 'registradores_matricula', 'MT', 60, CertidaoPedido::FALHOU);
+    pedidoMatriculaUf($user, 'registradores_certidao', 'SC', 240);   // ter 10/11, 10h → 14h BRT
+    pedidoMatriculaUf($user, 'registradores_matricula', null, 3);
+    pedidoMatriculaUf($user, 'obito_registro', 'MT', 1);
+    pedidoMatriculaUf($user, 'registradores_matricula', 'RJ', -5);   // sujo: descartado
+
+    $linhas = collect(app(TemposFontesService::class)->matriculasPorUf());
+    $mt = $linhas->firstWhere('uf', 'MT');
+
+    expect($mt['servicos']['registradores_matricula']['entregues'])->toBe(2)
+        ->and($mt['servicos']['registradores_matricula']['mediana_s'])->toBe(180)
+        ->and($mt['servicos']['registradores_matricula']['p90_s'])->toBe(228)
+        ->and($mt['servicos']['registradores_matricula']['mediana_uteis_min'])->toBeNull()
+        ->and($mt['servicos']['registradores_certidao'])->toBeNull()
+        ->and($linhas->firstWhere('uf', 'SC')['servicos']['registradores_certidao']['mediana_uteis_min'])->toBe(240)
+        ->and($linhas->firstWhere('uf', 'RJ'))->toBeNull()
+        ->and($linhas->last()['uf'])->toBe('—');
+});
+
+it('esconde o serviço da UF abaixo da amostra mínima', function () {
+    $user = User::factory()->create();
+    pedidoMatriculaUf($user, 'registradores_matricula', 'MT', 2);
+    \App\Models\PesquisaPreviaPedido::create([
+        'user_id' => $user->id, 'documento' => '01540022838', 'uf' => 'MT',
+        'estado' => \App\Models\PesquisaPreviaPedido::RESPONDIDO,
+        'enfileirado_em' => '2026-11-10 13:00:00', 'respondido_em' => '2026-11-10 13:01:30',
+    ]);
+
+    $tudo = collect(app(TemposFontesService::class)->matriculasPorUf())->firstWhere('uf', 'MT');
+    $corte = collect(app(TemposFontesService::class)->matriculasPorUf(2))->firstWhere('uf', 'MT');
+
+    expect($tudo['servicos']['pesquisa_previa_bens']['mediana_s'])->toBe(90)
+        ->and($tudo['total'])->toBe(2)
+        ->and($corte)->not->toBeNull()
+        ->and($corte['servicos'])->each->toBeNull();
+});
+
+it('a tela mostra o bloco de matrículas por UF', function () {
+    pedidoMatriculaUf(User::factory()->create(), 'registradores_matricula', 'MT', 0, CertidaoPedido::BAIXADA, '2026-11-10 13:00:00');
+    CertidaoPedido::query()->update(['concluido_em' => '2026-11-10 13:02:05']);
+
+    $this->actingAs(User::factory()->create(['is_admin' => true]))->get('/app/admin/fontes/tempos')
+        ->assertOk()
+        ->assertSee('Matrículas por UF')
+        ->assertSee('>MT</td>', false)
+        ->assertSee('2 min 5 s')
+        ->assertSee('última entrega 10/11/2026');
+});
+
+it('UF fora do formato de duas letras cai em sem UF', function () {
+    pedidoMatriculaUf(User::factory()->create(), 'registradores_matricula', 'Mato Grosso', 2);
+
+    $linhas = collect(app(TemposFontesService::class)->matriculasPorUf());
+
+    expect($linhas->pluck('uf')->all())->toBe([TemposFontesService::SEM_UF]);
 });

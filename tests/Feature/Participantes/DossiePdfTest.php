@@ -57,18 +57,34 @@ it('a view do dossie renderiza secoes de consulta e movimentacao', function () {
     $html = view('reports.dossie.participante', $dados)->render();
     expect($html)->toContain('ACME DOSSIE LTDA')
         ->and($html)->toContain('Movimentações')
-        ->and($html)->toContain('Regularidade')
+        ->and($html)->toContain('Score de Risco')
         ->and($html)->toContain('Infográficos')
         ->and($html)->toContain('Detalhamento');
 });
 
-it('dossiê PDF mostra detalhamento do score (subscore por categoria)', function () {
+it('dossiê PDF mostra o detalhamento do score por eixo', function () {
     $dados = app(\App\Services\Participantes\DossieParticipanteBuilder::class)->montar($this->p);
     $html = view('reports.dossie.participante', $dados)->render();
-    expect($html)->toContain('Subscore')->and($html)->toContain('Peso');
+    expect($html)->toContain('Eixo')->and($html)->toContain('Judicial')->and($html)->not->toContain('Peso efetivo');
 });
 
-it('dossiê PDF preenche a barra agregada quando score fiscal é crítico 100', function () {
+it('dossiê PDF do lote 997 sai com selo SCORE DE RISCO crítico, nunca Baixo Risco', function () {
+    $dados = app(\App\Services\Participantes\DossieParticipanteBuilder::class)->montar($this->p);
+    $a = app(\App\Services\RiskScoreService::class)->avaliar(require base_path('tests/Fixtures/Risco/lote997.php'));
+    $dados['score'] = array_merge($dados['score'], $a, [
+        'detalhamento' => app(\App\Services\RiskScoreService::class)->detalharEixos($a['eixos']),
+    ]);
+
+    $html = view('reports.dossie.participante', $dados)->render();
+
+    expect($html)->toContain('SCORE DE RISCO')
+        ->toContain('Risco Crítico')
+        ->toContain('113 protesto(s)')
+        ->not->toContain('Baixo Risco')
+        ->not->toContain('SCORE FISCAL');
+});
+
+it('dossiê PDF preenche a barra agregada quando score de risco é crítico 100', function () {
     $dados = app(\App\Services\Participantes\DossieParticipanteBuilder::class)->montar($this->p);
     $dados['score']['score_total'] = 100;
     $dados['score']['classificacao'] = 'critico';
@@ -79,7 +95,7 @@ it('dossiê PDF preenche a barra agregada quando score fiscal é crítico 100', 
         ->and($html)->not->toContain('width:0%;height:14px');
 });
 
-it('dossiê PDF de CPF não inventa score médio e explica o limite do risco de crédito', function () {
+it('dossiê PDF de CPF sem consulta não inventa score médio e usa o Score de Risco comum', function () {
     $cpf = Participante::create([
         'cliente_id' => donoTeste($this->user->id),
         'user_id' => $this->user->id,
@@ -91,12 +107,45 @@ it('dossiê PDF de CPF não inventa score médio e explica o limite do risco de 
     $html = view('reports.dossie.participante', $dados)->render();
 
     expect($html)
-        ->toContain('Risco de Crédito (CPF)')
-        ->toContain('Não avaliado')
-        ->toContain('não é possível atribuir uma faixa de risco real')
-        ->not->toContain('Score Fiscal</div><div class="val"')
+        ->toContain('SCORE DE RISCO')
+        ->not->toContain('Risco de Crédito (CPF)')
+        ->not->toContain('SCORE DE CRÉDITO')
         ->not->toContain('>Medio<')
         ->not->toContain('>Médio<');
+});
+
+it('dossiê PDF de CPF consultado mostra as fontes e não põe nota em score sem cobertura', function () {
+    $cpf = Participante::create([
+        'cliente_id' => donoTeste($this->user->id), 'user_id' => $this->user->id,
+        'documento' => '12345678909', 'razao_social' => 'PESSOA FISICA',
+    ]);
+    $plano = MonitoramentoPlano::ativos()->first();
+    $lote = ConsultaLote::create([
+        'user_id' => $this->user->id, 'plano_id' => $plano->id,
+        'status' => ConsultaLote::STATUS_FINALIZADO, 'total_participantes' => 1, 'creditos_cobrados' => 0,
+        'tab_id' => 'tab-cpfpdf-'.uniqid(), 'processado_em' => now(),
+    ]);
+    ConsultaResultado::create([
+        'consulta_lote_id' => $lote->id, 'participante_id' => $cpf->id,
+        'status' => ConsultaResultado::STATUS_SUCESSO,
+        'resultado_dados' => [
+            'cnd_federal' => ['status' => 'NEGATIVA'],
+            'protestos' => ['status' => 'NAO_CONSULTADA', 'status_consulta' => 'INDISPONIVEL'],
+        ],
+        'consultado_em' => now(),
+    ]);
+
+    $dados = app(DossieParticipanteBuilder::class)->montar($cpf);
+    $html = view('reports.dossie.participante', $dados)->render();
+
+    expect($dados['score']['classificacao'])->toBe('inconclusivo')
+        ->and($html)->toContain('fontes consultadas')
+        ->and($html)->not->toContain('NAO_CONSULTADA')
+        ->and($html)->not->toContain('0 · Sem apontamentos');
+    // Capa: o selo tem altura fixa até a ficha; rótulo longo quebrava em 2 linhas e o resumo
+    // vazava por baixo do traço da ficha. Valor curto, o "no que foi consultado" vai ao resumo.
+    expect($html)->toContain('<div class="cp-selo-v">Sem apontamentos</div>')
+        ->and($html)->toMatch('/<div class="cp-selo-r">No que foi consultado · \d de \d eixos/');
 });
 
 it('dossiê PDF lista principais produtos e CFOP detalhado', function () {

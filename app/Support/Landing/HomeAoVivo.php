@@ -13,7 +13,10 @@ final class HomeAoVivo
         $colunas = MatrizPlanos::colunas($planos);
         $investigativos = MatrizPlanos::daCategoria($colunas, 'investigativo');
         $categorias = [];
-        foreach (['juridico' => 'Jurídica', 'investigativo' => 'Investigativa'] as $categoria => $nome) {
+        // Nomes concordam com "categoria", por isso não são os de `MatrizPlanos::CATEGORIAS`
+        // ("Jurídico"/"Investigativo"/"Integrador"). Categoria nova precisa entrar AQUI também:
+        // existir no catálogo publica em /precos, não na home.
+        foreach (['juridico' => 'Jurídica', 'investigativo' => 'Investigativa', 'integrador' => 'Integração'] as $categoria => $nome) {
             $pagos = array_filter(MatrizPlanos::daCategoria($colunas, $categoria), fn ($coluna) => ! $coluna['is_free']);
             if ($pagos !== []) {
                 $categorias[$categoria] = ['nome' => $nome, 'planos' => array_map(self::planoCard(...), $pagos)];
@@ -36,11 +39,13 @@ final class HomeAoVivo
     /** Síntese de apresentação; preços, cotas e frases continuam na matriz comercial. */
     private static function planoCard(array $coluna): array
     {
-        $rotulos = $coluna['is_free']
-            ? ['Alertas por OAB']
-            : (($coluna['categoria'] ?? 'juridico') === 'investigativo'
-                ? ['Extras e relatórios', 'Ferramenta de investigação', 'Equipe']
-                : ['Processos por OAB ilimitados', 'Partes · semanal', 'Extras e relatórios', 'Extraordinárias e excedentes']);
+        $rotulos = match (true) {
+            (bool) $coluna['is_free'] => ['Alertas por OAB'],
+            ($coluna['categoria'] ?? 'juridico') === 'investigativo' => ['Extras e relatórios', 'Ferramenta de investigação', 'Equipe'],
+            // Integrador: as três taxas; a economia contra o avulso vem de `cotaCard`.
+            ($coluna['categoria'] ?? 'juridico') === \App\Models\SubscriptionPlan::CATEGORIA_INTEGRADOR => ['Pesquisa prévia', 'Matrícula', 'Inteiro teor'],
+            default => ['Processos por OAB ilimitados', 'Processos acompanhados', 'Partes · semanal', 'Extras e relatórios', 'Extraordinárias e excedentes'],
+        };
         $itens = collect(MatrizPlanos::itensCard($coluna))->keyBy(fn ($item) => $item[0]);
         $cota = MatrizPlanos::cotaCard($coluna);
         // Planos legados sem escada mantêm a cota que a home já publicava.
@@ -48,9 +53,57 @@ final class HomeAoVivo
             $cota = ['numero' => (string) $n, 'por' => '/mês', 'rotulo' => 'consultas', 'nota' => 'Incluídas na mensalidade', 'data' => (string) $n];
         }
 
+        $taxas = [];
+        if (($coluna['categoria'] ?? '') === \App\Models\SubscriptionPlan::CATEGORIA_INTEGRADOR) {
+            foreach (['pesquisa_previa_bens' => 'Pesquisa prévia', 'registradores_matricula' => 'Visualização de matrícula', 'registradores_certidao' => 'Certidão de inteiro teor'] as $chave => $nome) {
+                $taxas[] = [
+                    'nome' => $nome,
+                    'avulso' => (float) config("api.onr_taxas.{$chave}", 0),
+                    'plano' => (float) config("planos.integradores.{$coluna['codigo']}.taxas.{$chave}", 0),
+                ];
+            }
+        }
+
+        $investigacao = null;
+        if (($coluna['categoria'] ?? '') === 'investigativo') {
+            $caps = (array) ($coluna['plano']->capabilities ?? []);
+            $investigacao = [
+                'ilimitada' => (bool) ($caps['localizacao_ilimitada'] ?? false),
+                'localizacoes' => (int) ($caps['localizacao_inclusas_mes'] ?? 0),
+                'teto_dia' => (int) ($caps['localizacao_teto_dia'] ?? 0),
+                'credito' => (int) ($caps['credito_inclusas_mes'] ?? 0),
+                'assentos' => $coluna['valores']['assentos'],
+                'desconto' => (int) ($caps['desconto_relatorios_pct'] ?? 0),
+                'destaque' => $coluna['codigo'] === 'investigacao_100',
+                'publico' => match ($coluna['codigo']) {
+                    'investigacao_50' => 'Para demandas pontuais.',
+                    'investigacao_100' => 'Para uma rotina constante.',
+                    default => 'Para operações com mais volume.',
+                },
+            ];
+        }
+
+        $juridico = null;
+        if (! $coluna['is_free'] && ($coluna['categoria'] ?? 'juridico') === 'juridico') {
+            $caps = (array) ($coluna['plano']->capabilities ?? []);
+            $extras = $itens->get('Extras e relatórios');
+            $juridico = [
+                'consultas' => isset($caps['consultas_inclusas_mes']) ? (int) $caps['consultas_inclusas_mes'] : null,
+                'processos' => (int) ($caps['processos_monitorados_inclusos'] ?? 0),
+                'oabs' => (int) ($caps['oabs_monitoradas'] ?? 0),
+                'buscas' => (int) ($caps['partes_inclusas'] ?? 0),
+                'extras_label' => $extras !== null ? 'Extras e relatórios' : 'Consultas extras',
+                'extras_valor' => $extras[1] ?? $itens->get('Extraordinárias e excedentes')[1] ?? 'Conforme plano',
+            ];
+        }
+
         return $coluna + [
+            'juridico_home' => $juridico,
+            'investigacao_home' => $investigacao,
+            'taxas_home' => $taxas,
             'cota_home' => $cota,
-            'itens_home' => collect($rotulos)->filter(fn ($rotulo) => $itens->has($rotulo))->take(3)
+            'itens_home' => collect($rotulos)->filter(fn ($rotulo) => $itens->has($rotulo))
+                ->take(($coluna['categoria'] ?? 'juridico') === 'juridico' ? 4 : 3)
                 ->map(fn ($rotulo) => MatrizPlanos::fraseItem(...$itens[$rotulo]))->all(),
         ];
     }

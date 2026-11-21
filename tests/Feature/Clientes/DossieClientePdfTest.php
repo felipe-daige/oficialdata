@@ -55,9 +55,9 @@ it('a view do dossie do cliente renderiza secoes e detalhamento do score', funct
     $html = view('reports.dossie.cliente', $dados)->render();
     expect($html)->toContain('CLI DOSSIE PDF')
         ->and($html)->not->toContain('Movimentações')
-        ->and($html)->toContain('Regularidade')
+        ->and($html)->toContain('Score de Risco')
         ->and($html)->toContain('ATIVA')
         ->and($html)->toContain('Simples Nacional')
         ->and($html)->toContain('Detalhamento')
-        ->and($html)->toContain('Subscore'); // tabela do score detalhado
+        ->and($html)->toContain('Eixo'); // tabela do score por eixo
 });

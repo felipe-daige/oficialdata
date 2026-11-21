@@ -15,6 +15,16 @@ final class RegistroImoveisApresentacao
         return ['nome' => 'Registro de Imóveis', 'site' => null, 'logo' => null, 'logo_fundo' => null];
     }
 
+    /**
+     * Mesma apresentação, com o símbolo do ONR — só nas specs da API (12/11/2026, pedido do
+     * Felipe): os cartões da referência e o cabeçalho do contrato pedem marca oficial. O nome
+     * continua "Registro de Imóveis"; tela de consulta e vitrine seguem com {@see marca()}.
+     */
+    public static function marcaApi(): array
+    {
+        return ['logo' => config('orgaos.marcas.onr.logo')] + self::marca();
+    }
+
     public static function slug(string $chave): string
     {
         return match ($chave) {

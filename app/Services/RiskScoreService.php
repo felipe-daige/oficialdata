@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Cliente;
+use App\Models\ConsultaResultado;
 use App\Models\Participante;
 use App\Models\ParticipanteScore;
 use App\Support\CertidaoBadge;
@@ -12,20 +13,6 @@ use Illuminate\Support\Facades\DB;
 
 class RiskScoreService
 {
-    /**
-     * Pesos por categoria. A soma NÃO precisa dar 1.0 — o total é renormalizado
-     * dinamicamente sobre as categorias efetivamente avaliadas (ver calcularScoreTotal).
-     * Para reintroduzir uma categoria, basta adicionar o peso aqui (a renormalização
-     * cuida do resto).
-     */
-    private array $pesos = [
-        'cadastral' => 0.15,
-        'cnd_federal' => 0.20,
-        'cnd_estadual' => 0.15,
-        'fgts' => 0.10,
-        'trabalhista' => 0.10,
-    ];
-
     /**
      * Penalidade (subscore de risco) aplicada quando a fonte aponta IRREGULAR.
      * Regular = 0; INDETERMINADO / não consultado = null (não avaliado, fora do cálculo).
@@ -38,11 +25,9 @@ class RiskScoreService
     ];
 
     /**
-     * Gravidade de uma certidão de regularidade quando IRREGULAR (Positiva). Fonte única
-     * consumida pelo piso de classificação (aqui) e pela severidade do alerta de certidão
-     * positiva (AlertaCentralService). Sem um piso, uma única certidão positiva era diluída
-     * pela média ponderada e classificava o fornecedor como "baixo risco" — ver
-     * docs/produtos/score-fiscal/README.md.
+     * Gravidade de uma certidão de regularidade quando IRREGULAR (Positiva) — severidade do
+     * alerta de certidão positiva (AlertaCentralService). O Score de Risco por eixos tem régua
+     * própria (`App\Services\Risco\ClassificadorSinais`); esta constante sobrevive para os alertas.
      *
      * @var array<string, array{severidade: string, piso: string}>
      */
@@ -53,19 +38,10 @@ class RiskScoreService
         'trabalhista' => ['severidade' => 'media', 'piso' => 'medio'],
     ];
 
-    /** Severidade de classificação por ordem crescente — base do "maior vence" no piso. */
-    private const RANK_CLASSIFICACAO = [
-        'nao_avaliado' => 0,
-        'inconclusivo' => 1,
-        'baixo' => 2,
-        'medio' => 3,
-        'alto' => 4,
-        'critico' => 5,
-    ];
-
     /**
-     * Subscores por categoria a partir do `resultado_dados` (shape aninhado real).
-     * Cada valor é 0..100 (0 = ótimo, 100 = pior) OU null = não avaliado.
+     * Subscores LEGADOS das 5 certidões fiscais (colunas score_cnd_* etc.), ainda lidos pelos
+     * alertas de certidão e pelos cruzamentos do BI. Não definem mais a classificação — quem
+     * define é avaliar(). Cada valor é 0..100 (0 = ótimo, 100 = pior) OU null = não avaliado.
      *
      * @param  array  $dados  Conteúdo de consulta_resultados.resultado_dados
      * @return array<string, int|null>
@@ -79,218 +55,6 @@ class RiskScoreService
             'fgts' => $this->subscoreCertidao($dados['crf_fgts'] ?? $dados['fgts'] ?? null, $this->penalidadeIrregular['fgts']),
             'trabalhista' => $this->subscoreCertidao($dados['cndt'] ?? null, $this->penalidadeIrregular['trabalhista']),
         ];
-    }
-
-    /**
-     * Total ponderado com renormalização dinâmica: pondera apenas as categorias avaliadas
-     * (não-null), normalizando os pesos para somar 1.0 sobre elas. Nenhuma avaliada → null.
-     *
-     * @param  array<string, int|null>  $scores
-     */
-    public function calcularScoreTotal(array $scores): ?int
-    {
-        $somaPesos = 0.0;
-        $acumulado = 0.0;
-
-        foreach ($this->pesos as $categoria => $peso) {
-            $valor = $scores[$categoria] ?? null;
-            if ($valor === null) {
-                continue;
-            }
-            $acumulado += $valor * $peso;
-            $somaPesos += $peso;
-        }
-
-        if ($somaPesos <= 0) {
-            return null;
-        }
-
-        return (int) round($acumulado / $somaPesos);
-    }
-
-    /**
-     * Classifica o risco baseado no score total. Total null = nada avaliado.
-     */
-    public function classificar(?int $scoreTotal): string
-    {
-        if ($scoreTotal === null) {
-            return 'nao_avaliado';
-        }
-
-        return match (true) {
-            $scoreTotal <= 20 => 'baixo',
-            $scoreTotal <= 50 => 'medio',
-            $scoreTotal <= 80 => 'alto',
-            default => 'critico',
-        };
-    }
-
-    /** Certidões de regularidade que compõem o score (cadastral NÃO é certidão). */
-    private const CERTIDOES_SCORE = ['cnd_federal', 'cnd_estadual', 'fgts', 'trabalhista'];
-
-    /**
-     * Cobertura mínima p/ o score ser conclusivo: CND Federal avaliada + ao menos 2 certidões
-     * de regularidade avaliadas. Cadastral sozinho (ou sem a federal) não basta — ver
-     * classificarComCobertura.
-     *
-     * @param  array<string, int|null>  $scores
-     */
-    public function coberturaSuficiente(array $scores): bool
-    {
-        if (($scores['cnd_federal'] ?? null) === null) {
-            return false;
-        }
-
-        $certAvaliadas = 0;
-        foreach (self::CERTIDOES_SCORE as $c) {
-            if (($scores[$c] ?? null) !== null) {
-                $certAvaliadas++;
-            }
-        }
-
-        return $certAvaliadas >= 2;
-    }
-
-    /**
-     * Classificação com limiar de cobertura: 'nao_avaliado' se nada foi avaliado; 'inconclusivo'
-     * se algo foi avaliado mas sem cobertura mínima (ex.: só cadastro, ou sem CND Federal + mais 1
-     * certidão) — evita dizer "Baixo Risco" sem regularidade fiscal consultada; caso contrário,
-     * a classificação numérica normal.
-     *
-     * @param  array<string, int|null>  $scores
-     */
-    public function classificarComCobertura(array $scores): string
-    {
-        // Piso por certidão irregular (Positiva) vence a média ponderada e a cobertura:
-        // um débito conhecido nunca é "baixo risco" nem "inconclusivo".
-        $piso = $this->pisoPorCertidoes($scores);
-        $total = $this->calcularScoreTotal($scores);
-
-        if ($total === null) {
-            // Nada ponderável avaliado; se algo irregular foi avaliado, o piso ainda vale.
-            return $piso ?? 'nao_avaliado';
-        }
-
-        $base = $this->coberturaSuficiente($scores) ? $this->classificar($total) : 'inconclusivo';
-
-        if ($piso !== null && self::RANK_CLASSIFICACAO[$piso] > self::RANK_CLASSIFICACAO[$base]) {
-            return $piso;
-        }
-
-        return $base;
-    }
-
-    /**
-     * Piso de classificação derivado das certidões/situação IRREGULARES avaliadas.
-     * Retorna a classificação mínima ('critico'|'alto'|'medio') ou null se nada irregular.
-     * Cadastral INAPTA/BAIXADA/NULA (100) → 'critico'; SUSPENSA (50) → 'alto'.
-     *
-     * @param  array<string, int|null>  $scores
-     */
-    public function pisoPorCertidoes(array $scores): ?string
-    {
-        $piso = null;
-        $aplicar = function (string $candidato) use (&$piso) {
-            if ($piso === null || self::RANK_CLASSIFICACAO[$candidato] > self::RANK_CLASSIFICACAO[$piso]) {
-                $piso = $candidato;
-            }
-        };
-
-        $cad = $scores['cadastral'] ?? null;
-        if ($cad !== null && $cad >= 100) {
-            $aplicar('critico');
-        } elseif ($cad !== null && $cad >= 50) {
-            $aplicar('alto');
-        }
-
-        // Subscore de certidão: 0 = regular, penalidade (>0) = irregular, null = não avaliado.
-        foreach (self::GRAVIDADE_CERTIDAO as $categoria => $gravidade) {
-            $valor = $scores[$categoria] ?? null;
-            if ($valor !== null && $valor > 0) {
-                $aplicar($gravidade['piso']);
-            }
-        }
-
-        return $piso;
-    }
-
-    /**
-     * Motivos legíveis das irregularidades que puxam a classificação (chip/tooltip da lista).
-     * Deriva dos subscores (fonte única: mesmos valores que classificam) + situação real dos dados.
-     * Ordem: cadastral primeiro, depois certidões na ordem de $pesos. Vazio = nada irregular.
-     *
-     * @param  array<string, int|null>  $scores  saída de calcularScores()
-     * @param  array  $dados  dados consultados (merge de participante_scores.dados_consultados)
-     * @return array<int, string>
-     */
-    public function motivosIrregularidade(array $scores, array $dados): array
-    {
-        $motivos = [];
-
-        $cad = $scores['cadastral'] ?? null;
-        if ($cad !== null && $cad > 0) {
-            $situacao = mb_strtoupper(trim((string) ($dados['situacao_cadastral'] ?? '')));
-            $motivos[] = 'Situação cadastral '.($situacao !== '' ? $situacao : 'irregular');
-        }
-
-        $labels = self::categoriaLabels();
-        foreach (self::GRAVIDADE_CERTIDAO as $categoria => $gravidade) {
-            $valor = $scores[$categoria] ?? null;
-            if ($valor !== null && $valor > 0) {
-                $motivos[] = ($labels[$categoria] ?? $categoria).' positiva';
-            }
-        }
-
-        return $motivos;
-    }
-
-    /**
-     * Descreve o que falta para a cobertura mínima (score conclusivo) — texto do estado
-     * 'inconclusivo'. Espelha coberturaSuficiente(): CND Federal + ao menos 2 certidões.
-     *
-     * @param  array<string, int|null>  $scores  saída de calcularScores()
-     */
-    /**
-     * O que falta consultar para o risco sair, em linguagem de gente — é o que acompanha o selo
-     * "Consulta incompleta" (que antes se chamava "Risco Não Conclusivo" e soava como alerta,
-     * quando é só falta de dado). Mesma regra de coberturaSuficiente(): CND Federal + mais 1.
-     *
-     * @param  array<string, int|null>  $scores  saída de calcularScores()
-     */
-    public function faltaParaConcluir(array $scores): string
-    {
-        $temFederal = ($scores['cnd_federal'] ?? null) !== null;
-        $outras = count(array_filter(
-            ['cnd_estadual', 'fgts', 'trabalhista'],
-            fn (string $c) => ($scores[$c] ?? null) !== null
-        ));
-        $maisUma = 'mais uma certidão (CND Estadual, FGTS ou CNDT)';
-
-        return match (true) {
-            ! $temFederal && $outras === 0 => "Para saber o risco, consulte a CND Federal e {$maisUma}.",
-            ! $temFederal => 'Para saber o risco, falta consultar a CND Federal.',
-            default => "Para saber o risco, falta consultar {$maisUma}.",
-        };
-    }
-
-    public function resumoCobertura(array $scores): string
-    {
-        $avaliadas = array_filter(
-            self::CERTIDOES_SCORE,
-            fn (string $c) => ($scores[$c] ?? null) !== null
-        );
-
-        if ($avaliadas === []) {
-            return ($scores['cadastral'] ?? null) !== null
-                ? 'Apenas a situação cadastral foi consultada'
-                : 'Nenhuma certidão de regularidade consultada';
-        }
-
-        if (($scores['cnd_federal'] ?? null) === null) {
-            return 'CND Federal ainda não consultada';
-        }
-
-        return 'Só a CND Federal foi consultada';
     }
 
     /**
@@ -410,9 +174,162 @@ class RiskScoreService
             'medio' => 'Médio Risco',
             'alto' => 'Alto Risco',
             'critico' => 'Risco Crítico',
-            'inconclusivo' => 'Consulta incompleta',
+            'inconclusivo' => 'Sem apontamentos no que foi consultado',
+            'nao_consultado' => 'Não consultado',
             default => 'Não Avaliado',
         };
+    }
+
+    /** Versão da metodologia gravada em participante_scores.metodologia_versao (2 = por eixos). */
+    public const METODOLOGIA_VERSAO = 2;
+
+    /**
+     * Score de Risco por eixos a partir do `resultado_dados`. Ver
+     * docs/produtos/score-risco/score-risco-eixos.md.
+     *
+     * @return array{eixos: array<string, array>, score_total: ?int, classificacao: string, cobertura: array, a_favor: list<string>}
+     */
+    public function avaliar(array $dados): array
+    {
+        $documento = preg_replace('/\D/', '', (string) ($dados['_alvo_contexto']['documento'] ?? ''));
+        $ehCpf = strlen((string) $documento) === 11 || (is_array($dados['cadastro_pf'] ?? null) && ! isset($dados['situacao_cadastral']));
+
+        return app(\App\Services\Risco\AvaliadorRisco::class)->avaliar(
+            app(\App\Services\Risco\ClassificadorSinais::class)->sinais($dados),
+            $ehCpf,
+        );
+    }
+
+    /**
+     * Linhas de exibição por eixo (web + PDF), na ordem da visão do ator. A visão só ordena —
+     * o veredito é o mesmo para quem olha. Sem eixos (linha anterior ao recálculo) devolve os
+     * seis eixos "Não consultado".
+     *
+     * @return array<string, array{label:string, classificacao:string, rotulo:string, hex:string, score:?int, avaliado:bool, coberto:bool, motivos:list<string>, cobertura_texto:string, desatualizado:bool}>
+     */
+    public function detalharEixos(?array $eixos, ?string $visao = null): array
+    {
+        $out = [];
+        foreach (\App\Services\Risco\Eixo::ordemPara($visao) as $eixo) {
+            $e = (array) ($eixos[$eixo] ?? []);
+            $classificacao = (string) ($e['classificacao'] ?? 'nao_consultado');
+            $avaliado = ($e['score'] ?? null) !== null;
+            $semResposta = (int) ($e['fontes_sem_resposta'] ?? 0);
+            $avaliadas = (int) ($e['fontes_avaliadas'] ?? 0);
+            $desatualizado = (bool) ($e['desatualizado'] ?? false);
+
+            $cobertura = match (true) {
+                $avaliado => $avaliadas.' '.($avaliadas === 1 ? 'fonte consultada' : 'fontes consultadas')
+                    .($semResposta > 0 ? ", {$semResposta} sem resposta" : ''),
+                $semResposta > 0 => 'Sem resposta da origem',
+                default => 'Não consultado',
+            };
+            if ($desatualizado) {
+                $cobertura .= ' · desatualizado';
+            }
+
+            $out[$eixo] = [
+                'label' => \App\Services\Risco\Eixo::label($eixo),
+                'classificacao' => $classificacao,
+                // Eixo limpo diz o fato ("Sem apontamentos"), não "Baixo Risco": o selo verde é do
+                // global e só sai com cobertura; num dossiê crítico um "Baixo Risco" parcial confunde.
+                'rotulo' => match (true) {
+                    ! $avaliado => 'Não consultado',
+                    $classificacao === 'baixo' => 'Sem apontamentos',
+                    default => $this->getLabelClassificacao($classificacao),
+                },
+                'hex' => $this->getCorClassificacao($avaliado ? $classificacao : 'nao_avaliado'),
+                'score' => $avaliado ? (int) $e['score'] : null,
+                'avaliado' => $avaliado,
+                'coberto' => (bool) ($e['coberto'] ?? false),
+                'motivos' => array_values((array) ($e['motivos'] ?? [])),
+                'cobertura_texto' => $cobertura,
+                'desatualizado' => $desatualizado,
+            ];
+        }
+
+        return $out;
+    }
+
+    /**
+     * Motivos dos eixos adversos, do mais grave para o menos grave: primeiro o principal de cada
+     * eixo (para o resumo curto citar eixos diferentes), depois os demais.
+     *
+     * @return list<string>
+     */
+    public function motivosOrdenados(?array $eixos): array
+    {
+        $rank = ['critico' => 3, 'alto' => 2, 'medio' => 1];
+        $adversos = array_filter((array) $eixos, fn ($e) => is_array($e) && isset($rank[$e['classificacao'] ?? '']));
+        uasort($adversos, fn (array $a, array $b) => $rank[$b['classificacao']] <=> $rank[$a['classificacao']]);
+
+        $principais = [];
+        $demais = [];
+        foreach ($adversos as $e) {
+            $motivos = array_values(array_map('strval', (array) ($e['motivos'] ?? [])));
+            if ($motivos !== []) {
+                $principais[] = array_shift($motivos);
+                array_push($demais, ...$motivos);
+            }
+        }
+
+        return array_values(array_unique([...$principais, ...$demais]));
+    }
+
+    /** detalharEixos() na ordem da visão de quem está logado (lente, não peso). */
+    public function detalharParaAtor(?array $eixos): array
+    {
+        $user = auth()->user();
+
+        return $this->detalharEixos($eixos, $user instanceof \App\Models\User ? $user->visaoNavegacao() : null);
+    }
+
+    /**
+     * Metodologia do Score de Risco por eixos, para o PDF e o painel expansível.
+     *
+     * @return array{eixos: list<array{label:string, exemplos:string}>, faixas: list<array{label:string, faixa:string, hex:string}>, gravidades: list<array{fonte:string, regra:string}>, cobertura:string}
+     */
+    public function metodologiaEixos(): array
+    {
+        $exemplos = [
+            'cadastral' => 'Situação na Receita (CNPJ ou CPF)',
+            'fiscal' => 'CND Federal, CND Estadual, FGTS, CNDT, PGFN, CADIN e dívida ativa',
+            'judicial' => 'Certidões de tribunais e MP, pesquisas processuais, falência e recuperação judicial',
+            'credito' => 'Protestos e negativações em bureau',
+            'integridade' => 'CEIS, CNEP, TCU, sanções internacionais, mandado de prisão, trabalho escravo',
+            'ambiental' => 'IBAMA, CETESB e certidões ambientais',
+            'imovel' => 'Ônus da matrícula lida por IA, restrições do GeoSampa (tombamento, desapropriação, área contaminada) e CND de obra',
+        ];
+
+        $eixos = [];
+        foreach (\App\Services\Risco\Eixo::TODOS as $eixo) {
+            $eixos[] = ['label' => \App\Services\Risco\Eixo::label($eixo), 'exemplos' => $exemplos[$eixo]];
+        }
+
+        return [
+            'eixos' => $eixos,
+            'faixas' => [
+                ['label' => $this->getLabelClassificacao('baixo'), 'faixa' => 'nada adverso', 'hex' => $this->getCorClassificacao('baixo')],
+                ['label' => $this->getLabelClassificacao('medio'), 'faixa' => '40–50', 'hex' => $this->getCorClassificacao('medio')],
+                ['label' => $this->getLabelClassificacao('alto'), 'faixa' => '70–80', 'hex' => $this->getCorClassificacao('alto')],
+                ['label' => $this->getLabelClassificacao('critico'), 'faixa' => '90–100', 'hex' => $this->getCorClassificacao('critico')],
+            ],
+            'gravidades' => [
+                ['fonte' => 'Situação cadastral', 'regra' => 'Suspensa: alto · Inapta, baixada, nula, cancelada ou titular falecido: crítico'],
+                ['fonte' => 'Recuperação judicial, falência ou liquidação', 'regra' => 'Crítico'],
+                ['fonte' => 'CND Federal ou Estadual positiva; PGFN, CADIN, dívida ativa', 'regra' => 'Alto (dívida a partir de R$ 500 mil: crítico)'],
+                ['fonte' => 'FGTS ou CNDT positiva', 'regra' => 'Médio'],
+                ['fonte' => 'Protestos', 'regra' => 'A partir de R$ 500 mil ou 50 títulos: crítico · R$ 50 mil ou 5 títulos: alto · demais: médio'],
+                ['fonte' => 'Negativações em bureau', 'regra' => 'A partir de R$ 1 milhão ou 20: crítico · R$ 50 mil ou 5: alto · demais: médio'],
+                ['fonte' => 'Processos', 'regra' => 'Falência ou recuperação: crítico · execução ou ação penal em andamento contra o alvo: alto · demais: médio'],
+                ['fonte' => 'Certidão judicial positiva', 'regra' => 'Criminal: alto · demais: médio'],
+                ['fonte' => 'Sanções e integridade', 'regra' => 'Crítico'],
+                ['fonte' => 'Ambiental', 'regra' => 'Embargo IBAMA ou área contaminada na CETESB: alto · demais: médio'],
+                ['fonte' => 'Ônus da matrícula', 'regra' => 'Penhora, indisponibilidade, arresto, sequestro, ação averbada ou compromisso registrado: crítico · hipoteca ou alienação fiduciária: alto · demais: médio'],
+                ['fonte' => 'Restrições do imóvel (GeoSampa)', 'regra' => 'Tombamento, desapropriação, área contaminada ou melhoramento viário: alto · demais: médio'],
+            ],
+            'cobertura' => 'O pior eixo define o risco; fonte não consultada nunca conta como limpa. "Baixo Risco" exige 2 eixos cobertos além do cadastral, sem nenhum apontamento; abaixo disso o resultado é "Sem apontamentos no que foi consultado". Valores a receber no Banco Central aparecem como achado a favor e não alteram o risco.',
+        ];
     }
 
     /**
@@ -446,20 +363,11 @@ class RiskScoreService
         // na consulta nova prevalece; ausente mantém o dado anterior (a certidão antiga
         // segue datada: emissão/validade vivem dentro do próprio bloco).
         $existente = ParticipanteScore::where($chaveAlvo)->first();
-        if ($existente !== null && is_array($existente->dados_consultados)) {
-            $consultasRealizadas = array_values(array_unique(array_merge(
-                (array) ($existente->dados_consultados['consultas_realizadas'] ?? []),
-                (array) ($dados['consultas_realizadas'] ?? []),
-            )));
-            $dados = array_merge($existente->dados_consultados, $dados);
-            if ($consultasRealizadas !== []) {
-                $dados['consultas_realizadas'] = $consultasRealizadas;
-            }
-        }
+        $dados = $this->mesclarDados($existente?->dados_consultados, $dados);
 
+        // Subscores legados seguem gravados: alertas de certidão e cruzamentos do BI os leem.
         $scores = $this->calcularScores($dados);
-        $scoreTotal = $this->calcularScoreTotal($scores);
-        $classificacao = $this->classificarComCobertura($scores);
+        $avaliacao = $this->avaliar($dados);
 
         return ParticipanteScore::updateOrCreate(
             $chaveAlvo,
@@ -470,13 +378,91 @@ class RiskScoreService
                 'score_cnd_estadual' => $scores['cnd_estadual'],
                 'score_fgts' => $scores['fgts'],
                 'score_trabalhista' => $scores['trabalhista'],
-                'score_total' => $scoreTotal,
+                'score_total' => $avaliacao['score_total'],
                 'score_credito_reforma' => $this->scoreCreditoReforma($dados, $alvo),
-                'classificacao' => $classificacao,
+                'classificacao' => $avaliacao['classificacao'],
+                'eixos' => $avaliacao['eixos'],
+                'cobertura' => $avaliacao['cobertura'] + ['a_favor' => $avaliacao['a_favor']],
+                'metodologia_versao' => self::METODOLOGIA_VERSAO,
                 'ultima_consulta_em' => now(),
                 'dados_consultados' => $dados,
             ]
         );
+    }
+
+    /**
+     * Anexa ao `resultado_dados` os ônus da leitura de matrícula por IA CONCLUÍDA desses
+     * resultados (a mais recente), na chave `leitura_matricula` que o eixo Imóvel lê. Leitura
+     * pendente, ilegível ou que falhou não entra: matrícula não lida não é matrícula limpa.
+     *
+     * @param  list<int>  $resultadoIds
+     */
+    public function comLeituraMatricula(array $dados, array $resultadoIds): array
+    {
+        $resultadoIds = array_values(array_filter($resultadoIds));
+        if ($resultadoIds === []) {
+            return $dados;
+        }
+
+        $leitura = \App\Models\MatriculaLeitura::whereIn('consulta_resultado_id', $resultadoIds)
+            ->where('status', \App\Models\MatriculaLeitura::STATUS_CONCLUIDA)
+            ->orderByDesc('id')
+            ->value('leitura');
+
+        if (is_array($leitura) && array_key_exists('onus_vigentes', $leitura)) {
+            $dados['leitura_matricula'] = [
+                'onus_vigentes' => array_values((array) $leitura['onus_vigentes']),
+                'onus_cancelados' => array_values((array) ($leitura['onus_cancelados'] ?? [])),
+            ];
+        }
+
+        return $dados;
+    }
+
+    /**
+     * Leitura de matrícula concluída depois do fechamento do lote: recalcula o score persistido
+     * do alvo daquele resultado com os ônus lidos. Chamado por `LeituraMatriculaService`.
+     */
+    public function aplicarLeituraMatricula(\App\Models\MatriculaLeitura $leitura): void
+    {
+        if (! $leitura->concluida() || $leitura->consulta_resultado_id === null) {
+            return;
+        }
+
+        $resultado = ConsultaResultado::with(['participante', 'cliente'])->find($leitura->consulta_resultado_id);
+        $dados = $this->comLeituraMatricula([], [(int) $leitura->consulta_resultado_id]);
+        if ($resultado === null || $dados === []) {
+            return;
+        }
+
+        if ($resultado->participante) {
+            $this->atualizarScore($resultado->participante, $dados);
+        } elseif ($resultado->cliente) {
+            $this->atualizarScoreCliente($resultado->cliente, $dados);
+        }
+    }
+
+    /**
+     * Mescla uma consulta nova sobre os dados já consultados do alvo: chave presente na nova
+     * prevalece; ausente mantém a anterior (a certidão antiga segue datada dentro do bloco).
+     * Consulta parcial não pode apagar avaliação anterior.
+     */
+    public function mesclarDados(?array $existentes, array $novos): array
+    {
+        if (! is_array($existentes)) {
+            return $novos;
+        }
+
+        $consultasRealizadas = array_values(array_unique(array_merge(
+            (array) ($existentes['consultas_realizadas'] ?? []),
+            (array) ($novos['consultas_realizadas'] ?? []),
+        )));
+        $dados = array_merge($existentes, $novos);
+        if ($consultasRealizadas !== []) {
+            $dados['consultas_realizadas'] = $consultasRealizadas;
+        }
+
+        return $dados;
     }
 
     /**
@@ -517,8 +503,7 @@ class RiskScoreService
     }
 
     /**
-     * Rótulos canônicos das categorias avaliáveis. Ordem = ordem de $this->pesos.
-     * Fonte única — ParticipanteScore::scores_detalhados e a UI consomem daqui.
+     * Rótulos das categorias LEGADAS de calcularScores() (ParticipanteScore::scores_detalhados).
      *
      * @return array<string,string>
      */
@@ -530,167 +515,6 @@ class RiskScoreService
             'cnd_estadual' => 'CND Estadual',
             'fgts' => 'FGTS/CRF',
             'trabalhista' => 'CNDT (Trabalhista)',
-        ];
-    }
-
-    /**
-     * Cor (hex) do subscore por faixa de risco. null = não avaliado (neutro).
-     * Espelha exatamente as faixas de classificar(): 0–20, 21–50, 51–80 e 81–100.
-     */
-    public static function hexSubscore(?int $score): string
-    {
-        if ($score === null) {
-            return '#9ca3af';
-        }
-
-        return match (true) {
-            $score >= 81 => '#b91c1c',
-            $score >= 51 => '#dc2626',
-            $score >= 21 => '#b45309',
-            default => '#047857',
-        };
-    }
-
-    /**
-     * Decompõe os subscores em linhas prontas pra exibição (perfil web + PDF).
-     * Fonte única de label, pesos, contribuição e cor por categoria.
-     *
-     * `peso_pct` é mantido como alias retrocompatível do peso-base. O peso realmente aplicado
-     * na consulta é `peso_efetivo_pct`: os pesos-base das fontes avaliadas são renormalizados
-     * para 100%, exatamente como em calcularScoreTotal().
-     *
-     * @param  array<string,int|null>  $scores  saída de calcularScores()
-     * @return array<string, array{label:string, peso_pct:int, peso_base_pct:float, peso_efetivo_pct:?float, contribuicao_pontos:?float, score:int|null, avaliado:bool, classificacao:string, hex:string}>
-     */
-    public function detalhar(array $scores): array
-    {
-        $labels = self::categoriaLabels();
-        $out = [];
-        $somaPesosAvaliados = 0.0;
-        $pesosEfetivosPct = [];
-
-        foreach ($this->pesos as $categoria => $peso) {
-            if (($scores[$categoria] ?? null) !== null) {
-                $somaPesosAvaliados += $peso;
-            }
-        }
-
-        if ($somaPesosAvaliados > 0) {
-            foreach ($this->pesos as $categoria => $peso) {
-                if (($scores[$categoria] ?? null) !== null) {
-                    $pesosEfetivosPct[$categoria] = round(($peso / $somaPesosAvaliados) * 100, 1);
-                }
-            }
-
-            // Compensa somente o resíduo visual do arredondamento (ex.: 33,3 + 44,4 + 22,2
-            // = 99,9), para os pesos efetivos exibidos sempre fecharem exatamente em 100%.
-            $ultimaCategoriaAvaliada = array_key_last($pesosEfetivosPct);
-            $residuoPct = round(100 - array_sum($pesosEfetivosPct), 1);
-            if ($ultimaCategoriaAvaliada !== null && $residuoPct !== 0.0) {
-                $pesosEfetivosPct[$ultimaCategoriaAvaliada] = round(
-                    $pesosEfetivosPct[$ultimaCategoriaAvaliada] + $residuoPct,
-                    1
-                );
-            }
-        }
-
-        foreach ($this->pesos as $categoria => $peso) {
-            $valor = $scores[$categoria] ?? null;
-            $avaliado = $valor !== null;
-            $pesoEfetivo = $avaliado && $somaPesosAvaliados > 0
-                ? $peso / $somaPesosAvaliados
-                : null;
-            $classificacao = $this->classificarCategoria($categoria, $valor);
-
-            $out[$categoria] = [
-                'label' => $labels[$categoria] ?? $categoria,
-                'peso_pct' => (int) round($peso * 100),
-                'peso_base_pct' => round($peso * 100, 1),
-                'peso_efetivo_pct' => $pesosEfetivosPct[$categoria] ?? null,
-                'contribuicao_pontos' => $pesoEfetivo !== null ? round($valor * $pesoEfetivo, 1) : null,
-                'score' => $valor,
-                'avaliado' => $avaliado,
-                'classificacao' => $classificacao,
-                'hex' => $this->getCorClassificacao($classificacao),
-            ];
-        }
-
-        return $out;
-    }
-
-    /** Classificação visual da categoria, incluindo o piso específico da fonte irregular. */
-    private function classificarCategoria(string $categoria, ?int $score): string
-    {
-        if ($score === null) {
-            return 'nao_avaliado';
-        }
-
-        if ($score === 0) {
-            return 'baixo';
-        }
-
-        if ($categoria === 'cadastral') {
-            return $score >= 100 ? 'critico' : ($score >= 50 ? 'alto' : $this->classificar($score));
-        }
-
-        if (isset(self::GRAVIDADE_CERTIDAO[$categoria])) {
-            return self::GRAVIDADE_CERTIDAO[$categoria]['piso'];
-        }
-
-        return $this->classificar($score);
-    }
-
-    /**
-     * Retorna os pesos configurados.
-     */
-    public function getPesos(): array
-    {
-        return $this->pesos;
-    }
-
-    /**
-     * Metodologia do score em formato exibível (PDF do Score Fiscal e afins).
-     * Fonte única: lê pesos, penalidades, faixas e pisos REAIS do service — se a
-     * regra mudar aqui, o texto exibido acompanha sem editar view.
-     *
-     * @return array{categorias: array<int, array{label:string, peso_pct:int, penalidade:int|null}>, faixas: array<int, array{label:string, faixa:string, hex:string}>, pisos: array<int, array{fonte:string, piso:string}>, cobertura:string}
-     */
-    public function metodologia(): array
-    {
-        $labels = self::categoriaLabels();
-
-        $categorias = [];
-        foreach ($this->pesos as $categoria => $peso) {
-            $categorias[] = [
-                'label' => $labels[$categoria] ?? $categoria,
-                'peso_pct' => (int) round($peso * 100),
-                'penalidade' => $this->penalidadeIrregular[$categoria] ?? null,
-            ];
-        }
-
-        $faixas = [
-            ['label' => $this->getLabelClassificacao('baixo'), 'faixa' => '0–20', 'hex' => $this->getCorClassificacao('baixo')],
-            ['label' => $this->getLabelClassificacao('medio'), 'faixa' => '21–50', 'hex' => $this->getCorClassificacao('medio')],
-            ['label' => $this->getLabelClassificacao('alto'), 'faixa' => '51–80', 'hex' => $this->getCorClassificacao('alto')],
-            ['label' => $this->getLabelClassificacao('critico'), 'faixa' => '81–100', 'hex' => $this->getCorClassificacao('critico')],
-        ];
-
-        $pisos = [
-            ['fonte' => 'Situação cadastral INAPTA/BAIXADA/NULA', 'piso' => $this->getLabelClassificacao('critico')],
-            ['fonte' => 'Situação cadastral SUSPENSA', 'piso' => $this->getLabelClassificacao('alto')],
-        ];
-        foreach (self::GRAVIDADE_CERTIDAO as $categoria => $regra) {
-            $pisos[] = [
-                'fonte' => ($labels[$categoria] ?? $categoria).' positiva (irregular)',
-                'piso' => $this->getLabelClassificacao($regra['piso']),
-            ];
-        }
-
-        return [
-            'categorias' => $categorias,
-            'faixas' => $faixas,
-            'pisos' => $pisos,
-            'cobertura' => 'CND Federal + mais uma certidão de regularidade (CND Estadual, FGTS ou CNDT) avaliadas; abaixo disso a classificação é Consulta incompleta (nunca "Baixo" sem regularidade consultada).',
         ];
     }
 

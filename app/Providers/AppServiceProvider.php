@@ -133,8 +133,14 @@ class AppServiceProvider extends ServiceProvider
             // Caminho DIRETO da acima (app de certidões do PJe + captcha de imagem comprado). Fora da
             // vitrine: o `CaminhoDiretoResolver` troca a instância no job quando `pronta()`.
             new \App\Services\Consultas\Fontes\Advocacia\CeatDigitalTrtDiretaFonte,
+            // A mesma CEAT Digital com o TRT FIXO, uma por região: só a busca processual nacional
+            // as consulta (fora do catálogo). Spec: docs/plataforma/api/busca-processual-nacional.md §10.
+            ...array_map(fn (int $trt) => new \App\Services\Consultas\Fontes\Advocacia\CeatDigitalTrtNacionalFonte($trt), range(1, 24)),
             // Caminho DIRETO da `ceat_trt` nos TRTs cuja CEAT oficial é o próprio app do PJe.
             new \App\Services\Consultas\Fontes\Advocacia\CeatTrtDiretaFonte,
+            // A mesma física com o TRT FIXO, só nos TRTs de acervo próprio: só a busca nacional as
+            // consulta (fora do catálogo). Spec: docs/plataforma/api/busca-processual-nacional.md §11.
+            ...array_map(fn (int $trt) => new \App\Services\Consultas\Fontes\Advocacia\CeatTrtNacionalFonte($trt), \App\Services\Consultas\Fontes\Advocacia\CeatTrtNacionalFonte::TRTS),
             new \App\Services\Consultas\Fontes\Advocacia\CertidaoMptFonte,
             // Caminho DIRETO da acima (site da PRT + reCAPTCHA comprado). Fora da vitrine: o
             // `CaminhoDiretoResolver` troca a instância no job quando `pronta()`.
@@ -151,6 +157,20 @@ class AppServiceProvider extends ServiceProvider
             new \App\Services\Consultas\Fontes\Advocacia\CreditoScorePfFonte,
             new \App\Services\Consultas\Fontes\Advocacia\CreditoScorePjFonte,
             new \App\Services\Consultas\Fontes\Advocacia\CadastroQuodFonte,
+            new \App\Services\Consultas\Fontes\Veicular\ConsultaVeicularNacionalFonte,
+            new \App\Services\Consultas\Fontes\Veicular\BuskarTotalFonte,
+            new \App\Services\Consultas\Fontes\Veicular\RecallFonte,
+            new \App\Services\Consultas\Fontes\Veicular\FipeFonte,
+            new \App\Services\Consultas\Fontes\Veicular\ProprietarioAtualFonte,
+            new \App\Services\Consultas\Fontes\Veicular\AgregadosFonte,
+            new \App\Services\Consultas\Fontes\Veicular\SinistroFonte,
+            new \App\Services\Consultas\Fontes\Veicular\RenajudVeicularFonte,
+            new \App\Services\Consultas\Fontes\Veicular\RenainfFonte,
+            new \App\Services\Consultas\Fontes\Veicular\GravameFonte,
+            new \App\Services\Consultas\Fontes\Veicular\EnderecoTelefonePlacaFonte,
+            new \App\Services\Consultas\Fontes\Veicular\RouboFurtoFonte,
+            new \App\Services\Consultas\Fontes\Veicular\LeilaoScoreFonte,
+            new \App\Services\Consultas\Fontes\Credito\SerasaFonte,
             new \App\Services\Consultas\Fontes\Advocacia\RendaPresumidaFonte,
             new \App\Services\Consultas\Fontes\Advocacia\CenprotSpProtestosFonte,
             new \App\Services\Consultas\Fontes\Advocacia\FalenciasFonte,
@@ -358,6 +378,7 @@ class AppServiceProvider extends ServiceProvider
             // alvo, no ProcessarConsultaJob. Instanciada e exercida antes de entrar nesta lista
             // (ver o aviso acima: erro de instanciação aqui derruba a aplicação INTEIRA em 500).
             new \App\Services\Consultas\Fontes\Advocacia\CndEstadualDiretaMgFonte,
+            new \App\Services\Consultas\Fontes\CndEstadualPropriaFonte,
             // CND Federal emitida DIRETO no portal da Receita, por robô em nó amd64. Caminho de
             // EXECUÇÃO da `cnd_federal`, não produto novo — quem escolhe é o `CaminhoDiretoResolver`.
             //
@@ -576,6 +597,11 @@ class AppServiceProvider extends ServiceProvider
              */
             new \App\Services\Consultas\Fontes\Advocacia\Trf6EprocProcessosFonte,
             new \App\Services\Consultas\Fontes\Advocacia\Trf6EprocSegundoGrauFonte,
+            // TRF2 — eproc da JFRJ, da JFES e do 2º grau (16/11/2026), nomes de campo sorteados. Desligadas
+            // até a medição paga: fora de `fontes_publicas_liberadas` e com o portal em `habilitado: false`.
+            new \App\Services\Consultas\Fontes\Advocacia\Trf2EprocRjPrimeiroGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\Trf2EprocEsPrimeiroGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\Trf2EprocSegundoGrauFonte,
             new \App\Services\Consultas\Fontes\Advocacia\TjtoSprocHistoricoFonte,
             new \App\Services\Consultas\Fontes\Advocacia\TjtoEprocPrimeiroGrauFonte,
             new \App\Services\Consultas\Fontes\Advocacia\TjtoEprocSegundoGrauFonte,
@@ -619,8 +645,8 @@ class AppServiceProvider extends ServiceProvider
             // TJMT — Consulta Processual unificada (PJe 1º/2º, Apolo, Projudi), busca única, JSON
             // público sem captcha (2026-10-15). Ver docs/provedores/tjmt/consulta-processual.md.
             new \App\Services\Consultas\Fontes\Advocacia\TjmtProcessosFonte,
-            // TRF1 — consulta pública do PJe 1.x (1º e 2º grau), sem captcha, partição por data de
-            // autuação contra o teto de 30 (2026-10-16). Ver docs/provedores/trf1/pje-consulta-publica.md.
+            // TRF1 — API JSON da consulta pública do PJe 2.x (1º e 2º grau), sem captcha, partição por
+            // data de autuação contra o teto de 300 (13/11/2026). Ver docs/provedores/trf1/README.md.
             new \App\Services\Consultas\Fontes\Advocacia\Trf1PjeProcessosFonte,
             // TJMG — PJe 1.x só por número, 1º grau (2026-10-23): o `5…` que ainda não migrou para o
             // eproc. DEPOIS do eproc do TJMG, que segue dono do destino sem número (preço e cobertura).
@@ -630,6 +656,32 @@ class AppServiceProvider extends ServiceProvider
             // e-SAJ. DEPOIS do e-SAJ do TJCE, que segue dono do destino sem número. Ver docs/provedores/tjce/pje.md.
             new \App\Services\Consultas\Fontes\Advocacia\TjcePjePrimeiroGrauFonte,
             new \App\Services\Consultas\Fontes\Advocacia\TjcePjeSegundoGrauFonte,
+            // AP, MA e RO — PJe 1.x por número e por CPF/CNPJ, 1º e 2º grau (14/11/2026): único sistema
+            // público desses tribunais. Portais em `consultas.providers.pje_legado.portais`.
+            new \App\Services\Consultas\Fontes\Advocacia\TjapPjePrimeiroGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjapPjeSegundoGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjmaPjePrimeiroGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjmaPjeSegundoGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjroPjePrimeiroGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjroPjeSegundoGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjpePjePrimeiroGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjpePjeSegundoGrauFonte,
+            // TRF5 — PJe 1.x do 2º grau por número e por CPF/CNPJ (15/11/2026); o 1º grau fica fora
+            // (a origem renderiza uma linha só). Portal em `consultas.providers.pje_legado.portais.trf5`.
+            new \App\Services\Consultas\Fontes\Advocacia\Trf5PjeSegundoGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\Trf5PjePrimeiroGrauFonte,
+            // TRF3 — PJe 1.x do 1º grau por número e CPF/CNPJ (15/11/2026), pela ponte do navegador
+            // honesto (Akamai). Portal em `consultas.providers.pje_legado.portais.trf3`.
+            new \App\Services\Consultas\Fontes\Advocacia\Trf3PjePrimeiroGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\Trf3PjeSegundoGrauFonte,
+            // TJRN — PJe 2.x pela ponte do navegador (16/11/2026), CNPJ nos dois graus.
+            new \App\Services\Consultas\Fontes\Advocacia\TjrnPjePrimeiroGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjrnPjeSegundoGrauFonte,
+            // TJPB — PJe 1.x do 1º grau pela ponte, com o desafio do Cloudflare (16/11/2026).
+            new \App\Services\Consultas\Fontes\Advocacia\TjpbPjePrimeiroGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjrrProjudiPrimeiroGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjpaProcessosFonte,
+            ...\App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte::instancias(),
             // TJMT — certidões online do SEC (2026-10-15): cível e criminal de 1º e 2º grau e as duas
             // para fins eleitorais, PF. Ver docs/provedores/tjmt/certidoes-sec.md.
             ...array_map(
@@ -765,6 +817,8 @@ class AppServiceProvider extends ServiceProvider
             new \App\Services\Consultas\Fontes\Advocacia\Trt10PjeConsultaApiSegundoGrauFonte,
             new \App\Services\Consultas\Fontes\Advocacia\Trt11PjeConsultaApiPrimeiroGrauFonte,
             new \App\Services\Consultas\Fontes\Advocacia\Trt11PjeConsultaApiSegundoGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\Trt12PjeConsultaApiPrimeiroGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\Trt12PjeConsultaApiSegundoGrauFonte,
             new \App\Services\Consultas\Fontes\Advocacia\Trt13PjeConsultaApiPrimeiroGrauFonte,
             new \App\Services\Consultas\Fontes\Advocacia\Trt13PjeConsultaApiSegundoGrauFonte,
             new \App\Services\Consultas\Fontes\Advocacia\Trt14PjeConsultaApiPrimeiroGrauFonte,

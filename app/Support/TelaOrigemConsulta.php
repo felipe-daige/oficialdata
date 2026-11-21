@@ -55,6 +55,8 @@ final class TelaOrigemConsulta
         'novo-participante' => 'cadastros',
         'minha-empresa' => 'cadastros',
         'dashboard' => 'dashboard',
+        // Pedido confirmado no cartão do chat (`CestaConsulta`): mesma execução da tela, outra porta.
+        'assistente' => 'assistente',
     ];
 
     private const ROTULOS = [
@@ -69,6 +71,7 @@ final class TelaOrigemConsulta
         self::SUPORTE => 'Suporte',
         'cadastros' => 'Cadastros',
         'dashboard' => 'Dashboard',
+        'assistente' => 'Clara · IA',
         self::MONITORAMENTO_AUTO => 'Monitoramento automático',
         self::RENOVACAO_CERTIDAO => 'Renovação de certidão',
         self::OUTRA => 'Outra tela',

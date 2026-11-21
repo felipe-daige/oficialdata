@@ -54,16 +54,6 @@ class ConsultaReportService
     /** Identificação e alcance da pesquisa, sem transformar fontes pendentes em consultas concluídas. */
     private function capaRelatorio(ConsultaLote $lote, Collection $detalhes): array
     {
-        $temas = [
-            'cadastrais' => 'Cadastros e registros',
-            'certidoes_judiciais' => 'Certidões judiciais',
-            'certidoes_federais' => 'Certidões federais e trabalhistas',
-            'certidoes_estaduais' => 'Certidões estaduais e municipais',
-            'processual' => 'Pesquisas processuais',
-            'passivo' => 'Débitos e restrições',
-            'credito' => 'Crédito e restrições (bureau)',
-            'integridade' => 'Sanções e integridade',
-        ];
         $fontes = $detalhes->flatMap(fn (array $d) => $d['blocos'] ?? [])
             ->filter(fn (array $b) => ! empty($b['chave']) && ! empty($b['titulo']))
             ->mapWithKeys(fn (array $b) => [$b['chave'] => $b['titulo']]);
@@ -75,8 +65,7 @@ class ConsultaReportService
         }
         $grupos = [];
         foreach ($fontes as $chave => $titulo) {
-            $tema = $temas[config('consultas.fonte_etapa.'.$chave)] ?? 'Outras fontes';
-            $grupos[$tema][] = $titulo;
+            $grupos[$this->temaDaFonte((string) $chave)][] = $titulo;
         }
         $datas = $lote->resultados()->whereNotNull('consultado_em')
             ->selectRaw('min(consultado_em) as inicio, max(consultado_em) as fim')->first();
@@ -89,6 +78,48 @@ class ConsultaReportService
             'periodo_consulta' => $inicio === $fim ? $inicio : $inicio.' a '.$fim,
             'escopo' => $grupos,
         ];
+    }
+
+    /**
+     * Assunto sob o qual a fonte aparece no relatório. Fonte de processo por tribunal (e-SAJ, eproc,
+     * PJe, Projudi) quase nunca está em `consultas.fonte_etapa`: quem a identifica é o contrato
+     * `FonteProcessual`. Sem isso, o lote 1135 listava 1 fonte em "Pesquisas processuais" e as
+     * outras 30, também processuais, em "Outras fontes".
+     */
+    public function temaDaFonte(string $chave): string
+    {
+        $temas = [
+            'cadastrais' => 'Cadastros e registros',
+            'certidoes_judiciais' => 'Certidões judiciais',
+            'certidoes_federais' => 'Certidões federais e trabalhistas',
+            'certidoes_estaduais' => 'Certidões estaduais e municipais',
+            'processual' => 'Pesquisas processuais',
+            'passivo' => 'Débitos e restrições',
+            'passivos' => 'Débitos e restrições',
+            'patrimonio' => 'Patrimônio e participações',
+            'imoveis' => 'Imóveis',
+            'ambiental' => 'Meio ambiente',
+            'credito' => 'Crédito e restrições (bureau)',
+            'integridade' => 'Sanções e integridade',
+        ];
+        // Antes do mapa de etapas: lá estas buscas dividem a etapa "cadastrais" do strip de progresso.
+        if (in_array($chave, ['busca_cpf_por_nome', 'titular_telefone', 'titular_email', 'confirmacao_veicular', 'investigativa_cpf'], true)) {
+            return 'Localização e titularidade';
+        }
+        $etapa = config('consultas.fonte_etapa.'.$chave);
+        if (isset($temas[$etapa])) {
+            return $temas[$etapa];
+        }
+        if ($chave !== '' && app(\App\Services\Consultas\FonteRegistry::class)->get($chave) instanceof \App\Services\Consultas\Contracts\FonteProcessual) {
+            return $temas['processual'];
+        }
+
+        // Certidão de tribunal fora do mapa de etapas (TJGO manual, licitação etc.).
+        if (preg_match('/^(certidao_(tj|trf|trt|stj|stf|tst|mp)|ceat_)/', $chave)) {
+            return $temas['certidoes_judiciais'];
+        }
+
+        return 'Outras consultas';
     }
 
     /**
@@ -190,6 +221,10 @@ class ConsultaReportService
             $situacao = trim((string) ($resultado->getSituacaoCadastralLabel() ?? ''));
             $scoreData = $resultado->calcularScore();
 
+            $blocos = $resultado->status === ConsultaResultado::STATUS_SUCESSO
+                ? $this->detalhePresenter->blocos($resultado, $esperadasCert)
+                : [];
+
             return [
                 'resultado_id' => $resultado->id,
                 'participante_id' => $resultado->participante_id,
@@ -209,18 +244,25 @@ class ConsultaReportService
                     && empty($dados['investigativa_cpf']['comprovante_excluido_em'])
                     ? (array) ($dados['investigativa_cpf']['enderecos'] ?? []) : [],
                 'error_message' => $resultado->publicErrorMessage(),
-                'consultado_em' => $resultado->consultado_em?->format('d/m/Y H:i'),
+                // Horário de Brasília, o mesmo da capa: o format() cru devolvia UTC e o miolo do PDF
+                // mostrava a consulta 3 h depois do que a capa dizia (lote 1135).
+                'consultado_em' => $resultado->consultado_em ? HoraBr::de($resultado->consultado_em) : null,
                 'resumo' => $resultado->status === ConsultaResultado::STATUS_SUCESSO
                     ? $this->detalhePresenter->resumoTextual($resultado)
                     : null,
-                'blocos' => $resultado->status === ConsultaResultado::STATUS_SUCESSO
-                    ? $this->detalhePresenter->blocos($resultado, $esperadasCert)
-                    : [],
+                'blocos' => $blocos,
+                // Busca por telefone, placa, e-mail ou nome: o relatório abre pelo termo pesquisado.
+                'busca' => $resultado->status === ConsultaResultado::STATUS_SUCESSO
+                    ? \App\Support\Consultas\BuscaReversa::de($lote->fontes_selecionadas, $dados) : null,
+                // Mesmos blocos, organizados para leitura: uma linha por fonte, destaque no topo.
+                'quadro' => \App\Support\Reports\QuadroFontesPdf::de($blocos, fn (string $chave) => $this->temaDaFonte($chave)),
                 'qsa' => $dados['qsa'] ?? null,
                 'fiscal_resumo' => $fiscalResumo,
                 'score_total' => $scoreData['score_total'],
                 'classificacao' => $scoreData['classificacao'],
-                'score_detalhamento' => $this->riskScoreService->detalhar($scoreData['scores']),
+                'score_detalhamento' => $this->riskScoreService->detalharParaAtor($scoreData['eixos'] ?: null),
+                'score_cobertura' => $scoreData['cobertura'],
+                'score_a_favor' => $scoreData['a_favor'],
             ];
         });
     }

@@ -98,15 +98,17 @@ class AdminQualificacoesController extends Controller
         $dados = $request->validate([
             'valor' => ['sometimes', 'numeric', 'in:0'],
             'observacao' => ['nullable', 'string', 'max:1000'],
+            'tipo' => ['sometimes', 'string', \Illuminate\Validation\Rule::in(array_keys(\App\Support\TrialOferta::manuais()))],
         ]);
+        $tipo = (string) ($dados['tipo'] ?? \App\Support\TrialOferta::MANUAL_COMERCIAL);
 
         try {
-            $liberado = $this->bonus->concluir($qualificacao, $request->user(), (float) ($dados['valor'] ?? 0), $dados['observacao'] ?? null);
+            $liberado = $this->bonus->concluir($qualificacao, $request->user(), (float) ($dados['valor'] ?? 0), $dados['observacao'] ?? null, $tipo);
         } catch (BonusQualificacaoRecusado $e) {
             return back()->withErrors(['bonus' => $e->getMessage()]);
         }
 
-        return back()->with('status', 'Trial do '.\App\Support\TrialOferta::plano().' aprovado por '.config('trial.validade_dias').' dias, sem bônus de saldo.');
+        return back()->with('status', 'Trial do '.\App\Support\TrialOferta::planoNomeDe($tipo).' aprovado por '.\App\Support\TrialOferta::diasDe($tipo).' dias, sem bônus de saldo.');
     }
 
     /** Outros cadastros com o mesmo telefone, CPF ou documento. Só informa — nunca bloqueia. */

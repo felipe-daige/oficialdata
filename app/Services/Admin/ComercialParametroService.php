@@ -42,6 +42,15 @@ class ComercialParametroService
      * @var array<string, array{rotulo: string, tipo: string, default: int|float, dica?: string, opcoes?: array<string,string>, grupo?: string, unidade?: string}>
      */
     public const DEFAULTS = [
+        // Verificação de celular obrigatória para TODOS (docs/plataforma/verificacao-celular.md).
+        // Nasce desligada: só liga depois do piloto na conta do Felipe.
+        'celular_obrigatorio' => [
+            'rotulo' => 'Confirmação de celular obrigatória',
+            'tipo' => 'int',
+            'default' => 0,
+            'opcoes' => ['0' => 'Desligada', '1' => 'Ligada para todos'],
+            'dica' => 'Ligada, todo usuário confirma o celular por código no WhatsApp antes de usar o sistema.',
+        ],
         // Teto de gasto MENSAL, em R$, com a API de mapas do Google (prévia de endereço do canvas
         // de investigação). Editado em /app/admin/mapas, ao lado da curva de consumo que ele freia
         // — número de teto sem o gasto à vista é palpite. `0` = sem freio.

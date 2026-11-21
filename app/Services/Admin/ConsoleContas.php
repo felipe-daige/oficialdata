@@ -19,6 +19,27 @@ class ConsoleContas
     {
         $query = $this->contasAtuais()->with(['owner.subscription.plan', 'owner.accountMembership.account.owner'])
             ->withCount('members')->withCount('activeInvitations');
+        $consultas = DB::table('consulta_lotes')->selectRaw('count(*)')
+            ->whereColumn('consulta_lotes.user_id', 'accounts.owner_user_id')
+            ->where('consulta_lotes.created_at', '>=', now()->subDays(30));
+        $varreduras = DB::table('monitoramento_execucoes as e')->selectRaw('count(*)')
+            ->where(function ($q) {
+                $q->whereColumn('e.user_id', 'accounts.owner_user_id')
+                    ->orWhereExists(fn ($m) => $m->selectRaw('1')->from('account_members as equipe')
+                        ->whereColumn('equipe.account_id', 'accounts.id')->whereColumn('equipe.user_id', 'e.user_id'));
+            })
+            ->where('e.created_at', '>=', now()->subDays(30))
+            ->where('e.desfecho', '<>', 'nao_executada');
+        // CNPJ monitorado já vira lote; processo, parte e OAB têm registro próprio.
+        $totalSql = '(('.$consultas->toSql().') + ('.$varreduras->toSql().'))';
+        $bindings = [...$consultas->getBindings(), ...$varreduras->getBindings()];
+        $query->addSelect(['solicitadas_30d' => clone $consultas, 'varreduras_30d' => clone $varreduras])
+            ->selectRaw($totalSql.' as consultas_30d', $bindings);
+        foreach (['consultas_min' => '>=', 'consultas_max' => '<='] as $campo => $operador) {
+            if (isset($filtros[$campo]) && $filtros[$campo] !== '') {
+                $query->whereRaw($totalSql.' '.$operador.' ?', [...$bindings, (int) $filtros[$campo]]);
+            }
+        }
         $busca = trim((string) ($filtros['q'] ?? ''));
         if ($busca !== '') {
             $like = '%'.addcslashes($busca, '%_\\').'%';
@@ -32,13 +53,17 @@ class ConsoleContas
             $query->whereHas('owner.subscription', fn ($q) => $q->where('subscription_plan_id', $filtros['plano'])->where('status', 'ativa'));
         }
         $ordenar = $filtros['ordenar'] ?? 'created_at';
-        if ($ordenar === 'credits') {
+        if ($ordenar === 'consultas_30d') {
+            $query->orderByDesc('consultas_30d');
+        } elseif ($ordenar === 'credits') {
             $query->orderByDesc(User::select('credits')->whereColumn('users.id', 'accounts.owner_user_id'));
         } else {
             $query->orderBy($ordenar === 'nome' ? 'nome' : 'created_at', $ordenar === 'nome' ? 'asc' : 'desc');
         }
         $pagina = $query->orderBy('accounts.id')->paginate(20)->withQueryString();
+        $usos = app(UsoContas::class)->porTitulares($pagina->pluck('owner_user_id')->all());
         foreach ($pagina as $conta) {
+            $conta->uso_console = $usos[$conta->owner_user_id];
             $owner = $conta->owner;
             if ($owner->accountMembership?->account?->owner_user_id === $owner->id) {
                 $owner->accountMembership->account->setRelation('owner', $owner);
@@ -66,12 +91,16 @@ class ConsoleContas
         $titular = $conta->owner;
         $membros = $conta->members->reject(fn ($m) => $m->user_id === $titular->id);
         $movimento = DB::table('credit_transactions')->where('user_id', $titular->id)->where('created_at', '>=', now()->subDays(30));
+        $varreduras = DB::table('monitoramento_execucoes')->whereIn('user_id', $conta->members->pluck('user_id')->push($titular->id)->unique())
+            ->where('created_at', '>=', now()->subDays(30))->where('desfecho', '<>', 'nao_executada')->count();
 
         return [
             'tipo' => 'conta', 'id' => $id, 'titulo' => $conta->nome, 'titular' => $titular,
             'pessoas' => $membros->map(fn ($m) => ['id' => $m->user_id, 'nome' => trim($m->user?->name.' '.$m->user?->sobrenome), 'papel' => $m->papel])->prepend(['id' => $titular->id, 'nome' => trim($titular->name.' '.$titular->sobrenome), 'papel' => 'Responsável']),
             'plano' => $this->entitlements->planFor($titular)->nome, 'saldo' => $titular->is_admin ? null : $titular->credits,
             'consumo' => $titular->is_admin ? 0.0 : abs((float) (clone $movimento)->where('amount', '<', 0)->sum('amount')),
+            'varreduras' => $varreduras,
+            'uso' => app(UsoContas::class)->porTitulares([$titular->id])[$titular->id],
             'pedidos' => DB::table('consulta_lotes')->where('user_id', $titular->id)->where('created_at', '>=', now()->subDays(30))->count(),
             'ultima' => DB::table('account_activity_logs')->where('account_id', $id)->max('created_at'),
             'assentos' => $this->accounts->seatsUsed($conta), 'inclusos' => $this->accounts->seatsIncluded($conta),

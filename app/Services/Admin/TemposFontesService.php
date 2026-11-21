@@ -5,7 +5,9 @@ namespace App\Services\Admin;
 use App\Models\CertidaoPedido;
 use App\Models\FonteChamada;
 use App\Models\PesquisaPreviaPedido;
+use App\Services\Consultas\Cartorio\ExpedienteCartorio;
 use App\Support\NomeFonte;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -113,6 +115,104 @@ class TemposFontesService
         usort($linhas, fn ($a, $b) => ($b['mediana_s'] ?? 0) <=> ($a['mediana_s'] ?? 0));
 
         return $linhas;
+    }
+
+    /** As 3 APIs de matrícula, na ordem da cadeia: achar o imóvel → ler → certidão com fé pública. */
+    public const SERVICOS_MATRICULA = [
+        'pesquisa_previa_bens' => 'Pesquisa prévia',
+        'registradores_matricula' => 'Visualização',
+        'registradores_certidao' => 'Inteiro teor',
+    ];
+
+    /** Rótulo da linha de pedido sem UF gravada — fica no fim, nunca some da conta. */
+    public const SEM_UF = '—';
+
+    /**
+     * Tempo de entrega das matrículas POR UF (2026-11-13): "quanto demora no estado X?" é a pergunta
+     * que todo cliente faz. Histórico inteiro, não o período da tela: a amostra por UF é pequena e
+     * a data da última entrega já diz se o número está velho. O inteiro teor também sai em minutos
+     * ÚTEIS, porque o cartório promete "4 horas úteis" e o relógio corrido de um pedido de sexta
+     * parece atraso.
+     *
+     * Serviço com menos de `$minAmostra` entregas na UF vem `null` (a futura doc pública corta aí).
+     *
+     * @return list<array{uf: string, total: int, servicos: array<string, ?array{entregues: int, mediana_s: int, p90_s: int, ultimo_em: CarbonImmutable, mediana_uteis_min: ?int}>}>
+     */
+    public function matriculasPorUf(int $minAmostra = 1): array
+    {
+        $certidoes = DB::select("
+            SELECT tipo AS servico, alvo_contexto->>'uf' AS uf, solicitado_em AS inicio, concluido_em AS fim
+            FROM certidao_pedidos
+            WHERE tipo IN (?, ?) AND estado IN (?, ?)
+              AND solicitado_em IS NOT NULL AND concluido_em >= solicitado_em
+        ", ['registradores_matricula', 'registradores_certidao', CertidaoPedido::DISPONIVEL, CertidaoPedido::BAIXADA]);
+
+        $pesquisas = DB::select("
+            SELECT 'pesquisa_previa_bens' AS servico, uf, enfileirado_em AS inicio, respondido_em AS fim
+            FROM pesquisa_previa_pedidos
+            WHERE estado IN (?, ?) AND enfileirado_em IS NOT NULL AND respondido_em >= enfileirado_em
+        ", [PesquisaPreviaPedido::RESPONDIDO, PesquisaPreviaPedido::VAZIO]);
+
+        // Colunas naive gravadas em UTC (convenção da casa) — parse explícito em UTC.
+        $grupos = [];
+        foreach (array_merge($certidoes, $pesquisas) as $l) {
+            // Só sigla de duas letras vira linha própria; dado sujo ("Mato Grosso") cai em SEM_UF.
+            $uf = strtoupper(trim((string) $l->uf));
+            $grupos[preg_match('/^[A-Z]{2}$/', $uf) === 1 ? $uf : self::SEM_UF][$l->servico][] = [
+                CarbonImmutable::parse($l->inicio, 'UTC'),
+                CarbonImmutable::parse($l->fim, 'UTC'),
+            ];
+        }
+
+        $expediente = ExpedienteCartorio::de((array) config('consultas.registradores.expediente', []));
+
+        $linhas = [];
+        foreach ($grupos as $uf => $porServico) {
+            $servicos = [];
+            $total = 0;
+            foreach (array_keys(self::SERVICOS_MATRICULA) as $servico) {
+                $pedidos = $porServico[$servico] ?? [];
+                $total += count($pedidos);
+                if ($pedidos === [] || count($pedidos) < $minAmostra) {
+                    $servicos[$servico] = null;
+
+                    continue;
+                }
+
+                $segundos = array_map(fn (array $p) => $p[1]->getTimestamp() - $p[0]->getTimestamp(), $pedidos);
+                sort($segundos);
+                $uteis = null;
+                if ($servico === 'registradores_certidao') {
+                    $minutos = array_map(fn (array $p) => $expediente->minutosUteisEntre($p[0], $p[1]), $pedidos);
+                    sort($minutos);
+                    $uteis = (int) round($this->percentil($minutos, 0.5));
+                }
+
+                $servicos[$servico] = [
+                    'entregues' => count($pedidos),
+                    'mediana_s' => (int) round($this->percentil($segundos, 0.5)),
+                    'p90_s' => (int) round($this->percentil($segundos, 0.9)),
+                    'ultimo_em' => max(array_column($pedidos, 1)),
+                    'mediana_uteis_min' => $uteis,
+                ];
+            }
+            $linhas[] = ['uf' => (string) $uf, 'total' => $total, 'servicos' => $servicos];
+        }
+
+        usort($linhas, fn ($a, $b) => [$a['uf'] === self::SEM_UF, -$a['total'], $a['uf']]
+            <=> [$b['uf'] === self::SEM_UF, -$b['total'], $b['uf']]);
+
+        return $linhas;
+    }
+
+    /** Interpolação linear, a mesma do `percentile_cont` do Postgres. Recebe a lista já ordenada. */
+    private function percentil(array $ordenados, float $p): float
+    {
+        $pos = $p * (count($ordenados) - 1);
+        $baixo = (int) floor($pos);
+        $alto = (int) ceil($pos);
+
+        return $ordenados[$baixo] + ($ordenados[$alto] - $ordenados[$baixo]) * ($pos - $baixo);
     }
 
     private function agregadosSegundos(string $intervalo): string

@@ -153,11 +153,17 @@ return [
             'PJ' => ['cnd_estadual', 'cnd_municipal'],
             'PF' => [],
         ],
-        // Protesto nacional pela Sollos (2026-10-07): roda o RESUMO sem datas (R$ 0,28) e, só quando ele
-        // dá positivo, a consulta COM datas (`protestos_datas`, R$ 1,80) na etapa de processos. Nada
-        // consta é cobrado pela Sollos, então rodar a de datas em todo alvo seria R$ 1,52 jogado fora.
-        // A primeira disponível da lista entra; a irmã de SP fica de reserva.
-        'protestos' => ['protestos_resumo', 'cenprot_sp_protestos'],
+        // Protesto nacional pela Sollos. 🔴 **A consulta COM datas (R$ 1,80) entra DIRETO desde
+        // 2026-11-11** (decisão do Felipe). Até ali rodava o RESUMO sem datas (R$ 0,28) e só se ele
+        // desse positivo vinha a de datas (`protestos_datas`) na etapa de processos — economia de
+        // R$ 1,52 por alvo limpo. A Sollos tirou as duas consultas de resumo do nosso contrato
+        // (#39 PF e #40 PJ: `400 "Esta consulta está desativada."`, lote #1110), e com o resumo
+        // fora a cascata não acionava nada: o laudo deixava de verificar protesto sem cobrar e sem
+        // declarar. Caro é melhor que cego, e o laudo ganha a data de cada título.
+        //
+        // A lista é CADEIA DE RESERVA, e a primeira disponível entra: datas → resumo nacional
+        // (se a Sollos religar) → a de SP, que é só São Paulo e fica por último de propósito.
+        'protestos' => ['protestos', 'protestos_resumo', 'cenprot_sp_protestos'],
         'protestos_datas' => 'protestos',
         // CADIN Nacional (Sollos, R$ 0,19) ao lado da lista da PGFN: os dados abertos não publicam
         // dívida negociada, o CADIN publica (Fase A, 2026-10-07 — docs/provedores/sollos/novas-fontes.md).

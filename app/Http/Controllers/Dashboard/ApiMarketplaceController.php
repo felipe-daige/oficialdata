@@ -59,6 +59,7 @@ class ApiMarketplaceController extends Controller
                 && $bloqueio === null,
             'temPlanoApi' => $bloqueio !== AcessoApi::BLOQUEIO_PLANO,
             'liberacaoPendente' => $bloqueio === AcessoApi::BLOQUEIO_LIBERACAO,
+            'pedidoApiEm' => $conta?->api_pedida_em,
             'responsavelConta' => $contextoConta->isOwner(),
             'temTokensAtivos' => $contextoConta->isOwner() && $bloqueio === null
                 && $conta->tokens()->where(fn ($query) => $query->whereNull('expires_at')
@@ -101,6 +102,20 @@ class ApiMarketplaceController extends Controller
             // API futura a ter cobertura por UF seria contrato errado. A view checa antes de usar.
             'cobertura' => method_exists($spec, 'cobertura') ? $spec->cobertura() : null,
         ]);
+    }
+
+    /** Pedido de liberação pela tela. Só o dono; registra a intenção e avisa o admin — nada é liberado. */
+    public function pedirAcesso(Request $request)
+    {
+        if ($naoAutenticado = $this->exigeLogin($request)) {
+            return $naoAutenticado;
+        }
+        $contextoConta = app(AccountContext::class);
+        abort_unless($contextoConta->isOwner(), 403);
+
+        $r = app(\App\Services\Api\PedidoAcessoApi::class)->registrar($contextoConta->owner(), $contextoConta->actor(), 'tela');
+
+        return redirect()->route('app.apis.index')->with('status', $r['mensagem']);
     }
 
     private function exigeLogin(Request $request)

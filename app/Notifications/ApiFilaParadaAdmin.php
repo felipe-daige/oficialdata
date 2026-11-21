@@ -32,34 +32,48 @@ class ApiFilaParadaAdmin extends Notification implements ShouldQueue
         return ['mail', TelegramChannel::class];
     }
 
-    public static function acao(): string
+    public static function acao(string $fila = 'api'): string
     {
-        return 'Conferir o processo: `docker top oficialdata-worker-api-1 -eo pid,etimes,cmd`. Sem processo, '
-            .'subir com `docker compose --profile worker up -d --no-deps worker-api` (nunca recriar o `app`). '
-            .'Processo vivo e fila parada: `docker logs --tail 100 oficialdata-worker-api-1` — um job preso no '
+        $worker = 'worker-'.$fila;
+
+        return "Conferir o processo: `docker top oficialdata-{$worker}-1 -eo pid,etimes,cmd`. Sem processo, "
+            ."subir com `docker compose --profile worker up -d --no-deps {$worker}` (nunca recriar o `app`). "
+            ."Processo vivo e fila parada: `docker logs --tail 100 oficialdata-{$worker}-1` — um job preso no "
             .'robô segura a fila até o `--timeout=600`.';
+    }
+
+    /** Nome do sistema que depende da fila, para título, etiqueta e assunto. */
+    private function rotulo(): string
+    {
+        return $this->fila === 'api' ? 'API pública' : 'Assistente';
     }
 
     public function toMail(object $notifiable): MailMessage
     {
-        $mail = Blocos::comEtiqueta(new MailMessage, 'API pública', Blocos::AMBAR);
+        $api = $this->fila === 'api';
+        $mail = Blocos::comEtiqueta(new MailMessage, $this->rotulo(), Blocos::AMBAR);
 
-        return $mail->subject("[OficialData] Fila da API parada há {$this->idadeMinutos} min")
-            ->greeting('A fila da API pública parou de andar.')
-            ->line('Há consulta paga e aceita esperando um worker. O cliente recebeu protocolo e está acompanhando — '
-                .'nada falha do lado dele, só não anda.')
+        return $mail->subject($api
+            ? "[OficialData] Fila da API parada há {$this->idadeMinutos} min"
+            : "[OficialData] Fila do assistente parada há {$this->idadeMinutos} min")
+            ->greeting($api ? 'A fila da API pública parou de andar.' : 'A fila do assistente parou de andar.')
+            ->line($api
+                ? 'Há consulta paga e aceita esperando um worker. O cliente recebeu protocolo e está acompanhando — nada falha do lado dele, só não anda.'
+                : 'Há turno do assistente esperando um worker. A tela fica aguardando a resposta, sem erro.')
             ->line(Blocos::ficha([
                 'Fila' => $this->fila,
                 'Jobs esperando' => (string) $this->pendentes,
                 'Mais antigo há' => "{$this->idadeMinutos} min",
             ], 'Ocorrência'))
-            ->line('O que fazer: '.self::acao());
+            ->line('O que fazer: '.self::acao($this->fila));
     }
 
     public function toTelegram(object $notifiable): Mensagem
     {
-        return Mensagem::make("Fila da API parada há {$this->idadeMinutos} min", '🟡 API pública')
+        $api = $this->fila === 'api';
+
+        return Mensagem::make($api ? "Fila da API parada há {$this->idadeMinutos} min" : "Fila do assistente parada há {$this->idadeMinutos} min", '🟡 '.$this->rotulo())
             ->ficha(['Fila' => $this->fila, 'Jobs esperando' => (string) $this->pendentes])
-            ->linha(str_replace('`', '', self::acao()));
+            ->linha(str_replace('`', '', self::acao($this->fila)));
     }
 }

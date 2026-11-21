@@ -76,15 +76,16 @@ class CertidaoProntaNotification extends Notification implements ShouldQueue
         $linhas = [
             ($nome !== '' ? "Olá, {$nome}. " : 'Olá. ').'Sua certidão ficou pronta.',
             '',
-            \App\Support\NomeFonte::de($this->tipo).' de '.$alvo.'.',
+            '*'.\App\Support\NomeFonte::de($this->tipo).'*',
+            '*Titular:* '.$alvo,
         ];
         if ($this->statusCertidao !== null && trim($this->statusCertidao) !== '') {
-            $linhas[] = 'Resultado: '.$this->statusCertidao.'.';
+            $linhas[] = '*Resultado:* '.trim($this->statusCertidao);
         }
-        $linhas[] = '';
-        $linhas[] = 'A certidão também fica guardada no Meus Arquivos.';
         if ($link !== null) {
-            $linhas[] = 'Ver o resultado: '.$link;
+            $linhas[] = '';
+            $linhas[] = 'Ver no OficialData:';
+            $linhas[] = $link;
         }
 
         return new \App\Support\Whatsapp\AvisoWhatsapp(
@@ -92,6 +93,8 @@ class CertidaoProntaNotification extends Notification implements ShouldQueue
             texto: implode("\n", $linhas),
             arquivoPath: $this->arquivoPath,
             nomeArquivo: $this->nomeAnexo(),
+            // Sem PDF que caiba no WhatsApp, sai a imagem do tipo com esta legenda.
+            imagem: \App\Support\Whatsapp\ImagemAviso::CERTIDAO_PRONTA,
         );
     }
 

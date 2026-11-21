@@ -271,10 +271,13 @@ class ClearanceController extends Controller
 
         if ($filtros['busca'] !== '') {
             $busca = '%'.$filtros['busca'].'%';
-            $query->where(function ($sub) use ($busca) {
+            $documentos = $this->notaFiscalService->consultaDfeHistoricoQuery((int) Auth::id());
+            $this->aplicarFiltrosHistoricoConsultasDfe($documentos, ['busca' => $filtros['busca'], 'origem_fluxo' => 'lote']);
+            $query->where(function ($sub) use ($busca, $documentos) {
                 $sub->whereRaw('CAST(consulta_lotes.id AS TEXT) ILIKE ?', [$busca])
                     ->orWhere('error_code', 'ILIKE', $busca)
-                    ->orWhere('error_message', 'ILIKE', $busca);
+                    ->orWhere('error_message', 'ILIKE', $busca)
+                    ->orWhereIn('consulta_lotes.id', $documentos->select('consulta_lote_id'));
             });
         }
 
@@ -3086,18 +3089,10 @@ class ClearanceController extends Controller
     private function aplicarFiltrosHistoricoConsultasDfe(Builder $query, array $filtros): void
     {
         if (($filtros['busca'] ?? '') !== '') {
-            $busca = '%'.$filtros['busca'].'%';
-            $query->where(function ($sub) use ($busca) {
-                $sub->where('chave_acesso', 'ILIKE', $busca)
-                    ->orWhere('numero', 'ILIKE', $busca)
-                    ->orWhere('cliente_nome', 'ILIKE', $busca)
-                    ->orWhere('emit_nome', 'ILIKE', $busca)
-                    ->orWhere('emit_cnpj', 'ILIKE', $busca)
-                    ->orWhere('dest_nome', 'ILIKE', $busca)
-                    ->orWhere('dest_cnpj', 'ILIKE', $busca)
-                    ->orWhere('tomador_nome', 'ILIKE', $busca)
-                    ->orWhere('tomador_cnpj', 'ILIKE', $busca);
-            });
+            \App\Services\Consultas\BuscaHistorico::campos($query, [
+                'chave_acesso', 'numero', 'cliente_nome', 'emit_nome', 'emit_cnpj',
+                'dest_nome', 'dest_cnpj', 'tomador_nome', 'tomador_cnpj',
+            ], $filtros['busca']);
         }
 
         if (($filtros['tipo_documento'] ?? '') !== '') {

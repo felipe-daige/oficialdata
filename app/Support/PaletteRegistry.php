@@ -26,6 +26,11 @@ class PaletteRegistry
     public static function catalogo(): array
     {
         $itens = [
+            // Piloto administrativo: o `gate` permite apenas admin na própria conta. A
+            // entrada precisa existir aqui porque este catálogo é a fonte única dos DOIS
+            // consumidores — o Ctrl+K e o `Breadcrumb`, que lê o rótulo via `build()`. Sem ela a
+            // tela não aparece na paleta e a topbar não tem nome para o assistente.
+            ['label' => 'Clara · IA', 'href' => '/app/assistente', 'grupo' => 'Painel', 'keywords' => ['clara', 'assistente', 'ia', 'chat', 'pergunta', 'calcular custo', 'copiloto'], 'gate' => 'assistente'],
             ['label' => 'Dashboard', 'href' => '/app/dashboard', 'grupo' => 'Painel', 'keywords' => ['inicio', 'home', 'painel']],
             ['label' => 'Alertas', 'href' => '/app/alertas', 'grupo' => 'Painel', 'keywords' => ['avisos', 'notificacoes', 'prazos']],
             ['label' => 'Status dos serviços', 'href' => '/app/status', 'grupo' => 'Painel', 'keywords' => ['integracoes', 'disponibilidade']],
@@ -50,7 +55,7 @@ class PaletteRegistry
                 ? [['label' => 'Catálogo de consultas', 'href' => '/app/consultas', 'grupo' => 'Consultas', 'keywords' => ['fontes', 'catalogo', 'preco', 'certidoes']]]
                 : []),
             ['label' => 'Mensagens', 'href' => '/app/mensagens', 'grupo' => 'Escritório', 'keywords' => ['chat', 'conversas', 'equipe', 'geral', 'colegas']],
-            ['label' => 'Tarefas e equipe', 'href' => '/app/tarefas', 'grupo' => 'Escritório', 'keywords' => ['delegar', 'tarefas', 'equipe', 'conversas', 'responsavel', 'entrega', 'revisao']],
+            ['label' => 'Tarefas', 'href' => '/app/tarefas', 'grupo' => 'Escritório', 'keywords' => ['delegar', 'tarefas', 'equipe', 'conversas', 'responsavel', 'entrega', 'revisao']],
             ['label' => 'Histórico de consultas', 'href' => '/app/consulta/historico', 'grupo' => 'Consultas', 'keywords' => ['lotes', 'resultados', 'comprovante', 'anteriores']],
             // Uma entrada só desde 2026-08-17: `/app/monitoramento` é o painel, e a vitrine de
             // contratação saiu daqui de propósito enquanto espera a F2 (o toggle de recorrência na
@@ -60,7 +65,7 @@ class PaletteRegistry
             ...(\App\Support\Monitoramento\RenovacaoCertidao::liberada()
                 ? [['label' => 'Vencimentos de certidões', 'href' => '/app/consultas/vencimentos', 'grupo' => 'Consultas', 'keywords' => ['vencimento', 'validade', 'renovar', 'renovacao', 'certidao vencendo', 'certidoes vencidas']]]
                 : []),
-            ['label' => 'Score Fiscal', 'href' => '/app/score-fiscal', 'grupo' => 'Fiscal', 'keywords' => ['risco', 'nota', 'rating']],
+            ['label' => 'Score de Risco', 'href' => '/app/score-risco', 'grupo' => 'Fiscal', 'keywords' => ['risco', 'nota', 'rating']],
             ['label' => 'Relatórios de pessoa ou empresa', 'href' => '/app/relatorios', 'grupo' => 'Consultas', 'keywords' => ['relatorio', 'relatorios', 'dossie', 'due diligence', 'semaforo', 'risco', 'posso fazer negocio', 'pdf']],
             // O canvas responde "quem se liga a quem" — a pergunta é digitada como "sócio",
             // "grupo econômico" ou "laranja", quase nunca como "investigação".
@@ -94,7 +99,7 @@ class PaletteRegistry
         ];
 
         $itens[] = ['label' => 'Clearance — Buscar Notas', 'href' => '/app/clearance/buscar', 'grupo' => 'Fiscal', 'keywords' => ['chave', 'avulsa'], 'gate' => 'clearance_busca'];
-        $itens[] = ['label' => 'Equipe e acessos', 'href' => '/app/perfil/equipe', 'grupo' => 'Conta', 'keywords' => ['membros', 'convite', 'papel', 'colaborador', 'assento'], 'gate' => 'equipe'];
+        $itens[] = ['label' => 'Equipe', 'href' => '/app/perfil/equipe', 'grupo' => 'Conta', 'keywords' => ['membros', 'convite', 'papel', 'colaborador', 'assento', 'acessos', 'permissao'], 'gate' => 'equipe'];
         // Mesmo gate da aba: entra no catálogo também porque é dele que a topbar e a TRILHA
         // tiram o nome da tela — destino ausente aqui aparece na auditoria como caminho cru.
         $itens[] = ['label' => 'Atividade da equipe', 'href' => '/app/perfil/equipe/atividade', 'grupo' => 'Conta', 'keywords' => ['trilha', 'auditoria', 'log', 'historico', 'acesso', 'quem fez', 'download'], 'gate' => 'equipe'];
@@ -117,6 +122,7 @@ class PaletteRegistry
         $itens[] = ['label' => 'Admin — Tempo por fonte', 'href' => '/app/admin/fontes/tempos', 'grupo' => 'Admin', 'keywords' => ['tempo', 'demora', 'latencia', 'mediana', 'fonte'], 'gate' => 'admin'];
         $itens[] = ['label' => 'Admin — Acordos personalizados', 'href' => '/app/admin/acordos', 'grupo' => 'Admin', 'keywords' => ['acordo', 'cortesia', 'negociado', 'personalizado', 'concessao'], 'gate' => 'admin'];
         $itens[] = ['label' => 'Admin — Kits de consulta', 'href' => '/app/admin/kits', 'grupo' => 'Admin', 'keywords' => ['combo', 'desconto', 'vitrine', 'segmentado'], 'gate' => 'admin'];
+        $itens[] = ['label' => 'Admin — Perguntas e pautas', 'href' => '/app/admin/perguntas', 'grupo' => 'Admin', 'keywords' => ['pergunta', 'pauta', 'intencao', 'roteiro', 'cobertura'], 'gate' => 'admin'];
         $itens[] = ['label' => 'Admin — Consultas penduradas', 'href' => '/app/admin/pendencias-fontes', 'grupo' => 'Admin', 'keywords' => ['pendencia', 'retido', 'estorno', 'reteste', 'fila'], 'gate' => 'admin'];
         $itens[] = ['label' => 'Admin — Quarentena de certidões', 'href' => '/app/admin/certidoes-quarentena', 'grupo' => 'Admin', 'keywords' => ['email', 'anexo', 'casar', 'imap', 'advocacia'], 'gate' => 'admin'];
         $itens[] = ['label' => 'Admin — Bases locais', 'href' => '/app/admin/bases-locais', 'grupo' => 'Admin', 'keywords' => ['dump', 'pgfn', 'divida ativa', 'receita', 'socios', 'carga', 'dados abertos'], 'gate' => 'admin'];
@@ -150,6 +156,8 @@ class PaletteRegistry
             'dono_api' => app()->bound(\App\Support\AccountContext::class)
                 && app(\App\Support\AccountContext::class)->isOwner()
                 && \App\Support\AcessoApi::liberado(app(\App\Support\AccountContext::class)->account()),
+            // Mesmo gate da rota, de cada ferramenta e do item da sidebar: ator real id 1.
+            'assistente' => \App\Services\Assistente\AcessoAssistente::permitido(request()),
             'clearance_busca' => (bool) config('clearance.busca_avulsa.habilitada'),
             'admin' => (bool) $user?->is_admin,
             // Mesmo gate da tela, da aba e da sidebar: abrir para cliente é mudar só lá.

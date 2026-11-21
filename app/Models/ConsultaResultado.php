@@ -117,27 +117,33 @@ class ConsultaResultado extends Model
     /**
      * Calcula o score de risco on-demand usando RiskScoreService.
      *
-     * @return array{scores: array, score_total: ?int, classificacao: string}
+     * @return array{scores: array, eixos: array, cobertura: array, a_favor: list<string>, score_total: ?int, classificacao: string}
      */
     public function calcularScore(): array
     {
         if (empty($this->resultado_dados)) {
             return [
                 'scores' => [],
+                'eixos' => [],
+                'cobertura' => [],
+                'a_favor' => [],
                 'score_total' => null,
                 'classificacao' => 'nao_avaliado',
             ];
         }
 
         $service = app(RiskScoreService::class);
-        $scores = $service->calcularScores($this->resultado_dados);
-        $scoreTotal = $service->calcularScoreTotal($scores);
-        $classificacao = $service->classificarComCobertura($scores);
+        $dados = $service->comLeituraMatricula((array) $this->resultado_dados, [(int) $this->id]);
+        $avaliacao = $service->avaliar($dados);
 
         return [
-            'scores' => $scores,
-            'score_total' => $scoreTotal,
-            'classificacao' => $classificacao,
+            // Subscores legados das 5 certidões — ainda lidos por alertas e cruzamentos.
+            'scores' => $service->calcularScores($dados),
+            'eixos' => $avaliacao['eixos'],
+            'cobertura' => $avaliacao['cobertura'],
+            'a_favor' => $avaliacao['a_favor'],
+            'score_total' => $avaliacao['score_total'],
+            'classificacao' => $avaliacao['classificacao'],
         ];
     }
 

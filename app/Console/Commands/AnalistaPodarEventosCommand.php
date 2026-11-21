@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Models\AssistentePedido;
 use App\Models\EventoUso;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
@@ -27,7 +28,7 @@ class AnalistaPodarEventosCommand extends Command
 {
     protected $signature = 'analista:podar-eventos {--dias= : sobrepõe analista.eventos_retencao_dias}';
 
-    protected $description = 'Apaga eventos_uso mais velhos que a retenção configurada';
+    protected $description = 'Apaga eventos_uso e assistente_pedidos mais velhos que a retenção configurada';
 
     /** Teto por rodada: poda é manutenção, não pode segurar o scheduler nem inchar o WAL. */
     private const LOTE = 5000;
@@ -51,6 +52,17 @@ class AnalistaPodarEventosCommand extends Command
         } while ($n === self::LOTE);
 
         $this->info("Eventos podados: {$apagados} (anteriores a {$corte->toDateString()}).");
+
+        // Corpus do assistente: texto digitado por pessoas, mesmo mascarado. Retenção própria e IMPOSTA aqui,
+        // no mesmo agendamento diário (routes/console.php). `--dias` sobrepõe só os eventos.
+        // Valor inválido (0, negativo) nunca desliga a poda: vale o mínimo de 1 dia.
+        $corteP = CarbonImmutable::now()->subDays(max(1, (int) config('assistente.pedidos_retencao_dias', 180)));
+        $podados = 0;
+        do {
+            $n = AssistentePedido::where('created_at', '<', $corteP)->limit(self::LOTE)->delete();
+            $podados += $n;
+        } while ($n === self::LOTE);
+        $this->info("Pedidos do assistente podados: {$podados} (anteriores a {$corteP->toDateString()}).");
 
         return self::SUCCESS;
     }

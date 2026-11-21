@@ -6,15 +6,49 @@ return [
     // fixo (Cartório Fácil), visualização ~R$ 74 e inteiro teor SP R$ 169,90 nos intermediários.
     'onr' => [
         'taxas' => ['pesquisa_previa_bens' => 30.0, 'registradores_matricula' => 30.0, 'registradores_certidao' => 40.0],
-        // Taxa DENTRO da cota (Felipe, 2026-10-27), tela e API, pelo degrau da escada: vale o maior
-        // degrau cuja cota o plano alcança (`EscadaPlanos::degrauCartorio`). Soma-se o emolumento;
-        // a execução fica por nossa conta.
-        'taxas_na_cota' => [
-            'essencial' => ['pesquisa_previa_bens' => 5.0, 'registradores_matricula' => 8.0, 'registradores_certidao' => 10.0],
-            'profissional' => ['pesquisa_previa_bens' => 2.0, 'registradores_matricula' => 4.0, 'registradores_certidao' => 5.0],
-            'escritorio' => ['pesquisa_previa_bens' => 1.0, 'registradores_matricula' => 2.0, 'registradores_certidao' => 3.0],
+        // Taxa por degrau da escada, tela e API, SEMPRE — o cartório é extraordinário desde
+        // 31/10/2026 e não gasta cota ({@see \App\Support\Planos\EscadaPlanos::cartorioNaCota}).
+        // Vale o maior degrau cuja cota o plano alcança (`EscadaPlanos::degrauCartorio`). Soma-se o
+        // emolumento; a execução fica por nossa conta.
+        //
+        // 🔴 Nome antigo: `taxas_na_cota`. Trocado porque a cota saiu da equação — a cota é
+        // escolhida por PREÇO (custo ≤ `reserva_ordinaria`, R$ 0,05) e as três do ONR nunca
+        // passaram nesse teste: são repasse, com emolumento de R$ 10 a R$ 77.
+        'taxas_por_degrau' => [
+            'essencial' => ['pesquisa_previa_bens' => 6.0, 'registradores_matricula' => 8.0, 'registradores_certidao' => 10.0],
+            // Reajuste de 31/10/2026 (Felipe): 3/4/5 → 4/5/7. Mantém a ordem da escada (abaixo do
+            // Essencial 6/8/10, acima do Escritório 2/2/3) e segue acima do Integrador (2,90/3,90/4,90).
+            'profissional' => ['pesquisa_previa_bens' => 4.0, 'registradores_matricula' => 5.0, 'registradores_certidao' => 7.0],
+            // 31/10/2026 (Felipe): o Escritório em diante passa a ter a MESMA taxa do Integrador —
+            // 2/2/3 → 2,90/3,90/4,90. Os dois são o piso da escada e empatam de propósito; o que
+            // diferencia o Integrador é a mensalidade de R$ 97, a API aberta pelo plano e a
+            // ausência de cota. Não há crédito de volta.
+            'escritorio' => ['pesquisa_previa_bens' => 2.90, 'registradores_matricula' => 3.90, 'registradores_certidao' => 4.90],
         ],
-        // Contas com promessa de cartório ao custo na cota: só o emolumento, sem a taxa acima.
+        // Taxa de cartório COMBINADA por conta (`PrecoOnr::taxaCombinadaDaConta`): vale na TELA e na
+        // API, fora da cota, com a execução por nossa conta. Fonte ausente no mapa da conta segue o
+        // preço normal. Não confundir com o piloto da API (`api.piloto_contas`), que desde 10/11/2026
+        // concede a taxa do Integrador abaixo por prazo, nem com o acordo personalizado, que troca a
+        // tabela de preço inteira.
+        'taxas_por_conta' => [
+            // MULT GESTÃO E SISTEMAS (appconsultaai, Gustavo) — combinado por WhatsApp/reunião em
+            // 29/10/2026, REAJUSTADO em 09/11/2026 (Felipe): 2/2/3 → 2,90/3,90/4,90, a taxa do
+            // Integrador e do Escritório em diante, em qualquer canal e sem assinatura.
+            //
+            // O 2/2/3 espelhava o degrau do Escritório de 29/10; o degrau subiu para 2,90/3,90/4,90
+            // em 31/10 e a conta ficou mais barata que TODA a escada — a pendência que o backlog
+            // daquele dia registrou. Isto é reajuste, não cortesia: nada desce em troca. A conta
+            // segue sem plano, então as consultas não-cartório pela API continuam no avulso
+            // (`api.faixa_propria_avulsa` / `api.preco_revenda_avulsa`), não na faixa do Integrador,
+            // que depende da categoria do plano contratado ({@see \App\Support\Api\FaixaPrecoApi}).
+            101 => ['pesquisa_previa_bens' => 2.90, 'registradores_matricula' => 3.90, 'registradores_certidao' => 4.90],
+            // José (conta 86) SAIU daqui em 10/11/2026 (Felipe): ele cancelou o Escritório e pediu
+            // para voltar a pagar a API pelo preço do Gratuito. O cartório ao custo (taxa 0) da
+            // proposta de 15/10 acabou junto; a conta segue a tabela normal. Não recolocar.
+        ],
+        // ⚠️ LEGADO. Valia dentro da cota, que o cartório deixou de usar em 31/10/2026 — a promessa
+        // do José mora agora em `taxas_por_conta`. Fica só para pedidos protocolados antes da
+        // virada, cuja marca congelada no alvo do job ainda é lida pelo estorno.
         'cota_sem_taxa_contas' => [
             86, // José (Escritório) — preço de custo prometido na proposta da API (15/10/2026)
         ],
@@ -208,11 +242,19 @@ return [
     // consultas que o plano maior de mesmo preço. Empresarial/Parceiro: 480 (`config/ofertas.php`).
     // `desconto` (2026-10-14) é UM número por plano: vale para consultas fora da cota (`margem_avulsa`,
     // gravada pelo seeder) e para relatórios além dos incluídos (`desconto_relatorios_pct`).
+    // 🔴 `processos` = processos acompanhados INCLUSOS no plano (Felipe, 2026-10-31). Até esta data a
+    // chave não existia e `EscadaPlanos::capabilities()` zerava a cota em `array_replace`, por cima
+    // do 10/25/60/150 que o seeder declarava — por isso a produção tinha 0 nos quatro planos pagos e
+    // toda verificação era cobrada. O valor da cota mora AQUI, com as outras cotas da escada; o
+    // preço do excedente mora no `preco_mensal_processo` de cada plano no seeder.
+    //
+    // Custo nosso dos inclusos na cadência de teto (R$ 0,06/leitura, 5,25 leituras/mês): R$ 1,60 ·
+    // 4,70 · 12,60 · 31,50 por mês, ou 3,3% · 4,3% · 4,2% · 3,5% da mensalidade.
     'escada' => [
-        'essencial' => ['consultas' => 15, 'partes' => 1, 'essencial' => 0, 'completo' => 0, 'desconto' => 15],
-        'profissional' => ['consultas' => 35, 'partes' => 2, 'essencial' => 0, 'completo' => 0, 'desconto' => 30],
-        'escritorio' => ['consultas' => 100, 'partes' => 3, 'essencial' => 0, 'completo' => 0, 'desconto' => 50],
-        'corporativo' => ['consultas' => 320, 'partes' => 5, 'essencial' => 1, 'completo' => 0, 'desconto' => 80],
+        'essencial' => ['consultas' => 15, 'partes' => 1, 'processos' => 5, 'essencial' => 0, 'completo' => 0, 'desconto' => 15],
+        'profissional' => ['consultas' => 35, 'partes' => 2, 'processos' => 15, 'essencial' => 0, 'completo' => 0, 'desconto' => 30],
+        'escritorio' => ['consultas' => 100, 'partes' => 3, 'processos' => 40, 'essencial' => 0, 'completo' => 0, 'desconto' => 50],
+        'corporativo' => ['consultas' => 320, 'partes' => 5, 'processos' => 100, 'essencial' => 1, 'completo' => 0, 'desconto' => 80],
     ],
 
     // Planos INVESTIGATIVOS (2026-10-14, spec docs/superpowers/specs/2026-10-14-planos-investigativos-design.md):
@@ -224,4 +266,21 @@ return [
     ],
     // As 5 fontes Skynet: a cota de localização dos investigativos.
     'fontes_localizacao' => ['investigativa_cpf', 'busca_cpf_por_nome', 'titular_telefone', 'titular_email', 'confirmacao_veicular'],
+
+    // Planos INTEGRADORES (Felipe, 2026-10-30): quem revende cartório, não quem usa a tela. Base =
+    // Gratuito, sem cota ordinária — o que o plano vende é a TAXA de atacado do cartório, válida na
+    // tela e na API, somada ao emolumento, com a execução por nossa conta.
+    //
+    // Desde 31/10/2026: R$ 97/mês, sem crédito de volta. Taxas iguais às do Escritório e
+    // inferiores às do Profissional (4/5/7). Cartório não consome cota em nenhum dos planos.
+    // O avulso da API (`api.onr_taxas`, 9,90/14,90/19,90) é a âncora: descontos conservadores de
+    // 70%, 73% e 75%, sempre calculados a partir da configuração, com arredondamento para baixo.
+    'integradores' => [
+        'integrador' => [
+            // 31/10/2026 (Felipe): R$ 129 → R$ 97 para apresentar dois dígitos frente ao Escritório
+            // de R$ 297. Sem crédito de volta; `rollover` = 0 porque não há saldo incluso.
+            'nome' => 'Integrador', 'mensal' => 9700, 'rollover' => 0, 'assentos' => 1, 'ordem' => 20,
+            'taxas' => ['pesquisa_previa_bens' => 2.90, 'registradores_matricula' => 3.90, 'registradores_certidao' => 4.90],
+        ],
+    ],
 ];

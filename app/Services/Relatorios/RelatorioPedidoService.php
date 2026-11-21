@@ -86,6 +86,7 @@ class RelatorioPedidoService
      */
     public function precificar(User $owner, string $tipoPessoa, array $ufs, ?string $ufBase = null, string $tipo = 'essencial', int $extras = 0, int $empresas = 0, bool $conservador = false): array
     {
+        abort_if(str_starts_with($tipo, 'judicial_'), 403);
         if ($empresas < 0 || $empresas > (int) config('relatorios.aprofundamento.max_empresas', 5)
             || ($empresas > 0 && ! in_array($tipo, ['essencial', 'completo'], true))) {
             throw new \RuntimeException('Aprofundamento permitido somente no Essencial e Completo, de 1 a 5 empresas.');
@@ -214,6 +215,8 @@ class RelatorioPedidoService
     public function abrir(User $owner, User $ator, array $dados): RelatorioPedido
     {
         $tipo = (string) ($dados['tipo'] ?? 'essencial');
+        // Compra judicial só pela oferta congelada e pelo gate próprio, nunca pelo formulário geral.
+        abort_if(str_starts_with($tipo, 'judicial_'), 403);
         if (! array_key_exists($tipo, RelatorioPedido::TIPOS) || ($tipo === 'bens' && ! self::bensLiberado($ator))
             || ($tipo === 'inquilino' && ! self::inquilinoLiberado($ator))
             || ($tipo === 'completo' && ! self::completoLiberado($ator))
@@ -372,6 +375,10 @@ class RelatorioPedidoService
                 );
             }
 
+            // Dossiê judicial com preço único (10/11/2026): a cota reservada volta junto.
+            if (($ids = (array) data_get($linha->composicao, 'judicial.franquia_ids', [])) !== []) {
+                \App\Models\FranquiaConsumoRegistro::whereIn('id', $ids)->whereNull('estornado_em')->update(['estornado_em' => now()]);
+            }
             $linha->update(['estornado_em' => now()]);
             $pedido->estornado_em = $linha->estornado_em;
 

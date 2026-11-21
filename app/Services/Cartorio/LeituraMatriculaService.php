@@ -70,12 +70,30 @@ class LeituraMatriculaService
         foreach (self::FONTES as $fonte) {
             $bloco = data_get($resultado->resultado_dados, $fonte);
             $path = is_array($bloco) ? (string) ($bloco['comprovante_arquivo'] ?? '') : '';
-            if ($path !== '' && empty($bloco['comprovante_excluido_em']) && ! str_contains($path, '..')) {
+            // Em emissão o documento vendido ainda não existe: o arquivo do bloco é provisório
+            // (print do portal, recibo do cartório). Mesma regra do download da API.
+            $emEmissao = is_array($bloco) && strtoupper(trim((string) ($bloco['status_consulta'] ?? ''))) === 'EM_EMISSAO';
+            if ($path !== '' && ! $emEmissao && empty($bloco['comprovante_excluido_em']) && ! str_contains($path, '..')) {
                 return ['fonte' => $fonte, 'path' => $path];
             }
         }
 
         return null;
+    }
+
+    /**
+     * A leitura já pedida para este arquivo nesta conta — pelo conteúdo (sha256), não pelo
+     * resultado: o mesmo PDF lido a partir de outro resultado ou da tela é a mesma leitura.
+     */
+    public static function leituraDoArquivo(int $accountId, string $arquivoPath): ?MatriculaLeitura
+    {
+        if (! Storage::disk('local')->exists($arquivoPath)) {
+            return null;
+        }
+
+        $sha = hash('sha256', (string) Storage::disk('local')->get($arquivoPath));
+
+        return MatriculaLeitura::where('account_id', $accountId)->where('arquivo_sha256', $sha)->first();
     }
 
     /**
@@ -86,8 +104,9 @@ class LeituraMatriculaService
     public function pedir(User $ator, ?int $resultadoId, string $origem = 'resultado', ?string $arquivoPath = null): MatriculaLeitura
     {
         abort_unless(in_array($origem, MatriculaLeitura::ORIGENS, true), 422);
-        // O relatório (R2) chama por dentro, já pago; o gate de produto é do botão avulso.
-        if ($origem !== 'relatorio') {
+        // O relatório (R2) chama por dentro, já pago; o gate de produto é do botão avulso. A API
+        // tem gate próprio (liberação da conta + `api.leitura_matricula.ativa`), conferido antes.
+        if (! in_array($origem, ['relatorio', 'api'], true)) {
             abort_unless(self::liberadoPara($ator), 403);
         }
 
@@ -115,7 +134,11 @@ class LeituraMatriculaService
             return $existente;
         }
 
-        $valor = $origem === 'relatorio' ? 0.0 : self::preco();
+        $valor = match ($origem) {
+            'relatorio' => 0.0,
+            'api' => \App\Support\Api\PrecoLeituraApi::para($owner),
+            default => self::preco(),
+        };
 
         if ($valor > 0 && ! $this->saldo->hasEnough($owner, $valor)) {
             abort(402, 'Saldo insuficiente para a leitura da matrícula.');
@@ -213,6 +236,16 @@ class LeituraMatriculaService
 
         if ($linha->semLeitura()) {
             $this->estornar($linha);
+        }
+
+        // Ônus lidos entram no eixo Imóvel do Score de Risco do alvo. Best-effort: a leitura já
+        // foi entregue e cobrada; falha aqui não pode virar falha da leitura.
+        if ($linha->concluida()) {
+            try {
+                app(\App\Services\RiskScoreService::class)->aplicarLeituraMatricula($linha);
+            } catch (\Throwable $e) {
+                report($e);
+            }
         }
     }
 

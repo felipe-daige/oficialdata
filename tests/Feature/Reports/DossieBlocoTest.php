@@ -34,7 +34,7 @@ it('o bloco reusavel conserva consultas e inclui EFD apenas no perfil fiscal com
     $html = view('reports.dossie._bloco', $dados)->render();
 
     expect($html)->toContain('ACME BLOCO LTDA')
-        ->and($html)->toContain('Regularidade')
+        ->and($html)->toContain('Score de Risco')
         ->and($html)->toContain('Detalhamento');
     if ($visao === 'contador' && $comNotas) {
         expect($html)->toContain('Movimentações')->toContain('Infográficos')->toContain('EFD');

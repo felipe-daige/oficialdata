@@ -36,7 +36,9 @@ it('R4 compõe crédito, renda e TJ cível para CPF e corta o que está fora do 
     expect($c->identificacao('PF'))->toBe(['cadastro_quod']);
     $mapa = $c->principal('PF', ['SP', 'MS']);
     expect(array_keys($mapa))->toBe(['SP'])
-        ->and($mapa['SP'])->toContain('credito_score_pf', 'renda_presumida', 'protestos_resumo', 'cadin_nacional', 'pgfn_devedores', 'certidao_tjsp_civel')
+        // Protesto COM datas direto desde 2026-11-11 (a Sollos desligou o resumo) — a cadeia de
+        // reserva está em `relatorios.composicao.protestos` e vale para o R1 e para o R4.
+        ->and($mapa['SP'])->toContain('credito_score_pf', 'renda_presumida', 'protestos', 'cadin_nacional', 'pgfn_devedores', 'certidao_tjsp_civel')
         ->and($mapa['SP'])->not->toContain('cndt', 'credito_score_pj', 'certidao_tjsp_falencias', 'certidao_tjsp_criminal', 'investigativa_cpf')
         ->and($c->indisponiveis())->toContain('cheque_sem_fundo')
         ->and($c->indisponiveis())->not->toContain('restricoes_socios_pj')
@@ -272,7 +274,7 @@ it('R4 abre o lote de crédito mesmo quando a UF do imóvel não tem certidão c
     app()->call([new App\Jobs\Relatorios\GerarRelatorioJob($pedido->id), 'handle']);
 
     expect(array_column($abertos->getArrayCopy(), 'uf'))->toBe(['MS', 'SP'])
-        ->and($abertos[0]['fontes'])->toContain('credito_score_pf', 'renda_presumida', 'protestos_resumo')
+        ->and($abertos[0]['fontes'])->toContain('credito_score_pf', 'renda_presumida', 'protestos')
         ->and($abertos[1]['fontes'])->toBe(['certidao_tjsp_civel'])
         ->and($pedido->fresh()->composicao['indisponiveis'])->toContain('cheque_sem_fundo');
 });

@@ -16,6 +16,14 @@ return new class extends Migration
             $table->string('name');
             $table->string('sobrenome');
             $table->string('telefone');
+            // Verificação de celular por código no WhatsApp (docs/plataforma/verificacao-celular.md).
+            // Zera quando `telefone` muda. `exige_celular_em` = exigência individual pelo admin
+            // (piloto); `suspeita_*` = marca do admin que exige celular E e-mail confirmados.
+            $table->timestamp('telefone_verificado_em')->nullable();
+            $table->timestamp('exige_celular_em')->nullable();
+            $table->timestamp('suspeita_em')->nullable();
+            $table->string('suspeita_motivo', 500)->nullable();
+            $table->unsignedBigInteger('suspeita_por')->nullable();
             $table->string('email')->unique();
             $table->timestamp('email_verified_at')->nullable();
             // Troca de e-mail no perfil: só vira `email` depois de confirmado no e-mail NOVO
@@ -150,6 +158,11 @@ return new class extends Migration
             // ver a fonte entregar de verdade — e a data aqui é a prova de quando isso ocorreu.
             $table->timestamp('api_liberada_em')->nullable();
             $table->foreignId('api_liberada_por')->nullable()->constrained('users')->nullOnDelete();
+            // Pedido de liberação feito pelo CLIENTE (chat do assistente ou tela /app/apis, 2026-11-12).
+            // Só registra a intenção e dispara o aviso ao admin; a liberação continua manual, em
+            // `api_liberada_em`. Fora do `$fillable`: escreve só `App\Services\Api\PedidoAcessoApi`.
+            $table->timestamp('api_pedida_em')->nullable();
+            $table->foreignId('api_pedida_por')->nullable()->constrained('users')->nullOnDelete();
             // Fontes SENSÍVEIS liberadas para esta conta (2026-09-12). Mapa
             // `chave => ['em' => ISO8601, 'por' => user_id]`, um registro por fonte.
             //
@@ -163,6 +176,12 @@ return new class extends Migration
             // para a ficha de CPF não ganha junto a localização por telefone. Cada entrada carrega
             // quem liberou e quando, que é o que se mostra quando alguém pergunta.
             $table->jsonb('fontes_sensiveis_liberadas')->nullable();
+            // Clara (assistente IA) liberada para esta conta ANTES da abertura geral (2026-11-18).
+            // Lista de piloto: dono e membros da conta entram; o admin já entra na própria conta.
+            // Mesma natureza de `api_liberada_em`: gate operacional, escrito só por
+            // `AdminAcaoService::definirAcessoAssistente`, com motivo na trilha.
+            $table->timestamp('assistente_liberado_em')->nullable();
+            $table->foreignId('assistente_liberado_por')->nullable()->constrained('users')->nullOnDelete();
             $table->timestamps();
         });
 

@@ -100,17 +100,17 @@ class ArquivoController extends Controller
                 fn (array $a) => $a['origem'] === $origem,
             )))
             ->when($busca !== '', function ($itens) use ($busca, $casa) {
-                $termo = Str::lower($busca);
+                $termo = Str::ascii(Str::lower($busca));
 
                 return $itens->filter(fn (array $arquivo) => $casa($arquivo, fn (array $a) => Str::contains(
-                    Str::lower(implode(' ', array_filter([
+                    Str::ascii(Str::lower(implode(' ', array_filter([
                         $a['nome'],
                         $a['extensao'],
                         $a['origem_label'],
                         $a['dono_documento'],
                         $a['dono_documento'] !== null ? Documento::normalizar($a['dono_documento']) : null,
                         $a['dono_nome'],
-                    ]))),
+                    ])))),
                     $termo,
                 )));
             })

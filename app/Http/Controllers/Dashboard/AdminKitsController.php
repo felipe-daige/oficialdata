@@ -6,7 +6,9 @@ use App\Http\Controllers\Concerns\RespondeAjax;
 use App\Http\Controllers\Controller;
 use App\Models\AdminActionLog;
 use App\Models\ConsultaKit;
+use App\Models\ConsultaPauta;
 use App\Services\Advocacia\CatalogoFontesAvulsas;
+use App\Services\Advocacia\CatalogoPautas;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
@@ -50,6 +52,7 @@ class AdminKitsController extends Controller
             // preenchido) — sem o escopo, um id qualquer abriria o "meu plano" de um cliente.
             'kit' => $kit,
             'gruposFontes' => $this->catalogo->grupos(),
+            'pautas' => $this->pautasParaTela($kit),
             // Picker de segmentação (publico='selecionados'). Base é pequena — lista completa.
             'usuarios' => \App\Models\User::orderBy('name')->get(['id', 'name', 'email']),
             'usuariosSelecionados' => $kit !== null ? $kit->usuarios()->pluck('users.id')->all() : [],
@@ -62,6 +65,29 @@ class AdminKitsController extends Controller
         return view(self::AUTH_LAYOUT_VIEW, array_merge(['initialView' => $view], $data));
     }
 
+    /**
+     * Pautas que o select da tela oferece. A pauta ATUAL do kit entra mesmo desativada, nomeada
+     * como inativa: sem ela a opção selecionada não existia no HTML, o primeiro "Salvar" mandava
+     * `pauta_id` vazio e o kit se soltava da pauta EM SILÊNCIO — com o snapshot congelado e o
+     * `pauta:drift` deixando de avisar sobre ele.
+     *
+     * @return \Illuminate\Database\Eloquent\Collection<int, ConsultaPauta>
+     */
+    private function pautasParaTela(?ConsultaKit $kit)
+    {
+        $colunas = ['id', 'rotulo', 'tipo_pessoa', 'ativo'];
+        $pautas = ConsultaPauta::ativas()->orderBy('ordem')->get($colunas);
+        $atualId = $kit?->pauta_id;
+        if ($atualId !== null && ! $pautas->contains('id', (int) $atualId)) {
+            $atual = ConsultaPauta::find($atualId, $colunas);
+            if ($atual !== null) {
+                $pautas->prepend($atual);
+            }
+        }
+
+        return $pautas;
+    }
+
     public function save(Request $request, ?int $id = null)
     {
         $kit = $id !== null ? ConsultaKit::globais()->findOrFail($id) : new ConsultaKit;
@@ -69,17 +95,61 @@ class AdminKitsController extends Controller
         $dados = $request->validate([
             'nome' => ['required', 'string', 'max:120'],
             'descricao' => ['nullable', 'string', 'max:255'],
-            'fontes' => ['required', 'array', 'min:1'],
+            'pauta_id' => ['nullable', 'integer', 'exists:consulta_pautas,id'],
+            // Pauta sem `tipo_pessoa` serve aos dois alvos; o kit, a um só (ver `fontesDoKit`).
+            'pauta_tipo_pessoa' => ['nullable', 'in:PF,PJ'],
+            'recongelar' => ['nullable', 'boolean'],
+            'fontes' => ['required_without:pauta_id', 'nullable', 'array'],
             'fontes.*' => ['string', 'in:'.implode(',', $this->catalogo->chavesDisponiveis())],
-            'desconto_percentual' => ['required', 'numeric', 'min:0', 'max:100'],
+            'desconto_percentual' => ['required_without:pauta_id', 'nullable', 'numeric', 'min:0', 'max:100'],
             // Preço fixo do kit inteiro (R$). Vazio = precifica pela soma das fontes com desconto%.
             'preco_fixo' => ['nullable', 'numeric', 'min:0', 'max:999999.99'],
-            'publico' => ['required', 'in:todos,selecionados'],
+            'publico' => ['required_without:pauta_id', 'nullable', 'in:todos,selecionados'],
             'usuarios' => ['array'],
             'usuarios.*' => ['integer', 'exists:users,id'],
-            'ordem' => ['required', 'integer', 'min:0'],
+            'ordem' => ['required_without:pauta_id', 'nullable', 'integer', 'min:0'],
             'ativo' => ['nullable', 'boolean'],
         ]);
+
+        $dados['publico'] ??= $kit->publico ?? 'todos';
+        $dados['desconto_percentual'] ??= $kit->desconto_percentual ?? 0;
+        $dados['ordem'] ??= $kit->ordem ?? 0;
+
+        // Kit de pauta: as fontes são um SNAPSHOT congelado agora (só as que ENTREGAM). Reedição do
+        // mesmo kit mantém o snapshot, a menos que o admin peça `recongelar` ou troque a pauta.
+        $pautaId = isset($dados['pauta_id']) ? (int) $dados['pauta_id'] : null;
+        $congelar = false;
+        if ($pautaId !== null) {
+            $pauta = app(CatalogoPautas::class)->de(ConsultaPauta::findOrFail($pautaId)->chave);
+            if ($pauta === null) {
+                return back()->withInput()->withErrors(['pauta_id' => 'Pauta inativa ou inexistente.']);
+            }
+            $congelar = ! $kit->exists || (int) $kit->pauta_id !== $pautaId || ! empty($dados['recongelar']);
+            if ($congelar) {
+                // 🔴 Um kit por tipo de alvo. `kitPara()` casa o desconto por igualdade EXATA da
+                // seleção: conjunto que soma fonte de PF com fonte de PJ não é selecionável por
+                // alvo nenhum, e o card anunciaria um preço que ninguém chega a pagar.
+                $tipoAlvo = $pauta->tipoPessoa ?? ($dados['pauta_tipo_pessoa'] ?? null);
+                if ($tipoAlvo === null) {
+                    return back()->withInput()->withErrors(['pauta_tipo_pessoa' => 'Escolha PF ou PJ: esta pauta serve aos dois alvos e o kit congela o conjunto de um tipo só.']);
+                }
+                $dados['fontes'] = app(CatalogoPautas::class)->fontesDoKit($pauta, $tipoAlvo);
+                // O snapshot da pauta não entra por uma porta mais larga que a da mão: o caminho
+                // manual valida `fontes.*` contra `chavesDisponiveis()`, e este tem de passar pela
+                // mesma barra (fonte por orçamento entrega, mas não é selecionável na avulsa).
+                $foraDaSelecao = array_values(array_diff($dados['fontes'], $this->catalogo->chavesDisponiveis($tipoAlvo)));
+                if ($foraDaSelecao !== []) {
+                    return back()->withInput()->withErrors(['pauta_id' => 'A pauta traz fonte que a seleção avulsa não aceita ('
+                        .implode(', ', $foraDaSelecao).'); ajuste o padrão da pergunta antes de congelar o kit.']);
+                }
+            } else {
+                // Snapshot não se move em silêncio: o formulário não o sobrescreve.
+                $dados['fontes'] = (array) $kit->fontes;
+            }
+            if (empty($dados['fontes'])) {
+                return back()->withInput()->withErrors(['pauta_id' => 'Nenhuma pergunta desta pauta entrega fonte agora; o kit ficaria vazio.']);
+            }
+        }
 
         // publico='selecionados' sem nenhum usuário esconderia o kit de todos — provável engano.
         if ($dados['publico'] === 'selecionados' && empty($dados['usuarios'])) {
@@ -105,7 +175,11 @@ class AdminKitsController extends Controller
             'publico' => $dados['publico'],
             'ativo' => (bool) ($dados['ativo'] ?? false),
             'ordem' => (int) $dados['ordem'],
+            'pauta_id' => $pautaId,
         ]);
+        if ($congelar || $pautaId === null) {
+            $kit->fontes_em = $pautaId !== null ? now() : null;
+        }
 
         // Piso de preço: o total do kit (fixo OU com desconto%) não pode ficar abaixo do custo do
         // provedor das fontes — mesma regra que o gate por fonte do admin aplica (fontesAbaixoDoCusto).

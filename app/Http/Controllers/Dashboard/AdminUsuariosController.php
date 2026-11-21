@@ -28,7 +28,7 @@ class AdminUsuariosController extends Controller
 
     public function index(Request $request)
     {
-        $request->validate(['q' => 'nullable|string|max:120', 'ordenar' => 'nullable|string', 'status' => 'nullable|string', 'plano' => 'nullable|integer', 'page' => 'nullable|integer|min:1', 'conta' => 'nullable|integer|min:1', 'pessoa' => 'nullable|integer|min:1']);
+        $request->validate(['consultas_min' => 'nullable|integer|min:0', 'consultas_max' => 'nullable|integer|min:0', 'q' => 'nullable|string|max:120', 'ordenar' => 'nullable|string', 'status' => 'nullable|string', 'plano' => 'nullable|integer', 'page' => 'nullable|integer|min:1', 'conta' => 'nullable|integer|min:1', 'pessoa' => 'nullable|integer|min:1']);
         $view = 'autenticado.admin.console.contas';
         $contas = app(\App\Services\Admin\ConsoleContas::class);
         $usuariosPg = $this->usuarios->lista(
@@ -186,6 +186,7 @@ class AdminUsuariosController extends Controller
             'empresa' => ['nullable', 'string', 'max:255'],
             'cargo' => ['nullable', 'string', 'max:255'],
             'cnpj' => ['nullable', 'string', 'max:18'],
+            'cpf' => ['nullable', 'string', 'max:14', new \App\Rules\CpfValido],
             'faturamento_anual' => ['nullable', 'string', 'max:80'],
             'volume_consultas_mes' => ['nullable', 'string', 'max:20'],
             'desafio_principal' => ['nullable', 'string', 'max:80'],

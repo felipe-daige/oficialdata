@@ -36,10 +36,14 @@ class CatalogoApiController extends Controller
     private function endpointsAbertos(): array
     {
         $abertos = [];
+        $publicas = $this->apisProprias->publicas();
 
-        foreach ($this->apisProprias->publicas() as $slug => $spec) {
-            if ($spec->integravel() && $spec->chaveFonte() !== null) {
-                $abertos[$spec->chaveFonte()] = $slug;
+        // 🔴 A spec CANÔNICA da chave (ver `CatalogoApisProprias::canonicas()`): a `cnd_estadual`
+        // tem dezessete endpoints por UF desde 10/11/2026, e esta página precisa mandar o visitante
+        // à unificada — a que aceita qualquer UF por parâmetro —, não à última UF do laço.
+        foreach ($this->apisProprias->canonicas() as $chave => $spec) {
+            if ($spec->integravel() && isset($publicas[$spec->slug()])) {
+                $abertos[$chave] = $spec->slug();
             }
         }
 

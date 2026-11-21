@@ -16,6 +16,7 @@ class ConsultaCoberturaController extends Controller
             'onr' => 'cobertura-onr',
             'previa' => 'cobertura-previa-onr',
             'obito' => 'cobertura-certidao-obito',
+            'nacional' => 'cobertura-busca-nacional',
         ];
         abort_unless(isset($views[$painel]), 404);
         $view = $painel === 'trf' ? 'autenticado.'.$views[$painel] : 'autenticado.partials.'.$views[$painel];

@@ -26,7 +26,8 @@ class MatriculaLeitura extends Model
     /** Estados que ainda vão mudar sozinhos: o card faz polling enquanto a linha estiver aqui. */
     public const EM_ANDAMENTO = [self::STATUS_PENDENTE, self::STATUS_PROCESSANDO];
 
-    public const ORIGENS = ['resultado', 'pedido', 'bens', 'relatorio'];
+    /** `api`: pedido pela API pública (`POST /v1/consultas/{protocolo}/leitura`), preço próprio. */
+    public const ORIGENS = ['resultado', 'pedido', 'bens', 'relatorio', 'api'];
 
     protected $table = 'matricula_leituras';
 

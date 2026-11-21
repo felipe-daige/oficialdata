@@ -37,8 +37,13 @@ class ConsultaAlvosController extends Controller
             // documento fora da carteira abre no campo de busca, e o resto da query (fonte, kit,
             // campos do imóvel) segue no "Escolher fontes" para a etapa 2 pré-marcar.
             'documentoInicial' => \App\Support\Documento::normalizar(is_string($request->query('documento')) ? $request->query('documento') : ''),
+            // Matrícula digitada na porta pública (ConsultaPretendida): abre o modal "Consultar
+            // matrícula" com o número; UF, município e cartório continuam sendo escolhidos nele.
+            'matriculaInicial' => \App\Support\Publico\ConsultaPretendida::normalizarMatricula(
+                is_string($request->query('matricula')) ? $request->query('matricula') : ''
+            ) ?? '',
             'repasse' => http_build_query(collect($request->query())
-                ->except(['documento', 'alvo', 'fluxo', 'clientes', 'participantes'])
+                ->except(['documento', 'matricula', 'alvo', 'fluxo', 'clientes', 'participantes'])
                 ->filter(fn ($v) => is_string($v) && $v !== '')
                 ->all()),
             // Chips de entrada que a conta ainda não pode usar. O chip continua VISÍVEL para todos

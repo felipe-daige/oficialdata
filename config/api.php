@@ -65,23 +65,20 @@ return [
     // ONR: taxa fixa por pedido + emolumento e execução. Acordos vigentes prevalecem.
     // Reajuste de 2026-10-14 (5/10/15 → 10/15/20): revendedor precisa de margem própria, mas a
     // pesquisa prévia a R$ 5 consumia a mesma capacidade do robô (~50/h) que a tela vende por R$ 30.
+    // Avulso da API, sem plano (Felipe, 31/10/2026): 10/15/20 → 9,90/14,90/19,90. É o preço âncora
+    // da proposta; o plano Integrador desce para 2,90/3,90/4,90, ~70% abaixo.
     'onr_taxas' => [
-        'pesquisa_previa_bens' => 10.0,
-        'registradores_matricula' => 15.0,
-        'registradores_certidao' => 20.0,
+        'pesquisa_previa_bens' => 9.90,
+        'registradores_matricula' => 14.90,
+        'registradores_certidao' => 19.90,
     ],
-    // Taxa combinada com quem está em `piloto_contas`, até o último dia do piloto (ver PrecoOnr).
-    'onr_taxas_piloto' => [
-        'pesquisa_previa_bens' => 5.0,
-        'registradores_matricula' => 10.0,
-        'registradores_certidao' => 15.0,
-    ],
-    // Quem paga `onr_taxas_piloto`: só a conta cujo teste foi VENDIDO nessa taxa, e só enquanto o
-    // piloto dela vale. Piloto sozinho abre o acesso e cobra `onr_taxas` (2026-10-15: o José recebeu
-    // a proposta em 10/15/20). Proposta gerada com `--teste-ate` promete esta taxa: incluir a conta.
-    'onr_taxas_piloto_contas' => [
-        79, // NSIGHTS — guia de 2026-10-10 em 5/10/15, até o fim do piloto (07/11)
-    ],
+    // 🔴 Não existe mais tabela de taxa só do piloto (Felipe, 2026-11-10). `api.onr_taxas_piloto` e
+    // `api.onr_taxas_piloto_contas` (5/10/15, com lista de contas que a tinham comprado) foram
+    // APAGADAS: eram um terceiro preço de cartório que o sistema não vendia em lugar nenhum, e quem
+    // testava via um número que não existiria depois. O piloto passou a ser o plano Integrador por
+    // 15 dias — mesma taxa de `planos.integradores.integrador.taxas`, resolvida em
+    // {@see \App\Support\Consultas\PrecoOnr::taxaDoPlanoIntegrador()} —, então o teste prova a
+    // condição real de quem assina. Não recriar sem decisão explícita.
     // Outras fontes de repasse ainda usam o resolver percentual compartilhado.
     'margem_onr_pct' => (float) env('API_MARGEM_ONR_PCT', 20.0),
 
@@ -104,21 +101,239 @@ return [
     | 🔴 PISO de toda consulta pela API (Felipe, 2026-10-16: R$ 0,40 → R$ 0,30). Toda chamada paga
     | a operação (captcha, robô, servidor) UMA vez: ou gasta 1 da cota, ou paga ao menos este valor
     | de parte nossa — inclusive a fonte que a tela dá de graça ou ao custo. O cartório DENTRO da
-    | cota paga emolumento + taxa reduzida do degrau (`planos.onr.taxas_na_cota`, 27/10/2026); fora dela, a parte nossa
+    | cartório é EXTRAORDINÁRIO desde 31/10/2026: paga emolumento + a taxa do degrau
+    | (`planos.onr.taxas_por_degrau`) sem gastar cota; a parte nossa
     | (`PrecoOnr::condicao`) nunca fica abaixo do piso. Orçamento, acompanhamento e download não
     | cobram. Fonte com captcha ou operação cara pode ganhar preço próprio acima — ainda nenhuma.
+    | 🔴 **Renomeada em 2026-11-08: era `preco_consulta` e fazia TRÊS coisas ao mesmo tempo** —
+    | preço da consulta, piso do canal e piso da nossa taxa no ato de cartório. Com as faixas abaixo
+    | ela ficou só com a terceira, que é o que ela sempre decidiu de fato em
+    | {@see \App\Support\Consultas\PrecoOnr::condicao} (quatro ramos, sempre `max($piso, $taxa)`).
+    |
+    | Ficou em R$ 0,30 de propósito: descer para R$ 0,19 junto com a faixa derrubaria 37% da taxa de
+    | cartório de quem paga ao custo (Corporativo) — mudança de preço de cartório de carona numa
+    | mudança de preço de consulta. Decisão do Felipe em 08/11/2026: cartório não se mexe aqui.
     */
-    'preco_consulta' => (float) env('API_PRECO_CONSULTA', 0.30),
+    'piso_taxa_cartorio' => (float) env('API_PISO_TAXA_CARTORIO', 0.30),
 
     /*
-    | Preço PRÓPRIO de canal, por chave de fonte, acima do `preco_consulta` (Felipe, 2026-10-20).
-    | Mesmo papel do preço único: vale para todo plano e vence inclusão/desconto de tier; a cota
-    | ordinária continua sendo gasta antes, quando a fonte é ordinária. Nunca abaixo do piso.
-    | CAR: revendido pela API ao mesmo R$ 2,99 da tela, por enquanto.
+    | Faixa PRÓPRIA (Felipe, 2026-11-08): a chamada roda por nossa conta, etapa única — robô, eproc,
+    | base nossa. O comparável público do mercado é o R$ 0,36 modal da Direct Data (catálogo V5.8,
+    | 95 das ~130 linhas de preço; piso deles R$ 0,16). A R$ 0,19 uma fonte de caminho nosso rende
+    | 13× o custo medido (esaj R$ 0,01, eproc R$ 0,015).
+    | Ver docs/plataforma/api/precos-por-faixa-e-protestos.md §3.3.
+    */
+    'faixa_propria' => (float) env('API_FAIXA_PROPRIA', 0.19),
+
+    /*
+    | Degrau de ASSINATURA (Felipe, 09/11/2026): as faixas acima valem para quem assina o plano
+    | Integrador; quem chama sem plano paga o avulso. É a mesma lógica que o card do Integrador já
+    | anuncia nas taxas de cartório (avulso 9,90/14,90/19,90 contra 2,90/3,90/4,90 no plano).
+    |
+    | R$ 0,33 fica ABAIXO do único preço público comparável, os R$ 0,36 modais do catálogo da Direct
+    | Data — de propósito: é o número que o integrador lê antes de assinar qualquer coisa. E segue
+    | 22× o custo de uma fonte de caminho nosso (R$ 0,015).
+    |
+    | ⚠️ O preço PRÓPRIO por fonte (`precos_por_fonte`) NÃO tem degrau: protestos custa o mesmo nos
+    | dois. Com +70% a versão com data iria a R$ 7,63, perto dos R$ 8,10 do concorrente, e o
+    | argumento de "metade do preço" morreria junto.
+    */
+    'faixa_propria_avulsa' => (float) env('API_FAIXA_PROPRIA_AVULSA', 0.33),
+    'preco_revenda_avulsa' => (float) env('API_PRECO_REVENDA_AVULSA', 0.66),
+
+    /*
+    | Faixa de REVENDA: a chamada sai por provedor que fatura por chamada. R$ 0,39 líquido de
+    | imposto são ~R$ 0,33 contra custo de até R$ 0,30 — abaixo disso a gente paga para trabalhar
+    | nas UFs sem robô. A InfoSimples nos cobra R$ 0,15 a R$ 0,30 (943 chamadas em 90 dias, médio
+    | R$ 0,2366). Quem decide a faixa é {@see \App\Support\Api\FaixaPrecoApi}.
+    |
+    | 🔴 **A faixa é classificação INTERNA de custo, nunca informação ao cliente** (Felipe,
+    | 08/11/2026). Fornecedor não se publica: nem na doc, nem no payload, nem em mensagem de erro.
+    | Campo de resposta que identifique o provedor é removido no normalizador da fonte.
+    */
+    'preco_revenda' => (float) env('API_PRECO_REVENDA', 0.39),
+
+    /*
+    | Taxa do DOCUMENTO OFICIAL da origem (Felipe, 2026-11-08), somada à faixa quando o cliente
+    | pede o documento na chamada e a fonte é `FonteDocumentoOficialDaOrigem`.
+    |
+    | 🔴 Não vale para fonte sem documento da origem (protestos, investigativas): ali o PDF é
+    | comprovante NOSSO e vai incluso. Nem para fonte de emolumento (matrícula, inteiro teor), onde
+    | o documento É a compra. Os três grupos estão na §3.5 da spec.
+    */
+    'preco_documento_oficial' => (float) env('API_PRECO_DOCUMENTO_OFICIAL', 0.10),
+
+    /*
+    | Providers que rodam por NOSSA conta — faixa `faixa_propria`. Custo é captcha, proxy e
+    | servidor nossos, nunca fatura de terceiro.
+    |
+    | 🔴 A lista existe para que provider NOVO estoure em `FaixaPrecoApi::de()` em vez de herdar a
+    | faixa barata em silêncio. Classificar um provider é uma linha; descobrir que uma fonte de
+    | revenda foi vendida a R$ 0,19 por três meses é outra coisa.
+    */
+    'provedores_proprios' => [
+        'esaj', 'eproc', 'projudi', 'projudi_tjgo', 'saj_certidoes', 'pje_certidoes',
+        'pje_consulta_api', 'trf4_consulta', 'tjba_pje', 'tjba_projudi', 'tjrr_projudi', 'tjpa_processos', 'pdpj', 'tjba_certidoes',
+        'tjrj_certidoes', 'tjmt_sec', 'tjmg_pje', 'rpa_tjmg', 'rpa_trf6', 'rpa_cndt',
+        'sicar_wfs', 'sicar_demonstrativo',
+        // 🔴 **Os dezenove portais de SEFAZ são caminho NOSSO**, um por UF. Quatro já estavam aqui;
+        // os outros quinze entraram em 10/11/2026, quando a `cnd_estadual` saiu de
+        // `faixa_propria_chaves` e a faixa passou a ler o provider da fonte que de fato roda —
+        // até então o atalho respondia ANTES de olhar o provider, e a ausência deles era invisível.
+        // Quem acusou foi o `LogicException` de `FaixaPrecoApi::de()`, que existe para isto: ele
+        // ESTOURA em vez de assumir uma faixa, e foi o que impediu de vender caminho próprio ao
+        // preço de revenda (ou o contrário) em quinze UFs.
+        'sefaz_mg_cdt', 'sefaz_ma_cnd', 'sefaz_pr_cnd', 'sefaz_ms_pndfis',
+        'sefaz_rs_csf', 'sefaz_mt_cnd', 'sefaz_go_certidao', 'sefaz_ba_dscre',
+        'sefaz_al_certidao', 'sefaz_am_certidao', 'sefaz_ap_certidao', 'sefaz_ce_certidao',
+        'sefaz_df_certidao', 'sefaz_pb_certidao', 'sefaz_pe_certidao', 'sefaz_rr_certidao',
+        'sefaz_sc_certidao', 'sefaz_se_certidao', 'sefaz_sp_certidao',
+        'webcidadao', 'pgfn_dados_abertos', 'bcb_svr', 'ceat_direta',
+        // `rfb_certidoes` e `cnj_improbidade` têm custo de solver/proxy (R$ 0,30 e R$ 0,0150
+        // medidos), mas o caminho é nosso: não há fatura de provedor de dados por trás.
+        'rfb_certidoes', 'cnj_improbidade', 'assistido',
+        // Portal público lido por HTTP direto (sem provedor no caminho) e dump que roda aqui dentro.
+        'cetesb', 'datageo', 'siam', 'rfb_dump',
+    ],
+
+    /*
+    | Providers de terceiro que FATURAM por chamada — faixa `preco_revenda`.
+    */
+    'provedores_pagos' => [
+        'infosimples', 'sollos', 'appconsultaai', 'directdata', 'ridigital', 'rpa_onr', 'skynet', 'openai',
+    ],
+
+    /*
+    | Chaves que, NESTE CANAL, nunca saem por provedor pago — faixa `faixa_propria` (2026-11-09).
+    |
+    | A faixa normal lê o `provider()` DECLARADO pela fonte e precifica pelo pior caminho, que é o
+    | certo quando o pior caminho pode acontecer. Na `cnd_estadual` pela API ele **não pode**: o
+    | `CaminhoDiretoResolver` devolve `CndEstadualApiIndisponivelFonte` para toda UF sem caminho
+    | nosso, e o docblock dela diz o porquê — *"Recusa defensiva: API própria nunca executa o
+    | provider de revenda herdado"*. Medido em 09/11/2026 nas 17 UFs da vitrine: só MG
+    | (`sefaz_mg_cdt`) e RS (`sefaz_rs_csf`) rodam; as outras 15 devolvem `602` **sem cobrar**.
+    |
+    | Como a fonte declara `infosimples`, a faixa saía R$ 0,66 avulso / R$ 0,39 assinante — cobrando
+    | do cliente um risco de revenda que este canal não corre. Decisão do Felipe em 09/11: faixa
+    | própria, R$ 0,33 / R$ 0,19.
+    |
+    | ⚠️ O preço do ASSINANTE (R$ 0,19) fica abaixo do custo DECLARADO da chave
+    | (`advocacia.custo_provedor.cnd_estadual` = R$ 0,28), e isso é correto: aquele número é o custo
+    | da REVENDA, que neste canal é inalcançável. `precoCobreCusto()` compara o avulso (R$ 0,33) e
+    | passa. Não "consertar" subindo o preço — o que estaria errado é tratar como custo uma fatura
+    | que não chega.
+    |
+    | 🔴 Sai desta lista no dia em que a API passar a revender a chave. Enquanto a recusa defensiva
+    | existir, ela é o que torna a faixa própria verdadeira — não é desconto, é o custo real.
+    |
+    | ✅ **E esse dia chegou em 10/11/2026: a `cnd_estadual` SAIU desta lista.** Por decisão do
+    | Felipe (*"permito ... as 10 UF sem caminho"*), as UFs de `cnd_estadual_revenda_ufs` passaram a
+    | sair pela REVENDA neste canal, então a premissa acima — "o pior caminho não pode acontecer" —
+    | deixou de valer para elas, e manter a chave aqui venderia revenda de R$ 0,28 de custo a
+    | R$ 0,19. A lista ficou VAZIA, e no lugar entrou algo melhor que a exceção: `faixa_por_uf_chaves`
+    | faz a faixa perguntar ao `CaminhoDiretoResolver` qual fonte de fato roda naquele alvo, e tirar
+    | a faixa do `provider()` DELA. MG, RS e MT dão caminho nosso → R$ 0,33 / R$ 0,19; as dez da
+    | revenda → R$ 0,66 / R$ 0,39. Deixa de ser aproximação pessimista e passa a ser o caminho real.
+    */
+    'faixa_propria_chaves' => [],
+
+    /*
+    | Chaves cuja FAIXA depende do ALVO, não só da chave (2026-11-10).
+    |
+    | Para elas, `FaixaPrecoApi` pergunta ao `CaminhoDiretoResolver` qual fonte roda NAQUELE alvo
+    | (com `canal = api`) e lê o `provider()` dela, em vez de ler o da fonte registrada. É o que
+    | permite a `cnd_estadual` custar faixa própria em MG/RS/MT e faixa de revenda nas dez UFs
+    | autorizadas, com UM preço por UF em vez de um preço por chave.
+    |
+    | ⚠️ **Lista explícita, e curta de propósito.** Consultar o resolver para toda chave trocaria a
+    | faixa de fontes que nada têm a ver com isto (as duas do RI Digital resolvem para o caminho
+    | próprio quando o protocolo está ligado) e custaria uma construção do resolver por
+    | precificação. Entra aqui a chave cujo CUSTO muda com o alvo — nunca por higiene.
+    |
+    | 🔴 Sem `uf` no alvo não há o que resolver, e aí vale o `provider()` da fonte registrada, que na
+    | `cnd_estadual` é `infosimples`: a vitrine sem UF mostra o preço CARO. É o lado certo do erro,
+    | o mesmo de `de()` sem `userId` — cobrar menos do que se anunciou é recuperável; anunciar menos
+    | do que se cobra, não.
+    */
+    'faixa_por_uf_chaves' => ['cnd_estadual'],
+
+    /*
+    | UFs em que a API PODE revender a `cnd_estadual` (2026-11-10, decisão do Felipe).
+    |
+    | 🔴 São as dez sem caminho nosso no canal API. A regra geral segue sendo a recusa defensiva —
+    | *"API própria nunca executa o provider de revenda herdado"* —, e ela continua valendo para as
+    | 14 UFs cujo caminho nosso existe e está com o gate fechado: essas recusam de graça, porque
+    | vender revenda onde estamos construindo caminho próprio é decisão comercial, não efeito
+    | colateral de uma lista derivada.
+    |
+    | PR e PE estão aqui mesmo tendo classe própria escrita: o PR exige egresso residencial e o PE
+    | emite negativa de dívida ativa, que não serve para licitação — nenhum dos dois entra no ramo de
+    | API do resolver, então para este canal eles são UF sem caminho.
+    |
+    | Quem está nesta lista paga a FAIXA DE REVENDA (R$ 0,66 / R$ 0,39), pela via de
+    | `faixa_por_uf_chaves`. Tirar uma UF daqui FECHA o endpoint dela — `integravel()` da
+    | `EspecificacaoCndEstadualRevendaPorUfBase` lê esta lista —, então o cliente passa a receber 404
+    | na hora e a chamada volta ao `602` sem cobrar. É a saída de emergência desta frente.
+    |
+    | 🔴 **SÃO SETE, NÃO DEZ: a sondagem paga de 10/11/2026 reprovou três.** O Felipe autorizou as
+    | dez; sete foram provadas no CNPJ da casa e três não entregam hoje, então não entraram em venda.
+    | Vender as três seria vender a recusa — o defeito que esta frente existiu para não cometer.
+    |
+    |   • ✅ `200` faturado, certidão entregue: **AC, PA, PE, RJ, RN, RO, TO**
+    |   • ❌ **ES** — `615`, *"a API foi pausada temporariamente"*: pausa do PROVEDOR, não nossa, e
+    |     não faturada. Volta sozinha quando ele reabrir; basta reacrescentar a UF aqui.
+    |   • ❌ **PR** — `609`, tentativas à origem excedidas (não faturado). Combina com o que a classe
+    |     própria já dizia: a SEFA-PR reprova a reputação do nosso egresso de datacenter.
+    |   • ❌ **PI** — `609` na chamada de UMA etapa. Quem entrega no PI é a `CndEstadualPiFonte`, em
+    |     duas etapas, e o resolver já a prefere neste canal; o que falta é a PROVA por ela, que o
+    |     `consulta:smoke-fonte` não exercita (ele chama a fonte do registry). Entra em venda no dia
+    |     em que um ato real sair pelo caminho de duas etapas.
+    |
+    | Ledger das sondagens: `docs/provedores/sefaz-estaduais/smokes.md`.
+    */
+    'cnd_estadual_revenda_ufs' => array_values(array_filter(array_map(
+        'trim',
+        explode(',', (string) env('API_CND_ESTADUAL_REVENDA_UFS', 'AC,PA,PE,RJ,RN,RO,TO'))
+    ))),
+
+    /*
+    | Fonte SENSÍVEL em que a faixa vence o piso do tier — 2026-11-09, decisão do Felipe.
+    |
+    | `CatalogoFontesAvulsas::comPisoDaApi()` preserva o piso de fonte sensível de propósito: as 5
+    | investigativas declaram `custoCreditos() = 1,00` contra uma faixa de R$ 0,39, e deixar a faixa
+    | vencer venderia a chamada abaixo do custo. A `certidao_tjmg_criminal` caía na mesma regra e
+    | saía a **R$ 1,00** pela API, contra R$ 0,33 da cível — mesma origem, mesmo robô, mesmo
+    | trabalho. Não era decisão: nem ela nem a cível têm preço em `advocacia.precos`, então o piso
+    | preservava o `preco_fonte_default`.
+    |
+    | 🔴 **Por que não dá para derivar isto:** o custo real da certidão do TJMG é R$ 0 — o RUPE é
+    | gratuito e não há captcha medido —, mas `rpa_tjmg` não está em `consultas.providers_gratuitos`
+    | e `custoCreditos()` devolve 1,00, que ali é preço de reserva e não custo. Nenhum número
+    | declarado separa "não nos custa nada" de "custa R$ 1,00", e inventar essa inferência
+    | arriscaria as investigativas, onde o custo é real. Por isso a exceção é uma LISTA, com o
+    | motivo escrito.
+    |
+    | Medido em 09/11/2026 para sustentar o preço: InfoSimples **não vende** certidão do TJMG ("o
+    | TJMG não publica certidão pelo provedor"); os comparáveis judiciais dela custam R$ 0,20 (STJ)
+    | a R$ 0,24 (TRF/TRF6/TJSP); o modal público da Direct Data é R$ 0,36.
+    |
+    | ⚠️ Vale só para o CANAL API. O preço da TELA não muda: lá a criminal segue em R$ 1,00, e
+    | baixá-lo é outra decisão.
+    */
+    'faixa_vence_piso_sensivel' => ['certidao_tjmg_criminal'],
+
+    /*
+    | Preço PRÓPRIO de canal, por chave de fonte, acima da faixa (Felipe, 2026-10-20).
+    | Mesmo papel da faixa: vale para todo plano e vence inclusão/desconto de tier; a cota
+    | ordinária continua sendo gasta antes, quando a fonte é ordinária. Nunca abaixo da faixa.
+    |
+    | Protestos (2026-11-08): a Sollos nos cobra R$ 0,28 no resumo e R$ 1,80 na versão com data, e a
+    | Direct Data vende as equivalentes a R$ 2,95 e R$ 8,10 — estes preços ficam 2 a 3× abaixo dela.
+    | CAR saiu daqui no mesmo dia: é caminho nosso (SICAR), então cai na faixa própria.
     */
     'precos_por_fonte' => [
-        'car_imovel' => 2.99,
-        'car_demonstrativo' => 2.99,
+        'protestos_resumo' => 1.49,
+        'protestos' => 4.49,
     ],
 
     /*
@@ -143,20 +358,22 @@ return [
 
     /*
     | Piloto comercial de API por CONTA (2026-10-08): `account_id => último dia` (inclusive, data de
-    | Brasília). Desde 2026-10-16 não abre acesso (a porta é só a liberação manual): serve à taxa
-    | de piloto do ONR (`onr_taxas_piloto_contas`) e ao aviso de prazo no marketplace.
+    | Brasília). Desde 2026-10-16 não abre acesso (a porta é só a liberação manual): serve à TAXA do
+    | cartório — desde 2026-11-10 a do plano Integrador, por 15 dias, em vez de uma tabela própria
+    | ({@see \App\Support\Consultas\PrecoOnr::taxaDoPlanoIntegrador()}) — e ao aviso de prazo no
+    | marketplace.
     |
     | Existe porque o acordo personalizado não serve para isso: ele troca a tabela de preço inteira.
     | Na conta 79 (Gratuito), o acordo em modo "normal" mudou 313 preços (CND de R$ 4,90 para
     | R$ 0,40) e foi revertido. Ver `App\Support\AcessoApi::emPiloto()`.
     */
     'piloto_contas' => [
-        // NSIGHTS — o acesso já vem do depósito (R$ 1.000); a entrada só segura a taxa de 5/10/15
-        // (`onr_taxas_piloto_contas`) até 07/11. Depois paga 10/15/20, sem mexer em nada.
+        // NSIGHTS — o acesso já vem do depósito (R$ 1.000); a entrada só segurava a taxa até
+        // 07/11, prazo VENCIDO: hoje paga a tabela do canal, sem mexer em nada.
         79 => '2026-11-07',
-        // José Vitor — Visualização de Matrícula. 14 dias a partir da 1ª consulta paga (combinado por WhatsApp
-        // em 2026-10-14); `ate_maximo` encerra mesmo sem uso. Ver `AcessoApi::piloto()`.
-        86 => ['dias_apos_uso' => 14, 'ate_maximo' => '2026-11-30'],
+        // José Vitor (conta 86) — piloto de 14 dias após a 1ª consulta paga (2026-10-14), RETIRADO
+        // em 2026-11-10 (Felipe): cancelou a assinatura e voltou à tabela do Gratuito. O formato
+        // `['dias_apos_uso' => N, 'ate_maximo' => 'AAAA-MM-DD']` segue aceito ({@see AcessoApi::piloto()}).
     ],
 
     /*
@@ -200,6 +417,84 @@ return [
         'global' => (int) env('API_EM_VOO_GLOBAL', 15),
         'janela_minutos' => (int) env('API_EM_VOO_JANELA_MINUTOS', 120),
         'retry_after_s' => 30,
+    ],
+
+    /*
+    | Busca processual nacional (`/v1/consultas/busca-processual-nacional`, Fase B do preço único).
+    |
+    | Um CPF/CNPJ em todos os tribunais com prova de busca por documento. Preço por BUSCA, não por
+    | tribunal. FIXADO (Felipe, 12/11/2026) depois de 4 buscas medidas: custo real de R$ 0,30 (sem
+    | os Projudi do TJPR/TJBA) a R$ 0,66 por busca. Spec: docs/plataforma/api/busca-processual-nacional.md.
+    |
+    | `fila`: própria, com worker próprio — uma busca ocupa robô por 10–15 min e não pode passar na
+    | frente das chamadas de um tribunal na fila `api`. `janela_lote_minutos`: o `expirar-travados`
+    | não fecha a busca antes disto (a janela padrão de 20 min é menor que uma busca em cadeia).
+    | `em_voo.global`: IGUAL ao número de processos do `worker-api-busca` (2 desde 12/11/2026,
+    | `deploy.replicas` no compose). Medido em 12/11 (#1134 + #1135 juntas, 31/31 cada): 2 processos
+    | somaram 300 MB e pico de 76% de um núcleo; a busca não usa o Chrome do `rpa-1`.
+    */
+    /*
+    | Leitura da matrícula por IA na API (Felipe, 20/11/2026) — docs/plataforma/api/leitura-matricula.md.
+    | `POST /v1/consultas/{protocolo}/leitura` sobre a matrícula/inteiro teor JÁ entregue. Opcional e
+    | cobrada à parte, nunca embutida no ato: quem só quer o PDF não espera 15–75 s, não paga e não
+    | manda CPF de terceiro para a IA. Custo medido em 20/11: R$ 0,01–0,06 por leitura (as duas
+    | chamadas), até ~R$ 0,30 numa matrícula de 40 páginas. "Assinante" é a régua da faixa da API:
+    | plano da categoria Integrador. Sem desconto por plano da escada nem cota — a cota paga o ato.
+    | `ativa = false` fecha a venda sem deploy (`503`, nada cobrado); exige `config:cache`.
+    */
+    'leitura_matricula' => [
+        'ativa' => (bool) env('API_LEITURA_MATRICULA_ATIVA', true),
+        'preco_avulso' => (float) env('API_LEITURA_MATRICULA_PRECO_AVULSO', 2.90),
+        'preco_assinante' => (float) env('API_LEITURA_MATRICULA_PRECO_ASSINANTE', 1.90),
+        'intervalo_consulta_segundos' => 15,
+    ],
+
+    'busca_nacional' => [
+        'preco_avulso' => (float) env('API_BUSCA_NACIONAL_PRECO_AVULSO', 3.90),
+        'preco_assinante' => (float) env('API_BUSCA_NACIONAL_PRECO_ASSINANTE', 2.90),
+        'preco_reaproveitado' => (float) env('API_BUSCA_NACIONAL_PRECO_REAPROVEITADO', 0.30),
+        'janela_reaproveitamento_h' => 24,
+        'fila' => env('API_BUSCA_NACIONAL_FILA', 'api-busca'),
+        'intervalo_consulta_segundos' => 60,
+        'janela_lote_minutos' => (int) env('API_BUSCA_NACIONAL_JANELA_LOTE_MINUTOS', 90),
+        // `api:sonda-fila` na fila `api-busca`: a última fatia espera a busca inteira na fila.
+        'sonda_idade_maxima_minutos' => (int) env('API_BUSCA_NACIONAL_SONDA_IDADE_MAXIMA_MINUTOS', 30),
+        // Fontes da composição que a busca da API NÃO consulta. Felipe, 11/11/2026: "tira esses
+        // projudi que estão falhando por hora até arrumarmos" — nas amostras #1128–#1130 o Projudi
+        // do TJPR entregou 1 de 6 graus e o do TJBA 0 de 3, e os dois somaram 45–67% do tempo e
+        // metade do custo. Lista por env (vírgula) para devolver sem deploy; `config:cache` + reiniciar
+        // `worker-api` e `worker-api-busca`. Só a busca da API: a tela e o dossiê seguem a composição.
+        'fontes_fora' => array_values(array_filter(array_map('trim', explode(',', (string) env(
+            'API_BUSCA_NACIONAL_FONTES_FORA',
+            // TJBA voltou em 16/11/2026: o vazio da origem e a sessão derrubada pelo ticket de outro IP
+            // eram as falhas (docs/provedores/tjba/smokes.md). TJPR segue fora: score do reCAPTCHA.
+            'tjpr_projudi_primeiro_grau,tjpr_projudi_segundo_grau'
+        ))))),
+        // CEAT Digital dos 24 TRTs dentro da busca (Felipe, 13/11/2026): a Justiça do Trabalho só
+        // tem busca por CPF/CNPJ pela certidão — a consulta processual dos TRTs exige login para
+        // documento. Uma emissão por região (`CeatDigitalTrtNacionalFonte`), R$ 0,015–0,02 de
+        // captcha cada. 🔴 Desligada por padrão: as 24 chaves só existem no worker depois de
+        // reiniciá-lo; ligar antes faria a busca pedir fonte que o worker não conhece.
+        'ceat_digital' => (bool) env('API_BUSCA_NACIONAL_CEAT_DIGITAL', false),
+        // Emissões de CEAT por job da cadeia: 9–29 s cada, mais o residencial que perde ~1 em 3
+        // conexões. 8 por fatia fica bem abaixo do teto de 900 s do job.
+        'ceat_por_fatia' => (int) env('API_BUSCA_NACIONAL_CEAT_POR_FATIA', 8),
+        // CEAT física (Felipe, 16/11/2026): o acervo anterior ao PJe, só nos TRTs em que a CEAT
+        // oficial NÃO é o app do PJe (`CeatTrtNacionalFonte::TRTS`) e só por caminho nosso. 🔴 Mesmo
+        // cuidado da Digital: ligar só depois de reiniciar os workers. §11 da spec.
+        'ceat_fisica' => (bool) env('API_BUSCA_NACIONAL_CEAT_FISICA', false),
+        // Sistemas lentos (robô no `rpa-ceat`, residencial do TRT15, WAF do TRT21): poucos por job,
+        // longe do teto de 900 s.
+        'ceat_fisica_por_fatia' => (int) env('API_BUSCA_NACIONAL_CEAT_FISICA_POR_FATIA', 2),
+        'em_voo' => [
+            'por_conta' => (int) env('API_BUSCA_NACIONAL_EM_VOO_POR_CONTA', 1),
+            // = processos do `worker-api-busca` (`deploy.replicas` no compose). Cada cadeia tem um
+            // job por vez, então N cadeias em N processos não esperam; acima disso intercalam em
+            // FIFO e a busca a mais estoura a janela do lote (revisão de 11/11/2026). Mudou um,
+            // mude o outro.
+            'global' => (int) env('API_BUSCA_NACIONAL_EM_VOO_GLOBAL', 2),
+            'retry_after_s' => 60,
+        ],
     ],
 
     /*

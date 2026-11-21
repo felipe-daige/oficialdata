@@ -92,3 +92,26 @@ it('a ficha não expõe saldo do lead', function () {
         ->assertOk()
         ->assertDontSee('4242');
 });
+
+it('oferece o perfil completo ao administrador na ficha', function () {
+    $admin = User::factory()->create(['is_admin' => true]);
+
+    actingAs($admin)
+        ->get("/app/marketing/ficha/{$this->lead->id}")
+        ->assertOk()
+        ->assertSee('Perfil completo')
+        ->assertSee(route('app.admin.usuarios.show', $this->lead->id), false)
+        ->assertSee('marketing-console.css', false);
+});
+
+it('preserva a fronteira administrativa para o operador de marketing', function () {
+    actingAs($this->marketing)
+        ->get("/app/marketing/ficha/{$this->lead->id}")
+        ->assertOk()
+        ->assertDontSee('Perfil completo')
+        ->assertDontSee(route('app.admin.usuarios.show', $this->lead->id), false);
+
+    actingAs($this->marketing)
+        ->get(route('app.admin.usuarios.show', $this->lead->id))
+        ->assertForbidden();
+});

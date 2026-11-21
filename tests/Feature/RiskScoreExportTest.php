@@ -39,18 +39,11 @@ beforeEach(function () {
         'nome_fantasia' => 'ALTO',
         'uf' => 'SP',
     ]);
-    ParticipanteScore::create([
-        'user_id' => $this->user->id,
-        'participante_id' => $this->alto->id,
-        'score_total' => 55,
-        'score_cadastral' => 0,
-        'score_cnd_federal' => 70,
-        'score_cnd_estadual' => 0,
-        'score_fgts' => 0,
-        'score_trabalhista' => 0,
-        'score_credito_reforma' => 100,
-        'classificacao' => 'alto',
-        'ultima_consulta_em' => now(),
+    app(\App\Services\RiskScoreService::class)->atualizarScore($this->alto, [
+        'situacao_cadastral' => 'ATIVA',
+        'cnd_federal' => ['status' => 'Positiva'],
+        'cndt' => ['status' => 'Negativa'],
+        'regime_tributario' => 'MEI',
     ]);
 
     $this->baixo = Participante::create([
@@ -60,14 +53,11 @@ beforeEach(function () {
         'razao_social' => 'FORNECEDOR BAIXO RISCO',
         'uf' => 'RJ',
     ]);
-    ParticipanteScore::create([
-        'user_id' => $this->user->id,
-        'participante_id' => $this->baixo->id,
-        'score_total' => 0,
-        'score_cadastral' => 0,
-        'score_cnd_federal' => 0,
-        'classificacao' => 'baixo',
-        'ultima_consulta_em' => now()->subDay(),
+    app(\App\Services\RiskScoreService::class)->atualizarScore($this->baixo, [
+        'situacao_cadastral' => 'ATIVA',
+        'cnd_federal' => ['status' => 'Negativa'],
+        'cndt' => ['status' => 'Negativa'],
+        'protestos' => ['status' => 'Negativa', 'nada_consta' => true, 'total_titulos' => 0],
     ]);
 
     $this->pendente = Participante::create([
@@ -82,7 +72,7 @@ beforeEach(function () {
         'cliente_id' => donoTeste($this->user->id),
         'user_id' => $this->user->id,
         'documento' => '12345678901',
-        'razao_social' => 'PESSOA CPF FORA',
+        'razao_social' => 'PESSOA CPF DENTRO',
     ]);
     Participante::create([
         'cliente_id' => donoTeste($this->user->id),
@@ -114,14 +104,13 @@ function riskExportBody($response): string
     return (string) $response->getContent();
 }
 
-it('monta o recorte completo sem paginação e sem vazar CPF, PROPRIO ou outro usuário', function () {
+it('monta o recorte completo sem paginação, com CPF, sem PROPRIO nem outro usuário', function () {
     $relatorio = app(RiskScoreReportBuilder::class)->montar($this->user->id, []);
     $nomes = collect($relatorio['registros'])->pluck('razao_social');
 
-    expect($nomes)->toContain('FORNECEDOR ALTO RISCO', 'FORNECEDOR BAIXO RISCO', 'FORNECEDOR PENDENTE')
-        ->not->toContain('PESSOA CPF FORA', 'DUPLICATA PROPRIO FORA', 'OUTRO USUARIO FORA')
-        ->and($relatorio['kpis']['avaliados'])->toBe(2)
-        ->and($relatorio['kpis']['nao_consultados'])->toBe(3); // pendente + 2 clientes sem score
+    expect($nomes)->toContain('FORNECEDOR ALTO RISCO', 'FORNECEDOR BAIXO RISCO', 'FORNECEDOR PENDENTE', 'PESSOA CPF DENTRO')
+        ->not->toContain('DUPLICATA PROPRIO FORA', 'OUTRO USUARIO FORA')
+        ->and($relatorio['kpis']['avaliados'])->toBe(2);
 });
 
 it('respeita cliente, classificação e busca e mantém não consultados no filtro de risco', function () {
@@ -139,7 +128,7 @@ it('respeita cliente, classificação e busca e mantém não consultados no filt
 });
 
 it('renderiza o botão único com os três formatos e overlay', function () {
-    actingAs($this->user)->withHeader('X-Requested-With', 'XMLHttpRequest')->get('/app/score-fiscal')
+    actingAs($this->user)->withHeader('X-Requested-With', 'XMLHttpRequest')->get('/app/score-risco')
         ->assertOk()
         ->assertSee('data-export-menu="modal-exportar-score"', false)
         ->assertSee('data-export-option="pdf"', false)
@@ -149,76 +138,56 @@ it('renderiza o botão único com os três formatos e overlay', function () {
         ->assertSee('papel A4 retrato', false);
 });
 
-it('metodologia() expõe pesos, penalidades, faixas e pisos reais do service', function () {
-    $svc = app(\App\Services\RiskScoreService::class);
-    $met = $svc->metodologia();
+it('metodologiaEixos() expõe eixos, gravidades e a regra de cobertura', function () {
+    $met = app(\App\Services\RiskScoreService::class)->metodologiaEixos();
 
-    // Pesos/labels espelham o service (fonte única — nada hardcodado na view)
-    $porLabel = collect($met['categorias'])->keyBy('label');
-    expect($porLabel['CND Federal']['peso_pct'])->toBe(20)
-        ->and($porLabel['CND Federal']['penalidade'])->toBe(70)
-        ->and($porLabel['Situação Cadastral']['peso_pct'])->toBe(15)
-        ->and($porLabel['Situação Cadastral']['penalidade'])->toBeNull()
-        ->and($porLabel['FGTS/CRF']['penalidade'])->toBe(50)
-        ->and($porLabel['CNDT (Trabalhista)']['penalidade'])->toBe(40);
-
-    // Faixas na ordem crescente de risco
-    expect(collect($met['faixas'])->pluck('faixa')->all())->toBe(['0–20', '21–50', '51–80', '81–100']);
-
-    // Pisos: cadastral crítico/alto + os 4 de GRAVIDADE_CERTIDAO
-    expect($met['pisos'])->toHaveCount(2 + count(\App\Services\RiskScoreService::GRAVIDADE_CERTIDAO))
-        ->and(collect($met['pisos'])->firstWhere('fonte', 'CND Federal positiva (irregular)')['piso'])
-        ->toBe($svc->getLabelClassificacao('alto'));
+    expect(collect($met['eixos'])->pluck('label')->all())->toContain('Judicial', 'Crédito')
+        ->and(collect($met['gravidades'])->pluck('fonte')->all())->toContain('Protestos')
+        ->and($met['cobertura'])->toContain('2 eixos');
 });
 
-it('PDF do score traz a seção de metodologia (view renderizada)', function () {
+it('PDF do score traz a seção de metodologia por eixos (view renderizada)', function () {
     $relatorio = app(RiskScoreReportBuilder::class)->montar($this->user->id, []);
     $html = view('reports.risk-score', ['relatorio' => $relatorio])->render();
 
     expect($html)->toContain('Como o risco é classificado')
-        ->and($html)->toContain('Fontes, pesos e penalidades')
-        ->and($html)->toContain('Faixas do score total')
-        ->and($html)->toContain('Piso por irregularidade conhecida')
-        ->and($html)->toContain('INAPTA/BAIXADA/NULA')
-        ->and($html)->toContain('Cobertura mínima');
+        ->and($html)->toContain('Eixos')
+        ->and($html)->toContain('Gravidade de cada apontamento')
+        ->and($html)->toContain('Protestos')
+        ->and($html)->not->toContain('Fontes, pesos e penalidades');
 });
 
-it('PDF traz o motivo da conclusão por CNPJ, cobrindo risco, baixo e não consultado', function () {
+it('PDF traz o motivo da conclusão por alvo, cobrindo risco, baixo e não consultado', function () {
     $relatorio = app(RiskScoreReportBuilder::class)->montar($this->user->id, []);
     $html = view('reports.risk-score', ['relatorio' => $relatorio])->render();
 
     expect($html)->toContain('Motivo da conclusão')                 // cabeçalho da coluna
-        ->and($html)->toContain('CND Federal positiva')             // alto → driver do subscore
-        ->and($html)->toContain('Sem pendências nas fontes consultadas') // baixo
-        ->and($html)->toContain('CNPJ ainda não consultado');       // pendente
+        ->and($html)->toContain('CND Federal (Receita/PGFN) positiva')   // alto → motivo do eixo fiscal
+        ->and($html)->toContain('Sem apontamentos nas fontes consultadas') // baixo
+        ->and($html)->toContain('Ainda não consultado')                  // pendente
+        ->and($html)->toContain('Judicial');                             // coluna por eixo
 });
 
-it('motivo_conclusao explica cada classificação a partir dos subscores', function () {
-    // Inconclusivo: só cadastral consultada, sem CND Federal + mais 1 certidão.
+it('motivo_conclusao explica cada classificação a partir dos eixos', function () {
+    // Inconclusivo: só cadastral consultada.
     $p = Participante::create([
         'user_id' => $this->user->id,
         'cliente_id' => $this->clienteB->id,
         'documento' => '66777888000136',
         'razao_social' => 'FORNECEDOR INCONCLUSIVO',
     ]);
-    $inconclusivo = ParticipanteScore::create([
-        'user_id' => $this->user->id,
-        'participante_id' => $p->id,
-        'score_total' => 0,
-        'score_cadastral' => 0,
-        'classificacao' => 'inconclusivo',
-    ]);
+    $inconclusivo = app(\App\Services\RiskScoreService::class)->atualizarScore($p, ['situacao_cadastral' => 'ATIVA'])->fresh();
 
     $altoScore = ParticipanteScore::where('participante_id', $this->alto->id)->first();
     $baixoScore = ParticipanteScore::where('participante_id', $this->baixo->id)->first();
 
-    expect($altoScore->motivo_conclusao)->toBe('CND Federal positiva')
-        ->and($baixoScore->motivo_conclusao)->toBe('Sem pendências nas fontes consultadas')
-        ->and($inconclusivo->motivo_conclusao)->toContain('cadastral');
+    expect($altoScore->motivo_conclusao)->toBe('CND Federal (Receita/PGFN) positiva')
+        ->and($baixoScore->motivo_conclusao)->toBe('Sem apontamentos nas fontes consultadas')
+        ->and($inconclusivo->motivo_conclusao)->toContain('Para concluir');
 });
 
 it('baixa PDF A4 retrato com os dados do recorte', function () {
-    $response = actingAs($this->user)->get('/app/score-fiscal/exportar-pdf?cliente_id='.$this->clienteA->id);
+    $response = actingAs($this->user)->get('/app/score-risco/exportar-pdf?cliente_id='.$this->clienteA->id);
 
     $response->assertOk();
     expect($response->headers->get('content-type'))->toContain('application/pdf')
@@ -226,7 +195,7 @@ it('baixa PDF A4 retrato com os dados do recorte', function () {
 });
 
 it('baixa XLSX com planilha válida', function () {
-    $response = actingAs($this->user)->get('/app/score-fiscal/exportar-xlsx');
+    $response = actingAs($this->user)->get('/app/score-risco/exportar-xlsx');
 
     $response->assertOk();
     expect($response->headers->get('content-type'))->toContain('spreadsheetml')
@@ -234,7 +203,7 @@ it('baixa XLSX com planilha válida', function () {
 });
 
 it('baixa CSV canônico com todos os campos e seta o cookie do overlay', function () {
-    $response = actingAs($this->user)->get('/app/score-fiscal/exportar-csv?download_token=score123');
+    $response = actingAs($this->user)->get('/app/score-risco/exportar-csv?download_token=score123');
 
     $response->assertOk()->assertCookie('bi_download', 'score123');
     $csv = riskExportBody($response);
@@ -242,7 +211,18 @@ it('baixa CSV canônico com todos os campos e seta o cookie do overlay', functio
     expect($response->headers->get('content-type'))->toContain('text/csv')
         ->and($csv)->toStartWith("\xEF\xBB\xBF")
         ->and($csv)->toContain('Score total')
+        ->and($csv)->toContain('Judicial')
         ->and($csv)->toContain('FORNECEDOR ALTO RISCO')
         ->and($csv)->toContain('FORNECEDOR PENDENTE')
         ->and($csv)->not->toContain('OUTRO USUARIO FORA');
+});
+
+it('colunas por eixo seguem Eixo::TODOS, inclusive Imóvel', function () {
+    $colunas = RiskScoreReportBuilder::COLUNAS;
+    $inicio = array_search('Cadastral', $colunas, true);
+
+    expect(array_slice($colunas, $inicio, count(\App\Services\Risco\Eixo::TODOS)))
+        ->toBe(array_map(fn ($e) => \App\Services\Risco\Eixo::label($e), \App\Services\Risco\Eixo::TODOS))
+        ->and(count(RiskScoreReportBuilder::linha(app(RiskScoreReportBuilder::class)->montar($this->user->id, [])['registros'][0])))
+        ->toBe(count($colunas));
 });

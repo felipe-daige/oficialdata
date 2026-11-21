@@ -40,10 +40,13 @@ it('signup dispara boas-vindas e verificacao de e-mail', function () {
 
     $user = User::where('email', 'ana@exemplo.com.br')->firstOrFail();
 
-    Notification::assertSentTo($user, BoasVindasNotification::class, function ($n) {
-        // Valor sempre em R$ — "crédito" não existe no produto.
-        expect($n->saldoTrial)->toBeGreaterThan(0);
-        expect($n->validadeDias)->toBe((int) config('trial.validade_dias'));
+    // O cadastro não concede saldo desde 2026-09-30: o e-mail convida para o pedido de trial,
+    // e o prazo exibido é o do `config('trial.validade_dias')`.
+    Notification::assertSentTo($user, BoasVindasNotification::class, function ($n) use ($user) {
+        $html = $n->toMail($user)->render()->toHtml();
+
+        expect($html)->toContain((string) config('trial.validade_dias').' dias')
+            ->toContain('/app/ganhe-saldo');
 
         return true;
     });
@@ -51,7 +54,7 @@ it('signup dispara boas-vindas e verificacao de e-mail', function () {
 });
 
 it('boas-vindas e verificacao sao enfileiradas, nao sincronas', function () {
-    expect(new BoasVindasNotification(12.0, 60))->toBeInstanceOf(ShouldQueue::class);
+    expect(new BoasVindasNotification)->toBeInstanceOf(ShouldQueue::class);
     expect(new VerifyEmailQueued)->toBeInstanceOf(ShouldQueue::class);
     expect(new ConfirmarTrocaEmailNotification(1, 'Ana', 'x@y.com'))->toBeInstanceOf(ShouldQueue::class);
 });

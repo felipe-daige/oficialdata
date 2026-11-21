@@ -36,6 +36,8 @@ class AdminTemposFontesController extends Controller
             'periodos' => self::PERIODOS,
             'chamadas' => $this->tempos->porFonte($dias),
             'entregas' => $this->tempos->entregas($dias),
+            'matriculas_uf' => $this->tempos->matriculasPorUf(),
+            'servicos_matricula' => TemposFontesService::SERVICOS_MATRICULA,
         ];
 
         if ($this->isAjaxRequest($request)) {

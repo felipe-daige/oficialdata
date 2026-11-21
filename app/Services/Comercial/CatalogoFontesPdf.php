@@ -22,8 +22,15 @@ final class CatalogoFontesPdf
     public function dados(string $destinatario): array
     {
         $apis = [];
-        foreach ($this->apis->publicas() as $spec) {
-            $apis[(string) $spec->chaveFonte()] = [
+        $publicas = $this->apis->publicas();
+        // 🔴 A spec CANÔNICA da chave (ver `CatalogoApisProprias::canonicas()`): dezessete endpoints
+        // por UF dividem `cnd_estadual` desde 10/11/2026, e este PDF precisa nomear a unificada.
+        foreach ($this->apis->canonicas() as $chave => $spec) {
+            if (! isset($publicas[$spec->slug()])) {
+                continue;
+            }
+
+            $apis[$chave] = [
                 'nome' => $spec->nome(), 'slug' => $spec->slug(),
                 'integravel' => $spec->integravel(), 'estado' => $spec->estado(),
             ];

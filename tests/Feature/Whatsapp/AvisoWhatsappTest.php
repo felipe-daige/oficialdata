@@ -55,6 +55,16 @@ function avisoCertidao(?string $arquivo = null): CertidaoProntaNotification
     );
 }
 
+function avisoMidiaEmSequencia(): void
+{
+    Http::fake([
+        '*/chat/whatsappNumbers/*' => Http::response([['exists' => true, 'jid' => '5567999710175@s.whatsapp.net']], 200),
+        '*/message/sendMedia/*' => Http::sequence()
+            ->push(['key' => ['remoteJid' => '5567999710175@s.whatsapp.net', 'id' => 'AV-IMG']], 200)
+            ->push(['key' => ['remoteJid' => '5567999710175@s.whatsapp.net', 'id' => 'AV-PDF']], 200),
+    ]);
+}
+
 function avisoOrigemAceita(bool $existe = true): void
 {
     Http::fake([
@@ -107,39 +117,57 @@ it('o mesmo aviso não sai duas vezes', function () {
     Queue::assertPushed(EnviarAvisoWhatsappJob::class, 1);
 });
 
-it('manda o PDF como documento e registra a conversa no inbox', function () {
+it('certidao com pdf sai em duas mensagens: imagem com legenda e depois o pdf, as duas no inbox', function () {
+    // 18/11/2026 (opção B do Felipe): o documento sozinho não mostrava imagem nenhuma no iPhone.
     Storage::fake('local');
     Storage::disk('local')->put('comprovantes/1/cert.pdf', '%PDF-1.4 teste');
-    avisoOrigemAceita();
+    avisoMidiaEmSequencia();
     $user = User::factory()->create(['telefone' => '67999710175', 'name' => 'Lucia']);
 
     $aviso = avisoCertidao('comprovantes/1/cert.pdf')->toWhatsapp($user);
     app(AvisoWhatsappService::class)->enviar($user, '67999710175', $aviso);
 
-    Http::assertSent(fn ($r) => str_contains($r->url(), '/message/sendMedia/')
-        && $r['mediatype'] === 'document'
-        && $r['mimetype'] === 'application/pdf'
-        && base64_decode($r['media']) === '%PDF-1.4 teste'
-        && str_contains($r['caption'], 'Sua certidão ficou pronta'));
+    $midias = collect(Http::recorded())->map(fn ($par) => $par[0])
+        ->filter(fn ($r) => str_contains($r->url(), '/message/sendMedia/'))->values();
+    expect($midias)->toHaveCount(2)
+        ->and($midias[0]['mediatype'])->toBe('image')
+        ->and($midias[0]['caption'])->toContain('Sua certidão ficou pronta')
+        ->and($midias[1]['mediatype'])->toBe('document')
+        ->and($midias[1]['mimetype'])->toBe('application/pdf')
+        ->and(base64_decode($midias[1]['media']))->toBe('%PDF-1.4 teste')
+        ->and($midias[1]->data())->not->toHaveKey('caption');
 
     $conversa = WhatsappConversa::sole();
-    $mensagem = WhatsappMensagem::sole();
     expect($conversa->remote_jid)->toBe('5567999710175@s.whatsapp.net')
-        ->and($conversa->telefone_e164)->toBe('67999710175')
-        ->and($mensagem->remote_message_id)->toBe('AV-PDF')
-        ->and($mensagem->tipo)->toBe('document')
-        ->and($mensagem->enviada_por)->toBeNull();
+        ->and(WhatsappMensagem::orderBy('id')->pluck('tipo')->all())->toBe(['image', 'document'])
+        ->and(WhatsappMensagem::whereNotNull('enviada_por')->count())->toBe(0);
 });
 
-it('sem PDF, manda só o texto com o link do resultado', function () {
+it('pdf que falha depois da imagem nao lanca, para nao reenviar a imagem', function () {
+    Storage::fake('local');
+    Storage::disk('local')->put('comprovantes/1/cert.pdf', '%PDF-1.4 teste');
+    Http::fake([
+        '*/chat/whatsappNumbers/*' => Http::response([['exists' => true, 'jid' => '5567999710175@s.whatsapp.net']], 200),
+        '*/message/sendMedia/*' => Http::sequence()
+            ->push(['key' => ['remoteJid' => '5567999710175@s.whatsapp.net', 'id' => 'AV-IMG']], 200)
+            ->push(['erro' => 'fora'], 500),
+    ]);
+    $user = User::factory()->create(['telefone' => '67999710175']);
+
+    $msg = app(AvisoWhatsappService::class)->enviar($user, '67999710175', avisoCertidao('comprovantes/1/cert.pdf')->toWhatsapp($user));
+
+    expect($msg?->tipo)->toBe('image')->and(WhatsappMensagem::count())->toBe(1);
+});
+
+it('sem PDF, manda a imagem do tipo com o link do resultado na legenda', function () {
     avisoOrigemAceita();
     $user = User::factory()->create(['telefone' => '67999710175']);
 
     app(AvisoWhatsappService::class)->enviar($user, '67999710175', avisoCertidao()->toWhatsapp($user));
 
-    Http::assertSent(fn ($r) => str_contains($r->url(), '/message/sendText/')
-        && str_contains($r['text'], '/app/consulta/lote/888'));
-    Http::assertNotSent(fn ($r) => str_contains($r->url(), '/message/sendMedia/'));
+    Http::assertSent(fn ($r) => str_contains($r->url(), '/message/sendMedia/') && $r['mediatype'] === 'image'
+        && str_contains($r['caption'], '/app/consulta/lote/888'));
+    Http::assertNotSent(fn ($r) => str_contains($r->url(), '/message/sendText/'));
 });
 
 it('número sem WhatsApp é pulado, sem envio e sem erro', function () {
@@ -173,4 +201,125 @@ it('o cliente desliga os avisos em /app/configuracoes', function () {
         ->assertOk();
 
     expect($user->fresh()->whatsapp_avisos)->toBeFalse();
+});
+
+// --- Imagem por tipo (18/11/2026): PDF > imagem > texto, sempre uma mensagem só.
+
+function enviarAvisoImagem(AvisoWhatsapp $aviso): ?WhatsappMensagem
+{
+    $user = User::factory()->create(['telefone' => '67999710175']);
+
+    return app(AvisoWhatsappService::class)->enviar($user, '67999710175', $aviso);
+}
+
+it('aviso com imagem sai como image com legenda', function () {
+    avisoOrigemAceita();
+
+    $msg = enviarAvisoImagem(new AvisoWhatsapp('img-1', 'Legenda do aviso', imagem: \App\Support\Whatsapp\ImagemAviso::MOVIMENTACAO));
+
+    Http::assertSent(fn ($r) => str_contains($r->url(), '/message/sendMedia/')
+        && $r['mediatype'] === 'image' && $r['caption'] === 'Legenda do aviso' && $r['fileName'] === 'movimentacao.jpg');
+    Http::assertNotSent(fn ($r) => str_contains($r->url(), '/message/sendText/'));
+    expect($msg->tipo)->toBe('image')->and($msg->corpo)->toBe('Legenda do aviso');
+});
+
+it('sem imagem disponivel, o pdf leva a legenda como antes', function () {
+    avisoOrigemAceita();
+    Storage::disk('local')->put('comprovantes/t/ok.pdf', '%PDF-1.4 teste');
+
+    enviarAvisoImagem(new AvisoWhatsapp('img-2', 'Certidão', 'comprovantes/t/ok.pdf', 'ok.pdf', 'inexistente'));
+
+    Http::assertSent(fn ($r) => str_contains($r->url(), '/message/sendMedia/') && $r['mediatype'] === 'document' && $r['caption'] === 'Certidão');
+    Http::assertNotSent(fn ($r) => str_contains($r->url(), '/message/sendMedia/') && $r['mediatype'] === 'image');
+});
+
+it('pdf acima do teto cai na imagem', function () {
+    avisoOrigemAceita();
+    Storage::disk('local')->put('comprovantes/t/grande.pdf', str_repeat('x', AvisoWhatsappService::ANEXO_MAX_BYTES + 1));
+
+    enviarAvisoImagem(new AvisoWhatsapp('img-3', 'Certidão', 'comprovantes/t/grande.pdf', 'g.pdf', \App\Support\Whatsapp\ImagemAviso::CERTIDAO_PRONTA));
+
+    Http::assertSent(fn ($r) => str_contains($r->url(), '/message/sendMedia/') && $r['mediatype'] === 'image'
+        && $r['fileName'] === 'certidao-pronta.jpg');
+});
+
+it('imagem ausente cai no texto', function () {
+    avisoOrigemAceita();
+
+    $msg = enviarAvisoImagem(new AvisoWhatsapp('img-4', 'Só texto', imagem: 'inexistente'));
+
+    Http::assertSent(fn ($r) => str_contains($r->url(), '/message/sendText/'));
+    Http::assertNotSent(fn ($r) => str_contains($r->url(), '/message/sendMedia/'));
+    expect($msg->tipo)->toBe('text');
+});
+
+it('legenda longa e cortada no limite do whatsapp', function () {
+    avisoOrigemAceita();
+
+    enviarAvisoImagem(new AvisoWhatsapp('img-5', str_repeat('a', 1500), imagem: \App\Support\Whatsapp\ImagemAviso::RESUMO_PROCESSOS));
+
+    Http::assertSent(fn ($r) => str_contains($r->url(), '/message/sendMedia/')
+        && mb_strlen($r['caption']) <= AvisoWhatsappService::LEGENDA_MAX && str_ends_with($r['caption'], '...'));
+});
+
+it('as imagens moram em binary_files, pasta montada tambem nos workers', function () {
+    // 18/11/2026: em public/images elas só existiam no app; o worker, que envia de verdade,
+    // não via a pasta e todo aviso saía sem imagem.
+    expect(\App\Support\Whatsapp\ImagemAviso::caminho(\App\Support\Whatsapp\ImagemAviso::MOVIMENTACAO))
+        ->toBe(public_path('binary_files/whatsapp/movimentacao.jpg'));
+});
+
+it('imagem recusada pela origem cai no texto, sem perder o aviso', function () {
+    Http::fake([
+        '*/chat/whatsappNumbers/*' => Http::response([['exists' => true, 'jid' => '5567999710175@s.whatsapp.net']], 200),
+        '*/message/sendMedia/*' => Http::response(['erro' => 'Bad Request'], 400),
+        '*/message/sendText/*' => Http::response(['key' => ['remoteJid' => '5567999710175@s.whatsapp.net', 'id' => 'AV-TXT']], 200),
+    ]);
+
+    $msg = enviarAvisoImagem(new AvisoWhatsapp('img-6', 'Legenda', imagem: \App\Support\Whatsapp\ImagemAviso::MOVIMENTACAO));
+
+    Http::assertSent(fn ($r) => str_contains($r->url(), '/message/sendText/') && $r['text'] === 'Legenda');
+    expect($msg->tipo)->toBe('text');
+});
+
+it('legenda longa corta blocos inteiros e mantem o link no fim', function () {
+    avisoOrigemAceita();
+    $blocos = array_map(fn ($i) => "*Ato {$i}*\n*Processo:* 5001619-10.2026.8.13.0460\n*Data:* 09/11/2026".str_repeat(' x', 40), range(1, 12));
+    $texto = "12 novidades em 1 processo\n\n".implode("\n\n", $blocos)."\n\nVer todos no OficialData:\nhttps://x/app/processos";
+
+    enviarAvisoImagem(new AvisoWhatsapp('img-7', $texto, imagem: \App\Support\Whatsapp\ImagemAviso::RESUMO_PROCESSOS));
+
+    Http::assertSent(function ($r) {
+        if (! str_contains($r->url(), '/message/sendMedia/')) {
+            return false;
+        }
+        $c = $r['caption'];
+
+        return mb_strlen($c) <= AvisoWhatsappService::LEGENDA_MAX
+            && str_ends_with($c, "Ver todos no OficialData:\nhttps://x/app/processos")
+            && str_starts_with($c, "12 novidades em 1 processo\n\n*Ato 1*")
+            && str_contains($c, 'Mais itens no OficialData')
+            && ! str_contains($c, '*Ato 12*');
+    });
+    expect(WhatsappMensagem::sole()->corpo)->toBe(collect(Http::recorded())->map(fn ($p) => $p[0])
+        ->first(fn ($r) => str_contains($r->url(), '/message/sendMedia/'))['caption']);
+});
+
+it('nenhum aviso ao cliente sai com travessao, nem vindo do nome da fonte', function () {
+    avisoOrigemAceita();
+
+    enviarAvisoImagem(new AvisoWhatsapp('img-8', "*Certidão Cível — 1º grau, PF (TJGO)*\n*Resultado:* Negativa", imagem: 'inexistente'));
+
+    Http::assertSent(fn ($r) => str_contains($r->url(), '/message/sendText/')
+        && $r['text'] === "*Certidão Cível - 1º grau, PF (TJGO)*\n*Resultado:* Negativa");
+});
+
+it('nome do pdf tambem sai sem travessao', function () {
+    avisoMidiaEmSequencia();
+    Storage::disk('local')->put('comprovantes/t/c.pdf', '%PDF-1.4 teste');
+
+    enviarAvisoImagem(new AvisoWhatsapp('img-9', 'Certidão', 'comprovantes/t/c.pdf', 'Certidão Cível — SAJ (TJSP).pdf', \App\Support\Whatsapp\ImagemAviso::CERTIDAO_PRONTA));
+
+    Http::assertSent(fn ($r) => str_contains($r->url(), '/message/sendMedia/') && $r['mediatype'] === 'document'
+        && $r['fileName'] === 'Certidão Cível - SAJ (TJSP).pdf');
 });

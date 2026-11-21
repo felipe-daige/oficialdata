@@ -82,7 +82,7 @@ class CertidaoBadge
             return ['label' => 'Não encontrada', 'hex' => self::HEX_NAO_ENCONTRADA];
         }
 
-        if (str_contains($t, 'indisponiv') || str_contains($t, 'indisponív') || str_contains($t, 'nao consultad') || str_contains($t, 'não consultad')) {
+        if (str_contains($t, 'indisponiv') || str_contains($t, 'indisponív') || str_contains($t, 'nao consultad') || str_contains($t, 'nao_consultad') || str_contains($t, 'não consultad')) {
             return ['label' => 'Indisponível', 'hex' => self::HEX_NEUTRO];
         }
 

@@ -19,7 +19,7 @@ class HistoricoImportacaoPresenter
         $arquivo = (string) ($importacao['filename'] ?? $importacao['arquivo'] ?? "Importação #{$id}");
         $clienteId = $importacao['cliente']['id'] ?? null;
         $clientesResolvidos = (int) ($importacao['clientes_resolvidos'] ?? 0);
-        $clienteNome = trim((string) ($importacao['cliente']['razao_social'] ?? ''));
+        $clienteNome = trim((string) (($importacao['cliente']['razao_social'] ?? '') ?: ($importacao['cliente']['nome'] ?? $importacao['cliente']['nome_fantasia'] ?? '')));
 
         if ($clienteNome === '' && $clientesResolvidos > 1) {
             $clienteNome = "Vários ({$clientesResolvidos} clientes)";

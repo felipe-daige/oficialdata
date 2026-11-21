@@ -30,6 +30,8 @@ Schedule::command('vigilancia:orientar 584 --enviar')->dailyAt('07:00')->timezon
     ->withoutOverlapping(10);
 
 Schedule::command('alertas:recalcular')->dailyAt('06:00');
+// Ledger opt-in: somente intenções individuais já vencidas; não consulta origem.
+Schedule::command('processos:despachar-avisos')->everyMinute()->withoutOverlapping(2);
 // Cruzamento entre o que as consultas JÁ PAGAS nomearam e o cadastro do usuário. Não consulta
 // origem e não cobra: relê `consulta_resultados`. Roda logo depois do recálculo diário porque o
 // achado nasce pelos DOIS lados — consulta nova sobre cadastro velho E cadastro novo sobre
@@ -55,6 +57,9 @@ Schedule::command('onr:vigiar-caixa')->everyTenMinutes()->withoutOverlapping();
 // hora em hora só produziria o mesmo lembrete engolido pela trava diária. Quem trava a venda é a
 // resposta da origem, não este comando.
 Schedule::command('provedores:verificar-mensalidades')->dailyAt('09:05');
+// Captcha do bot do Skynet: com trava, lê o chat (grátis, não envia nada) e libera quando o desafio
+// some, que é o sinal de resolvido. Sem trava, sai sem tocar na ponte.
+Schedule::command('skynet:verificacao vigiar')->everyMinute()->withoutOverlapping(2);
 // Provedor PÓS-PAGO (Sollos): fecha no dia 1 (`provedores.pos_pago.*.dia_fechamento`). Roda todo dia
 // e avisa UMA vez por competência — se a Sollos estiver fora no dia 1, o aviso sai no dia seguinte.
 Schedule::command('provedores:fechar-pos-pago')->dailyAt('09:10')->timezone('America/Sao_Paulo');
@@ -315,6 +320,8 @@ Schedule::command('eproc:distribuicao-coletar --hoje')->cron('0 11,15,19 * * 1-5
 // Keep-alive das juntas (govbr-manter.mjs no rpa-1) relata a cada 5 min; restart do rpa-1 mata o
 // processo sem deixar ninguém relatar, então o SILÊNCIO é o sinal. Aviso 1× por episódio.
 Schedule::command('rpa:juntas-vigiar')->everyTenMinutes()->withoutOverlapping(5);
+// Saldo do 2Captcha (20/11/2026): todo relogin gov.br depende dele; o vigia acima acusa abaixo de R$ 5.
+Schedule::command('rpa:saldo-solver')->hourly()->withoutOverlapping(5);
 // Entradas públicas: 6h quando aprovadas; reteste de falha em10min. GET/schema, sem emissão/solver.
 Schedule::command('rpa:canario-publico')->everyTenMinutes()->withoutOverlapping(8);
 
@@ -355,6 +362,8 @@ Schedule::command('assinatura:encerrar-canceladas')->everyFiveMinutes()->without
 // API é parar em silêncio: o cliente faz polling num protocolo que ninguém processa. Avisa admin por
 // e-mail + Telegram quando um job passa de `api.sonda.idade_maxima_minutos` esperando; 1 aviso/hora.
 Schedule::command('api:sonda-fila')->everyFiveMinutes()->withoutOverlapping();
+// Vigia do gasto do assistente (tetos por faixa, dia comercial em SP): acusa conta acima do teto.
+Schedule::command('assistente:vigiar-gasto')->everyFifteenMinutes()->withoutOverlapping();
 Schedule::command('analista:derivar-desistencias')->everyTenMinutes()->withoutOverlapping();
 Schedule::command('analista:classificar')->hourlyAt(5)->withoutOverlapping();
 // Poda do rastro de uso (retencao em `analista.eventos_retencao_dias`, 180 dias). O volume e o

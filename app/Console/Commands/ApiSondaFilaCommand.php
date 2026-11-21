@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 
 /**
- * Sonda da fila `api` (§9.5 do padrão da API): a idade do job DISPONÍVEL mais velho.
+ * Sonda das filas `api` (§9.5 do padrão da API) e `assistente`: a idade do job DISPONÍVEL mais velho.
  *
  * Com worker próprio, o modo de falha da API mudou de "atrasa a tela" para "para sozinha em
  * silêncio": `worker-api` morto não gera erro, só protocolos que nunca fecham. Job agendado para o
@@ -27,8 +27,25 @@ class ApiSondaFilaCommand extends Command
 
     public function handle(): int
     {
-        $fila = (string) config('api.fila', 'api');
-        $limite = (int) config('api.sonda.idade_maxima_minutos', 10);
+        // `api` e `assistente` têm worker próprio: ambos param em silêncio quando o worker morre.
+        $falhou = false;
+        $padrao = (int) config('api.sonda.idade_maxima_minutos', 10);
+        $filas = [
+            (string) config('api.fila', 'api') => $padrao,
+            (string) config('assistente.fila', 'assistente') => $padrao,
+            // A busca nacional enfileira todas as fatias de uma vez e o único processo as consome em
+            // série: a última espera a busca inteira. Limite próprio, senão toda busca avisaria.
+            (string) config('api.busca_nacional.fila', 'api-busca') => (int) config('api.busca_nacional.sonda_idade_maxima_minutos', 30),
+        ];
+        foreach ($filas as $fila => $limite) {
+            $falhou = $this->sondar((string) $fila, $limite) === self::FAILURE || $falhou;
+        }
+
+        return $falhou ? self::FAILURE : self::SUCCESS;
+    }
+
+    private function sondar(string $fila, int $limite): int
+    {
         $agora = now()->getTimestamp();
 
         $pendentes = DB::table((string) config('queue.connections.database.table', 'jobs'))
@@ -56,7 +73,7 @@ class ApiSondaFilaCommand extends Command
         // Worker morto por uma noite não pode virar 100 e-mails: é assim que o operador aprende a
         // filtrar justamente este canal.
         $janela = (int) config('api.sonda.janela_aviso_minutos', 60);
-        $chave = 'api:sonda-fila:aviso';
+        $chave = $fila === 'api' ? 'api:sonda-fila:aviso' : 'api:sonda-fila:aviso:'.$fila;
 
         if ($janela > 0 && Cache::has($chave)) {
             $this->comment('Aviso suprimido: já houve um nas últimas '.$janela.' min.');

@@ -16,7 +16,7 @@ class ConsultaKit extends Model
     protected $table = 'consulta_kits';
 
     protected $fillable = [
-        'user_id', 'nome', 'slug', 'descricao', 'fontes', 'desconto_percentual', 'preco_fixo', 'sistema', 'publico', 'ativo', 'ordem',
+        'user_id', 'nome', 'slug', 'descricao', 'fontes', 'desconto_percentual', 'preco_fixo', 'sistema', 'publico', 'ativo', 'ordem', 'pauta_id', 'fontes_em',
     ];
 
     protected function casts(): array
@@ -27,7 +27,14 @@ class ConsultaKit extends Model
             'preco_fixo' => 'decimal:2',
             'sistema' => 'boolean',
             'ativo' => 'boolean',
+            'fontes_em' => 'datetime',
         ];
+    }
+
+    /** Pauta de origem do snapshot (null = kit montado à mão). */
+    public function pauta()
+    {
+        return $this->belongsTo(ConsultaPauta::class, 'pauta_id');
     }
 
     /** Usuários que enxergam/pagam o kit quando `publico='selecionados'` (kit global segmentado). */

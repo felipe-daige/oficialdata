@@ -68,6 +68,15 @@ Route::get('/duvidas', [LandingPageController::class, 'duvidas'])->name('duvidas
 //
 // `/consulta` (raiz, pública) não conflita com `/app/consulta/*` (autenticada, paga): prefixos
 // distintos. A pública é a porta de entrada; a de dentro é o produto.
+//
+// `/consultar` (20/11/2026): CPF digitado na home entra por POST (nunca na URL), fica na sessão e
+// a página mostra fontes e preços antes do cadastro; o pós-cadastro/login abre a consulta com o
+// documento preenchido. App\Support\Publico\ConsultaPretendida.
+Route::post('/consultar', [\App\Http\Controllers\Landing\ConsultaPretendidaController::class, 'registrar'])
+    ->middleware('throttle:30,1,consultar-registrar')
+    ->name('consultar.registrar');
+Route::get('/consultar', [\App\Http\Controllers\Landing\ConsultaPretendidaController::class, 'mostrar'])
+    ->name('consultar');
 Route::get('/consulta', [\App\Http\Controllers\Landing\ConsultaCnpjPublicaController::class, 'index'])
     ->name('consulta');
 Route::get('/consulta/{cnpj}', [\App\Http\Controllers\Landing\ConsultaCnpjPublicaController::class, 'show'])
@@ -294,12 +303,19 @@ Route::middleware([
     \App\Http\Middleware\RegistrarAtividadeConta::class,
     \App\Http\Middleware\EnforceAccountAccess::class,
     \App\Http\Middleware\RequireCurrentTerms::class,
+    // Trava de celular/e-mail confirmado (docs/plataforma/verificacao-celular.md). Depois dos
+    // termos: quem está com termo defasado resolve aquilo primeiro, e as rotas do reaceite passam.
+    \App\Http\Middleware\ExigeVerificacaoContato::class,
     \App\Http\Middleware\ImpersonacaoReadOnly::class,
 ])->group(function () {
     Route::post('/app/eventos-uso', \App\Http\Controllers\Dashboard\EventoUsoController::class)
         ->middleware('throttle:120,1,eventos-uso')->name('app.eventos-uso');
     Route::get('/app/reaceite', [\App\Http\Controllers\Dashboard\TermosReaceiteController::class, 'show'])->name('app.reaceite.show');
     Route::post('/app/reaceite', [\App\Http\Controllers\Dashboard\TermosReaceiteController::class, 'aceitar'])->name('app.reaceite.aceitar');
+    Route::get('/app/verificar-contato', [\App\Http\Controllers\Dashboard\VerificacaoContatoController::class, 'show'])->name('app.verificar-contato');
+    Route::post('/app/verificar-contato/enviar', [\App\Http\Controllers\Dashboard\VerificacaoContatoController::class, 'enviar'])->middleware('throttle:10,1,celular-enviar')->name('app.verificar-contato.enviar');
+    Route::post('/app/verificar-contato/conferir', [\App\Http\Controllers\Dashboard\VerificacaoContatoController::class, 'conferir'])->middleware('throttle:20,1,celular-conferir')->name('app.verificar-contato.conferir');
+    Route::post('/app/verificar-contato/telefone', [\App\Http\Controllers\Dashboard\VerificacaoContatoController::class, 'telefone'])->middleware('throttle:10,1,celular-telefone')->name('app.verificar-contato.telefone');
 
     // Aceite de UM documento pelo leitor em modal (centro de privacidade). POST não é
     // interceptado pelo RequireCurrentTerms, então funciona mesmo com a versão defasada.
@@ -380,6 +396,51 @@ Route::middleware([
             ->where('arquivo', '[A-Za-z0-9_-]+')->name('preview');
         Route::delete('/{arquivo}', [ArquivoController::class, 'destroy'])
             ->where('arquivo', '[A-Za-z0-9_-]+')->name('destroy');
+    });
+
+    // Piloto administrativo: cada operação confere admin na própria conta, sem impersonação.
+    Route::prefix('/app/assistente')->name('app.assistente.')->group(function () {
+        $controller = \App\Http\Controllers\Dashboard\AssistenteController::class;
+        Route::get('/', [$controller, 'index'])->name('index');
+        Route::get('/conhecer', [$controller, 'conhecer'])->name('conhecer');
+        Route::post('/iniciar', [$controller, 'iniciar'])->middleware('throttle:30,1')->name('iniciar');
+        // /mensagem sem throttle de rota nem lock de sessão: o freio é o balde/limite diário do `PoliticaUso`
+        // (com motivo explicado) e o turno é assíncrono, a requisição dura milissegundos.
+        Route::post('/mensagem', [$controller, 'mensagem'])->name('mensagem');
+        // Abrir um grupo do catálogo pelo clique no panorama: leitura de config, R$ 0, sem turno de IA
+        // e sem consumir mensagem do teto diário. Throttle só para o clique repetido não varrer o catálogo.
+        Route::post('/calculos/preparar', [\App\Http\Controllers\Dashboard\AssistenteCalculosController::class, 'preparar'])->middleware('throttle:60,1')->name('calculos.preparar');
+        Route::get('/calculos/{conversa}/{tipo}', [\App\Http\Controllers\Dashboard\AssistenteCalculosController::class, 'editor'])->whereNumber('conversa')->name('calculos.editor');
+        Route::post('/calculos/{conversa}/{tipo}', [\App\Http\Controllers\Dashboard\AssistenteCalculosController::class, 'guardar'])->whereNumber('conversa')->middleware('throttle:120,1')->name('calculos.guardar');
+        Route::post('/catalogo', [$controller, 'catalogo'])
+            ->middleware('throttle:60,1,assistente-catalogo')->name('catalogo');
+        // Leitura da gaveta: sem throttle de rota e sem `block` - nao mexe em dinheiro nem em estado.
+        Route::get('/conversas', [$controller, 'conversas'])->name('conversas');
+        Route::get('/conversas/{conversa}/mensagens', [$controller, 'mensagens'])->whereNumber('conversa')->name('conversas.mensagens');
+        // Escrita de rotulo e de visibilidade: `block` como em /reiniciar, para clique duplo nao brigar consigo.
+        Route::post('/conversas/{conversa}/titulo', [$controller, 'renomear'])->whereNumber('conversa')->block(90, 5)->name('conversas.titulo');
+        Route::post('/conversas/{conversa}/arquivar', [$controller, 'arquivar'])->whereNumber('conversa')->block(90, 5)->name('conversas.arquivar');
+        // `block` em /confirmar e /reiniciar de propósito: confirmar mexe com dinheiro (o guarda real é o
+        // `Cache::lock` dentro de `confirmar`) e reiniciar troca a conversa da sessão.
+        Route::post('/confirmar', [$controller, 'confirmar'])->middleware('throttle:12,60,assistente-confirmar')->block(20, 5)->name('confirmar');
+        // Pedido de liberação da API pelo chat: grava a intenção e avisa o admin; liberar segue manual.
+        Route::post('/api/confirmar', [$controller, 'apiAcessoConfirmar'])->middleware('throttle:12,60,assistente-api-confirmar')->block(20, 5)->name('api.confirmar');
+        Route::post('/reiniciar', [$controller, 'reiniciar'])->block(90, 5)->name('reiniciar');
+        // Consulta pelo chat. Preparar e cotar não gastam (a cotação de cartório sai para a rede, daí o
+        // mesmo teto da tela); confirmar executa pela porta da tela de Consultas, e o guarda de
+        // duplicidade é o `Cache::lock` + `pedido_busca` dentro de `CestaConsulta::confirmar`.
+        Route::post('/consulta/preparar', [$controller, 'consultaPreparar'])
+            ->middleware('throttle:60,1,assistente-consulta-preparar')->name('consulta.preparar');
+        Route::post('/consulta/cotar', [$controller, 'consultaCotar'])
+            ->middleware('throttle:60,1,assistente-consulta-cotar')->name('consulta.cotar');
+        Route::post('/consulta/confirmar', [$controller, 'consultaConfirmar'])
+            ->middleware('throttle:20,60,assistente-consulta-confirmar')->name('consulta.confirmar');
+        // Organização de pastas proposta pelo assistente: só grava com o clique; token de uso único.
+        Route::post('/pastas/confirmar', [$controller, 'pastasConfirmar'])
+            ->middleware('throttle:30,1,assistente-pastas-confirmar')->block(20, 5)->name('pastas.confirmar');
+        Route::get('/consulta/pedido/{pedido}', [$controller, 'consultaSituacao'])->whereUuid('pedido')->name('consulta.situacao');
+        Route::get('/stream/{conversa}/{turno}', \App\Http\Controllers\Dashboard\AssistenteStreamController::class)
+            ->where(['conversa' => '[0-9]+', 'turno' => '[A-Za-z0-9-]+'])->name('stream');
     });
 
     Route::get('/app/alertas', [DashboardController::class, 'alertas'])->name('app.alertas');
@@ -791,20 +852,24 @@ Route::middleware([
         Route::get('/cruzamentos/fornecedor/{participante}/notas', [\App\Http\Controllers\Dashboard\BiCruzamentosController::class, 'fornecedorNotas'])->whereNumber('participante')->name('cruzamentos.fornecedor-notas');
     });
 
-    // Score Fiscal (Score de Regularidade) — alimentado pelos scores persistidos a cada lote de consulta
-    Route::get('app/score-fiscal', [\App\Http\Controllers\Dashboard\RiskScoreController::class, 'index'])->name('app.risk.index');
-    Route::get('app/score-fiscal/exportar-pdf', [\App\Http\Controllers\Dashboard\RiskScoreController::class, 'exportarPdf'])
+    // Score de Risco por eixos (13/11/2026; antes "Score Fiscal") — alimentado pelos scores persistidos a cada lote
+    Route::get('app/score-risco', [\App\Http\Controllers\Dashboard\RiskScoreController::class, 'index'])->name('app.risk.index');
+    Route::get('app/score-risco/exportar-pdf', [\App\Http\Controllers\Dashboard\RiskScoreController::class, 'exportarPdf'])
         ->middleware(RequiresEntitlement::class.':export')->name('app.risk.exportar-pdf');
-    Route::get('app/score-fiscal/exportar-xlsx', [\App\Http\Controllers\Dashboard\RiskScoreController::class, 'exportarXlsx'])
+    Route::get('app/score-risco/exportar-xlsx', [\App\Http\Controllers\Dashboard\RiskScoreController::class, 'exportarXlsx'])
         ->middleware(RequiresEntitlement::class.':export,excel')->name('app.risk.exportar-xlsx');
-    Route::get('app/score-fiscal/exportar-csv', [\App\Http\Controllers\Dashboard\RiskScoreController::class, 'exportarCsv'])
+    Route::get('app/score-risco/exportar-csv', [\App\Http\Controllers\Dashboard\RiskScoreController::class, 'exportarCsv'])
         ->middleware(RequiresEntitlement::class.':export,csv')->name('app.risk.exportar-csv');
-    Route::get('app/score-fiscal/participante/{id}', [\App\Http\Controllers\Dashboard\RiskScoreController::class, 'show'])->whereNumber('id')->name('app.risk.show');
-    Route::get('app/score-fiscal/participante/{id}/detalhe', [\App\Http\Controllers\Dashboard\RiskScoreController::class, 'detalheParticipante'])->whereNumber('id')->name('app.risk.detalhe');
-    Route::get('app/score-fiscal/cliente/{id}/detalhe', [\App\Http\Controllers\Dashboard\RiskScoreController::class, 'detalheCliente'])->whereNumber('id')->name('app.risk.cliente-detalhe');
+    Route::get('app/score-risco/participante/{id}', [\App\Http\Controllers\Dashboard\RiskScoreController::class, 'show'])->whereNumber('id')->name('app.risk.show');
+    Route::get('app/score-risco/participante/{id}/detalhe', [\App\Http\Controllers\Dashboard\RiskScoreController::class, 'detalheParticipante'])->whereNumber('id')->name('app.risk.detalhe');
+    Route::get('app/score-risco/cliente/{id}/detalhe', [\App\Http\Controllers\Dashboard\RiskScoreController::class, 'detalheCliente'])->whereNumber('id')->name('app.risk.cliente-detalhe');
 
-    // Redirect legado: /app/risk/* -> /app/score-fiscal/*
-    Route::get('app/risk/{any?}', fn ($any = '') => redirect("/app/score-fiscal/{$any}"))->where('any', '.*');
+    // Redirects legados: /app/score-fiscal/* (até 13/11/2026) e /app/risk/* -> /app/score-risco/*, com a query.
+    Route::get('app/score-fiscal/{any?}', fn (\Illuminate\Http\Request $request, $any = '') => redirect(
+        rtrim("/app/score-risco/{$any}", '/').($request->getQueryString() ? '?'.$request->getQueryString() : ''),
+        301
+    ))->where('any', '.*');
+    Route::get('app/risk/{any?}', fn ($any = '') => redirect("/app/score-risco/{$any}"))->where('any', '.*');
 
     // Clearance DF-e
     Route::prefix('app/clearance')->name('app.clearance.')->group(function () {
@@ -861,6 +926,12 @@ Route::middleware([
     // Monitoramento de movimentações processuais — docs/produtos/monitoramento-processos/README.md
     Route::get('app/processos', [\App\Http\Controllers\Dashboard\ProcessosController::class, 'index'])
         ->name('app.processos.index');
+    Route::get('app/processos/avisos', [\App\Http\Controllers\Dashboard\AvisosProcessuaisController::class, 'index'])
+        ->name('app.processos.avisos');
+    Route::post('app/processos/avisos/preferencias', [\App\Http\Controllers\Dashboard\AvisosProcessuaisController::class, 'preferencias'])
+        ->name('app.processos.avisos.preferencias');
+    Route::post('app/processos/avisos/regra', [\App\Http\Controllers\Dashboard\AvisosProcessuaisController::class, 'regra'])
+        ->name('app.processos.avisos.regra');
     // O acervo é tela própria: "como está minha carteira" e "onde está o processo do cliente X"
     // são perguntas diferentes, e empilhá-las empurrava resumo e ações para fora da primeira tela.
     Route::get('app/processos/acervo', [\App\Http\Controllers\Dashboard\ProcessosController::class, 'acervo'])
@@ -1042,6 +1113,14 @@ Route::middleware([
 
         Route::get('/', [$ctrl, 'index'])->name('index');
         Route::get('/historico', [$ctrl, 'historico'])->name('historico');
+        Route::get('/judicial', \App\Http\Controllers\Dashboard\RelatorioJudicialController::class)
+            ->middleware(\App\Http\Middleware\EnsureAdmin::class)->name('judicial');
+        Route::post('/judicial/orcamento', [\App\Http\Controllers\Dashboard\RelatorioJudicialController::class, 'orcamento'])
+            ->middleware([\App\Http\Middleware\EnsureAdmin::class, 'throttle:30,1'])->name('judicial.orcamento');
+        Route::post('/judicial', [\App\Http\Controllers\Dashboard\RelatorioJudicialController::class, 'store'])
+            ->middleware([\App\Http\Middleware\EnsureAdmin::class, 'throttle:10,1'])->name('judicial.store');
+        Route::get('/judicial/pedidos/{id}', [\App\Http\Controllers\Dashboard\RelatorioJudicialController::class, 'show'])
+            ->middleware(\App\Http\Middleware\EnsureAdmin::class)->whereNumber('id')->name('judicial.show');
         Route::get('/cobertura', [$ctrl, 'cobertura'])->middleware('throttle:30,1')->name('cobertura');
         Route::get('/alvos', [$ctrl, 'alvos'])->middleware('throttle:60,1,relatorios-alvos')->name('alvos');
         Route::post('/descobrir-alvo', [$ctrl, 'descobrirAlvo'])->middleware('throttle:5,1,relatorios-descoberta')->name('descobrir-alvo');
@@ -1120,6 +1199,14 @@ Route::middleware([
         // Leitura pura: o que dá para fazer a partir de um nó, com preço. Quem cobra é
         // `app.consulta.nova.fontes.executar`, chamado pelo próprio canvas.
         Route::get('/{id}/acoes', [$ctrl, 'acoes'])->whereNumber('id')->name('acoes');
+        // Plano da "Investigação completa" (Raio-X): as bases que o blast dispara no alvo + o custo
+        // estimado, para o modal de confirmação. LEITURA PURA — não consulta origem e não cobra;
+        // quem executa/cobra é `app.consulta.nova.fontes.executar`, chamado pelo canvas depois do
+        // "Confirmar". Numérica como as vizinhas, declarada antes do `{id}` curinga.
+        Route::get('/{id}/completa', [$ctrl, 'completa'])->whereNumber('id')->name('completa');
+        // Busca Processual Nacional sobre o alvo do nó (produto próprio, gated admin/user 1). Reusa o
+        // motor único via `DispararBuscaNacionalWeb`; cobra o preço único e prende o lote ao quadro.
+        Route::post('/{id}/busca-nacional', [$ctrl, 'buscaNacional'])->whereNumber('id')->name('busca-nacional');
         // Documentos PAGOS e ainda em fila na origem (certidão de inteiro teor, matrícula).
         // Leitura pura do acervo: devolve o mesmo painel de acompanhamento do card de
         // `/app/consultas`, para o drawer não deixar o nó parecendo que nada aconteceu.
@@ -1234,6 +1321,9 @@ Route::middleware([
     // vai ser construída.
     Route::get('app/apis', [\App\Http\Controllers\Dashboard\ApiMarketplaceController::class, 'index'])
         ->name('app.apis.index');
+    // Botão "Pedir liberação" da tela: mesma porta do chat (`PedidoAcessoApi`); só o dono, e nada é liberado aqui.
+    Route::post('app/apis/acesso', [\App\Http\Controllers\Dashboard\ApiMarketplaceController::class, 'pedirAcesso'])
+        ->block(20, 5)->name('app.apis.acesso');
 
     // 🔴 ANTES da rota `{slug}`: `[a-z0-9-]+` casa com "tokens", e registrada depois esta tela
     // viraria um 404 de "API chamada tokens".
@@ -1324,10 +1414,6 @@ Route::middleware([
             Route::get('/materiais/baixar', [\App\Http\Controllers\Marketing\MateriaisComerciaisController::class, 'baixar'])->name('materiais.baixar');
             Route::post('/materiais/proposta-api', [\App\Http\Controllers\Marketing\MateriaisComerciaisController::class, 'gerarPropostaApi'])->name('materiais.proposta-api');
             Route::delete('/materiais', [\App\Http\Controllers\Marketing\MateriaisComerciaisController::class, 'excluir'])->name('materiais.excluir');
-            // Mutirão de boas-vindas. `previa` só calcula (não envia, não agenda); `disparo`
-            // agenda um job por lead, com jitter. Freios em config/marketing.php → 'disparo'.
-            Route::post('/disparo/previa', [\App\Http\Controllers\Marketing\MarketingDisparoController::class, 'previa'])->name('disparo.previa');
-            Route::post('/disparo', [\App\Http\Controllers\Marketing\MarketingDisparoController::class, 'disparar'])->name('disparo');
             Route::post('/ficha/{id}/contatos', [\App\Http\Controllers\Marketing\MarketingContatoController::class, 'store'])->name('clientes.contatos.store')->whereNumber('id');
             Route::delete('/ficha/{id}/contatos/{contato}', [\App\Http\Controllers\Marketing\MarketingContatoController::class, 'destroy'])->name('clientes.contatos.destroy')->whereNumber('id')->whereNumber('contato');
         });
@@ -1352,9 +1438,13 @@ Route::middleware([
             Route::post('/usuarios/{id}/creditar', [\App\Http\Controllers\Dashboard\AdminUsuarioAcaoController::class, 'creditar'])->name('usuarios.creditar')->where('id', '[0-9]+');
             Route::post('/usuarios/{id}/bloquear', [\App\Http\Controllers\Dashboard\AdminUsuarioAcaoController::class, 'bloquear'])->name('usuarios.bloquear')->where('id', '[0-9]+');
             Route::post('/usuarios/{id}/admin', [\App\Http\Controllers\Dashboard\AdminUsuarioAcaoController::class, 'admin'])->name('usuarios.admin')->where('id', '[0-9]+');
+            Route::post('/usuarios/{id}/exigir-celular', [\App\Http\Controllers\Dashboard\AdminUsuarioAcaoController::class, 'exigirCelular'])->name('usuarios.exigir-celular')->where('id', '[0-9]+');
+            Route::post('/usuarios/{id}/suspeita', [\App\Http\Controllers\Dashboard\AdminUsuarioAcaoController::class, 'suspeita'])->name('usuarios.suspeita')->where('id', '[0-9]+');
+            Route::post('/usuarios/{id}/confirmar-celular', [\App\Http\Controllers\Dashboard\AdminUsuarioAcaoController::class, 'confirmarCelular'])->name('usuarios.confirmar-celular')->where('id', '[0-9]+');
             Route::post('/usuarios/{id}/marketing', [\App\Http\Controllers\Dashboard\AdminUsuarioAcaoController::class, 'marketing'])->name('usuarios.marketing')->where('id', '[0-9]+');
             Route::post('/usuarios/{id}/assinatura', [\App\Http\Controllers\Dashboard\AdminUsuarioAcaoController::class, 'assinatura'])->name('usuarios.assinatura')->where('id', '[0-9]+');
             Route::post('/usuarios/{id}/acesso-api', [\App\Http\Controllers\Dashboard\AdminUsuarioAcaoController::class, 'acessoApi'])->name('usuarios.acesso-api')->where('id', '[0-9]+');
+            Route::post('/usuarios/{id}/acesso-assistente', [\App\Http\Controllers\Dashboard\AdminUsuarioAcaoController::class, 'acessoAssistente'])->name('usuarios.acesso-assistente')->where('id', '[0-9]+');
             Route::post('/usuarios/{id}/fontes-sensiveis', [\App\Http\Controllers\Dashboard\AdminUsuarioAcaoController::class, 'fontesSensiveis'])->name('usuarios.fontes-sensiveis')->where('id', '[0-9]+');
             Route::post('/usuarios/{id}/trial', [\App\Http\Controllers\Dashboard\AdminUsuarioAcaoController::class, 'trial'])->name('usuarios.trial')->where('id', '[0-9]+');
             Route::post('/usuarios/{id}/impersonar', [\App\Http\Controllers\Dashboard\AdminUsuarioAcaoController::class, 'impersonar'])->name('usuarios.impersonar')->where('id', '[0-9]+');
@@ -1456,6 +1546,15 @@ Route::middleware([
             Route::post('/{parecer}/decidir', [\App\Http\Controllers\Dashboard\AdminAnalistaController::class, 'decidir'])->name('decidir')->where('parecer', '[0-9]+');
         });
 
+    // Painel admin — corpus de pedidos do assistente: o que as pessoas pedem e onde o assistente travou.
+    Route::get('app/admin/assistente/pedidos', [\App\Http\Controllers\Dashboard\Admin\AssistentePedidosController::class, 'index'])
+        ->middleware(\App\Http\Middleware\EnsureAdmin::class)->name('app.admin.assistente.pedidos');
+    // Painel admin — conversas do assistente: pergunta, resposta, cartões, tokens e custo por turno. Abrir grava trilha.
+    Route::get('app/admin/assistente/conversas', [\App\Http\Controllers\Dashboard\Admin\AssistenteConversasController::class, 'index'])
+        ->middleware(\App\Http\Middleware\EnsureAdmin::class)->name('app.admin.assistente.conversas');
+    Route::get('app/admin/assistente/conversas/{conversa}', [\App\Http\Controllers\Dashboard\Admin\AssistenteConversasController::class, 'show'])
+        ->middleware(\App\Http\Middleware\EnsureAdmin::class)->whereNumber('conversa')->name('app.admin.assistente.conversas.show');
+
     // Painel admin — CRUD dos kits da consulta avulsa por fontes (consulta_kits, vertical advocacia)
     Route::prefix('app/admin/kits')->name('app.admin.kits.')
         ->middleware(\App\Http\Middleware\EnsureAdmin::class)->group(function () {
@@ -1465,6 +1564,24 @@ Route::middleware([
             Route::get('/{id}/editar', [\App\Http\Controllers\Dashboard\AdminKitsController::class, 'edit'])->name('edit')->where('id', '[0-9]+');
             Route::post('/{id}', [\App\Http\Controllers\Dashboard\AdminKitsController::class, 'save'])->name('update')->where('id', '[0-9]+');
             Route::post('/{id}/excluir', [\App\Http\Controllers\Dashboard\AdminKitsController::class, 'destroy'])->name('destroy')->where('id', '[0-9]+');
+        });
+
+    // Painel admin — perguntas de negócio e pautas por intenção (consulta_perguntas / consulta_pautas).
+    // Rotas de /pautas ANTES de /{id}: o where numérico já separa, mas a ordem documenta a intenção.
+    Route::prefix('app/admin/perguntas')->name('app.admin.perguntas.')
+        ->middleware(\App\Http\Middleware\EnsureAdmin::class)->group(function () {
+            $c = \App\Http\Controllers\Dashboard\AdminPerguntasController::class;
+            Route::get('/', [$c, 'index'])->name('index');
+            Route::get('/novo', [$c, 'edit'])->name('novo');
+            Route::post('/', [$c, 'save'])->name('store');
+            Route::get('/pautas/nova', [$c, 'editPauta'])->name('pautas.nova');
+            Route::post('/pautas', [$c, 'savePauta'])->name('pautas.store');
+            Route::get('/pautas/{id}/editar', [$c, 'editPauta'])->name('pautas.edit')->where('id', '[0-9]+');
+            Route::post('/pautas/{id}', [$c, 'savePauta'])->name('pautas.update')->where('id', '[0-9]+');
+            Route::post('/pautas/{id}/excluir', [$c, 'destroyPauta'])->name('pautas.destroy')->where('id', '[0-9]+');
+            Route::get('/{id}/editar', [$c, 'edit'])->name('edit')->where('id', '[0-9]+');
+            Route::post('/{id}', [$c, 'save'])->name('update')->where('id', '[0-9]+');
+            Route::post('/{id}/excluir', [$c, 'destroy'])->name('destroy')->where('id', '[0-9]+');
         });
 
     // Painel admin — pedidos LGPD de sócio na consulta pública de CNPJ (docs/produtos/consulta-publica).
@@ -1763,6 +1880,9 @@ Route::middleware([
         Route::post('/nova/fontes/calcular-custo', [ConsultaController::class, 'calcularCustoFontes'])
             ->middleware('throttle:60,1,fontes-custo')->name('nova.fontes.calcular-custo');
         Route::post('/nova/fontes/executar', [ConsultaController::class, 'executarFontes'])->name('nova.fontes.executar');
+        // Busca Processual Nacional avulsa (produto próprio, gated admin/user 1). Desacoplada do
+        // `fontes[]` (é orquestração multi-tribunal, preço único); reusa `DispararBuscaNacionalWeb`.
+        Route::post('/busca-nacional', [ConsultaController::class, 'buscaNacionalAvulsa'])->name('nova.busca-nacional');
         // Municípios do IBGE por UF, para o "Município da consulta" ser escolhido de lista (lote 748).
         Route::get('/nova/fontes/municipios', \App\Http\Controllers\Dashboard\MunicipiosIbgeController::class)
             ->name('nova.fontes.municipios');
@@ -1870,12 +1990,20 @@ Route::middleware([
         // Status do lote (polling fallback para SSE)
         Route::get('/lote/{id}/status', [ConsultaController::class, 'statusLote'])->name('lote.status');
 
+        // Corpo da tela da busca processual nacional (polling da própria tela, 20/11/2026)
+        Route::get('/lote/{id}/busca-nacional', [ConsultaController::class, 'painelBuscaNacional'])->name('lote.busca-nacional');
+
         // Resultados de um lote (para exibição inline)
         Route::get('/lote/{id}/resultados', [ConsultaController::class, 'resultadosLote'])->name('lote.resultados');
 
         // Reconsulta de fontes com falha transitória (50% off, 1x por fonte)
         Route::get('/lote/{id}/retry/pendentes', [ConsultaController::class, 'retryPendentes'])->name('lote.retry.pendentes');
         Route::post('/lote/{id}/retry', [ConsultaController::class, 'retryExecutar'])->name('lote.retry');
+        // Falha nossa já estornada (`fatal`): modal com o preço e lote NOVO pela porta da tela (20/11/2026).
+        Route::get('/lote/{id}/tentar-novamente', [\App\Http\Controllers\Dashboard\ConsultaTentarNovamenteController::class, 'cotar'])
+            ->whereNumber('id')->name('lote.tentar-novamente.cotar');
+        Route::post('/lote/{id}/tentar-novamente', [\App\Http\Controllers\Dashboard\ConsultaTentarNovamenteController::class, 'executar'])
+            ->whereNumber('id')->middleware('throttle:20,1')->name('lote.tentar-novamente');
         // Fonte que pediu um dado do alvo (ex.: inscrição municipal): grava no cadastro e roda só ela.
         Route::post('/lote/{id}/completar-entrada', [ConsultaController::class, 'completarEntrada'])->name('lote.completar-entrada');
 

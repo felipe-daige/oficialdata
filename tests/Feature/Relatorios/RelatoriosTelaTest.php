@@ -486,7 +486,9 @@ it('cliente vê os cinco produtos selecionáveis quando os gates comerciais est�
         ->assertSee('id="rel-form"', false)
         ->assertSee('Escolher Essencial')->assertSee('Escolher Completo')
         ->assertSee('Escolher Busca de bens')->assertSee('Escolher Inquilino')
-        ->assertDontSee('>Em breve</span>', false);
+        ->assertSee('id="rel-judicial-titulo"', false)
+        ->assertSee('>Em breve</span>', false)
+        ->assertDontSee('Escolher Judicial');
     expect(App\Services\Relatorios\PedidoRelatorioImovel::liberadoPara(auth()->user()))->toBeTrue();
     expect(App\Services\Relatorios\RelatorioPedidoService::bensLiberado(null))->toBeFalse();
 });

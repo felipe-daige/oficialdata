@@ -19,7 +19,7 @@ it('salva preset pessoal com user_id e preco = soma (sem desconto)', function ()
         'fontes' => ['cnd_federal', 'cndt'],
     ])->assertOk()->assertJson([
         'success' => true,
-        'preset' => ['nome' => 'Diligência padrão', 'preco_total' => 2.00],
+        'preset' => ['nome' => 'Diligência padrão', 'preco_total' => 9.80],
     ]);
 
     $preset = ConsultaKit::where('nome', 'Diligência padrão')->first();

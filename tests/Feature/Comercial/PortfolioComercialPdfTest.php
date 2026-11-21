@@ -184,15 +184,33 @@ it('integração: APIs abertas do catálogo, acesso só por liberação e cota v
     }
 });
 
-it('cartório na cota: o portfólio diz que o pedido gasta a cota com taxa reduzida do plano', function () {
-    // Até 27/10/2026 a peça dizia "cartórios ficam fora da cota". HTML direto da view: o
-    // container de teste não tem `pdftotext`, e a frase é a mesma antes de virar PDF.
+/**
+ * O portfólio vai ao cliente, e desde 31/10/2026 o cartório é EXTRAORDINÁRIO: a peça não pode mais
+ * afirmar que o pedido gasta cota. A taxa por degrau continua publicada (a frase sai da config).
+ * HTML direto da view: o container de teste não tem `pdftotext`, e a frase é a mesma antes do PDF.
+ */
+it('o portfólio diz que o cartório é extraordinário e publica a taxa do degrau', function () {
     $servico = app(PortfolioComercialPdf::class);
     $html = view('reports.portfolio-comercial', $servico->preparar($servico->dados()))->render();
     $texto = preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags($html)));
 
     expect($texto)->toContain(App\Support\Consultas\PrecoOnr::textoTaxasNaCota())
-        ->not->toContain('cartórios ficam fora da cota')
-        ->not->toContain('Fora da cota ordinária')
-        ->toContain('pesquisa prévia, visualização de matrícula e inteiro teor gastam a cota ordinária');
+        ->toContain('não consomem a cota do plano')
+        ->not->toContain('gastam a cota ordinária')
+        ->not->toContain('também gastam a cota');
+});
+
+/**
+ * 🔴 O portfólio agrupa por "investigativo ou jurídico", sem terceira opção: o Integrador
+ * (categoria nova de 30/10/2026) cairia em `juridicos` e o material comercial anunciaria como plano
+ * jurídico um plano que não tem cota, nem OAB, nem tela — só a taxa de atacado do cartório.
+ *
+ * Fica FORA do portfólio por enquanto. O caminho comercial dele é a proposta da API
+ * (`PropostaApiPdf`), não este deck. Seção própria é pendência no backlog.
+ */
+it('não anuncia o Integrador como plano jurídico no portfólio', function () {
+    $dados = app(PortfolioComercialPdf::class)->dados();
+
+    expect(collect($dados['juridicos'])->pluck('codigo')->all())->not->toContain('integrador')
+        ->and(collect($dados['investigativos'])->pluck('codigo')->all())->not->toContain('integrador');
 });

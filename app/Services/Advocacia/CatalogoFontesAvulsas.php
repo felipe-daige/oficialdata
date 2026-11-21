@@ -33,6 +33,9 @@ class CatalogoFontesAvulsas
 
     private function regraComercial(string $chave, ?int $userId): array
     {
+        if ($chave === \App\Support\Consultas\CndEstadualAdministrativa::CHAVE) {
+            return $this->regraComercial('cnd_estadual', $userId);
+        }
         $id = $userId ?? 0;
         if (! array_key_exists($id, $this->acordosMemo)) {
             $this->acordosMemo[$id] = \App\Support\Consultas\AcordoComercial::para($userId);
@@ -223,7 +226,7 @@ class CatalogoFontesAvulsas
      * Memo estático: o catálogo instancia ~20 specs, e `precificar()` roda dentro do laço de fontes.
      */
     /**
-     * Piso de toda consulta pela API (`api.preco_consulta`, Felipe, 2026-10-16): cortesia, inclusão
+     * Piso de toda consulta pela API (faixa de `FaixaPrecoApi`, Felipe, 2026-10-16 e 2026-11-08): cortesia, inclusão
      * no plano e preço ao custo zeram a TELA, nunca a chamada — cada uma custa captcha, robô e
      * servidor nossos. Vem por último, depois de acordo e piso de fonte, para nada derrubá-lo.
      *
@@ -234,19 +237,55 @@ class CatalogoFontesAvulsas
      * @param  array<string, float>  $precos
      * @return array<string, float>
      */
-    private function comPisoDaApi(array $precos, bool $canalApi, ?array &$condicoes = null): array
+    /**
+     * @param  array<string, mixed>  $alvo  🔴 vai junto desde 10/11/2026: a FAIXA de algumas chaves
+     *                                      depende da UF (`api.faixa_por_uf_chaves`), e sem o alvo
+     *                                      a `cnd_estadual` precificaria toda UF pelo pior caminho.
+     */
+    private function comPisoDaApi(array $precos, bool $canalApi, ?array &$condicoes = null, bool $comDocumento = false, ?int $userId = null, array $alvo = []): array
     {
         if (! $canalApi) {
             return $precos;
         }
 
-        $piso = max(0.0, (float) config('api.preco_consulta', 0.30));
         foreach ($precos as $chave => $preco) {
             if ($this->publicadaNaApi($chave) && ! ($this->registry->get($chave) instanceof FontePrecoDinamico)) {
-                if ($condicoes !== null && (float) $preco < $piso) {
+                // 🔴 Desde 2026-11-08 a FAIXA da fonte não é piso, é O PREÇO do canal: R$ 0,19 em
+                // caminho nosso, R$ 0,39 quando a chamada sai por provedor que fatura, elevada pelo
+                // preço próprio quando houver. Antes isto era `max(tabela, piso)`, e a tabela da
+                // TELA vazava para a API — `certidao_tjmg_criminal` e as cinco investigativas não
+                // têm preço próprio em `advocacia.precos`, caíam no `preco_fonte_default` de
+                // R$ 1,00 e eram cobradas assim pela API, contra a faixa anunciada. Canal vence
+                // tier e vence tabela: é o mesmo eixo do `MargemOnrResolver`.
+                // 🔴 ...MENOS quando o preço veio de uma decisão TOMADA PARA AQUELA CONTA. Acordo
+                // com valor fixo (`preco_negociado`) e taxa de atacado são decisão comercial
+                // explícita: ali a faixa volta a ser só piso, senão um acordo de R$ 1,25 passaria a
+                // cobrar R$ 0,19 porque o canal mudou de preço — o oposto de honrar o acordo.
+                $faixa = \App\Support\Api\FaixaPrecoApi::precoDe($chave, $comDocumento, $userId, $alvo);
+                $negociado = in_array(
+                    (string) ($condicoes[$chave]['motivo'] ?? ''),
+                    ['preco_negociado', 'taxa_integrador', 'taxa_do_plano'],
+                    true,
+                );
+
+                // 🔴 ...e MENOS em fonte SENSÍVEL, que tem piso próprio acima da faixa. As cinco
+                // investigativas declaram `custoCreditos() = 1,00` e a faixa de revenda é R$ 0,39:
+                // deixar a faixa vencer venderia a chamada abaixo do custo. Os dois guardas que
+                // rodam antes deste passo (`precoDe()` e `precificar()`) preservam o piso sensível
+                // no canal de propósito — este passo não pode desfazer o que eles fizeram.
+                //
+                // ⚠️ **Exceção escrita, não inferida** (`api.faixa_vence_piso_sensivel`, 09/11/2026):
+                // fonte sensível cuja origem é GRATUITA não tem custo para o piso proteger. A
+                // `certidao_tjmg_criminal` saía a R$ 1,00 contra R$ 0,33 da cível — mesma origem,
+                // mesmo robô — só porque o piso preservava o `preco_fonte_default`. O motivo de ser
+                // lista está no comentário da config: nenhum número declarado distingue aquele custo
+                // zero do custo real das investigativas.
+                $sensivel = self::pisoSensivelVale($chave);
+
+                if ($condicoes !== null && (float) $preco < $faixa) {
                     $condicoes[$chave]['piso_minimo_aplicado'] = true;
                 }
-                $precos[$chave] = round(max((float) $preco, $piso), 2);
+                $precos[$chave] = round($negociado || $sensivel ? max((float) $preco, $faixa) : $faixa, 2);
             }
         }
 
@@ -274,6 +313,9 @@ class CatalogoFontesAvulsas
 
     private function inclusaNoPlano(string $chave, ?int $userId): bool
     {
+        if ($chave === \App\Support\Consultas\CndEstadualAdministrativa::CHAVE) {
+            return $this->inclusaNoPlano('cnd_estadual', $userId);
+        }
         $regra = $this->regraComercial($chave, $userId);
         if ($regra['modo'] === 'cortesia') {
             return true;
@@ -465,8 +507,11 @@ class CatalogoFontesAvulsas
      * JÁ COM o desconto do plano de assinatura — sem ele (API pública, admin) o preço fica cheio,
      * que é o único que faz sentido sem comprador. Fonte de repasse (`FontePrecoDinamico`, ONR)
      * nunca desconta aqui, mesma regra de `precificar()`: o piso já é o mais barato que existe.
+     *
+     * `$comReservas`: inclui no grupo processual o PDPJ de reserva (18/11/2026), que não tem card e
+     * só a composição da varredura usa onde falta fonte própria. Só `chavesDisponiveis()` pede.
      */
-    public function grupos(?string $tipoPessoa = null, ?int $userId = null): array
+    public function grupos(?string $tipoPessoa = null, ?int $userId = null, bool $comReservas = false): array
     {
         $tipoPessoa = $tipoPessoa !== null ? strtoupper($tipoPessoa) : null;
         $descontoPlano = $userId !== null ? $this->descontoPlanoPara($userId) : 0.0;
@@ -484,7 +529,19 @@ class CatalogoFontesAvulsas
         $out = [];
         foreach ((array) config('advocacia.grupos', []) as $chaveGrupo => $grupo) {
             $fontes = [];
-            foreach ((array) ($grupo['fontes'] ?? []) as $chave) {
+            $chavesGrupo = (array) ($grupo['fontes'] ?? []);
+            if ($comReservas && $chaveGrupo === 'processual') {
+                $chavesGrupo = [
+                    ...$chavesGrupo,
+                    ...\App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte::reservas(),
+                    ...\App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte::reservasPorGrau(),
+                ];
+            }
+            foreach ($chavesGrupo as $chave) {
+                if ($chave === \App\Support\Consultas\CndEstadualAdministrativa::CHAVE
+                    && ! \App\Support\Consultas\CndEstadualAdministrativa::permitida()) {
+                    continue;
+                }
                 $fonte = $this->registry->get($chave);
                 if ($this->desativadaNoAdmin($chave)) {
                     continue;
@@ -563,6 +620,12 @@ class CatalogoFontesAvulsas
                     // comercial ("R$ 5,90 para os demais"). Sem este ramo, Pro e Essencial cairiam
                     // no desconto genérico e a escada teria degraus que ninguém desenhou.
                     $precoAnunciado = $precoCheio;
+                } elseif ($fonte instanceof FontePrecoDinamico && in_array($chave, \App\Support\Consultas\PrecoOnr::FONTES, true)) {
+                    // Repasse de cartório: o "a partir de" do card tem de levar a TAXA de quem
+                    // olha — a do plano ou a combinada com a conta. Caindo no ramo do preço cheio,
+                    // o card anunciava R$ 37,62 (taxa de tabela, R$ 30) para a conta que paga R$ 2
+                    // de taxa, e o valor certo só aparecia na cotação do pedido.
+                    $precoAnunciado = $this->precoDe($chave, [], $userId);
                 } elseif ($descontoPlano > 0.0 && ! ($fonte instanceof FontePrecoDinamico)) {
                     $precoAnunciado = round($precoCheio * $fatorPlano, 2);
                 } else {
@@ -656,6 +719,14 @@ class CatalogoFontesAvulsas
                     'requisitos_pf_alternativos' => $this->requisitosPfAlternativosDe($chave),
                     'sensivel' => in_array($chave, $this->chavesSensiveis(), true),
                     'especificidades' => $this->especificidades($chave, $fonte),
+                    // Base própria × integração direta × fornecedor externo — rodapé e selo do card.
+                    // Lida da fonte que RODA (caminho direto ativo vence a revenda registrada).
+                    'origem_execucao' => \App\Support\Consultas\OrigemExecucao::de($chave, $fonte, $marcaOrgao['nome']),
+                    // Contagem por faixa da cobertura por estado, ou `null` na fonte sem recorte
+                    // de UF — é o que decide se o card ganha o botão do mapa do Brasil. Memoizado
+                    // por processo em `CoberturaUf`, então as 260 fontes da grade não pagam 260
+                    // varreduras das 27 UFs.
+                    'cobertura_uf' => \App\Support\Consultas\CoberturaUf::resumo($chave),
                     // Selo "Receita" do cabeçalho do card. Null na maioria das fontes — quem o
                     // recebe é medido, não opinado (ver `seloDadosReceita`).
                     'dados_receita' => $this->seloDadosReceita($chave, $fonte),
@@ -852,10 +923,17 @@ class CatalogoFontesAvulsas
      */
     public function precoDe(string $chave, array $alvo = [], ?int $userId = null, ?array &$condicao = null): float
     {
+        if ($chave === \App\Support\Consultas\CndEstadualAdministrativa::CHAVE) {
+            return $this->precoDe('cnd_estadual', $alvo, $userId, $condicao);
+        }
         // A decisão acompanha o cálculo; o orçamento não deduz a regra pelo valor final.
         $condicao = ['motivo' => 'cobranca_avulsa', 'piso_minimo_aplicado' => false];
         unset($alvo['_fonte_acordo']);
-        if ($userId !== null && $alvo !== []) {
+        // 🔴 O `user_id` entra TAMBÉM no alvo vazio (card do catálogo, vitrine do plano): é por ele
+        // que `PrecoOnr::condicao` acha a cota, o acordo e a taxa combinada com a conta. Sem isto o
+        // card da Pesquisa Prévia anunciava R$ 37,62 (taxa de tabela, R$ 30) para quem paga R$ 2 de
+        // taxa — e o valor só aparecia certo na cotação do pedido, depois de três cliques.
+        if ($userId !== null) {
             $alvo['user_id'] = $userId;
         }
         $regra = $this->regraComercial($chave, $userId);
@@ -945,11 +1023,31 @@ class CatalogoFontesAvulsas
 
         // Pela API, sem o piso de R$ 1,00 de quem não assina (2026-10-16) — ver `precificar()`.
         if (($alvo['canal'] ?? null) === \App\Support\Consultas\MargemOnrResolver::CANAL_API
-            && ! \App\Support\Consultas\AcordoComercial::ehSensivel($chave)) {
+            && ! self::pisoSensivelVale($chave)) {
             return round(max($base, \App\Support\Consultas\CustoFonte::de($chave) ?? 0.0), 2);
         }
 
         return \App\Support\Consultas\AcordoComercial::piso($chave, $base, $userId);
+    }
+
+    /**
+     * O piso de fonte SENSÍVEL vale para esta chave no canal API?
+     *
+     * O piso existe para não vender abaixo do custo: as cinco investigativas declaram
+     * `custoCreditos() = 1,00` contra uma faixa de R$ 0,39. Mas fonte sensível de origem GRATUITA
+     * não tem custo para proteger — e era o caso da `certidao_tjmg_criminal`, que saía a R$ 1,00
+     * pela API contra R$ 0,33 da cível, mesma origem e mesmo robô, só porque o piso preservava o
+     * `preco_fonte_default`. Decisão do Felipe em 09/11/2026.
+     *
+     * 🔴 **Um lugar só, de propósito.** O piso é testado em TRÊS pontos (`precoDe()`,
+     * `precificar()` e `comPisoDaApi()`), e a razão de eles concordarem hoje é não repetirem a
+     * lista. Exceção nova entra em `api.faixa_vence_piso_sensivel`, nunca num `if` novo — o
+     * comentário daquela config explica por que ela não pode ser inferida de número declarado.
+     */
+    private static function pisoSensivelVale(string $chave): bool
+    {
+        return \App\Support\Consultas\AcordoComercial::ehSensivel($chave)
+            && ! in_array($chave, (array) config('api.faixa_vence_piso_sensivel', []), true);
     }
 
     /**
@@ -970,9 +1068,14 @@ class CatalogoFontesAvulsas
             return 0.0;
         }
 
+        // Tribunal da busca processual de preço único (10/11/2026): um preço só, em toda porta.
+        $categoria = \App\Support\Consultas\BuscaProcessual::abrange($chave)
+            ? (float) config('advocacia.busca_processual.preco_tribunal', 0.25)
+            : (float) config('advocacia.preco_gratuito_por_categoria.'.$this->categoriaDePreco($chave), 2.99);
+
         return round(max(
             (float) ($tabela ?? 0.0),
-            (float) config('advocacia.preco_gratuito_por_categoria.'.$this->categoriaDePreco($chave), 2.99),
+            $categoria,
             \App\Support\Consultas\CustoFonte::de($chave) ?? 0.0,
         ), 2);
     }
@@ -1074,7 +1177,7 @@ class CatalogoFontesAvulsas
             return $fonte->precoReferencia($alvo);
         }
 
-        // Canal API (2026-09-02): preço ÚNICO de `config('api.preco_consulta')`, igual para todo
+        // Canal API (2026-09-02): preço de CANAL, igual para todo
         // plano. Vem ANTES de `inclusaNoPlano()` de propósito — o Corporativo recebe estas fontes
         // de graça NA TELA, e sem esta linha o mesmo cliente com um token teria consulta ilimitada
         // a custo zero para revender. O eixo é o mesmo de `MargemOnrResolver`: canal vence tier.
@@ -1083,11 +1186,12 @@ class CatalogoFontesAvulsas
         // emolumento com a margem de canal (`api.margem_onr_pct`).
         if (($alvo['canal'] ?? null) === \App\Support\Consultas\MargemOnrResolver::CANAL_API
             && $this->publicadaNaApi($chave)) {
-            // Preço próprio do canal (`api.precos_por_fonte`, 2026-10-20) só sobe acima do piso.
-            $piso = max(0.0, (float) config('api.preco_consulta', 0.40));
-            $condicao['piso_minimo_aplicado'] = (float) config("api.precos_por_fonte.{$chave}", $piso) < $piso;
+            // Faixa da fonte (2026-11-08) com o preço próprio (`api.precos_por_fonte`, 2026-10-20)
+            // por cima — aquele só SOBE. Quem decide a faixa é o provider: ver `FaixaPrecoApi`.
+            $faixa = \App\Support\Api\FaixaPrecoApi::de($chave, $userId, $alvo);
+            $condicao['piso_minimo_aplicado'] = (float) config("api.precos_por_fonte.{$chave}", $faixa) < $faixa;
 
-            return max($piso, (float) config("api.precos_por_fonte.{$chave}", $piso));
+            return \App\Support\Api\FaixaPrecoApi::precoDe($chave, ! empty($alvo['documento_oficial']), $userId, $alvo);
         }
 
         // Inclusa no plano (2026-08-23): R$ 0 e ponto final — vence o preço fixo, o `fonte_precos`
@@ -1516,13 +1620,15 @@ class CatalogoFontesAvulsas
     /** Chaves válidas para seleção avulsa (registradas + prontas). Memoizado por instância. */
     public function chavesDisponiveis(?string $tipoPessoa = null, ?int $userId = null): array
     {
-        $memo = ($tipoPessoa !== null ? strtoupper($tipoPessoa) : 'TODOS').'|'.($userId ?? 'publico');
+        $ator = \App\Support\Consultas\CndEstadualAdministrativa::ator();
+        $memo = ($tipoPessoa !== null ? strtoupper($tipoPessoa) : 'TODOS').'|'.($userId ?? 'publico')
+            .'|'.($ator?->id ?? 'sem-ator').'|'.(int) ($ator?->is_admin ?? false);
         if (isset($this->chavesDisponiveisMemo[$memo])) {
             return $this->chavesDisponiveisMemo[$memo];
         }
 
         $chaves = [];
-        foreach ($this->grupos($tipoPessoa, $userId) as $grupo) {
+        foreach ($this->grupos($tipoPessoa, $userId, true) as $grupo) {
             foreach ($grupo['fontes'] as $fonte) {
                 if ($fonte['selecionavel']) {
                     $chaves[] = $fonte['chave'];
@@ -1666,6 +1772,9 @@ class CatalogoFontesAvulsas
      */
     public function motivoNaoMonitoravel(string $chave, ?string $tipoPessoa = null, bool $finalidadeDeclarada = false, string $modo = MonitoramentoAssinatura::MODO_FREQUENCIA): ?string
     {
+        if ($chave === \App\Support\Consultas\CndEstadualAdministrativa::CHAVE) {
+            return 'indisponivel'; // Piloto manual, sem emissão recorrente.
+        }
         $modo = self::normalizarModo($modo);
 
         if (! in_array($chave, $this->chavesDisponiveis($tipoPessoa), true)) {
@@ -1823,6 +1932,10 @@ class CatalogoFontesAvulsas
      */
     public function custoDe(string $chave): float
     {
+        if ($chave === \App\Support\Consultas\CndEstadualAdministrativa::CHAVE) {
+            return $this->custoDe('cnd_estadual');
+        }
+
         return (float) config("consultas.fontes.{$chave}", 0);
     }
 
@@ -1900,6 +2013,11 @@ class CatalogoFontesAvulsas
     public function presets(int $userId): array
     {
         $disponiveis = $this->chavesDisponiveis();
+        // Busca nacional pode compor plano salvo (19/11/2026); some se o ator perdeu o gate.
+        $user = \App\Models\User::find($userId);
+        if ($user?->podeBuscaNacional()) {
+            $disponiveis[] = \App\Support\Api\PrecoBuscaNacional::CHAVE_COTA;
+        }
 
         $out = [];
         foreach (\App\Models\ConsultaKit::doUsuario($userId)->ativos()->get() as $preset) {
@@ -1913,11 +2031,29 @@ class CatalogoFontesAvulsas
                 'slug' => $preset->slug,
                 'descricao' => $preset->descricao,
                 'fontes' => $fontes,
-                'preco_total' => $this->precoSelecao($fontes),
+                'preco_total' => $user ? $this->precoPreset($fontes, $user) : $this->precoSelecao($fontes),
             ];
         }
 
         return $out;
+    }
+
+    /**
+     * Preço de vitrine de um plano salvo. A busca nacional não tem `precoDe` (não é fonte do
+     * catálogo): entra pelo preço único por alvo de {@see \App\Support\Api\PrecoBuscaNacional}.
+     *
+     * @param  list<string>  $fontes
+     */
+    public function precoPreset(array $fontes, \App\Models\User $user): float
+    {
+        $chave = \App\Support\Api\PrecoBuscaNacional::CHAVE_COTA;
+        $preco = $this->precoSelecao(array_values(array_diff($fontes, [$chave])));
+        if (in_array($chave, $fontes, true)) {
+            $preco += (float) app(\App\Services\Investigacao\FontesInvestigacaoCompleta::class)
+                ->itemBuscaNacional($user->accountOwner())['preco'];
+        }
+
+        return round($preco, 2);
     }
 
     /**
@@ -2022,7 +2158,7 @@ class CatalogoFontesAvulsas
     {
         // Separar a CND em lotes territoriais não desfaz o kit da seleção original. Este flag
         // nasce exclusivamente no agrupador, depois da validação; não integra payload público.
-        if (($alvo['_cnd_complemento_kit'] ?? false) && ! in_array('cnd_estadual', $chaves, true)) {
+        if (($alvo['_cnd_complemento_kit'] ?? false) && array_intersect(['cnd_estadual', 'cnd_estadual_propria'], $chaves) === []) {
             unset($alvo['_cnd_complemento_kit']);
             $preco = $this->precificar([...$chaves, 'cnd_estadual'], $userId, $alvo);
             $preco['bruto'] = round(max(0, $preco['bruto'] - $this->precoDe('cnd_estadual', $alvo, $userId)), 2);
@@ -2057,7 +2193,7 @@ class CatalogoFontesAvulsas
                     ? $this->precoDe($chave, $alvo, $userId, $condicoes[$chave])
                     : 0.0;
             }
-            $precos = $this->comPisoDaApi($precos, $canalApi, $condicoes);
+            $precos = $this->comPisoDaApi($precos, $canalApi, $condicoes, ! empty($alvo['documento_oficial']), $userId, $alvo);
             $total = round(array_sum($precos), 2);
 
             return [
@@ -2114,17 +2250,25 @@ class CatalogoFontesAvulsas
         foreach ($precos as $chave => $preco) {
             $precos[$chave] = match (true) {
                 $this->regraComercial($chave, $userId)['modo'] !== 'normal' => $unitarios[$chave],
-                $canalApi && ! \App\Support\Consultas\AcordoComercial::ehSensivel($chave) => round(max((float) $preco, \App\Support\Consultas\CustoFonte::de($chave) ?? 0.0), 2),
+                $canalApi && ! self::pisoSensivelVale($chave) => round(max((float) $preco, \App\Support\Consultas\CustoFonte::de($chave) ?? 0.0), 2),
                 default => \App\Support\Consultas\AcordoComercial::piso($chave, $preco, $userId),
             };
         }
-        $precos = $this->comPisoDaApi($precos, $canalApi, $condicoes);
+        $antesDoPisoDaBusca = round(array_sum($precos), 2);
+        if (! $canalApi) {
+            $precos = $this->comPisoDaBusca($precos, $userId);
+        }
+        // A tela escreve "mínimo por busca" quando isto é verdade: a linha do tribunal mostra
+        // R$ 0,25 e o total pode sair R$ 1,00, e o cliente precisa ver por quê.
+        $pisoDaBuscaAplicado = round(array_sum($precos), 2) > $antesDoPisoDaBusca;
+        $precos = $this->comPisoDaApi($precos, $canalApi, $condicoes, ! empty($alvo['documento_oficial']), $userId, $alvo);
         $total = round(array_sum($precos), 2);
 
         return [
             'precos' => $precos,
             'bruto' => $bruto,
             'total' => $total,
+            'piso_busca_aplicado' => $pisoDaBuscaAplicado,
             'desconto_plano_percentual' => $descontoPlano,
             ...($canalApi ? ['condicoes' => $condicoes] : []),
             // Economia do kit (positiva). Kit por preço fixo ACIMA da soma é um acréscimo válido
@@ -2140,6 +2284,49 @@ class CatalogoFontesAvulsas
                 ]
                 : null,
         ];
+    }
+
+    /**
+     * Piso por BUSCA dos tribunais de preço único (10/11/2026), rateado de volta por tribunal.
+     *
+     * Os tribunais da seleção formam uma busca: o total dela é a soma dos unitários, nunca abaixo do
+     * custo real com uma margem (`BuscaProcessual::piso`) nem, para quem não assina, de R$ 1,00. No
+     * topo a margem também é uma por busca. O rateio por `ratearFixo()` mantém o contrato do estorno
+     * por fonte: cada tribunal devolve o que pagou. Acordo com cortesia, preço fixo ou custo por fonte
+     * fica de fora — vale o acordo.
+     *
+     * @param  array<string, float>  $precos
+     * @return array<string, float>
+     */
+    private function comPisoDaBusca(array $precos, int $userId): array
+    {
+        if (! \App\Support\Consultas\BuscaProcessual::ativa()) {
+            return $precos;
+        }
+        $grupo = [];
+        $topo = true;
+        foreach ($precos as $chave => $preco) {
+            $modo = $this->regraComercial((string) $chave, $userId)['modo'];
+            if (! \App\Support\Consultas\BuscaProcessual::abrange((string) $chave) || ! in_array($modo, ['normal', 'custo_mais', 'ordinarias'], true)) {
+                continue;
+            }
+            $grupo[$chave] = (float) $preco;
+            $topo = $topo && $modo === 'ordinarias';
+        }
+        if ($grupo === []) {
+            return $precos;
+        }
+
+        $soma = round(array_sum($grupo), 2);
+        $piso = \App\Support\Consultas\BuscaProcessual::piso(array_keys($grupo));
+        $total = $topo ? $piso : max($soma, $piso, \App\Support\Consultas\AcordoComercial::semAssinaturaPaga($userId)
+            ? (float) config('advocacia.busca_processual.piso_nao_assinante', 1.00)
+            : 0.0);
+        if (round($total, 2) === $soma) {
+            return $precos;
+        }
+
+        return array_replace($precos, $this->ratearFixo($grupo, $soma, round($total, 2)));
     }
 
     /**

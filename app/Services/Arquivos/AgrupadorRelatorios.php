@@ -52,7 +52,12 @@ class AgrupadorRelatorios
         }
 
         $pedidos = $this->relatorios->pedidosDe($userId)->keyBy('id');
+        $ator = app()->bound(\App\Support\AccountContext::class)
+            ? app(\App\Support\AccountContext::class)->actor() : auth()->user();
         foreach (array_unique(array_merge(array_keys($pdfs), array_keys($filhos))) as $pedidoId) {
+            if (\App\Services\Relatorios\DossieJudicial::ehJudicial($pedidos[$pedidoId]) && ! $ator?->is_admin) {
+                continue;
+            }
             $soltos[] = $this->item($pedidos[$pedidoId], $pdfs[$pedidoId] ?? null, $filhos[$pedidoId] ?? []);
         }
 

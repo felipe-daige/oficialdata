@@ -116,6 +116,12 @@ class ProcessarConsultaJob implements ShouldQueue
         // produção até aqui (achado e corrigido em 2026-09-19, fora do escopo do commit que o traz;
         // a mudança em si — a chamada dos dois sites acima — já estava commitada, só faltava isto).
         public bool $retesteDePendencia = false,
+        // Capturado pelo servidor na compra administrativa; nunca aceito do payload do alvo.
+        public ?int $atorEstadualAdminId = null,
+        // Busca processual nacional (API, 11/11/2026): índice da FATIA (sistema) deste job dentro da
+        // cadeia do alvo. Várias fatias do mesmo alvo no mesmo lote precisam de chave de estorno
+        // própria — a chave por alvo é sobrescrita (`Cache::put`). Null = um job por alvo, como sempre.
+        public ?int $fatia = null,
     ) {
         $this->timeout = $this->orcamentoSegundos();
         if ($this->usaSigefProprio()) {
@@ -256,7 +262,9 @@ class ProcessarConsultaJob implements ShouldQueue
         // pagaria provedor sem entregar a ninguém — o SIGEF do lote 807 foi faturado às 15:47 com o
         // lote expirado às 15:35. Só a passada ORIGINAL: reteste (`somenteFontes`) tem dono próprio,
         // e a reconsulta manual reabre o lote como `processando` antes de despachar.
-        if ($this->somenteFontes === null && $this->loteExpirado()) {
+        // Busca nacional: toda fatia tem `somenteFontes`, então o guard acima não a pegaria. Fatia
+        // que volta com o lote já fechado (cadeia expirada) pagaria robô para um lote estornado.
+        if (($this->somenteFontes === null && $this->loteExpirado()) || $this->fatiaDeLoteFechado()) {
             \Illuminate\Support\Facades\Log::warning('consulta: job descartado — lote já expirado', [
                 'consulta_lote_id' => $this->loteId,
                 'alvo' => $this->alvoTipo.':'.$this->alvoId,
@@ -333,6 +341,12 @@ class ProcessarConsultaJob implements ShouldQueue
         // do bloco enriquecido do cadastro. Fora do loop de provedores (não viram etapa/consulta).
         $fontes = array_values(array_filter($fontes, fn ($f) => $f->provider() !== 'derivado'));
         $forasDoAr = array_values(array_filter($forasDoAr, fn ($f) => $f->provider() !== 'derivado'));
+        // Busca nacional: `consultasIncluidas` é a UNIÃO das fatias. A fatia 0 não pode carimbar
+        // INDISPONÍVEL num tribunal da fatia 3 — ele pode voltar antes de a fatia dele rodar.
+        if ($this->fatiaDoJob() !== null && $this->somenteFontes !== null) {
+            $forasDoAr = array_values(array_filter($forasDoAr, fn ($f) => in_array($f->chave(), $this->somenteFontes, true)));
+            $semFonte = array_values(array_intersect($semFonte, $this->somenteFontes));
+        }
         usort($fontes, fn ($a, $b) => $this->etapaParaFonte($a->chave())[0] <=> $this->etapaParaFonte($b->chave())[0]);
 
         // Reconsulta escopada: processa SÓ as fontes selecionadas. Filtrar ANTES do loop faz o
@@ -370,6 +384,22 @@ class ProcessarConsultaJob implements ShouldQueue
                 ));
             }
         }
+
+        // PDPJ de RESERVA na execução (18/11/2026): pesquisa processual própria fora do ar agora (breaker
+        // ou pausa) roda pela base do CNJ, mesmo tribunal e mesmo grau, sob a chave vendida — em vez
+        // de INDISPONÍVEL e estorno. Sem reserva pronta, nada muda. Ver `App\Services\Consultas\Pdpj\ReservaPdpj`.
+        $reservaPdpj = app(\App\Services\Consultas\Pdpj\ReservaPdpj::class);
+        foreach ($forasDoAr as $i => $fora) {
+            $substituta = $reservaPdpj->para($fora, $alvo, $fontes);
+            if ($substituta !== null) {
+                $fontes[] = $substituta;
+                unset($forasDoAr[$i]);
+                \Illuminate\Support\Facades\Log::info('PDPJ de reserva no lugar de fonte fora do ar', [
+                    'lote_id' => $this->loteId, 'fonte' => $fora->chave(), 'reserva' => $substituta->chaveBase(),
+                ]);
+            }
+        }
+        $forasDoAr = array_values($forasDoAr);
 
         // Idempotência de retry: fontes pagas já persistidas numa tentativa anterior não são
         // re-consultadas (evita re-cobrar InfoSimples se o worker matar/re-executar o job).
@@ -413,11 +443,13 @@ class ProcessarConsultaJob implements ShouldQueue
         // Idem para TRF3 e TRF6, cada tribunal no seu pedido conjunto. Ver `AnteciparCertidoesTrf`.
         app(\App\Services\Consultas\JusticaFederal\AnteciparCertidoesTrf::class)->executar($fontes, $alvo, $jaPersistidas, $notificarParalelas);
 
-        $creditosFalhos = 0.0;
-        // Gêmeo de `$creditosFalhos` para a COTA da franquia: as mesmas fontes, pelo mesmo critério,
-        // na chave VENDIDA (é a que o ledger `franquia_consumos` guarda). Set = `chave => true`.
-        /** @var array<string, true> $fontesFalhas */
-        $fontesFalhas = [];
+        // O processo pode morrer depois de persistir INDISPONÍVEL e antes de salvar o estorno
+        // no cache. O replay pula essa fonte; sua devolução precisa sobreviver ao mesmo salto.
+        // FontesFalhas guarda a mesma devolução para a cota, pela chave VENDIDA.
+        [$creditosFalhos, $fontesFalhas] = $this->estornosNaoAplicaveisPersistidos(
+            $jaPersistidas,
+            array_merge(array_map(fn ($fonte) => $fonte->chave(), [...$fontes, ...$forasDoAr]), $semFonte),
+        );
         $retentaveis = [];
         /** @var array<string, array{valor: float, resultado: ResultadoFonte}> candidatas a pendura */
         $penduraveis = [];
@@ -547,7 +579,14 @@ class ProcessarConsultaJob implements ShouldQueue
             // ANTES do `$jaPersistidas`: a chave persistida é a do caminho que ROdou, e conferir a
             // dedup com a chave do outro faria o retry re-executar — em órgão, re-executar é EMITIR
             // de novo, cobrado.
-            $fonte = $caminhoDireto->efetiva($fonte, $alvo);
+            $estadualAdmin = $fonte instanceof \App\Services\Consultas\Fontes\CndEstadualPropriaFonte;
+            $atorEstadualValido = ! $estadualAdmin
+                || \App\Support\Consultas\CndEstadualAdministrativa::atorContinuaAdmin($this->atorEstadualAdminId);
+            // Sem ator capturado ou com privilégio revogado, a fonte privada permanece
+            // indisponível e segue o estorno existente, sem origem, solver ou retentativa.
+            if ($atorEstadualValido) {
+                $fonte = $caminhoDireto->efetiva($fonte, $alvo);
+            }
 
             // Progresso por GRUPO de etapa da fonte (várias fontes → mesma etapa; sem loop).
             [$nEtapa, $lEtapa] = $this->etapaParaFonte($fonte->chave());
@@ -660,6 +699,9 @@ class ProcessarConsultaJob implements ShouldQueue
                 continue;
             }
 
+            // Relógio da fonte: o `gravar` desta chamada fecha a marca em `_fontes_meta.<chave>`
+            // (`inicio` + `duracao_ms`, com throttle e retry dentro).
+            $persistencia->iniciarFonte($this->loteId, $this->alvoTipo, $this->alvoId, $fonte->chave());
             $resultado = $this->consultarFonte($fonte, $alvo, $throttle, $persistencia, $comprovanteArquivador);
 
             // 🔴 `null` = exceção NOSSA no processamento (já marcada `interno`). Defeito nosso é
@@ -778,12 +820,13 @@ class ProcessarConsultaJob implements ShouldQueue
 
         // Estorno preciso: total por participante (overwrite = idempotente em retry do job).
         // Somado por FecharLoteService ao fechar o lote. Ver project_camada_consultas_laravel.
-        Cache::put("consulta_estorno:{$this->loteId}:{$this->alvoTipo}:{$this->alvoId}", $creditosFalhos, 86400);
+        // Com `fatia` (busca nacional), a chave é da fatia: várias fatias dividem lote e alvo.
+        Cache::put(\App\Support\Consultas\ChavesEstornoLote::valor($this->loteId, $this->alvoTipo, $this->alvoId, $this->fatiaDoJob()), $creditosFalhos, 86400);
         // Cota da franquia (escada 2026-10): as MESMAS fontes que entram no estorno em R$ voltam
         // para a cota — célula coberta foi cobrada a zero, então o estorno em dinheiro dela é zero
         // e só a cota tem o que devolver. A PENDURADA fica fora (a reserva segue retida, como o
         // dinheiro). Overwrite = idempotente em retry do job.
-        Cache::put("consulta_estorno_fontes:{$this->loteId}:{$this->alvoTipo}:{$this->alvoId}", array_keys($fontesFalhas), 86400);
+        Cache::put(\App\Support\Consultas\ChavesEstornoLote::fontes($this->loteId, $this->alvoTipo, $this->alvoId, $this->fatiaDoJob()), array_keys($fontesFalhas), 86400);
     }
 
     /**
@@ -1160,7 +1203,14 @@ class ProcessarConsultaJob implements ShouldQueue
                             'mensagem' => (string) ($bloco['mensagem'] ?? ''),
                             // Sem isto o comprovante sintético imprimia "Data/hora da consulta: Não
                             // informada no registro" com o carimbo no bloco (CAR, lotes 1036/1037).
-                            'consultado_em' => $bloco['consultado_em'] ?? null,
+                            // Bloco sem carimbo próprio (as buscas por placa/telefone/nome): a
+                            // consulta acabou de rodar, então a hora é esta — lote 1059 saiu
+                            // "Não informada no registro".
+                            'consultado_em' => $bloco['consultado_em'] ?? now()->toIso8601String(),
+                            'busca' => \App\Support\Consultas\BuscaReversa::de(
+                                [$fonte->chave()],
+                                [$fonte->chave() => $bloco, '_alvo_contexto' => $alvo],
+                            ),
                             'registros' => (array) ($bloco['registros'] ?? []),
                             'colunas' => $fonte->colunasComprovante(),
                             'procedencia' => $procedencia,
@@ -1555,6 +1605,29 @@ class ProcessarConsultaJob implements ShouldQueue
                     } catch (\Throwable $e) {
                         // Documento entregue e não adotado é melhor que consulta derrubada: o
                         // resultado segue com o veredito, só sem o anexo.
+                        report($e);
+                    }
+                }
+            }
+
+            // 🔴 Documento oficial pela API é PEDIDO (2026-11-08): quem não pediu não leva. Isto fica
+            // AQUI, depois de arquivar E depois de adotar o arquivo do RPA, porque antes havia dois
+            // furos: (1) a certidão que o robô grava entra por `adotarArquivoDoRpa()` acima, então um
+            // descarte precoce deixava CNDT, TJMG e TRF6 — cinco das sete fontes com documento
+            // oficial — entregando o PDF do órgão de graça; (2) descartar a chave `comprovante` antes
+            // do arquivamento impedia o `completarComComprovante()` da `cnd_estadual` de ler a tabela
+            // de débitos do papel, e o cliente perdia DADO que pagou.
+            if (! \App\Support\Api\FaixaPrecoApi::arquivaDocumento($alvo, $fonte)) {
+                [$semDoc, $apagar] = \App\Support\Api\FaixaPrecoApi::semDocumento(
+                    (array) ($dados[$fonte->chave()] ?? []),
+                );
+                $dados[$fonte->chave()] = $semDoc;
+
+                foreach ($apagar as $path) {
+                    try {
+                        \Illuminate\Support\Facades\Storage::disk('local')->delete($path);
+                    } catch (\Throwable $e) {
+                        // Arquivo órfão é melhor que consulta derrubada: o veredito já está pronto.
                         report($e);
                     }
                 }
@@ -2080,6 +2153,26 @@ class ProcessarConsultaJob implements ShouldQueue
      * filiais normaliza pro MESMO CNPJ de matriz (N chamadas pagas viram 1). Só sucesso é
      * cacheado (falha transitória de um alvo não contamina o outro); lote novo re-consulta.
      */
+    /**
+     * A fatia deste job, tolerando payload ANTERIOR à propriedade (11/11/2026): propriedade
+     * promovida não ganha o default na desserialização, e ler `$this->fatia` direto num job antigo
+     * de `failed_jobs` estouraria no fim do `handle()` — depois de pagar as fontes e sem gravar o
+     * estorno.
+     */
+    private function fatiaDoJob(): ?int
+    {
+        return $this->fatia ?? null;
+    }
+
+    /** Fatia da busca nacional que chega com o lote já FECHADO (concluído ou erro) não roda. */
+    private function fatiaDeLoteFechado(): bool
+    {
+        return $this->fatiaDoJob() !== null && \App\Models\ConsultaLote::query()
+            ->whereKey($this->loteId)
+            ->whereIn('status', [\App\Models\ConsultaLote::STATUS_CONCLUIDO, \App\Models\ConsultaLote::STATUS_ERRO])
+            ->exists();
+    }
+
     private function loteExpirado(): bool
     {
         return \App\Models\ConsultaLote::query()
@@ -2270,6 +2363,7 @@ class ProcessarConsultaJob implements ShouldQueue
                 );
 
                 $persistencia->incrementarTentativaFonte($this->loteId, $this->alvoTipo, $this->alvoId, $fonte->chave());
+                $persistencia->iniciarFonte($this->loteId, $this->alvoTipo, $this->alvoId, $fonte->chave());
                 $resultado = $this->consultarFonte(
                     $fonte,
                     $alvo,
@@ -2327,6 +2421,21 @@ class ProcessarConsultaJob implements ShouldQueue
             return 0.0;
         }
 
+        // 🔴 Busca processual nacional (job com `fatia`) NÃO pendura: falhou, estorna já. A resposta
+        // da busca é uma fotografia entregue de uma vez — com pendência o tribunal saía `falhou` +
+        // `estornado: true` com o valor RETIDO, e o resultado mudava depois do `200` quando a
+        // pendência entregava (amostra #1128, Felipe 11/11/2026: "corrija o tribunal que fica
+        // esperando nova tentativa"). Quem quer o tribunal de novo repete a busca.
+        if ($this->fatiaDoJob() !== null) {
+            $valor = 0.0;
+            foreach ($penduraveis as $chave => $item) {
+                $valor += $item['valor'];
+                $fontesFalhas[$this->chaveVendida($chave)] = true;
+            }
+
+            return $valor;
+        }
+
         $naoPendurado = 0.0;
 
         $documento = (string) ($alvo['documento'] ?? $alvo['cnpj'] ?? $alvo['cpf'] ?? '');
@@ -2372,6 +2481,38 @@ class ProcessarConsultaJob implements ShouldQueue
             ->whereIn('tipo', array_unique([$chaveFonte, $this->chaveVendida($chaveFonte)]))
             ->where($this->alvoTipo === 'cliente' ? 'cliente_id' : 'participante_id', $this->alvoId)
             ->exists();
+    }
+
+    /** @return array{float, array<string, true>} */
+    private function estornosNaoAplicaveisPersistidos(array $persistidas, array $chavesDoJob): array
+    {
+        // Pendência tem dono próprio; planos debitam só o executado. Não reabrir seus valores.
+        if ($this->retesteDePendencia || $this->precosVenda === null || $persistidas === []) {
+            return [0.0, []];
+        }
+
+        $escopo = $this->alvoTipo === 'cliente' ? 'cliente_id' : 'participante_id';
+        $linha = \App\Models\ConsultaResultado::where('consulta_lote_id', $this->loteId)
+            ->where($escopo, $this->alvoId)->first(['resultado_dados']);
+        $meta = $linha?->resultado_dados['_fontes_meta'] ?? [];
+        $pedidas = $this->somenteFontes ?? $chavesDoJob;
+        $total = 0.0;
+        $fontes = [];
+        foreach ($meta as $real => $dados) {
+            $vendida = $this->chaveVendida($real);
+            if (($dados['status'] ?? null) !== 'nao_aplicavel'
+                || ! in_array($real, $persistidas, true)
+                || (! in_array($real, $pedidas, true) && ! in_array($vendida, $pedidas, true))
+                || isset($fontes[$vendida])) {
+                continue;
+            }
+
+            $total += $this->valorEstornavel($real, 0.0);
+            // Inclusive preço zero: a unidade da franquia também precisa voltar.
+            $fontes[$vendida] = true;
+        }
+
+        return [$total, $fontes];
     }
 
     /**

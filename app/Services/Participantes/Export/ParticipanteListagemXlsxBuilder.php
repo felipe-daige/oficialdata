@@ -9,7 +9,7 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 /**
  * XLSX da listagem de participantes a partir do payload do `ParticipanteListagemBuilder`
  * (mesma fonte do PDF `reports/participantes-listagem`). Volume = dedup P1 escopado, o
- * mesmo número da ficha/dossiê/Score Fiscal. Dinheiro e contagem como números reais.
+ * mesmo número da ficha/dossiê/Score de Risco. Dinheiro e contagem como números reais.
  */
 final class ParticipanteListagemXlsxBuilder
 {

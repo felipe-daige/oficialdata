@@ -2,6 +2,9 @@
 
 namespace App\Services\Analista;
 
+use App\Models\AssistenteConversa;
+use App\Models\AssistenteMensagem;
+use App\Models\AssistentePedido;
 use App\Models\ContatoMarketing;
 use App\Models\EventoUso;
 use App\Models\ParecerUso;
@@ -41,6 +44,11 @@ class LimpezaLgpdAnalista
         // vezes), e sem a anotação livre não carrega dado pessoal.
         ContatoMarketing::where('user_id', $user->id)->update(['anotacao' => null]);
         UsuarioEstado::where('user_id', $user->id)->delete();
+        // Assistente: o texto digitado é a conversa da pessoa (inclui documentos de terceiros) e o pedido
+        // mascarado é o corpus dela. `users` é anonimizado, nunca apagado, então o cascade das FKs não dispara:
+        // as mensagens saem junto com a conversa.
+        AssistentePedido::where('ator_id', $user->id)->delete();
+        AssistenteConversa::doAtor($user->id)->delete();
 
         // O crédito de campanha mora na conta DONA. Anonimizar um assento não pode expirar o
         // crédito do dono: só quem é o próprio dono expira o que está na sua coluna.
@@ -55,7 +63,7 @@ class LimpezaLgpdAnalista
      * navegador compartilhado pode ter rastro de terceiro (exporta-se com cautela, apaga-se com
      * generosidade).
      *
-     * @return array{eventos: list<array<string,mixed>>, pareceres: list<array<string,mixed>>, estados: list<array<string,mixed>>, contatos: list<array<string,mixed>>}
+     * @return array{eventos: list<array<string,mixed>>, pareceres: list<array<string,mixed>>, estados: list<array<string,mixed>>, contatos: list<array<string,mixed>>, assistente: list<array<string,mixed>>, pedidos_assistente: list<array<string,mixed>>}
      */
     public function exportar(User $user): array
     {
@@ -86,6 +94,20 @@ class LimpezaLgpdAnalista
                 ->toBase()->get(['canal', 'resultado', 'anotacao', 'contatado_em'])
                 ->map(fn ($c) => [
                     'canal' => $c->canal, 'resultado' => $c->resultado, 'anotacao' => $c->anotacao, 'em' => $iso($c->contatado_em),
+                ])->all(),
+            // Conversas do assistente com as mensagens (texto digitado e respostas) em ordem.
+            'assistente' => AssistenteConversa::doAtor($user->id)->orderBy('id')
+                ->toBase()->get(['id', 'titulo', 'encerrada_em', 'created_at'])
+                ->map(fn ($c) => [
+                    'titulo' => $c->titulo, 'em' => $iso($c->created_at), 'encerrada_em' => $iso($c->encerrada_em),
+                    'mensagens' => AssistenteMensagem::where('conversa_id', $c->id)->orderBy('id')
+                        ->toBase()->get(['papel', 'texto', 'incompleta', 'created_at'])
+                        ->map(fn ($m) => ['papel' => $m->papel, 'texto' => $m->texto, 'incompleta' => (bool) $m->incompleta, 'em' => $iso($m->created_at)])->all(),
+                ])->all(),
+            'pedidos_assistente' => AssistentePedido::where('ator_id', $user->id)->orderBy('id')
+                ->toBase()->get(['texto_mascarado', 'intencao', 'produto', 'created_at'])
+                ->map(fn ($p) => [
+                    'texto' => $p->texto_mascarado, 'intencao' => $p->intencao, 'produto' => $p->produto, 'em' => $iso($p->created_at),
                 ])->all(),
         ];
     }

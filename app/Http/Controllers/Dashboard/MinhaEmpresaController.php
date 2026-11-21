@@ -82,13 +82,7 @@ class MinhaEmpresaController extends Controller
         // Perfil do score (breakdown por categoria) — mesma decomposição de clientes/show e
         // risk/show, para a Minha Empresa não ficar só com o total sem o "porquê".
         $scoreDetalhamento = $score
-            ? $this->riskScoreService->detalhar([
-                'cadastral' => $score->score_cadastral,
-                'cnd_federal' => $score->score_cnd_federal,
-                'cnd_estadual' => $score->score_cnd_estadual,
-                'fgts' => $score->score_fgts,
-                'trabalhista' => $score->score_trabalhista,
-            ])
+            ? $this->riskScoreService->detalharParaAtor($score->eixos)
             : [];
 
         $data = [
@@ -135,6 +129,7 @@ class MinhaEmpresaController extends Controller
             'score_detalhamento' => $scoreDetalhamento,
             'score_total' => $score?->score_total,
             'score_classificacao' => $score?->classificacao ?? 'nao_avaliado',
+            'score_cobertura' => (array) ($score?->cobertura ?? []),
             'score_atualizado_em' => $score?->ultima_consulta_em ?? $ultimaConsulta?->consultado_em,
             'fontes_consulta' => $data['fontesConsulta'],
             'certidoes_consulta' => $data['certidoesConsulta'],

@@ -9,10 +9,10 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 
 /**
- * PDFs comerciais gerados no servidor (Felipe, 2026-10-27): propostas da API, portfólio e catálogo,
- * listados para admin e marketing abrirem e baixarem sem terminal.
+ * Materiais comerciais no servidor (Felipe, 2026-10-27): propostas da API, portfólio e catálogo em PDF
+ * e, desde 18/11/2026, o vídeo de anúncio — listados para admin e marketing abrirem e baixarem sem terminal.
  *
- * Só as pastas de {@see PASTAS} e só `.pdf`: o caminho chega do navegador e é resolvido com
+ * Só as pastas de {@see PASTAS}, cada uma com a sua extensão ({@see EXTENSOES}): o caminho chega do navegador e é resolvido com
  * `realpath` dentro da pasta, então `../` e caminho absoluto não saem dela.
  */
 final class MateriaisComerciais
@@ -22,7 +22,17 @@ final class MateriaisComerciais
         'propostas-api' => 'Propostas da API',
         'portfolio-comercial' => 'Portfólio comercial',
         'catalogo' => 'Catálogo de consultas',
+        'videos' => 'Vídeos',
     ];
+
+    /**
+     * Extensão aceita por pasta (18/11/2026): `videos/` só `.mp4`, o resto só `.pdf`. A trava é por
+     * pasta para que um `.mp4` largado na pasta de propostas (ou um PDF na de vídeos) não apareça
+     * nem seja servido.
+     */
+    private const EXTENSOES = ['videos' => 'mp4'];
+
+    private const MIME = ['pdf' => 'application/pdf', 'mp4' => 'video/mp4'];
 
     /**
      * Os materiais que a equipe manda a cliente, cada um com UMA versão atual: o PDF mais novo que
@@ -32,6 +42,12 @@ final class MateriaisComerciais
      * @var array<string, array{rotulo: string, descricao: string, padrao: string, arquivo: string}>
      */
     public const MATERIAIS = [
+        'proposta_api' => [
+            'rotulo' => 'Proposta da API',
+            'descricao' => 'Integração, taxas e plano Integrador. Proposta geral, sem destinatário.',
+            'padrao' => '#^propostas-api/Proposta-API-comercial-\d{4}-\d{2}-\d{2}\.pdf$#',
+            'arquivo' => 'Proposta API OficialData',
+        ],
         'catalogo_com_preco' => [
             'rotulo' => 'Catálogo de consultas — com preço',
             'descricao' => 'Todas as fontes, com o preço de tabela de cada uma.',
@@ -68,6 +84,14 @@ final class MateriaisComerciais
             'padrao' => '#^portfolio-comercial/[^/]+/BRASIL-SALOMAO__COM-FONTES-PRIVADAS__[^/]+\.pdf$#',
             'arquivo' => 'Portfolio OficialData - Brasil Salomao (com fontes privadas)',
         ],
+        // Vídeo final da campanha (18/11/2026), 9:16 com narração e legenda queimada. Versão nova
+        // entra como arquivo novo na mesma pasta; a de antes desce para "Versões anteriores".
+        'video_anuncio' => [
+            'rotulo' => 'Vídeo de anúncio — Reels e Stories',
+            'descricao' => '51 s, vertical 9:16, com narração e legenda. Pronto para anúncio e redes.',
+            'padrao' => '#^videos/anuncio-reels/[^/]+\.mp4$#',
+            'arquivo' => 'Video OficialData - anuncio Reels',
+        ],
     ];
 
     /** Proposta gerada por {@see gerarPropostaApi()}: `Proposta-API-{cliente}-{AAAA-MM-DD}.pdf`. */
@@ -101,6 +125,7 @@ final class MateriaisComerciais
     {
         return collect($this->todosArquivos())
             ->filter(fn (array $a) => preg_match(self::PADRAO_PROPOSTA, $a['caminho']) === 1)
+            ->reject(fn (array $a) => preg_match(self::MATERIAIS['proposta_api']['padrao'], $a['caminho']) === 1)
             ->map(fn (array $a) => $a + ['rotulo' => 'Proposta da API — '.$this->clienteDaProposta($a['caminho'])])
             ->values()
             ->all();
@@ -129,13 +154,14 @@ final class MateriaisComerciais
     {
         $relativo = ltrim(str_replace('\\', '/', trim($relativo)), '/');
 
-        if (preg_match(self::PADRAO_PROPOSTA, $relativo) === 1) {
+        if (preg_match(self::PADRAO_PROPOSTA, $relativo) === 1
+            && preg_match(self::MATERIAIS['proposta_api']['padrao'], $relativo) !== 1) {
             return 'Proposta API OficialData - '.$this->clienteDaProposta($relativo).'.pdf';
         }
 
         foreach ($this->atuais() as $chave => $material) {
             if (($material['arquivo']['caminho'] ?? null) === $relativo) {
-                return self::MATERIAIS[$chave]['arquivo'].' - '.$material['arquivo']['modificado_em']->setTimezone('America/Sao_Paulo')->format('d-m-Y').'.pdf';
+                return self::MATERIAIS[$chave]['arquivo'].' - '.$material['arquivo']['modificado_em']->setTimezone('America/Sao_Paulo')->format('d-m-Y').'.'.$this->extensao($relativo);
             }
         }
 
@@ -175,7 +201,7 @@ final class MateriaisComerciais
             $arquivos = [];
             if (File::isDirectory($base)) {
                 foreach (File::allFiles($base) as $arquivo) {
-                    if (strtolower($arquivo->getExtension()) !== 'pdf') {
+                    if (strtolower($arquivo->getExtension()) !== $this->extensaoDaPasta($pasta)) {
                         continue;
                     }
                     $subpasta = trim(str_replace('\\', '/', $arquivo->getRelativePath()), '/');
@@ -185,6 +211,7 @@ final class MateriaisComerciais
                         'subpasta' => $subpasta !== '' ? $subpasta : null,
                         'tamanho' => (int) $arquivo->getSize(),
                         'modificado_em' => CarbonImmutable::createFromTimestamp($arquivo->getMTime()),
+                        'tipo' => $this->extensaoDaPasta($pasta) === 'mp4' ? 'video' : 'pdf',
                     ];
                 }
             }
@@ -200,7 +227,7 @@ final class MateriaisComerciais
     {
         $relativo = ltrim(str_replace('\\', '/', trim($relativo)), '/');
         $pasta = Str::before($relativo, '/');
-        if ($relativo === '' || ! array_key_exists($pasta, self::PASTAS) || strtolower(pathinfo($relativo, PATHINFO_EXTENSION)) !== 'pdf') {
+        if ($relativo === '' || ! array_key_exists($pasta, self::PASTAS) || $this->extensao($relativo) !== $this->extensaoDaPasta($pasta)) {
             return null;
         }
 
@@ -208,6 +235,22 @@ final class MateriaisComerciais
         $alvo = realpath($this->raiz().'/'.$relativo);
 
         return $base !== false && $alvo !== false && str_starts_with($alvo, $base.'/') && is_file($alvo) ? $alvo : null;
+    }
+
+    /** Content-Type do arquivo servido (`application/pdf` ou `video/mp4`). */
+    public function mime(string $relativo): string
+    {
+        return self::MIME[$this->extensao($relativo)] ?? 'application/octet-stream';
+    }
+
+    private function extensao(string $relativo): string
+    {
+        return strtolower(pathinfo($relativo, PATHINFO_EXTENSION));
+    }
+
+    private function extensaoDaPasta(string $pasta): string
+    {
+        return self::EXTENSOES[$pasta] ?? 'pdf';
     }
 
     public function excluir(string $relativo): bool

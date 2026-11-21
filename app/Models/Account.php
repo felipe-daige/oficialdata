@@ -37,7 +37,10 @@ class Account extends Model
      */
     protected $casts = [
         'api_liberada_em' => 'datetime',
+        'api_pedida_em' => 'datetime',
         'fontes_sensiveis_liberadas' => 'array',
+        // Fora do `$fillable` pelo mesmo motivo: gate da Clara, escrito só pelo AdminAcaoService.
+        'assistente_liberado_em' => 'datetime',
     ];
 
     /**

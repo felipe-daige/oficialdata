@@ -22,6 +22,9 @@ class ParticipanteScore extends Model
         'score_total',
         'score_credito_reforma',
         'classificacao',
+        'eixos',
+        'cobertura',
+        'metodologia_versao',
         'ultima_consulta_em',
         'proxima_consulta_em',
         'dados_consultados',
@@ -40,6 +43,9 @@ class ParticipanteScore extends Model
             'ultima_consulta_em' => 'datetime',
             'proxima_consulta_em' => 'datetime',
             'dados_consultados' => 'array',
+            'eixos' => 'array',
+            'cobertura' => 'array',
+            'metodologia_versao' => 'integer',
         ];
     }
 
@@ -111,11 +117,11 @@ class ParticipanteScore extends Model
     {
         return match ($this->classificacao) {
             'baixo' => 'Baixo Risco',
-            'medio' => 'Medio Risco',
+            'medio' => 'Médio Risco',
             'alto' => 'Alto Risco',
-            'critico' => 'Risco Critico',
-            'inconclusivo' => 'Consulta incompleta',
-            default => 'Nao Avaliado',
+            'critico' => 'Risco Crítico',
+            'inconclusivo' => 'Sem apontamentos no que foi consultado',
+            default => 'Não avaliado',
         };
     }
 
@@ -185,44 +191,14 @@ class ParticipanteScore extends Model
     }
 
     /**
-     * Motivos de risco derivados dos subscores persistidos, em ordem de gravidade.
+     * Motivos de risco do Score por eixos, do eixo mais grave para o menos grave. Linha anterior
+     * ao recálculo (`eixos` nulo) não tem motivo — nunca se inventa um a partir de colunas velhas.
      *
      * @return array<int, string>
      */
     public function getMotivosRiscoAttribute(): array
     {
-        $dados = is_array($this->dados_consultados) ? $this->dados_consultados : [];
-        $motivos = [];
-
-        $situacao = strtoupper(trim((string) ($dados['situacao_cadastral'] ?? '')));
-        if (($this->score_cadastral ?? 0) > 0) {
-            $motivos[] = [
-                'score' => (int) $this->score_cadastral,
-                'ordem' => 1,
-                'label' => $situacao !== ''
-                    ? "Situação cadastral: {$situacao}"
-                    : 'Situação cadastral irregular',
-            ];
-        }
-
-        foreach ([
-            ['score_cnd_federal', 'CND Federal positiva', 2],
-            ['score_cnd_estadual', 'CND Estadual positiva', 3],
-            ['score_fgts', 'FGTS/CRF positivo', 4],
-            ['score_trabalhista', 'CNDT positiva', 5],
-        ] as [$coluna, $label, $ordem]) {
-            if (($this->{$coluna} ?? 0) > 0) {
-                $motivos[] = [
-                    'score' => (int) $this->{$coluna},
-                    'ordem' => $ordem,
-                    'label' => $label,
-                ];
-            }
-        }
-
-        usort($motivos, fn (array $a, array $b) => [$b['score'], $a['ordem']] <=> [$a['score'], $b['ordem']]);
-
-        return array_column($motivos, 'label');
+        return app(\App\Services\RiskScoreService::class)->motivosOrdenados(is_array($this->eixos) ? $this->eixos : null);
     }
 
     public function getMotivoPrincipalRiscoAttribute(): ?string
@@ -231,27 +207,24 @@ class ParticipanteScore extends Model
     }
 
     /**
-     * Motivo legível da conclusão do score — cobre TODAS as classificações, não só as
-     * irregulares. Fonte única: reusa motivos_risco (drivers de médio/alto/crítico) e,
-     * quando não há irregularidade, explica baixo/inconclusivo/não avaliado.
+     * Motivo legível da conclusão do score — cobre TODAS as classificações: os apontamentos
+     * quando há; o que falta consultar quando não há apontamento nem cobertura.
      */
     public function getMotivoConclusaoAttribute(): string
     {
         $motivos = $this->motivos_risco;
         if ($motivos !== []) {
-            return implode(' · ', $motivos);
+            return implode(' · ', array_slice($motivos, 0, 3));
+        }
+
+        if (! is_array($this->eixos)) {
+            return 'Não avaliado';
         }
 
         return match ($this->classificacao) {
-            'baixo' => 'Sem pendências nas fontes consultadas',
-            'inconclusivo' => app(\App\Services\RiskScoreService::class)->resumoCobertura([
-                'cadastral' => $this->score_cadastral,
-                'cnd_federal' => $this->score_cnd_federal,
-                'cnd_estadual' => $this->score_cnd_estadual,
-                'fgts' => $this->score_fgts,
-                'trabalhista' => $this->score_trabalhista,
-            ]),
-            'nao_avaliado' => 'CNPJ ainda não consultado',
+            'baixo' => 'Sem apontamentos nas fontes consultadas',
+            'inconclusivo' => (string) (($this->cobertura['falta'] ?? '') ?: 'Sem apontamentos no que foi consultado'),
+            'nao_avaliado' => 'Ainda não consultado',
             default => '—',
         };
     }

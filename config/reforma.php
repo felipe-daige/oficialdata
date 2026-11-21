@@ -5,7 +5,7 @@ return [
     |--------------------------------------------------------------------------
     | Parâmetros da Reforma Tributária (IBS/CBS) — Score de Crédito
     |--------------------------------------------------------------------------
-    | Ver docs/produtos/score-fiscal/credito-reforma.md. Todos parametrizáveis por env
+    | Ver docs/produtos/score-risco/credito-reforma.md. Todos parametrizáveis por env
     | para acompanhar a transição (2026 teste → 2033 fim ICMS/ISS).
     |
     | Alíquotas de referência são fixadas/revisadas anualmente por Resolução do

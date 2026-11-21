@@ -9,7 +9,7 @@ use App\Support\AccountContext;
 use Illuminate\Http\Request;
 
 /**
- * PDFs comerciais na Comunicação (admin e marketing, via `EnsureMarketing`). Abrir e baixar ficam
+ * Materiais comerciais (PDFs e vídeo) na Comunicação (admin e marketing, via `EnsureMarketing`). Abrir e baixar ficam
  * fora do SPA: a resposta é o arquivo. Excluir é só do admin.
  */
 class MateriaisComerciaisController extends Controller
@@ -41,8 +41,9 @@ class MateriaisComerciaisController extends Controller
     {
         $caminho = $this->materiais->resolver((string) $request->query('arquivo', '')) ?? abort(404);
 
+        // `file()` atende `Range`: o <video> da tela avança e volta sem baixar o arquivo inteiro.
         return response()->file($caminho, [
-            'Content-Type' => 'application/pdf',
+            'Content-Type' => $this->materiais->mime((string) $request->query('arquivo', '')),
             'Content-Disposition' => 'inline; filename="'.addcslashes($this->materiais->nomeDownload((string) $request->query('arquivo', '')), '"\\').'"',
         ]);
     }
@@ -51,7 +52,7 @@ class MateriaisComerciaisController extends Controller
     {
         $caminho = $this->materiais->resolver((string) $request->query('arquivo', '')) ?? abort(404);
 
-        return response()->download($caminho, $this->materiais->nomeDownload((string) $request->query('arquivo', '')), ['Content-Type' => 'application/pdf']);
+        return response()->download($caminho, $this->materiais->nomeDownload((string) $request->query('arquivo', '')), ['Content-Type' => $this->materiais->mime((string) $request->query('arquivo', ''))]);
     }
 
     public function gerarPropostaApi(Request $request)
@@ -68,7 +69,7 @@ class MateriaisComerciaisController extends Controller
 
     public function excluir(Request $request)
     {
-        abort_unless((bool) $this->ator()?->is_admin, 403, 'Só o admin exclui PDFs comerciais.');
+        abort_unless((bool) $this->ator()?->is_admin, 403, 'Só o admin exclui materiais comerciais.');
         $arquivo = (string) $request->query('arquivo', '');
         $this->materiais->excluir($arquivo) || abort(404);
 

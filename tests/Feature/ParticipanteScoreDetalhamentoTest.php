@@ -36,11 +36,13 @@ it('perfil do participante mostra detalhamento do score quando há consulta', fu
         'resultado_dados' => ['situacao_cadastral' => 'ATIVA', 'cnd_federal' => ['status' => 'Negativa']],
     ]);
 
-    $resp = $this->actingAs($user)->get("/app/participante/{$part->id}");
+    // O score do perfil mora na seção Cadastro do perfil executivo.
+    $resp = $this->actingAs($user)->get("/app/participante/{$part->id}?secao=cadastro");
     $resp->assertOk();
-    $resp->assertSee('Score de Risco');
-    $resp->assertSee('Situação Cadastral');
-    $resp->assertSee('Peso efetivo:');
+    $resp->assertSee('Score de risco');
+    $resp->assertSee('data-eixo="fiscal"', false);
+    $resp->assertSee('Não consultado');
+    $resp->assertDontSee('Peso efetivo:');
 });
 
 it('perfil do participante sem consulta mostra empty-state do score', function () {
@@ -49,7 +51,7 @@ it('perfil do participante sem consulta mostra empty-state do score', function (
         'cliente_id' => donoTeste($user->id),
         'user_id' => $user->id, 'documento' => '22222222000122', 'razao_social' => 'SEM CONSULTA', 'uf' => 'SP',
     ]);
-    $resp = $this->actingAs($user)->get("/app/participante/{$part->id}");
+    $resp = $this->actingAs($user)->get("/app/participante/{$part->id}?secao=cadastro");
     $resp->assertOk();
     $resp->assertSee('Score não calculado');
 });
@@ -150,7 +152,7 @@ it('perfil consolida certidões anteriores quando a consulta mais recente é ape
         ->assertSee('href="https://example.com/sintegra-215.pdf"', false);
 });
 
-it('perfil de CPF mostra origem EFD real e risco de crédito não avaliado', function () {
+it('perfil de CPF mostra origem EFD real e o Score de Risco comum, sem o selo antigo de crédito', function () {
     $user = User::factory()->create();
     $importacao = \App\Models\EfdImportacao::create([
         'user_id' => $user->id,
@@ -173,7 +175,6 @@ it('perfil de CPF mostra origem EFD real e risco de crédito não avaliado', fun
     $resp->assertOk()
         ->assertSee('EFD PIS/COFINS')
         ->assertSee('SPED-CONTRIBUICOES-01-2024.txt')
-        ->assertSee('Risco de Crédito')
-        ->assertSee('Risco de crédito não avaliado')
+        ->assertDontSee('Risco de crédito não avaliado')
         ->assertDontSee('Faça uma Consulta de CNPJ deste CNPJ');
 });

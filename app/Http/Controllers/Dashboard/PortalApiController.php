@@ -145,15 +145,15 @@ class PortalApiController extends Controller
         return $this->pagina('webhook');
     }
 
-    /** Reutiliza dados e partials existentes; muda apenas a casca. */
-    public function catalogo(Request $request, ApiMarketplaceController $controller)
+    /** Endereços antigos convergem para a documentação canônica. */
+    public function catalogo()
     {
-        return $this->envolver($controller->index($request));
+        return redirect(PortalApi::url('/documentacao'), 301);
     }
 
-    public function doc(Request $request, string $slug, ApiMarketplaceController $controller)
+    public function doc(string $slug)
     {
-        return $this->envolver($controller->show($request, $slug));
+        return redirect(PortalApi::url('/documentacao/'.$slug), 301);
     }
 
     public function documentacao(CatalogoApisProprias $catalogo): View
@@ -182,7 +182,7 @@ class PortalApiController extends Controller
             return $this->pagina('documentacao', [
                 'documentacaoView' => 'autenticado.apis.doc',
                 'voltarUrl' => PortalApi::url('/documentacao'),
-                'voltarRotulo' => 'Documentação',
+                'voltarRotulo' => 'API OficialData',
             ] + $resposta->getData());
         }
 

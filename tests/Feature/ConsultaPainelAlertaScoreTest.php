@@ -64,11 +64,23 @@ it('cadastral-only nunca ganha check verde: classifica inconclusivo e pede mais 
     $linha = alertaDoPainel($this, $user, $part);
 
     expect($linha['alerta_nivel'])->toBe('inconclusivo')
-        ->and($linha['alerta_label'])->toBe('Consulta incompleta')
-        ->and($linha['alerta_detalhe'])->toContain('situação cadastral')
-        ->and($linha['alerta_detalhe'])->toContain('consulte a CND Federal')
+        ->and($linha['alerta_label'])->toBe('Sem apontamentos no que foi consultado')
+        ->and($linha['alerta_detalhe'])->toContain('Para concluir, consulte pelo menos 2 eixos')
         // O selo cinza nunca chega sozinho: o motivo curto diz o que falta consultar.
-        ->and($linha['alerta_motivo_curto'])->toBe('Para saber o risco, consulte a CND Federal e mais uma certidão (CND Estadual, FGTS ou CNDT).');
+        ->and($linha['alerta_motivo_curto'])->toBe('Para concluir, consulte pelo menos 2 eixos entre: Fiscal, Judicial, Crédito, Integridade.');
+});
+
+it('protestos do lote 997 levam o ícone a crítico com o motivo do crédito', function () {
+    $user = User::factory()->create();
+    $part = participantePainelAlerta($user);
+    $dados = require base_path('tests/Fixtures/Risco/lote997.php');
+    resultadoPainelAlerta($user, $part, $dados);
+    app(RiskScoreService::class)->atualizarScore($part, $dados);
+
+    $linha = alertaDoPainel($this, $user, $part);
+
+    expect($linha['alerta_nivel'])->toBe('critico')
+        ->and($linha['alerta_motivo_curto'])->toContain('113 protesto(s)');
 });
 
 it('CND Estadual positiva puxa o ícone para alto risco mesmo com federal negativa (regressão do check verde)', function () {
@@ -121,7 +133,7 @@ it('data_validade d/m/Y futura não marca CND como vencida (regressão Carbon m/
 
     $linha = alertaDoPainel($this, $user, $part);
 
-    expect($linha['alerta_nivel'])->toBe('baixo')
+    expect($linha['alerta_nivel'])->toBe('inconclusivo')
         ->and($linha['alerta_detalhe'])->not->toContain('vencida')
         ->and($linha['cnd_federal_meta'])->toContain('Validade: 05/08/2099');
 });
@@ -164,7 +176,7 @@ it('CND vencida vira aviso de reconsulta sem mudar a classificação', function 
 
     $linha = alertaDoPainel($this, $user, $part);
 
-    expect($linha['alerta_nivel'])->toBe('baixo')
+    expect($linha['alerta_nivel'])->toBe('inconclusivo')
         ->and($linha['alerta_detalhe'])->toContain('vencida em 05/01/2020');
 });
 
@@ -214,7 +226,7 @@ it('consulta parcial posterior não rebaixa o alerta: merge do score preserva ce
 
     $linha = alertaDoPainel($this, $user, $part);
 
-    expect($linha['alerta_nivel'])->toBe('baixo')
+    expect($linha['alerta_nivel'])->toBe('inconclusivo')
         ->and($linha['cnd_federal_status_label'])->toBe('Negativa');
 });
 

@@ -17,5 +17,7 @@ final class AvisoWhatsapp
         public readonly string $texto,
         public readonly ?string $arquivoPath = null, // disco `local`; só PDF vira anexo
         public readonly ?string $nomeArquivo = null,
+        // Tipo de {@see ImagemAviso}: sai como imagem com legenda quando não há PDF que caiba.
+        public readonly ?string $imagem = null,
     ) {}
 }

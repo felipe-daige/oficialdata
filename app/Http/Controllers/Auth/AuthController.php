@@ -465,6 +465,39 @@ class AuthController extends Controller
     }
 
     /**
+     * Enfileira a boas-vindas do WhatsApp para quem acabou de criar conta pelo cadastro público.
+     * Convite para conta existente não passa por aqui: quem entra por convite já é cliente.
+     *
+     * Janela 08–20h SP, teto diário e descarte de quem já foi abordado ou já escreveu são do
+     * {@see \App\Jobs\EnviarBoasVindasLeadJob}; aqui só se escolhe o texto pela vertical.
+     */
+    private function agendarBoasVindasWhatsapp(User $user): void
+    {
+        try {
+            if (! \App\Support\TelefoneBr::ehCelular(\App\Support\TelefoneBr::canonico($user->telefone))) {
+                return;
+            }
+
+            $cadastro = app(\App\Services\Marketing\MarketingClientesService::class)->cliente((int) $user->id);
+            $modelo = $cadastro !== null ? app(\App\Services\Marketing\MensagensMarketing::class)->padrao($cadastro) : null;
+            if ($modelo === null) {
+                return;
+            }
+
+            \App\Jobs\EnviarBoasVindasLeadJob::dispatch(
+                (int) $user->id,
+                (int) config('marketing.boas_vindas.ator_id'),
+                $modelo['texto'],
+            );
+        } catch (\Throwable $e) {
+            Log::warning('Falha ao enfileirar boas-vindas do WhatsApp', [
+                'user_id' => $user->id,
+                'message' => $e->getMessage(),
+            ]);
+        }
+    }
+
+    /**
      * Persona pedida, já normalizada. Valor fora de `User::PERSONAS` (ou ausente) vira
      * 'empresa' — o mesmo default do formulário, para que a validação condicional e o
      * destino pós-cadastro leiam sempre a mesma coisa que a tela mostrou.
@@ -660,6 +693,15 @@ class AuthController extends Controller
         // Destino da primeira visita: o que ele respondeu que queria fazer. Sai de whitelist —
         // ver CadastroOpcoesService::destino().
         $destino = $this->opcoes->destino($persona, $validated['objetivo_inicial'] ?? null);
+        // Documento digitado na porta pública (home, /consultar, dossiê CNPJ) vence o destino da
+        // persona: a pessoa veio consultar AQUELE documento. Consumido aqui; vale uma vez.
+        $destinoConsulta = \App\Support\Publico\ConsultaPretendida::consumirDestino();
+        if ($destinoConsulta !== null) {
+            $destino = $destinoConsulta;
+            if ($request->session()->get('url.intended') === $destinoConsulta) {
+                $request->session()->forget('url.intended');
+            }
+        }
 
         DB::beginTransaction();
 
@@ -760,6 +802,10 @@ class AuthController extends Controller
                     'message' => $e->getMessage(),
                 ]);
             }
+
+            // Boas-vindas no WhatsApp, na voz da Clara (18/11/2026; substituiu o disparo manual
+            // em lote). Mesmo cuidado do bloco acima: falha aqui não desfaz o cadastro.
+            $this->agendarBoasVindasWhatsapp($user);
 
             // Conversão de tráfego pago: início do trial. Indicador antecedente do
             // pagante (que vem até 30 dias depois). Flash sobrevive ao redirect —

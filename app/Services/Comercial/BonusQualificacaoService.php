@@ -42,6 +42,12 @@ class BonusQualificacaoService
             throw new BonusQualificacaoRecusado('Confirme seu e-mail para solicitar o trial.', 422);
         }
 
+        // Decisão do Felipe (2026-11-20): trial exige celular confirmado mesmo com a trava global
+        // desligada. docs/plataforma/verificacao-celular.md
+        if ($dono->telefone_verificado_em === null) {
+            throw new BonusQualificacaoRecusado('Confirme seu celular para solicitar o trial.', 422);
+        }
+
         $contaId = $this->contas->ensureForOwner($dono)->account_id;
         $valor = 0.0;
 
@@ -108,9 +114,15 @@ class BonusQualificacaoService
         });
     }
 
-    /** Aprovação explícita, sete dias do Comercial (R$ 899), sem saldo. */
-    public function concluir(TrialQualificacao $q, User $admin, float $valor = 0, ?string $observacao = null): float
+    /**
+     * Aprovação explícita, sem saldo. `$tipo` escolhe o trial: o do Comercial (7 dias, padrão) ou
+     * o de integrador (plano Integrador por 15 dias) — ver {@see \App\Support\TrialOferta::manuais()}.
+     */
+    public function concluir(TrialQualificacao $q, User $admin, float $valor = 0, ?string $observacao = null, string $tipo = \App\Support\TrialOferta::MANUAL_COMERCIAL): float
     {
+        if (! \App\Support\TrialOferta::ehManual($tipo)) {
+            throw new BonusQualificacaoRecusado('Tipo de trial desconhecido.', 422);
+        }
         if (! $admin->is_admin) {
             throw new BonusQualificacaoRecusado('Somente o administrador pode aprovar o trial.', 403);
         }
@@ -118,17 +130,17 @@ class BonusQualificacaoService
             throw new BonusQualificacaoRecusado('Bônus de saldo desativado. A aprovação libera apenas o trial.', 422);
         }
 
-        return DB::transaction(function () use ($q, $admin, $observacao) {
+        return DB::transaction(function () use ($q, $admin, $observacao, $tipo) {
             $dono = User::lockForUpdate()->findOrFail($q->user_id);
             $linha = TrialQualificacao::lockForUpdate()->findOrFail($q->id);
             if (! in_array($linha->status, [TrialQualificacao::RESPONDIDO, ...TrialQualificacao::EM_ATENDIMENTO], true) || $linha->valor_atendimento !== null || $dono->trial_used) {
                 throw new BonusQualificacaoRecusado('Este pedido não está disponível para aprovação.', 422);
             }
             $inicio = now();
-            $fim = $inicio->copy()->addDays((int) config('trial.validade_dias', 7));
+            $fim = $inicio->copy()->addDays(\App\Support\TrialOferta::diasDe($tipo));
             $dono->forceFill([
                 'trial_used' => true, 'trial_started_at' => $inicio, 'trial_expires_at' => $fim,
-                'trial_source' => 'trial_empresarial_admin',
+                'trial_source' => $tipo,
             ])->save();
             $linha->forceFill([
                 'status' => TrialQualificacao::CONCLUIDO, 'valor_atendimento' => 0,
@@ -137,8 +149,8 @@ class BonusQualificacaoService
             ])->save();
             \App\Models\AdminActionLog::create([
                 'admin_user_id' => $admin->id, 'target_user_id' => $dono->id,
-                'acao' => 'trial_aprovar', 'motivo' => $observacao ?: 'Aprovação manual do pedido de trial do Comercial.',
-                'detalhe' => ['qualificacao_id' => $linha->id, 'plano' => (string) config('trial.plano_manual_codigo', 'corporativo'), 'saldo_concedido' => 0, 'termina_em' => $fim->toIso8601String()],
+                'acao' => 'trial_aprovar', 'motivo' => $observacao ?: 'Aprovação manual do pedido de trial ('.\App\Support\TrialOferta::planoNomeDe($tipo).').',
+                'detalhe' => ['qualificacao_id' => $linha->id, 'plano' => (string) \App\Support\TrialOferta::planoCodigoDe($tipo), 'tipo' => $tipo, 'saldo_concedido' => 0, 'termina_em' => $fim->toIso8601String()],
                 'created_at' => $inicio,
             ]);
 

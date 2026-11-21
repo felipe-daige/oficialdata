@@ -119,14 +119,52 @@ class DossieJudicial
             $entradas[] = $fonte;
             $lotes[$fonte['tipo'].':'.$uf][] = $fonte['chave'];
         }
+        $cota = [];
+        if (\App\Support\Consultas\BuscaProcessual::ativa() && $entradas !== []) {
+            [$entradas, $cota] = $this->comoNoCatalogo($owner, $entradas, $this->alvo($dados, $pessoa, $ufs[0]));
+        }
         $fontes = round(array_sum(array_column($entradas, 'preco')), 2);
+        $servico = self::servico($classe);
 
         return ['classe' => $classe, 'nome' => self::CLASSES[$classe]['nome'], 'tipo_pessoa' => $pessoa,
             'ufs' => $ufs, 'esferas' => $dados['esferas'], 'fontes' => $entradas, 'excluidas' => $excluidas,
-            'lotes' => $lotes, 'preco' => ['servico' => self::CLASSES[$classe]['servico'], 'fontes' => $fontes,
-                'total' => round(self::CLASSES[$classe]['servico'] + $fontes, 2)],
-            'regra' => 'Serviço do dossiê + fontes pelas condições da conta, sem consumo da cota de consultas avulsas. Consulta inicial de cada fonte, com os limites descritos; páginas extras e monitoramento não incluídos. Fontes sem entrega têm seu preço devolvido; o serviço de montagem permanece cobrado quando o PDF é entregue.'];
+            'lotes' => $lotes, 'cota' => $cota, 'preco' => ['servico' => $servico, 'fontes' => $fontes,
+                'total' => round($servico + $fontes, 2)],
+            'regra' => \App\Support\Consultas\BuscaProcessual::ativa()
+                ? 'Fontes pelas condições da conta, com a cota do plano. Consulta inicial de cada fonte, com os limites descritos; páginas extras e monitoramento não incluídos. Fontes sem entrega têm seu preço devolvido.'
+                : 'Serviço do dossiê + fontes pelas condições da conta, sem consumo da cota de consultas avulsas. Consulta inicial de cada fonte, com os limites descritos; páginas extras e monitoramento não incluídos. Fontes sem entrega têm seu preço devolvido; o serviço de montagem permanece cobrado quando o PDF é entregue.'];
     }
+
+    /**
+     * Taxa de montagem da classe. Com o preço único (10/11/2026) não há taxa: a busca de
+     * `/app/processos` já entrega PDF de graça, e a taxa deixava o relatório pior que ela.
+     */
+    public static function servico(string $classe): float
+    {
+        return \App\Support\Consultas\BuscaProcessual::ativa() ? 0.0 : (float) self::CLASSES[$classe]['servico'];
+    }
+
+    /**
+     * Preço do relatório = preço do catálogo para as mesmas fontes, com a cota do plano: mesma
+     * `precificar()` (piso por busca) e mesma `aplicarFranquia()` (1 busca = 1 da cota).
+     *
+     * @param  list<array<string, mixed>>  $entradas
+     * @return array{0: list<array<string, mixed>>, 1: list<string>} entradas com preço e fontes cobertas pela cota
+     */
+    private function comoNoCatalogo(User $owner, array $entradas, array $alvo): array
+    {
+        $preco = $this->catalogo->precificar(array_column($entradas, 'chave'), (int) $owner->id, $alvo);
+        $cotado = app(\App\Services\Consultas\ExecutarLoteAvulsoService::class)->aplicarFranquia($owner, [self::ALVO_COTA => $preco]);
+        $precos = $cotado['precos_por_alvo'][self::ALVO_COTA]['precos'] ?? $preco['precos'];
+        foreach ($entradas as $i => $entrada) {
+            $entradas[$i]['preco'] = round((float) ($precos[$entrada['chave']] ?? $entrada['preco']), 2);
+        }
+
+        return [$entradas, array_values(array_map(fn (array $c) => $c['fonte'], $cotado['cobertas']))];
+    }
+
+    /** Rótulo do alvo na alocação da cota do orçamento; a reserva usa `relatorio:{id}`. */
+    private const ALVO_COTA = 'relatorio';
 
     public function alvo(array $dados, string $pessoa, string $uf): array
     {

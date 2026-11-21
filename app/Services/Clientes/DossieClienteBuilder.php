@@ -6,9 +6,7 @@ use App\Models\Cliente;
 use App\Models\ConsultaResultado;
 use App\Models\ParticipanteScore;
 use App\Services\Consultas\ResultadoDetalhePresenter;
-use App\Services\Risk\RiscoCreditoCpfService;
 use App\Services\RiskScoreService;
-use App\Support\Documento;
 use App\Support\HoraBr;
 
 /**
@@ -21,12 +19,10 @@ final class DossieClienteBuilder
         private ClienteMovimentacaoService $movimentacao,
         private ResultadoDetalhePresenter $presenter,
         private RiskScoreService $risk,
-        private RiscoCreditoCpfService $riscoCpf,
     ) {}
 
     public function montar(Cliente $c): array
     {
-        $isCpf = Documento::ehCpf($c->documento);
         $ultima = ConsultaResultado::where('cliente_id', $c->id)
             ->where('status', ConsultaResultado::STATUS_SUCESSO)
             ->with('lote.plano')
@@ -46,23 +42,15 @@ final class DossieClienteBuilder
         $consulta = [
             'tem' => (bool) $ultima,
             'qsa' => $ultima?->resultado_dados['qsa'] ?? null,
-            'aplicavel' => ! $isCpf,
+            // CPF também (13/11/2026): o bloco mostra o que foi consultado para a pessoa física.
+            'aplicavel' => true,
             'resumo' => $ultima ? $this->presenter->resumoTextual($ultima) : null,
             // Passa as certidões que o PLANO desta consulta realmente incluiu → fonte pedida mas
             // sem retorno vira card de erro; fonte fora do plano não aparece como erro falso.
             'blocos' => $ultima ? $this->presenter->blocos($ultima, $this->presenter->esperadasDoResultado($ultima)) : [],
-            'consultado_em' => $ultima?->consultado_em?->format('d/m/Y H:i'),
+            // Horário de Brasília: o format() cru devolvia UTC, 3 h à frente.
+            'consultado_em' => $ultima?->consultado_em ? \App\Support\HoraBr::de($ultima->consultado_em) : null,
         ];
-
-        if ($isCpf) {
-            $consulta = [
-                'tem' => false,
-                'aplicavel' => false,
-                'resumo' => null,
-                'blocos' => [],
-                'consultado_em' => null,
-            ];
-        }
 
         $movimentacao = [
             'kpis' => $this->movimentacao->kpis($c),
@@ -72,15 +60,9 @@ final class DossieClienteBuilder
             'impostos' => $this->movimentacao->impostos($c),
         ];
 
-        $score = $isCpf
-            ? $this->riscoCpf->avaliar($c, $movimentacao['kpis'])
-            : ($ultima
-                ? $ultima->calcularScore()
-                : ['tipo' => 'fiscal_cnpj', 'scores' => [], 'score_total' => null, 'classificacao' => 'nao_avaliado']);
-
-        if (! $isCpf) {
-            $score['detalhamento'] = $this->risk->detalhar($score['scores'] ?? []);
-        }
+        // Score de Risco por eixos: CNPJ e CPF (13/11/2026).
+        $score = $ultima ? $ultima->calcularScore() : ['scores' => [], 'eixos' => [], 'cobertura' => [], 'a_favor' => [], 'score_total' => null, 'classificacao' => 'nao_avaliado'];
+        $score['detalhamento'] = $this->risk->detalharParaAtor($score['eixos'] ?: null);
 
         return [
             'cliente' => $c,

@@ -16,7 +16,11 @@ final class EscadaPlanos
             'consultas_inclusas_mes' => (int) $oferta['consultas'],
             'certidoes_inclusas_mes' => 0,
             'protesto_divida_inclusas_mes' => 0,
-            'processos_monitorados_inclusos' => 0,
+            // Processos acompanhados inclusos (`planos.escada.*.processos`, 2026-10-31). Era 0 fixo,
+            // e como isto entra por `array_replace` no seeder a constante zerava a cota que cada
+            // plano declarava — o plano anunciava processos inclusos e cobrava todos. Oferta sem a
+            // chave segue em 0, que é "sem cota", nunca "ilimitado".
+            'processos_monitorados_inclusos' => (int) ($oferta['processos'] ?? 0),
             'partes_inclusas' => (int) $oferta['partes'],
             'relatorios_essencial_inclusos_mes' => (int) $oferta['essencial'],
             'relatorios_completo_inclusos_mes' => (int) $oferta['completo'],
@@ -35,11 +39,29 @@ final class EscadaPlanos
         }
         $owner = $user->accountOwner();
         $ent = app(EntitlementService::class);
-        if ($owner->hasActiveTrial() && $owner->trial_source === 'trial_empresarial_admin' && ! ($owner->subscription?->vigente() && $owner->subscription?->plan?->codigo === \App\Models\SubscriptionPlan::CODIGO_PERSONALIZADO)) {
+        if ($owner->hasActiveTrial() && \App\Support\TrialOferta::ehManual($owner->trial_source) && ! ($owner->subscription?->vigente() && $owner->subscription?->plan?->codigo === \App\Models\SubscriptionPlan::CODIGO_PERSONALIZADO)) {
             return (array) $ent->planFor($owner)->capabilities;
         }
 
         return (array) $ent->planoContratado($owner)->capabilities;
+    }
+
+    /**
+     * Código do plano que vale para preço e cota — o mesmo plano de onde `caps()` lê.
+     *
+     * Existe porque "plano contratado" e "plano que vale" divergem no trial manual: a conta em
+     * trial de integrador não contratou nada (Gratuito), e quem buscava a taxa pelo código do
+     * contratado caía em `planos.integradores.free`, que não existe.
+     */
+    public static function codigo(User $user): string
+    {
+        $owner = $user->accountOwner();
+        $ent = app(EntitlementService::class);
+        if ($owner->hasActiveTrial() && \App\Support\TrialOferta::ehManual($owner->trial_source) && ! ($owner->subscription?->vigente() && $owner->subscription?->plan?->codigo === \App\Models\SubscriptionPlan::CODIGO_PERSONALIZADO)) {
+            return (string) $ent->planFor($owner)->codigo;
+        }
+
+        return (string) $ent->planoContratado($owner)->codigo;
     }
 
     public static function ativa(User|int|null $user): bool
@@ -53,24 +75,43 @@ final class EscadaPlanos
         return (self::caps($user)['categoria'] ?? null) === \App\Models\SubscriptionPlan::CATEGORIA_INVESTIGATIVO;
     }
 
-    /** Cartório ONR gasta a cota do plano? Sim quando há degrau ({@see degrauCartorio}). */
+    /**
+     * Cartório ONR gasta a cota do plano?
+     *
+     * 🔴 **Não — é EXTRAORDINÁRIA desde 2026-10-31 (Felipe), e por isso devolve `false` sempre.**
+     *
+     * A cota é escolhida por PREÇO: {@see ordinaria()} exige a chave em `planos.ordinarias` E custo
+     * ≤ `planos.reserva_ordinaria` (R$ 0,05). Das 350 fontes do registry, 176 passam e 174 ficam de
+     * fora; das 174, 143 ficam de fora só por serem caras (`cnd_federal` custa R$ 0,30). As três do
+     * ONR nunca passaram nesse teste — são repasse, com emolumento de R$ 10 a R$ 77 — e estavam na
+     * cota por uma exceção posta à mão em 15/10/2026. Isto para a exceção, não muda a regra.
+     *
+     * O plano continua pesando no PREÇO: ele dá a taxa (`planos.onr.taxas_por_degrau`, via
+     * {@see degrauCartorio}), em qualquer canal, com a execução por nossa conta.
+     *
+     * A função fica porque é o ponto único que alimenta `EixoFranquia::de()` nos quatro chamadores
+     * (`FranquiaCota`, `CatalogoFontesAvulsas`, `ComparativoEconomia` e o débito do lote) — e é por
+     * ela que se religa o desenho antigo se a decisão voltar atrás.
+     */
     public static function cartorioNaCota(array $caps): bool
     {
-        return self::degrauCartorio($caps) !== null;
+        return false;
     }
 
     /**
-     * Degrau que dá a taxa do cartório DENTRO da cota (`planos.onr.taxas_na_cota`, Felipe,
-     * 2026-10-27): o maior degrau da escada cuja cota o plano alcança — Comercial, Empresarial e
-     * acordo com cota grande ficam no do Escritório; cota menor que a do Essencial fica sem
-     * cartório na cota. `cartorio_na_cota` explícito vence: `false` tira, `true` põe no topo.
+     * Degrau que dá a taxa do cartório (`planos.onr.taxas_por_degrau`): o maior degrau da escada
+     * cuja cota o plano alcança — Comercial, Empresarial e acordo com cota grande ficam no do
+     * Escritório; cota menor que a do Essencial fica sem degrau e paga a tabela da tela.
+     * `cartorio_na_cota` explícito ainda vence, agora só sobre a TAXA.
+     *
+     * ⚠️ Não decide mais se o cartório consome cota — isso é {@see cartorioNaCota}, e é `false`.
      */
     public static function degrauCartorio(array $caps): ?string
     {
         if (($caps['escada_ordinarias'] ?? false) !== true) {
             return null;
         }
-        $degraus = array_keys((array) config('planos.onr.taxas_na_cota', []));
+        $degraus = array_keys((array) config('planos.onr.taxas_por_degrau', []));
         if (array_key_exists('cartorio_na_cota', $caps)) {
             return $caps['cartorio_na_cota'] ? (end($degraus) ?: null) : null;
         }
@@ -89,6 +130,9 @@ final class EscadaPlanos
 
     public static function ordinaria(string $chave): bool
     {
+        if ($chave === \App\Support\Consultas\CndEstadualAdministrativa::CHAVE) {
+            return self::ordinaria('cnd_estadual');
+        }
         if (AcordoComercial::ehRepasse($chave) || ! in_array($chave, config('planos.ordinarias', []), true)) {
             return false;
         }

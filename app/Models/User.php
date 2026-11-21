@@ -90,6 +90,21 @@ class User extends Authenticatable implements MustVerifyEmail
         'remember_token',
     ];
 
+    /**
+     * Número novo = confirmação nova. Compara a forma canônica para que trocar só a máscara
+     * ("(67) 99999-8888" × "67999998888") não derrube a verificação. Mora no model para cobrir todo
+     * escritor (perfil, tela de verificação, edição do admin). docs/plataforma/verificacao-celular.md
+     */
+    protected static function booted(): void
+    {
+        static::saving(function (User $user) {
+            if ($user->exists && $user->isDirty('telefone') && ! $user->isDirty('telefone_verificado_em')
+                && \App\Support\TelefoneBr::canonico($user->getOriginal('telefone')) !== \App\Support\TelefoneBr::canonico($user->telefone)) {
+                $user->telefone_verificado_em = null;
+            }
+        });
+    }
+
     protected function casts(): array
     {
         return [
@@ -106,6 +121,9 @@ class User extends Authenticatable implements MustVerifyEmail
             'is_admin' => 'boolean',
             'origem_utm' => 'array',
             'bloqueado_em' => 'datetime',
+            'telefone_verificado_em' => 'datetime',
+            'exige_celular_em' => 'datetime',
+            'suspeita_em' => 'datetime',
             'trial_used' => 'boolean',
             'trial_started_at' => 'datetime',
             'trial_expires_at' => 'datetime',
@@ -504,6 +522,16 @@ class User extends Authenticatable implements MustVerifyEmail
     public function podeAcessarMarketing(): bool
     {
         return $this->is_admin || $this->ehMarketing();
+    }
+
+    /**
+     * Gate da Busca Processual Nacional no canvas e nas Consultas (piloto, 17/11/2026): só admin ou
+     * o user 1. É a MESMA porta usada no resolvedor que injeta o item, no endpoint que dispara e no
+     * catálogo de Consultas — fail-closed, para que esconder na tela nunca seja a única defesa.
+     */
+    public function podeBuscaNacional(): bool
+    {
+        return $this->is_admin || $this->getKey() === 1;
     }
 
     /**

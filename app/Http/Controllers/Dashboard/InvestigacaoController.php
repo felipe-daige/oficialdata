@@ -19,9 +19,11 @@ use App\Services\Consultas\FonteRegistry;
 use App\Services\Consultas\ResultadoDetalhePresenter;
 use App\Services\Investigacao\BuscarCpfPorNome;
 use App\Services\Investigacao\DescobrirIdentidadePorCpf;
+use App\Services\Investigacao\DispararBuscaNacionalWeb;
 use App\Services\Investigacao\DossieDoNo;
 use App\Services\Investigacao\DossiePedidoService;
 use App\Services\Investigacao\FichaCadastralPublica;
+use App\Services\Investigacao\FontesInvestigacaoCompleta;
 use App\Services\Investigacao\GrafoService;
 use App\Services\Investigacao\ResolverAlvoPorSemente;
 use App\Services\PrivCpfDataService;
@@ -2730,6 +2732,106 @@ class InvestigacaoController extends Controller
             'agora' => now()->toIso8601String(),
             'pedidos' => $pedidos,
         ]);
+    }
+
+    /**
+     * Plano da "Investigação completa" (Raio-X) do alvo: as bases que o blast vai disparar + o custo
+     * total estimado, para o modal confirmar ANTES do POST de execução. Leitura pura — não consulta
+     * origem externa e não debita. A execução (e a cobrança) continua no executor canônico
+     * `app.consulta.nova.fontes.executar`, chamado pelo canvas com a lista de chaves daqui.
+     *
+     * `exige_finalidade` avisa o front a coletar a finalidade LGPD antes de habilitar "Confirmar"
+     * quando o conjunto tem fonte sensível e o quadro ainda não a declarou.
+     */
+    public function completa(Request $request, int $id): JsonResponse
+    {
+        if (! Auth::check()) {
+            return response()->json(['success' => false, 'error' => 'Não autenticado.'], 401);
+        }
+
+        if (! BuscaBens::liberada()) {
+            return response()->json(['success' => false, 'error' => 'Produto ainda não liberado.'], 403);
+        }
+
+        $user = Auth::user();
+
+        $investigacao = Investigacao::doUsuario($user->id)->whereKey($id)->first();
+
+        if (! $investigacao) {
+            return response()->json(['success' => false, 'error' => 'Investigação não encontrada.'], 404);
+        }
+
+        $tipoPessoa = $investigacao->alvoTipoPessoa();
+        $documento = (string) $investigacao->alvo_documento;
+
+        $resolvedor = app(FontesInvestigacaoCompleta::class);
+        $fontes = $resolvedor->para($user->accountOwner(), $tipoPessoa);
+        $opcionais = $resolvedor->opcionais($user->accountOwner(), $tipoPessoa);
+
+        // Gate no ATOR (admin é por-usuário), preço na CONTA. O item sintético entra no topo dos
+        // extras só para quem pode — a tela que esconde nunca é a única defesa (o endpoint recusa).
+        if ($user->podeBuscaNacional()) {
+            array_unshift($opcionais, $resolvedor->itemBuscaNacional($user->accountOwner()));
+        }
+        $total = round(array_sum(array_map(static fn (array $f): float => (float) $f['preco'], $fontes)), 2);
+        $temSensivel = collect($fontes)->contains(static fn (array $f): bool => (bool) $f['sensivel']);
+        $finalidade = $investigacao->finalidadeDeclarada();
+
+        return response()->json([
+            'success' => true,
+            'alvo' => [
+                'documento_formatado' => $documento !== '' ? $this->grafo->documentoFormatado($documento) : null,
+                'tipo_pessoa' => $tipoPessoa,
+                'nome' => $investigacao->alvo_nome,
+            ],
+            'fontes' => $fontes,
+            'fontes_opcionais' => $opcionais,
+            'total_estimado' => $total,
+            'exige_finalidade' => $temSensivel && $finalidade === null,
+            'finalidade_declarada' => $finalidade !== null,
+        ]);
+    }
+
+    /**
+     * Dispara a Busca Processual Nacional sobre o alvo do nó, presa à investigação. Gated (admin/
+     * user 1) no ATOR — a tela esconde o item, mas é AQUI que o acesso é de fato recusado. Reusa o
+     * motor único via {@see DispararBuscaNacionalWeb}; o lote nasce preso ao quadro (`investigacao_id`).
+     */
+    public function buscaNacional(Request $request, int $id): JsonResponse
+    {
+        if (! Auth::check()) {
+            return response()->json(['success' => false, 'error' => 'Não autenticado.'], 401);
+        }
+
+        if (! BuscaBens::liberada()) {
+            return response()->json(['success' => false, 'error' => 'Produto ainda não liberado.'], 403);
+        }
+
+        $user = Auth::user();
+
+        if (! $user->podeBuscaNacional()) {
+            return response()->json(['success' => false, 'error' => 'Busca processual nacional indisponível para esta conta.'], 403);
+        }
+
+        $investigacao = Investigacao::doUsuario($user->id)->whereKey($id)->first();
+        if (! $investigacao) {
+            return response()->json(['success' => false, 'error' => 'Investigação não encontrada.'], 404);
+        }
+
+        $documento = (string) $investigacao->alvo_documento;
+        $tipoPessoa = $investigacao->alvoTipoPessoa();
+        $finalidade = $request->filled('finalidade')
+            ? trim((string) $request->input('finalidade'))
+            : $investigacao->finalidadeDeclarada();
+
+        // O alvo é resolvido para o participante DO NÓ (busca por documento), e o drawer lê os
+        // resultados por `participante_id` — então o lote aparece no nó sem carimbo extra. Não existe
+        // `consulta_lotes.investigacao_id` (a coluna vive em `consulta_resultados`, que o job grava).
+        $lote = app(DispararBuscaNacionalWeb::class)->disparar(
+            $user, $request, $documento, $tipoPessoa, null, $finalidade, 'investigacao',
+        );
+
+        return response()->json(['success' => true, 'lote_id' => $lote->id]);
     }
 
     public function acoes(Request $request, int $id): JsonResponse

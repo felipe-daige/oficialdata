@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Fonte única do PDF, XLSX e CSV do Score Fiscal.
+ * Fonte única do PDF, XLSX e CSV do Score de Risco (por eixos desde 13/11/2026).
  *
  * Reproduz o recorte da tela (cliente, classificação e busca), sem paginação, incluindo
  * avaliados e não consultados. CPF e a duplicata Participante/PROPRIO ficam de fora.
@@ -22,7 +22,7 @@ class RiskScoreReportBuilder
 
     public const COLUNAS = [
         'Status',
-        'CNPJ',
+        'Documento',
         'Razão social',
         'Nome fantasia',
         'Tipo',
@@ -31,10 +31,12 @@ class RiskScoreReportBuilder
         'Score total',
         'Classificação',
         'Cadastral',
-        'CND Federal',
-        'CND Estadual',
-        'FGTS',
-        'CNDT',
+        'Fiscal',
+        'Judicial',
+        'Crédito',
+        'Imóvel',
+        'Integridade',
+        'Ambiental',
         'Crédito IBS/CBS',
         'Última consulta',
         'Próxima consulta',
@@ -47,7 +49,7 @@ class RiskScoreReportBuilder
         'medio' => 'Médio Risco',
         'alto' => 'Alto Risco',
         'critico' => 'Risco Crítico',
-        'inconclusivo' => 'Consulta incompleta',
+        'inconclusivo' => 'Sem apontamentos no que foi consultado',
     ];
 
     /**
@@ -87,10 +89,10 @@ class RiskScoreReportBuilder
             ->values();
 
         return [
-            'titulo' => 'Score Fiscal — Risco de Regularidade',
+            'titulo' => 'Score de Risco',
             'gerado_em' => now(),
             'filtros' => [
-                'Cliente' => $cliente?->razao_social ?? 'Todos os CNPJs',
+                'Cliente' => $cliente?->razao_social ?? 'Todos',
                 'Lista' => $this->statusLabel($status),
                 'Tipo' => $this->tipoLabel($tipo),
                 'Classificação' => $classificacao ? self::CLASSIFICACAO_LABELS[$classificacao] : 'Todas',
@@ -115,16 +117,14 @@ class RiskScoreReportBuilder
 
     private function avaliados(int $userId, ?int $clienteId, ?string $classificacao, string $busca, string $tipo, string $credito, ?int $scoreMin, ?int $scoreMax)
     {
-        $cnpjRaw = Documento::sqlEhCnpj('documento');
-
+        // CNPJ e CPF: o Score de Risco por eixos avalia os dois.
         return ParticipanteScore::query()
             ->where('user_id', $userId)
             ->with(['participante', 'cliente'])
-            ->where(function (Builder $query) use ($cnpjRaw) {
+            ->where(function (Builder $query) {
                 $query->whereHas('participante', fn (Builder $participante) => $participante
-                    ->whereRaw($cnpjRaw)
                     ->where(fn (Builder $q) => $q->where('origem_tipo', '!=', 'PROPRIO')->orWhereNull('origem_tipo')))
-                    ->orWhereHas('cliente', fn (Builder $cliente) => $cliente->whereRaw($cnpjRaw));
+                    ->orWhereHas('cliente');
             })
             ->when($clienteId, fn (Builder $query) => $query->where(function (Builder $escopo) use ($clienteId) {
                 $escopo->where('cliente_id', $clienteId)
@@ -152,14 +152,12 @@ class RiskScoreReportBuilder
 
     private function naoConsultados(int $userId, ?int $clienteId, string $busca, string $tipo)
     {
-        $cnpjRaw = Documento::sqlEhCnpj('documento');
         $filtroBusca = fn (Builder $query) => $query->where(fn (Builder $q) => $q
             ->where('razao_social', 'ilike', "%{$busca}%")
             ->orWhere('documento', 'like', "%{$busca}%"));
 
         $participantes = Participante::query()
             ->where('user_id', $userId)
-            ->whereRaw($cnpjRaw)
             ->whereDoesntHave('score')
             ->where(fn (Builder $q) => $q->where('origem_tipo', '!=', 'PROPRIO')->orWhereNull('origem_tipo'))
             ->when($clienteId, fn (Builder $query) => $query->where('cliente_id', $clienteId))
@@ -174,7 +172,6 @@ class RiskScoreReportBuilder
 
         $clientes = Cliente::query()
             ->where('user_id', $userId)
-            ->whereRaw($cnpjRaw)
             ->whereDoesntHave('score')
             ->when($clienteId, fn (Builder $query) => $query->whereKey($clienteId))
             ->when($tipo === 'participante', fn (Builder $query) => $query->whereRaw('1 = 0'))
@@ -234,11 +231,10 @@ class RiskScoreReportBuilder
             'classificacao' => self::CLASSIFICACAO_LABELS[$score->classificacao] ?? 'Não Avaliado',
             'classificacao_codigo' => $score->classificacao,
             'motivo' => $score->motivo_conclusao,
-            'score_cadastral' => $score->score_cadastral,
-            'score_cnd_federal' => $score->score_cnd_federal,
-            'score_cnd_estadual' => $score->score_cnd_estadual,
-            'score_fgts' => $score->score_fgts,
-            'score_trabalhista' => $score->score_trabalhista,
+            'eixos' => array_map(
+                fn (array $linha) => $linha['rotulo'],
+                app(\App\Services\RiskScoreService::class)->detalharEixos($score->eixos),
+            ),
             'credito_reforma' => $this->creditoLabel($score->score_credito_reforma),
             'ultima_consulta' => $score->ultima_consulta_em?->format('d/m/Y H:i') ?? '—',
             'proxima_consulta' => $score->proxima_consulta_em?->format('d/m/Y') ?? '—',
@@ -260,12 +256,8 @@ class RiskScoreReportBuilder
             'score_total' => null,
             'classificacao' => 'Não Avaliado',
             'classificacao_codigo' => null,
-            'motivo' => 'CNPJ ainda não consultado',
-            'score_cadastral' => null,
-            'score_cnd_federal' => null,
-            'score_cnd_estadual' => null,
-            'score_fgts' => null,
-            'score_trabalhista' => null,
+            'motivo' => 'Ainda não consultado',
+            'eixos' => [],
             'credito_reforma' => '—',
             'ultima_consulta' => '—',
             'proxima_consulta' => '—',
@@ -284,11 +276,7 @@ class RiskScoreReportBuilder
             $registro['uf'],
             $registro['score_total'],
             $registro['classificacao'],
-            $registro['score_cadastral'],
-            $registro['score_cnd_federal'],
-            $registro['score_cnd_estadual'],
-            $registro['score_fgts'],
-            $registro['score_trabalhista'],
+            ...array_map(fn (string $eixo) => $registro['eixos'][$eixo] ?? '—', \App\Services\Risco\Eixo::TODOS),
             $registro['credito_reforma'],
             $registro['ultima_consulta'],
             $registro['proxima_consulta'],
@@ -360,11 +348,9 @@ class RiskScoreReportBuilder
 
     private function formatarCnpj(mixed $documento): string
     {
-        $cnpj = Documento::normalizar((string) $documento);
+        $doc = Documento::normalizar((string) $documento);
 
-        return strlen($cnpj) === 14
-            ? preg_replace('/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/', '$1.$2.$3/$4-$5', $cnpj)
-            : $cnpj;
+        return Documento::formatar($doc) ?? $doc;
     }
 
     private function kpis($avaliados, int $naoConsultados): array

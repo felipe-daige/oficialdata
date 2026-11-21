@@ -36,12 +36,13 @@ test('os três investigativos nascem com os números da spec e a base do Gratuit
     expect(SubscriptionPlan::where('codigo', 'essencial')->firstOrFail()->categoria())->toBe(SubscriptionPlan::CATEGORIA_JURIDICO);
 });
 
-test('a vitrine lista os investigativos depois dos jurídicos', function () {
+test('a vitrine lista os jurídicos, depois os investigativos e por fim o integrador', function () {
     (new SubscriptionPlanSeeder)->run();
 
     expect(SubscriptionPlan::allActive()->pluck('codigo')->all())->toBe([
         'free', 'essencial', 'profissional', 'escritorio', 'corporativo',
         'investigacao_50', 'investigacao_100', 'investigacao_ilimitado',
+        'integrador',
     ]);
 });
 

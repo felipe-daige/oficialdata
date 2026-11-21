@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Model;
  *   crédito potencial = volume entradas × alíquota de referência
  *   crédito em risco   = potencial × (1 − fator de crédito do regime do fornecedor)
  *
- * Ver docs/produtos/score-fiscal/credito-reforma.md (§3) e credito-reforma-fundamentacao-legal.md.
+ * Ver docs/produtos/score-risco/credito-reforma.md (§3) e credito-reforma-fundamentacao-legal.md.
  */
 class CreditoRiscoReformaService
 {

@@ -13,10 +13,8 @@ use App\Services\Consultas\ResultadoDetalhePresenter;
 use App\Services\Reforma\CreditoRiscoReformaService;
 use App\Services\Risk\Export\RiskScoreReportBuilder;
 use App\Services\Risk\Export\RiskScoreXlsxBuilder;
-use App\Services\Risk\RiscoCreditoCpfService;
 use App\Services\RiskScoreService;
 use App\Support\CsvExport;
-use App\Support\Documento;
 use App\Support\ParticipanteOrigem;
 use App\Support\PdfReport;
 use App\Support\Reports\XlsxReport;
@@ -35,7 +33,6 @@ class RiskScoreController extends Controller
     public function __construct(
         protected RiskScoreService $riskScoreService,
         protected CreditoRiscoReformaService $creditoReforma,
-        protected RiscoCreditoCpfService $riscoCreditoCpf,
     ) {}
 
     /**
@@ -69,9 +66,7 @@ class RiskScoreController extends Controller
             || $scoreMin !== null
             || $scoreMax !== null;
 
-        // SÓ CNPJ (14 dígitos) — CPF fica de fora das listas.
-        $cnpjRaw = Documento::sqlEhCnpj('documento');
-
+        // CNPJ e CPF: o Score de Risco por eixos avalia os dois (13/11/2026).
         // Filtro de visualização por cliente. Começa em "Todos os CNPJs" por padrão; só
         // restringe quando um cliente específico é escolhido. Escopo de um cliente = o próprio
         // CNPJ + os participantes daquele cliente.
@@ -88,10 +83,9 @@ class RiskScoreController extends Controller
         $verTodos = $clienteSelecionadoId === null;
 
         // Escopo de cliente para ParticipanteScore (alvo = cliente OU participante daquele cliente).
-        $escopoClienteScore = function ($query) use ($verTodos, $clienteSelecionadoId, $cnpjRaw) {
-            $query->where(function ($alvo) use ($cnpjRaw) {
-                $alvo->whereHas('participante', fn ($p) => $p->whereRaw($cnpjRaw))
-                    ->orWhereHas('cliente', fn ($c) => $c->whereRaw($cnpjRaw));
+        $escopoClienteScore = function ($query) use ($verTodos, $clienteSelecionadoId) {
+            $query->where(function ($alvo) {
+                $alvo->whereHas('participante')->orWhereHas('cliente');
             });
 
             if (! $verTodos && $clienteSelecionadoId) {
@@ -111,9 +105,7 @@ class RiskScoreController extends Controller
         $excluirParticipanteProprio = fn ($q) => $q->whereDoesntHave('participante', fn ($p) => $p->where('origem_tipo', 'PROPRIO'));
 
         // CONSULTADOS: têm score (participante OU cliente). Ordem por CLASSIFICAÇÃO primeiro
-        // (crítico → baixo), depois pelo score numérico. A classificação leva o piso por certidão
-        // positiva (RiskScoreService::pisoPorCertidoes) — sem ordenar por ela, um fornecedor com
-        // certidão positiva ficaria "Alto Risco" porém afundado no fim (score ponderado baixo).
+        // (crítico → baixo), depois pelo score numérico do pior eixo.
         $consultadosQuery = ParticipanteScore::where('user_id', $userId)
             ->with(['participante', 'cliente'])
             ->tap($excluirParticipanteProprio)
@@ -159,11 +151,10 @@ class RiskScoreController extends Controller
 
         $consultados = $consultadosQuery->paginate(20, ['*'], 'page')->withQueryString();
 
-        // NÃO CONSULTADOS: participantes + clientes (só CNPJ) ainda sem score — lista de "a consultar".
+        // NÃO CONSULTADOS: participantes + clientes ainda sem score — lista de "a consultar".
         // Escopo por cliente: participantes pela coluna cliente_id; o próprio cliente pela coluna id.
-        $buildNaoConsultados = function (string $model, string $tipo) use ($userId, $cnpjRaw, $busca, $verTodos, $clienteSelecionadoId, $filtroStatus, $filtroTipo, $filtrosSomenteConsultados) {
+        $buildNaoConsultados = function (string $model, string $tipo) use ($userId, $busca, $verTodos, $clienteSelecionadoId, $filtroStatus, $filtroTipo, $filtrosSomenteConsultados) {
             $query = $model::where('user_id', $userId)
-                ->whereRaw($cnpjRaw)
                 ->whereDoesntHave('score')
                 // O participante "PROPRIO" é a própria empresa duplicada; ela já aparece pelo
                 // lado `cliente`. Não filtra o lado cliente (empresa própria deve permanecer).
@@ -190,25 +181,6 @@ class RiskScoreController extends Controller
             ->paginate(20, ['*'], 'nc')
             ->withQueryString();
 
-        // CPF não entra em Consulta CNPJ nem em participante_scores. Ele aparece numa seção
-        // própria como risco de crédito não avaliado, sem ser misturado aos CNPJs pendentes.
-        // Filtros de score/consulta escondem a seção porque ainda não há fonte de crédito PF.
-        $mostrarCpfs = $filtroStatus === 'todos'
-            && $filtroClassificacao === 'todos'
-            && ! $filtrosSomenteConsultados
-            && $filtroTipo !== 'cliente';
-        $cpfsQuery = Participante::where('user_id', $userId)
-            ->somenteCpf()
-            ->excludingEmpresaPropria()
-            ->when(! $mostrarCpfs, fn ($q) => $q->whereRaw('1 = 0'))
-            ->when($busca !== '', fn ($q) => $q->where(fn ($w) => $w
-                ->where('razao_social', 'ilike', "%{$busca}%")
-                ->orWhere('documento', 'like', "%{$busca}%")))
-            ->when(! $verTodos && $clienteSelecionadoId, fn ($q) => $q->where('cliente_id', $clienteSelecionadoId))
-            ->orderBy('razao_social');
-        $cpfsSemAvaliacao = $cpfsQuery->paginate(20, ['id', 'razao_social', 'nome_fantasia', 'documento', 'uf'], 'cpf')
-            ->withQueryString();
-
         // Papel comercial dos PARTICIPANTES exibidos, pelas notas EFD: entrada = nós compramos
         // dele (Fornecedor); saida = nós vendemos pra ele (Comprador); os dois = Ambos.
         $idsParticipantes = collect();
@@ -221,9 +193,6 @@ class RiskScoreController extends Controller
             if (($item->tipo ?? null) === 'participante') {
                 $idsParticipantes->push($item->id);
             }
-        }
-        foreach ($cpfsSemAvaliacao as $cpf) {
-            $idsParticipantes->push($cpf->id);
         }
 
         $papeisParticipante = [];
@@ -252,7 +221,6 @@ class RiskScoreController extends Controller
             'estatisticas' => $estatisticas,
             'consultados' => $consultados,
             'naoConsultados' => $naoConsultados,
-            'cpfsSemAvaliacao' => $cpfsSemAvaliacao,
             'papeisParticipante' => $papeisParticipante,
             'emRiscoCritico' => $emRiscoCritico,
             'filtroClassificacao' => $filtroClassificacao,
@@ -310,44 +278,28 @@ class RiskScoreController extends Controller
             ]
             : null;
 
-        // participante_scores contém exclusivamente o Score Fiscal de CNPJ. Mesmo que exista
-        // linha legada para um CPF, ela não pode ser apresentada como risco de crédito.
-        $scoreModel = $isCpf ? null : $participante->score;
+        // Score de Risco por eixos: CNPJ e CPF (13/11/2026).
+        $scoreModel = $participante->score;
         $detalhamento = $scoreModel
-            ? $this->riskScoreService->detalhar([
-                'cadastral' => $scoreModel->score_cadastral,
-                'cnd_federal' => $scoreModel->score_cnd_federal,
-                'cnd_estadual' => $scoreModel->score_cnd_estadual,
-                'fgts' => $scoreModel->score_fgts,
-                'trabalhista' => $scoreModel->score_trabalhista,
-            ])
+            ? $this->riskScoreService->detalharParaAtor($scoreModel->eixos)
             : [];
 
         $data = [
             'participante' => $participante,
             'isCpf' => $isCpf,
             'score' => $scoreModel,
-            'pesos' => $this->riskScoreService->getPesos(),
             'detalhamento' => $detalhamento,
             'volumeEfd' => $volumeEfd,
             'creditoReforma' => $isCpf
                 ? null
                 : $this->creditoReforma->creditoParticipante($participante, $volumeEfd, $participante->score?->score_credito_reforma),
-            'riscoCpf' => $isCpf
-                ? $this->riscoCreditoCpf->avaliar($participante, [
-                    'total_notas' => (int) ($volumeAgg->total_notas ?? 0),
-                    'valor_movimentado' => $volumeEfd,
-                    'periodo_inicio' => $volumePeriodo['inicio'] ?? null,
-                    'periodo_fim' => $volumePeriodo['fim'] ?? null,
-                ])
-                : null,
             // Certidões/blocos da última consulta renderizados server-side (mesmo partial do
             // "Ver detalhes" da Consulta CNPJ) — substitui o dump JSON de dados_consultados.
             'detalheConsultaHtml' => $this->htmlDetalheUltimaConsulta($participante),
             'origemLabel' => ParticipanteOrigem::dados($participante)['label'],
             'volumePeriodo' => $volumePeriodo,
             'papel' => $this->papelParticipante($participante),
-            'metodologia' => $this->riskScoreService->metodologia(),
+            'metodologia' => $this->riskScoreService->metodologiaEixos(),
         ];
 
         return $this->render($request, 'show', $data);
@@ -395,7 +347,7 @@ class RiskScoreController extends Controller
     /**
      * Detalhe expansível da última consulta de um participante (certidões/blocos) — mesmo
      * conteúdo do "Ver detalhes" da Consulta de CNPJ, carregado sob demanda (AJAX) na listagem
-     * do Score Fiscal. Reusa o partial autenticado.consulta.partials.detalhe-blocos.
+     * do Score de Risco. Reusa o partial autenticado.consulta.partials.detalhe-blocos.
      */
     public function detalheParticipante(Request $request, int $id)
     {
@@ -436,7 +388,7 @@ class RiskScoreController extends Controller
     }
 
     /**
-     * Detalhe expansível da última consulta de um cliente no Score Fiscal.
+     * Detalhe expansível da última consulta de um cliente no Score de Risco.
      */
     public function detalheCliente(Request $request, int $id)
     {
@@ -588,7 +540,7 @@ class RiskScoreController extends Controller
 
     private function nomeExportacao(): string
     {
-        return 'score-fiscal-'.now()->format('Ymd');
+        return 'score-risco-'.now()->format('Ymd');
     }
 
     /**

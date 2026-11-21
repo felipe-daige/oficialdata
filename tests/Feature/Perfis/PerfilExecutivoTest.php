@@ -12,6 +12,38 @@ use Illuminate\Support\Facades\Http;
 
 uses(RefreshDatabase::class);
 
+test('cliente sem participantes mostra botao desabilitado e lista vazia no acesso direto', function () {
+    $this->actingAs($this->user)->get('/app/cliente/'.$this->cliente->id)
+        ->assertOk()->assertSee('Participantes (0)')->assertSee('disabled aria-disabled="true"', false)
+        ->assertDontSee('href="'.route('app.participantes', ['cliente' => $this->cliente->id]).'"', false);
+    // O filtro da lista oferece todo cliente ativo: escolher um sem participantes é estado vazio, não 404.
+    $this->get('/app/participantes?cliente='.$this->cliente->id)->assertOk();
+    $this->get('/app/cliente/'.$this->cliente->id.'/participantes')
+        ->assertOk()->assertSee('Nenhum participante vinculado a este cliente.');
+});
+
+test('a contagem do botao segue o recorte da lista — a propria empresa nao conta', function () {
+    // A lista de /app/participantes esconde a empresa do usuário (`excludingEmpresaPropria`); contar
+    // esse vínculo fazia o botão dizer "(1)" e abrir uma lista vazia.
+    $this->user->forceFill(['cnpj' => '22333444000155'])->save();
+    Participante::create(['user_id' => $this->user->id, 'cliente_id' => $this->cliente->id, 'documento' => '22333444000155', 'razao_social' => 'Empresa do próprio usuário']);
+
+    $this->actingAs($this->user)->get('/app/cliente/'.$this->cliente->id)
+        ->assertOk()->assertSee('Participantes (0)');
+});
+
+test('cliente com participantes mostra quantidade e permite abrir a lista', function () {
+    Participante::create(['user_id' => $this->user->id, 'cliente_id' => $this->cliente->id, 'documento' => '22333444000155', 'razao_social' => 'Participante vinculado']);
+    $this->actingAs($this->user)->get('/app/cliente/'.$this->cliente->id)
+        ->assertOk()->assertSee('Participantes (1)')
+        ->assertSee('href="'.route('app.participantes', ['cliente' => $this->cliente->id]).'"', false);
+    $this->get('/app/participantes?cliente='.$this->cliente->id)->assertOk()->assertSee('Participante vinculado');
+    $this->get('/app/cliente/'.$this->cliente->id.'/participantes')->assertOk()->assertSee('Participante vinculado');
+    $outro = User::factory()->create();
+    $this->actingAs($outro)->get('/app/participantes?cliente='.$this->cliente->id)->assertNotFound();
+    $this->get('/app/cliente/'.$this->cliente->id.'/participantes')->assertNotFound();
+});
+
 beforeEach(function () {
     Http::preventStrayRequests();
     $this->user = User::factory()->create();

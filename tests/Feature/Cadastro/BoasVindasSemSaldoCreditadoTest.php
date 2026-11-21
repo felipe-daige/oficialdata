@@ -10,10 +10,13 @@ uses(RefreshDatabase::class);
 it('convida para o formulário do bônus com o teto do config', function () {
     $user = User::factory()->create(['name' => 'Joana']);
 
-    $corpo = (new BoasVindasNotification(\App\Support\TrialOferta::maximo()))->toMail($user)->render()->toHtml();
+    $corpo = (new BoasVindasNotification)->toMail($user)->render()->toHtml();
 
+    // 🔴 Nenhum valor em R$ aqui: `TrialOferta::maximo()` é R$ 0,00 e o trial aprovado empresta o
+    // PLANO, não saldo. O e-mail que imprimisse "R$ 0,00" prometeria um bônus que não existe.
     expect($corpo)->toContain('/app/ganhe-saldo')
-        ->toContain(number_format(\App\Support\TrialOferta::maximo(), 2, ',', '.'))
+        ->toContain(\App\Support\TrialOferta::plano())
+        ->not->toContain('R$ 0,00')
         ->not->toContain('Corporativo')
         ->not->toContain('volta ao Gratuito');
 });

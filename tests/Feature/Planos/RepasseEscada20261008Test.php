@@ -18,11 +18,14 @@ uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
 beforeEach(fn () => (new SubscriptionPlanSeeder)->run());
 
 test('as cotas e o desconto de cada plano seguem o repasse', function () {
+    // Repasse de 2026-10-08 reajustado pela escada de 2026-10-14 (consultas 15 · 35 · 100 · 320,
+    // desconto 15 · 30 · 50 · 80). Os números de 10-08 (20/40/120/250 e 10/20/40/80) ficaram no
+    // teste depois de a escada mudar.
     $esperado = [
-        'essencial' => [20, 0, 0, 10],
-        'profissional' => [40, 0, 0, 20],
-        'escritorio' => [120, 0, 0, 40],
-        'corporativo' => [250, 0, 0, 80],
+        'essencial' => [15, 0, 0, 15],
+        'profissional' => [35, 0, 0, 30],
+        'escritorio' => [100, 0, 0, 50],
+        'corporativo' => [320, 0, 0, 80],
     ];
 
     foreach ($esperado as $codigo => [$consultas, $certidoes, $protesto, $desconto]) {
@@ -86,7 +89,7 @@ test('o acordo personalizado acompanha a cesta do Comercial', function () {
 
 test('o card anuncia a cota ordinária compartilhada e as combinações de partes', function () {
     $cols = MatrizPlanos::colunas(SubscriptionPlan::allActive());
-    expect($cols['profissional']['resumo'])->toContain('40 consultas ordinárias/mês, incluindo certidões')
+    expect($cols['profissional']['resumo'])->toContain('35 consultas ordinárias/mês, incluindo certidões')
         ->and($cols['profissional']['resumo'])->toContain('2 combinações de partes com verificação semanal')
         ->and($cols['corporativo']['valores']['protesto_divida'])->toBe('0/mês');
 });
@@ -96,6 +99,8 @@ test('🔴 o card do Gratuito não promete monitoramento ilimitado pela OAB só 
 
     expect(implode(' | ', $free['resumo']))->not->toContain('ilimitado')
         ->and($free['resumo'])->toContain('Alertas de intimação da sua OAB · 1 OAB')
-        ->and($free['resumo'])->toContain('Processo monitorado por R$ 4,90/mês')
+        // R$ 1,10 desde 2026-10-31 (era 4,90), e o Gratuito é o único sem cota de processos — por
+        // isso a frase segue "Processo monitorado por", sem o "a mais" dos planos pagos.
+        ->and($free['resumo'])->toContain('Processo monitorado por R$ 1,10/mês')
         ->and($free['valores']['oabs'])->toBe('Só alertas · 1 OAB');
 });

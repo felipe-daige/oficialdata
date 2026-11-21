@@ -121,10 +121,12 @@ class SubscriptionPlanSeeder extends Seeder
                     // carteira, os estados e a 2ª OAB são dos planos pagos.
                     'oabs_monitoradas' => 1,
                     'oab_somente_alertas' => true,
-                    // Monitoramento de processo por MÊS no Gratuito (2026-10-08): R$ 4,90 a cada 30
-                    // dias por processo, no lugar de R$ 1,00 por verificação. A consulta única
-                    // continua avulsa (`preco_varredura_processo`). `PrecoMonitoramento::precoMonitoramentoDe`.
-                    'preco_mensal_processo' => 4.90,
+                    // Monitoramento de processo por MÊS (2026-10-08 no Gratuito, 2026-10-31 em toda
+                    // a escada): R$ 1,10 a cada 30 dias por processo, sem cota inclusa — o Gratuito
+                    // é isca, não degrau. Era R$ 4,90, preço de uma unidade que o mercado não vende.
+                    // A consulta única segue avulsa (`preco_varredura_processo`).
+                    // Regra do número: `PrecoMonitoramento` §escada.
+                    'preco_mensal_processo' => 1.10,
                 ],
             ],
             [
@@ -153,7 +155,12 @@ class SubscriptionPlanSeeder extends Seeder
                     'certidoes_inclusas_mes' => 10,
                     // Cesta "Protesto e dívida ativa" (repasse 2026-10-08): `advocacia.cesta_protesto_divida`.
                     'protesto_divida_inclusas_mes' => 5,
-                    'processos_monitorados_inclusos' => 10,
+                    // 🔴 A cota de processos NÃO se declara aqui: ela mora em
+                    // `planos.escada.essencial.processos` e entra por `array_replace` no fim deste
+                    // método (`EscadaPlanos::capabilities`). Escrever o número nos dois lugares foi
+                    // o que deixou 10/25/60/150 no seeder enquanto a produção rodava com 0.
+                    // Monitoramento por processo/mês (2026-10-31): R$ 1,05 acima dos 5 inclusos.
+                    'preco_mensal_processo' => 1.05,
                     'oabs_monitoradas' => 1,
                     'reunioes' => false,
                 ],
@@ -179,7 +186,8 @@ class SubscriptionPlanSeeder extends Seeder
                     'certidoes_inclusas_mes' => 20,
                     // Cesta "Protesto e dívida ativa" (repasse 2026-10-08): `advocacia.cesta_protesto_divida`.
                     'protesto_divida_inclusas_mes' => 10,
-                    'processos_monitorados_inclusos' => 25,
+                    // Cota em `planos.escada.profissional.processos` (15), não aqui.
+                    'preco_mensal_processo' => 0.95,
                     'oabs_monitoradas' => 3,
                     'reunioes' => false,
                 ],
@@ -205,7 +213,8 @@ class SubscriptionPlanSeeder extends Seeder
                     'certidoes_inclusas_mes' => 60,
                     // Cesta "Protesto e dívida ativa" (repasse 2026-10-08): `advocacia.cesta_protesto_divida`.
                     'protesto_divida_inclusas_mes' => 25,
-                    'processos_monitorados_inclusos' => 60,
+                    // Cota em `planos.escada.escritorio.processos` (40), não aqui.
+                    'preco_mensal_processo' => 0.80,
                     'oabs_monitoradas' => 5, // 2026-10-08: OAB acompanha os usuários (era 10).
                     'reunioes' => false,
                 ],
@@ -231,7 +240,11 @@ class SubscriptionPlanSeeder extends Seeder
                     'certidoes_inclusas_mes' => 200,
                     // Cesta "Protesto e dívida ativa" (repasse 2026-10-08): `advocacia.cesta_protesto_divida`.
                     'protesto_divida_inclusas_mes' => 100,
-                    'processos_monitorados_inclusos' => 150,
+                    // Cota em `planos.escada.corporativo.processos` (100), não aqui.
+                    // R$ 0,65 é o degrau mais barato da escada, e é ELE quem define
+                    // `PrecoMonitoramento::ORCAMENTO_LEITURA_MES` — o freio de cadência vale igual
+                    // em todo plano para que este não venda abaixo do custo.
+                    'preco_mensal_processo' => 0.65,
                     'oabs_monitoradas' => 10, // 2026-10-08: teto final aprovado para o Comercial.
                     'reunioes' => true,
                     // Gratuidades condicionadas a fonte própria sem custo e não sensível. Desceram do topo
@@ -373,6 +386,29 @@ class SubscriptionPlanSeeder extends Seeder
                     'credito_inclusas_mes' => (int) $o['credito'],
                     'desconto_relatorios_pct' => (int) $o['desconto'],
                     'margem_avulsa' => ['tipo' => 'desconto', 'valor' => (int) $o['desconto']],
+                ]),
+            ];
+        }
+
+        // Integrador: Gratuito + mensalidade sem crédito de saldo + taxa de atacado do
+        // cartório. Sem cota ordinária de propósito — o que ele compra é o preço do ato, e a cota
+        // é o que faria `degrauCartorio` pôr o cartório na franquia por outra taxa.
+        foreach ((array) config('planos.integradores', []) as $codigo => $o) {
+            $planos[] = [
+                'codigo' => $codigo, 'nome' => $o['nome'], 'ordem' => (int) $o['ordem'],
+                'preco_mensal_centavos' => (int) $o['mensal'], 'preco_anual_centavos' => (int) $o['mensal'] * 12,
+                // Sem crédito de volta desde 31/10/2026: a mensalidade é receita, não adiantamento.
+                'creditos_inclusos' => 0.0, 'faixa_slug' => 'base',
+                'limite_clientes' => null, 'limite_cnpjs_monitorados' => $free['limite_cnpjs_monitorados'],
+                'frequencia_padrao_dias' => $free['frequencia_padrao_dias'], 'profundidade_auto_monitor' => $free['profundidade_auto_monitor'],
+                'assentos_inclusos' => (int) $o['assentos'], 'preco_assento_extra_centavos' => 3900,
+                // Sem saldo incluso, o rollover fica zerado.
+                'rollover_cap_multiplicador' => (float) $o['rollover'], 'is_active' => true,
+                'capabilities' => array_replace($free['capabilities'], [
+                    'categoria' => \App\Models\SubscriptionPlan::CATEGORIA_INTEGRADOR,
+                    // O plano É o acesso à API (2026-10-30): sem isto a matriz comparativa
+                    // anunciaria "sem integração por API" no plano que só serve para integrar.
+                    'api_tokens' => true,
                 ]),
             ];
         }

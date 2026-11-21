@@ -151,3 +151,75 @@ it('baixa o material atual e a proposta com nome legível', function () {
     $proposta = actingAs($this->marketing)->get('/app/marketing/materiais/baixar?arquivo=propostas-api/Proposta-API-gustavo-oliveira-2026-10-27.pdf')->assertOk();
     expect($proposta->headers->get('content-disposition'))->toContain('Proposta API OficialData - Gustavo Oliveira.pdf');
 });
+
+/*
+ * Vídeo de anúncio (Felipe, 18/11/2026): o vídeo final da campanha mora na mesma tela, ao lado dos
+ * PDFs. Só `.mp4` e só na pasta `videos/` — a pasta dos PDFs continua recusando qualquer outra coisa.
+ */
+it('lista o vídeo de anúncio como material atual, com prévia, e o anterior em versões anteriores', function () {
+    File::ensureDirectoryExists($this->raiz.'/videos/anuncio-reels');
+    File::put($this->raiz.'/videos/anuncio-reels/oficialdata-anuncio-reels-20261110.mp4', 'mp4-antigo');
+    touch($this->raiz.'/videos/anuncio-reels/oficialdata-anuncio-reels-20261110.mp4', strtotime('2026-11-10 10:00'));
+    File::put($this->raiz.'/videos/anuncio-reels/oficialdata-anuncio-reels-20261118.mp4', 'mp4-atual');
+    touch($this->raiz.'/videos/anuncio-reels/oficialdata-anuncio-reels-20261118.mp4', strtotime('2026-11-18 00:30'));
+
+    $materiais = app(App\Services\Marketing\MateriaisComerciais::class);
+    expect($materiais->atuais()['video_anuncio']['arquivo']['caminho'])->toBe('videos/anuncio-reels/oficialdata-anuncio-reels-20261118.mp4')
+        ->and($materiais->atuais()['video_anuncio']['arquivo']['tipo'])->toBe('video');
+
+    actingAs($this->marketing)->get('/app/marketing/materiais')->assertOk()
+        ->assertSee('Vídeo de anúncio')
+        ->assertSee('<video', false)
+        ->assertSee('src="/app/marketing/materiais/abrir?arquivo='.urlencode('videos/anuncio-reels/oficialdata-anuncio-reels-20261118.mp4').'"', false)
+        ->assertSeeInOrder(['Versões anteriores', 'oficialdata-anuncio-reels-20261110.mp4']);
+});
+
+it('abre o vídeo no navegador e baixa com nome legível', function () {
+    File::ensureDirectoryExists($this->raiz.'/videos/anuncio-reels');
+    File::put($this->raiz.'/videos/anuncio-reels/oficialdata-anuncio-reels-20261118.mp4', 'mp4-atual');
+    touch($this->raiz.'/videos/anuncio-reels/oficialdata-anuncio-reels-20261118.mp4', strtotime('2026-11-18 12:00'));
+    $q = urlencode('videos/anuncio-reels/oficialdata-anuncio-reels-20261118.mp4');
+
+    $abrir = actingAs($this->marketing)->get('/app/marketing/materiais/abrir?arquivo='.$q)->assertOk();
+    expect($abrir->headers->get('content-type'))->toBe('video/mp4')
+        ->and($abrir->headers->get('content-disposition'))->toContain('inline');
+
+    $baixar = actingAs($this->marketing)->get('/app/marketing/materiais/baixar?arquivo='.$q)->assertOk();
+    expect($baixar->headers->get('content-type'))->toBe('video/mp4')
+        ->and($baixar->headers->get('content-disposition'))->toContain('Video OficialData - anuncio Reels - 18-11-2026.mp4');
+});
+
+it('recusa mp4 fora da pasta de vídeos e PDF dentro dela', function (string $arquivo) {
+    File::ensureDirectoryExists($this->raiz.'/videos');
+    File::put($this->raiz.'/propostas-api/intruso.mp4', 'x');
+    File::put($this->raiz.'/videos/intruso.pdf', '%PDF-x');
+
+    actingAs($this->admin)->get('/app/marketing/materiais/abrir?arquivo='.urlencode($arquivo))->assertNotFound();
+})->with([
+    'mp4 na pasta de PDFs' => 'propostas-api/intruso.mp4',
+    'pdf na pasta de vídeos' => 'videos/intruso.pdf',
+]);
+
+it('publica a proposta geral atual sem confundi-la com propostas por cliente', function () {
+    $antiga = 'propostas-api/Proposta-API-comercial-2026-10-28.pdf';
+    $atual = 'propostas-api/Proposta-API-comercial-2026-11-01.pdf';
+    foreach ([$antiga => '2026-10-28 10:00', $atual => '2026-11-01 10:00'] as $arquivo => $quando) {
+        File::put($this->raiz.'/'.$arquivo, '%PDF-geral');
+        touch($this->raiz.'/'.$arquivo, strtotime($quando));
+    }
+    // Proposta personalizada mais recente não pode substituir o material geral.
+    touch($this->raiz.'/propostas-api/Proposta-API-gustavo-oliveira-2026-10-27.pdf', strtotime('2026-11-02 10:00'));
+
+    $materiais = app(App\Services\Marketing\MateriaisComerciais::class);
+    expect($materiais->atuais()['proposta_api']['arquivo']['caminho'])->toBe($atual)
+        ->and(array_column($materiais->propostas(), 'caminho'))->toBe(['propostas-api/Proposta-API-gustavo-oliveira-2026-10-27.pdf']);
+    $anteriores = collect($materiais->anteriores())->flatMap(fn ($grupo) => $grupo['arquivos'])->pluck('caminho');
+    expect($anteriores)->toContain($antiga)->not->toContain($atual);
+
+    actingAs($this->marketing)->get('/app/marketing/materiais')->assertOk()
+        ->assertSeeInOrder(['Materiais atuais', 'Proposta da API', 'Propostas da API', 'Proposta da API — Gustavo Oliveira'])
+        ->assertDontSee('Proposta da API — Comercial');
+    $download = actingAs($this->marketing)->get('/app/marketing/materiais/baixar?arquivo='.urlencode($atual))->assertOk();
+    expect($download->headers->get('content-disposition'))->toContain('Proposta API OficialData - 01-11-2026.pdf')
+        ->not->toContain('Comercial');
+});

@@ -68,6 +68,13 @@ class SkynetService
             throw new PonteIndisponivel('PLANO_EXPIRADO', $mensalidades->mensagemAoCliente(self::PROVEDOR));
         }
 
+        // 🔴 Captcha pendente trava aqui também, pelo mesmo motivo da trava de mensalidade acima.
+        $verificacao = app(VerificacaoSkynet::class);
+
+        if ($verificacao->pendente()) {
+            throw new PonteIndisponivel('VERIFICACAO_PENDENTE', $verificacao->mensagemAoCliente());
+        }
+
         $r = $this->ponte->perguntar("{$comando->comando()} {$limpo}", null, $timeout);
 
         // Trilha: quem buscou o quê e por quê. Vale para o comando pessoal tanto quanto o registro
@@ -94,6 +101,12 @@ class SkynetService
                 'PLANO_EXPIRADO',
                 app(\App\Services\Provedores\MensalidadeProvedorService::class)->mensagemAoCliente(self::PROVEDOR),
             );
+        }
+
+        if ($texto !== '' && \App\Support\Telegram\RespostaSkynet::pediuVerificacao($comando->comando(), $texto)) {
+            $verificacao->registrar($texto, $r['respostas'] ?? []);
+
+            throw new PonteIndisponivel('VERIFICACAO_PENDENTE', $verificacao->mensagemAoCliente());
         }
 
         return [

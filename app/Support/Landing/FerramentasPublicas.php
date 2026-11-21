@@ -56,11 +56,11 @@ final class FerramentasPublicas
             'fiscal' => [
                 'nome' => 'Inteligência fiscal',
                 'titulo' => 'Transforme escrituração em contexto.',
-                'resumo' => 'Importe SPED e XML, explore o BI fiscal e priorize a revisão de contrapartes com o Score Fiscal.',
+                'resumo' => 'Importe SPED e XML, explore o BI fiscal e priorize a revisão de contrapartes com o Score de Risco.',
                 'icone' => '<path d="M4 3v18h17M8 16v-4m5 4V8m5 8V5"/>',
-                'nota' => 'Score Fiscal indica risco de regularidade. Estimativas de crédito IBS/CBS são instrumentos de planejamento, não apuração nem garantia de aproveitamento.',
+                'nota' => 'Score de Risco indica risco de regularidade. Estimativas de crédito IBS/CBS são instrumentos de planejamento, não apuração nem garantia de aproveitamento.',
                 'etapas' => ['Importe os documentos da carteira', 'Explore dados por competência e participante', 'Revise sinais, divergências e relatórios'],
-                'opcoes' => [['documentos', 'SPED e XML', 'O documento vira uma base navegável', 'Importe EFD ICMS/IPI, EFD PIS/COFINS e XML para consultar notas, itens, participantes e apurações extraídos.'], ['bi', 'BI fiscal', 'Investigue a operação por competência', 'Explore dashboards, cruzamentos e o Resumo Fiscal com filtros da carteira. A análise mantém o caminho até os documentos que explicam os números.'], ['score', 'Score Fiscal', 'Priorize as contrapartes que exigem revisão', 'Combine os sinais disponíveis de cadastro e regularidade fiscal para orientar a revisão da carteira, preservando o contexto da consulta.']],
+                'opcoes' => [['documentos', 'SPED e XML', 'O documento vira uma base navegável', 'Importe EFD ICMS/IPI, EFD PIS/COFINS e XML para consultar notas, itens, participantes e apurações extraídos.'], ['bi', 'BI fiscal', 'Investigue a operação por competência', 'Explore dashboards, cruzamentos e o Resumo Fiscal com filtros da carteira. A análise mantém o caminho até os documentos que explicam os números.'], ['score', 'Score de Risco', 'Priorize as contrapartes que exigem revisão', 'Combine os sinais disponíveis de cadastro e regularidade fiscal para orientar a revisão da carteira, preservando o contexto da consulta.']],
             ],
             'escritorio' => [
                 'nome' => 'Rotina do escritório',

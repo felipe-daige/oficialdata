@@ -84,10 +84,24 @@ it('fonte indisponível sai do pedido e é listada', function () {
         ->and($c->indisponiveis())->toContain('cndt', 'certidao_tjsp_civel');
 });
 
-it('protesto roda o resumo sem datas; a consulta com datas fica para depois', function () {
+/*
+ * 🔴 Invertido em 2026-11-11 (decisão do Felipe): a consulta COM datas entra DIRETO, em CPF e CNPJ.
+ *
+ * A economia de rodar o resumo primeiro (R$ 0,28, e só aprofundar no positivo) deixou de existir
+ * quando a Sollos tirou as consultas de resumo (#39 PF e #40 PJ) do nosso contrato — `400 "Esta
+ * consulta está desativada."`, medido no lote #1110. Com o resumo fora, a cascata não acionava
+ * nada e o laudo deixava de verificar protesto SEM cobrar e sem dizer: pior desfecho possível para
+ * um relatório que se vende como panorama. O custo sobe R$ 1,52 por alvo e o laudo ganha a data de
+ * cada título.
+ */
+it('protesto roda a consulta COM datas direto, em CPF e CNPJ', function () {
     $c = relComposicaoCom(todasAsChavesDoR1());
 
-    expect($c->principal('PF', 'SP', ['SP'])['SP'])->toContain('protestos_resumo')->not->toContain('protestos')
+    expect($c->principal('PF', 'SP', ['SP'])['SP'])->toContain('protestos')->not->toContain('protestos_resumo')
+        ->and($c->principal('PJ', 'SP', ['SP'])['SP'])->toContain('protestos')->not->toContain('protestos_resumo')
+        // A cascata continua apontada para a mesma chave: ela só dispara quando o lote principal
+        // levou o RESUMO (`GerarRelatorioJob::algumLoteTem('protestos_resumo')`), que agora não é o
+        // caso — por isso ninguém paga a de datas duas vezes.
         ->and($c->protestosComDatas('PF'))->toBe('protestos');
 });
 
@@ -98,11 +112,33 @@ it('dívidas levam a lista da PGFN e o CADIN Nacional, em CPF e CNPJ', function 
         ->and($c->principal('PF', 'AL', ['AL'])['AL'])->toContain('pgfn_devedores', 'cadin_nacional');
 });
 
-it('protesto usa a primeira fonte disponível da lista', function () {
-    $sem = array_values(array_diff(todasAsChavesDoR1(), ['protestos_resumo']));
-    $lotes = relComposicaoCom($sem)->principal('PF', 'SP', ['SP']);
+/*
+ * A reserva é uma CADEIA, não um par: datas → resumo nacional → SP. O resumo fica na lista mesmo
+ * desligado hoje porque, se a Sollos o religar e a de datas cair no breaker, perder a cobertura
+ * NACIONAL para cair numa fonte só de São Paulo seria rebaixamento silencioso.
+ */
+it('protesto usa a primeira fonte disponível da cadeia de reserva', function () {
+    $semDatas = array_values(array_diff(todasAsChavesDoR1(), ['protestos']));
+    $semNacional = array_values(array_diff(todasAsChavesDoR1(), ['protestos', 'protestos_resumo']));
 
-    expect($lotes['SP'])->toContain('cenprot_sp_protestos')->not->toContain('protestos');
+    expect(relComposicaoCom($semDatas)->principal('PF', 'SP', ['SP'])['SP'])
+        ->toContain('protestos_resumo')->not->toContain('cenprot_sp_protestos')
+        ->and(relComposicaoCom($semNacional)->principal('PF', 'SP', ['SP'])['SP'])
+        ->toContain('cenprot_sp_protestos');
+});
+
+/*
+ * 🔴 Nenhuma de pé: o PDF tem de DIZER que protesto não foi consultado. Era o buraco de 11/11 —
+ * com o resumo em manutenção e a lista começando nele, `indisponiveis()` acusava o resumo e o tema
+ * saía do laudo; agora quem é acusada é a fonte que a gente de fato tentaria usar.
+ */
+it('sem nenhuma fonte de protesto, a cortada declarada é a primeira da cadeia', function () {
+    $sem = array_values(array_diff(todasAsChavesDoR1(), ['protestos', 'protestos_resumo', 'cenprot_sp_protestos']));
+    $c = relComposicaoCom($sem);
+    $lotes = $c->principal('PF', 'SP', ['SP']);
+
+    expect($lotes['SP'])->not->toContain('protestos', 'protestos_resumo', 'cenprot_sp_protestos')
+        ->and($c->indisponiveis())->toContain('protestos');
 });
 
 it('processos da UF e federais por região', function () {

@@ -78,7 +78,7 @@ it('gera o workbook do dossiê com identificação, certidões e movimentação 
     $resumo = $sheets['Resumo'];
     expect($resumo[3])->toEqual(['Razão social', 'ACME LTDA']);
     expect($resumo[4])->toEqual(['CNPJ', '00.000.000/0001-91']);
-    expect($resumo[7])->toEqual(['Score fiscal', 82]);
+    expect($resumo[7])->toEqual(['Score de risco', 82]);
     expect($resumo[10])->toEqual(['Valor movimentado', 3500.0]);
 
     expect($sheets['Certidões'][2])->toEqual(['CND Federal', 'Regular', 'Validade: 01/01/2027']);
@@ -92,13 +92,13 @@ it('gera o workbook do dossiê com identificação, certidões e movimentação 
     expect($sheets['Top Produtos'][2])->toEqual(['P-1', 'CIMENTO', 900.0, 30.0]);
 });
 
-it('documento de 11 dígitos vira CPF e nunca recebe score fiscal sintético', function () {
+it('documento de 11 dígitos vira CPF e usa o Score de Risco comum', function () {
     $dono = (object) [
         'razao_social' => 'FULANO DE TAL', 'documento' => '123.456.789-09',
         'situacao_cadastral' => null, 'uf' => null,
     ];
     $dados = dossieDadosFixture();
-    // Mesmo que um payload legado traga faixa fiscal, CPF deve permanecer não avaliado.
+    // CPF entra no Score de Risco por eixos (13/11/2026), igual ao CNPJ.
     $dados['score'] = ['score_total' => 50, 'classificacao' => 'medio'];
     $dados['consulta'] = ['tem' => false, 'blocos' => []];
 
@@ -109,7 +109,8 @@ it('documento de 11 dígitos vira CPF e nunca recebe score fiscal sintético', f
 
     $resumo = $sheets['Resumo'];
     expect($resumo[4][0])->toBe('CPF');
-    expect($resumo[7])->toEqual(['Risco de crédito (CPF)', 'Não avaliado']);
-    expect($resumo[8])->toEqual(['Classificação de risco', 'não avaliado']);
-    expect($sheets['Certidões'][2][0])->toContain('Certidões de CNPJ não se aplicam a CPF');
+    expect($resumo[7])->toEqual(['Score de risco', 50]);
+    expect($resumo[8][0])->toBe('Classificação de risco')
+        ->and($resumo[8][1])->not->toBe('não avaliado');
+    expect($sheets['Certidões'][2][0])->toBe('Sem consulta de fontes para este documento.');
 });

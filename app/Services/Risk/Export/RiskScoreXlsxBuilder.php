@@ -42,18 +42,18 @@ class RiskScoreXlsxBuilder
         $xlsx->linhaKV('Médio risco', (int) $kpis['medio'], XlsxReport::FMT_INT, ReportTheme::ALERTA);
         $xlsx->linhaKV('Alto risco', (int) $kpis['alto'], XlsxReport::FMT_INT, ReportTheme::riscoHex('alto'));
         $xlsx->linhaKV('Risco crítico', (int) $kpis['critico'], XlsxReport::FMT_INT, ReportTheme::riscoHex('critico'));
-        $xlsx->linhaKV('Consulta incompleta', (int) $kpis['inconclusivo'], XlsxReport::FMT_INT, ReportTheme::NEUTRO);
+        $xlsx->linhaKV('Sem apontamentos (cobertura parcial)', (int) $kpis['inconclusivo'], XlsxReport::FMT_INT, ReportTheme::NEUTRO);
         $xlsx->linhaKV('Não consultados', (int) $kpis['nao_consultados'], XlsxReport::FMT_INT);
 
-        $xlsx->addSheet('Score Fiscal')
-            ->larguras(16, 20, 42, 30, 16, 18, 8, 13, 22, 12, 14, 14, 12, 12, 20, 18, 18)
-            ->tituloMarca(ReportTheme::brandName().' — CNPJs por risco')
-            ->subtitulo('0 = melhor regularidade; 100 = pior. Célula vazia = fonte não avaliada.')
+        $xlsx->addSheet('Score de Risco')
+            ->larguras(16, 20, 42, 30, 16, 18, 8, 13, 22, 18, 18, 18, 18, 18, 18, 18, 20, 18, 18)
+            ->tituloMarca(ReportTheme::brandName().' — alvos por risco')
+            ->subtitulo('Score do pior eixo: 0 = sem apontamentos; 100 = pior. Eixo "Não consultado" não conta como limpo.')
             ->header($relatorio['colunas']);
 
         foreach ($relatorio['registros'] as $registro) {
             $cores = [8 => RiskScoreReportBuilder::corClassificacao($registro['classificacao_codigo'])];
-            $formatos = array_fill_keys([7, 9, 10, 11, 12, 13], XlsxReport::FMT_INT);
+            $formatos = [7 => XlsxReport::FMT_INT];
             $xlsx->linha(RiskScoreReportBuilder::linha($registro), $cores, $formatos);
         }
 

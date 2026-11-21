@@ -229,3 +229,13 @@ it('destaca o desfecho da entrega sem confundir com regularidade fiscal', functi
     $fontes = app(RedeOficialPresenter::class)->snapshot($lote)['alvos'][0]['fontes'];
     expect($fontes[1])->toMatchArray(['estado' => 'recebida', 'desfecho' => 'erro', 'label' => 'Resposta com erro']);
 });
+
+it('expõe veredito e o bloco do documento arquivado sem inventar nos que não têm', function () {
+    // 20/11/2026: o cartão da Clara mostra o veredito e o PDF de cada fonte a partir deste retrato.
+    // Só o comprovante ARQUIVADO vira documento: a URL da origem expira.
+    [$lote] = loteRedeTeste(User::factory()->create(), ['cnd_federal_direta' => ['comprovante_arquivo' => 'comprovantes/1/x.pdf']]);
+    $fontes = app(RedeOficialPresenter::class)->snapshot($lote)['alvos'][0]['fontes'];
+
+    expect($fontes[0])->toMatchArray(['veredito' => 'irregular', 'documento' => 'cnd_federal_direta'])
+        ->and($fontes[1])->toMatchArray(['veredito' => null, 'documento' => null]);
+});

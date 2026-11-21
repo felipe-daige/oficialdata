@@ -40,6 +40,9 @@ class DatabaseSeeder extends Seeder
         // Kits da consulta avulsa por fontes (vertical advocacia)
         $this->call(ConsultaKitSeeder::class);
 
+        // Perguntas e pautas do catálogo por pergunta (fase 2)
+        $this->call(ConsultaPerguntaSeeder::class);
+
         // Respostas rápidas globais do inbox de WhatsApp
         $this->call(WhatsappRespostaRapidaSeeder::class);
     }

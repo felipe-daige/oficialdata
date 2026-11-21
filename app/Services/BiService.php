@@ -1446,7 +1446,7 @@ class BiService
      * o dedup global dropparia essas notas legítimas da ficha. `$a` = alias da tabela.
      *
      * Público/estático: é a REGRA CANÔNICA de movimento por participante do BI (fonte de
-     * verdade). O dossiê do participante e o volume do Score Fiscal reusam daqui para
+     * verdade). O dossiê do participante e o volume do Score de Risco reusam daqui para
      * convergir com a ficha `/app/participante` — não replicar a expressão.
      */
     public static function dedupParticipanteSql(string $a): string

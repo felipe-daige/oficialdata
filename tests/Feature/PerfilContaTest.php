@@ -24,7 +24,7 @@ it('atualiza name/sobrenome/telefone do usuario autenticado', function () {
     $fresh = $user->fresh();
     expect($fresh->name)->toBe('Felipe');
     expect($fresh->sobrenome)->toBe('Daige');
-    expect($fresh->telefone)->toBe('(11) 98888-7777');
+    expect($fresh->telefone)->toBe('11988887777'); // só dígitos desde 20/11/2026
 });
 
 it('rejeita name vazio', function () {

@@ -577,6 +577,7 @@ class DashboardController extends Controller
             ->where('user_id', $userId)
             ->firstOrFail();
 
+        // Sem participantes, o próprio parcial mostra `emptyMessage` — não é 404.
         $participantes = Participante::where('user_id', $userId)
             ->where('cliente_id', $cliente->id)
             ->when($tipoDocumento === 'CPF', fn ($query) => $query->somenteCpf())
@@ -629,6 +630,10 @@ class DashboardController extends Controller
             return redirect('/app/minha-empresa');
         }
 
+        // Mesmo recorte da lista de /app/participantes (`excludingEmpresaPropria`): sem ele o botão
+        // dizia "Participantes (1)" e a lista abria vazia quando o único vínculo era a própria empresa.
+        $cliente->loadCount(['participantes' => fn ($query) => $query->where('user_id', Auth::id())->excludingEmpresaPropria()]);
+
         // A faixa de KPIs saiu do perfil, mas a paginação de notas continua no fluxo cadastral.
         $notasFiscais = $this->notaFiscalService->listarUnificadas(
             (int) Auth::id(),
@@ -665,18 +670,13 @@ class DashboardController extends Controller
             ? [
                 'score_total' => $scorePersistidoCliente->score_total,
                 'classificacao' => $scorePersistidoCliente->classificacao,
-                'scores' => [
-                    'cadastral' => $scorePersistidoCliente->score_cadastral,
-                    'cnd_federal' => $scorePersistidoCliente->score_cnd_federal,
-                    'cnd_estadual' => $scorePersistidoCliente->score_cnd_estadual,
-                    'fgts' => $scorePersistidoCliente->score_fgts,
-                    'trabalhista' => $scorePersistidoCliente->score_trabalhista,
-                ],
+                'eixos' => $scorePersistidoCliente->eixos,
+                'cobertura' => (array) $scorePersistidoCliente->cobertura,
             ]
             : $ultimaConsultaCliente?->calcularScore();
         $viewData['score'] = $scoreCliente;
         $viewData['score_detalhamento'] = $scoreCliente
-            ? app(\App\Services\RiskScoreService::class)->detalhar($scoreCliente['scores'])
+            ? app(\App\Services\RiskScoreService::class)->detalharParaAtor($scoreCliente['eixos'] ?? null)
             : [];
 
         $fontesConsulta = $ultimaConsultaCliente
@@ -716,6 +716,7 @@ class DashboardController extends Controller
             'score_detalhamento' => $viewData['score_detalhamento'],
             'score_total' => $scoreCliente['score_total'] ?? null,
             'score_classificacao' => $scoreCliente['classificacao'] ?? 'nao_avaliado',
+            'score_cobertura' => (array) ($scoreCliente['cobertura'] ?? []),
             'score_atualizado_em' => $scorePersistidoCliente?->ultima_consulta_em ?? $ultimaConsultaCliente?->consultado_em,
             'fontes_consulta' => $fontesConsulta,
             'certidoes_consulta' => $certidoesConsulta,
@@ -755,7 +756,7 @@ class DashboardController extends Controller
                         'created_at' => $cliente->created_at?->format('d/m/Y H:i'),
                     ],
                     'stats' => [
-                        'total_participantes' => $cliente->participantes()->count(),
+                        'total_participantes' => $cliente->participantes_count,
                         'total_notas' => $totalNotas,
                     ],
                 ]);
@@ -918,10 +919,19 @@ class DashboardController extends Controller
             $user->sobrenome = $dados['sobrenome'];
         }
         if ($request->has('telefone')) {
-            $user->telefone = $dados['telefone'];
+            // Só dígitos, sempre (decisão do Felipe, 20/11/2026): a máscara é da tela, não do dado.
+            $user->telefone = preg_replace('/\D/', '', (string) ($dados['telefone'] ?? ''));
         }
         if ($request->has('cpf')) {
-            $user->cpf = \App\Support\Cpf::digitos($dados['cpf'] ?? '') ?: null;
+            $novoCpf = \App\Support\Cpf::digitos($dados['cpf'] ?? '') ?: null;
+            // CPF salvo trava no perfil (decisão do Felipe, 20/11/2026): é o documento do
+            // solicitante das certidões. Correção só pelo admin, na edição do usuário.
+            if ($user->cpf && $novoCpf !== $user->cpf) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'cpf' => 'O CPF não pode ser alterado depois de salvo. Para corrigir, fale com o suporte.',
+                ]);
+            }
+            $user->cpf = $novoCpf;
         }
         $user->save();
 

@@ -95,6 +95,12 @@ class ConsultaCnpjPublicaController extends Controller
         $dados = $this->service->paraVisitante($resultado['dados']);
         $nome = $dados['razao_social'] ?? Cnpj::formatar($cnpj);
 
+        // Quem cria conta a partir deste dossiê cai na consulta com o CNPJ preenchido. Robô de
+        // buscador não tem sessão que chegue a um cadastro; não vale a escrita.
+        if (! $this->rastreador->pareceRobo($request)) {
+            \App\Support\Publico\ConsultaPretendida::guardar($cnpj);
+        }
+
         return $this->pagina('paginas.consulta', [
             'title' => $nome.' — CNPJ '.Cnpj::formatar($cnpj).' | '.Marca::nome(),
             'description' => $this->resumo($dados),

@@ -421,11 +421,12 @@ it('{agente} assina com o nome de quem ABORDA, não do dono da conta', function 
     // chamar o service direto no teste não passaria pelo middleware — logo não exercitaria a
     // troca de usuário que é justamente o que este teste guarda.
     $html = actingAs($agente)
-        ->get("/app/whatsapp?lead={$this->cliente->id}")
+        ->get("/app/whatsapp?lead={$this->cliente->id}&modelo=demonstracao")
         ->assertOk()
         ->getContent();
 
-    expect($html)->toContain('Aqui é Felipe, do OficialData');
+    // A boas-vindas fala como a Clara desde 18/11/2026; {agente} segue nos outros modelos.
+    expect($html)->toContain('Aqui é Felipe, do OficialData. Consigo te mostrar');
     expect($html)->not->toContain('Aqui é Dono, do OficialData');
 });
 
@@ -450,5 +451,55 @@ it('a boas-vindas nunca é descartada por falta de dado do cadastro', function (
     expect($modelos)->not->toBeEmpty();
     expect($modelos[0]['slug'])->toBe('boas-vindas');
     expect($modelos[0]['texto'])->toContain('Olá, Isaac!');
-    expect($modelos[0]['texto'])->toContain('rotina de consultas');
+    // 🔴 A asserção é a INVARIANTE, não a frase: nenhum placeholder sobra cru no texto que a tela
+    // abre. Afirmar "rotina de consultas" amarrava o teste à redação e quebrava a cada ajuste de
+    // copy — e era exatamente a redação estreita que saiu em 2026-11-09.
+    expect($modelos[0]['texto'])->not->toContain('{');
+});
+
+/**
+ * O primeiro contato é da VERTICAL declarada, e a ordem de `config('marketing.modelos')` é o
+ * fallback: específico primeiro, genérico depois. Quem não declarou vertical cai no genérico
+ * (coberto pelo teste acima, com cadastro cru).
+ */
+it('o modelo que a tela abre é o da vertical declarada no cadastro', function () {
+    $esperado = [
+        'advogado' => 'boas-vindas-advogado',
+        'imobiliaria' => 'boas-vindas-imobiliaria',
+        'contador' => 'boas-vindas-contador',
+        'empresa' => 'boas-vindas',
+        'outro' => 'boas-vindas',
+    ];
+
+    foreach ($esperado as $persona => $slug) {
+        $lead = User::factory()->create([
+            'is_admin' => false,
+            'perfil' => User::PERFIL_CLIENTE,
+            'name' => 'Isaac',
+            'sobrenome' => '',
+            'persona' => $persona,
+            'objetivo_inicial' => null,
+        ]);
+
+        $modelos = app(\App\Services\Marketing\MensagensMarketing::class)
+            ->paraCliente(app(\App\Services\Marketing\MarketingClientesService::class)->cliente($lead->id));
+
+        expect($modelos[0]['slug'])->toBe($slug, "persona {$persona}");
+        expect($modelos[0]['texto'])->toContain('Olá, Isaac!')->not->toContain('{');
+    }
+});
+
+it('nenhum primeiro contato pergunta só por consulta', function () {
+    // 🔴 O catálogo é maior que consulta: processo, prazo, vigilância, matrícula, bens, SPED, API.
+    // Até 2026-11-09 os seis modelos perguntavam só "qual consulta".
+    foreach ((array) config('marketing.modelos') as $modelo) {
+        if (! str_starts_with($modelo['slug'], 'boas-vindas')) {
+            continue;
+        }
+
+        expect($modelo['texto'])
+            ->not->toContain('rotina de consultas')
+            ->and(preg_match('/processo|matrícula|imóvel|bens|SPED|nota|prazo/i', $modelo['texto']))
+            ->toBe(1, "modelo {$modelo['slug']} não cita nada além de consulta");
+    }
 });

@@ -17,10 +17,10 @@ it('a rota score-fiscal renderiza o dashboard real (nao mais placeholder)', func
     $user = User::factory()->create();
 
     actingAs($user)
-        ->get('/app/score-fiscal')
+        ->get('/app/score-risco')
         ->assertOk()
-        ->assertSee('Score Fiscal')
-        ->assertSee('Como funciona o Score Fiscal')
+        ->assertSee('Score de Risco')
+        ->assertSee('Como funciona o Score de Risco')
         ->assertSee('Filtrar')
         ->assertSee('Avaliados');
 });
@@ -54,7 +54,7 @@ it('separa participantes em Consultados e Nao consultados', function () {
     app(FecharLoteService::class)->fechar($lote->id);
 
     actingAs($user)
-        ->get('/app/score-fiscal?cliente_id=todos')
+        ->get('/app/score-risco?cliente_id=todos')
         ->assertOk()
         ->assertSee('Consultados')
         ->assertSee('Não consultados')
@@ -78,16 +78,16 @@ it('visualizacao por cliente e obrigatoria, com opcao Todos os CNPJs', function 
     }
 
     // default = Todos os CNPJs -> mostra todos
-    actingAs($user)->get('/app/score-fiscal')
+    actingAs($user)->get('/app/score-risco')
         ->assertOk()->assertSee('Todos os CNPJs')
         ->assertSee('PARTDOA')->assertSee('PARTDOB');
 
     // cliente A -> só os do A
-    actingAs($user)->get('/app/score-fiscal?cliente_id='.$cliA->id)
+    actingAs($user)->get('/app/score-risco?cliente_id='.$cliA->id)
         ->assertOk()->assertSee('PARTDOA')->assertDontSee('PARTDOB');
 
     // todos explícito -> ambos
-    actingAs($user)->get('/app/score-fiscal?cliente_id=todos')
+    actingAs($user)->get('/app/score-risco?cliente_id=todos')
         ->assertOk()->assertSee('PARTDOA')->assertSee('PARTDOB');
 });
 
@@ -120,20 +120,20 @@ it('marca o papel do participante (fornecedor/comprador/ambos) pelas notas EFD',
     }
 
     actingAs($user)
-        ->get('/app/score-fiscal?cliente_id=todos')
+        ->get('/app/score-risco?cliente_id=todos')
         ->assertOk()
         ->assertSee('Fornecedor')
         ->assertSee('Ambos');
 });
 
-it('mostra clientes CNPJ consultados e CPF em seção própria de risco de crédito', function () {
+it('mostra clientes consultados e CPF ainda sem score entre os não consultados', function () {
     $user = User::factory()->create();
 
     // cliente CNPJ consultado -> deve aparecer em Consultados
     $cliente = \App\Models\Cliente::create([
         'user_id' => $user->id, 'documento' => '99888777000166', 'razao_social' => 'HIDRATOP LTDA',
     ]);
-    // participante CPF não entra como CNPJ não consultado; aparece em seção própria.
+    // CPF entra no Score de Risco como qualquer alvo: sem consulta, fica entre os não consultados.
     Participante::create([
         'cliente_id' => donoTeste($user->id),
         'user_id' => $user->id, 'documento' => '12345678901', 'razao_social' => 'FULANO CPF',
@@ -156,16 +156,15 @@ it('mostra clientes CNPJ consultados e CPF em seção própria de risco de créd
     app(FecharLoteService::class)->fechar($lote->id);
 
     actingAs($user)
-        ->get('/app/score-fiscal?cliente_id=todos')
+        ->get('/app/score-risco?cliente_id=todos')
         ->assertOk()
         ->assertSee('HIDRATOP LTDA')
         ->assertSee('Cliente')
-        ->assertSee('Pessoas físicas — risco de crédito')
         ->assertSee('FULANO CPF')
-        ->assertSee('Não avaliado');
+        ->assertDontSee('Pessoas físicas — risco de crédito');
 });
 
-it('detalhe de CPF trata risco de crédito sem oferecer Consulta CNPJ', function () {
+it('detalhe de CPF sem consulta mostra o Score de Risco por eixo ainda não calculado', function () {
     $user = User::factory()->create();
     $part = Participante::create([
         'cliente_id' => donoTeste($user->id),
@@ -175,18 +174,15 @@ it('detalhe de CPF trata risco de crédito sem oferecer Consulta CNPJ', function
     ]);
 
     $resp = actingAs($user)
-        ->get("/app/score-fiscal/participante/{$part->id}")
+        ->get("/app/score-risco/participante/{$part->id}")
         ->assertOk()
         ->assertSee('CPF: 123.456.789-01')
-        ->assertSee('Risco de Crédito (CPF)')
-        ->assertSee('Risco de crédito não avaliado')
-        ->assertSee('Certidões e situação cadastral de CNPJ não se aplicam')
-        ->assertDontSee('Atualizar via Consulta');
-
-    expect($resp->getContent())->not->toContain('/app/consultas?participantes='.$part->id);
+        ->assertSee('Score de Risco por eixo')
+        ->assertSee('Score não calculado')
+        ->assertDontSee('Risco de crédito não avaliado');
 });
 
-it('ignora score fiscal legado de CPF e mantém a pessoa física como não avaliada', function () {
+it('CPF com score persistido aparece na lista principal com a classificação', function () {
     $user = User::factory()->create();
     $cpf = Participante::create([
         'cliente_id' => donoTeste($user->id),
@@ -202,13 +198,13 @@ it('ignora score fiscal legado de CPF e mantém a pessoa física como não avali
         'ultima_consulta_em' => now(),
     ]);
 
-    $resp = actingAs($user)->get('/app/score-fiscal?cliente_id=todos')->assertOk();
+    $resp = actingAs($user)->get('/app/score-risco?cliente_id=todos')->assertOk();
 
     $resp->assertSee('CPF COM SCORE LEGADO')
-        ->assertSee('Pessoas físicas — risco de crédito');
+        ->assertSee('Médio Risco');
 
-    $detalhe = actingAs($user)->get("/app/score-fiscal/participante/{$cpf->id}")->assertOk();
-    $detalhe->assertSee('Risco de crédito não avaliado')->assertDontSee('Médio Risco');
+    $detalhe = actingAs($user)->get("/app/score-risco/participante/{$cpf->id}")->assertOk();
+    $detalhe->assertSee('Médio Risco')->assertDontSee('Risco de crédito não avaliado');
 });
 
 it('exclui o participante PROPRIO (empresa propria duplicada) da listagem, mantendo o cliente', function () {
@@ -229,7 +225,7 @@ it('exclui o participante PROPRIO (empresa propria duplicada) da listagem, mante
     ]);
 
     actingAs($user)
-        ->get('/app/score-fiscal?cliente_id=todos')
+        ->get('/app/score-risco?cliente_id=todos')
         ->assertOk()
         ->assertSee('MINHA EMPRESA CLIENTE')
         ->assertDontSee('MINHA EMPRESA PARTICIPANTE');
@@ -254,7 +250,7 @@ it('exclui o participante PROPRIO mesmo quando ja tem score (Consultados)', func
     ]);
 
     actingAs($user)
-        ->get('/app/score-fiscal?cliente_id=todos')
+        ->get('/app/score-risco?cliente_id=todos')
         ->assertOk()
         ->assertDontSee('PROPRIA PARTICIPANTE');
 });
@@ -286,7 +282,7 @@ it('o detalhe do participante mostra subscores avaliados', function () {
     app(FecharLoteService::class)->fechar($lote->id);
 
     actingAs($user)
-        ->get("/app/score-fiscal/participante/{$part->id}")
+        ->get("/app/score-risco/participante/{$part->id}")
         ->assertOk()
         ->assertSee('Situação Cadastral');
 });
@@ -319,9 +315,9 @@ it('detalhe exibe certidões estruturadas da última consulta (não JSON cru) e 
     app(FecharLoteService::class)->fechar($lote->id);
 
     $resp = actingAs($user)
-        ->get("/app/score-fiscal/participante/{$part->id}")
+        ->get("/app/score-risco/participante/{$part->id}")
         ->assertOk()
-        ->assertSee('Última Consulta — Certidões e Cadastro')
+        ->assertSee('Última consulta — fontes consultadas')
         ->assertSee('BAIXADA')          // badge de situação
         ->assertSee('Ficha completa');  // link pra ficha do participante
 
@@ -330,24 +326,24 @@ it('detalhe exibe certidões estruturadas da última consulta (não JSON cru) e 
         ->and($resp->getContent())->not->toContain('"situacao_cadastral":');
 });
 
-it('detalhe explica o piso quando a classificação persistida supera a faixa numérica', function () {
+it('detalhe explica a classificação pelos motivos do eixo mais grave', function () {
     $user = User::factory()->create();
     $part = Participante::create([
         'cliente_id' => donoTeste($user->id),
         'user_id' => $user->id, 'documento' => '11222333000181', 'razao_social' => 'PISO LTDA',
     ]);
-    // Score numérico baixo (14) mas classificação persistida 'alto' (piso por CND positiva)
-    \App\Models\ParticipanteScore::create([
-        'participante_id' => $part->id, 'user_id' => $user->id,
-        'score_cadastral' => 0, 'score_cnd_federal' => 70,
-        'score_total' => 14, 'classificacao' => 'alto', 'ultima_consulta_em' => now(),
+    app(\App\Services\RiskScoreService::class)->atualizarScore($part, [
+        'situacao_cadastral' => 'ATIVA',
+        'cnd_federal' => ['status' => 'Positiva'],
+        'cndt' => ['status' => 'Negativa'],
     ]);
 
     actingAs($user)
-        ->get("/app/score-fiscal/participante/{$part->id}")
+        ->get("/app/score-risco/participante/{$part->id}")
         ->assertOk()
         ->assertSee('Alto Risco')
-        ->assertSee('Classificação elevada por irregularidade conhecida');
+        ->assertSee('CND Federal')
+        ->assertSee('positiva');
 });
 
 it('origem NULL com notas EFD vinculadas deriva o tipo da importação e o card explica o cálculo', function () {
@@ -375,7 +371,7 @@ it('origem NULL com notas EFD vinculadas deriva o tipo da importação e o card 
 
     $creditoEsperado = 'R$ '.number_format(1000 * (float) config('reforma.aliquota_referencia'), 2, ',', '.');
     actingAs($user)
-        ->get("/app/score-fiscal/participante/{$part->id}")
+        ->get("/app/score-risco/participante/{$part->id}")
         ->assertOk()
         ->assertSee('EFD ICMS/IPI')
         ->assertSee('Como é calculado')
@@ -414,7 +410,7 @@ it('detalhe tem consulta pré-selecionada, dossiê PDF, papel e metodologia expa
     ]);
 
     $resp = actingAs($user)
-        ->get("/app/score-fiscal/participante/{$part->id}")
+        ->get("/app/score-risco/participante/{$part->id}")
         ->assertOk()
         // Consulta pré-preenchida (rota /painel — /app/consulta cru dava 404)
         ->assertSee('/app/consultas?participantes='.$part->id, false)
@@ -425,7 +421,7 @@ it('detalhe tem consulta pré-selecionada, dossiê PDF, papel e metodologia expa
         ->assertSee('Fornecedor')
         // Metodologia expansível
         ->assertSee('Como o risco é classificado')
-        ->assertSee('Piso por irregularidade conhecida')
+        ->assertSee('Gravidade de cada apontamento')
         // BAIXADA no vermelho crítico, não cinza
         ->assertSee('background-color: #b91c1c', false);
 
@@ -441,23 +437,32 @@ it('card de risco crítico mostra o motivo ao lado do score', function () {
         'razao_social' => 'CRITICA LTDA',
     ]);
 
-    \App\Models\ParticipanteScore::create([
-        'participante_id' => $part->id,
-        'user_id' => $user->id,
-        'score_cadastral' => 100,
-        'score_total' => 100,
-        'classificacao' => 'critico',
-        'ultima_consulta_em' => now(),
-        'dados_consultados' => ['situacao_cadastral' => 'BAIXADA'],
-    ]);
+    app(\App\Services\RiskScoreService::class)->atualizarScore($part, ['situacao_cadastral' => 'BAIXADA']);
 
     actingAs($user)
-        ->get('/app/score-fiscal?cliente_id=todos')
+        ->get('/app/score-risco?cliente_id=todos')
         ->assertOk()
         ->assertSee('CNPJs em Risco Crítico')
         ->assertSee('Score:')
         ->assertSee('Motivo:')
-        ->assertSee('Situação cadastral: BAIXADA');
+        ->assertSee('Situação cadastral BAIXADA');
+});
+
+it('linha anterior ao recálculo (sem eixos) não quebra e não inventa motivo', function () {
+    $user = User::factory()->create();
+    $part = Participante::create([
+        'cliente_id' => donoTeste($user->id),
+        'user_id' => $user->id, 'documento' => '11222333000182', 'razao_social' => 'LEGADA LTDA',
+    ]);
+    $score = \App\Models\ParticipanteScore::create([
+        'participante_id' => $part->id, 'user_id' => $user->id,
+        'score_cnd_federal' => 70, 'score_total' => 14, 'classificacao' => 'alto', 'ultima_consulta_em' => now(),
+    ]);
+
+    expect($score->fresh()->motivo_principal_risco)->toBeNull();
+
+    actingAs($user)->get('/app/score-risco?cliente_id=todos')->assertOk()->assertSee('LEGADA LTDA');
+    actingAs($user)->get("/app/score-risco/participante/{$part->id}")->assertOk()->assertSee('Não consultado');
 });
 
 it('dashboard colore o score pela classificação persistida e não só pela faixa numérica', function () {
@@ -480,7 +485,7 @@ it('dashboard colore o score pela classificação persistida e não só pela fai
     ]);
 
     $html = actingAs($user)
-        ->get('/app/score-fiscal?cliente_id=todos')
+        ->get('/app/score-risco?cliente_id=todos')
         ->assertOk()
         ->getContent();
 
@@ -521,7 +526,7 @@ it('barra de filtros expansível aplica tipo, crédito e faixa de score', functi
     ]);
 
     actingAs($user)
-        ->get('/app/score-fiscal?cliente_id=todos&status=consultados&tipo=cliente&credito=parcial&score_min=20&score_max=40')
+        ->get('/app/score-risco?cliente_id=todos&status=consultados&tipo=cliente&credito=parcial&score_min=20&score_max=40')
         ->assertOk()
         ->assertSee('data-mobile-filters', false)
         ->assertSee('Crédito IBS/CBS')
@@ -531,7 +536,7 @@ it('barra de filtros expansível aplica tipo, crédito e faixa de score', functi
         ->assertDontSee('PARTICIPANTE FORA LTDA');
 });
 
-it('cliente consultado também tem ver detalhes no Score Fiscal', function () {
+it('cliente consultado também tem ver detalhes no Score de Risco', function () {
     $user = User::factory()->create();
     $cliente = \App\Models\Cliente::create([
         'user_id' => $user->id,
@@ -572,12 +577,12 @@ it('cliente consultado também tem ver detalhes no Score Fiscal', function () {
     ]);
 
     actingAs($user)
-        ->get('/app/score-fiscal?cliente_id=todos')
+        ->get('/app/score-risco?cliente_id=todos')
         ->assertOk()
         ->assertSee('CLIENTE DETALHE LTDA')
-        ->assertSee('data-detalhe-url="/app/score-fiscal/cliente/'.$cliente->id.'/detalhe"', false);
+        ->assertSee('data-detalhe-url="/app/score-risco/cliente/'.$cliente->id.'/detalhe"', false);
 
-    $resp = actingAs($user)->getJson("/app/score-fiscal/cliente/{$cliente->id}/detalhe")->assertOk();
+    $resp = actingAs($user)->getJson("/app/score-risco/cliente/{$cliente->id}/detalhe")->assertOk();
 
     expect($resp->json('html'))->toContain('CLIENTE DETALHE LTDA')
         ->toContain('Dados cadastrais')
@@ -628,11 +633,11 @@ it('ver detalhes do cliente mostra dados cadastrais mesmo sem resultado de consu
     ]);
 
     actingAs($user)
-        ->get('/app/score-fiscal?cliente_id=todos')
+        ->get('/app/score-risco?cliente_id=todos')
         ->assertOk()
-        ->assertSee('data-detalhe-url="/app/score-fiscal/cliente/'.$cliente->id.'/detalhe"', false);
+        ->assertSee('data-detalhe-url="/app/score-risco/cliente/'.$cliente->id.'/detalhe"', false);
 
-    $resp = actingAs($user)->getJson("/app/score-fiscal/cliente/{$cliente->id}/detalhe")->assertOk();
+    $resp = actingAs($user)->getJson("/app/score-risco/cliente/{$cliente->id}/detalhe")->assertOk();
 
     expect($resp->json('html'))->toContain('CLIENTE SEM RESULTADO LTDA')
         ->toContain('Dados cadastrais')
@@ -675,7 +680,7 @@ it('origem NULL sem vínculo EFD segue exibindo traço', function () {
     ]);
 
     actingAs($user)
-        ->get("/app/score-fiscal/participante/{$part->id}")
+        ->get("/app/score-risco/participante/{$part->id}")
         ->assertOk()
         ->assertDontSee('EFD (SPED importado)');
 });
@@ -684,7 +689,7 @@ it('o dashboard mostra o explicador de Crédito IBS/CBS da Reforma', function ()
     $user = User::factory()->create();
 
     actingAs($user)
-        ->get('/app/score-fiscal')
+        ->get('/app/score-risco')
         ->assertOk()
         ->assertSee('Crédito IBS/CBS na Reforma Tributária', false)
         ->assertSee('LC 214/2025');
@@ -698,8 +703,20 @@ it('a tela de detalhe mostra o cartão de crédito IBS/CBS do fornecedor', funct
     ]);
 
     actingAs($user)
-        ->get("/app/score-fiscal/participante/{$part->id}")
+        ->get("/app/score-risco/participante/{$part->id}")
         ->assertOk()
         ->assertSee('Crédito IBS/CBS', false)
         ->assertSee('Não gera crédito', false);
+});
+
+it('o Score de Risco mora em /app/score-risco e o caminho antigo redireciona com 301', function () {
+    $user = User::factory()->create();
+
+    actingAs($user)->get('/app/score-risco')->assertOk()->assertSee('Score de Risco');
+    actingAs($user)->get('/app/score-fiscal?cliente_id=todos')
+        ->assertStatus(301)
+        ->assertRedirect('/app/score-risco?cliente_id=todos');
+    actingAs($user)->get('/app/score-fiscal/participante/123')
+        ->assertStatus(301)
+        ->assertRedirect('/app/score-risco/participante/123');
 });

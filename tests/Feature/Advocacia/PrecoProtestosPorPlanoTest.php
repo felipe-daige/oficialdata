@@ -30,10 +30,12 @@ function assinarProtestos(string $codigo): User
     return $user;
 }
 
+// Escada de desconto vigente (`planos.escada.*.desconto`, decisão de 14/10/2026): 15/30/50/80.
+// Antes era 20/40/60/80, e é daí que vinham os números antigos deste dataset.
 dataset('protestos por plano', [
-    'Essencial −20%' => ['essencial', 7.92],
-    'Pro −40%' => ['profissional', 5.94],
-    'Escritório −60%' => ['escritorio', 3.96],
+    'Essencial −15%' => ['essencial', 8.42],
+    'Pro −30%' => ['profissional', 6.93],
+    'Escritório −50%' => ['escritorio', 4.95],
     // 80% daria R$ 1,98, abaixo do piso de custo + 20% (R$ 2,16).
     'Comercial para no piso' => ['corporativo', 2.16],
 ]);

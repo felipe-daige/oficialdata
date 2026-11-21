@@ -62,3 +62,23 @@ it('nada consta no resumo: fica só o resumo, sem a consulta com datas', functio
     expect(array_column($dados['dividas'], 'chave'))->toBe(['protestos_resumo'])
         ->and(collect($dados['dividas'])->firstWhere('chave', 'protestos_resumo')['situacao'])->toBe('negativa');
 });
+
+/*
+ * 🔴 O desenho de 2026-11-11: o lote principal leva a consulta COM datas e o resumo nunca roda.
+ * Era o que faltava provar — a montagem antes dependia do par, e um laudo com só a de datas tinha
+ * de render UMA linha e UM gatilho, sem buraco no tema "protesto".
+ */
+it('só a consulta com datas no lote: uma linha, um gatilho, com as datas no PDF', function () {
+    $pedido = relProtestoPedido([
+        'protestos' => ['status' => 'Positiva', 'nada_consta' => false, 'total_titulos' => 2, 'com_datas' => true,
+            'registros' => [['data_protesto' => '03/11/2026', 'valor_protestado' => 'R$ 940,00', 'cartorio' => '1º TABELIONATO']]],
+    ], []);
+    $comp = $pedido->composicao;
+    $comp['principal'] = ['AL' => ['protestos']];
+    $pedido->update(['composicao' => $comp]);
+
+    $dados = app(MontarRelatorio::class)->dados($pedido);
+
+    expect(array_column($dados['dividas'], 'chave'))->toContain('protestos')->not->toContain('protestos_resumo')
+        ->and(collect($dados['semaforo']['gatilhos'])->pluck('chave')->filter(fn ($c) => str_starts_with($c, 'protestos'))->count())->toBe(1);
+});

@@ -88,3 +88,8 @@ it('Restrita ao contribuinte é atenção âmbar, nunca Regular nem Irregular', 
     expect(CertidaoBadge::STATUS_RESTRITA_CONTRIBUINTE)->not->toContain('negativ')
         ->and($badge)->toMatchArray(['label' => 'Restrita ao contribuinte', 'hex' => CertidaoBadge::HEX_INDETERMINADO]);
 });
+
+it('NAO_CONSULTADA (status gravado pelo motor) vira Indisponível, nunca a chave crua', function () {
+    expect(CertidaoBadge::classificar(['status' => 'NAO_CONSULTADA', 'status_consulta' => 'INDISPONIVEL']))
+        ->toMatchArray(['label' => 'Indisponível', 'hex' => CertidaoBadge::HEX_NEUTRO]);
+});

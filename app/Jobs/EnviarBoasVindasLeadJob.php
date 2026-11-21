@@ -20,18 +20,20 @@ use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Log;
 
 /**
- * Uma boas-vindas, para um lead — a unidade do disparo em lote do painel de marketing.
+ * Uma boas-vindas, para um lead. Desde 18/11/2026 é despachada sozinha no cadastro
+ * ({@see \App\Http\Controllers\Auth\AuthController::agendarBoasVindasWhatsapp}); o disparo em
+ * lote do painel de marketing saiu.
  *
  * 🔴 **Os freios contra ban moram AQUI, não em quem despacha.** São 3 workers: ritmo aplicado pelo
  * chamador é ritmo que 3 chamadores furam ao mesmo tempo — a mesma lição que o
- * {@see EnviarPeloTelegramJob} já registra sobre a ponte do Telegram. `DisparoBoasVindasService`
- * só ESPAÇA o agendamento; quem decide se este envio pode sair agora é este `handle()`.
+ * {@see EnviarPeloTelegramJob} já registra sobre a ponte do Telegram. Quem despacha só agenda;
+ * quem decide se este envio pode sair agora é este `handle()`.
  *
- * Quatro freios, cada um cobrindo um buraco do outro:
+ * Três freios, cada um cobrindo um buraco do outro (o jitter de 20-60s morava no disparo em lote,
+ * removido em 18/11/2026; uma boas-vindas por cadastro já chega espaçada):
  *
  * | freio | onde | o que impede |
  * |---|---|---|
- * | jitter de 20-60s | no serviço, via `delay()` | cadência exata, que é assinatura de robô |
  * | `WithoutOverlapping` | aqui, `middleware()` | 3 workers transformando o intervalo em rajada |
  * | janela 08h-20h (SP) | aqui | mensagem comercial de madrugada |
  * | teto diário | aqui | rajada num dia, que é o gatilho — não o total do mês |

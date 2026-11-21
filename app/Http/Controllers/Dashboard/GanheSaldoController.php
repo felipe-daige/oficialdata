@@ -31,6 +31,8 @@ class GanheSaldoController extends Controller
             'qualificacao' => $this->bonus->daConta($dono),
             'elegivel' => $this->bonus->elegivel($dono),
             'emailConfirmado' => $dono->hasVerifiedEmail(),
+            // Trial exige celular confirmado mesmo com a trava desligada (docs/plataforma/verificacao-celular.md).
+            'celularConfirmado' => $dono->telefone_verificado_em !== null,
             'perguntas' => (array) config('bonus_qualificacao.perguntas'),
             'secoes' => (array) config('bonus_qualificacao.secoes'),
             'horarios' => (array) config('bonus_qualificacao.reuniao_horarios'),

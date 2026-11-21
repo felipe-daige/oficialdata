@@ -13,11 +13,14 @@ class SubscriptionPlan extends Model
     public const CODIGO_PERSONALIZADO = 'personalizado';
 
     /** Códigos da oferta vigente; registros de trial, acordo e históricos ficam fora da vitrine. */
-    public const CODIGOS_VITRINE = ['free', 'essencial', 'profissional', 'escritorio', 'corporativo', 'investigacao_50', 'investigacao_100', 'investigacao_ilimitado'];
+    public const CODIGOS_VITRINE = ['free', 'essencial', 'profissional', 'escritorio', 'corporativo', 'investigacao_50', 'investigacao_100', 'investigacao_ilimitado', 'integrador'];
 
     public const CATEGORIA_JURIDICO = 'juridico';
 
     public const CATEGORIA_INVESTIGATIVO = 'investigativo';
+
+    /** Quem revende cartório pela API: mensalidade sem crédito de saldo e taxa de atacado. */
+    public const CATEGORIA_INTEGRADOR = 'integrador';
 
     /** Categoria de vitrine. Ausência = jurídico (todo plano anterior a 2026-10-14). */
     public function categoria(): string

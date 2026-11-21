@@ -22,7 +22,6 @@ use App\Services\Identidades\IdentidadeClienteParticipanteService;
 use App\Services\NotaFiscalService;
 use App\Services\ParecerFiscalService;
 use App\Services\Perfis\PerfilExecutivoService;
-use App\Services\Risk\RiscoCreditoCpfService;
 use App\Services\SaldoService;
 use App\Support\BuscaAlvos;
 use App\Support\Documento;
@@ -439,6 +438,11 @@ class ParticipanteController extends Controller
         // Filtros
         $importacaoId = $request->get('importacao');
         $clienteId = $request->get('cliente');
+        // Cliente de OUTRA conta é 404. Cliente da conta sem participantes não é erro: o filtro do
+        // topo lista todo cliente ativo, e escolher um vazio precisa cair no estado vazio da lista.
+        if ($clienteId) {
+            Cliente::where('user_id', $userId)->findOrFail($clienteId);
+        }
         // Origem é DERIVADA (importacao_efd_id/origem_tipo) — o n8n não preenche origem_tipo,
         // então filtrar pelo valor cru nunca casava nada. Whitelist de grupos derivados.
         $origemTipo = in_array($request->get('origem'), ['efd', 'xml', 'manual', 'investigacao'], true) ? $request->get('origem') : null;
@@ -940,12 +944,10 @@ class ParticipanteController extends Controller
         $data['fiscalResumo'] = $resumoFiscal[$participante->id] ?? null;
 
         $scoreCalc = $ultimaConsulta?->calcularScore();
-        $data['score'] = $participante->is_cpf
-            ? app(RiscoCreditoCpfService::class)->avaliar($participante, $movimentacao['kpis'])
-            : $scoreCalc;
+        // Score de Risco por eixos vale para CNPJ e CPF (13/11/2026).
+        $data['score'] = $scoreCalc;
         $data['score_detalhamento'] = $scoreCalc
-            && ! $participante->is_cpf
-            ? app(\App\Services\RiskScoreService::class)->detalhar($scoreCalc['scores'])
+            ? app(\App\Services\RiskScoreService::class)->detalharParaAtor($scoreCalc['eixos'] ?? null)
             : [];
 
         $alertasPerfil = \App\Models\Alerta::doUsuario($userId)
@@ -973,8 +975,8 @@ class ParticipanteController extends Controller
             'score_detalhamento' => $data['score_detalhamento'],
             'score_total' => $data['score']['score_total'] ?? null,
             'score_classificacao' => $data['score']['classificacao'] ?? 'nao_avaliado',
+            'score_cobertura' => (array) ($data['score']['cobertura'] ?? []),
             'score_atualizado_em' => $scorePersistido?->ultima_consulta_em ?? $ultimaConsulta?->consultado_em,
-            'mensagem_cpf' => $data['score']['mensagem'] ?? null,
             'fontes_consulta' => $fontesConsulta,
             'certidoes_consulta' => $certidoesConsulta,
             'ultima_consulta' => $ultimaConsulta,

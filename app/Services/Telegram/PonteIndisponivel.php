@@ -39,6 +39,8 @@ class PonteIndisponivel extends RuntimeException
             // Assinatura vencida do provedor: não melhora com tentativa, melhora com pagamento.
             // Retentar aqui mandaria a mesma pergunta para ouvir o mesmo aviso de plano.
             'PLANO_EXPIRADO',
+            // Captcha do bot: quem resolve é gente no app do Telegram. Retentar só renova o desafio.
+            'VERIFICACAO_PENDENTE',
         ], true);
     }
 

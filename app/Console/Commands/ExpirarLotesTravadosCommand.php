@@ -38,7 +38,10 @@ class ExpirarLotesTravadosCommand extends Command
             ->whereIn('status', [ConsultaLote::STATUS_PENDENTE, ConsultaLote::STATUS_PROCESSANDO])
             ->where('created_at', '<', now()->subMinutes($janela))
             ->orderBy('id')
-            ->get();
+            ->get()
+            // A busca nacional tem janela própria, maior (`DesfechoLoteResolver::janelaMinutosDe`).
+            ->filter(fn (ConsultaLote $lote) => $desfecho->expirado($lote))
+            ->values();
 
         if ($travados->isEmpty()) {
             $this->info("Nenhum lote travado além de {$janela} min.");
@@ -53,11 +56,14 @@ class ExpirarLotesTravadosCommand extends Command
                 continue;
             }
 
+            // A janela DO LOTE: a busca nacional tem a dela (90 min), e a mensagem dizia 20.
+            $janelaLote = $desfecho->janelaMinutosDe($lote);
+
             try {
                 $fechar->fechar($lote->id, resumo: [
                     'engine' => 'laravel',
                     'origem' => 'expiracao',
-                    'janela_minutos' => $janela,
+                    'janela_minutos' => $janelaLote,
                 ]);
             } catch (\Throwable $e) {
                 // Fechar é o passo que mexe em dinheiro: se ele falha, o lote NÃO é marcado como
@@ -75,14 +81,14 @@ class ExpirarLotesTravadosCommand extends Command
             $lote->forceFill([
                 'status' => ConsultaLote::STATUS_ERRO,
                 'error_code' => 'lote_expirado',
-                'error_message' => "O lote não teve retorno dentro de {$janela} minutos e foi encerrado.",
+                'error_message' => "O lote não teve retorno dentro de {$janelaLote} minutos e foi encerrado.",
             ])->save();
 
             Log::warning('consulta: lote expirado por falta de retorno', [
                 'consulta_lote_id' => $lote->id,
                 'user_id' => $lote->user_id,
                 'aberto_desde' => (string) $lote->created_at,
-                'janela_minutos' => $janela,
+                'janela_minutos' => $janelaLote,
             ]);
 
             $this->warn("lote #{$lote->id} expirado (aberto desde {$lote->created_at})");

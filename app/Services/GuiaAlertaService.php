@@ -75,7 +75,7 @@ class GuiaAlertaService
             'cta_text' => 'Marcar como Resolvido',
             'cta_url' => null,
             // Transparência auditável: fonte de dados, gatilho, janela de tempo e limiar de cada
-            // alerta. Renderizado como "Como calculamos" no detalhe. Racional completo: docs/produtos/score-fiscal/alertas/README.md.
+            // alerta. Renderizado como "Como calculamos" no detalhe. Racional completo: docs/produtos/score-risco/alertas/README.md.
             'metodologia' => null,
         ];
     }
@@ -103,7 +103,7 @@ class GuiaAlertaService
                     'texto_acao' => 'Verifique as certidões no perfil, confirme os débitos junto ao fornecedor/cliente e avalie o impacto (crédito, contratação, licitação). Uma nova consulta regularizada faz o alerta sumir sozinho.',
                     'cta_text' => 'Ver perfil e certidões',
                     'cta_url' => ':participante',
-                    'metodologia' => 'Fonte: última consulta de regularidade persistida (participante_scores). Gatilho: ao menos uma certidão (CND Federal, Estadual, FGTS/CRF ou CNDT) classificada como POSITIVA pelo padrão CertidaoBadge — "Negativa" e "Positiva com efeitos de negativa" contam como REGULARES; só "Positiva" pura dispara. Severidade: CND Federal/Estadual = alta; FGTS/CNDT = média (mesma gravidade que aplica o piso no Score de Risco). Valor comprado = soma de entradas fiscais (efd_notas, origem ICMS/IPI, tipo_operacao "entrada"), em três janelas por data de emissão: ÚLTIMOS 12 MESES (exposição corrente / risco vivo), 5 ANOS (janela de decadência do CTN — exposição sujeita a glosa de crédito) e TOTAL histórico (contexto, reconcilia com o Cruzamentos). Débito antigo sem compra recente aparece como baixa exposição; compra fora dos 5 anos é sinalizada como sem exposição a glosa. Racional do período: docs/produtos/score-fiscal/alertas/README.md.',
+                    'metodologia' => 'Fonte: última consulta de regularidade persistida (participante_scores). Gatilho: ao menos uma certidão (CND Federal, Estadual, FGTS/CRF ou CNDT) classificada como POSITIVA pelo padrão CertidaoBadge — "Negativa" e "Positiva com efeitos de negativa" contam como REGULARES; só "Positiva" pura dispara. Severidade: CND Federal/Estadual = alta; FGTS/CNDT = média (mesma gravidade que aplica o piso no Score de Risco). Valor comprado = soma de entradas fiscais (efd_notas, origem ICMS/IPI, tipo_operacao "entrada"), em três janelas por data de emissão: ÚLTIMOS 12 MESES (exposição corrente / risco vivo), 5 ANOS (janela de decadência do CTN — exposição sujeita a glosa de crédito) e TOTAL histórico (contexto, reconcilia com o Cruzamentos). Débito antigo sem compra recente aparece como baixa exposição; compra fora dos 5 anos é sinalizada como sem exposição a glosa. Racional do período: docs/produtos/score-risco/alertas/README.md.',
                 ],
             ],
             [
@@ -113,7 +113,7 @@ class GuiaAlertaService
                     'texto_acao' => 'Emita a nova certidão junto ao órgão (Receita/PGFN, SEFAZ, Caixa, TST) antes do vencimento. Ao registrar a nova consulta com a certidão renovada, o alerta some sozinho.',
                     'cta_text' => 'Ver perfil e certidões',
                     'cta_url' => ':participante',
-                    'metodologia' => 'Fonte: última consulta de regularidade persistida (participante_scores). Gatilho: certidão REGULAR (subscore 0) cuja data_validade já passou ou vence dentro de 30 dias. Só entram certidões efetivamente avaliadas e regulares — as positivas viram o alerta "Certidão Positiva". O prazo do alerta (vence_em) é a certidão que vence primeiro; severidade alta quando vencida ou faltando ≤7 dias, média caso contrário. Racional: docs/produtos/score-fiscal/alertas/README.md.',
+                    'metodologia' => 'Fonte: última consulta de regularidade persistida (participante_scores). Gatilho: certidão REGULAR (subscore 0) cuja data_validade já passou ou vence dentro de 30 dias. Só entram certidões efetivamente avaliadas e regulares — as positivas viram o alerta "Certidão Positiva". O prazo do alerta (vence_em) é a certidão que vence primeiro; severidade alta quando vencida ou faltando ≤7 dias, média caso contrário. Racional: docs/produtos/score-risco/alertas/README.md.',
                 ],
             ],
             [

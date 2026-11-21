@@ -54,7 +54,7 @@ class AbasConta
     {
         return self::visiveis([
             ['id' => 'perfil', 'label' => 'Perfil', 'href' => '/app/perfil', 'visivel' => true],
-            ['id' => 'equipe', 'label' => 'Equipe e acessos', 'href' => '/app/perfil/equipe', 'visivel' => self::gereConta()],
+            ['id' => 'equipe', 'label' => 'Equipe', 'href' => '/app/perfil/equipe', 'visivel' => self::gereConta()],
             ['id' => 'atividade', 'label' => 'Atividade', 'href' => '/app/perfil/equipe/atividade', 'visivel' => self::gereConta()],
             ['id' => 'privacidade', 'label' => 'Privacidade', 'href' => '/app/perfil/privacidade', 'visivel' => true],
             ['id' => 'notificacoes', 'label' => 'Notificações', 'href' => '/app/perfil/configuracoes', 'visivel' => true],
@@ -114,7 +114,7 @@ class AbasConta
                 ['notas', 'Notas', self::permiteDestino('/app/notas') ? '/app/notas' : '/app/catalogo'],
                 ['importacao', 'Importação', '/app/importacao/efd'],
                 ['clearance', 'Clearance', '/app/clearance/dashboard'],
-                ['inteligencia', 'Inteligência', self::permiteDestino('/app/bi/dashboard') ? '/app/bi/dashboard' : '/app/score-fiscal'],
+                ['inteligencia', 'Inteligência', self::permiteDestino('/app/bi/dashboard') ? '/app/bi/dashboard' : '/app/score-risco'],
             ],
             'notas' => [
                 ['listagem', 'Listagem', '/app/notas'],
@@ -133,7 +133,7 @@ class AbasConta
             ],
             'inteligencia' => [
                 ['dashboard', 'Dashboard BI', '/app/bi/dashboard'],
-                ['score', 'Score Fiscal', '/app/score-fiscal'],
+                ['score', 'Score de Risco', '/app/score-risco'],
                 ['catalogo', 'Catálogo de itens', '/app/bi/catalogo-itens'],
                 ['cruzamentos', 'Cruzamentos', '/app/bi/cruzamentos'],
                 ['resumo', 'Resumo Fiscal', '/app/resumo-fiscal'],

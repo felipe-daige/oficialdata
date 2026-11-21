@@ -5,6 +5,60 @@ namespace App\Support;
 /** Oferta pública: pedido de trial sujeito à aprovação manual, sem saldo. */
 final class TrialOferta
 {
+    /** Trial do Comercial, 7 dias. O nome é legado (já foi o Empresarial) e está gravado no banco. */
+    public const MANUAL_COMERCIAL = 'trial_empresarial_admin';
+
+    /** Trial de integrador: o plano Integrador por 15 dias (Felipe, 11/11/2026). */
+    public const MANUAL_INTEGRADOR = 'trial_integrador_admin';
+
+    /**
+     * Os trials que o admin aprova à mão, por `users.trial_source`: que plano emprestam e por
+     * quantos dias. Fonte única — quem pergunta "esta conta está num trial manual, e de qual
+     * plano?" passa por aqui, em vez de comparar a string do Comercial em cada serviço.
+     *
+     * O de integrador existe porque quem vem integrar por API não quer cota de consulta na tela:
+     * quer a taxa de cartório e o preço por requisição do Integrador, e a porta da API aberta.
+     *
+     * @return array<string, array{plano: string, dias: int}>
+     */
+    public static function manuais(): array
+    {
+        return [
+            self::MANUAL_COMERCIAL => [
+                'plano' => (string) config('trial.plano_manual_codigo', 'corporativo'),
+                'dias' => (int) config('trial.validade_dias', 7),
+            ],
+            self::MANUAL_INTEGRADOR => [
+                'plano' => (string) config('trial.integrador.plano_codigo', 'integrador'),
+                'dias' => (int) config('trial.integrador.validade_dias', 15),
+            ],
+        ];
+    }
+
+    public static function ehManual(?string $trialSource): bool
+    {
+        return $trialSource !== null && isset(self::manuais()[$trialSource]);
+    }
+
+    /** Código do plano que este trial empresta; `null` quando não é trial manual. */
+    public static function planoCodigoDe(?string $trialSource): ?string
+    {
+        return self::manuais()[$trialSource ?? '']['plano'] ?? null;
+    }
+
+    public static function diasDe(string $trialSource): int
+    {
+        return self::manuais()[$trialSource]['dias'] ?? (int) config('trial.validade_dias', 7);
+    }
+
+    /** Nome comercial do plano de um tipo de trial, para mensagem ao admin. */
+    public static function planoNomeDe(string $trialSource): string
+    {
+        $codigo = (string) self::planoCodigoDe($trialSource);
+
+        return (string) (\App\Models\SubscriptionPlan::where('codigo', $codigo)->value('nome') ?: ucfirst($codigo));
+    }
+
     public static function maximo(): float
     {
         return 0.0;

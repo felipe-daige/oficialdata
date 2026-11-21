@@ -29,6 +29,26 @@ class MatrizPlanos
     public static function itensCard(array $coluna): array
     {
         $caps = $coluna['plano']->capabilities ?? [];
+        if (($coluna['categoria'] ?? 'juridico') === SubscriptionPlan::CATEGORIA_INTEGRADOR) {
+            // O card do integrador É a tabela de atacado. Linha curta, valor na frente e rótulo no
+            // menor nome que ainda identifica o serviço: o card é estreito, e "Visualização de
+            // matrícula a R$ 3,90 + emolumento" quebrava em três linhas. O emolumento é dito uma
+            // vez só, na nota da cota ({@see cotaCard}). Cota mensal não entra porque ele não tem.
+            $itens = [];
+            foreach ([
+                'pesquisa_previa_bens' => 'Pesquisa prévia',
+                'registradores_matricula' => 'Matrícula',
+                'registradores_certidao' => 'Inteiro teor',
+            ] as $fonte => $rotulo) {
+                $taxa = (float) \App\Support\Consultas\PrecoOnr::paraPlano($fonte, $coluna['codigo'])['taxa'];
+                $itens[] = [$rotulo, 'R$ '.number_format($taxa, 2, ',', '.')];
+            }
+            $itens[] = ['Canal', 'API'];
+            $assentos = $coluna['valores']['assentos'];
+            $itens[] = ['Equipe', $assentos.' '.($assentos === 1 ? 'usuário' : 'usuários')];
+
+            return $itens;
+        }
         if (($coluna['categoria'] ?? 'juridico') === 'investigativo') {
             $assentos = $coluna['valores']['assentos'];
 
@@ -45,6 +65,9 @@ class MatrizPlanos
             $itens[] = [($caps['oab_somente_alertas'] ?? false) ? 'Alertas por OAB' : 'Processos por OAB ilimitados', $oabs.' '.($oabs === 1 ? 'OAB' : 'OABs')];
         }
         if ($caps['escada_ordinarias'] ?? false) {
+            if (($processos = (int) ($caps['processos_monitorados_inclusos'] ?? 0)) > 0) {
+                $itens[] = ['Processos acompanhados', (string) $processos];
+            }
             $itens[] = ['Consultas ordinárias', $caps['consultas_inclusas_mes'].'/mês'];
             // Um desconto só quando extras e relatórios têm o mesmo % (escada pública, 2026-10-14);
             // o topo cobra extra a custo + margem e relatório com %, então segue em duas linhas.
@@ -52,7 +75,7 @@ class MatrizPlanos
             $itens[] = $unico
                 ? ['Extras e relatórios', $caps['desconto_relatorios_pct'].'% de desconto']
                 : ['Extraordinárias e excedentes', self::cobrancaConsultas($caps)];
-            $itens[] = ['Partes · semanal', $caps['partes_inclusas'].' '.($caps['partes_inclusas'] === 1 ? 'combinação' : 'combinações')];
+            $itens[] = ['Partes · semanal', $caps['partes_inclusas'].' '.((int) $caps['partes_inclusas'] === 1 ? 'busca automática' : 'buscas automáticas')];
             foreach (['essencial' => 'Relatório Essencial', 'completo' => 'Relatório Completo'] as $tipo => $rotulo) {
                 if (($qtd = (int) ($caps['relatorios_'.$tipo.'_inclusos_mes'] ?? 0)) > 0) {
                     $itens[] = [$rotulo, $qtd.'/mês'];
@@ -63,7 +86,7 @@ class MatrizPlanos
             }
         } else {
             foreach ([
-                'processos_monitorados_inclusos' => ['Outros processos', ' incluídos'],
+                'processos_monitorados_inclusos' => ['Processos de terceiros', ' acompanhados'],
                 'consultas_inclusas_mes' => ['Consultas', '/mês'],
                 'certidoes_inclusas_mes' => ['Certidões de tribunais', '/mês'],
                 'protesto_divida_inclusas_mes' => ['Protesto e dívida ativa', '/mês'],
@@ -94,15 +117,16 @@ class MatrizPlanos
         return match ($rotulo) {
             'Processos por OAB ilimitados' => ['', $valor, ' com processos ilimitados'],
             'Alertas por OAB' => ['', $valor, ', só alertas'],
-            'Extras e relatórios' => ['', $valor, ' em extras e relatórios'],
+            'Extras e relatórios' => ['', $valor, ' em consultas extraordinárias, excedentes e relatórios'],
             'Demais relatórios' => ['', $valor, ' nos demais relatórios'],
             'Extraordinárias e excedentes' => preg_match('/^Custo \+ (R\$ [\d.,]+)/u', $valor, $c)
-                ? ['Extras a ', 'custo + '.$c[1], ' + impostos']
-                : ['Extras e excedentes — ', $valor, ''],
+                ? ['Consultas extraordinárias e excedentes a ', 'custo + '.$c[1], ' + impostos']
+                : ['Consultas extraordinárias e excedentes — ', $valor, ''],
             'Consultas ordinárias' => $porMes($valor) !== null
                 ? ['', $porMes($valor).' consultas gratuitas', ' por mês']
                 : ['Consultas gratuitas — ', $valor, ''],
-            'Partes · semanal' => ['', $valor, ' de partes por semana'],
+            'Processos acompanhados' => ['Acompanhamento de ', $valor.' '.((int) $valor === 1 ? 'processo' : 'processos'), ' incluído'],
+            'Partes · semanal' => ['', $valor, ' por novos processos, com verificação semanal'],
             'Relatório Essencial', 'Relatório Completo' => $porMes($valor) !== null
                 ? ['', $porMes($valor).' '.$rotulo, ' por mês']
                 : [$rotulo.' — ', $valor, ''],
@@ -114,13 +138,19 @@ class MatrizPlanos
             'Arquivos' => ['', $valor, ' de arquivos'],
             'Equipe' => ['', $valor, ''],
             'Sócios' => ['Empresas em que a pessoa é sócia, ', $valor, ''],
+            // Integrador (2026-10-30): valor na frente, serviço depois — o padrão da casa, e o que
+            // cabe no card sem quebrar. O "+ emolumento" mora na nota da cota, não em cada linha.
+            'Pesquisa prévia' => ['', $valor, ' na pesquisa prévia'],
+            'Matrícula' => ['', $valor, ' na matrícula'],
+            'Inteiro teor' => ['', $valor, ' no inteiro teor'],
+            'Canal' => ['Consultas pela ', $valor, ', sem cota'],
             'Ferramenta de investigação' => ['', 'Ferramenta de investigação', ', do CPF às empresas e bens'],
             default => [$rotulo.' — ', $valor, ''],
         };
     }
 
     /** Categorias de vitrine, na ordem de comunicação (advogado primeiro, CLAUDE.md). */
-    public const CATEGORIAS = ['juridico' => 'Jurídico', 'investigativo' => 'Investigativo'];
+    public const CATEGORIAS = ['juridico' => 'Jurídico', 'investigativo' => 'Investigativo', 'integrador' => 'Integrador'];
 
     /**
      * @param  array<string, array<string, mixed>>  $colunas
@@ -153,6 +183,33 @@ class MatrizPlanos
     public static function cotaCard(array $coluna): ?array
     {
         $caps = $coluna['plano']->capabilities ?? [];
+        // Integrador: o bloco de número grande não tem cota para mostrar (o plano não tem) nem,
+        // desde 31/10/2026, crédito de volta. Carrega a ECONOMIA contra o avulso da API, que é a
+        // oferta do plano. É aqui que o "+ emolumento" é dito, uma vez, em vez de em cada taxa.
+        //
+        // 🔴 O MENOR dos três descontos, com `floor`. Os reais são 71% na prévia, 74% na matrícula
+        // e 75% no inteiro teor; o card não leva "até", então anunciar o maior seria falso na
+        // prévia. Derivado da config — taxa nova entra no cálculo sem ninguém reescrever o número.
+        if (($coluna['categoria'] ?? 'juridico') === SubscriptionPlan::CATEGORIA_INTEGRADOR) {
+            $descontos = [];
+            foreach (\App\Support\Consultas\PrecoOnr::FONTES as $fonte) {
+                $avulso = (float) config("api.onr_taxas.{$fonte}", 0);
+                $plano = (float) config("planos.integradores.{$coluna['codigo']}.taxas.{$fonte}", 0);
+                if ($avulso > 0) {
+                    $descontos[] = (int) floor((1 - $plano / $avulso) * 100);
+                }
+            }
+            if ($descontos === []) {
+                return null;
+            }
+            $pct = (string) min($descontos);
+
+            return [
+                'numero' => '−'.$pct.'%', 'por' => '', 'rotulo' => 'na taxa de cartório',
+                'nota' => 'comparado ao avulso da API · emolumento à parte',
+                'data' => $pct,
+            ];
+        }
         if (($coluna['categoria'] ?? 'juridico') === 'investigativo') {
             $credito = (int) ($caps['credito_inclusas_mes'] ?? 0);
             $creditoTxt = $credito.' '.($credito === 1 ? 'consulta' : 'consultas').' de crédito por mês';
@@ -217,6 +274,7 @@ class MatrizPlanos
         'profissional' => 'Para o escritório pequeno',
         'escritorio' => 'Para escritórios em crescimento',
         'corporativo' => 'Para operações grandes',
+        'integrador' => 'Para quem revende por API',
     ];
 
     /**
@@ -247,7 +305,7 @@ class MatrizPlanos
             'Análise e relatórios' => [
                 ['bi', 'BI', null],
                 ['export', 'Exportação', null],
-                ['score_historico', 'Histórico de score fiscal', null],
+                ['score_historico', 'Histórico de score de risco', null],
                 ['clearance_full', 'Clearance completo (tributo item a item)', null],
                 ['pdf_executivo', 'PDF executivo', null],
             ],
@@ -437,6 +495,24 @@ class MatrizPlanos
      */
     private static function resumo(SubscriptionPlan $plano, array $caps, int $oabsN): array
     {
+        // Integrador (2026-10-30): o resumo é o do ATACADO. Sem este ramo ele cairia no texto do
+        // Gratuito, de onde herda as capabilities, e o card de quem revende falaria de alerta por OAB.
+        if (($caps['categoria'] ?? null) === SubscriptionPlan::CATEGORIA_INTEGRADOR) {
+            $real = fn (float $v): string => 'R$ '.number_format($v, 2, ',', '.');
+            // "R$ 2,90 / 3,90 / 4,90": o símbolo UMA vez. Repetido três vezes a linha estourava a
+            // célula da proposta em PDF, que é onde este resumo é lido.
+            $taxas = array_map(
+                fn (string $f) => number_format((float) \App\Support\Consultas\PrecoOnr::paraPlano($f, $plano->codigo)['taxa'], 2, ',', '.'),
+                \App\Support\Consultas\PrecoOnr::FONTES,
+            );
+            $taxas[0] = 'R$ '.$taxas[0];
+
+            return [
+                $real($plano->preco_mensal_centavos / 100).'/mês, sem cota e sem crédito',
+                'Cartório a '.implode(' / ', $taxas).' + emolumento',
+                'Consultas pela API, sem cota',
+            ];
+        }
         if ($caps['escada_ordinarias'] ?? false) {
             return [
                 $oabsN.' OABs com processos ilimitados',
@@ -463,8 +539,18 @@ class MatrizPlanos
                 $linhas[] = 'Alertas de intimação da sua OAB · '.$oabsN.' OAB'.($oabsN === 1 ? '' : 's');
             }
         }
+        // Cota de processos acompanhados e, só depois, o preço de quem passa dela (2026-10-31).
+        // "De terceiros" distingue da OAB, que é ilimitada — sem essa palavra o número pareceria um
+        // TETO do monitoramento, e ele não é.
+        $procInclusos = (int) ($caps['processos_monitorados_inclusos'] ?? 0);
+
+        if ($procInclusos > 0) {
+            $linhas[] = $n($procInclusos).' '.($procInclusos === 1 ? 'processo' : 'processos').' de terceiros acompanhados, inclusos';
+        }
+
         if (is_numeric($mensal = $caps['preco_mensal_processo'] ?? null)) {
-            $linhas[] = 'Processo monitorado por R$ '.number_format((float) $mensal, 2, ',', '.').'/mês';
+            $linhas[] = ($procInclusos > 0 ? 'Processo a mais: R$ ' : 'Processo monitorado por R$ ')
+                .number_format((float) $mensal, 2, ',', '.').'/mês';
         }
 
         // Certidões e consultas numa linha só (2026-10-08): abre espaço para o desconto sem o card crescer.
@@ -488,10 +574,6 @@ class MatrizPlanos
         if (($desconto = self::descontoAvulsa($caps)) !== null) {
             $linhas[] = 'Passou da cota? '.$desconto.'% de desconto nas consultas';
         }
-        if (($proc = $caps['processos_monitorados_inclusos'] ?? null) !== null) {
-            $linhas[] = $n($proc).' '.((int) $proc === 1 ? 'processo' : 'processos').' de terceiros';
-        }
-
         $assentos = (int) $plano->assentos_inclusos;
         $linhas[] = $assentos >= 9999
             ? 'Usuários ilimitados'

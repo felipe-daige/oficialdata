@@ -16,6 +16,12 @@ use RuntimeException;
 class EnvioWhatsappException extends RuntimeException
 {
     /**
+     * A origem RECUSOU (resposta de erro): nada saiu. Distingue de timeout/"200 sem id", em que a
+     * mensagem pode ter saído — só a recusa permite tentar outro formato sem duplicar.
+     */
+    public bool $recusada = false;
+
+    /**
      * Traduz a recusa da Evolution para uma frase com conserto.
      *
      * `exists:false` é a recusa mais comum e a única que a pessoa resolve sozinha (conferir o
@@ -28,11 +34,17 @@ class EnvioWhatsappException extends RuntimeException
 
         foreach ($mensagens as $item) {
             if (is_array($item) && array_key_exists('exists', $item) && $item['exists'] === false) {
-                return new self('Este número não tem WhatsApp.');
+                $e = new self('Este número não tem WhatsApp.');
+                $e->recusada = true;
+
+                return $e;
             }
         }
 
-        return new self('O WhatsApp recusou o envio. Nada foi registrado — confira o número e tente de novo.');
+        $e = new self('O WhatsApp recusou o envio. Nada foi registrado — confira o número e tente de novo.');
+        $e->recusada = true;
+
+        return $e;
     }
 
     /** Respondeu 200, mas sem o id da mensagem: não há o que casar com o eco do webhook. */

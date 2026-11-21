@@ -35,10 +35,46 @@ class PricingCatalogService
         return (float) $this->comercial->valor('minimum_deposit', self::MINIMUM_DEPOSIT);
     }
 
+    // Piso do Pix da PRIMEIRA consulta (decisão do Felipe, 20/11/2026): a conta que nunca depositou
+    // paga no Pix o valor da consulta que está montando, em vez do mínimo de R$ 100; da segunda em
+    // diante volta o depósito normal. R$ 5 é o menor valor que o Asaas cobra (o cartão recusa
+    // abaixo disso, medido nos depósitos de admin de R$ 1 e R$ 2); o troco fica como saldo.
+    public const MINIMO_PRIMEIRA_CONSULTA = 5.00;
+
     /** Piso do depósito para QUEM age: o do catálogo, ou o de admin. */
-    public function minimoPara(?User $ator): float
+    public function minimoPara(?User $ator, bool $primeiraConsulta = false): float
     {
-        return $ator?->is_admin ? self::MINIMO_ADMIN : $this->getMinimumDeposit();
+        if ($ator?->is_admin) {
+            return self::MINIMO_ADMIN;
+        }
+        if ($primeiraConsulta && $ator !== null && $this->primeiraConsultaLiberada($ator)) {
+            return min(self::MINIMO_PRIMEIRA_CONSULTA, $this->getMinimumDeposit());
+        }
+
+        return $this->getMinimumDeposit();
+    }
+
+    /** A conta (pelo dono) ainda não teve nenhum depósito confirmado. */
+    public function primeiraConsultaLiberada(User $user): bool
+    {
+        return ! $this->userHasFirstPurchase($user->accountOwner());
+    }
+
+    /**
+     * Quanto o Pix da primeira consulta cobra para cobrir `custo` com o saldo atual, ou null se a
+     * conta não tem direito (já depositou) ou o saldo já cobre. Arredonda para cima ao centavo.
+     */
+    public function valorPixPrimeiraConsulta(User $user, float $custo, float $saldo): ?float
+    {
+        $falta = round($custo - max(0.0, $saldo), 2);
+        // Só o DONO: membro de equipe responde também ao teto de gasto da conta, que o Pix não move.
+        if ($falta <= 0 || $user->accountOwner()->id !== $user->id || ! $this->primeiraConsultaLiberada($user)) {
+            return null;
+        }
+        $valor = max(self::MINIMO_PRIMEIRA_CONSULTA, ceil($falta * 100) / 100);
+
+        // Acima do depósito normal não há o que facilitar: a tela segue para a recarga comum.
+        return $valor < $this->getMinimumDeposit() ? $valor : null;
     }
 
     public function getFirstPurchaseLockedProducts(): array
@@ -113,11 +149,11 @@ class PricingCatalogService
      * Depósito livre: o valor escolhido pelo usuário, desde que acima do mínimo.
      * Devolve `null` abaixo do piso — é o guard de cobrança de todo o caminho de pagamento.
      */
-    public function buildCustomDeposit(float $amount, ?User $ator = null): ?array
+    public function buildCustomDeposit(float $amount, ?User $ator = null, bool $primeiraConsulta = false): ?array
     {
         $normalizedAmount = round($amount, 2);
 
-        if ($normalizedAmount < $this->minimoPara($ator)) {
+        if ($normalizedAmount < $this->minimoPara($ator, $primeiraConsulta)) {
             return null;
         }
 
@@ -140,7 +176,7 @@ class PricingCatalogService
      * vem do usuário e o piso, do catálogo comercial. Qualquer outro slug é
      * inválido de propósito: o preço nunca vem do front.
      */
-    public function resolveCheckoutSelection(string $slug, mixed $amount = null, ?User $ator = null): ?array
+    public function resolveCheckoutSelection(string $slug, mixed $amount = null, ?User $ator = null, bool $primeiraConsulta = false): ?array
     {
         if ($slug !== 'custom') {
             return null;
@@ -152,7 +188,7 @@ class PricingCatalogService
             return null;
         }
 
-        return $this->buildCustomDeposit($normalizedAmount, $ator);
+        return $this->buildCustomDeposit($normalizedAmount, $ator, $primeiraConsulta);
     }
 
     /**

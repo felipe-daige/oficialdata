@@ -23,7 +23,7 @@ use Illuminate\Support\Facades\DB;
  *
  * Volume de compras (regra canônica de MOVIMENTO por participante):
  *  - EFD: entradas não canceladas com dedup P1 escopado ao participante
- *    (BiService::dedupParticipanteSql — MESMA regra da ficha/dossiê/Score Fiscal).
+ *    (BiService::dedupParticipanteSql — MESMA regra da ficha/dossiê/Score de Risco).
  *  - XML: entradas (exceto devolução) cujo emitente é o fornecedor; a chave que já
  *    existe em efd_notas NÃO entra (EFD vence, espelha NotaFiscalService::listarUnificadas).
  *
@@ -32,7 +32,7 @@ use Illuminate\Support\Facades\DB;
  * É a MESMA fonte do Score de Risco e do alerta `certidao_positiva`, então as telas não
  * divergem. Certidão irregular = subscore de certidão > 0 (classificação já feita pelo
  * CertidaoBadge dentro do RiskScoreService). Situação cadastral vem do `dados_consultados`
- * persistido junto ao score. Ver docs/produtos/score-fiscal/alertas/README.md ("fonte única").
+ * persistido junto ao score. Ver docs/produtos/score-risco/alertas/README.md ("fonte única").
  */
 class CruzamentosConsultasClearanceService
 {

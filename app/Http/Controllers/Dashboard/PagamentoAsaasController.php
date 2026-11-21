@@ -24,10 +24,12 @@ class PagamentoAsaasController extends Controller
             'amount' => ['required', 'numeric'],
             'documento' => ['nullable', 'string', 'max:32'],
             'forma' => ['nullable', 'string', 'in:'.implode(',', CriarDepositoAsaas::FORMAS)],
+            // Pix da primeira consulta (revisão da consulta): piso de R$ 5, conferido no serviço.
+            'primeira_consulta' => ['nullable', 'boolean'],
         ]);
 
         try {
-            $payment = $criar->execute($request->user(), (float) $dados['amount'], $dados['documento'] ?? null, $dados['forma'] ?? null);
+            $payment = $criar->execute($request->user(), (float) $dados['amount'], $dados['documento'] ?? null, $dados['forma'] ?? null, (bool) ($dados['primeira_consulta'] ?? false));
         } catch (RuntimeException $e) {
             return response()->json(['error' => $e->getMessage()], 422);
         }

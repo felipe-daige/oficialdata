@@ -595,16 +595,18 @@ class ConsultaController extends Controller
             $dados = $resultado?->resultado_dados ?? [];
         }
 
-        $scores = $this->riskScore->calcularScores($dados);
-        $classificacao = $this->riskScore->classificarComCobertura($scores);
-        $total = $this->riskScore->calcularScoreTotal($scores);
-        $motivos = $this->riskScore->motivosIrregularidade($scores, $dados);
-        $motivosTexto = $motivos !== [] ? implode(' · ', $motivos).'.' : '';
+        // Score de Risco por eixos (13/11/2026): o pior eixo define o selo.
+        $avaliacao = $this->riskScore->avaliar($dados);
+        $classificacao = $avaliacao['classificacao'];
+        $total = $avaliacao['score_total'];
+        $falta = (string) ($avaliacao['cobertura']['falta'] ?? '');
+        $motivos = $this->riskScore->motivosOrdenados($avaliacao['eixos']);
+        $motivosTexto = $motivos !== [] ? implode(' · ', array_slice($motivos, 0, 4)).'.' : '';
 
         $detalhe = match ($classificacao) {
             'critico', 'alto', 'medio' => trim($motivosTexto.($total !== null ? ' Score '.$total.'/100.' : '')),
-            'baixo' => 'Score '.$total.'/100 — fontes avaliadas regulares.',
-            'inconclusivo' => $this->riskScore->resumoCobertura($scores).'. '.$this->riskScore->faltaParaConcluir($scores),
+            'baixo' => 'Sem apontamentos em '.count($avaliacao['cobertura']['eixos_cobertos'] ?? []).' eixos consultados.',
+            'inconclusivo' => $falta,
             default => 'Consulta sem dados avaliáveis para o score de risco.',
         };
 
@@ -623,11 +625,11 @@ class ConsultaController extends Controller
                 'baixo' => 'check-circle',
                 default => 'info-circle',
             },
-            // Consulta incompleta não tem irregularidade para citar: o motivo curto é o que falta
+            // Sem apontamento e sem cobertura não há irregularidade para citar: o motivo curto é o que falta
             // consultar — senão o selo cinza chegava sozinho, sem dizer o que fazer.
             'motivo_curto' => $motivos !== []
                 ? implode(' · ', array_slice($motivos, 0, 2))
-                : ($classificacao === 'inconclusivo' ? $this->riskScore->faltaParaConcluir($scores) : null),
+                : ($classificacao === 'inconclusivo' ? $falta : null),
             'score_total' => $total,
             'consultas_realizadas' => $this->normalizeConsultasRealizadas($dados, $resultado),
             'dados' => $dados,
@@ -1524,6 +1526,11 @@ class ConsultaController extends Controller
                 ->filter(fn (MonitoramentoAssinatura $a) => $a->plano_id !== null)
                 ->map(fn (MonitoramentoAssinatura $a) => $a->alvoTipo().':'.($a->grupo_id ?? $a->cliente_id ?? $a->participante_id))
                 ->unique()->values()->all(),
+            // Busca Processual Nacional (produto próprio) no catálogo — só admin/user 1. Item à
+            // parte do `fontes[]` (orquestração multi-tribunal, preço único); `null` esconde.
+            'buscaNacional' => $user->podeBuscaNacional()
+                ? app(\App\Services\Investigacao\FontesInvestigacaoCompleta::class)->itemBuscaNacional($user->accountOwner())
+                : null,
         ];
 
         if ($this->isAjaxRequest($request)) {
@@ -1531,6 +1538,40 @@ class ConsultaController extends Controller
         }
 
         return view(self::AUTH_LAYOUT_VIEW, array_merge(['initialView' => $fontesView], $data));
+    }
+
+    /**
+     * Busca Processual Nacional avulsa a partir do catálogo de Consultas — gated admin/user 1 no
+     * ATOR. Desacoplada do `fontes[]`: reusa o motor único via {@see DispararBuscaNacionalWeb} com
+     * origem avulsa ('consulta'); o lote cai no histórico de sempre.
+     */
+    public function buscaNacionalAvulsa(Request $request): JsonResponse
+    {
+        $user = Auth::user();
+
+        if (! $user->podeBuscaNacional()) {
+            return response()->json(['success' => false, 'error' => 'Busca processual nacional indisponível para esta conta.'], 403);
+        }
+
+        $validated = $request->validate([
+            'cpf_cnpj' => ['required', 'string', 'max:20'],
+            'cliente_id' => ['nullable', 'integer'],
+            'finalidade' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        ['documento' => $documento, 'tipo_pessoa' => $tipoPessoa, 'motivo' => $motivoInvalido]
+            = $this->classificarDocumentoAlvo($validated['cpf_cnpj']);
+
+        if ($motivoInvalido !== null) {
+            return response()->json(['success' => false, 'error' => 'Informe um CPF ou CNPJ válido.'], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        $lote = app(\App\Services\Investigacao\DispararBuscaNacionalWeb::class)->disparar(
+            $user, $request, $documento, $tipoPessoa, $validated['cliente_id'] ?? null,
+            $validated['finalidade'] ?? null, 'consulta',
+        );
+
+        return response()->json(['success' => true, 'lote_id' => $lote->id]);
     }
 
     /**
@@ -1747,6 +1788,59 @@ class ConsultaController extends Controller
      */
     public function calcularCustoFontes(Request $request): JsonResponse
     {
+        $chaveBusca = \App\Support\Api\PrecoBuscaNacional::CHAVE_COTA;
+        $fontes = (array) $request->input('fontes', []);
+        if (! in_array($chaveBusca, $fontes, true)) {
+            return $this->calcularCustoFontesComum($request);
+        }
+
+        // Busca Processual Nacional selecionada como card comum (19/11/2026): não é fonte do
+        // catálogo, é orquestração multi-tribunal com preço ÚNICO por alvo
+        // ({@see \App\Support\Api\PrecoBuscaNacional}). Sai do `fontes[]` antes do cálculo
+        // comum e soma por cima, com o mesmo preço que o card exibe.
+        $user = Auth::user();
+        if (! $user->podeBuscaNacional()) {
+            return response()->json(['success' => false, 'error' => 'Busca processual nacional indisponível para esta conta.'], Response::HTTP_FORBIDDEN);
+        }
+        $quantidade = (int) $request->validate(['quantidade' => 'required|integer|min:1|max:1000'])['quantidade'];
+        $item = app(\App\Services\Investigacao\FontesInvestigacaoCompleta::class)->itemBuscaNacional($user->accountOwner());
+        $precoBusca = round((float) $item['preco'], 2);
+        $custoBusca = round($precoBusca * $quantidade, 2);
+        $restantes = array_values(array_diff($fontes, [$chaveBusca]));
+
+        if ($restantes === []) {
+            return response()->json([
+                'success' => true, 'custo_total_reais' => $custoBusca,
+                'preco_por_alvo_reais' => $precoBusca, 'preco_bruto_por_alvo_reais' => $precoBusca,
+                'desconto_por_alvo_reais' => 0, 'desconto_total_reais' => 0, 'kit' => null,
+                'preco_estimado' => false, 'preco_uniforme' => true, 'fontes_resumo' => [], 'alvos_sem_fonte' => 0,
+                'franquia_celulas_cobertas' => 0, 'franquia_por_fonte' => [],
+                'saldo_disponivel_reais' => $this->saldoService->getBalance($user),
+                'saldo_suficiente' => $this->saldoService->hasEnough($user, $custoBusca),
+                'cap_gratuito' => null,
+                'monitoravel' => ['custo_ciclo_reais' => 0, 'alvos' => 0, 'barradas' => [$chaveBusca], 'freq_min_dias' => 1],
+            ]);
+        }
+
+        $request->merge(['fontes' => $restantes]);
+        $resposta = $this->calcularCustoFontesComum($request);
+        $dados = $resposta->getData(true);
+        if (! ($dados['success'] ?? false)) {
+            return $resposta;
+        }
+        $dados['custo_total_reais'] = round((float) $dados['custo_total_reais'] + $custoBusca, 2);
+        foreach (['preco_por_alvo_reais', 'preco_bruto_por_alvo_reais'] as $campo) {
+            if (isset($dados[$campo])) {
+                $dados[$campo] = round((float) $dados[$campo] + $precoBusca, 2);
+            }
+        }
+        $dados['saldo_suficiente'] = $this->saldoService->hasEnough($user, (float) $dados['custo_total_reais']);
+
+        return response()->json($dados, $resposta->status());
+    }
+
+    private function calcularCustoFontesComum(Request $request): JsonResponse
+    {
         $user = Auth::user();
         $catalogo = app(\App\Services\Advocacia\CatalogoFontesAvulsas::class);
 
@@ -1807,6 +1901,7 @@ class ConsultaController extends Controller
             'dados_pf.*.email' => ['nullable', 'string', 'max:120', 'email:rfc'],
         ]);
 
+        \App\Support\Consultas\CndEstadualAdministrativa::validarEntrada($request, $validated['fontes']);
         $invalidas = array_diff($validated['fontes'], $catalogo->chavesDisponiveis(userId: Auth::id()));
         if ($invalidas !== []) {
             return response()->json([
@@ -1878,6 +1973,11 @@ class ConsultaController extends Controller
         }
 
         $celulasCobertasPelaFranquia = [];
+        // Quanto, em R$, a cota tirou do total. É a diferença medida (antes × depois de
+        // `aplicarFranquia`), nunca uma reconstrução a partir do preço de tabela: o cartório
+        // coberto continua pagando emolumento + taxa, então "preço cheio × células cobertas"
+        // anunciaria uma economia que não existe.
+        $franquiaValorCoberto = 0.0;
         if (\App\Services\Consultas\CndEstadualMultiUf::solicitada($validated['fontes'], $contextos->all())) {
             $multi = app(\App\Services\Consultas\CndEstadualMultiUf::class);
             $grupos = $multi->grupos($validated['fontes'], $contextos->all(), \App\Services\Consultas\Aplicabilidade\Modo::PREVIEW);
@@ -1897,6 +1997,9 @@ class ConsultaController extends Controller
                 'preco_uniforme' => false, 'fontes_resumo' => [], 'alvos_sem_fonte' => 0,
                 'cnd_estadual_resumo' => array_values($orcamento['linhas']),
                 'franquia_celulas_cobertas' => $orcamento['cota'],
+                // A multi-UF cota por GRUPO, não por fonte: o detalhe por fonte vive em
+                // `cnd_estadual_resumo`, que já traz o `cota` de cada UF.
+                'franquia_por_fonte' => [],
                 'saldo_disponivel_reais' => $this->saldoService->getBalance($user),
                 'saldo_suficiente' => $this->saldoService->hasEnough($user, $orcamento['total']),
                 'cap_gratuito' => $orcamento['total'] <= 0 ? $this->pricingCatalogService->gratuitoCapStatus($user, $orcamento['quantidade']) : null,
@@ -1907,6 +2010,7 @@ class ConsultaController extends Controller
             // Sem contexto não há preço real de fonte de repasse — o número é piso de vitrine.
             $fontesPreview = $matriz->fontesAplicaveis();
             $preco = $catalogo->precificar($fontesPreview, (int) $user->id);
+            $pisoBuscaAplicado = (bool) ($preco['piso_busca_aplicado'] ?? false);
             $custoTotal = round($preco['total'] * $validated['quantidade'], 2);
             $descontoTotal = round($preco['desconto_reais'] * $validated['quantidade'], 2);
             $abatimentoPreconsultas = 0.0;
@@ -1928,6 +2032,7 @@ class ConsultaController extends Controller
                 $alvo,
                 (string) ($validated['tab_id'] ?? ''),
             ));
+            $pisoBuscaAplicado = $porAlvo->contains(fn ($p) => (bool) ($p['piso_busca_aplicado'] ?? false));
 
             // Cota do plano (fix #1, 2026-09-30): a MESMA leitura do débito
             // (`ExecutarLoteAvulsoService::aplicarFranquia`, que só LÊ a cota via
@@ -1943,6 +2048,7 @@ class ConsultaController extends Controller
             // da soma. Inofensivo pra cota: o LIMITE é por eixo (`FranquiaCota::alocar` soma
             // `unidades` num pool só), a chave de alvo é só o rótulo que liga a célula de volta ao
             // preço dela — qualquer rótulo único por linha serve igualmente bem.
+            $totalAntesDaCota = round((float) $porAlvo->sum('total'), 2);
             try {
                 ['precos_por_alvo' => $porAlvoCotado, 'cobertas' => $celulasCobertasPelaFranquia] = app(
                     \App\Services\Consultas\ExecutarLoteAvulsoService::class
@@ -1956,6 +2062,7 @@ class ConsultaController extends Controller
                 ], Response::HTTP_TOO_MANY_REQUESTS);
             }
             $porAlvo = collect($porAlvoCotado);
+            $franquiaValorCoberto = max(0.0, round($totalAntesDaCota - (float) $porAlvo->sum('total'), 2));
 
             $preco = $porAlvo->first();
             $custoTotal = round((float) $porAlvo->sum('total'), 2);
@@ -2024,6 +2131,22 @@ class ConsultaController extends Controller
             $alvosMonitoraveis = $alvosMonitoraveis > 0 ? (int) $validated['quantidade'] : 0;
         }
 
+        // Quais FONTES a cota cobriu, e em quantos alvos. O count sozinho não dá para riscar o
+        // preço da linha certa na revisão: num carrinho de 5 consultas com cota para 2, "2 células
+        // cobertas" não diz QUAIS, e a tela voltava a imprimir o preço cheio em todas elas.
+        // Cartório ONR coberto NÃO sai a R$ 0 (emolumento + taxa do degrau, 2026-10-27) — vai
+        // marcado para a tela dizer "na cota" sem prometer gratuidade.
+        $franquiaPorFonte = [];
+        foreach ($celulasCobertasPelaFranquia as $celula) {
+            $chaveFonte = (string) $celula['fonte'];
+            $franquiaPorFonte[$chaveFonte] ??= [
+                'chave' => $chaveFonte,
+                'alvos' => 0,
+                'onr' => in_array($chaveFonte, \App\Support\Consultas\PrecoOnr::FONTES, true),
+            ];
+            $franquiaPorFonte[$chaveFonte]['alvos']++;
+        }
+
         $this->registrarCustoCalculado($user, $validated, (float) $custoTotal);
 
         return response()->json([
@@ -2050,8 +2173,27 @@ class ConsultaController extends Controller
             // `custo_total_reais` acima. Sem consumidor na tela ainda (parte 3 renderiza); existe
             // para o preview parar de mentir mais caro que o débito real (fix #1, 2026-09-30).
             'franquia_celulas_cobertas' => count($celulasCobertasPelaFranquia),
+            // Unidades da cota que isso gasta: a busca processual de preço único conta 1 por alvo,
+            // não 1 por tribunal (10/11/2026). É o número que a tela mostra ao lado do botão.
+            // O total inclui o mínimo por busca de processos (preço único): a tela diz isso.
+            'piso_busca_aplicado' => $pisoBuscaAplicado,
+            'franquia_unidades' => \App\Support\Consultas\BuscaProcessual::ativa()
+                ? app(\App\Services\Consultas\FranquiaCota::class)->unidades($user, $celulasCobertasPelaFranquia)
+                : null,
+            // Fonte a fonte, para a revisão riscar o preço e escrever "incluída no plano" na
+            // linha exata em vez de anunciar o valor cheio de algo que não vai ser debitado.
+            'franquia_por_fonte' => array_values($franquiaPorFonte),
+            // Quanto a cota abateu do total, para o Resumo mostrar a linha da economia em vez de
+            // deixar "Preço por alvo" cheio ao lado de um Total menor, sem explicar a diferença.
+            'franquia_valor_coberto_reais' => $franquiaValorCoberto,
             'saldo_disponivel_reais' => $this->saldoService->getBalance($user),
             'saldo_suficiente' => $this->saldoService->hasEnough($user, $custoTotal),
+            // Pix da primeira consulta (20/11/2026): conta que nunca depositou paga no Pix o que falta
+            // para ESTE lote (piso R$ 5) em vez do depósito mínimo. Null = segue a recarga normal.
+            // Valor estimado ("a partir de") não vira cobrança: o Pix precisa do número exato.
+            'pix_primeira_consulta_reais' => $estimado ? null : $this->pricingCatalogService->valorPixPrimeiraConsulta(
+                $user, (float) $custoTotal, (float) $this->saldoService->getBalance($user)
+            ),
             // Seleção sem custo passa pelo cap de gratuitas, não pelo saldo — devolvido aqui pra
             // a tela avisar ANTES do submit, em vez de o usuário levar 402 ao executar.
             'cap_gratuito' => $custoTotal <= 0 && $abatimentoPreconsultas <= 0
@@ -3356,6 +3498,186 @@ class ConsultaController extends Controller
      */
     public function executarFontes(Request $request): JsonResponse
     {
+        if (! $request->has('pedido_busca') && Auth::check()
+            && in_array(\App\Support\Api\PrecoBuscaNacional::CHAVE_COTA, (array) $request->input('fontes', []), true)) {
+            return $this->executarComBuscaNacional($request);
+        }
+        if (! $request->has('pedido_busca') || ! Auth::check()) {
+            return $this->executarFontesUmaVez($request);
+        }
+        $request->validate(['pedido_busca' => 'required|uuid', 'tab_id' => 'required|same:pedido_busca']);
+        $payload = $request->except(['_token']);
+        ksort($payload);
+        $hash = hash('sha256', json_encode($payload, JSON_THROW_ON_ERROR));
+
+        return \Illuminate\Support\Facades\DB::transaction(function () use ($request, $hash) {
+            // A trava cobre também a ausência do lote: duas primeiras tentativas não debitam juntas.
+            \App\Models\User::whereKey(Auth::id())->lockForUpdate()->firstOrFail();
+            $lote = \App\Models\ConsultaLote::where('user_id', Auth::id())
+                ->where('tab_id', $request->input('pedido_busca'))->first();
+            if ($lote) {
+                $pedido = $lote->resultado_resumo['pedido_busca'] ?? [];
+                if (($pedido['hash'] ?? null) !== $hash || ! isset($pedido['resposta'])) {
+                    return response()->json(['success' => false, 'error' => 'Este pedido já foi registrado. Confira a busca existente antes de iniciar outra.',
+                        'consulta_lote_id' => $lote->id], 409);
+                }
+
+                return response()->json($pedido['resposta'])->header('Idempotent-Replayed', 'true');
+            }
+            $resposta = $this->executarFontesUmaVez($request);
+            $dados = $resposta->getData(true);
+            if (($dados['success'] ?? false) && isset($dados['consulta_lote_id'])) {
+                $lote = \App\Models\ConsultaLote::where('user_id', Auth::id())->findOrFail($dados['consulta_lote_id']);
+                $resumo = $lote->resultado_resumo ?? [];
+                $cobertura = [];
+                foreach ((array) $lote->fontes_selecionadas as $chave) {
+                    $prova = config('varredura_judicial.fontes.'.$chave);
+                    $fonte = app(\App\Services\Consultas\FonteRegistry::class)->get($chave);
+                    if (is_array($prova) && $fonte instanceof \App\Services\Consultas\Contracts\FonteProcessual) {
+                        $cobertura[$chave] = ['limite' => $prova['limite'],
+                            'tribunais' => $fonte->tribunaisAtendidos(), 'graus' => $fonte->grausAtendidos()];
+                    }
+                }
+                $resumo['pedido_busca'] = ['hash' => $hash, 'resposta' => $dados, 'cobertura' => $cobertura];
+                $lote->update(['resultado_resumo' => $resumo]);
+            }
+
+            return $resposta;
+        });
+    }
+
+    /**
+     * Busca Processual Nacional marcada como card comum no catálogo (19/11/2026). Ela não é fonte
+     * do catálogo: sai do `fontes[]`, o resto segue o lote de sempre e, para cada alvo, a busca
+     * nacional é disparada pelo motor próprio ({@see \App\Services\Investigacao\DispararBuscaNacionalWeb}),
+     * que cobra o preço único e cai no histórico. Alvo que nenhum tribunal atende não é cobrado.
+     */
+    private function executarComBuscaNacional(Request $request): JsonResponse
+    {
+        $user = Auth::user();
+        $chaveBusca = \App\Support\Api\PrecoBuscaNacional::CHAVE_COTA;
+        if (! $user->podeBuscaNacional()) {
+            return response()->json(['success' => false, 'error' => 'Busca processual nacional indisponível para esta conta.'], Response::HTTP_FORBIDDEN);
+        }
+
+        $validated = $request->validate([
+            'participante_ids' => 'nullable|array|max:1000',
+            'participante_ids.*' => 'integer',
+            'cliente_ids' => 'nullable|array|max:1000',
+            'cliente_ids.*' => 'integer',
+            'finalidade_sensivel' => 'nullable|string|max:2000',
+            'frequencia' => 'nullable|string|max:20',
+        ]);
+
+        if (\App\Support\FrequenciaMonitoramento::repete((string) ($validated['frequencia'] ?? \App\Support\FrequenciaMonitoramento::UMA_VEZ))) {
+            return response()->json([
+                'success' => false,
+                'error' => 'A busca processual nacional não entra em monitoramento recorrente. Desmarque-a para contratar a repetição.',
+            ], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        $finalidade = trim((string) ($validated['finalidade_sensivel'] ?? ''));
+        $min = (int) config('advocacia.sensivel.finalidade_min', 10);
+        if (mb_strlen($finalidade) < $min) {
+            return response()->json([
+                'success' => false,
+                'error' => "Consulta a dado sensível exige declaração de finalidade (mínimo {$min} caracteres) "
+                    .'para o exercício regular de direitos (LGPD art. 11).',
+                'requer_finalidade_sensivel' => true,
+                'base_legal' => config('advocacia.sensivel.base_legal'),
+            ], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        // Alvos da busca: os MESMOS do lote, lidos do banco do usuário (nunca do payload).
+        $alvos = Participante::where('user_id', $user->id)
+            ->whereIn('id', array_values(array_unique($validated['participante_ids'] ?? [])))
+            ->pluck('documento')
+            ->map(fn ($doc) => ['documento' => (string) $doc, 'cliente_id' => null])
+            ->concat(\App\Models\Cliente::where('user_id', $user->id)
+                ->whereIn('id', array_values(array_unique($validated['cliente_ids'] ?? [])))
+                ->get(['id', 'documento'])
+                ->map(fn ($c) => ['documento' => (string) $c->documento, 'cliente_id' => (int) $c->id]))
+            ->filter(fn (array $a) => trim($a['documento']) !== '')
+            ->values();
+
+        if ($alvos->isEmpty()) {
+            return response()->json([
+                'success' => false,
+                'error' => 'Selecione ao menos um alvo com CPF ou CNPJ para a busca processual nacional.',
+            ], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        $restantes = array_values(array_diff((array) $request->input('fontes', []), [$chaveBusca]));
+        $dados = null;
+        $status = Response::HTTP_OK;
+        if ($restantes !== []) {
+            $request->merge(['fontes' => $restantes]);
+            $resposta = $this->executarFontesUmaVez($request);
+            $dados = $resposta->getData(true);
+            if (! ($dados['success'] ?? false)) {
+                return $resposta;
+            }
+            $status = $resposta->status();
+        }
+
+        $disparador = app(\App\Services\Investigacao\DispararBuscaNacionalWeb::class);
+        $lotes = [];
+        $falhas = [];
+        foreach ($alvos as $alvo) {
+            ['documento' => $documento, 'tipo_pessoa' => $tipoPessoa, 'motivo' => $motivo]
+                = $this->classificarDocumentoAlvo($alvo['documento']);
+            if ($motivo !== null) {
+                $falhas[] = 'documento inválido';
+
+                continue;
+            }
+            try {
+                // Requisição limpa: o alvo da busca nacional não herda campos do lote comum.
+                $lotes[] = $disparador->disparar(
+                    $user, new Request(['cpf_cnpj' => $documento]), $documento, $tipoPessoa,
+                    $alvo['cliente_id'], $finalidade, 'consulta',
+                )->id;
+            } catch (\Symfony\Component\HttpKernel\Exception\HttpExceptionInterface $e) {
+                $falhas[] = $e->getMessage();
+            } catch (\App\Services\Consultas\Exceptions\SaldoInsuficiente) {
+                $falhas[] = 'saldo insuficiente.';
+            } catch (\Illuminate\Validation\ValidationException $e) {
+                $falhas[] = collect($e->errors())->flatten()->first() ?? 'dados inválidos.';
+            } catch (\Throwable $e) {
+                report($e);
+                $falhas[] = 'falha ao iniciar.';
+            }
+        }
+
+        $aviso = $falhas === [] ? null
+            : 'Busca processual nacional não iniciada em '.count($falhas).' alvo(s): '.implode(' ', array_unique($falhas));
+
+        if ($dados !== null) {
+            $dados['busca_nacional_lote_ids'] = $lotes;
+            if ($aviso !== null) {
+                $dados['aviso'] = $aviso;
+            }
+
+            return response()->json($dados, $status);
+        }
+
+        if ($lotes === []) {
+            return response()->json(['success' => false, 'error' => $aviso ?? 'Não foi possível iniciar a busca processual nacional.'], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        return response()->json([
+            'success' => true,
+            'consulta_lote_id' => $lotes[0],
+            'busca_nacional_lote_ids' => $lotes,
+            'aviso' => $aviso,
+            'redirect_url' => count($lotes) === 1
+                ? route('app.consulta.lote.show', ['id' => $lotes[0]])
+                : route('app.consulta.historico'),
+        ]);
+    }
+
+    private function executarFontesUmaVez(Request $request): JsonResponse
+    {
         if (! Auth::check()) {
             return response()->json(['success' => false, 'error' => 'Usuário não autenticado.'], Response::HTTP_UNAUTHORIZED);
         }
@@ -3368,7 +3690,9 @@ class ConsultaController extends Controller
             'participante_ids.*' => 'integer|exists:participantes,id',
             'cliente_ids' => 'nullable|array|max:1000',
             'cliente_ids.*' => 'integer|exists:clientes,id',
-            'fontes' => 'required|array|min:1|max:40',
+            // Teto de 40 virou 80 em 14/11/2026: o kit da varredura judicial passou de 40 fontes no CNPJ
+            // (AP, MA e RO pelo PJe). O teto só barra payload absurdo; o catálogo filtra o resto.
+            'fontes' => 'required|array|min:1|max:80',
             'fontes.*' => 'string|max:40',
             'cliente_id' => 'nullable|integer|exists:clientes,id',
             'tab_id' => 'required|string|max:36',
@@ -3480,6 +3804,7 @@ class ConsultaController extends Controller
         ]);
 
         $fontesSelecionadas = array_values(array_unique($validated['fontes']));
+        \App\Support\Consultas\CndEstadualAdministrativa::validarEntrada($request, $fontesSelecionadas);
         $invalidas = array_diff($fontesSelecionadas, $catalogo->chavesDisponiveis(userId: Auth::id()));
         if ($invalidas !== []) {
             return response()->json([
@@ -3890,7 +4215,7 @@ class ConsultaController extends Controller
                     'tab_id' => $validated['tab_id'],
                     'cliente_id' => $validated['cliente_id'] ?? null,
                     'finalidade_sensivel' => $finalidadeSensivel,
-                    'total_confirmado' => $request->attributes->get('consulta_total_confirmado'),
+                    'total_confirmado' => $validated['total_confirmado'] ?? $request->attributes->get('consulta_total_confirmado'),
                     'telefone_direto' => $fontesSelecionadas === ['titular_telefone'] && $alvos->count() === 1 && $frequenciaDias === null,
                     'frequencia_dias' => $frequenciaDias,
                     'origem' => \App\Support\TelaOrigemConsulta::daRequisicao($request),
@@ -3976,12 +4301,20 @@ class ConsultaController extends Controller
 
         $validated = $request->validate([
             'nome' => 'required|string|max:120',
-            'fontes' => 'required|array|min:1|max:40',
+            // Teto de 40 virou 80 em 14/11/2026: o kit da varredura judicial passou de 40 fontes no CNPJ
+            // (AP, MA e RO pelo PJe). O teto só barra payload absurdo; o catálogo filtra o resto.
+            'fontes' => 'required|array|min:1|max:80',
             'fontes.*' => 'string|max:40',
         ]);
 
         $fontes = array_values(array_unique($validated['fontes']));
-        $invalidas = array_diff($fontes, $catalogo->chavesDisponiveis(userId: Auth::id()));
+        // Busca Processual Nacional é card comum desde 19/11/2026 e pode compor plano salvo, mas
+        // não é fonte do catálogo: entra pelo gate do ATOR, como no executar.
+        $permitidas = $catalogo->chavesDisponiveis(userId: Auth::id());
+        if ($user->podeBuscaNacional()) {
+            $permitidas[] = \App\Support\Api\PrecoBuscaNacional::CHAVE_COTA;
+        }
+        $invalidas = array_diff($fontes, $permitidas);
         if ($invalidas !== []) {
             return response()->json([
                 'success' => false,
@@ -4034,7 +4367,7 @@ class ConsultaController extends Controller
                 'id' => $preset->id,
                 'nome' => $preset->nome,
                 'fontes' => $fontes,
-                'preco_total' => $catalogo->precoSelecao($fontes),
+                'preco_total' => $catalogo->precoPreset($fontes, $user),
             ],
         ]);
     }
@@ -4101,7 +4434,7 @@ class ConsultaController extends Controller
         // cada consulta possível (consultada com dado; não-consultada como placeholder disponível).
         $esperadas = $presenter->esperadasTodas($catalogo->chavesDisponiveis(userId: Auth::id()));
 
-        // FONTE ÚNICA: reusa o mesmo montador do "Ver detalhes" da Consulta CNPJ / Score Fiscal.
+        // FONTE ÚNICA: reusa o mesmo montador do "Ver detalhes" da Consulta CNPJ / Score de Risco.
         $detalhe = $tipo === 'participante'
             ? $presenter->detalheDoParticipante($entidade, esperadasOverride: $esperadas)
             : $presenter->detalheDoCliente($entidade, esperadasOverride: $esperadas);
@@ -5020,10 +5353,32 @@ class ConsultaController extends Controller
             $busca = trim($validated['busca']);
 
             $baseQuery->where(function ($q) use ($busca) {
-                $q->where('consulta_lotes.id', 'like', "%{$busca}%")
+                $q->whereRaw('CAST(consulta_lotes.id AS TEXT) LIKE ?', ["%{$busca}%"])
                     ->orWhere('consulta_lotes.error_code', 'ilike', "%{$busca}%")
                     ->orWhere('consulta_lotes.error_message', 'ilike', "%{$busca}%")
                     ->orWhereHas('plano', fn ($plano) => $plano->where('nome', 'ilike', "%{$busca}%"));
+
+                $buscarAlvo = function ($alvo, bool $cliente = false) use ($busca) {
+                    $colunas = ['razao_social', 'nome_fantasia', 'documento'];
+                    if ($cliente) {
+                        $colunas[] = 'nome';
+                    }
+                    \App\Services\Consultas\BuscaHistorico::campos($alvo, $colunas, $busca);
+                };
+                $q->orWhereHas('cliente', fn ($alvo) => $buscarAlvo($alvo, true))
+                    ->orWhereHas('participantes', fn ($alvo) => $buscarAlvo($alvo))
+                    ->orWhereHas('resultados', function ($resultado) use ($busca, $buscarAlvo) {
+                        $resultado->where(function ($alvo) use ($busca, $buscarAlvo) {
+                            \App\Services\Consultas\BuscaHistorico::campos($alvo, [
+                                'alvo_documento', 'resultado_dados->_alvo_contexto->nome',
+                                'resultado_dados->_alvo_contexto->documento',
+                                'resultado_dados->nome', 'resultado_dados->razao_social',
+                                'resultado_dados->cpf', 'resultado_dados->cnpj',
+                            ], $busca);
+                            $alvo->orWhereHas('cliente', fn ($cliente) => $buscarAlvo($cliente, true))
+                                ->orWhereHas('participante', fn ($participante) => $buscarAlvo($participante));
+                        });
+                    });
             });
         }
 
@@ -5130,10 +5485,6 @@ class ConsultaController extends Controller
             ->unique()
             ->flip();
 
-        $planosFiltro = MonitoramentoPlano::ativos()
-            ->sortBy('nome')
-            ->values();
-
         $filtros = [
             'busca' => $validated['busca'] ?? '',
             'status' => $validated['status'] ?? '',
@@ -5152,7 +5503,6 @@ class ConsultaController extends Controller
             ),
             'filtros' => $filtros,
             'filtrosAtivos' => count(array_filter($filtros, fn ($value) => $value !== null && $value !== '')),
-            'planosFiltro' => $planosFiltro,
             'relatoriosLegados' => collect([]), // Tabelas legadas removidas
             'saldoReais' => ($this->saldoService->getBalance($user)),
             'retencaoMeses' => $retencaoMeses,
@@ -5187,6 +5537,24 @@ class ConsultaController extends Controller
     /**
      * Exibe o detalhe de um lote de consulta.
      */
+    /**
+     * Corpo da tela da busca processual nacional, para o polling da própria tela (a cada 5 s
+     * enquanto a busca roda). Fragmento puro: a mesma URL do lote com cabeçalho AJAX já devolve a
+     * página parcial do SPA, então o polling tem endereço próprio. `X-Busca-Terminal` diz ao front
+     * quando parar.
+     */
+    public function painelBuscaNacional(int $id)
+    {
+        $lote = ConsultaLote::where('id', $id)->where('user_id', Auth::id())->first();
+        abort_if($lote === null || ! \App\Services\Api\BuscaNacional\PainelBuscaNacional::ehBuscaNacional($lote), 404);
+
+        $painel = app(\App\Services\Api\BuscaNacional\PainelBuscaNacional::class)->montar($lote);
+
+        return response(view($this->getViewPrefix().'partials.busca-nacional-corpo', ['lote' => $lote, 'painel' => $painel])->render())
+            ->header('Content-Type', 'text/html')
+            ->header('X-Busca-Terminal', $painel['terminal'] ? '1' : '0');
+    }
+
     public function showLote(Request $request, int $id)
     {
         $loteView = $this->getViewPrefix().'lote';
@@ -5208,6 +5576,19 @@ class ConsultaController extends Controller
 
         if (! $lote) {
             abort(404);
+        }
+
+        // Busca processual nacional (20/11/2026): ~97 pesquisas viravam ~97 cards. A tela própria é
+        // um mapa por estado; `?visao=completa` mantém a tela de sempre (reconsulta, exportação).
+        if (\App\Services\Api\BuscaNacional\PainelBuscaNacional::ehBuscaNacional($lote) && $request->query('visao') !== 'completa') {
+            $data = ['lote' => $lote, 'painel' => app(\App\Services\Api\BuscaNacional\PainelBuscaNacional::class)->montar($lote)];
+            $view = $this->getViewPrefix().'busca-nacional';
+
+            if ($this->isAjaxRequest($request)) {
+                return response(view($view, $data)->render())->header('Content-Type', 'text/html');
+            }
+
+            return view(self::AUTH_LAYOUT_VIEW, array_merge(['initialView' => $view], $data));
         }
 
         // Lotes de clearance (plano_id null SEM fontes_selecionadas) não pertencem à consulta de
@@ -5383,6 +5764,11 @@ class ConsultaController extends Controller
             'reconsultaTudo' => $reconsultaTudo,
             'saldoReais' => ($this->saldoService->getBalance($user)),
             'retryPendentes' => $retryPendentes,
+            // Falha nossa já estornada (`fatal`), que a reconsulta com desconto não cobre: modal e
+            // lote novo, sem passar pela tela de seleção (`TentarNovamenteLote`, 20/11/2026).
+            'tentarNovamente' => $statusLote === ConsultaLote::STATUS_FINALIZADO && $temResultadosNoLote
+                ? app(\App\Services\Consultas\TentarNovamenteLote::class)->oferta($lote, (int) $user->id, $retryPendentes)
+                : null,
             'resultadoResumoTela' => $resultadoResumoTela,
             'valorEstornadoLote' => $valorEstornadoLote,
             'temProcessual' => $temProcessual,

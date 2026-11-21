@@ -739,6 +739,85 @@ return [
             'max_documentos' => (int) env('TJBA_PROJUDI_MAX_DOCUMENTOS', 20),
             'custo_captcha' => (float) env('TJBA_PROJUDI_CUSTO_CAPTCHA', 0.04),
             'max_fichas' => (int) env('TJBA_PROJUDI_MAX_FICHAS', 3),
+            // 🔴 MEDIDO em 07/11/2026, 2 de 2: a relação pública pagina de 28 em 28 e o provider
+            // percorre TODAS as páginas com UM captcha só. EMBASA (`13504675000110`) = 12.478
+            // processos ativos em 446 páginas, ~625 s; Bradesco (`60746948000112`) = 17.239 em 616
+            // páginas, ~708 s — os DOIS acima dos 600 s de job que esta fonte tinha.
+            // Cabe no job: base 600 s + 300 s de `orcamento_job.extra_por_fonte`.
+            // Estourado, o provider PARA e declara o recorte, em vez de o job morrer com o captcha
+            // pago e nada entregue (`TjbaProjudiProvider::tempoEsgotado`).
+            'tempo_max_s' => (int) env('TJBA_PROJUDI_TEMPO_MAX_S', 700),
+        ],
+        // Projudi de Roraima (14/11/2026): API REST `consilium-api` com captcha Tencent no 2Captcha. O
+        // ticket vale ~50 chamadas; CPF/CNPJ acima de um teto pequeno é recusado e o provider desce
+        // raiz → comarca → vara. Medições: docs/provedores/tjrr/smokes.md.
+        'tjrr_projudi' => [
+            'habilitado' => (bool) env('TJRR_PROJUDI_HABILITADO', true),
+            'custo_captcha' => (float) env('TJRR_PROJUDI_CUSTO_CAPTCHA', 0.04),
+            'max_captchas' => (int) env('TJRR_PROJUDI_MAX_CAPTCHAS', 6),
+            'max_buscas' => (int) env('TJRR_PROJUDI_MAX_BUSCAS', 300),
+            'max_fichas' => (int) env('TJRR_PROJUDI_MAX_FICHAS', 3),
+            'tempo_max_s' => (int) env('TJRR_PROJUDI_TEMPO_MAX_S', 240),
+            'pausa_ms' => (int) env('TJRR_PROJUDI_PAUSA_MS', 300),
+            'timeout' => 45,
+        ],
+        // TJPA — Consulta Unificada de Processos pelo nó `rpa-tjpa` (Chrome honesto + saída
+        // residencial rotativa). R$ 0 de origem; o custo é a banda do proxy por passagem. O F5
+        // Shape clampa IP, então uma busca por IP e o nó faz retry até um 200. docs/provedores/tjpa.
+        'tjpa_processos' => [
+            'habilitado' => (bool) env('TJPA_PROCESSOS_HABILITADO', true),
+            'custo_passagem' => (float) env('TJPA_PROCESSOS_CUSTO_PASSAGEM', 0.02),
+        ],
+        // PDPJ/CNJ (18/11/2026): processos por CPF/CNPJ filtrados por tribunal, pela sessão gov.br do
+        // Chrome `govbr-recuperacao` (atendente `docker/rpa/ferramentas/pdpj-atendente.mjs`). R$ 0.
+        // `jtr` = código do tribunal na base do PDPJ (lido do bundle do portal em 16/11/2026).
+        'pdpj' => [
+            'habilitado' => (bool) env('PDPJ_PROCESSOS_HABILITADO', true),
+            // Uma por sessão gov.br na fila (19/11/2026): principal (:90) e reserva (:97).
+            'status_arquivos' => ['status.json', 'status-reserva.json'],
+            'tribunais' => [
+                'tjes' => ['jtr' => '808'],
+                'tjpi' => ['jtr' => '818'],
+                'tjrs' => ['jtr' => '821'],
+                'tjam' => ['jtr' => '804'],
+                'tjpr' => ['jtr' => '816'],
+                'stj' => ['jtr' => '300'],
+                // Reservas (18/11/2026): só onde falta fonte própria. JTR = J + TR.
+                'tjac' => ['jtr' => '801'],
+                'tjal' => ['jtr' => '802'],
+                'tjap' => ['jtr' => '803'],
+                'tjba' => ['jtr' => '805'],
+                'tjce' => ['jtr' => '806'],
+                'tjdft' => ['jtr' => '807'],
+                'tjgo' => ['jtr' => '809'],
+                'tjma' => ['jtr' => '810'],
+                'tjmt' => ['jtr' => '811'],
+                'tjms' => ['jtr' => '812'],
+                'tjmg' => ['jtr' => '813'],
+                'tjpa' => ['jtr' => '814'],
+                'tjpb' => ['jtr' => '815'],
+                'tjpe' => ['jtr' => '817'],
+                'tjrj' => ['jtr' => '819'],
+                'tjrn' => ['jtr' => '820'],
+                'tjro' => ['jtr' => '822'],
+                'tjrr' => ['jtr' => '823'],
+                'tjsc' => ['jtr' => '824'],
+                'tjse' => ['jtr' => '825'],
+                'tjsp' => ['jtr' => '826'],
+                'tjto' => ['jtr' => '827'],
+                'trf1' => ['jtr' => '401'],
+                'trf2' => ['jtr' => '402'],
+                'trf3' => ['jtr' => '403'],
+                'trf4' => ['jtr' => '404'],
+                'trf5' => ['jtr' => '405'],
+                'trf6' => ['jtr' => '406'],
+            ],
+            // CNPJ provado; CPF em laço fechado 15/15 em 18/11/2026 (3 por tribunal: CPF de parte PF
+            // lido no índice → busca pelo CPF devolve o mesmo processo). docs/provedores/cnj/smokes.md.
+            'pessoas' => ['PJ', 'PF'],
+            'pagina_maxima' => (int) env('PDPJ_PAGINA_MAXIMA', 20),
+            'batimento_max_s' => 300,
+            'espera_s' => 60,
         ],
         'tjba_certidoes' => [
             'carteira_cnpj_habilitada' => (bool) env('TJBA_CARTEIRA_CNPJ_HABILITADA', false),
@@ -1023,17 +1102,18 @@ return [
         ],
 
         /*
-         * TRF1 pela consulta pública do PJe 1.x (1º e 2º grau), sem captcha — 2026-10-16. Teto de 30
-         * por busca, sem paginar: a busca por CPF/CNPJ divide o período de autuação (orçamento de
-         * buscas e tempo abaixo). Só IPv4. Contrato: docs/provedores/trf1/pje-consulta-publica.md.
+         * TRF1 pela API JSON da consulta pública do PJe 2.x (1º e 2º grau), sem captcha — desde
+         * 13/11/2026; o PJe 1.x (`listView.seam`) saiu do ar em 01/11. Teto de 300 por busca, mesmo
+         * com `size=300`: a busca por CPF/CNPJ divide o período de autuação (orçamento de buscas e
+         * tempo abaixo). Só IPv4. Contrato: docs/provedores/trf1/README.md (seção de 13/11/2026).
          */
         'trf1_pje' => [
             'habilitado' => (bool) env('TRF1_PJE_HABILITADO', true),
             'url_primeiro_grau' => env('TRF1_PJE_URL_1G', 'https://pje1g-consultapublica.trf1.jus.br'),
             'url_segundo_grau' => env('TRF1_PJE_URL_2G', 'https://pje2g-consultapublica.trf1.jus.br'),
             'user_agent' => env('TRF1_PJE_USER_AGENT', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36'),
-            // A origem leva ~12 s por busca de madrugada; de dia, parte grande estoura ~60 s com
-            // "Falha na transação" (2026-10-16). 90 s cobre a resposta lenta sem esperar a borda.
+            // O tempo segue a PARTE, não a janela: INSS no 1º grau levou 85 s numa janela de 7 dias,
+            // CNPJ sem processo 0,1 s (13/11/2026). 90 s cobre a resposta lenta sem esperar a borda.
             'timeout' => (int) env('TRF1_PJE_TIMEOUT', 90),
             'autuacao_inicial' => env('TRF1_PJE_AUTUACAO_INICIAL', '1960-01-01'),
             // Decisão do Felipe (2026-10-16): 40 buscas, 8 reservadas ao 2º grau; o que o 1º não
@@ -1046,6 +1126,9 @@ return [
             // Fichas abertas na busca por parte: 0 — a linha da relação já traz classe, partes e
             // última movimentação, e o tempo vai para a partição. Por número a ficha sempre abre.
             'max_fichas' => (int) env('TRF1_PJE_MAX_FICHAS', 0),
+            // Itens por página nas coleções da ficha (partes e trilha). A origem pagina de 10/15 e
+            // aceita `size` maior (100 medido em 13/11/2026): uma chamada por coleção no caso comum.
+            'tamanho_colecao' => (int) env('TRF1_PJE_TAMANHO_COLECAO', 100),
             'pausa_retentativa_ms' => (int) env('TRF1_PJE_PAUSA_MS', 3000),
         ],
 
@@ -1077,6 +1160,150 @@ return [
             // 2026-10-24: com 1,5 s entre requisições, 1º grau + 2º grau + uma ficha de 10 páginas
             // passaram em sequência. Ver docs/provedores/tjce/pje.md § Proteção contra rajada.
             'pausa_entre_requisicoes_ms' => (int) env('TJCE_PJE_PAUSA_ENTRE_MS', 1500),
+            // Busca por CPF/CNPJ no 1º grau (13/11/2026): relação de 30 por busca, dividida por data
+            // de autuação. Uma busca = 2 requisições (formulário + POST), então 12 buscas ≈ 24
+            // requisições espaçadas de 1,5 s, abaixo da rajada que derruba o TLS. Ver
+            // docs/provedores/tjce/pje.md § Busca por documento.
+            'busca_documento' => (bool) env('TJCE_PJE_BUSCA_DOCUMENTO', true),
+            'max_buscas' => (int) env('TJCE_PJE_MAX_BUSCAS', 12),
+            'max_fichas' => (int) env('TJCE_PJE_MAX_FICHAS', 3),
+            'tempo_max_s' => (int) env('TJCE_PJE_TEMPO_MAX_S', 150),
+        ],
+
+        /*
+         * PJe 1.x dos tribunais em que a consulta pública é SÓ o PJe, com o formulário do TJCE —
+         * por número e por CPF/CNPJ (`PjeLegadoPortaisProvider`). Medido em 14/11/2026 do egresso de
+         * produção, R$ 0,00: captcha desligado (`if (false)`) e, no CNPJ do Banco do Brasil
+         * formatado, 30 linhas com o aviso "somente os 30 primeiros" em cada grau — a relação é
+         * dividida por data de autuação, como no TJCE. Tribunal novo da mesma tela = uma entrada aqui
+         * + as fontes. Ver docs/provedores/tribunais/estados.md (medição de 14/11/2026).
+         *
+         * `graus_documento`: graus com busca por CPF/CNPJ provada (CNPJ em todos; CPF pendente —
+         * a varredura lê a prova por pessoa em `varredura_judicial.fontes`).
+         * Pausa de 1 s entre requisições: o RO 1º alternou 200/503 na medição.
+         */
+        'pje_legado' => [
+            // Token do desafio do Cloudflare (TJPB), em R$: US$ 0,0075 medido pelo saldo do 2Captcha em 16/11/2026.
+            // Vai no `price` da consulta que o resolveu (gasto nosso, `billable: false`).
+            'custo_desafio' => (float) env('PJE_LEGADO_CUSTO_DESAFIO', 0.04),
+            'pausa_desafio_ms' => 3000,
+            'portais' => [
+                'tjap' => [
+                    'habilitado' => (bool) env('PJE_LEGADO_TJAP_HABILITADO', true),
+                    'busca_documento' => (bool) env('PJE_LEGADO_TJAP_BUSCA_DOCUMENTO', true),
+                    'segmento' => '803',
+                    'graus' => [
+                        'primeiro-grau' => ['url' => 'https://pje.tjap.jus.br', 'contexto' => '/1gconsulta'],
+                        'segundo-grau' => ['url' => 'https://pje.tjap.jus.br', 'contexto' => '/2gconsulta'],
+                    ],
+                    'graus_documento' => [1, 2],
+                    'timeout' => 60, 'pausa_retentativa_ms' => 3000, 'pausa_entre_requisicoes_ms' => 1000,
+                    'max_buscas' => 12, 'max_fichas' => 3, 'tempo_max_s' => 150,
+                ],
+                'tjma' => [
+                    'habilitado' => (bool) env('PJE_LEGADO_TJMA_HABILITADO', true),
+                    'busca_documento' => (bool) env('PJE_LEGADO_TJMA_BUSCA_DOCUMENTO', true),
+                    'segmento' => '810',
+                    'graus' => [
+                        'primeiro-grau' => ['url' => 'https://pje.tjma.jus.br', 'contexto' => '/pje'],
+                        'segundo-grau' => ['url' => 'https://pje2.tjma.jus.br', 'contexto' => '/pje2g'],
+                    ],
+                    'graus_documento' => [1, 2],
+                    'timeout' => 60, 'pausa_retentativa_ms' => 3000, 'pausa_entre_requisicoes_ms' => 1000,
+                    'max_buscas' => 12, 'max_fichas' => 3, 'tempo_max_s' => 150,
+                ],
+                'tjro' => [
+                    'habilitado' => (bool) env('PJE_LEGADO_TJRO_HABILITADO', true),
+                    'busca_documento' => (bool) env('PJE_LEGADO_TJRO_BUSCA_DOCUMENTO', true),
+                    'segmento' => '822',
+                    'graus' => [
+                        'primeiro-grau' => ['url' => 'https://pjepg-consulta.tjro.jus.br', 'contexto' => '/consulta'],
+                        'segundo-grau' => ['url' => 'https://pjesg-consulta.tjro.jus.br', 'contexto' => '/consulta'],
+                    ],
+                    // 1º grau só por NÚMERO: cada busca levou 144 s (GET ~20 s + POST ~2 min) em 14/11/2026,
+                    // acima do teto de 150 s por consulta. O 2º grau responde em ~8 s.
+                    'graus_documento' => [2],
+                    'timeout' => 60, 'pausa_retentativa_ms' => 3000, 'pausa_entre_requisicoes_ms' => 1000,
+                    'max_buscas' => 12, 'max_fichas' => 3, 'tempo_max_s' => 150,
+                ],
+                // TJPE: a borda (AWS WAF) desafia o IP de datacenter — `202` vazio em todo pedido direto —
+                // e deixa passar o residencial sem token (6/6 `200`, ~3 s), medido em 14/11/2026.
+                'tjpe' => [
+                    'habilitado' => (bool) env('PJE_LEGADO_TJPE_HABILITADO', true),
+                    'busca_documento' => (bool) env('PJE_LEGADO_TJPE_BUSCA_DOCUMENTO', true),
+                    'segmento' => '817',
+                    'via_proxy_residencial' => true,
+                    'graus' => [
+                        'primeiro-grau' => ['url' => 'https://pje.cloud.tjpe.jus.br', 'contexto' => '/1g'],
+                        'segundo-grau' => ['url' => 'https://pje.cloud.tjpe.jus.br', 'contexto' => '/2g'],
+                    ],
+                    'graus_documento' => [1, 2],
+                    'timeout' => 60, 'pausa_retentativa_ms' => 3000, 'pausa_entre_requisicoes_ms' => 1000,
+                    'max_buscas' => 12, 'max_fichas' => 3, 'tempo_max_s' => 150,
+                ],
+                // TRF5, só o 2º grau (15/11/2026): a consulta pública passou a `/pjeconsulta`, mesma tela,
+                // captcha desligado, datacenter direto. CNPJ do BB/CEF com 30 linhas e corte; CPF em laço
+                // fechado 3/3. O 1º grau (`pje1g.trf5.jus.br`) declara 30 e renderiza UMA linha, inclusive
+                // no navegador — defeito da origem; não entra. docs/provedores/trf5/smokes.md.
+                'trf5' => [
+                    'habilitado' => (bool) env('PJE_LEGADO_TRF5_HABILITADO', true),
+                    'busca_documento' => (bool) env('PJE_LEGADO_TRF5_BUSCA_DOCUMENTO', true),
+                    'segmento' => '405',
+                    // 1º grau só por NÚMERO (16/11/2026): a relação declara o total e renderiza uma linha, e a
+                    // ordem não é por autuação — descascar a lista não fecha. Por número abre a ficha em ~3 s.
+                    'graus' => [
+                        'primeiro-grau' => ['url' => 'https://pje1g.trf5.jus.br', 'contexto' => '/pjeconsulta'],
+                        'segundo-grau' => ['url' => 'https://pje2g.trf5.jus.br', 'contexto' => '/pjeconsulta'],
+                    ],
+                    'graus_documento' => [2],
+                    'timeout' => 60, 'pausa_retentativa_ms' => 3000, 'pausa_entre_requisicoes_ms' => 1000,
+                    'max_buscas' => 12, 'max_fichas' => 3, 'tempo_max_s' => 150,
+                ],
+                // TRF3, 1º grau (15/11/2026): mesma tela, captcha desligado, mas o Akamai segura o TLS de
+                // quem não é navegador (curl/Guzzle em timeout, direto e residencial). `via_navegador`
+                // manda as requisições pela ponte `rpa/pje-transporte` (fetch no Chrome honesto do rpa-1),
+                // que precisa de pé: `docker/rpa/ferramentas/pje-transporte.sh` (religador cuida).
+                // CNPJ do BB: 30 linhas com corte, ~5 s por POST. docs/provedores/trf3/smokes.md.
+                // TJPB, 1º grau (16/11/2026): a tela do TJCE atrás do desafio do Cloudflare ("Um momento…",
+                // intermitente). Pela ponte do navegador; o desafio volta ao Laravel e se resolve no 2Captcha
+                // (`TwoCaptcha::resolverTurnstileDesafio`, ~US$ 0,0075), autorizado pelo Felipe. BB: 30 com
+                // corte + ficha; CNPJ próprio: vazio legível. O 2º grau (`consultapublica-pjesg/pje2g`) passou
+                // do desafio mas não respondeu à pesquisa em 60 s — fica fora até medir. docs/provedores/tjpb/smokes.md.
+                'tjpb' => [
+                    'habilitado' => (bool) env('PJE_LEGADO_TJPB_HABILITADO', true),
+                    'busca_documento' => (bool) env('PJE_LEGADO_TJPB_BUSCA_DOCUMENTO', true),
+                    'segmento' => '815',
+                    'via_navegador' => true,
+                    'graus' => [
+                        'primeiro-grau' => ['url' => 'https://consultapublica.tjpb.jus.br', 'contexto' => '/pje'],
+                    ],
+                    'graus_documento' => [1],
+                    'timeout' => 60, 'pausa_retentativa_ms' => 5000, 'pausa_entre_requisicoes_ms' => 2500,
+                    'max_buscas' => 1, 'max_fichas' => 1, 'tempo_max_s' => 150,
+                    'intervalo_minimo_s' => 90, 'espera_ritmo_max_s' => 120,
+                ],
+                // Rajada derruba: 12 fatias seguidas levaram o Akamai a recusar (403) até aba nova. No
+                // ritmo de uma pesquisa por consulta e uma consulta a cada ~3 min, 3/3 passaram (15/11/2026).
+                // Não insistir para "vencer" bloqueio: falha vira `retry`, e o ritmo abaixo é a trava.
+                'trf3' => [
+                    'habilitado' => (bool) env('PJE_LEGADO_TRF3_HABILITADO', true),
+                    'busca_documento' => (bool) env('PJE_LEGADO_TRF3_BUSCA_DOCUMENTO', true),
+                    'segmento' => '403',
+                    'via_navegador' => true,
+                    'graus' => [
+                        'primeiro-grau' => ['url' => 'https://pje1g.trf3.jus.br', 'contexto' => '/pje'],
+                    ],
+                    'graus_documento' => [1],
+                    // Volume mínimo de propósito: ~3 pesquisas seguidas bastaram para o Akamai recusar
+                    // (15/11/2026). UMA pesquisa por consulta, sem dividir por data: acima de 30 a lista sai
+                    // marcada incompleta, com o período pendente declarado. Uma ficha, ritmo de gente.
+                    'timeout' => 60, 'pausa_retentativa_ms' => 5000, 'pausa_entre_requisicoes_ms' => 2500,
+                    'max_buscas' => 1, 'max_fichas' => 1, 'tempo_max_s' => 150,
+                    // Trava de ritmo do sistema inteiro: uma consulta a cada 90 s (3 espaçadas de ~3 min
+                    // passaram em 15/11/2026). Quem chega antes espera até 120 s pela vez, depois `retry`.
+                    'intervalo_minimo_s' => 90, 'espera_ritmo_max_s' => 120,
+                ],
+            ],
         ],
 
         /*
@@ -1412,10 +1639,36 @@ return [
                     ],
                 ],
                 'trf6' => [
+                    /*
+                     * 🔴 **F5/Shape no 1º grau também — medido em 2026-11-09, e foi por isso que
+                     * esta fonte NUNCA entregou nada.**
+                     *
+                     * `GET /eproc/externo_controlador.php?acao=processo_consulta_publica` por HTTP
+                     * simples devolve `200` com **6.245 bytes** que não são o formulário: são o
+                     * desafio do F5 (`window["bobcmn"]`, `re.security.f5aas.com`, "Please enable
+                     * JavaScript to view the page content"). Sem formulário não há
+                     * `divInfraCaptcha`, então `EprocProvider::resolverCaptcha()` devolve `null` e
+                     * a consulta morre em `615` — "não foi possível resolver o código de
+                     * confirmação". O `615` era SINTOMA; a causa é a borda.
+                     *
+                     * Comparação no mesmo instante, mesmo caminho: o TJMG 1º grau devolve 59.896
+                     * bytes COM `divInfraCaptcha` (×5) e o captcha em `data:image/png;base64`.
+                     * Daí um entregar e o outro não, com o mesmo provider e o mesmo solver.
+                     *
+                     * Prova de que `navegador_honesto` atravessa ESTE portal: o 2º grau, que já o
+                     * declara desde 2026-10-05, tem chamadas reais com `code 200` em
+                     * `provedor_custos` (2 sucessos em 06/10, 1 `nao_encontrado` em 02/11). O 1º
+                     * grau não tem UMA linha no histórico inteiro.
+                     *
+                     * ⚠️ `via_proxy` fica declarado e é INERTE: aponta para a Oracle
+                     * (`RPA_PROXY_*`), desligada desde 2026-09-06 — na prática saía direto, e é por
+                     * isso que o proxy não era a causa. Ver `docs/plataforma/egresso-e-proxies.md`.
+                     */
                     'primeiro-grau' => [
                         'url' => env('EPROC_TRF6_1G_URL', 'https://eproc1g.trf6.jus.br'),
                         'app' => 'eproc',
                         'via_proxy' => true,
+                        'navegador_honesto' => true,
                     ],
                     // Medido 2026-10-05: F5 exige Chrome honesto também no POST por número.
                     'segundo-grau' => [
@@ -1426,6 +1679,44 @@ return [
                         'teto_relacao' => 1000,
                         // Sem completar mil fichas pelo navegador; número é lido na varredura.
                         'completar_fichas' => false,
+                    ],
+                ],
+                /*
+                 * TRF2 (JFRJ, JFES e 2º grau) — LIGADO em 16/11/2026 após a Fase 1 paga (~R$ 0,08): número nas
+                 * três; CNPJ só na JFRJ (docs/provedores/trf2/smokes.md). Formulário medido de graça em
+                 * 07/10 e 16/11/2026: os três hosts de consulta abrem do datacenter (`200`, ~43 KB),
+                 * Turnstile + imagem, busca por número, CPF/CNPJ, OAB e nome, e os NOMES DOS CAMPOS
+                 * SORTEADOS a cada carga — `campos_sorteados` casa pelo rótulo antes de comprar captcha.
+                 * 🔴 A `url` é o host FINAL (`eproc-consulta.*`), nunca o do link do DJEN: o `302`
+                 * faz o POST perder a sessão. Origem `51…` JFRJ, `50…` JFES.
+                 */
+                'trf2' => [
+                    'primeiro-grau-rj' => [
+                        'habilitado' => (bool) env('EPROC_TRF2_1G_HABILITADO', true),
+                        'url' => env('EPROC_TRF2_RJ_URL', 'https://eproc-consulta.jfrj.jus.br'),
+                        'app' => 'eproc',
+                        'captcha' => 'turnstile',
+                        'custo_captcha' => (float) env('EPROC_TRF2_CUSTO_CAPTCHA', 0.01),
+                        'campos_sorteados' => true,
+                        'ficha_exige_sessao' => true,
+                    ],
+                    'primeiro-grau-es' => [
+                        'habilitado' => (bool) env('EPROC_TRF2_1G_HABILITADO', true),
+                        'url' => env('EPROC_TRF2_ES_URL', 'https://eproc-consulta.jfes.jus.br'),
+                        'app' => 'eproc',
+                        'captcha' => 'turnstile',
+                        'custo_captcha' => (float) env('EPROC_TRF2_CUSTO_CAPTCHA', 0.01),
+                        'campos_sorteados' => true,
+                        'ficha_exige_sessao' => true,
+                    ],
+                    'segundo-grau' => [
+                        'habilitado' => (bool) env('EPROC_TRF2_2G_HABILITADO', true),
+                        'url' => env('EPROC_TRF2_2G_URL', 'https://eproc-consulta.trf2.jus.br'),
+                        'app' => 'eproc',
+                        'captcha' => 'turnstile',
+                        'custo_captcha' => (float) env('EPROC_TRF2_CUSTO_CAPTCHA', 0.01),
+                        'campos_sorteados' => true,
+                        'ficha_exige_sessao' => true,
                     ],
                 ],
                 /*
@@ -1614,22 +1905,46 @@ return [
                     ],
                 ],
                 /*
-                 * ⛔ TRF3 — construído e DESLIGADO, com o motivo medido em 2026-09-19.
-                 *
-                 * Dois bloqueios, e cada um sozinho já basta: (1) **Akamai Bot Manager** — o `curl`
-                 * conecta TLS/HTTP2 e a resposta nunca vem, enquanto o Chrome honesto do
-                 * `oficialdata-rpa-1` passa; (2) teto de **30 com `last: 1`**, entregando os mais
-                 * antigos (o 1º processo da Telefônica é de 1973).
-                 *
-                 * Entra quando a onda 2 resolver os dois: sair pelo navegador e varrer por janela
-                 * de data (`dataAutuacaoInicio`/`dataAutuacaoFim`, ISO — medidos e funcionando).
+                 * TRF3, 2º grau (16/11/2026) — a API 2.x atrás do **Akamai Bot Manager**: `curl` fica sem
+                 * byte, o Chrome honesto passa. `via_navegador` manda as chamadas pela ponte
+                 * `rpa/pje-transporte` (fetch na aba). Teto MEDIDO de 300 por busca (BB: 300 com o aviso).
+                 * Rajada derruba o Akamai (no 1º grau, ~3 pesquisas seguidas), então: uma busca por
+                 * consulta (`janela_recente: false`), uma ficha (5 chamadas) e trava de ritmo.
+                 * O 1º grau 2.x (`pje1g-consultapublica`) responde 403 a todos: o 1º grau do TRF3 é o
+                 * PJe 1.x em `pje_legado.portais.trf3`. docs/provedores/trf3/smokes.md.
                  */
-                'trf3' => [
+                /*
+                 * TJRN (16/11/2026) — `pje1g`/`pje2g.tjrn.jus.br` redirecionam para a SPA 2.x
+                 * `pje{1,2}gconsulta.tjrn.jus.br`; a API (`pje{1,2}gconsulta-api`) fica atrás do Akamai
+                 * (`curl` = "Access Denied"; o Chrome honesto passa). `captchaEnabled: 'false'`. Teto MEDIDO
+                 * de 2.000 por busca (BB, nos dois graus). Pela ponte, com o mesmo ritmo do TRF3.
+                 * docs/provedores/tjrn/smokes.md.
+                 */
+                'tjrn' => [
                     'primeiro-grau' => [
-                        'url' => env('PJE_CP_TRF3_URL', 'https://pje1g-consultapublica.trf3.jus.br'),
-                        // ⚠️ Não medido com `size` alto: o Akamai não deixa o HTTP chegar lá.
-                        'teto_relacao' => 30,
+                        'url' => env('PJE_CP_TJRN_1G_URL', 'https://pje1gconsulta-api.tjrn.jus.br'),
+                        'via_navegador' => true, 'teto_relacao' => 2000, 'tamanho_busca' => 2000,
+                        'janela_recente' => false, 'max_fichas' => 1, 'pausa_entre_requisicoes_ms' => 2000,
+                        'intervalo_minimo_s' => 90, 'espera_ritmo_max_s' => 120,
+                    ],
+                    'segundo-grau' => [
+                        'url' => env('PJE_CP_TJRN_2G_URL', 'https://pje2gconsulta-api.tjrn.jus.br'),
+                        'via_navegador' => true, 'teto_relacao' => 2000, 'tamanho_busca' => 2000,
+                        'janela_recente' => false, 'max_fichas' => 1, 'pausa_entre_requisicoes_ms' => 2000,
+                        'intervalo_minimo_s' => 90, 'espera_ritmo_max_s' => 120,
+                    ],
+                ],
+                'trf3' => [
+                    'segundo-grau' => [
+                        'url' => env('PJE_CP_TRF3_2G_URL', 'https://pje2g-consultapublica.trf3.jus.br'),
                         'via_navegador' => true,
+                        'teto_relacao' => 300,
+                        'tamanho_busca' => 300,
+                        'janela_recente' => false,
+                        'max_fichas' => 1,
+                        'pausa_entre_requisicoes_ms' => 2000,
+                        'intervalo_minimo_s' => 90,
+                        'espera_ritmo_max_s' => 120,
                     ],
                 ],
             ],
@@ -1687,6 +2002,16 @@ return [
                 // Entre `renovar_antes_horas` e `renovar_ja_horas`, só nestas horas (SP, inclusive).
                 'janela_madrugada' => [2, 5],
             ],
+            /*
+             * AWS WAF com desafio SILENCIOSO na frente da API (TRT12, medido em 13/11/2026). O token
+             * sai do Chrome honesto do nó `rpa-tjes` e é PRESO AO IP: `PassaporteAwsWaf` guarda token
+             * + sessão residencial juntos. `validade_min` fica abaixo do `lifetime-30m` da sessão do
+             * IPRoyal; `veto_min` lembra o "não" do CAPTCHA de imagem para não abrir Chrome por consulta.
+             */
+            'aws_waf' => [
+                'validade_min' => (int) env('PJE_AWS_WAF_VALIDADE_MIN', 20),
+                'veto_min' => (int) env('PJE_AWS_WAF_VETO_MIN', 60),
+            ],
             'portais' => [
                 /*
                  * 🔴 `via_proxy_residencial` é MEDIDO, e a medida é do par TRIBUNAL × IP DE SAÍDA —
@@ -1719,6 +2044,11 @@ return [
                 'trt9' => ['url' => env('PJE_CONSULTA_API_TRT9_URL', 'https://pje.trt9.jus.br'), 'via_proxy_residencial' => false],  // Paraná
                 'trt10' => ['url' => env('PJE_CONSULTA_API_TRT10_URL', 'https://pje.trt10.jus.br'), 'via_proxy_residencial' => false],  // Distrito Federal e Tocantins
                 'trt11' => ['url' => env('PJE_CONSULTA_API_TRT11_URL', 'https://pje.trt11.jus.br'), 'via_proxy_residencial' => false],  // Amazonas e Roraima
+                // 🔴 AWS WAF na frente da API (13/11/2026): sem o `aws-waf-token` do desafio JS,
+                // `403` do CloudFront em todo cliente, inclusive residencial. O passaporte sai do
+                // Chrome honesto do `rpa-tjes` e só vale na sessão residencial em que nasceu.
+                // Contrato: docs/provedores/trt12/README.md.
+                'trt12' => ['url' => env('PJE_CONSULTA_API_TRT12_URL', 'https://pje.trt12.jus.br'), 'via_proxy_residencial' => true, 'aws_waf' => true],  // Santa Catarina
                 'trt13' => ['url' => env('PJE_CONSULTA_API_TRT13_URL', 'https://pje.trt13.jus.br')],  // Paraíba
                 'trt14' => ['url' => env('PJE_CONSULTA_API_TRT14_URL', 'https://pje.trt14.jus.br')],  // Rondônia e Acre
                 // 🔴 SAIU dos diretos em 2026-09-14, na remedição com processo REAL: direto ele
@@ -2190,6 +2520,15 @@ return [
         //
         // 🔴 O token vai na QUERY STRING (apiKey/in:query, imposição do provedor). O
         // DirectDataProvider nunca loga a URL por causa disso.
+        // AppConsultaAi — contrato: docs/provedores/appconsultaai/README.md. Bearer; token só no .env.
+        'appconsultaai' => [
+            'base_url' => env('APPCONSULTAAI_BASE_URL', 'https://appconsultaai.com/api/v1'),
+            'token' => env('APPCONSULTAAI_TOKEN'),
+            'timeout' => (int) env('APPCONSULTAAI_TIMEOUT', 60),
+            'precos' => [],     // slug => centavos (tarefas seguintes)
+            'consultas' => [],  // chave de fonte => slug (tarefas seguintes)
+        ],
+
         // Sollos Consultas — contrato: docs/provedores/sollos/README.md. Token fixo do painel
         // (`sk_…`) no header `x-access-token`; o `slug` da fonte é o id numérico da consulta.
         'sollos' => [
@@ -2216,6 +2555,36 @@ return [
             // Preço de tabela da conta por id (R$), para o ledger de custo do provedor.
             'precos' => ['217' => 1.80, '39' => 0.28, '40' => 0.28, '52' => 0.19, '59' => 0.19,
                 '49' => 0.89, '88' => 1.29, '118' => 0.59, '119' => 0.79, '83' => 0.12],
+
+            /*
+             * 🔴 O `400` que é falha NOSSA, não do alvo — assinaturas no corpo da resposta.
+             *
+             * O `400` normal da Sollos é sobre o ALVO (CPF malformado, parâmetro faltando), e por
+             * isso ele é `erro_participante`: alguém respondeu recusando os dados, e cobrar é
+             * justo. Mas a origem usa o MESMO código para dizer que a consulta está desligada ou
+             * sem saldo na NOSSA conta — aí o alvo não tem defeito nenhum, nada foi perguntado
+             * sobre ele, e `erro_participante` (que não estorna) deixava o cliente pagando pela
+             * nossa configuração. Medido no lote #1110 (2026-11-11): id #39 (protestos resumo, PF)
+             * devolveu "Esta consulta está desativada." e R$ 1,49 ficaram cobrados.
+             *
+             * Casando aqui, a resposta vira `fatal`: estorna no fechamento do lote
+             * (`ResultadoFonte::ehFalhaEstornavel`) e abre o breaker, que tira a fonte da venda
+             * enquanto o id seguir desligado no painel.
+             *
+             * ⚠️ **ALLOWLIST de falha nossa, não denylist de erro do alvo** — mesma direção (e
+             * mesmo motivo) de `falha_tecnica_612`. Assinatura ampla demais transformaria "CPF
+             * inválido" em estorno, que é o erro simétrico. Comparação sem acento e sem caixa.
+             */
+            'falha_nossa_400' => [
+                'consulta esta desativada',
+                'consulta desativada',
+                'consulta nao habilitada',
+                'consulta inativa',
+                'sem permissao para esta consulta',
+                'saldo insuficiente',
+                'credito insuficiente',
+                'creditos insuficientes',
+            ],
         ],
         'directdata' => [
             'base_url' => env('DIRECTDATA_BASE_URL', 'https://apiv3.directd.com.br'),
@@ -2862,7 +3231,11 @@ return [
         'certidao_trf6_criminal_direta' => 'certidoes_judiciais',
         'certidao_mpt_direta' => 'certidoes_judiciais',
         'ceat_trt_digital_direta' => 'certidoes_judiciais',
+        // Busca processual nacional: CEAT Digital com o TRT fixo, uma chave por região.
+        ...array_fill_keys(array_map(fn (int $n) => "ceat_trt_digital_nacional_trt{$n}", range(1, 24)), 'certidoes_judiciais'),
         'ceat_trt_direta' => 'certidoes_judiciais',
+        // Busca processual nacional: CEAT física com o TRT fixo, só nos TRTs de acervo próprio.
+        ...array_fill_keys(array_map(fn (int $n) => "ceat_trt_nacional_trt{$n}", [1, 2, 3, 5, 7, 11, 15, 18, 21]), 'certidoes_judiciais'),
         'certidao_trf' => 'certidoes_judiciais',
         'certidao_trf_criminal' => 'certidoes_judiciais',
         'certidao_trf_direta' => 'certidoes_judiciais',
@@ -3165,7 +3538,15 @@ return [
         'certidao_trf6_criminal_direta' => 'Certidão Criminal da Justiça Federal de Minas Gerais (TRF6)',
         'certidao_mpt_direta' => 'Certidão MPT',
         'ceat_trt_digital_direta' => 'CEAT Digital — Ações Trabalhistas eletrônicas (PJe)',
+        ...array_combine(
+            array_map(fn (int $n) => "ceat_trt_digital_nacional_trt{$n}", range(1, 24)),
+            array_map(fn (int $n) => "CEAT Digital — TRT{$n}", range(1, 24)),
+        ),
         'ceat_trt_direta' => 'CEAT — Ações Trabalhistas (TRT da sede)',
+        ...array_combine(
+            array_map(fn (int $n) => "ceat_trt_nacional_trt{$n}", [1, 2, 3, 5, 7, 11, 15, 18, 21]),
+            array_map(fn (int $n) => "CEAT física — TRT{$n}", [1, 2, 3, 5, 7, 11, 15, 18, 21]),
+        ),
         'certidao_trf' => 'Certidão Justiça Federal (TRFs)',
         'certidao_trf_criminal' => 'Certidão Criminal da Justiça Federal (TRFs)',
         // Mesmo título da vendida: o cliente comprou esta certidão e recebeu exatamente isso.
@@ -3395,6 +3776,61 @@ return [
         'tjsp_esaj_segundo_grau' => 'TJSP / e-SAJ — Processos do 2º grau',
         'tjal_esaj_primeiro_grau' => 'TJAL / e-SAJ — Processos do 1º grau (Alagoas)',
         'tjce_esaj_primeiro_grau' => 'TJCE / e-SAJ — Processos do 1º grau (Ceará)',
+        'tjce_pje_primeiro_grau' => 'TJCE / PJe — Processos do 1º grau (Ceará)',
+        'tjce_pje_segundo_grau' => 'TJCE / PJe — Processos do 2º grau (Ceará)',
+        'tjap_pje_primeiro_grau' => 'TJAP / PJe — Processos do 1º grau (Amapá)',
+        'tjap_pje_segundo_grau' => 'TJAP / PJe — Processos do 2º grau (Amapá)',
+        'tjma_pje_primeiro_grau' => 'TJMA / PJe — Processos do 1º grau (Maranhão)',
+        'tjma_pje_segundo_grau' => 'TJMA / PJe — Processos do 2º grau (Maranhão)',
+        'tjro_pje_primeiro_grau' => 'TJRO / PJe — Processos do 1º grau (Rondônia)',
+        'tjro_pje_segundo_grau' => 'TJRO / PJe — Processos do 2º grau (Rondônia)',
+        'tjpe_pje_primeiro_grau' => 'TJPE / PJe — Processos do 1º grau (Pernambuco)',
+        'tjpe_pje_segundo_grau' => 'TJPE / PJe — Processos do 2º grau (Pernambuco)',
+        'trf5_pje_segundo_grau' => 'TRF5 / PJe — Processos do 2º grau (AL, CE, PB, PE, RN e SE)',
+        'trf5_pje_primeiro_grau' => 'TRF5 / PJe — Processos do 1º grau (AL, CE, PB, PE, RN e SE)',
+        'trf3_pje_primeiro_grau' => 'TRF3 / PJe — Processos do 1º grau (SP e MS)',
+        'trf3_pje_segundo_grau' => 'TRF3 / PJe — Processos do 2º grau (SP e MS)',
+        'tjrn_pje_primeiro_grau' => 'TJRN / PJe — Processos do 1º grau (Rio Grande do Norte)',
+        'tjrn_pje_segundo_grau' => 'TJRN / PJe — Processos do 2º grau (Rio Grande do Norte)',
+        'tjpb_pje_primeiro_grau' => 'TJPB / PJe — Processos do 1º grau (Paraíba)',
+        'tjrr_projudi_primeiro_grau' => 'TJRR / Projudi — Processos do 1º grau (Roraima)',
+        'tjpa_processos_primeiro_grau' => 'TJPA / Consulta Unificada — Processos (Pará)',
+        'pdpj_processos_tjes' => 'TJES / PDPJ (CNJ) — Processos (Espírito Santo)',
+        'pdpj_processos_tjpi' => 'TJPI / PDPJ (CNJ) — Processos (Piauí)',
+        'pdpj_processos_tjrs' => 'TJRS / PDPJ (CNJ) — Processos (Rio Grande do Sul)',
+        'pdpj_processos_tjam' => 'TJAM / PDPJ (CNJ) — Processos (Amazonas)',
+        'pdpj_processos_tjpr' => 'TJPR / PDPJ (CNJ) — Processos (Paraná)',
+        'pdpj_processos_stj' => 'STJ / PDPJ (CNJ) — Processos (Superior Tribunal de Justiça)',
+        'pdpj_processos_tjac' => 'TJAC / PDPJ (CNJ) — Processos (Acre)',
+        'pdpj_processos_tjal' => 'TJAL / PDPJ (CNJ) — Processos (Alagoas)',
+        'pdpj_processos_tjap' => 'TJAP / PDPJ (CNJ) — Processos (Amapá)',
+        'pdpj_processos_tjba' => 'TJBA / PDPJ (CNJ) — Processos (Bahia)',
+        'pdpj_processos_tjce' => 'TJCE / PDPJ (CNJ) — Processos (Ceará)',
+        'pdpj_processos_tjdft' => 'TJDFT / PDPJ (CNJ) — Processos (Distrito Federal e dos Territórios)',
+        'pdpj_processos_tjgo' => 'TJGO / PDPJ (CNJ) — Processos (Goiás)',
+        'pdpj_processos_tjma' => 'TJMA / PDPJ (CNJ) — Processos (Maranhão)',
+        'pdpj_processos_tjmt' => 'TJMT / PDPJ (CNJ) — Processos (Mato Grosso)',
+        'pdpj_processos_tjms' => 'TJMS / PDPJ (CNJ) — Processos (Mato Grosso do Sul)',
+        'pdpj_processos_tjmg' => 'TJMG / PDPJ (CNJ) — Processos (Minas Gerais)',
+        'pdpj_processos_tjpa' => 'TJPA / PDPJ (CNJ) — Processos (Pará)',
+        'pdpj_processos_tjpb' => 'TJPB / PDPJ (CNJ) — Processos (Paraíba)',
+        'pdpj_processos_tjpe' => 'TJPE / PDPJ (CNJ) — Processos (Pernambuco)',
+        'pdpj_processos_tjrj' => 'TJRJ / PDPJ (CNJ) — Processos (Rio de Janeiro)',
+        'pdpj_processos_tjrn' => 'TJRN / PDPJ (CNJ) — Processos (Rio Grande do Norte)',
+        'pdpj_processos_tjro' => 'TJRO / PDPJ (CNJ) — Processos (Rondônia)',
+        'pdpj_processos_tjrr' => 'TJRR / PDPJ (CNJ) — Processos (Roraima)',
+        'pdpj_processos_tjsc' => 'TJSC / PDPJ (CNJ) — Processos (Santa Catarina)',
+        'pdpj_processos_tjse' => 'TJSE / PDPJ (CNJ) — Processos (Sergipe)',
+        'pdpj_processos_tjsp' => 'TJSP / PDPJ (CNJ) — Processos (São Paulo)',
+        'pdpj_processos_tjto' => 'TJTO / PDPJ (CNJ) — Processos (Tocantins)',
+        'pdpj_processos_trf1' => 'TRF1 / PDPJ (CNJ) — Processos (1ª Região)',
+        'pdpj_processos_trf2' => 'TRF2 / PDPJ (CNJ) — Processos (2ª Região)',
+        'pdpj_processos_trf3' => 'TRF3 / PDPJ (CNJ) — Processos (3ª Região)',
+        'pdpj_processos_trf4' => 'TRF4 / PDPJ (CNJ) — Processos (4ª Região)',
+        'pdpj_processos_trf5' => 'TRF5 / PDPJ (CNJ) — Processos (5ª Região)',
+        'pdpj_processos_trf6' => 'TRF6 / PDPJ (CNJ) — Processos (6ª Região)',
+        // Reserva por grau (18/11/2026): `_g1`/`_g2`, só no grau que a fonte própria não cobre.
+        ...\App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte::porGrau(fn (string $s, int $g) => strtoupper($s)." / PDPJ (CNJ) — Processos do {$g}º grau"),
         'tjac_esaj_primeiro_grau' => 'TJAC / e-SAJ — Processos do 1º grau (Acre)',
         'tjam_esaj_primeiro_grau' => 'TJAM / e-SAJ — Processos do 1º grau (Amazonas)',
         // O 2º grau da família e-SAJ nasceu sem rótulo (expansão de 2026-09-02) e caía no fallback
@@ -3421,6 +3857,9 @@ return [
         // O rótulo diz o SISTEMA porque as duas fontes leem o mesmo tribunal: a do eproc é a que
         // responde pelo acervo de verdade (1º grau, medido), e a do PJe é a que ela substituiu.
         'trf6_eproc_segundo_grau' => 'TRF6 / eproc — Processos do 2º grau (Minas Gerais)',
+        'trf2_eproc_rj_primeiro_grau' => 'TRF2 / eproc — Processos do 1º grau (Rio de Janeiro)',
+        'trf2_eproc_es_primeiro_grau' => 'TRF2 / eproc — Processos do 1º grau (Espírito Santo)',
+        'trf2_eproc_segundo_grau' => 'TRF2 / eproc — Processos do 2º grau (RJ e ES)',
         'tjto_eproc_primeiro_grau' => 'TJTO / eproc — Processos do 1º grau',
         'tjto_eproc_segundo_grau' => 'TJTO / eproc — Processos do 2º grau',
         'trf6_eproc_processos' => 'TRF6 / eproc — Processos na Justiça Federal (Minas Gerais)',
@@ -3486,6 +3925,8 @@ return [
         'trt10_pje_consulta_api_segundo_grau' => 'TRT10/PJe — Processos trabalhistas, 2º grau (Distrito Federal e Tocantins)',
         'trt11_pje_consulta_api_primeiro_grau' => 'TRT11/PJe — Processos trabalhistas, 1º grau (Amazonas e Roraima)',
         'trt11_pje_consulta_api_segundo_grau' => 'TRT11/PJe — Processos trabalhistas, 2º grau (Amazonas e Roraima)',
+        'trt12_pje_consulta_api_primeiro_grau' => 'TRT12/PJe — Processos trabalhistas, 1º grau (Santa Catarina)',
+        'trt12_pje_consulta_api_segundo_grau' => 'TRT12/PJe — Processos trabalhistas, 2º grau (Santa Catarina)',
         'trt13_pje_consulta_api_primeiro_grau' => 'TRT13/PJe — Processos trabalhistas, 1º grau (Paraíba)',
         'trt13_pje_consulta_api_segundo_grau' => 'TRT13/PJe — Processos trabalhistas, 2º grau (Paraíba)',
         'trt14_pje_consulta_api_primeiro_grau' => 'TRT14/PJe — Processos trabalhistas, 1º grau (Rondônia e Acre)',
@@ -3718,6 +4159,10 @@ return [
             // PJe TJBA por parte: até 25 captchas de ~25 s + conferência de fichas (2026-10-05).
             'tjba_pje_primeiro_grau' => 300,
             'tjba_pje_segundo_grau' => 300,
+            // Projudi TJBA por documento: a relação pagina de 28 em 28 e litigante massivo tem
+            // centenas de páginas — EMBASA 446 em ~625 s e Bradesco 616 em ~708 s (medido em
+            // 07/11/2026). Sem este extra o job morria aos 600 s com o captcha já pago.
+            'tjba_projudi_primeiro_grau' => 300,
         ],
     ],
 
@@ -4192,6 +4637,22 @@ return [
         'credito_score_pf' => (float) env('CONSULTA_CREDITOS_CREDITO_SCORE_PF', 0.89),
         'credito_score_pj' => (float) env('CONSULTA_CREDITOS_CREDITO_SCORE_PJ', 1.29),
         'cadastro_quod' => (float) env('CONSULTA_CREDITOS_CADASTRO_QUOD', 0.79),
+        // Consulta Veicular Nacional pela AppConsultaAi (placa). Fora de venda: sem preço comercial ainda.
+        'veicular_base_nacional' => 1.70,
+        'veicular_buskar_total' => 25.00,
+        'veicular_recall' => 1.50,
+        'veicular_fipe' => 2.00,
+        'veicular_proprietario_atual' => 2.00,
+        'veicular_agregados' => 2.30,
+        'veicular_sinistro' => 5.30,
+        'veicular_renajud' => 5.30,
+        'veicular_renainf' => 5.30,
+        'veicular_gravame' => 5.90,
+        'veicular_endereco_telefone_placa' => 6.00,
+        'veicular_roubo_furto' => 6.80,
+        'veicular_leilao_score' => 11.20,
+        // Serasa Premium v3 pela AppConsultaAi (PF e PJ; PJ sem preço próprio no catálogo, mesmo valor).
+        'serasa' => 4.00,
         'renda_presumida' => (float) env('CONSULTA_CREDITOS_RENDA_PRESUMIDA', 0.12),
         // Histórico Veicular Nacional (Direct Data `HistoricoVeiculosNacional`). Custo de
         // TABELA do catálogo — conferir na primeira fatura e corrigir aqui se divergir.
@@ -4300,6 +4761,58 @@ return [
          */
         'tjal_esaj_primeiro_grau' => (float) env('CONSULTA_CREDITOS_TJAL_ESAJ_PRIMEIRO_GRAU', 1.00),
         'tjce_esaj_primeiro_grau' => (float) env('CONSULTA_CREDITOS_TJCE_ESAJ_PRIMEIRO_GRAU', 1.00),
+        'tjce_pje_primeiro_grau' => (float) env('CONSULTA_CREDITOS_TJCE_PJE_PRIMEIRO_GRAU', 1.00),
+        'tjap_pje_primeiro_grau' => (float) env('CONSULTA_CREDITOS_TJAP_PJE_PRIMEIRO_GRAU', 1.00),
+        'tjap_pje_segundo_grau' => (float) env('CONSULTA_CREDITOS_TJAP_PJE_SEGUNDO_GRAU', 1.00),
+        'tjma_pje_primeiro_grau' => (float) env('CONSULTA_CREDITOS_TJMA_PJE_PRIMEIRO_GRAU', 1.00),
+        'tjma_pje_segundo_grau' => (float) env('CONSULTA_CREDITOS_TJMA_PJE_SEGUNDO_GRAU', 1.00),
+        'tjro_pje_segundo_grau' => (float) env('CONSULTA_CREDITOS_TJRO_PJE_SEGUNDO_GRAU', 1.00),
+        'tjpe_pje_primeiro_grau' => (float) env('CONSULTA_CREDITOS_TJPE_PJE_PRIMEIRO_GRAU', 1.00),
+        'tjpe_pje_segundo_grau' => (float) env('CONSULTA_CREDITOS_TJPE_PJE_SEGUNDO_GRAU', 1.00),
+        'trf5_pje_segundo_grau' => (float) env('CONSULTA_CREDITOS_TRF5_PJE_SEGUNDO_GRAU', 1.00),
+        'trf5_pje_primeiro_grau' => (float) env('CONSULTA_CREDITOS_TRF5_PJE_PRIMEIRO_GRAU', 1.00),
+        'trf3_pje_primeiro_grau' => (float) env('CONSULTA_CREDITOS_TRF3_PJE_PRIMEIRO_GRAU', 1.00),
+        'trf3_pje_segundo_grau' => (float) env('CONSULTA_CREDITOS_TRF3_PJE_SEGUNDO_GRAU', 1.00),
+        'tjrn_pje_primeiro_grau' => (float) env('CONSULTA_CREDITOS_TJRN_PJE_PRIMEIRO_GRAU', 1.00),
+        'tjrn_pje_segundo_grau' => (float) env('CONSULTA_CREDITOS_TJRN_PJE_SEGUNDO_GRAU', 1.00),
+        'tjpb_pje_primeiro_grau' => (float) env('CONSULTA_CREDITOS_TJPB_PJE_PRIMEIRO_GRAU', 1.00),
+        'tjrr_projudi_primeiro_grau' => (float) env('CONSULTA_CREDITOS_TJRR_PROJUDI_PRIMEIRO_GRAU', 1.00),
+        'tjpa_processos_primeiro_grau' => (float) env('CONSULTA_CREDITOS_TJPA_PROCESSOS_PRIMEIRO_GRAU', 1.00),
+        'pdpj_processos_tjes' => 1.00,
+        'pdpj_processos_tjpi' => 1.00,
+        'pdpj_processos_tjrs' => 1.00,
+        'pdpj_processos_tjam' => 1.00,
+        'pdpj_processos_tjpr' => 1.00,
+        'pdpj_processos_stj' => 1.00,
+        'pdpj_processos_tjac' => 1.00,
+        'pdpj_processos_tjal' => 1.00,
+        'pdpj_processos_tjap' => 1.00,
+        'pdpj_processos_tjba' => 1.00,
+        'pdpj_processos_tjce' => 1.00,
+        'pdpj_processos_tjdft' => 1.00,
+        'pdpj_processos_tjgo' => 1.00,
+        'pdpj_processos_tjma' => 1.00,
+        'pdpj_processos_tjmt' => 1.00,
+        'pdpj_processos_tjms' => 1.00,
+        'pdpj_processos_tjmg' => 1.00,
+        'pdpj_processos_tjpa' => 1.00,
+        'pdpj_processos_tjpb' => 1.00,
+        'pdpj_processos_tjpe' => 1.00,
+        'pdpj_processos_tjrj' => 1.00,
+        'pdpj_processos_tjrn' => 1.00,
+        'pdpj_processos_tjro' => 1.00,
+        'pdpj_processos_tjrr' => 1.00,
+        'pdpj_processos_tjsc' => 1.00,
+        'pdpj_processos_tjse' => 1.00,
+        'pdpj_processos_tjsp' => 1.00,
+        'pdpj_processos_tjto' => 1.00,
+        'pdpj_processos_trf1' => 1.00,
+        'pdpj_processos_trf2' => 1.00,
+        'pdpj_processos_trf3' => 1.00,
+        'pdpj_processos_trf4' => 1.00,
+        'pdpj_processos_trf5' => 1.00,
+        'pdpj_processos_trf6' => 1.00,
+        ...\App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte::porGrau(fn () => 1.00),
         'tjac_esaj_primeiro_grau' => (float) env('CONSULTA_CREDITOS_TJAC_ESAJ_PRIMEIRO_GRAU', 1.00),
         'tjam_esaj_primeiro_grau' => (float) env('CONSULTA_CREDITOS_TJAM_ESAJ_PRIMEIRO_GRAU', 1.00),
         'tjmg_pje_processos' => (float) env('CONSULTA_CREDITOS_TJMG_PJE_PROCESSOS', 1.00),

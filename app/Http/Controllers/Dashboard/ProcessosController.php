@@ -1614,6 +1614,15 @@ class ProcessosController extends Controller
         $alvo = $this->alvoDaRequest($request);
         abort_if($alvo === null, 404);
 
+        $buscaRelatorio = null;
+        if ($request->has('busca')) {
+            $request->validate(['busca' => 'required|integer|min:1']);
+            $loteBusca = \App\Models\ConsultaLote::where('user_id', Auth::id())->findOrFail($request->integer('busca'));
+            abort_unless(($this->alvoDoLote($loteBusca)['chave'] ?? null) === $alvo['chave'], 404);
+            $buscaRelatorio = app(\App\Services\Monitoramento\ResultadoBuscaProcessos::class)->snapshot($loteBusca);
+            $buscaRelatorio['lote_id'] = $loteBusca->id;
+        }
+
         $query = Processo::where('user_id', Auth::id())
             ->where($alvo['tipo'] === 'participante' ? 'participante_id' : 'cliente_id', $alvo['id'])
             ->with(['participante', 'cliente', 'alteracoes', 'vinculos.ligado',
@@ -1621,8 +1630,26 @@ class ProcessosController extends Controller
             ->orderByDesc('ultima_vez_visto_em')
             ->orderByDesc('id');
 
+        if ($buscaRelatorio !== null) {
+            $this->recortarBusca($query, $loteBusca, $buscaRelatorio);
+            $query->reorder()->orderBy('numero_cnj')->orderBy('id');
+        }
         $total = (clone $query)->count();
-        $processos = $query->limit(self::LOTE_PDF_MAX)->get();
+        $paginaRelatorio = 1;
+        $volumesRelatorio = null;
+        if ($buscaRelatorio !== null) {
+            $request->validate(['volume' => 'sometimes|integer|min:1']);
+            $paginaRelatorio = $request->integer('volume', 1);
+            $totalVolumes = max(1, (int) ceil($total / self::LOTE_PDF_MAX));
+            abort_if($paginaRelatorio > $totalVolumes, 404);
+            $urlVolume = fn ($n) => route('app.processos.relatorio-lote', ['alvo' => $alvo['chave'],
+                'busca' => $loteBusca->id, 'volume' => $n]);
+            $volumesRelatorio = ['atual' => $paginaRelatorio, 'total' => $totalVolumes,
+                'inicio' => ($paginaRelatorio - 1) * self::LOTE_PDF_MAX,
+                'anterior' => $paginaRelatorio > 1 ? $urlVolume($paginaRelatorio - 1) : null,
+                'proximo' => $paginaRelatorio < $totalVolumes ? $urlVolume($paginaRelatorio + 1) : null];
+        }
+        $processos = $query->offset(($paginaRelatorio - 1) * self::LOTE_PDF_MAX)->limit(self::LOTE_PDF_MAX)->get();
         $recorte = $this->recorteDoRelatorio($request);
 
         // Um lote de 40 processos com trilha cheia é o pior caso medido do dompdf neste repo.
@@ -1634,6 +1661,8 @@ class ProcessosController extends Controller
         $calculos = $this->calculosSalvosDe($processos);
 
         return \App\Support\PdfReport::render('reports.processo.lote', [
+            'buscaRelatorio' => $buscaRelatorio,
+            'volumesRelatorio' => $volumesRelatorio,
             'parte' => $alvo,
             'processos' => $processos->map(fn (Processo $p) => [
                 'processo' => $p,
@@ -1644,7 +1673,8 @@ class ProcessosController extends Controller
             'recorte' => $recorte,
             'total' => $total,
             'geradoEm' => now(),
-        ])->download('processos_'.\Illuminate\Support\Str::slug($alvo['nome'] ?: 'parte').'.pdf');
+        ])->download('processos_'.\Illuminate\Support\Str::slug($alvo['nome'] ?: 'parte')
+            .($buscaRelatorio !== null ? '_busca_'.$loteBusca->id.'_volume_'.$paginaRelatorio : '').'.pdf');
     }
 
     /** Teto de processos por PDF em lote. */
@@ -2287,13 +2317,19 @@ class ProcessosController extends Controller
         $vendaveis = [];
 
         foreach ($this->router->fontesVendaveis() as $fonte) {
+            // A entrada desta seleção é CPF/CNPJ. Consulta por número conhecido não descobre
+            // a carteira da parte, mesmo quando está disponível para monitoramento.
+            if (! $fonte->aceitaBuscaPorDocumento()) {
+                continue;
+            }
+
             $vendaveis[$fonte->chave()] = $fonte;
         }
 
         $out = [];
         $ordem = [];
 
-        foreach ($this->catalogo->chavesDisponiveis() as $chave) {
+        foreach ($this->catalogo->chavesDisponiveis(userId: Auth::id()) as $chave) {
             $fonte = $vendaveis[$chave] ?? null;
 
             if ($fonte === null) {
@@ -2305,6 +2341,16 @@ class ProcessosController extends Controller
                 min($fonte->grausAtendidos() ?: [1]),
             ];
 
+            $provasKit = [];
+            if (config('varredura_judicial.habilitado', false)) {
+                foreach (['PF', 'PJ'] as $tipo) {
+                    $prova = app(\App\Services\Monitoramento\ElegibilidadeVarreduraJudicial::class)->evidencia($fonte, $tipo);
+                    if ($prova !== null) {
+                        $provasKit[$tipo] = $prova;
+                    }
+                }
+            }
+
             $out[] = [
                 'chave' => $chave,
                 'nome' => \App\Support\NomeFonte::de($chave),
@@ -2315,6 +2361,11 @@ class ProcessosController extends Controller
                 // `planFor()` já resolve o dono da conta, então o id do usuário logado basta.
                 'preco' => $this->catalogo->precoDe($chave, [], Auth::id()),
                 'tipos_pessoa' => array_values(array_map('strtoupper', $fonte->aceitaPessoa())),
+                // O que a origem DEVOLVE por documento (aceitos menos a falha medida): é o que a
+                // janela de cobertura promete, por selo e grau ("e-SAJ 1ª só CNPJ" no CE).
+                'pessoas_documento' => \App\Support\Monitoramento\PessoasPorDocumento::da($fonte),
+                'kit_pessoas' => array_keys($provasKit),
+                'kit_limite' => $provasKit['PF']['limite'] ?? $provasKit['PJ']['limite'] ?? null,
                 // A cobertura da busca usa as mesmas fontes do seletor, sem herdar o preço
                 // recorrente do monitoramento nem prometer cota em fonte extraordinária.
                 'sigla' => TribunalCnj::sigla($fonte->tribunaisAtendidos()[0] ?? ''),

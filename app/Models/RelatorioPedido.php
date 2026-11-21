@@ -49,6 +49,9 @@ class RelatorioPedido extends Model
         'bens' => 'Busca de bens',
         'inquilino' => 'Inquilino',
         'imovel' => 'Compra de imóvel',
+        'judicial_certidoes' => 'Judicial · Certidões',
+        'judicial_varredura' => 'Judicial · Varredura processual',
+        'judicial_aprofundado' => 'Judicial · Dossiê aprofundado',
     ];
 
     /** Nome das etapas por tipo: a máquina é a mesma, o que cada etapa faz muda. */

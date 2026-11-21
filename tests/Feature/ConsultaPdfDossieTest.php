@@ -129,11 +129,10 @@ it('lote PDF: getDetalhes traz score_detalhamento por CNPJ e _cnpj renderiza cat
     $linha = $svc->getDetalhes($lote)->first();
 
     expect($linha)->toHaveKey('score_detalhamento');
-    expect(array_keys($linha['score_detalhamento']))
-        ->toBe(array_keys(app(\App\Services\RiskScoreService::class)->getPesos()));
+    expect(array_keys($linha['score_detalhamento']))->toEqualCanonicalizing(\App\Services\Risco\Eixo::TODOS);
 
     $html = view('reports.consulta-lote', $svc->dadosRelatorio($lote))->render();
-    expect($html)->toContain('Score de risco')->and($html)->toContain('Subscore');
+    expect($html)->toContain('Score de risco')->and($html)->toContain('Eixo')->and($html)->not->toContain('Subscore');
 });
 
 it('PDF do dossiê: CNPJ sem acervo omite seções fiscais vazias', function () {
@@ -273,7 +272,7 @@ it('PDF do dossiê: capa com título, emitente, compra e sem a faixa veredito du
     $html = view('reports.consulta-lote', app(ConsultaReportService::class)->dadosRelatorio($lote))->render();
 
     expect($html)->toContain('RELATÓRIO DE CONSULTA · ')   // capa de parecer (2026-10-07)
-        ->toContain('Alcance da pesquisa')
+        ->toContain('RESULTADO DA PESQUISA')
         ->toContain('EMPRESA PROPRIA')   // emitente = empresa própria do fixture
         ->toContain('uso restrito')      // nota confidencial
         // A abertura não repete os resumos agregados da consulta.
@@ -360,10 +359,8 @@ it('lote à la carte (advocacia): "não consultada" só pra fonte que o cliente 
         ->not->toContain('CRF FGTS')
         ->not->toContain('CNDT')
         ->not->toContain('SINTEGRA')
-        // score fiscal e resumo-fiscal somem no preset advogado
-        ->not->toContain('Score de risco')
-        ->not->toContain('Distribuição de risco')
-        ->not->toContain('Score Médio')
+        // Score de Risco por eixos (13/11/2026) aparece para advogado também; o resumo fiscal não
+        ->toContain('Score de risco')
         // Identificação preservada; análise agregada removida da abertura
         ->not->toContain('Regularidade das consultas')
         ->toContain('Situação cadastral');
@@ -442,6 +439,8 @@ it('CPF: situação cadastral usa o fallback de cadastro_pf e "Regime Tributári
     $identificacao = explode('<div class="secao">', explode('<div class="documento-abertura">', $html, 2)[1], 2)[0];
     expect($identificacao)->toContain('FULANO DA SILVA', 'CPF', '529.982.247-25')
         ->not->toContain('Situação cadastral', 'Regime tributário', 'REGULAR');
-    expect($html)->not->toContain('Não consultado');
+    // "Não consultado" só é legítimo no Score de Risco (eixo sem fonte); fora dele seria card fantasma.
+    $semScore = preg_replace('/Score de risco.*?<\/table>/s', '', $html);
+    expect($semScore)->not->toContain('Não consultado');
     expect(app(ConsultaReportService::class)->gerarPdf($lote)->output())->not->toBeEmpty();
 });

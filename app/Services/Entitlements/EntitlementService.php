@@ -54,8 +54,8 @@ class EntitlementService
         // Acordos personalizados vigentes conservam seus benefícios próprios.
         if ($user->hasActiveTrial()
             && ! ($subscription?->vigente() && $subscription->plan?->codigo === SubscriptionPlan::CODIGO_PERSONALIZADO)) {
-            if ($user->trial_source === 'trial_empresarial_admin') {
-                return $this->planoTrialManual();
+            if (\App\Support\TrialOferta::ehManual($user->trial_source)) {
+                return $this->planoTrialManual($user->trial_source);
             }
 
             return $this->planoDoCatalogo(config('trial.plano_codigo', 'enterprise'))
@@ -105,9 +105,11 @@ class EntitlementService
      * exatamente os do Comercial; só o nome avisa que é trial. `trial_source` segue
      * `trial_empresarial_admin` — identificador interno legado, gravado no banco.
      */
-    private function planoTrialManual(): SubscriptionPlan
+    private function planoTrialManual(?string $trialSource = null): SubscriptionPlan
     {
-        $codigo = (string) config('trial.plano_manual_codigo', 'corporativo');
+        // O plano emprestado depende do TIPO de trial (11/11/2026): Comercial ou Integrador.
+        $codigo = \App\Support\TrialOferta::planoCodigoDe($trialSource)
+            ?? (string) config('trial.plano_manual_codigo', 'corporativo');
         // Sem a linha no banco (ambiente sem planos semeados), a definição do seeder — o mesmo
         // recurso do ramo dos trials legados acima. Cair no Gratuito daria um trial sem cota.
         $base = $this->planoDoCatalogo($codigo)
@@ -127,9 +129,9 @@ class EntitlementService
     private function capabilityDePreco(User $user, string $key, mixed $default = null): mixed
     {
         $owner = $user->accountOwner();
-        if ($owner->hasActiveTrial() && $owner->trial_source === 'trial_empresarial_admin'
+        if ($owner->hasActiveTrial() && \App\Support\TrialOferta::ehManual($owner->trial_source)
             && ! ($owner->subscription?->vigente() && $owner->subscription?->plan?->codigo === \App\Models\SubscriptionPlan::CODIGO_PERSONALIZADO)) {
-            return $this->planoTrialManual()->capability($key, $default);
+            return $this->planoTrialManual($owner->trial_source)->capability($key, $default);
         }
 
         return $this->planoContratado($user)->capability($key, $default);

@@ -47,7 +47,12 @@ class CriarDepositoAsaas
         $this->carteira ??= app(CarteiraCartoes::class);
     }
 
-    public function execute(User $user, ?float $amount, ?string $documento, ?string $forma = null): MercadoPagoPayment
+    /**
+     * `$primeiraConsulta`: Pix da primeira consulta da conta (piso de R$ 5 em vez do mínimo normal,
+     * ver `PricingCatalogService::MINIMO_PRIMEIRA_CONSULTA`). Só vale no Pix; o serviço confere se a
+     * conta ainda não depositou — o front não decide isso.
+     */
+    public function execute(User $user, ?float $amount, ?string $documento, ?string $forma = null, bool $primeiraConsulta = false): MercadoPagoPayment
     {
         if ($forma === 'cartao_salvo') {
             return $this->noCartaoSalvo($user, $amount);
@@ -57,10 +62,11 @@ class CriarDepositoAsaas
             throw new RuntimeException('Escolha Pix, cartão ou boleto para pagar.');
         }
         $billingType = self::BILLING_TYPE[$forma] ?? 'UNDEFINED';
+        $primeiraConsulta = $primeiraConsulta && $forma === 'pix';
 
-        $pacote = $this->catalog->resolveCheckoutSelection('custom', $amount, $user);
+        $pacote = $this->catalog->resolveCheckoutSelection('custom', $amount, $user, $primeiraConsulta);
         if ($pacote === null) {
-            throw new RuntimeException('Valor mínimo de recarga: '.Dinheiro::brl($this->catalog->minimoPara($user)).'.');
+            throw new RuntimeException('Valor mínimo de recarga: '.Dinheiro::brl($this->catalog->minimoPara($user, $primeiraConsulta)).'.');
         }
 
         $cliente = $this->clientes->garantir($user, $documento);

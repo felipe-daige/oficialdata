@@ -59,6 +59,22 @@ class ProcessoMovimentacao extends Model
     }
 
     /**
+     * Texto para reconhecer o MESMO ato republicado com outra grafia: sem acento, caixa, pontuação
+     * e marcador ordinal ("1ª" = "1"). Não substitui o hash — mudar `hashDe()` tornaria todo ato
+     * conhecido "novo". Usado só para barrar duplicata no mesmo processo e na mesma data.
+     *
+     * Caso real (18/11/2026): o eproc do TJMG trocou "(BHE 1ª V.Fe.Tr.E J)" por "(BHE 1 V.Fe.Tr.E J)"
+     * em 5 distribuições antigas, e o ato de fevereiro saiu no WhatsApp como novidade.
+     */
+    public static function textoComparavel(string $texto): string
+    {
+        $texto = str_replace(['ª', 'º', '°'], '', $texto);
+        $texto = mb_strtolower(\Illuminate\Support\Str::ascii($texto));
+
+        return trim((string) preg_replace('/[^a-z0-9]+/', ' ', $texto));
+    }
+
+    /**
      * Folga entre a criação do processo e o `detectada_em` das movimentações da MESMA captura.
      *
      * `gravarUm()` estampa `primeira_vez_em = now()` antes de percorrer as movimentações, e cada

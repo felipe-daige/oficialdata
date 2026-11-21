@@ -48,6 +48,37 @@ class AdminUsuarioAcaoController extends Controller
         return redirect("/app/admin/usuarios/{$id}")->with('status', 'Status de acesso atualizado.');
     }
 
+    public function exigirCelular(Request $request, int $id)
+    {
+        $dados = $request->validate(['motivo' => ['required', 'string', 'min:3', 'max:500']]);
+        $alvo = User::findOrFail($id);
+        $this->acoes->definirExigeCelular($request->user(), $alvo, $alvo->exige_celular_em === null, $dados['motivo']);
+
+        return redirect("/app/admin/usuarios/{$id}")->with('status', 'Exigência de celular atualizada.');
+    }
+
+    public function suspeita(Request $request, int $id)
+    {
+        $dados = $request->validate(['motivo' => ['required', 'string', 'min:3', 'max:500']]);
+        $alvo = User::findOrFail($id);
+
+        try {
+            $this->acoes->definirSuspeita($request->user(), $alvo, $alvo->suspeita_em === null, $dados['motivo']);
+        } catch (\InvalidArgumentException $e) {
+            return back()->withErrors(['motivo' => $e->getMessage()]);
+        }
+
+        return redirect("/app/admin/usuarios/{$id}")->with('status', 'Marca de suspeita atualizada.');
+    }
+
+    public function confirmarCelular(Request $request, int $id)
+    {
+        $dados = $request->validate(['motivo' => ['required', 'string', 'min:3', 'max:500']]);
+        $this->acoes->confirmarCelularManual($request->user(), User::findOrFail($id), $dados['motivo']);
+
+        return redirect("/app/admin/usuarios/{$id}")->with('status', 'Celular marcado como confirmado.');
+    }
+
     public function admin(Request $request, int $id)
     {
         $dados = $request->validate(['motivo' => ['required', 'string', 'min:3', 'max:500']]);
@@ -97,6 +128,23 @@ class AdminUsuarioAcaoController extends Controller
             'status',
             $liberado ? 'Acesso à API retirado. Os tokens da conta ficam dormentes.' : 'Acesso à API liberado para esta conta.',
         );
+    }
+
+    /** Liberar/retirar a Clara para esta conta (lista de piloto antes da abertura geral). */
+    public function acessoAssistente(Request $request, int $id)
+    {
+        $dados = $request->validate(['motivo' => ['required', 'string', 'min:3', 'max:500']]);
+        $alvo = User::findOrFail($id);
+        $liberado = $alvo->ownedAccount()->first()?->assistente_liberado_em !== null;
+
+        try {
+            $this->acoes->definirAcessoAssistente($request->user(), $alvo, ! $liberado, $dados['motivo']);
+        } catch (\InvalidArgumentException $e) {
+            return back()->withErrors(['motivo' => $e->getMessage()]);
+        }
+
+        return redirect("/app/admin/usuarios/{$id}")->with('status',
+            $liberado ? 'Clara retirada desta conta. As conversas ficam guardadas.' : 'Clara liberada para esta conta.');
     }
 
     /**

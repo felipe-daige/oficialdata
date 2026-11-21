@@ -101,6 +101,13 @@ class ProcessoAlteracao extends Model
             return $inteiro;
         }
 
+        // Rótulos substituídos (ativo/passivo → embargante/embargado) não provam que
+        // alguém saiu. Sem correspondência segura entre os papéis, preservar os dois
+        // retratos: preencher as chaves antigas com `—` inventaria partes removidas.
+        if (array_diff_key($de, $para) !== [] && array_diff_key($para, $de) !== []) {
+            return $inteiro;
+        }
+
         $mudados = array_keys(array_filter(
             $de + $para,
             fn ($_, string $papel) => ($de[$papel] ?? null) !== ($para[$papel] ?? null),

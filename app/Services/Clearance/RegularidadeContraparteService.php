@@ -170,7 +170,7 @@ class RegularidadeContraparteService
                         'pendente' => $score === null,
                         // Resultado do CNPJ — o mesmo detalhe da Consulta CNPJ
                         // (ResultadoDetalhePresenter + partial `detalhe-blocos`). Não é uma
-                        // segunda leitura: é a MESMA que o Score Fiscal usa.
+                        // segunda leitura: é a MESMA que o Score de Risco usa.
                         //
                         // Escopo do CLEARANCE: só as 3 fontes que ele cobre. A última consulta do
                         // participante pode ser de uma Consulta CNPJ de plano maior (o clearance

@@ -132,3 +132,31 @@ it('porta que nunca passou não tira da venda — é configuração nossa até p
         ->and(app(PortaDeVenda::class)->emConfirmacao('http_spu'))->not->toBeNull();
     Queue::assertNotPushed(AvisarPortaAdminJob::class);
 });
+
+it('VIVO de outro alvo não devolve fonte que este alvo não derrubou', function () {
+    // GeoSampa: o alvo do lote compartilhado cobre os 9 slugs e passa a cada 6 h; o alvo da camada
+    // falha a cada 10 min. Sem este corte a fonte oscilou 16×/dia entre 29/10 e 11/11/2026.
+    $camada = function (string $estado) {
+        $porta = app(PortaDeVenda::class);
+        $porta->registrar('http_gs_camada', 'GeoSampa · Processo SIGAC', ['spu_dados_imoveis'], $estado);
+        $porta->avisar();
+    };
+    $lote = function (string $estado) {
+        $porta = app(PortaDeVenda::class);
+        $porta->registrar('http_gs_lote', 'GeoSampa · lote compartilhado', ['spu_dados_imoveis'], $estado);
+        $porta->avisar();
+    };
+
+    $camada('CONTRATO_ALTERADO');
+    $this->travel(11)->minutes();
+    $camada('CONTRATO_ALTERADO');
+    expect(statusDaPorta()->status)->toBe(IntegracaoStatus::STATUS_FORA);
+
+    $lote('VIVO');
+    expect(statusDaPorta()->status)->toBe(IntegracaoStatus::STATUS_FORA);
+    Queue::assertNotPushed(AvisarPortaAdminJob::class, fn ($job) => str_contains($job->texto, 'voltou à venda'));
+
+    $camada('VIVO');
+    expect(statusDaPorta()->status)->toBe(IntegracaoStatus::STATUS_OPERACIONAL);
+    Queue::assertPushed(AvisarPortaAdminJob::class, fn ($job) => str_contains($job->texto, 'voltou à venda'));
+});

@@ -338,7 +338,7 @@ it('rota processual permanece acessível sem revelar DIREITO fora da visão', fu
 
 it('Inteligência Fiscal conserva seus cinco destinos na navegação interna', function () {
     expect(array_column(\App\Support\AbasConta::para('inteligencia'), 'href'))->toBe([
-        '/app/bi/dashboard', '/app/score-fiscal', '/app/bi/catalogo-itens', '/app/bi/cruzamentos', '/app/resumo-fiscal',
+        '/app/bi/dashboard', '/app/score-risco', '/app/bi/catalogo-itens', '/app/bi/cruzamentos', '/app/resumo-fiscal',
     ]);
 });
 
@@ -652,6 +652,10 @@ it('Fiscal não tem popover e a ficha leva aos participantes do cliente', functi
         'user_id' => $user->id, 'nome' => 'Cliente Sidebar', 'razao_social' => 'Cliente Sidebar',
         'tipo_pessoa' => 'PJ', 'documento' => '11222333000181', 'ativo' => true,
     ]);
+    \App\Models\Participante::create([
+        'user_id' => $user->id, 'cliente_id' => $cliente->id,
+        'documento' => '22333444000155', 'razao_social' => 'Participante Sidebar',
+    ]);
     actingAs($user)->get('/app/cliente/'.$cliente->id)->assertOk()
         ->assertSee(route('app.participantes', ['cliente' => $cliente->id]), false);
     actingAs($user)->get('/app/participantes?cliente='.$cliente->id)->assertOk();
@@ -678,7 +682,7 @@ it('abas fiscais respeitam módulos e dão uma entrada válida ao acesso restrit
     $contexto->shouldReceive('permits')->andReturnUsing(fn ($modulo) => $modulo === 'consultas');
     app()->instance(\App\Support\AccountContext::class, $contexto);
     expect(\App\Support\AbasConta::para('fiscal'))->toBe([
-        ['id' => 'inteligencia', 'label' => 'Inteligência', 'href' => '/app/score-fiscal'],
+        ['id' => 'inteligencia', 'label' => 'Inteligência', 'href' => '/app/score-risco'],
     ]);
     expect(\App\Support\AbasConta::para('notas'))->toBe([]);
 });

@@ -97,6 +97,29 @@ class AdminAcaoService
     }
 
     /**
+     * Libera ou retira a Clara (assistente IA) para esta conta antes da abertura geral. O gate que
+     * lê a coluna é `AcessoAssistente::permitidoPara`; dono e membros da conta entram.
+     */
+    public function definirAcessoAssistente(User $admin, User $alvo, bool $liberar, string $motivo): AdminActionLog
+    {
+        $conta = $alvo->ownedAccount()->first();
+
+        if (! $conta instanceof Account) {
+            throw new \InvalidArgumentException('Este usuário não é dono de uma conta — a Clara é liberada para a conta, não para a pessoa.');
+        }
+
+        return DB::transaction(function () use ($admin, $alvo, $conta, $liberar, $motivo) {
+            $conta->forceFill([
+                'assistente_liberado_em' => $liberar ? now() : null,
+                'assistente_liberado_por' => $liberar ? $admin->id : null,
+            ])->save();
+
+            return $this->registrar($admin, $alvo, $liberar ? 'liberar_assistente' : 'revogar_assistente', $motivo,
+                ['account_id' => $conta->id]);
+        });
+    }
+
+    /**
      * As fontes SENSÍVEIS que esta conta pode consultar — lista inteira, não delta.
      *
      * 🔴 Escreve em `accounts`, nunca em `account_subscriptions.acordo_personalizado`: aquele JSON
@@ -165,6 +188,43 @@ class AdminAcaoService
             $alvo->forceFill(['bloqueado_em' => null])->save();
 
             return $this->registrar($admin, $alvo, 'desbloquear', $motivo);
+        });
+    }
+
+    /**
+     * Exigência individual de celular confirmado (docs/plataforma/verificacao-celular.md). Sem
+     * proibição de auto-alvo de propósito: o piloto é o admin exigir da própria conta.
+     */
+    public function definirExigeCelular(User $admin, User $alvo, bool $exigir, string $motivo): AdminActionLog
+    {
+        return DB::transaction(function () use ($admin, $alvo, $exigir, $motivo) {
+            $alvo->forceFill(['exige_celular_em' => $exigir ? now() : null])->save();
+
+            return $this->registrar($admin, $alvo, $exigir ? 'celular_exigir' : 'celular_dispensar', $motivo);
+        });
+    }
+
+    /** Marca de conta suspeita: exige celular E e-mail confirmados antes de usar o app. */
+    public function definirSuspeita(User $admin, User $alvo, bool $suspeita, string $motivo): AdminActionLog
+    {
+        $this->proibirAutoAlvo($admin, $alvo, 'marcar a própria conta como suspeita');
+
+        return DB::transaction(function () use ($admin, $alvo, $suspeita, $motivo) {
+            $alvo->forceFill($suspeita
+                ? ['suspeita_em' => now(), 'suspeita_motivo' => $motivo, 'suspeita_por' => $admin->id]
+                : ['suspeita_em' => null, 'suspeita_motivo' => null, 'suspeita_por' => null])->save();
+
+            return $this->registrar($admin, $alvo, $suspeita ? 'suspeita_marcar' : 'suspeita_remover', $motivo);
+        });
+    }
+
+    /** Saída para quem não recebe WhatsApp: o admin confirma o número por outro meio. */
+    public function confirmarCelularManual(User $admin, User $alvo, string $motivo): AdminActionLog
+    {
+        return DB::transaction(function () use ($admin, $alvo, $motivo) {
+            $alvo->forceFill(['telefone_verificado_em' => now()])->save();
+
+            return $this->registrar($admin, $alvo, 'celular_confirmar_manual', $motivo, ['telefone' => $alvo->telefone]);
         });
     }
 
@@ -284,7 +344,7 @@ class AdminAcaoService
         return DB::transaction(function () use ($admin, $alvo, $dados, $motivo, $tornarAdmin, $bloquear) {
             $camposAuditados = [
                 'name', 'sobrenome', 'telefone', 'email', 'email_verified_at',
-                'empresa', 'cargo', 'cnpj', 'faturamento_anual', 'volume_consultas_mes',
+                'empresa', 'cargo', 'cnpj', 'cpf', 'faturamento_anual', 'volume_consultas_mes',
                 'desafio_principal', 'desafio_secundario', 'marketing_opt_in', 'is_admin', 'bloqueado_em',
                 'terms_version', 'privacy_version', 'alertas_operacionais',
                 'alertas_monitoramento', 'resumo_periodico', 'avisos_admin_email',
@@ -320,6 +380,11 @@ class AdminAcaoService
             if (! empty($dados['password'])) {
                 $payload['password'] = (string) $dados['password'];
                 $payload['remember_token'] = null;
+            }
+
+            // Só quando o formulário traz o campo: edição que não o envia não apaga CPF.
+            if (array_key_exists('cpf', $dados)) {
+                $payload['cpf'] = \App\Support\Cpf::digitos((string) ($dados['cpf'] ?? '')) ?: null;
             }
 
             if ((bool) ($dados['force_terms_reaccept'] ?? false)) {
@@ -458,7 +523,7 @@ class AdminAcaoService
             throw new \InvalidArgumentException('Não é permitido conceder saldo de trial.');
         }
         if (filled($dados['trial_expires_at'] ?? null) && \Carbon\Carbon::parse($dados['trial_expires_at'])->isFuture()
-            && (! $alvo->hasActiveTrial() || ($dados['trial_source'] ?? null) === 'trial_empresarial_admin')
+            && (! $alvo->hasActiveTrial() || \App\Support\TrialOferta::ehManual($dados['trial_source'] ?? null))
             && ! \App\Models\TrialQualificacao::where('user_id', $alvo->id)->where('status', 'concluido')->whereNotNull('concluido_por')->exists()) {
             throw new \InvalidArgumentException('Aprove primeiro o formulário em Pedidos de trial.');
         }

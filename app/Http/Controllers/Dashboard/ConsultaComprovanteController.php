@@ -43,7 +43,18 @@ class ConsultaComprovanteController extends Controller
             // origem deixava a capa presa em "Prévia indisponível" (lote 947, 2026-10-15).
             abort_unless(empty($bloco['comprovante_excluido_em'])
                 && $this->pathDoUsuario($path) && Storage::disk('local')->exists($path), 404);
-            $imagem = app(ComprovantePrevia::class)->imagem(Storage::disk('local')->path($path));
+            $temporario = null;
+            if (\App\Services\Consultas\Cartorio\DocumentoSemRequerente::aceitaFonte($fonte)) {
+                $temporario = app(\App\Services\Consultas\Cartorio\DocumentoSemRequerente::class)->gerar(Storage::disk('local')->path($path));
+                abort_if($temporario === null, 422, 'Não foi possível preparar a prévia.');
+            }
+            try {
+                $imagem = app(ComprovantePrevia::class)->imagem($temporario ?? Storage::disk('local')->path($path));
+            } finally {
+                if ($temporario !== null) {
+                    @unlink($temporario);
+                }
+            }
             abort_if($imagem === null, 404, 'Prévia indisponível.');
 
             return response($imagem, 200, [
@@ -54,6 +65,11 @@ class ConsultaComprovanteController extends Controller
         if ($this->pathDoUsuario($path) && Storage::disk('local')->exists($path)) {
             $extensao = pathinfo($path, PATHINFO_EXTENSION) ?: 'bin';
             $nome = ComprovanteArquivador::rotuloDePath($path) ?? "comprovante-{$fonte}";
+
+            if (\App\Services\Consultas\Cartorio\DocumentoSemRequerente::aceitaFonte($fonte)) {
+                return app(\App\Services\Consultas\Cartorio\DocumentoSemRequerente::class)
+                    ->resposta(Storage::disk('local')->path($path), $copiaLeitura, $request->boolean('preview'));
+            }
 
             if ($copiaLeitura) {
                 $copia = app(MatriculaCopiaLeitura::class)->gerar(Storage::disk('local')->path($path));
@@ -82,6 +98,8 @@ class ConsultaComprovanteController extends Controller
         }
 
         $original = $bloco['comprovante'] ?? null;
+        abort_if(\App\Services\Consultas\Cartorio\DocumentoSemRequerente::aceitaFonte($fonte), 422,
+            'O documento precisa estar arquivado para entrega sem identificação do requerente.');
         abort_if($copiaLeitura, 422, 'A cópia de leitura exige o PDF original arquivado na plataforma.');
         if (is_string($original) && filter_var($original, FILTER_VALIDATE_URL)) {
             return redirect()->away($original);

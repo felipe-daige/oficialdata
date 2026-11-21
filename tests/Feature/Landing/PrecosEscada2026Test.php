@@ -15,21 +15,32 @@ test('a página vende a escada ordinária com os mesmos cards da home', function
     }
     expect(collect($posicoes)->every(fn ($p) => $p !== false))->toBeTrue()
         ->and($posicoes)->toBe(collect($posicoes)->sort()->values()->all());
-    foreach (['data-cota-mensal="15"', 'data-cota-mensal="35"', 'data-cota-mensal="100"', 'data-cota-mensal="320"', 'data-cota-mensal="480"', 'od-plan-card__quota-per', '170+ fontes no catálogo', 'Relatório Completo', '80% de desconto'] as $texto) {
+    foreach (['data-cota-mensal="15"', 'data-cota-mensal="35"', 'data-cota-mensal="100"', 'data-cota-mensal="320"', 'data-cota-mensal="480"', 'od-plan-card__quota-per', '300+ fontes no catálogo', 'Relatório Completo', '80% de desconto'] as $texto) {
         expect($html)->toContain($texto);
     }
     expect($html)->not->toContain('300 certidões')->not->toContain('250 processos de terceiros');
     // A cota é gratuita dentro da mensalidade e o card precisa dizer isso, não só "consultas".
     expect(substr_count($html, '<span class="od-plan-card__quota-txt">consultas gratuitas</span>'))->toBe(5)
         ->and($html)->toContain('inclusas na mensalidade, sem custo por consulta');
+
+    $dom = new DOMDocument;
+    @$dom->loadHTML('<?xml encoding="UTF-8">'.$html);
+    $xpath = new DOMXPath($dom);
+    foreach (['essencial' => 5, 'profissional' => 15, 'escritorio' => 40, 'corporativo' => 100, 'empresarial' => 150] as $codigo => $processos) {
+        $card = $xpath->query('//*[@data-plano-card="'.$codigo.'"]')->item(0)->textContent;
+        expect($card)->toContain('Acompanhamento de '.$processos.' processos incluído')
+            ->toContain('por novos processos, com verificação semanal');
+    }
+    expect($html)->toContain('em consultas extraordinárias, excedentes e relatórios')
+        ->toContain('Cada busca acompanha um CPF/CNPJ em um tribunal e grau elegíveis');
 });
 
 test('ciclos mantêm os hooks de preço e de cadastro de cada plano', function () {
     $html = $this->get(route('precos'))->assertOk()->getContent();
-    // 4 jurídicos + 3 investigativos (2026-10-14).
-    expect(substr_count($html, 'data-plan-price '))->toBe(7)
-        ->and(substr_count($html, 'data-annual-note='))->toBe(7);
-    foreach (['essencial', 'profissional', 'escritorio', 'corporativo', 'investigacao_50', 'investigacao_100', 'investigacao_ilimitado'] as $codigo) {
+    // 4 jurídicos + 3 investigativos (2026-10-14) + 1 integrador (2026-10-30).
+    expect(substr_count($html, 'data-plan-price '))->toBe(8)
+        ->and(substr_count($html, 'data-annual-note='))->toBe(8);
+    foreach (['essencial', 'profissional', 'escritorio', 'corporativo', 'investigacao_50', 'investigacao_100', 'investigacao_ilimitado', 'integrador'] as $codigo) {
         expect($html)->toContain(route('signup', ['plano' => $codigo]));
     }
 });

@@ -7,7 +7,6 @@ use App\Models\Participante;
 use App\Models\ParticipanteScore;
 use App\Services\Consultas\Fiscal\TopMovimentacaoQuery;
 use App\Services\Consultas\ResultadoDetalhePresenter;
-use App\Services\Risk\RiscoCreditoCpfService;
 use App\Services\RiskScoreService;
 use App\Support\HoraBr;
 
@@ -22,7 +21,6 @@ final class DossieParticipanteBuilder
         private ResultadoDetalhePresenter $presenter,
         private TopMovimentacaoQuery $top,
         private RiskScoreService $risk,
-        private RiscoCreditoCpfService $riscoCpf,
     ) {}
 
     public function montar(Participante $p): array
@@ -46,23 +44,15 @@ final class DossieParticipanteBuilder
         $consulta = [
             'tem' => (bool) $ultima,
             'qsa' => $ultima?->resultado_dados['qsa'] ?? null,
-            'aplicavel' => ! $p->is_cpf,
+            // CPF também (13/11/2026): o bloco mostra o que foi consultado para a pessoa física.
+            'aplicavel' => true,
             'resumo' => $ultima ? $this->presenter->resumoTextual($ultima) : null,
             // Passa as certidões que o PLANO desta consulta realmente incluiu → fonte pedida mas
             // sem retorno vira card de erro; fonte fora do plano não aparece como erro falso.
             'blocos' => $ultima ? $this->presenter->blocos($ultima, $this->presenter->esperadasDoResultado($ultima)) : [],
-            'consultado_em' => $ultima?->consultado_em?->format('d/m/Y H:i'),
+            // Horário de Brasília: o format() cru devolvia UTC, 3 h à frente.
+            'consultado_em' => $ultima?->consultado_em ? \App\Support\HoraBr::de($ultima->consultado_em) : null,
         ];
-
-        if ($p->is_cpf) {
-            $consulta = [
-                'tem' => false,
-                'aplicavel' => false,
-                'resumo' => null,
-                'blocos' => [],
-                'consultado_em' => null,
-            ];
-        }
 
         $movimentacao = [
             'kpis' => $this->movimentacao->kpis($p),
@@ -72,15 +62,9 @@ final class DossieParticipanteBuilder
             'impostos' => $this->movimentacao->impostos($p),
         ];
 
-        $score = $p->is_cpf
-            ? $this->riscoCpf->avaliar($p, $movimentacao['kpis'])
-            : ($ultima
-                ? $ultima->calcularScore()
-                : ['tipo' => 'fiscal_cnpj', 'scores' => [], 'score_total' => null, 'classificacao' => 'nao_avaliado']);
-
-        if (! $p->is_cpf) {
-            $score['detalhamento'] = $this->risk->detalhar($score['scores'] ?? []);
-        }
+        // Score de Risco por eixos: CNPJ e CPF (13/11/2026).
+        $score = $ultima ? $ultima->calcularScore() : ['scores' => [], 'eixos' => [], 'cobertura' => [], 'a_favor' => [], 'score_total' => null, 'classificacao' => 'nao_avaliado'];
+        $score['detalhamento'] = $this->risk->detalharParaAtor($score['eixos'] ?: null);
 
         return [
             'participante' => $p,

@@ -110,3 +110,12 @@ it('mensagem de erro nunca entrega HTML para a tela', function () {
         ->not->toContain('<script>')
         ->toContain('no cartorio');
 });
+
+it('calcularScore devolve eixos e classifica o lote 997 como crítico', function () {
+    $resultado = new ConsultaResultado(['resultado_dados' => require base_path('tests/Fixtures/Risco/lote997.php')]);
+    $score = $resultado->calcularScore();
+
+    expect($score['classificacao'])->toBe('critico')
+        ->and($score)->toHaveKeys(['scores', 'eixos', 'cobertura', 'a_favor'])
+        ->and($score['eixos']['credito']['classificacao'])->toBe('critico');
+});

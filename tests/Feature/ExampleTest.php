@@ -20,7 +20,7 @@ it('apresenta consulta e monitoramento com demonstração acessível na página 
         ->assertOk()
         ->assertSee('Consulte uma vez.', false)
         ->assertSee('Acompanhe o que muda.', false)
-        ->assertSee('170+ fontes no catálogo')
+        ->assertSee('300+ fontes no catálogo')
         ->assertSee('CPF e CNPJ')
         ->assertSee('Movimentação nova')
         ->assertDontSee('grupos de informação')

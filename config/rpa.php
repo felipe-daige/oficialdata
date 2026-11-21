@@ -860,9 +860,22 @@ return [
         // primeira emissão da janela paga o aquecimento do portal), 2ª instância ~12 s.
         'timeout' => (int) env('RPA_TJES_TIMEOUT', 180),
 
+        // Token do AWS WAF (`POST /aws-waf/token`, TRT12): um Chrome abrindo UMA página, ~10 s
+        // medidos em 13/11/2026. O teto cobre a fila de um Chrome por vez no nó.
+        'timeout_waf' => (int) env('RPA_TJES_TIMEOUT_WAF', 90),
+
         // Nó PRÓPRIO (`rpa-tjes` no compose), porque o ES só abre com Chrome honesto MAIS saída
         // residencial e o `rpa-1` não pode ganhar env nova sem recreate (Chromes gov.br).
         // Vazio = cai no `base_url` normal, que NÃO tem a rota — indisponível sem cobrar.
         'base_url' => env('RPA_TJES_BASE_URL', 'http://rpa-tjes:3000'),
+    ],
+
+    'tjpa_processos' => [
+        // Consulta processual pública do TJPA pelo nó dedicado `rpa-tjpa`: Chrome honesto + saída
+        // residencial ROTATIVA (o F5 Shape clampa o IP, ~1/3 passa no 1º hit; o nó faz retry de IP
+        // até um 200). Timeout largo porque uma busca pode gastar várias passagens de Chrome.
+        // Vazio = cai no `base_url` normal, que NÃO tem a rota — indisponível sem cobrar.
+        'base_url' => env('RPA_TJPA_PROCESSOS_BASE_URL', 'http://rpa-tjpa:3000'),
+        'timeout' => (int) env('RPA_TJPA_PROCESSOS_TIMEOUT', 300),
     ],
 ];

@@ -353,7 +353,7 @@ class AdminUsuariosService
             'respondido' => 'Em análise',
             'reuniao' => 'Reunião',
             'whatsapp' => 'WhatsApp',
-            'concluido' => $q->user?->trial_source === 'trial_empresarial_admin' ? 'Trial aprovado' : 'Atendimento concluído',
+            'concluido' => \App\Support\TrialOferta::ehManual($q->user?->trial_source) ? 'Trial aprovado' : 'Atendimento concluído',
             default => 'Negado',
         };
     }

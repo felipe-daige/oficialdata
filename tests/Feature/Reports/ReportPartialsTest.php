@@ -15,19 +15,16 @@ it('renderiza faixa de KPIs', function () {
         ->and($html)->toContain('Score Médio')->and($html)->toContain('78,5');
 });
 
-it('renderiza detalhamento do score (PDF) com categorias e barra', function () {
-    $det = [
-        'cadastral' => ['label' => 'Situação Cadastral', 'peso_pct' => 15, 'score' => 0, 'avaliado' => true, 'hex' => '#047857'],
-        'cnd_federal' => ['label' => 'CND Federal', 'peso_pct' => 20, 'score' => 70, 'avaliado' => true, 'hex' => '#dc2626'],
-        'fgts' => ['label' => 'FGTS/CRF', 'peso_pct' => 10, 'score' => null, 'avaliado' => false, 'hex' => '#9ca3af'],
-    ];
-    $html = view('reports.partials._score-detalhamento', ['detalhamento' => $det])->render();
+it('renderiza detalhamento do score (PDF) por eixo, com motivo e eixo não consultado', function () {
+    $svc = app(\App\Services\RiskScoreService::class);
+    $a = $svc->avaliar(require base_path('tests/Fixtures/Risco/lote997.php'));
+    $html = view('reports.partials._score-detalhamento', ['detalhamento' => $svc->detalharEixos($a['eixos']), 'aFavor' => $a['a_favor']])->render();
 
-    expect($html)->toContain('Situação Cadastral')
-        ->and($html)->toContain('CND Federal')
-        ->and($html)->toContain('15,0%')
-        ->and($html)->toContain('background-color:#dc2626')
-        ->and($html)->toContain('Não avaliado'); // categoria fgts null
+    expect($html)->toContain('Crédito')
+        ->and($html)->toContain('113 protesto(s)')
+        ->and($html)->toContain('background-color:#b91c1c')
+        ->and($html)->toContain('Não consultado')
+        ->and($html)->toContain('Achado a favor');
 });
 
 it('detalhamento PDF vazio (tudo não avaliado) mostra aviso', function () {

@@ -30,6 +30,9 @@ class CertidaoLoteProntoNotification extends Notification implements ShouldQueue
     /** @var list<array{tipo: string, nome: string, documento: ?string, status: ?string, arquivo: ?string, codigo: ?string}> */
     public array $itens;
 
+    /** Certidões listadas no WhatsApp; o resto fica no resultado e no e-mail. */
+    private const ITENS_WHATSAPP = 5;
+
     /** @param Collection<int, \App\Models\CertidaoPedido> $pedidos só os que chegaram BAIXADA */
     public function __construct(Collection $pedidos, public int $loteId)
     {
@@ -65,16 +68,20 @@ class CertidaoLoteProntoNotification extends Notification implements ShouldQueue
                 .($quantidade === 1 ? 'Sua certidão ficou pronta.' : "Suas {$quantidade} certidões ficaram prontas."),
             '',
         ];
-        foreach ($this->itens as $item) {
-            $linhas[] = '- '.$item['nome'].(filled($item['status']) ? ': '.$item['status'] : '');
+        foreach (array_slice($this->itens, 0, self::ITENS_WHATSAPP) as $item) {
+            $linhas[] = '*'.$item['nome'].'*'.(filled($item['status']) ? ': '.$item['status'] : '');
+        }
+        if ($quantidade > self::ITENS_WHATSAPP) {
+            $linhas[] = '+ '.($quantidade - self::ITENS_WHATSAPP).' no resultado';
         }
         $linhas[] = '';
-        $linhas[] = 'Os documentos foram por e-mail e ficam guardados no Meus Arquivos.';
-        $linhas[] = 'Ver o resultado: '.url(route('app.consulta.lote.show', $this->loteId, false));
+        $linhas[] = 'Ver no OficialData:';
+        $linhas[] = url(route('app.consulta.lote.show', $this->loteId, false));
 
         return new \App\Support\Whatsapp\AvisoWhatsapp(
             chave: 'certidao-lote:'.$this->loteId,
             texto: implode("\n", $linhas),
+            imagem: \App\Support\Whatsapp\ImagemAviso::CERTIDOES_PRONTAS,
         );
     }
 

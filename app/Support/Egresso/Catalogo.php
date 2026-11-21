@@ -94,6 +94,13 @@ final class Catalogo
                 : new Declaracao('trts');
         }
 
+        // PJe 1.x atrás do AWS WAF (TJPE, 14/11/2026): a borda desafia o IP de datacenter (`202` vazio
+        // em todo pedido direto) e deixa passar o residencial (6/6 `200`, sem token). Sem ele, recusa.
+        if (preg_match('/^(\w+?)_pje_(primeiro|segundo)_grau$/', $ponto, $m)
+            && (bool) config("consultas.providers.pje_legado.portais.{$m[1]}.via_proxy_residencial", false)) {
+            return new Declaracao('pje', ['residencial'], 'recusa', prontaExige: 'residencial');
+        }
+
         // PJe do TJBA: o 1º grau responde direto; o 2º grau devolve 403 no GET do formulário para o
         // nosso datacenter e abre normalmente pela saída residencial — medido em 02/11/2026, com o
         // controle por número do DJEN (`8062224-12.2026.8.05.0000`) voltando na 1ª tentativa.

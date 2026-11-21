@@ -266,7 +266,7 @@ it('wrapper do resultado: só exibe as fontes consultadas (sem placeholder de n�
 
     $presenter = app(App\Services\Consultas\ResultadoDetalhePresenter::class);
 
-    // Score Fiscal (default): mostra o que o plano pediu e falhou → placeholder.
+    // Score de Risco (default): mostra o que o plano pediu e falhou → placeholder.
     $default = collect($presenter->detalheDoParticipante($p)['blocos'])->pluck('chave');
     expect($default)->toContain('cnd_estadual')->toContain('cndt');
 

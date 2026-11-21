@@ -23,6 +23,9 @@ class UserFactory extends Factory
             'telefone' => '(11) 99999-9999',
             'email' => 'usuario'.uniqid().'@example.com',
             'email_verified_at' => now(),
+            // Espelha o e-mail: usuário de teste nasce com celular confirmado. Quem testa a trava usa
+            // celularNaoConfirmado(). docs/plataforma/verificacao-celular.md
+            'telefone_verificado_em' => now(),
             'password' => 'password', // O cast 'hashed' do modelo já faz o hash automaticamente
             'remember_token' => Str::random(10),
             // LGPD fase 2.2: espelha um signup recente (versões em dia) — sem isto o
@@ -54,5 +57,10 @@ class UserFactory extends Factory
             'trial_expires_at' => now()->addDays(30),
             'trial_credits_remaining' => $saldo,
         ]);
+    }
+
+    public function celularNaoConfirmado(): static
+    {
+        return $this->state(fn (array $attributes) => ['telefone_verificado_em' => null]);
     }
 }

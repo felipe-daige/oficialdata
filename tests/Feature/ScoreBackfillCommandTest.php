@@ -53,7 +53,7 @@ it('backfilla o score das consultas ja feitas, usando o resultado mais recente',
     $score = ParticipanteScore::where('participante_id', $part->id)->first();
     expect($score)->not->toBeNull();
     expect($score->score_cnd_federal)->toBe(0); // negativa = regular (resultado mais recente)
-    expect($score->classificacao)->toBe('baixo');
+    expect($score->classificacao)->toBe('inconclusivo'); // só o eixo fiscal coberto: sem selo verde
 });
 
 it('backfilla tambem o score de clientes consultados', function () {
@@ -72,7 +72,7 @@ it('backfilla tambem o score de clientes consultados', function () {
 
     $score = ParticipanteScore::where('cliente_id', $cliente->id)->first();
     expect($score)->not->toBeNull();
-    expect($score->classificacao)->toBe('baixo');
+    expect($score->classificacao)->toBe('inconclusivo'); // só o eixo fiscal coberto: sem selo verde
 });
 
 it('e idempotente (rodar duas vezes nao duplica)', function () {
@@ -92,4 +92,46 @@ it('e idempotente (rodar duas vezes nao duplica)', function () {
     $this->artisan('score:backfill')->assertSuccessful();
 
     expect(ParticipanteScore::where('participante_id', $part->id)->count())->toBe(1);
+});
+
+it('dry-run relata a transição sem gravar', function () {
+    $user = User::factory()->create();
+    $cliente = Cliente::create([
+        'user_id' => $user->id, 'documento' => '04648053000174', 'razao_social' => 'BEM VINDO',
+    ]);
+    ParticipanteScore::create([
+        'cliente_id' => $cliente->id, 'user_id' => $user->id, 'classificacao' => 'baixo', 'score_total' => 0,
+    ]);
+    ConsultaResultado::create([
+        'consulta_lote_id' => loteConcluido($user)->id,
+        'cliente_id' => $cliente->id,
+        'status' => ConsultaResultado::STATUS_SUCESSO,
+        'resultado_dados' => require base_path('tests/Fixtures/Risco/lote997.php'),
+    ]);
+
+    $this->artisan('score:backfill --dry-run')
+        ->expectsOutputToContain("cliente #{$cliente->id}: baixo → critico")
+        ->expectsOutputToContain('baixo → critico: 1')
+        ->assertSuccessful();
+
+    expect(ParticipanteScore::where('cliente_id', $cliente->id)->value('classificacao'))->toBe('baixo');
+});
+
+it('backfill inclui os ônus da leitura de matrícula concluída', function () {
+    $user = User::factory()->create();
+    $cliente = Cliente::create(['user_id' => $user->id, 'documento' => '99888777000155', 'razao_social' => 'COM MATRICULA']);
+    $resultado = ConsultaResultado::create([
+        'consulta_lote_id' => loteConcluido($user)->id, 'cliente_id' => $cliente->id,
+        'status' => ConsultaResultado::STATUS_SUCESSO, 'resultado_dados' => ['situacao_cadastral' => 'ATIVA'],
+    ]);
+    \App\Models\MatriculaLeitura::create([
+        'account_id' => app(\App\Services\Accounts\AccountService::class)->ensureForOwner($user)->account_id,
+        'user_id' => $user->id, 'consulta_resultado_id' => $resultado->id,
+        'arquivo_path' => 'x.pdf', 'arquivo_sha256' => str_repeat('d', 64), 'status' => 'concluida',
+        'leitura' => ['onus_vigentes' => [['tipo' => 'indisponibilidade', 'ato' => 'Av.9']], 'onus_cancelados' => []],
+    ]);
+
+    $this->artisan('score:backfill')->assertSuccessful();
+
+    expect(ParticipanteScore::where('cliente_id', $cliente->id)->value('classificacao'))->toBe('critico');
 });

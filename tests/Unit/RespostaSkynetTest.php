@@ -142,3 +142,56 @@ it('lê a chave mesmo com invisível colado no bullet', function () {
         ->and($r['nome'])->toBe('PESSOA TESTE')
         ->and($r['mae'])->toBe('MARIA TESTE');
 });
+
+// 🔴 A origem escreve `NULL` LITERAL no lugar do campo vazio, ao lado do `SEM INFORMAÇÃO` — medido
+// em 2026-11-06 na ficha de um CPF real: `R CERAMICA, 103 - E PROX PANUFICADORA SAO - NULL,
+// SIMOES FILHO-BA 43700000`. Passando cru, "NULL" virava NOME DE BAIRRO no PDF arquivado (que é
+// lido semanas depois, quando o texto do chat já não existe) e entrava no geocodificador.
+it('trata NULL literal como vazio, igual a SEM INFORMAÇÃO', function () {
+    $r = RespostaSkynet::cpf(<<<'TXT'
+    • CPF: 047.126.225-04
+    • NOME: PESSOA TESTE
+    • RG: NULL
+    • MÃE: null
+    • PROFISSÃO: SEM INFORMAÇÃO
+
+    • E-MAILS:
+    NULL
+
+    • ENDEREÇOS:
+    R CERAMICA, 103 - E PROX PANUFICADORA SAO - NULL, SIMOES FILHO-BA 43700000
+
+    • TELEFONES PROPRIETÁRIO:
+    71982197273 - NULL
+    TXT);
+
+    expect($r['rg'])->toBeNull()
+        ->and($r['mae'])->toBeNull()
+        ->and($r['emails'])->toBe([])
+        ->and($r['telefones'][0]['operadora'])->toBeNull()
+        ->and($r['enderecos'][0])->not->toContain('NULL');
+});
+
+// 🔴 Tirar o `NULL` NÃO pode colapsar os separadores: `EnderecoTexto::partes()` ancora na forma
+// `LOGRADOURO, NÚMERO - COMPLEMENTO - BAIRRO, MUNICÍPIO-UF CEP` e um hífen a menos faria o bairro
+// virar número — ou seja, prévia de mapa sem token, exatamente o que a classe existe para evitar.
+it('tira o NULL do endereço sem quebrar a leitura das partes', function () {
+    $r = RespostaSkynet::cpf(<<<'TXT'
+    • CPF: 047.126.225-04
+    • NOME: PESSOA TESTE
+
+    • ENDEREÇOS:
+    R CERAMICA, 103 - E PROX PANUFICADORA SAO - NULL, SIMOES FILHO-BA 43700000
+    TXT);
+
+    $partes = App\Support\Mapas\EnderecoTexto::partes($r['enderecos'][0]);
+
+    expect($partes)->not->toBeNull()
+        ->and($partes['logradouro'])->toBe('Rua Ceramica')
+        ->and($partes['numero'])->toBe('103')
+        ->and($partes['complemento'])->toBe('E PROX PANUFICADORA SAO')
+        ->and($partes['bairro'])->toBe('')
+        ->and($partes['municipio'])->toBe('Simoes Filho')
+        ->and($partes['uf'])->toBe('BA')
+        ->and($partes['cep'])->toBe('43700000');
+});

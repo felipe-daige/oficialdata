@@ -11,7 +11,7 @@ use Illuminate\Support\Carbon;
  * Monta o panorama tabular ("de uma folha") dos participantes para o PDF de listagem.
  * Espelha o `ClienteListagemBuilder`, mas o volume vem de `resumoMovimentacao` — a fonte
  * única do papel/valor/qtd por participante (dedup P1 escopado via `dedupParticipanteSql`,
- * o mesmo número da ficha/dossiê/Score Fiscal). Escopo sempre por `user_id`.
+ * o mesmo número da ficha/dossiê/Score de Risco). Escopo sempre por `user_id`.
  */
 final class ParticipanteListagemBuilder
 {

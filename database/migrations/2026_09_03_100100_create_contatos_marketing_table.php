@@ -114,10 +114,82 @@ return new class extends Migration
             $table->index(['user_id', 'created_at']);
             $table->index('decisao');
         });
+
+        // O assistente (/app/assistente): a conversa é do ATOR (`ator_id`, quem fala), nunca da conta —
+        // dois membros da mesma conta não leem a conversa um do outro. `user_id` é o dono, quem paga.
+        // `encerrada_em` nulo = conversa aberta. `contexto_*` amarra a conversa a um objeto (processo etc.).
+        Schema::create('assistente_conversas', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
+            $table->foreignId('ator_id')->constrained('users')->cascadeOnDelete();
+            $table->string('titulo', 160)->nullable();
+            $table->string('contexto_tipo', 40)->nullable();
+            $table->unsignedBigInteger('contexto_id')->nullable();
+            $table->timestamp('encerrada_em')->nullable();
+            // `arquivada_em` = a pessoa removeu da lista. NADA é apagado: as mensagens e o corpus ficam,
+            // e a exclusão de verdade continua sendo a do Centro de Privacidade (LimpezaLgpdAnalista).
+            $table->timestamp('arquivada_em')->nullable();
+            // Amarra o token de confirmação de prévia à conversa (a chave do cache deriva de conversa_id + nonce).
+            $table->string('nonce', 64)->nullable();
+            $table->timestamps();
+
+            $table->index(['ator_id', 'created_at']);
+            // Serve a gaveta: as conversas visíveis de um ator, da mais ativa para a mais antiga.
+            $table->index(['ator_id', 'arquivada_em', 'updated_at']);
+        });
+
+        // `papel`: usuario | assistente | ferramenta. `payload` guarda o que a tela mostra (resultados das
+        // ferramentas); só `texto` volta ao modelo. `incompleta` = turno encerrado por orçamento/falha.
+        Schema::create('assistente_mensagens', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('conversa_id')->constrained('assistente_conversas')->cascadeOnDelete();
+            $table->string('papel', 20);
+            $table->text('texto')->nullable();
+            $table->jsonb('payload')->nullable();
+            $table->boolean('incompleta')->default(false);
+            $table->integer('tokens_entrada')->nullable();
+            $table->integer('tokens_saida')->nullable();
+            // Medição do TURNO, gravada só na mensagem `assistente` que o encerra (RegistrarUsoTurno, 18/11/2026):
+            // tokens somados de todas as rodadas, custo estimado em R$ pela tabela do modelo (CustoModelo),
+            // modelo usado, rodadas e duração. Nulo = mensagem anterior à medição ou sem chamada ao modelo.
+            $table->decimal('custo_reais', 12, 6)->nullable();
+            $table->string('modelo', 60)->nullable();
+            $table->smallInteger('rodadas')->nullable();
+            $table->integer('duracao_ms')->nullable();
+            $table->timestamp('created_at')->nullable();
+
+            $table->index(['conversa_id', 'id']);
+        });
+
+        // CORPUS DE PEDIDOS do assistente: o que as pessoas pedem, onde o assistente travou e o que teve
+        // de empurrar para uma tela. É a evidência de qual solução pronta falta. `texto_mascarado` NUNCA
+        // leva CPF/CNPJ (MascararDocumento). `lacunas` = lista de códigos (sem_ferramenta, encaminhou_tela:*,
+        // turno_incompleto, falha). Retenção curta e imposta pela poda diária (`analista:podar-eventos`).
+        Schema::create('assistente_pedidos', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('conversa_id')->constrained('assistente_conversas')->cascadeOnDelete();
+            $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
+            $table->foreignId('ator_id')->constrained('users')->cascadeOnDelete();
+            $table->text('texto_mascarado');
+            $table->string('intencao', 40)->nullable();
+            $table->string('produto', 60)->nullable();
+            $table->jsonb('lacunas')->nullable();
+            $table->boolean('converteu')->default(false);
+            $table->boolean('desistiu')->default(false);
+            $table->integer('custo_centavos')->nullable();
+            $table->integer('duracao_ms')->nullable();
+            $table->timestamp('created_at')->nullable();
+
+            $table->index(['intencao', 'created_at']);
+            $table->index('created_at');
+        });
     }
 
     public function down(): void
     {
+        Schema::dropIfExists('assistente_pedidos');
+        Schema::dropIfExists('assistente_mensagens');
+        Schema::dropIfExists('assistente_conversas');
         Schema::dropIfExists('pareceres_uso');
         DB::statement('DROP INDEX IF EXISTS usuario_estados_um_aberto_por_usuario');
         Schema::dropIfExists('usuario_estados');

@@ -123,15 +123,6 @@ class CatalogoApiService
         ],
     ];
 
-    /** Rótulo público de onde o dado vem. O eixo é a PROCEDÊNCIA, que o integrador tem direito de saber. */
-    private const ORIGEM_LABEL = [
-        'infosimples' => 'Parceiro de integração',
-        'directdata' => 'Parceiro de integração',
-        'sollos' => 'Parceiro de integração',
-        'minhareceita' => 'Base pública aberta',
-        'rpa_onr' => 'Integração própria',
-    ];
-
     public function __construct(
         private readonly CatalogoFontesAvulsas $catalogo,
         private readonly FonteRegistry $registry,
@@ -278,6 +269,11 @@ class CatalogoApiService
 
         $fonte['grupo'] = $chaveGrupo;
         $fonte['grupo_label'] = $labelGrupo;
+        // `/apis` mostra o símbolo do ONR no Registro de Imóveis, como a referência da API
+        // (12/11/2026). A vitrine logada segue com a marca sem logo de `CatalogoFontesAvulsas`.
+        if (\App\Support\RegistroImoveisApresentacao::fonte($chave)) {
+            $fonte['orgao_logo'] = \App\Support\RegistroImoveisApresentacao::marcaApi()['logo'];
+        }
         $fonte['orgao_site'] = $this->siteOrgao($chave);
         $fonte['origem'] = $this->origem($classe);
         $fonte['comportamento'] = $this->comportamento($classe);
@@ -309,7 +305,13 @@ class CatalogoApiService
      * De onde o dado vem. Fonte sem classe ainda não tem procedência definida — devolve null e a
      * página omite, em vez de chutar.
      *
-     * @return array{chave: string, label: string}|null
+     * 🔴 **A tabela de rótulos saiu daqui em 10/11/2026.** Ela vive em
+     * {@see \App\Support\ProcedenciaFonte}, porque o catálogo do portal (`api_docs.index`)
+     * passou a mostrar o mesmo selo e uma segunda lista divergiria no primeiro provider novo —
+     * com a página de uma fonte dizendo "parceiro de integração" e o cartão da MESMA fonte no
+     * portal dizendo "integração própria".
+     *
+     * @return array{chave: string, label: string, externo: bool, selo: ?string, aviso: ?string}|null
      */
     private function origem(?Fonte $classe): ?array
     {
@@ -317,10 +319,11 @@ class CatalogoApiService
             return null;
         }
 
-        $provider = $classe->provider();
-        $label = self::ORIGEM_LABEL[$provider] ?? 'Integração própria';
-
-        return ['chave' => $provider, 'label' => $label];
+        // Sem `canal`: esta página é a vitrine da TELA, e o caminho liberado na tela não é
+        // necessariamente o da API (a `cnd_estadual` de MG sai por SEFAZ nossa pela API e por
+        // revenda pela tela). Sem `uf` também: o cartão é um só para todas as UFs, então vale o
+        // pior caminho — a mesma regra que `FaixaPrecoApi` usa para precificar sem alvo.
+        return \App\Support\ProcedenciaFonte::deInstancia($classe);
     }
 
     /**

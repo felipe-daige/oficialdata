@@ -31,7 +31,14 @@ return new class extends Migration
 
             // Score consolidado — null = nada avaliado
             $table->smallInteger('score_total')->nullable();
-            $table->string('classificacao', 20)->nullable();  // baixo, medio, alto, critico, nao_avaliado
+            $table->string('classificacao', 20)->nullable();  // baixo, medio, alto, critico, inconclusivo, nao_avaliado
+
+            // Score de Risco por eixos (13/11/2026): score_total/classificacao são o global; aqui o
+            // detalhe por eixo e a cobertura. ALTER aplicado em prod. Ver
+            // docs/produtos/score-risco/score-risco-eixos.md.
+            $table->jsonb('eixos')->nullable();
+            $table->jsonb('cobertura')->nullable();
+            $table->smallInteger('metodologia_versao')->nullable();
 
             // Metadata
             $table->timestamp('ultima_consulta_em')->nullable();

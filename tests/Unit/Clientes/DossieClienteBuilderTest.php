@@ -30,7 +30,7 @@ function planoDossieCli(): MonitoramentoPlano
     ]);
 }
 
-it('monta payload sem consulta: cliente, consulta.tem=false, score default, detalhamento 5 nao avaliadas', function () {
+it('monta payload sem consulta: cliente, consulta.tem=false, score default, todos os eixos não consultados', function () {
     $d = $this->builder->montar($this->c);
 
     expect($d['cliente']->id)->toBe($this->c->id)
@@ -38,10 +38,11 @@ it('monta payload sem consulta: cliente, consulta.tem=false, score default, deta
         ->and($d['movimentacao']['kpis']['total_notas'])->toBe(0)
         ->and($d['score'])->toHaveKeys(['score_total', 'classificacao', 'scores', 'detalhamento'])
         ->and($d)->toHaveKey('gerado_em');
-    expect($d['score']['detalhamento'])->toHaveCount(5);
+    expect($d['score']['detalhamento'])->toHaveCount(count(\App\Services\Risco\Eixo::TODOS))
+        ->and(collect($d['score']['detalhamento'])->pluck('avaliado')->unique()->all())->toBe([false]);
 });
 
-it('cliente CPF também usa risco de crédito não avaliado sem fallback fiscal', function () {
+it('cliente CPF sem consulta usa o Score de Risco comum, não avaliado', function () {
     $cpf = Cliente::create([
         'user_id' => $this->user->id,
         'razao_social' => 'CLIENTE PESSOA FISICA',
@@ -53,12 +54,32 @@ it('cliente CPF também usa risco de crédito não avaliado sem fallback fiscal'
     $d = $this->builder->montar($cpf);
 
     expect($d['score'])
-        ->toMatchArray([
-            'tipo' => 'credito_cpf',
-            'score_total' => null,
-            'classificacao' => 'nao_avaliado',
-        ])
-        ->and($d['consulta']['aplicavel'])->toBeFalse();
+        ->toMatchArray(['score_total' => null, 'classificacao' => 'nao_avaliado'])
+        ->and($d['score'])->not->toHaveKey('tipo')
+        ->and($d['score']['detalhamento'])->toHaveCount(count(\App\Services\Risco\Eixo::TODOS));
+});
+
+it('cliente CPF com consulta mostra os blocos de fontes no dossiê', function () {
+    $cpf = Cliente::create([
+        'user_id' => $this->user->id, 'razao_social' => 'CLIENTE PF', 'documento' => '12345678909',
+        'tipo_pessoa' => 'PF', 'is_empresa_propria' => false,
+    ]);
+    $lote = ConsultaLote::create([
+        'user_id' => $this->user->id, 'plano_id' => planoDossieCli()->id,
+        'status' => ConsultaLote::STATUS_FINALIZADO, 'total_participantes' => 1, 'creditos_cobrados' => 0,
+        'tab_id' => 'tab-cpf-'.uniqid(), 'processado_em' => now(),
+    ]);
+    ConsultaResultado::create([
+        'consulta_lote_id' => $lote->id, 'cliente_id' => $cpf->id,
+        'status' => ConsultaResultado::STATUS_SUCESSO,
+        'resultado_dados' => ['cnd_federal' => ['status' => 'NEGATIVA']],
+        'consultado_em' => now(),
+    ]);
+
+    $d = $this->builder->montar($cpf);
+
+    expect($d['consulta']['tem'])->toBeTrue()
+        ->and($d['consulta']['blocos'])->not->toBeEmpty();
 });
 
 it('com consulta de sucesso inclui blocos e detalhamento avaliado', function () {
@@ -77,8 +98,7 @@ it('com consulta de sucesso inclui blocos e detalhamento avaliado', function () 
 
     expect($d['consulta']['tem'])->toBeTrue()
         ->and($d['consulta']['blocos'])->not->toBeEmpty();
-    expect(array_keys($d['score']['detalhamento']))
-        ->toBe(array_keys(app(\App\Services\RiskScoreService::class)->getPesos()));
+    expect(array_keys($d['score']['detalhamento']))->toEqualCanonicalizing(\App\Services\Risco\Eixo::TODOS);
     expect($d['score']['detalhamento']['cadastral']['avaliado'])->toBeTrue();
 });
 

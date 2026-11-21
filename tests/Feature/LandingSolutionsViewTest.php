@@ -30,7 +30,7 @@ it('mantém os capítulos fiscais na página de contadores', function () {
         ->assertSee('XML de NF-e em massa')
         ->assertSee('Resumo Fiscal por competência')
         ->assertSee('Quatro camadas para decidir')
-        ->assertSee('Score Fiscal')
+        ->assertSee('Score de Risco')
         ->assertSee('Clearance de documentos')
         ->assertSee('Preparado para migrar sem perder o fio do crédito.', false)
         ->assertSee('crédito potencial, crédito aproveitável e valor estimado em risco', false)
@@ -39,10 +39,23 @@ it('mantém os capítulos fiscais na página de contadores', function () {
 });
 
 it('mostra na página de advogados os preços que a cobrança realmente usa', function () {
-    // A landing lê o MESMO config da cobrança: número de vitrine divergindo da fatura é promessa
+    // A landing lê a MESMA fonte da cobrança: número de vitrine divergindo da fatura é promessa
     // quebrada na primeira conta. Valores propositalmente diferentes do default para provar que a
     // página não tem número hardcoded na copy.
-    config()->set('monitoramento_processos.preco.por_varredura', 0.90);
+    //
+    // 🔴 Desde 2026-10-31 o monitoramento é por PROCESSO/MÊS e o preço mora no CATÁLOGO de planos
+    // (`subscription_plans.capabilities`), não em `monitoramento_processos.preco.por_varredura`.
+    // Era aquele config que a página lia — um número só, que valia para o Escritório e que o
+    // Essencial desmentia em 67%. Mexer na capability e ver a página mudar é o que prova a ligação.
+    (new \Database\Seeders\SubscriptionPlanSeeder)->run();
+    foreach (['free' => 0.90, 'corporativo' => 0.45] as $codigo => $preco) {
+        $plano = \App\Models\SubscriptionPlan::where('codigo', $codigo)->firstOrFail();
+        $plano->update(['capabilities' => array_replace((array) $plano->capabilities, [
+            'preco_mensal_processo' => $preco,
+            'processos_monitorados_inclusos' => $codigo === 'free' ? 0 : 7,
+        ])]);
+    }
+
     config()->set('monitoramento_processos.vigilancia_parte.habilitada', true);
     // A vigilância tem preço POR CADÊNCIA desde 2026-08-18: a manchete leva o piso (o número que
     // responde "quanto custa começar") e a copy diz o teto, senão "a partir de" viraria armadilha.
@@ -50,9 +63,13 @@ it('mostra na página de advogados os preços que a cobrança realmente usa', fu
 
     get('/solucoes/advogados')
         ->assertOk()
+        // Manchete: o preço de quem não tem plano.
         ->assertSee("R$\u{A0}0,90", false)
-        // 30 verificações × R$ 0,90 — a projeção também sai do config, não de copy fixa.
-        ->assertSee("R$\u{A0}27,00 por mês", false)
+        // Piso da escada e cota inclusa, os dois vindos do catálogo.
+        ->assertSee("a partir de R$\u{A0}0,45 por processo no mês", false)
+        ->assertSee('processos já vêm inclusos no plano', false)
+        // A unidade antiga não pode voltar pela porta da copy.
+        ->assertDontSee('por verificação de processo', false)
         ->assertSee("R$\u{A0}9,00", false)
         ->assertSee("R$\u{A0}57,00", false)
         ->assertSee('por parte vigiada / mês, por tribunal e grau', false);
@@ -63,7 +80,7 @@ it('esconde a vigilância da parte quando a venda está desligada', function () 
 
     get('/solucoes/advogados')
         ->assertOk()
-        ->assertSee('por verificação de processo', false)
+        ->assertSee('por processo acompanhado / mês', false)
         ->assertDontSee('por parte vigiada / mês, por tribunal e grau', false);
 });
 

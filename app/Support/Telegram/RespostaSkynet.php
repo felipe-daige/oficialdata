@@ -23,6 +23,16 @@ final class RespostaSkynet
     private const VAZIO = 'SEM INFORMAÇÃO';
 
     /**
+     * O SEGUNDO sentinela de vazio do bot — medido em 2026-11-06, numa ficha real.
+     *
+     * A base agregada por baixo escreve `NULL` literal onde não tem o campo, e isso convive
+     * com o `SEM INFORMAÇÃO` na MESMA resposta: `• RG: NULL` e `• PROFISSÃO: SEM INFORMAÇÃO`.
+     * Deixá-lo passar cru fazia a tela e o PDF arquivado afirmarem "NULL" como se fosse
+     * bairro, RG ou operadora.
+     */
+    private const NULO = 'NULL';
+
+    /**
      * Vocabulário de cada comando: as chaves que só existem numa resposta DE VERDADE.
      *
      * @var array<string, list<string>>
@@ -78,6 +88,35 @@ final class RespostaSkynet
             '/(plano\s+(expirou|venceu|est(?:á|a)\s+(expirado|vencido))|renov(?:e|ar)\s+(o\s+)?seu\s+plano|assinatura\s+(expirou|venceu))/ui',
             $texto,
         );
+    }
+
+    /**
+     * O bot pediu VERIFICAÇÃO HUMANA (captcha anti-flood) no lugar da ficha.
+     *
+     * Medido em 13/11/2026, depois de 10 perguntas em 56 s (dentro do teto da ponte, que é 10/min):
+     * - "⚠️ Muitas consultas em pouco tempo. Resolva o captcha para continuar." (+ botões numéricos
+     *   e "🔄 Trocar captcha");
+     * - "⏳ Verificação pendente. Faça uma consulta novamente em cerca de 2 minutos para receber um
+     *   novo captcha." (sem botões: o desafio anterior expirou);
+     * - "🔐 Verificação pendente. Resolva o captcha para continuar." (+ botões).
+     *
+     * 🔴 Fala da NOSSA conta, não do alvo — igual ao {@see planoExpirado()}. Cada pergunta nova só
+     * renova o desafio, e quem resolve é gente no app do Telegram. Ver
+     * {@see \App\Services\Telegram\VerificacaoSkynet}, que trava, avisa e libera.
+     */
+    public static function verificacaoPendente(string $texto): bool
+    {
+        return (bool) preg_match(
+            '/(captcha|verifica(?:ç|c)(?:ã|a)o\s+pendente|muitas\s+consultas\s+em\s+pouco\s+tempo)/ui',
+            $texto,
+        );
+    }
+
+    /** Captcha no lugar da resposta de `$comando`. Texto com cara de ficha do comando nunca trava. */
+    public static function pediuVerificacao(string $comando, string $texto): bool
+    {
+        return self::verificacaoPendente($texto)
+            && (! isset(self::VOCABULARIO[$comando]) || ! self::reconhecida($comando, $texto));
     }
 
     /**
@@ -306,7 +345,7 @@ final class RespostaSkynet
             // entra de fonte que diga de onde tirou.
             'status_receita' => $e['STATUS RECEITA FEDERAL'] ?? null,
             'emails' => $s['E-MAILS'] ?? [],
-            'enderecos' => $s['ENDEREÇOS'] ?? [],
+            'enderecos' => self::enderecos($s['ENDEREÇOS'] ?? []),
             'telefones' => [
                 ...self::telefones($s['TELEFONES PROPRIETÁRIO'] ?? [], 'proprietario'),
                 ...self::telefones($s['TELEFONES COMERCIAIS'] ?? [], 'comercial'),
@@ -458,12 +497,47 @@ final class RespostaSkynet
                 continue;
             }
 
-            if ($atual !== null && $trim !== '' && $trim !== self::VAZIO) {
+            // Linha que é só sentinela (`SEM INFORMAÇÃO`, `NULL`) não é item de lista: entraria
+            // como um e-mail, um endereço ou um telefone que não existe.
+            if ($atual !== null && self::limpar($trim) !== null) {
                 $secoes[$atual][] = $trim;
             }
         }
 
         return $secoes;
+    }
+
+    /**
+     * Endereços de `/cpf3`: a linha vem MONTADA, e o campo vazio pode chegar como `NULL` literal.
+     *
+     * `R CERAMICA, 103 - E PROX PANUFICADORA SAO - NULL, SIMOES FILHO-BA 43700000` (ficha real,
+     * 2026-11-06) tinha o BAIRRO assim. Aqui o sentinela não cabe em {@see self::limpar()}, que só
+     * olha valor inteiro: ele está no meio de uma linha cujo resto é bom.
+     *
+     * 🔴 **O separador FICA.** {@see \App\Support\Mapas\EnderecoTexto::partes()} ancora na forma
+     * `LOGRADOURO, NÚMERO - COMPLEMENTO - BAIRRO, MUNICÍPIO-UF CEP`, e vazio ali já é parte válida
+     * — colapsar o hífen que sobrou faria o bairro ser lido como número, e o nó nasceria sem token
+     * de mapa. Tira-se a palavra, não a vírgula nem o hífen.
+     *
+     * @param  list<string>  $linhas
+     * @return list<string>
+     */
+    private static function enderecos(array $linhas): array
+    {
+        $saida = [];
+
+        foreach ($linhas as $linha) {
+            // `NULL` como CAMPO inteiro, nunca dentro de palavra: vizinho é separador ou borda.
+            // Só a PALAVRA sai; o espaçamento da origem fica como está, porque quem lê as partes
+            // normaliza espaço de qualquer jeito e mexer nele seria reescrever linha que está boa.
+            $limpa = rtrim((string) preg_replace('/(?<![\p{L}\p{N}])'.self::NULO.'(?![\p{L}\p{N}])/iu', '', $linha));
+
+            if (self::limpar($limpa) !== null) {
+                $saida[] = $limpa;
+            }
+        }
+
+        return $saida;
     }
 
     /**
@@ -643,7 +717,7 @@ final class RespostaSkynet
     {
         $valor = trim((string) $valor);
 
-        return ($valor === '' || $valor === self::VAZIO) ? null : $valor;
+        return ($valor === '' || $valor === self::VAZIO || mb_strtoupper($valor) === self::NULO) ? null : $valor;
     }
 
     private static function digitos(?string $valor): ?string

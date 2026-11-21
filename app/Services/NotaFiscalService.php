@@ -148,7 +148,7 @@ class NotaFiscalService
                 consulta.natureza_operacao,
                 consulta.payload->'nfe_clearance'->>'situacao_ambiente' as situacao_ambiente,
                 consulta.eventos,
-                cliente.razao_social as cliente_nome,
+                COALESCE(NULLIF(cliente.razao_social, ''), cliente.nome, cliente.nome_fantasia) as cliente_nome,
                 consulta.consultado_em,
                 consulta.created_at
             ")
@@ -197,7 +197,7 @@ class NotaFiscalService
                 consulta.natureza_operacao,
                 consulta.payload->'cte_clearance'->>'situacao_ambiente' as situacao_ambiente,
                 consulta.eventos,
-                cliente.razao_social as cliente_nome,
+                COALESCE(NULLIF(cliente.razao_social, ''), cliente.nome, cliente.nome_fantasia) as cliente_nome,
                 consulta.consultado_em,
                 consulta.created_at
             ")

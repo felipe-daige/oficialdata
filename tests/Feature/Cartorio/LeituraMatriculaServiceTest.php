@@ -277,3 +277,17 @@ it('documento ilegível mantém o motivo e não oferece tentar de novo', functio
         ->not->toContain('Tentar de novo')
         ->not->toContain('instabilidade na integração');
 });
+
+it('leitura concluída atualiza o Score de Risco do alvo no eixo Imóvel', function () {
+    lmsLeitor('concluida');
+    $dono = lmsAdmin();
+    $resultado = lmsResultado($dono);
+    $resultado->update(['cliente_id' => donoTeste($dono->id)]);
+
+    app(LeituraMatriculaService::class)->pedir($dono, $resultado->id);
+
+    $score = \App\Models\ParticipanteScore::where('cliente_id', $resultado->cliente_id)->first();
+    expect($score)->not->toBeNull()
+        ->and($score->eixos['imovel']['classificacao'])->toBe('baixo')
+        ->and($score->eixos['imovel']['motivos'])->toBe([]);
+});

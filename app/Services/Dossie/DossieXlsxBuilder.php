@@ -61,13 +61,14 @@ class DossieXlsxBuilder
             || (($score['score_total'] ?? null) === null && ! $inconclusivo);
         $docNum = Documento::normalizar((string) $dono->documento);
         $isCpf = strlen($docNum) === 11;
-        $scoreRotulo = $isCpf ? 'Risco de crédito (CPF)' : 'Score fiscal';
-        $scoreValor = $isCpf || $naoAvaliado
+        // Score de Risco por eixos (13/11/2026): CNPJ e CPF.
+        $scoreRotulo = 'Score de risco';
+        $scoreValor = $naoAvaliado
             ? 'Não avaliado'
-            : ($inconclusivo ? 'Consulta incompleta' : (int) $score['score_total']);
-        $classificacaoValor = $isCpf || $naoAvaliado
+            : ($inconclusivo ? 'Sem apontamentos no que foi consultado' : (int) $score['score_total']);
+        $classificacaoValor = $naoAvaliado
             ? 'não avaliado'
-            : ($inconclusivo ? 'consulta incompleta' : (string) $classificacao);
+            : app(\App\Services\RiskScoreService::class)->getLabelClassificacao((string) $classificacao);
 
         $xlsx->addSheet('Resumo')
             ->larguras(30, 44)
@@ -84,7 +85,16 @@ class DossieXlsxBuilder
                 XlsxReport::FMT_INT,
                 ReportTheme::riscoHex($classificacao)
             )
-            ->linhaKV('Classificação de risco', $classificacaoValor)
+            ->linhaKV('Classificação de risco', $classificacaoValor);
+
+        foreach ((array) ($score['detalhamento'] ?? []) as $linhaEixo) {
+            $xlsx->linhaKV(
+                'Eixo '.$linhaEixo['label'],
+                $linhaEixo['rotulo'].(! empty($linhaEixo['motivos']) ? ' — '.implode(' · ', array_slice($linhaEixo['motivos'], 0, 3)) : ''),
+            );
+        }
+
+        $xlsx
             ->linhaKV('Total de notas', (int) $k['total_notas'], XlsxReport::FMT_INT)
             ->linhaKV('Valor movimentado', (float) $k['valor_movimentado'], XlsxReport::FMT_BRL)
             ->linhaKV('Entradas — quantidade', (int) $k['entradas_qtd'], XlsxReport::FMT_INT)
@@ -108,7 +118,7 @@ class DossieXlsxBuilder
 
         if (empty($consulta['tem']) || empty($consulta['blocos'])) {
             $xlsx->vazio($isCpf
-                ? 'Certidões de CNPJ não se aplicam a CPF; risco de crédito ainda sem fonte integrada.'
+                ? 'Sem consulta de fontes para este documento.'
                 : 'Sem consulta de certidões para este participante.');
 
             return;

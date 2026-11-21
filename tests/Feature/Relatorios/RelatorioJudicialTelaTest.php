@@ -94,3 +94,19 @@ test('cobertura vazia de processos nao acrescenta fontes sem provas ao catalogo'
         ->assertDontSee('TJSP — Processos', false);
     Http::assertNothingSent();
 });
+
+test('preço único: o seletor de classe não anuncia taxa de montagem', function () {
+    config()->set('advocacia.busca_processual.preco_unico', true);
+    $user = User::factory()->create(['is_admin' => true, 'credits' => 100]);
+
+    $this->actingAs($user)->get('/app/relatorios/judicial')->assertOk()
+        ->assertSee('Preço do catálogo, com a cota do plano')
+        ->assertDontSee('R$ 19,90');
+});
+
+test('sem o preço único, o seletor de classe mostra a taxa de montagem', function () {
+    config()->set('advocacia.busca_processual.preco_unico', false);
+    $user = User::factory()->create(['is_admin' => true, 'credits' => 100]);
+
+    $this->actingAs($user)->get('/app/relatorios/judicial')->assertOk()->assertSee('R$ 19,90');
+});

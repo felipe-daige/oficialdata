@@ -24,25 +24,14 @@ beforeEach(function () {
     ]);
 });
 
-it('a fila deixa marcar lead e tem a barra do mutirão', function () {
+it('a fila nao oferece mais o mutirao de boas-vindas', function () {
+    // 18/11/2026: a boas-vindas sai sozinha no cadastro; o envio em lote saiu da tela.
     $html = actingAs($this->marketing)->get('/app/marketing')->assertOk()->getContent();
 
-    expect($html)->toContain('data-mkt-disparo-lead="'.$this->lead->id.'"');
-    expect($html)->toContain('data-mkt-disparo-barra');
-    expect($html)->toContain('data-mkt-disparo-todos');
-});
-
-it('a confirmação do mutirão existe fora da fila', function () {
-    // 🔴 Fora de `#mkt-fila`: a fila é reinjetada por AJAX a cada troca de lead, e um modal lá
-    // dentro seria recriado no meio da leitura.
-    $html = actingAs($this->marketing)->get('/app/marketing')->assertOk()->getContent();
-
-    expect($html)->toContain('id="mkt-modal-disparo"');
-    expect($html)->toContain('id="mkt-disparo-enviaveis"');
-    expect($html)->toContain('id="mkt-disparo-pulados"');
-
-    $filaHtml = \Illuminate\Support\Str::between($html, 'id="mkt-fila"', 'id="mkt-painel"');
-    expect($filaHtml)->not->toContain('mkt-modal-disparo');
+    expect($html)->not->toContain('data-mkt-disparo-lead')
+        ->not->toContain('data-mkt-disparo-barra')
+        ->not->toContain('data-mkt-disparo-todos')
+        ->not->toContain('id="mkt-modal-disparo"');
 });
 
 it('a ficha de quem nunca foi abordado traz o envio rápido, com o texto pronto', function () {
@@ -57,7 +46,7 @@ it('a ficha de quem nunca foi abordado traz o envio rápido, com o texto pronto'
     expect($html)->toContain('Joana');
 });
 
-it('o envio da ficha diz para QUEM vai, e o do mutirão não se confunde com ele', function () {
+it('o envio da ficha diz para QUEM vai', function () {
     // 🔴 Os dois botões diziam "Enviar boas-vindas", no mesmo verde. Em 2026-10-13 a operadora
     // marcou Juliana e Jaqueline, clicou o da FICHA achando que era o do lote, e só a Juliana
     // recebeu — o log tem um único POST em `/app/whatsapp/lead/624/iniciar` e nenhum em
@@ -70,8 +59,6 @@ it('o envio da ficha diz para QUEM vai, e o do mutirão não se confunde com ele
     $ficha = \Illuminate\Support\Str::after($html, 'data-mkt-envio-rapido');
     expect($ficha)->toContain('Enviar só para Joana');
 
-    $barra = \Illuminate\Support\Str::between($html, 'data-mkt-disparo-barra', '</button>'.PHP_EOL.'</div>');
-    expect($barra)->toContain('Enviar boas-vindas aos selecionados');
     expect($html)->not->toMatch('/data-mkt-envio-botao[^>]*>\s*Enviar boas-vindas\s*</');
 });
 

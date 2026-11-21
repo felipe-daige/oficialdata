@@ -13,7 +13,8 @@ test('colunas carregam a categoria e se separam', function () {
     expect($colunas['essencial']['categoria'])->toBe('juridico')
         ->and($colunas['investigacao_50']['categoria'])->toBe('investigativo')
         ->and(array_keys(MatrizPlanos::daCategoria($colunas, 'investigativo')))->toBe(['investigacao_50', 'investigacao_100', 'investigacao_ilimitado'])
-        ->and(MatrizPlanos::categorias($colunas))->toBe(['juridico' => 'Jurídico', 'investigativo' => 'Investigativo']);
+        ->and($colunas['integrador']['categoria'])->toBe('integrador')
+        ->and(MatrizPlanos::categorias($colunas))->toBe(['juridico' => 'Jurídico', 'investigativo' => 'Investigativo', 'integrador' => 'Integrador']);
 
     $soJuridico = MatrizPlanos::daCategoria($colunas, 'juridico');
     expect(MatrizPlanos::categorias($soJuridico))->toBe(['juridico' => 'Jurídico']);
@@ -36,7 +37,7 @@ test('itens do card investigativo', function () {
         ->map(fn ($i) => implode('', MatrizPlanos::fraseItem($i[0], (string) $i[1])))->all();
 
     expect($frases)->toBe([
-        '30% de desconto em extras e relatórios',
+        '30% de desconto em consultas extraordinárias, excedentes e relatórios',
         'Empresas em que a pessoa é sócia, grátis',
         'Ferramenta de investigação, do CPF às empresas e bens',
         '2 usuários',
@@ -75,9 +76,10 @@ test('preços e /app/planos usam a vitrine com abas quando há duas categorias',
         ->and(substr_count($html, 'data-plano-col="investigacao_50"'))->toBe(0);
 });
 
-test('sem plano investigativo ativo, não há abas', function () {
+test('com uma categoria só, não há abas', function () {
     (new SubscriptionPlanSeeder)->run();
-    SubscriptionPlan::where('codigo', 'like', 'investigacao_%')->update(['is_active' => false]);
+    // Sobra só a escada jurídica: investigativos e o integrador (2026-10-30) fora do ar.
+    SubscriptionPlan::where('codigo', 'like', 'investigacao_%')->orWhere('codigo', 'integrador')->update(['is_active' => false]);
 
     $html = $this->get(route('precos'))->assertOk()->getContent();
     expect($html)->not->toContain('role="tablist"')->not->toContain('id="vitrine-aba-')->toContain('data-vitrine-trilha');

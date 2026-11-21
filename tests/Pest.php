@@ -192,11 +192,28 @@ function assinarPlanoTeste(\App\Models\User $user, string $codigo = 'profissiona
  * `preco_mensal_processo` — chamar DEPOIS de qualquer seeder (`usuarioNoPlano` re-semeia). A
  * mensalidade tem testes próprios em `tests/Feature/Monitoramento/MensalidadeProcessoGratuitoTest.php`.
  */
+/**
+ * Põe o monitoramento no caminho por VERIFICAÇÃO, desligando a mensalidade por processo.
+ *
+ * O nome é de 2026-10-08, quando só o Gratuito cobrava por mês. Desde 2026-10-31 TODA a escada tem
+ * `preco_mensal_processo` (R$ 1,10 · 1,05 · 0,95 · 0,80 · 0,65) e o helper desliga em todos — senão
+ * os 18 arquivos que o chamam para exercitar `porVarreduraDe()`/`cobrarProcesso()` cairiam no
+ * caminho da mensalidade, onde o processo dentro da cota do plano sai R$ 0 e nenhuma asserção de
+ * preço unitário se sustenta.
+ *
+ * ⚠️ Chamar DEPOIS de qualquer coisa que rode o seeder de novo (`usuarioNoPlano`, `assinarTier`):
+ * o seeder restaura a mensalidade.
+ */
 function gratuitoPorVerificacao(): void
 {
-    $def = collect(\Database\Seeders\SubscriptionPlanSeeder::definitions())->firstWhere('codigo', 'free');
-    unset($def['capabilities']['preco_mensal_processo']);
-    \App\Models\SubscriptionPlan::updateOrCreate(['codigo' => 'free'], $def);
+    foreach (\Database\Seeders\SubscriptionPlanSeeder::definitions() as $def) {
+        if (! array_key_exists('preco_mensal_processo', (array) ($def['capabilities'] ?? []))) {
+            continue;
+        }
+
+        unset($def['capabilities']['preco_mensal_processo']);
+        \App\Models\SubscriptionPlan::updateOrCreate(['codigo' => $def['codigo']], $def);
+    }
 }
 
 function usuarioNoPlano(string $codigo): \App\Models\User
