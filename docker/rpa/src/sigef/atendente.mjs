@@ -11,7 +11,18 @@ export function validarEnvelope(p,id,agora=Date.now()){
   return UUID.test(id)&&p?.id===id&&validarEntrada(p,p.operacao??'parcelas')!==null&&Number.isFinite(p.prazo)
     &&p.prazo>agora&&p.prazo<=agora+180000;
 }
-export async function executarAtendente({pasta='/dados/app/rpa/sigef/fila',consultar=consultarNoChrome,signal}={}){
+/**
+ * Relogin sob demanda (21/11/2026): a sessão gov.br do SIGEF dura 1 h, e caída só voltava com login
+ * humano no VNC. Roda `sigef-relogar.mjs --uma` numa aba própria do mesmo Chrome; o solver e o freio
+ * são os do relogin único. Sem o arquivo (relogin não instalado), não faz nada.
+ */
+export const relogarPadrao=async()=>{
+  const script='/estado/sigef-relogin/sigef-relogar.mjs';
+  try{await readFile(script);}catch{return false;}
+  const {execFile}=await import('node:child_process');
+  return new Promise(r=>execFile('node',[script,'--uma'],{timeout:240000,env:{...process.env,RPA_RELOGIN_AUTOMATICO:'1',RPA_CONSENTIMENTO_AUTOMATICO:'1'}},e=>r(!e)));
+};
+export async function executarAtendente({pasta='/dados/app/rpa/sigef/fila',consultar=consultarNoChrome,signal,relogar=relogarPadrao,margemRefazerMs=90000}={}){
   for(const dir of ['pedidos','respostas','cancelados'])await mkdir(join(pasta,dir),{recursive:true,mode:0o750});
   const lock=join(pasta,'atendente.lock');
   try{const h=await open(lock,'wx',0o640);await h.writeFile(String(process.pid));await h.close();}
@@ -37,6 +48,13 @@ export async function executarAtendente({pasta='/dados/app/rpa/sigef/fila',consu
           await registrar({evento:'consulta-encerrada',estado:resposta.estado,codigo:resposta.codigo??null});
           await confirmarAtivo();
         }catch(e){resposta={estado:'FALHA',codigo:/^[A-Z_]+$/.test(e.message)?e.message:'ATENDENTE_FALHOU'};}
+        // Sessão gov.br caída: reloga; com prazo sobrando, refaz este pedido uma vez. Sem prazo, ele volta
+        // como falha (sem cobrança no Laravel) e o próximo já encontra a sessão nova.
+        if(resposta?.codigo==='SESSAO_EXPIRADA'&&!signal?.aborted&&await relogar().catch(()=>false)
+          &&Date.now()+margemRefazerMs<p?.prazo){
+          try{await confirmarAtivo();resposta=await consultar(p,{confirmarAtivo,registrar:d=>appendFile(join(pasta,'smokes.jsonl'),JSON.stringify({ts:new Date().toISOString(),id,refeito:true,...d})+'\n',{mode:0o640})});await confirmarAtivo();}
+          catch(e){resposta={estado:'FALHA',codigo:/^[A-Z_]+$/.test(e.message)?e.message:'ATENDENTE_FALHOU'};}
+        }
         if(Date.now()<p?.prazo&&!await readFile(join(pasta,'cancelados',arquivo),'utf8').catch(()=>null))await atomico(join(pasta,'respostas',arquivo),{id,...resposta});
         await rm(path,{force:true});ocupado=null;atendidos++;await heartbeat();
       }

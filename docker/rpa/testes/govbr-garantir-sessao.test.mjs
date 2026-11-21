@@ -63,3 +63,12 @@ test('nunca autentica: sai pelo teto de passos', async () => {
   const r = await garantirSessao(p, { alvo, relogin: async () => ({ ok: true }), ...rapido, passos: 3 });
   assert.equal(r.ok, false); assert.match(r.motivo, /não autenticou/);
 });
+
+test('seguirEm: tela que o detector lê como OUTRO pode seguir o login (SIGEF)', async () => {
+  const p = pagina({ 'https://portal.exemplo.gov.br/entrar': 'https://portal.exemplo.gov.br/consulta' });
+  let n = 0;
+  const r = await garantirSessao(p, { alvo, ...rapido, passos: 6, seguirEm: ['LOGIN', 'BROKER', 'OUTRO'],
+    relogin: async (pg) => { pg.ir('https://portal.exemplo.gov.br/painel'); return { ok: true }; },
+    seguirLogin: async (pg) => { n++; pg.ir('https://sso.acesso.gov.br/login'); } });
+  assert.equal(r.ok, true); assert.equal(r.relogou, true); assert.equal(n, 1);
+});

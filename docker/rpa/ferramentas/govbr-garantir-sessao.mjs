@@ -29,6 +29,9 @@ const seguirLoginPadrao = async (page, { url, html, linkBroker }) => {
 export const garantirSessao = async (page, {
   alvo, relogin = null, nav = null, rotulo = alvo?.rotulo ?? alvo?.familia ?? 'fonte',
   passos = 40, intervaloMs = 2000, dormir = esperar, seguirLogin = null, encadear = null,
+  // Estados em que se segue o login (uma vez). O SIGEF (21/11/2026) põe o botão "Entrar" na própria
+  // tela de consulta, que o detector lê como OUTRO.
+  seguirEm = ['LOGIN', 'BROKER'],
 }) => {
   const t0 = Date.now();
   const { classificar, linkBroker } = encadear ?? await import('./govbr-encadear.mjs').catch(() => ({}));
@@ -57,7 +60,7 @@ export const garantirSessao = async (page, {
         if (!x?.ok) r.motivo = `relogin: ${x?.motivo ?? 'falhou'}`;
         continue;
       }
-      if ((e === 'LOGIN' || e === 'BROKER') && !seguiu) {
+      if (seguirEm.includes(e) && !seguiu) {
         seguiu = true;
         await (seguirLogin ?? ((p) => seguirLoginPadrao(p, { url, html, linkBroker })))(page, { url, html });
       }

@@ -34,6 +34,12 @@ fi
 docker exec "$SIGEF_CONTAINER" mkdir -p "$SIGEF_DESTINO/src" "$SIGEF_DESTINO/ferramentas"
 docker cp "$SIGEF_REPO_ROOT/docker/rpa/src/sigef" "$SIGEF_CONTAINER:$SIGEF_DESTINO/src/"
 docker cp "$SIGEF_REPO_ROOT/docker/rpa/ferramentas/cdp-cru.mjs" "$SIGEF_CONTAINER:$SIGEF_DESTINO/ferramentas/cdp-cru.mjs"
+# Relogin sob demanda (21/11/2026): o atendente chama `/estado/sigef-relogin/sigef-relogar.mjs --uma`
+# quando um pedido volta SESSAO_EXPIRADA. `cat >` preserva dono e inode.
+docker exec -u www-data "$SIGEF_CONTAINER" mkdir -p /estado/sigef-relogin
+for arquivo in sigef-relogar.mjs govbr-garantir-sessao.mjs govbr-encadear.mjs govbr-relogar-certificado.mjs cdp-browser-ws.mjs cdp-cru.mjs x11-toque.mjs; do
+  docker exec -i -u www-data "$SIGEF_CONTAINER" sh -c "cat > /estado/sigef-relogin/$arquivo" < "$SIGEF_REPO_ROOT/docker/rpa/ferramentas/$arquivo"
+done
 
 SIGEF_ENV_TEMP="$(mktemp /tmp/sigef-atendente-env.XXXXXX)"
 trap 'rm -f "$SIGEF_ENV_TEMP"' EXIT

@@ -275,7 +275,9 @@ final class CatalogoSessoes
             'sigef' => [
                 'nome' => 'SIGEF (parcelas e detalhes)', 'conta' => 'gov.br', 'chrome' => 'eproc_processos', 'modo' => 'atendente',
                 'sinais' => ['sigef_atendente'],
-                'mantem' => '`sigef-atendente.sh` (batimento até 45 s)', 'teto' => null,
+                // 21/11/2026: sessão gov.br do SIGEF dura 1 h; o atendente reloga sob demanda (pedido com
+                // SESSAO_EXPIRADA → `sigef-relogar.mjs --uma`, certificado sob o freio, grupo `sigef`).
+                'mantem' => '`sigef-atendente.sh` (batimento até 45 s) + relogin sob demanda pelo certificado', 'teto' => 'sessão gov.br de 1 h no SIGEF',
                 'religa_sozinho' => true, 'experimental' => false,
                 'recuperar' => [
                     'processo_parado' => 'O religador do host sobe sozinho em até 2 min se o Chrome do eproc estiver vivo. À mão: `docker/rpa/ferramentas/sigef-atendente.sh iniciar`. '.self::RELANCAR_EPROC,
