@@ -351,7 +351,9 @@ test('a tela lista os compromissos e exige autenticacao', function () {
 
     $this->actingAs($this->user)->get('/app/prazos')
         ->assertOk()
-        ->assertSee('Prazos e audiências')
+        // Título da PRÓPRIA tela. Antes aqui estava 'Prazos e audiências', que só existia no
+        // rótulo da sidebar: um teste de tela passava a depender do nome do item de menu.
+        ->assertSee('Agenda de prazos')
         ->assertSee('Prazo começa a correr')
         // A ressalva também na tela.
         ->assertSee('não constitui aviso oficial de prazo', false);

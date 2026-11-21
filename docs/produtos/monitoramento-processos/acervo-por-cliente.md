@@ -11,10 +11,12 @@ tags: [produtos, monitoramento-processos, acervo-por-cliente]
 
 - [x] **A linha inteira abre o processo** em toda tabela de processos (acervo, grupo por cliente, painel, busca). Clique em área livre segue o link da classe (o SPA navega); controles, texto selecionado e o próprio link fazem o de sempre; Ctrl/Cmd/Shift ou botão do meio abrem em nova aba; teclado segue no link. A coluna do checkbox ocupa a altura da linha e marca o checkbox em vez de abrir. Feito em JS (`processos.js`), não com link esticado por CSS, para não perder as dicas (`title`) dos textos cortados nem a seleção do número.
 - [x] **Atalhos canônicos** em `_tabela-processos`, iguais em toda tela: **Pasta** em toda linha (inclusive quem já está numa pasta; o seletor marca "Já está aqui" pelas `pastas` carregadas em `listagemFiltrada`) e **Cliente** visível quando o processo não tem cliente (abre o mesmo vínculo de `data-vincular-parte`; substitui o "Vincular" que só aparecia no hover e sumia no celular). Tabela estreita (container ≤1100 px) deixa os dois só com ícone; empilhada (≤620 px) volta o nome.
-- [x] Seletor vira componente `<x-processos.seletor-pasta>` (dados das pastas + script, delegação no documento), incluído no acervo (todas as visões), no painel e na busca. Nas listas do acervo (Sem pasta, pasta aberta, Por processo) a seleção inclui monitorados e a barra oferece "Adicionar à pasta"; a faixa "Adicionar os N" continua só no Sem pasta.
+- [x] Seletor vira componente `<x-processos.seletor-pasta>` (dados das pastas + CSS próprio + script, delegação no documento), incluído no acervo (todas as visões), no painel e na busca. Nas listas do acervo (Sem pasta, pasta aberta, Por processo) a seleção inclui monitorados e a barra oferece "Adicionar à pasta"; a faixa "Adicionar os N" continua só no Sem pasta.
 - [x] Testes: `AdicionarAPastaTest` 9/9 (inclui atalhos canônicos em lista, pasta aberta e painel); `acervo-sem-pasta.test.mjs` 8/8 com lista Por processo, "Já está aqui", linha clicável e coluna do checkbox; `acervo-visoes` 8/8.
 
 Log 27/10/2026 — Linha clicável abre o processo; Pasta e Cliente viram atalhos canônicos da tabela.
+
+Log 27/10/2026 — Corrigida a dependência do seletor no CSS exclusivo do acervo; painel e busca incluem também o modal Cliente. X/Esc, sugestão e termos de vínculo corrigidos; 28 testes, regressão Sem pasta 8/8 e revisão Chromium nos dois temas em desktop/celular aprovados.
 
 ## Sem pasta: guardar na pasta em três caminhos — 27/10/2026
 

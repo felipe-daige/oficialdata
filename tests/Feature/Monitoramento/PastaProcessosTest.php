@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\DB;
 uses(RefreshDatabase::class);
 
 /** Processo monitorado de teste (número TJSP do ParteObrigatoriaTest, só dígitos). */
-function processoParaPasta(int $userId): Processo
+function processoNaPastaDoUsuario(int $userId): Processo
 {
     return Processo::create([
         'user_id' => $userId, 'numero_cnj' => '10083157920198260019', 'tribunal' => '8.26',
@@ -27,7 +27,7 @@ test('paraNome cria uma vez e reaproveita a pasta pelo nome aparado', function (
 
 test('excluir a pasta não exclui o processo nem desliga o monitoramento', function () {
     $user = User::factory()->create();
-    $p = processoParaPasta($user->id);
+    $p = processoNaPastaDoUsuario($user->id);
     $pasta = ProcessoPasta::paraNome($user->id, 'A', null);
     $pasta->processos()->attach($p->id);
 
@@ -39,7 +39,7 @@ test('excluir a pasta não exclui o processo nem desliga o monitoramento', funct
 
 test('um processo pode estar em duas pastas', function () {
     $user = User::factory()->create();
-    $p = processoParaPasta($user->id);
+    $p = processoNaPastaDoUsuario($user->id);
     ProcessoPasta::paraNome($user->id, 'A', null)->processos()->attach($p->id);
     ProcessoPasta::paraNome($user->id, 'B', null)->processos()->attach($p->id);
 
@@ -58,7 +58,7 @@ test('migração interrompe sem alterar dados se as duas estruturas coexistirem'
 
 test('migração de nomes preserva pastas itens colagens e chaves estrangeiras e pode repetir', function () {
     $user = User::factory()->create();
-    $p = processoParaPasta($user->id);
+    $p = processoNaPastaDoUsuario($user->id);
     $pasta = ProcessoPasta::paraNome($user->id, 'Carteira preservada', 7);
     $pasta->processos()->attach($p->id);
     $colagem = \App\Models\ProcessoColagem::create(['user_id' => $user->id, 'pasta_id' => $pasta->id,

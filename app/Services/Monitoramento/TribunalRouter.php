@@ -9,6 +9,7 @@ use App\Services\Consultas\Contracts\FonteProcessual;
 use App\Services\Consultas\Contracts\FonteReconheceNumero;
 use App\Services\Consultas\Contracts\FonteSemMovimentacoes;
 use App\Services\Consultas\FonteRegistry;
+use App\Support\Monitoramento\PessoasPorDocumento;
 use App\Support\Monitoramento\SistemaProcessual;
 use App\Support\Monitoramento\TribunalCnj;
 
@@ -132,7 +133,7 @@ class TribunalRouter
             if ($fonte !== $usada
                 && ! $fonte instanceof FonteAcervoHistorico
                 && $fonte->grausAtendidos() === [$alvo]
-                && $fonte instanceof Fonte && $fonte->provider() === $usada->provider()
+                && $fonte instanceof Fonte && $this->mesmoSistema($fonte, $usada)
                 && $this->vendavel($fonte)
                 && $fonte->aceitaNumeroProcesso()
                 && (! $fonte instanceof FonteReconheceNumero || $fonte->reconheceNumero((string) $numeroCnj))) {
@@ -141,6 +142,21 @@ class TribunalRouter
         }
 
         return null;
+    }
+
+    /**
+     * "Mesmo sistema" para ligar os graus: o mesmo `provider()` — ou as duas famílias de PJe lidas por
+     * robô nosso (`pje_legado` = 1.x, `pje_consulta_publica` = 2.x), como no TRF3 desde 16/11/2026, em
+     * que o 1º grau é 1.x e o 2º é 2.x. Lista explícita: gêmea paga nunca vira irmã de robô próprio.
+     */
+    private function mesmoSistema(Fonte $a, Fonte $b): bool
+    {
+        if ($a->provider() === $b->provider()) {
+            return true;
+        }
+        $pje = ['pje_legado', 'pje_consulta_publica'];
+
+        return in_array($a->provider(), $pje, true) && in_array($b->provider(), $pje, true);
     }
 
     /**
@@ -387,7 +403,7 @@ class TribunalRouter
      */
     public function coberturaPorDocumento(): array
     {
-        return $this->agruparPorTribunal($this->fontesPorDocumento());
+        return $this->agruparPorTribunal($this->fontesPorDocumento(), porDocumento: true);
     }
 
     /**
@@ -404,22 +420,31 @@ class TribunalRouter
     }
 
     /**
+     * Com `porDocumento`, o selo do sistema ganha `nota` quando um grau dele devolve menos
+     * documentos que o tribunal ("e-SAJ 1ª só CNPJ" no CE, onde o CPF do 1º grau sai pelo PJe).
+     *
      * @param  list<FonteProcessual>  $fontes
-     * @return list<array{segmento: string, sigla: string, descricao: string, graus: list<int>, sistemas: list<array{codigo: string, graus: list<int>}>}>
+     * @return list<array{segmento: string, sigla: string, descricao: string, graus: list<int>, sistemas: list<array{codigo: string, graus: list<int>, nota?: string}>}>
      */
-    private function agruparPorTribunal(array $fontes): array
+    private function agruparPorTribunal(array $fontes, bool $porDocumento = false): array
     {
         $porTribunal = [];
         // Sistema do tribunal × graus, para o modal mostrar "e-SAJ 1ª e 2ª · eproc 1ª" no TJMS.
         // Fonte revendida entra pelo sistema que ela lê, nunca pelo fornecedor.
         $sistemas = [];
+        // Só na busca por documento: PF/PJ que cada sistema × grau devolve, e o total do tribunal.
+        $pessoas = [];
+        $pessoasDoTribunal = [];
 
         foreach ($fontes as $fonte) {
+            $devolve = $fonte instanceof Fonte ? PessoasPorDocumento::da($fonte) : [];
             foreach ($fonte->tribunaisAtendidos() as $segmento) {
+                $pessoasDoTribunal[(string) $segmento] = array_merge($pessoasDoTribunal[(string) $segmento] ?? [], $devolve);
                 foreach ($fonte->grausAtendidos() as $grau) {
                     $porTribunal[(string) $segmento][(int) $grau] = true;
                     foreach ($fonte instanceof Fonte ? SistemaProcessual::sistemasDaFonte($fonte) : [] as $sistema) {
                         $sistemas[(string) $segmento][$sistema][(int) $grau] = true;
+                        $pessoas[(string) $segmento][$sistema][(int) $grau] = array_merge($pessoas[(string) $segmento][$sistema][(int) $grau] ?? [], $devolve);
                     }
                 }
             }
@@ -439,7 +464,13 @@ class TribunalRouter
                 'sigla' => TribunalCnj::sigla($segmento),
                 'descricao' => TribunalCnj::descricao($segmento),
                 'graus' => $graus,
-                'sistemas' => $this->ordenarSistemas($sistemas[$segmento] ?? []),
+                'sistemas' => array_map(function (array $s) use ($porDocumento, $pessoas, $pessoasDoTribunal, $segmento) {
+                    $nota = $porDocumento
+                        ? PessoasPorDocumento::nota($pessoas[$segmento][$s['codigo']] ?? [], array_values(array_unique($pessoasDoTribunal[$segmento] ?? [])))
+                        : null;
+
+                    return $nota === null ? $s : $s + ['nota' => $nota];
+                }, $this->ordenarSistemas($sistemas[$segmento] ?? [])),
             ];
         }
 

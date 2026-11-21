@@ -80,6 +80,12 @@ class VigilanciaPartes
         $catalogo = app(\App\Services\Advocacia\CatalogoFontesAvulsas::class);
         $alvo = $documento !== null ? ['documento' => $documento, 'tipo_pessoa' => strlen($documento) === 11 ? 'PF' : 'PJ'] : [];
 
+        // Preço único (10/11/2026): a verificação é uma busca de um tribunal, então leva o piso
+        // da busca, como no catálogo e em `/app/processos`. Desligado, o resultado é o de `precoDe`.
+        if ($user !== null && \App\Support\Consultas\BuscaProcessual::abrange($fonte->chave())) {
+            return (float) $catalogo->precificar([$fonte->chave()], (int) $user->id, $alvo)['total'];
+        }
+
         return $catalogo->precoDe($fonte->chave(), $alvo, $user?->id);
     }
 

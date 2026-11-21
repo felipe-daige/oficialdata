@@ -1,9 +1,92 @@
 ---
 status: em-andamento
-atualizado: 2026-10-28
+atualizado: 2026-11-17
 owner: Felipe
 tags: [produtos, monitoramento-processos]
 ---
+
+## Preço único da busca processual — 11/11/2026
+
+- [x] Fase A no código, atrás de `advocacia.busca_processual.preco_unico` (env `BUSCA_PROCESSUAL_PRECO_UNICO`): R$ 0,25 por tribunal, piso por busca, 1 busca = 1 da cota, relatório judicial sem taxa e com a cota, vigilância e abatimento pela mesma regra.
+- [x] Flag ligada em produção em 11/11/2026, com OK do Felipe (`BUSCA_PROCESSUAL_PRECO_UNICO=true` no `.env`; neutralizada no `app-test`).
+- [ ] Fase B: busca nacional na API (R$ 3,90 / R$ 2,90).
+
+Log 11/11/2026 — Fase A entregue desligada; testes novos e regressão no [spec](preco-unico-busca-processual.md), com a medição antes/depois em contas reais (só leitura).
+Log 11/11/2026 — Flag ligada: `config:cache` em app, 5 workers e scheduler, 5 workers com PID novo; ao vivo, 39 tribunais no Gratuito = R$ 9,90, 1 tribunal = R$ 1,00, `tjsp_primeiro_grau` (InfoSimples) segue R$ 3,90. Visual da busca e do relatório em 1440/390, claro/escuro, sem overflow.
+
+## Avisos personalizados do acompanhamento — 08/11/2026
+
+- [x] Acesso pelo botão **Configurar avisos** no topo do painel Processos, com navegação SPA.
+
+Log 09/11/2026 — Botão de avisos publicado no painel; Chromium com Blade real e dados sintéticos em 1440/390 px, claro/escuro, destino, foco e hover conferidos, sem overflow. Capturas de revisão em `/tmp/avisos-botao-visual/`; sem envio externo.
+
+- [x] Especificação implementável de categorias, canais/cadência, regras por processo/cliente/pasta, equipe, confiança e prévia local: [avisos-personalizados.md](avisos-personalizados.md).
+- [x] F1 no código: categorias, opt-in individual/WhatsApp, exceção por processo, ledger por canal, prévia local e contexto do ato.
+- [x] F2 no código: herança cliente/pasta, conflito explícito, acesso por membro, tarefa pelo fluxo existente e confiança da última resposta útil.
+- [x] Rotas publicadas; views limpas; três workers de fila recarregados com troca de PID conferida. Ativação segue individual, sem destinatários ativos.
+- [x] 17/11/2026 — Primeira entrega real a optante (conta 1, WhatsApp): entrega 4 aceita e `delivery_ack` do aparelho na mensagem 1377. E-mail ainda sem prova equivalente; aceite do transportador sozinho não prova entrega.
+
+Log 17/11/2026 — Padrão "Automático" passa a depender da categoria (`ResolverRegraAvisoProcessual::automatico`, fonte única da tela e do envio): intimações/prazos, decisões, audiências e constrições saem na hora no WhatsApp (com opt-in) e no e-mail (se a cadência geral for "imediato"); encerramentos e demais novidades ficam no resumo do e-mail e desligados no WhatsApp. Texto do aviso: sigla do tribunal via `TribunalCnj::sigla` (era o segmento `8.13`) e ato com maiúscula. Telas `/app/processos/avisos` e `/app/perfil/configuracoes` refeitas com ícones e tokens de tema; opção de herança mostra entre parênteses o que faz. Navegador 1440/390 claro/escuro aprovado nas duas (`tests/Frontend/configuracoes-notificacoes.test.mjs` novo); 51 testes de avisos/digest e 70 de preferências passaram. Primeiro envio real a optante provado: conta 1, WhatsApp, `delivery_ack` em 2 s (mensagem 1377).
+
+Log 08/11/2026 — Delta aditivo de quatro tabelas instalado em produção, 0 destinatários ativos e dry-run de despacho 0; 61 testes/200 asserções do núcleo e legado passaram sem envio externo. Visual Chromium 1440/390 claro/escuro, teclado, tema, POST conjunto e troca de escopo, sem overflow/erro JS; evidências em `assets-privados/avisos-processuais-20261108/`. Fixture sintética e headless, sem login/envio real. Detalhes e limites na [spec](avisos-personalizados.md).
+
+## Monitoramento por processo/mês — 31/10/2026
+
+### Relatório da busca judicial — 01/11/2026
+
+- [x] `relatorio-lote.pdf?alvo=cliente:ID&busca=LOTE` reutiliza o PDF existente, mas exige lote
+  da conta e alvo correspondente; aplica o mesmo recorte da tela, conserva cobertura/ressalvas
+  persistidas e sinaliza reconstrução por janela quando não há vínculo exato.
+- [x] Acesso ao PDF na tela de resultados; limite de 40 processos informado antes do download
+  e no documento. Relatório sem `busca` mantém o comportamento do acervo.
+- [x] Volumes acessíveis via `volume=N`, 40 processos em ordem de número, com anterior/próximo;
+  teste com 41 processos confirma que o segundo volume não repete os primeiros e volume inválido é 404.
+- [x] PDF com 35 fontes e limites contratados renderizado em 12 páginas; extração confirma todos
+  os escopos/ocorrências e inspeção visual não encontrou cortes nas páginas intermediárias.
+  Situação e participação ausentes são explícitas; dados atuais do acervo são datados na emissão.
+- [ ] Recortes do acervo durante atualizações simultâneas não são snapshots imutáveis; a cobertura
+  contratada e as respostas de cada fonte permanecem preservadas no lote.
+
+Log 01/11/2026 — Teste com PDF real confirma recorte e isolamento de conta/alvo (9 asserções);
+21 regressões do relatório compartilhado passaram (60 asserções). Link revisado no navegador
+em 1440/390 px × claro/escuro, sem rede externa. Isso não conclui o dossiê completo.
+
+- [x] Unidade trocada de verificação para **processo/mês** em toda a escada: R$ 1,10 · 1,05 · 0,95 ·
+  0,80 · 0,65, com **5/15/40/100 processos inclusos** nos pagos. Regra, medição e o bug que zerava a
+  cota estão na §Cobrança.
+- [x] Freio novo: `ORCAMENTO_LEITURA_MES` (R$ 0,42/processo/mês) decide a cadência no lugar do teto
+  fixo de 4 dias, lendo o custo da FATURA de captcha (R$ 0,06) e não a estimativa do ledger (R$ 0,02).
+- [x] Landing (`/precos`, `/solucoes/advogados`) e vitrine passam a ler o catálogo de planos por
+  `escadaPorProcessoMes()`; anunciavam "R$ 0,60 / verificação", válido para um plano só.
+- [x] Botão de monitorar mostra as vagas restantes da cota (`57 de 100`) e avisa quando ela enche,
+  no ponto em que a decisão é tomada. Largura medida em 390 px com a fonte real.
+
+### Pendências desta frente — 31/10/2026
+
+- [ ] **Commit não feito.** Tudo está aplicado na working tree (que É produção) e no banco, mas fora
+  do git: outra sessão estava editando `EscadaPlanos`, `config/planos.php` e `MatrizPlanos` na frente
+  de "cartório fora da cota", e separar os hunks teria risco de levar o trabalho dela pela metade.
+  Arquivos desta frente: `PrecoMonitoramento`, `EscadaPlanos`, `MatrizPlanos`, `config/planos.php`,
+  `config/ofertas.php`, `SubscriptionPlanSeeder`, `tests/Pest.php`, o componente
+  `processos/botao-monitorar`, as views `landing_page/paginas/precos`,
+  `landing_page/solucoes/advogados`, `autenticado/processos/index` e 10 arquivos de teste.
+- [ ] **Decisão do Felipe: acordos personalizados** herdaram a mensalidade do Comercial (ver a
+  §correção no doc comercial). Travar ou deixar?
+- [ ] **Decisão do Felipe: `fontes_inclusas` do Comercial está morta** pela mesma linha que zerava a
+  cota de processos — `EscadaPlanos::capabilities()` a sobrescreve com `[]`. 1 conta exposta. O teste
+  `EscadaComercial2026Test > fontes_inclusas desceu para o 1.200` está VERMELHO por isso, e é
+  vermelho legítimo: aponta defeito real, não regressão desta frente.
+- [ ] **Decisão do Felipe: `advocacia.custo_proprio.tjba_pje_*` = R$ 0,40** contra R$ 0,04 que o robô
+  gasta (`consultas.providers.tjba_pje.custo_captcha`, confirmado em 49 leituras do caixa). Um zero a
+  mais, que infla o preço "ao custo" e o piso da API.
+- [ ] Dar cota de processos ao Brasil Salomão, se for a intenção (hoje o acordo escreve 0).
+
+**Vermelhos PREEXISTENTES encontrados nesta frente e não causados por ela** (números e textos de
+outras frentes; listados para não serem confundidos com regressão): `PlanosViewTest` (5, cotas de
+consulta e copy de 14/10), `ContratarNaConsultaTest` (3, preço de fonte por categoria e flag
+`parcial`), `LandingSolutionsViewTest > imobiliária` (texto "RI Digital/ONR" que não existe em view
+nenhuma), `MonitorarDoCardTest > TCU` (`support.whatsapp_url` vazio), `FreioConsumoV2Test` (spy),
+`BuscaPorDocumentoTest` (2), `AssinaturaAlaCarteTest` (2, preço de certidão R$ 4,90 por categoria).
 
 ## Vigilância por certidão CEAT — 28/10/2026
 
@@ -20,13 +103,23 @@ tags: [produtos, monitoramento-processos]
   pelo normalizador existente (até 500 números na direta); isto não prova cobertura integral.
 - [x] UF e município em SP continuam obrigatórios antes da assinatura, reserva ou débito;
   regional contratado é explícito e não é substituído pelo regional da sede. Homônimos são excluídos.
-- [ ] Instalar o delta aditivo em produção: `php artisan vigilancia:preparar-certidao --aplicar`
-  dentro do container. Sem a coluna, contratação/cobrança/ciclo recusam CEAT. Não rodar novamente
-  a migration inteira; o comando chama só `prepararCertidaoVigilancia()` na migration existente.
+- [x] Delta aditivo INSTALADO em produção em 28/10/2026 por `vigilancia:preparar-certidao --aplicar`:
+  `vigilancias_parte.certidao_estado` `jsonb` nullable, conferido no `information_schema`, as 10
+  linhas existentes preservadas. `config:cache` nos seis containers e `queue:restart` com a troca de
+  PID conferida no `docker top` — o sinal sozinho já falhou em silêncio antes. Verificado em produção:
+  `TRT2` e `TRT15` devolvem `cobreDestinoPorDocumento = true` e custo de R$ 0,015 por varredura.
+- [x] Cadência de **15 dias** no ar em 28/10/2026: `precos[15] = 1.50` e
+  `precos_robo_proprio[15] = 0.75`, duas varreduras no mês, rótulo "a cada 15 dias" pelo default do
+  `match`. As tabelas por plano seguem com a chave 1 só — cadência lenta não tem degrau por plano,
+  e por isso são DUAS tabelas e não quatro.
 
-Cadências de 15 e 60 dias e operação manual provisória ficam fora. Para futura cadência de 15,
-Felipe fixou somente `precos[15]=1.50` e `precos_robo_proprio[15]=0.75`; tabelas por plano
-mantêm apenas a chave 1. 60 dias sem data. [Contrato e ledger](../../provedores/justica-trabalho/README.md).
+🔴 **60 dias continua fora, e o motivo é um defeito de preço, não falta de decisão:**
+`VigilanciaPartes::verificacoesNoMes()` devolve `int`, e `max(1, (int) floor(30 / 60))` dá **1** — 60
+dias seria precificado e exibido como mensal, dois meses de serviço pelo preço de um, com a tela
+prometendo uma varredura que não acontece. Entrar exige trocar aquele retorno para float e ajustar
+os três pontos que multiplicam por ele. O teste que guarda isso é "cadência sem preço na tabela é
+recusada em vez de cobrar a vizinha", que usava 15 dias como exemplo até a quinzenal ganhar preço e
+agora usa 60. [Contrato e ledger](../../provedores/justica-trabalho/README.md).
 
 Log 28/10/2026 — TDD RED→GREEN do mecanismo CEAT com provider simulado e rede bloqueada;
 17 testes CEAT/67 asserções e 51 regressões de contratação/cobrança/normalização aprovados, sem chamada paga. Sem alteração de interface;
@@ -1173,6 +1266,101 @@ responsabilidade em [`expansao-tribunais.md`](expansao-tribunais.md).
 
 ### Cobrança
 
+🔴 **Vigente desde 31/10/2026: por PROCESSO/MÊS, com cota inclusa no plano.** Decisão do Felipe,
+depois de a medição mostrar que a unidade — não o número — era o erro. A §"CORREÇÃO 2026-08-19" mais
+abaixo já tinha chegado nessa conclusão ("~4x acima do varejo e ~15x acima do atacado no diário") e
+a unidade ficou por verificação mais 2 meses.
+
+| plano | processos inclusos | processo a mais, por mês |
+|---|---|---|
+| Gratuito | — | R$ 1,10 |
+| Essencial | 5 | R$ 1,05 |
+| Profissional | 15 | R$ 0,95 |
+| Escritório | 40 | R$ 0,80 |
+| Comercial | 100 | R$ 0,65 |
+
+**O preço sai de uma regra, não de escolha a dedo:** `(custo + margem do degrau) / 0,85`,
+arredondado para cima de 5 em 5 centavos, com a margem de tabela (R$ 0,50) levando o desconto da
+escada — **15/30/50/80%, o mesmo** que já vale para consulta fora da cota e relatório
+(`planos.escada.*.desconto`). O cru dá R$ 1,0941 · 1,0059 · 0,9176 · 0,80 · 0,6235. Escolher o
+número à mão aqui criaria a quarta tabela paralela de preço, que é o defeito que esta frente veio
+apagar.
+
+A cota mora em **`planos.escada.*.processos`** (5/15/40/100) e o preço do excedente na capability
+`preco_mensal_processo` de cada plano. As ofertas de topo (Empresarial R$ 1.299, Parceiro R$ 699)
+ficaram em 150, acima do Comercial, como as 480 ordinárias já ficam acima das 320 dele — **inferido
+da escada, não aprovado nominalmente**.
+
+🔴 **O bug que escondia a cota.** `EscadaPlanos::capabilities()` escrevia
+`'processos_monitorados_inclusos' => 0` e isso entra por `array_replace` no seeder, **por cima** do
+10/25/60/150 que cada plano declarava. Resultado: produção com **0 processos inclusos nos quatro
+planos pagos** e toda verificação cobrada, enquanto o seeder e a vitrine diziam o contrário. A
+suíte `FranquiaProcessosExcedenteTest` estava vermelha por isso. ⚠️ **A MESMA linha ainda zera
+`fontes_inclusas`**, então a gratuidade de fontes que o seeder dá ao Comercial continua morta — 1
+conta exposta, não corrigido aqui porque dar gratuidade de ~20 fontes é decisão comercial.
+
+#### O freio que sustenta o preço: orçamento de leitura
+
+`PrecoMonitoramento::ORCAMENTO_LEITURA_MES` = **R$ 0,42** por processo/mês. Sai do degrau mais
+barato (Comercial R$ 0,65 − 15% de impostos = R$ 0,55, menos os 20% de margem mínima), e vale igual
+em todo plano de propósito: se variasse por degrau, o Comercial venderia abaixo do custo justo onde
+o Gratuito teria lucro.
+
+`frequenciaMinimaDias()` deriva a cadência daquele orçamento, em vez do teto fixo de 4 dias que
+vigorava: cabe na cadência de teto (5,25 leituras/mês) → piso 1, e o motor pode acelerar até diário
+na movimentação; não cabe → o piso sobe até caber, e aí **vence a movimentação**.
+
+🔴 **Custo medido na FATURA, não no ledger.** `provedor_custos` grava ESTIMATIVA para robô próprio
+(R$ 0,01–0,015/leitura); a fatura de captcha medida em 06/10 diz **R$ 0,06**
+(`advocacia.custo_medido_captcha`, 1,4 captcha/consulta a R$ 0,042) — 4× mais. Por isso
+`custoDeLeitura()` existe separado de `custoDaFonte()`: aquela tabela decide só o RITMO, nunca preço,
+gratuidade ou "ao custo" (promovê-la a `custo_proprio` segue decisão comercial pendente).
+
+**Medições de 31/10/2026** (90 dias, `provedor_custos` origem `monitoramento`):
+
+- 343 leituras, R$ 6,91 no ledger, média estimada R$ 0,0201 — **3 leituras (1%) em provedor pago**
+- 288 leituras em 30 dias para 83 processos = **3,5 leituras por processo/mês**
+- cadência real: **75 dos 83 processos a cada 4 dias**, 6 em diário, 2 em 2 dias
+- custo real por processo/mês: **R$ 0,21 hoje**, R$ 0,32 no regime estável, R$ 1,26 se fosse diário
+  contínuo — mais que qualquer mensalidade da escada, e é por isso que "varre todo dia, sempre" não
+  é promessa que este preço possa fazer
+- ⚠️ `advocacia.custo_proprio.tjba_pje_*` declara **R$ 0,40**, mas o provider gasta R$ 0,04
+  (`consultas.providers.tjba_pje.custo_captcha`) e o caixa pagou exatamente isso em 49 leituras:
+  **um zero a mais**, que infla o "ao custo" e o piso da API. Não corrigido — é preço.
+
+**Contador da cota no botão (31/10/2026).** `x-processos.botao-monitorar` mostra as vagas restantes
+onde a decisão é tomada: `Monitorar grátis · 57 de 100` com vaga, `Monitorar grátis (57)` na linha da
+tabela do acervo (frase inteira não cabe; preço e cota vão no `title`) e
+`Monitorar · R$ 1,05/mês · cota cheia` quando esgota — o ponto é o cliente ver o momento em que o
+próximo processo passa a custar ANTES do clique. Plano sem cota (Gratuito) não ganha contador:
+ausência de capability não vira "0 de 0", a mesma defesa de `fontesInclusas()`.
+
+⚠️ A contagem sai de `FranquiaConsumo::paraUsuario()`, que memoiza por request
+(`LeituraProcessos`), e TODO uso do componente está em rota `/app/processos*` — o escopo daquele
+memo. Usar o componente fora dessas rotas reintroduz uma contagem de processos por botão
+renderizado. Medido: os rótulos cabem em tela de 390px (pior caso 324 px de 358 px úteis, com a
+Inter real) e o botão não tem `nowrap`, então em 360px ele quebra em duas linhas em vez de vazar.
+
+🔴 **A cota de processos se declara em UM lugar: `planos.escada.*.processos`.** `EscadaPlanos::capabilities()`
+entra por `array_replace` no fim de `SubscriptionPlanSeeder::definitions()`, então qualquer
+`processos_monitorados_inclusos` escrito no bloco do plano é número MORTO — foi assim que
+10/25/60/150 ficou no seeder enquanto a produção rodava com 0. Os blocos dos quatro pagos foram
+limpos em 31/10; `preco_mensal_processo` continua no bloco porque não passa por aquele replace.
+
+⚠️ **Rodar o seeder é seguro** (conferido em 31/10): os literais de cota dos blocos são todos
+sobrescritos pela escada do config, e banco e `definitions()` concordam — consultas 15/35/100/320,
+processos 5/15/40/100.
+
+**Onde o preço aparece:** `escadaPorProcessoMes()` serve a landing (`/precos` e
+`/solucoes/advogados`) lendo o catálogo de planos. Até 31/10 as duas páginas anunciavam "R$ 0,60 /
+verificação de processo" e "cerca de R$ 18 por mês" a partir de
+`monitoramento_processos.preco.por_varredura` — um número que valia só para o Escritório, com o
+Essencial 67% acima dele.
+
+---
+
+#### Histórico — unidade por verificação (18/08 a 31/10/2026)
+
 **Redefinido em 2026-08-18: R$ 0,60 por VERIFICAÇÃO de processo.** Preço único, sem faixa de
 volume. Fonte única: `PrecoMonitoramento` + `config/monitoramento_processos.php` (config, e não
 constante, porque o preço é hipótese comercial até haver cliente pagante — ajustar não deve exigir
@@ -1201,8 +1389,9 @@ varredura processo").
 > R$ 15 / 14 / 13 / 12 por processo/mês, cobrada por ciclo em `cobrado_ate`. Quem ler doc, código ou
 > teste antigo vai encontrar "ciclo", "mês pago" e "faixa de volume" — nada disso existe mais no
 > monitoramento de processo. A **vigilância da parte continua mensal**, mas com o valor definido
-> pela CADÊNCIA desde 2026-08-18 (R$ 7 todo dia · R$ 3 a cada 3 dias · R$ 2 por semana · R$ 1 por
-> mês) — e é por isso que `CobrancaMonitoramento` tem dois regimes na mesma classe.
+> pela CADÊNCIA desde 2026-08-18 (R$ 7 todo dia · R$ 3 a cada 3 dias · R$ 2 por semana · R$ 1,50 a
+> cada 15 dias, desde 28/10/2026 · R$ 1 por mês) — e é por isso que `CobrancaMonitoramento` tem dois
+> regimes na mesma classe.
 
 **Por que a unidade mudou.** A mensalidade não era comparável com número nenhum em tela e obrigava
 o cliente a apostar um mês inteiro para descobrir o preço. Cobrar por verificação diz o que o

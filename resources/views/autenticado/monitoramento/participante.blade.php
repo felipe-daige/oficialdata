@@ -27,14 +27,6 @@
     );
     $resumoParticipante = [
         [
-            'label' => 'Origem',
-            'valor' => $origemParticipante['label'],
-            'sub' => $origemParticipante['arquivo'] ?: 'Sem arquivo vinculado',
-            'sub_clamp' => true,
-            'link_url' => $origemParticipante['url'],
-            'link_label' => 'Ver resultado da importação',
-        ],
-        [
             'label' => 'Última Consulta',
             'valor' => $participante->ultima_consulta_em ? $participante->ultima_consulta_em->format('d/m/Y') : 'Nunca',
             'sub' => $participante->ultima_consulta_em ? $participante->ultima_consulta_em->format('H:i') : 'Sem consulta realizada',
@@ -62,6 +54,8 @@
     :perfil="$perfilCnpj"
     :entidade="$participante"
     export-id="modal-exportar-participante"
+    data-spa-init="initMonitoramentoParticipante"
+    data-participante-id="{{ $participante->id }}"
     data-assinatura-ativa="{{ $assinaturaAtiva ? 'true' : 'false' }}"
 >
     <x-slot:badges>
@@ -94,6 +88,7 @@
     @include('autenticado.perfis._executivo')
 
     <div id="perfil-acoes" class="pe-actions">
+    <x-perfil.origem :origem="$origemParticipante + ['link_label' => $origemParticipante['label'] === 'Investigação' ? 'Ver investigação de origem' : 'Ver resultado da importação']" />
 
     {{-- Manutenção do cadastro fica no RODAPÉ: quem abre o perfil quer saber se há
          pendência, não editar o cadastro. Antes deste bloco descer, a primeira coisa da
@@ -103,10 +98,10 @@
         descricao="Consulte, atualize ou compartilhe os dados deste cadastro."
         data-perfil-acoes-superiores
     >
+        <x-perfil.editar :url="route('app.participante.editar', $participante->id)" />
         @unless($participante->is_cpf)
             <a href="/app/consultas?participantes={{ $participante->id }}" data-link
-               class="auth-control inline-flex w-full items-center justify-center gap-2 whitespace-nowrap rounded text-white transition-opacity hover:opacity-90 xl:w-auto"
-               style="background-color: var(--ui-action-solido)">
+               class="auth-control inline-flex w-full items-center justify-center gap-2 whitespace-nowrap rounded border border-gray-300 font-medium text-gray-700 hover:bg-gray-50 xl:w-auto">
                 <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                     <circle cx="11" cy="11" r="7" />
                     <path stroke-linecap="round" d="m20 20-3.5-3.5" />
@@ -114,20 +109,6 @@
                 <span>Nova consulta</span>
             </a>
         @endunless
-
-        <a href="/app/participante/{{ $participante->id }}/editar" data-link
-           class="auth-control inline-flex w-full items-center justify-center gap-2 whitespace-nowrap rounded border font-medium transition-colors hover:bg-gray-50 xl:w-auto"
-           @if($participante->is_cpf)
-               style="background-color: var(--ui-action-solido); border-color: var(--ui-action-solido); color: #ffffff"
-           @else
-               style="border-color: var(--ui-tint-action-border); color: var(--ui-action)"
-           @endif
-        >
-            <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z" />
-            </svg>
-            <span>Editar cadastro</span>
-        </a>
 
         @if(!$assinaturaAtiva && ! $participante->is_cpf)
             <button type="button" id="btn-criar-assinatura"
@@ -245,13 +226,13 @@
         const container = document.getElementById('monitoramento-participante-container');
         if (!container) return;
 
-        if (container.dataset.initialized === '1') return;
-        container.dataset.initialized = '1';
+        if (container._participanteInitialized) return;
+        container._participanteInitialized = true;
 
         console.log('[Monitoramento Participante] Inicializando...');
 
         const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
-        const participanteId = {{ $participante->id }};
+        const participanteId = Number(container.querySelector('[data-participante-id]').dataset.participanteId);
 
         // Elementos
         const btnCriarAssinatura = document.getElementById('btn-criar-assinatura');
@@ -304,6 +285,7 @@
                     });
 
                     const data = await response.json();
+                    if (!container.isConnected) return;
 
                     if (!response.ok) {
                         throw new Error(data.error || 'Erro ao criar assinatura');
@@ -314,7 +296,7 @@
 
                     // Recarregar pagina para atualizar
                     setTimeout(function() {
-                        window.location.reload();
+                        if (container.isConnected) window.location.reload();
                     }, 1500);
 
                 } catch (err) {
@@ -344,6 +326,7 @@
                     });
 
                     const data = await response.json();
+                    if (!container.isConnected) return;
 
                     if (!response.ok) {
                         throw new Error(data.error || 'Erro ao pausar assinatura');
@@ -351,7 +334,7 @@
 
                     window.showToast && window.showToast('Assinatura pausada com sucesso!', 'success');
                     setTimeout(function() {
-                        window.location.reload();
+                        if (container.isConnected) window.location.reload();
                     }, 1000);
                 } catch (err) {
                     window.showToast && window.showToast(err.message, 'error');
@@ -374,6 +357,7 @@
                     });
 
                     const data = await response.json();
+                    if (!container.isConnected) return;
 
                     if (!response.ok) {
                         throw new Error(data.error || 'Erro ao reativar assinatura');
@@ -381,7 +365,7 @@
 
                     window.showToast && window.showToast('Assinatura reativada com sucesso!', 'success');
                     setTimeout(function() {
-                        window.location.reload();
+                        if (container.isConnected) window.location.reload();
                     }, 1000);
                 } catch (err) {
                     window.showToast && window.showToast(err.message, 'error');
@@ -406,6 +390,7 @@
                     });
 
                     const data = await response.json();
+                    if (!container.isConnected) return;
 
                     if (!response.ok) {
                         throw new Error(data.error || 'Erro ao cancelar assinatura');
@@ -413,7 +398,7 @@
 
                     window.showToast && window.showToast('Assinatura cancelada com sucesso!', 'success');
                     setTimeout(function() {
-                        window.location.reload();
+                        if (container.isConnected) window.location.reload();
                     }, 1000);
                 } catch (err) {
                     window.showToast && window.showToast(err.message, 'error');

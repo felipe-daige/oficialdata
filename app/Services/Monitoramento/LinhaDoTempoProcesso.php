@@ -380,6 +380,18 @@ class LinhaDoTempoProcesso
                 .'do CNJ (DataJud), que publica o processo inteiro por número.',
             'cor' => self::COR_TRAVA,
             'badge' => 'Mudou de sistema',
+            // 🔴 `trava` é o TRATAMENTO de fronteira em `_evento-linha`, não uma trava comercial —
+            // o botão de assinatura daquele partial exige `numero_cnj` no evento, que este marco
+            // não carrega. Sem a marca, duas coisas quebravam, e as duas foram vistas no render
+            // dos dois temas em 06/11/2026:
+            //   1. o texto tem ~400 caracteres e caía no `<details>` "Ler o teor completo" — o
+            //      partial proíbe isso por escrito para card de fronteira, porque esconde
+            //      justamente a frase que explica o corte e promete um teor que não existe;
+            //   2. o `<li>` nascia sem `data-trava` e sumia ao filtrar por "Prazos e decisões",
+            //      devolvendo uma lista vazia num processo que apenas MUDOU DE SISTEMA.
+            // De quebra é o que dá tarja cheia e cartão tingido por token (`--ui-tint-red-*`), que
+            // é o que faz o marco se distinguir do andamento vizinho no modo escuro.
+            'trava' => true,
             // PRIMEIRO do próprio dia: o ato de transferência é o último que esta origem publica,
             // e o marco precisa aparecer ACIMA dele para dizer que dali para cima não há vista.
             'peso' => -99,

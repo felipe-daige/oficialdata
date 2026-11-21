@@ -1,6 +1,6 @@
 ---
-status: pendente
-atualizado: 2026-10-08
+status: em-andamento
+atualizado: 2026-11-16
 owner: Felipe
 tags: [produtos, monitoramento-processos, eproc, trf2, jfrj, jfes, federal, expansao, spec]
 ---
@@ -83,6 +83,12 @@ DJEN, 4 dias, 753 comunicações: o código de origem do CNJ (`OOOO`, posições
 **`51` → JFRJ (504 de 504)** e **`50` → JFES (223 de 223)**. O 2º grau fica no host do TRF2 e o
 recurso MANTÉM o número da origem (36 com `51…`, 1 com `50…`); originário do tribunal vem `0000`.
 Sequencial com `5…` é o eproc nativo; `0…` (31 no JFRJ, 7 no JFES) são processos antigos migrados.
+
+> **16/11/2026 — Fases 1 a 3 feitas (~R$ 0,08); no ar.** Número nas três; CNPJ só na JFRJ ([ledger](../../provedores/trf2/smokes.md)). Implementado com UMA fonte por seção no 1º
+> grau (`trf2_eproc_rj_primeiro_grau`, `trf2_eproc_es_primeiro_grau`), e não uma fonte que decide o host: o
+> `TribunalRouter` já tira da disputa a fonte que declara não reconhecer o número (`FonteReconheceNumero`
+> pelo código de origem), e assim não foi preciso ensinar o `EprocProvider` a juntar duas relações. O custo
+> é dois cards no 1º grau. Campos sorteados: `campos_sorteados` no portal + `CamposSorteados`. Tudo desligado.
 
 ## A decisão de desenho
 

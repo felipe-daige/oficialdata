@@ -8,14 +8,25 @@ use App\Models\User;
 use App\Services\Entitlements\EntitlementService;
 
 /**
- * Preço do monitoramento processual: R$ 0,60 por VARREDURA de processo.
+ * Preço do monitoramento processual: por PROCESSO/MÊS, com uma cota inclusa no plano.
  *
  * Fonte ÚNICA do preço — a cobrança, os totais da tela e as simulações leem daqui. Duplicar a
  * regra em qualquer um desses pontos produziria fatura que não bate com a tela, que é o pior tipo
  * de bug de billing.
  *
- * **A unidade é a varredura, não o mês** (2026-08-18). Não existe mais faixa de volume: o preço é
- * o mesmo para carteira de 1 e de 1.000.
+ * 🔴 **A unidade voltou a ser o MÊS em toda a escada (Felipe, 2026-10-31)**, e a volta tem motivo
+ * medido: o mercado inteiro cobra por processo/mês — Judit R$ 0,69, Legalcloud R$ 0,22–0,39,
+ * Processei R$ 2,00, Escavador R$ 2,50–3,30 — e ninguém vende verificação avulsa. Traduzido para
+ * aquela unidade, o preço por varredura punha um processo acompanhado todo dia a R$ 21/mês no
+ * Essencial: 6 a 25 vezes o mercado. O número não estava errado sozinho; a unidade estava.
+ *
+ * A escada: R$ 1,10 sem plano · 1,05 Essencial · 0,95 Profissional · 0,80 Escritório · 0,65
+ * Comercial, com 5/15/40/100 processos inclusos nos pagos. Vem de uma regra, não de escolha a dedo:
+ * `(custo + margem do degrau) / 0,85`, arredondado para cima de 5 em 5 centavos, com a margem de
+ * tabela (R$ 0,50) levando o desconto da escada — 15/30/50/80%, o MESMO que vale para consulta fora
+ * da cota e relatório. Preço escolhido à mão aqui criaria a quarta tabela paralela de preço.
+ *
+ * O que sustenta esse preço não é a cadência fixa: é `ORCAMENTO_LEITURA_MES`.
  *
  * **Preço FIXO por plano, não desconto percentual** (2026-08-22, 3ª aplicação do padrão de
  * `preco_avulsa_infosimples`/`margem_onr_pct`): `porVarreduraDe()` lê
@@ -23,11 +34,12 @@ use App\Services\Entitlements\EntitlementService;
  * SUBSTITUI o `desconto_pct` do tier — não soma com ele. `porVarredura()` é o valor de tabela
  * (config, sem usuário), usado só como referência/exibição.
  *
- * **Projeção mensal é ESTIMATIVA, sempre.** Quantas varreduras acontecem num mês depende da
- * frequência, e no modo automático quem decide a frequência é o motor (backoff 1 → 2 → 4 dias em
- * `MonitorarProcessoService::agendarProxima`). Por isso os métodos de projeção têm `Estimado` no
- * nome: número fechado de fatura mensal não existe mais neste produto, e prometê-lo na tela seria
- * mentira que a cadência desmente sozinha.
+ * **Projeção mensal deixou de ser palpite no plano de mensalidade.** Enquanto o preço era por
+ * varredura, quem decidia a fatura era o motor (backoff 1 → 2 → 4 dias em
+ * `MonitorarProcessoService::agendarProxima`) e nenhuma tela podia prometer valor fechado. Com o
+ * preço por processo/mês o número é fechado: processos monitorados acima da cota × mensalidade. Os
+ * métodos conservam `Estimado` no nome porque o caminho por VERIFICAÇÃO (acordo personalizado,
+ * plano sem mensalidade declarada) segue valendo e lá a ressalva continua inteira.
  *
  * Spec: docs/produtos/monitoramento-processos/README.md §Cobrança
  */
@@ -43,11 +55,31 @@ class PrecoMonitoramento
     public const DIAS_DO_MES = 30;
 
     /**
-     * Custo por varredura acima do qual, no plano de MENSALIDADE (Gratuito), a cadência para de
-     * acelerar para diário e fica no teto (`Processo::FREQUENCIA_MAX_DIAS`). Robô próprio custa
-     * só captcha (R$ 0,01–0,03); o PJe do TJBA custa R$ 0,40 — diário passaria da mensalidade.
+     * Dias em que a varredura REALMENTE acontece num mês.
+     *
+     * 21 e não 30: a varredura só roda em dia útil desde 2026-08-19 (`CalendarioForense`), porque o
+     * tribunal não distribui no fim de semana e o DJE não publica — varrer no sábado devolve a
+     * resposta de sexta. Quem calcula custo mensal com 30 superestima em 43%.
      */
-    public const CUSTO_MAX_VARREDURA_DIARIA_MENSALIDADE = 0.05;
+    public const DIAS_UTEIS_MES = 21;
+
+    /**
+     * Quanto de LEITURA cada processo monitorado pode consumir por mês, do nosso caixa.
+     *
+     * 🔴 É o freio que sustenta o preço por processo/mês (2026-10-31). A mensalidade mais barata da
+     * escada é R$ 0,65 (Comercial); descontados os 15% de impostos sobram R$ 0,55, e a margem
+     * mínima do produto (`advocacia.margem_minima_pct`) reserva 20% disso. O que resta de orçamento
+     * de leitura é R$ 0,42 — e é o mesmo número para todo plano de propósito: o degrau mais barato
+     * é quem define o teto, senão o Comercial venderia abaixo do custo exatamente nos tribunais
+     * onde o Gratuito teria lucro.
+     *
+     * Medido: a leitura de monitoramento custa R$ 0,06 (fatura de captcha de 2026-10-06,
+     * `advocacia.custo_medido_captcha`). Na cadência de teto são 5,25 leituras/mês = R$ 0,32, que
+     * cabe — então o motor fica livre para acelerar até diário quando o processo se movimenta. Já o
+     * diário CONTÍNUO custaria R$ 1,26, mais que qualquer mensalidade da escada: é por isso que
+     * "varre todo dia, sempre" não é uma promessa que este preço possa fazer.
+     */
+    public const ORCAMENTO_LEITURA_MES = 0.42;
 
     /** Mensalidade por processo do plano (Gratuito), ou `null` quando ele cobra por verificação. */
     public function mensalidadeProcessoDe(User $user): ?float
@@ -58,11 +90,21 @@ class PrecoMonitoramento
     }
 
     /**
-     * Quanto o MONITORAMENTO cobra nesta varredura (2026-10-08).
+     * Quanto o MONITORAMENTO cobra nesta varredura.
      *
-     * Plano por verificação: o mesmo `porVarreduraDe()`. Plano de mensalidade (Gratuito): o mês
-     * inteiro na varredura que abre o período e R$ 0 nas seguintes, até `cobrado_ate`. A consulta
-     * ÚNICA de processo não passa por aqui — ela continua avulsa, por `porVarreduraDe()`.
+     * Plano de mensalidade (desde 2026-10-31, TODA a escada): o mês inteiro na varredura que abre o
+     * período e R$ 0 nas seguintes, até `cobrado_ate`. Plano sem `preco_mensal_processo` cai no
+     * `porVarreduraDe()` de antes — o caminho continua vivo para acordo personalizado e para plano
+     * que não declare mensalidade. A consulta ÚNICA de processo não passa por aqui: ela segue
+     * avulsa, por `porVarreduraDe()`.
+     *
+     * 🔴 **A cota de processos inclusos zera a mensalidade** (2026-10-31). Sem este passo o plano
+     * anunciaria "5 processos acompanhados inclusos" e debitaria os cinco — a tela desmentida pela
+     * fatura, que é o pior tipo de bug de billing. Quais processos cabem: `dentroDaFranquia()`, os
+     * N mais antigos.
+     *
+     * ⚠️ `consumoGratuito` (cortesia de acordo personalizado) também zera, como já zerava no caminho
+     * por verificação. Antes desta data a mensalidade passava por cima da cortesia.
      */
     public function precoMonitoramentoDe(User $user, ?string $chaveFonte = null, ?Processo $processo = null): float
     {
@@ -71,7 +113,11 @@ class PrecoMonitoramento
             return $this->porVarreduraDe($user, $chaveFonte, $processo);
         }
 
-        return $processo?->cobrado_ate?->isFuture() ? 0.0 : $mensal;
+        if ($processo?->cobrado_ate?->isFuture() || $this->entitlements->consumoGratuito($user)) {
+            return 0.0;
+        }
+
+        return $this->dentroDaFranquia($user, $processo) ? 0.0 : $mensal;
     }
 
     /**
@@ -91,16 +137,23 @@ class PrecoMonitoramento
      */
     public function primeirasVerificacoes(User $user, array $chavesFonte): array
     {
-        $mensal = $this->mensalidadeProcessoDe($user);
-        if ($mensal !== null) {
-            return array_map(fn () => $mensal, array_values($chavesFonte));
-        }
-
         $limite = $this->entitlements->processosMonitoradosInclusos($user);
         $vagas = $limite === null ? 0 : max(0, $limite - Processo::query()
             ->where('user_id', $user->accountOwner()->id)
             ->where('monitorado', true)
             ->count());
+
+        // Mensalidade: as posições que ocupam vaga da cota saem R$ 0 e as seguintes abrem o mês
+        // cheio. Antes de 2026-10-31 todas pagavam — e com a cota semeada isso cobraria na tela de
+        // colar CNJ exatamente os processos que o plano inclui.
+        if (($mensal = $this->mensalidadeProcessoDe($user)) !== null) {
+            $gratis = $this->entitlements->consumoGratuito($user);
+
+            return array_map(
+                fn (int $i) => $gratis || $i < $vagas ? 0.0 : $mensal,
+                array_keys(array_values($chavesFonte)),
+            );
+        }
 
         $precos = [];
         foreach (array_values($chavesFonte) as $i => $chave) {
@@ -117,8 +170,20 @@ class PrecoMonitoramento
     }
 
     /**
-     * Menor intervalo, em dias, entre varreduras deste processo para este plano. Na mensalidade, a
-     * fonte com custo real (ou desconhecido) fica no teto de cadência: o mês é preço fechado.
+     * Menor intervalo, em dias, entre varreduras deste processo — o freio do preço por mês.
+     *
+     * No preço por mês quem decide a fatura não é mais a cadência (o cliente paga o mesmo varrendo
+     * uma vez ou vinte), então o que a cadência decide passou a ser o CUSTO. Sem freio, um processo
+     * de R$ 1,05 lido todo dia numa fonte da InfoSimples gastaria R$ 4,20 do caixa.
+     *
+     * A regra é uma só: o mês de leitura tem de caber em `ORCAMENTO_LEITURA_MES`.
+     *  - cabe já na cadência de TETO (fonte barata, R$ 0,06 ⇒ R$ 0,32/mês)? o piso é 1 e o motor
+     *    fica livre para acelerar até diário quando o processo se movimenta — é o que o cliente
+     *    compra, e o processo parado volta ao teto sozinho (`MonitorarProcessoService`);
+     *  - não cabe? o piso sobe até caber, e aí ele VENCE a movimentação (`max()` no agendamento).
+     *
+     * Custo desconhecido fica no teto, como antes: `null` nunca pode virar varredura diária de
+     * graça — é o mesmo princípio defensivo de `precoDaVarredura`.
      */
     public function frequenciaMinimaDias(User $user, ?string $chaveFonte): int
     {
@@ -126,11 +191,47 @@ class PrecoMonitoramento
             return 1;
         }
 
-        $custo = $this->custoDaFonte($chaveFonte);
+        $custo = $this->custoDeLeitura($chaveFonte);
 
-        return $custo === null || $custo > self::CUSTO_MAX_VARREDURA_DIARIA_MENSALIDADE
-            ? Processo::FREQUENCIA_MAX_DIAS
-            : 1;
+        if ($custo === null) {
+            return Processo::FREQUENCIA_MAX_DIAS;
+        }
+
+        if ($custo <= 0.0) {
+            return 1;
+        }
+
+        // Cadência de teto já caberia? Então nada a frear: quem acelera é a movimentação, que é
+        // esporádica, e a média do mês segue dentro do orçamento.
+        if ($custo * (self::DIAS_UTEIS_MES / Processo::FREQUENCIA_MAX_DIAS) <= self::ORCAMENTO_LEITURA_MES) {
+            return 1;
+        }
+
+        return (int) ceil($custo * self::DIAS_UTEIS_MES / self::ORCAMENTO_LEITURA_MES);
+    }
+
+    /**
+     * Quanto UMA leitura desta fonte custa de verdade — o número da FATURA, não o do ledger.
+     *
+     * 🔴 Separado de {@see custoDaFonte} de propósito. `provedor_custos` grava ESTIMATIVA para robô
+     * próprio (R$ 0,01–0,015/leitura) e a fatura do captcha medida em 2026-10-06 deu **R$ 0,06** —
+     * 4× mais, porque são ~1,4 captchas por consulta a R$ 0,042 cada. Decidir cadência pelo ledger
+     * subestimaria o custo do mês em 4×, que é exatamente o erro que o orçamento existe para evitar.
+     *
+     * ⚠️ `custo_medido_captcha` é tabela de REFERÊNCIA: ela NÃO entra em preço, gratuidade, franquia
+     * nem no "ao custo" (promover esses números a `custo_proprio` é decisão comercial pendente,
+     * registrada no próprio `config/advocacia.php`). Aqui ela decide só o RITMO da varredura, que é
+     * custo nosso — nada do que o cliente paga muda por causa dela.
+     */
+    public function custoDeLeitura(?string $chaveFonte): ?float
+    {
+        if ($chaveFonte === null || $chaveFonte === '') {
+            return null;
+        }
+
+        $medido = config("advocacia.custo_medido_captcha.{$chaveFonte}");
+
+        return $medido !== null ? max(0.0, (float) $medido) : $this->custoDaFonte($chaveFonte);
     }
 
     public function __construct(
@@ -416,7 +517,15 @@ class PrecoMonitoramento
         // E a franquia por processo (2026-10-01): os N mais antigos são os inclusos, a mesma ordem de
         // `dentroDaFranquia()` — calculada aqui de uma vez em vez de uma contagem por processo.
         if (($mensal = $this->mensalidadeProcessoDe($user)) !== null) {
-            return round(Processo::query()->where('user_id', $user->id)->where('monitorado', true)->count() * $mensal, 2);
+            if ($this->entitlements->consumoGratuito($user)) {
+                return 0.0;
+            }
+
+            // Só o EXCEDENTE da cota entra na projeção (2026-10-31): com 5 inclusos e 5 monitorados
+            // a tela tem de mostrar R$ 0,00, não cinco mensalidades que ninguém vai pagar.
+            $monitorados = Processo::query()->where('user_id', $user->id)->where('monitorado', true)->count();
+
+            return round(max(0, $monitorados - ($this->entitlements->processosMonitoradosInclusos($user) ?? 0)) * $mensal, 2);
         }
 
         $memo = [];
@@ -475,5 +584,37 @@ class PrecoMonitoramento
     public function quantidadeMonitorada(User $user): int
     {
         return Processo::where('user_id', $user->id)->where('monitorado', true)->count();
+    }
+
+    /**
+     * A escada do monitoramento como a vitrine e a landing devem anunciá-la: por processo/mês, com
+     * a cota inclusa de cada plano.
+     *
+     * 🔴 Lê o CATÁLOGO, nunca uma tabela paralela em config. A landing anunciou "R$ 0,60 por
+     * verificação de processo" e "cerca de R$ 18 por mês" até 2026-10-31 lendo
+     * `monitoramento_processos.preco.por_varredura` — um número que valia para UM plano (o
+     * Escritório) e que o Essencial desmentia em 67%. Preço de tela sai de onde a cobrança lê.
+     *
+     * Só planos ATIVOS da escada jurídica, na ordem da vitrine. Plano sem `preco_mensal_processo`
+     * fica de fora: ele cobra por verificação e não tem preço mensal a anunciar.
+     *
+     * @return list<array{codigo: string, nome: string, mensal: float, inclusos: int}>
+     */
+    public function escadaPorProcessoMes(): array
+    {
+        return \App\Models\SubscriptionPlan::query()
+            ->where('is_active', true)
+            ->orderBy('ordem')
+            ->get()
+            ->filter(fn ($plano) => ($plano->capabilities['categoria'] ?? 'juridico') === 'juridico'
+                && is_numeric($plano->capabilities['preco_mensal_processo'] ?? null))
+            ->map(fn ($plano) => [
+                'codigo' => (string) $plano->codigo,
+                'nome' => (string) $plano->nome,
+                'mensal' => (float) $plano->capabilities['preco_mensal_processo'],
+                'inclusos' => (int) ($plano->capabilities['processos_monitorados_inclusos'] ?? 0),
+            ])
+            ->values()
+            ->all();
     }
 }

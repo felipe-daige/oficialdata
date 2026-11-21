@@ -234,12 +234,22 @@ test('a troca do PJe para o eproc não vira mudança de vara nem devolve atos an
             ['16/07/2026 00:34:58', 'Decorrido prazo de EMPRESA EXEMPLO em 15/07/2026 23:59.'],
             ['06/07/2026 17:47:05', TJMG_FRASE_MIGRACAO],
             ['02/12/2025 10:27:39', 'Distribuído por dependência'],
-        ], 'PJe', ['vara' => 'Juízo da 1ª Vara Cível, Criminal e de Execuções Penais da Comarca de Ouro Fino']),
+        ], 'PJe', [
+            'vara' => 'Juízo da 1ª Vara Cível, Criminal e de Execuções Penais da Comarca de Ouro Fino',
+            'partes_rotulos' => ['ativo', 'passivo'],
+            'ativo' => 'ANTONIO PORFIRIO DE FREITAS FILHO - CPF: 732.***.***-** (EMBARGANTE), GABRIEL MAGALHAES BORGES PRATA - OAB SP229234 - CPF: 294.***.***-** (ADVOGADO)',
+            'passivo' => 'ESTADO DE MINAS GERAIS - CNPJ: 18.7**.***/****-** (EMBARGADO(A)) AGE Advocacia Geral do Estado',
+        ]),
         'eproc/tjmg/primeiro-grau' => tjmgAchado(TJMG_MIGRADO, [
             ['20/10/2026 10:00:00', 'Juntada de petição'],
             ['16/07/2026 00:34:58', 'Juntado(a) - Decorrido prazo de EMPRESA EXEMPLO em 15/07/2026 23:59. - ID no PJe: 10714111382 (CERTIDAO1)'],
             ['02/12/2025 10:27:39', 'Juntado(a) - Distribuído por dependência'],
-        ], 'eproc', ['classe' => 'EXECUÇÃO FISCAL']),
+        ], 'eproc', [
+            'classe' => 'EXECUÇÃO FISCAL',
+            'partes_rotulos' => ['embargante', 'embargado'],
+            'embargante' => 'ANTONIO PORFIRIO DE FREITAS FILHO Advogado: GABRIEL MAGALHÃES BORGES PRATA SP229234',
+            'embargado' => 'ESTADO DE MINAS GERAIS Advogado: FABIO MURILO NAZAR AGE10606119',
+        ]),
     ]);
     $user = User::factory()->create();
     $processo = tjmgMonitorado($user, TJMG_MIGRADO);
@@ -250,6 +260,7 @@ test('a troca do PJe para o eproc não vira mudança de vara nem devolve atos an
 
     $novas = $lido->movimentacoes()->where('historica', false)->where('texto', 'like', 'Juntad%')->pluck('texto')->all();
     expect($lido->fonte_chave)->toBe('tjmg_eproc_primeiro_grau')
+        ->and($lido->polos)->toHaveKeys(['embargante', 'embargado'])
         ->and($lido->alteracoes()->count())->toBe(0)
         ->and($novas)->toBe(['Juntada de petição'])
         ->and($lido->possivel_lacuna)->toBeFalse();

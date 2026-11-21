@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-11-06
+atualizado: 2026-11-08
 owner: Felipe
 tags: [produtos, monitoramento-processos, linha-do-tempo]
 ---
@@ -12,6 +12,8 @@ tags: [produtos, monitoramento-processos, linha-do-tempo]
 > **Depende de:** [README do monitoramento](README.md) · [filtro de movimentações](filtro-movimentacoes.md)
 
 ## Contexto
+
+- [x] 08/11/2026 — Substituição de papéis na exibição do diff conserva os dois retratos, sem inventar polos vazios. Falso evento legado do processo 17080 removido com backup; detalhe e validação no [README](README.md#falso-alerta-de-partes-na-migração--08112026).
 
 A tela do processo exibia **quatro blocos separados**, um por coleção da resposta da fonte:
 movimentações, petições, audiências e nada para alterações cadastrais. Espelhar o formato da API na
@@ -337,9 +339,28 @@ aquele campo liga o bloco que vende a CHAVE DO EPROC, e aqui não há chave que 
 ⚠️ **E não torna o DataJud fonte de monitoramento** — ela tem 2 a 4 semanas de atraso (o docblock de
 `DataJudHistoricoFonte` explica), então alertar por ela avisaria o cliente depois do ato.
 
+🔴 **O marco leva `trava: true`, e a revisão visual dos dois temas é quem achou o porquê**
+(06/11/2026, render do partial real com o CSS real, claro/escuro × desktop/celular). Sem a marca o
+cartão não tinha tratamento de fronteira nenhum, e duas coisas quebravam:
+
+1. o texto tem ~400 caracteres e caía no `<details>` **"Ler o teor completo"** de `_evento-linha`
+   — o que aquele partial proíbe por escrito para card de fronteira, porque esconde justamente a
+   frase que explica o corte e promete um teor de ato que não existe. O `horizonte` escapava só
+   porque o texto dele tem menos de 220 caracteres;
+2. o `<li>` nascia sem `data-trava` e **sumia ao filtrar por "Prazos e decisões"**, devolvendo lista
+   vazia num processo que apenas mudou de sistema.
+
+⚠️ `trava` aqui é o TRATAMENTO de fronteira, não trava comercial: o botão de assinatura daquele
+partial exige `numero_cnj` no evento, que este marco não carrega — conferido por teste. De quebra é
+o que dá tarja cheia e cartão tingido por token (`--ui-tint-red-*`), e é isso que distingue o marco
+do andamento vizinho no modo escuro, onde o ponto `#b91c1c` sozinho fica em 2,6:1 contra
+`--ui-surface`. Contraste de texto medido e aprovado nos dois temas (`--ui-text` sobre
+`--ui-surface`). Prints da conferência em `assets-privados/` (binário não entra em `docs/`).
+
 Testes: `tests/Unit/Advocacia/EsajProcessosFonteTest.php` (declara quando a transferência é o topo;
 não declara com ato posterior; não morde petição que só menciona o outro sistema) e
-`tests/Feature/Monitoramento/LinhaDoTempoTest.php` (marco presente/ausente).
+`tests/Feature/Monitoramento/LinhaDoTempoTest.php` (marco presente/ausente, `trava` marcada e
+ausência de `numero_cnj`).
 
 ## Em aberto
 

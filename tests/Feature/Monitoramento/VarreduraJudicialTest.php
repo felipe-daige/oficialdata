@@ -60,6 +60,10 @@ test('falha de uma fonte preserva entrega da outra e estorna somente o preco que
 test('kit completo contrata todas as candidatas disponiveis sem perder fontes no lote ou job', function (string $pessoa) {
     Http::preventStrayRequests();
     Bus::fake();
+    // O eproc do TRF6 (1º grau) só fica pronto com o navegador honesto de pé, como em produção.
+    $navegador = Mockery::mock(\App\Services\Consultas\Eproc\NavegadorTransporte::class);
+    $navegador->shouldReceive('disponivel')->andReturn(true);
+    app()->instance(\App\Services\Consultas\Eproc\NavegadorTransporte::class, $navegador);
     config()->set('varredura_judicial.pessoas_lancamento', ['PF', 'PJ']);
     config()->set('advocacia.fontes_publicas_liberadas', array_keys(config('varredura_judicial.fontes')));
     config()->set('advocacia.fontes_em_manutencao', []);
@@ -70,16 +74,47 @@ test('kit completo contrata todas as candidatas disponiveis sem perder fontes no
     $chaves = app(ComposicaoVarreduraJudicial::class)->paraPessoa($pessoa, $user->id)['fontes'];
     if ($pessoa === 'PF') {
         // Lista FECHADA de propósito: fonte só entra em PF com positivo próprio medido. As três
-        // últimas entraram em 02/11/2026 (MG 1º grau em laço fechado; SC 1º e 2º com positivo em
-        // cada grau). O 2º grau de MG ficou fora por não ter prova própria.
+        // de 02/11/2026 foram MG 1º grau em laço fechado e SC 1º e 2º com positivo em cada grau;
+        // o 2º grau de MG ficou fora por não ter prova própria.
+        //
+        // 🔴 As CINCO da Bahia entraram depois e esta lista ficou para trás — ela estava vermelha
+        // com quatro faltando antes de a quinta chegar. Datas e provas, uma por uma:
+        //   • `tjba_pje_primeiro_grau` e `_segundo_grau` — 06/11/2026, 3 autos e 1 auto por CPF. O
+        //     PJe do TJBA IMPRIME o CPF da parte na relação, então a identidade é da origem.
+        //   • `tjba_projudi_primeiro_grau` — 06/11/2026, 1 auto (`0241834-44.2024.8.05.0001`),
+        //     depois que a guarda da ficha passou a exigir contiguidade em vez de "eventos desde 1".
+        //   • `tjba_eproc_primeiro_grau` — 06/11/2026, 1 auto (`5000003-36.2026.8.05.0229`), alvo
+        //     colhido do próprio acervo (competência delegada previdenciária é toda de autor PF).
+        //   • `tjba_saj_primeiro_grau` — 06/11/2026 (3 CPFs, 1 processo cada, documento lido da
+        //     ficha da própria origem); repetibilidade do eixo confirmada em 07/11 com 5 CNPJs × 2.
+        // 🔴 `tjba_saj_segundo_grau` NÃO entra em PF, e não é prova que falta: o grau não publica
+        // documento de pessoa física em superfície nenhuma (11 fichas, 12 CNPJs, zero CPF), medido
+        // em 07/11/2026. Ele está no kit só como PJ.
+        //
+        // 13/11/2026: mais cinco, cada uma com parte de RECURSO publicada no DJEN pelo órgão de 2º grau
+        // (ou, no TRF6 1º, de embargos à execução) e a busca pelo CPF devolvendo o mesmo CNJ:
+        // `tjdft_pje_segundo_grau`, `tjac_esaj_segundo_grau`, `tjrj_eproc_segundo_grau`,
+        // `trf4_processos_segundo_grau` e `trf6_eproc_processos`. Os vazios de 02/11 nesses 2º graus
+        // eram de amostragem — o CPF de controle não tinha recurso.
         expect($chaves)->toEqualCanonicalizing(['tjgo_projudi_processos', 'tjmt_processos', 'trf1_pje_processos',
+            'tjdft_pje_segundo_grau', 'tjac_esaj_segundo_grau', 'tjrj_eproc_segundo_grau',
+            'trf4_processos_segundo_grau', 'trf6_eproc_processos', 'tjmg_eproc_segundo_grau', 'tjac_eproc_segundo_grau',
             'tjsp_esaj_primeiro_grau', 'tjsp_esaj_segundo_grau',
             'tjmg_eproc_primeiro_grau', 'tjsc_eproc_primeiro_grau', 'tjsc_eproc_segundo_grau',
             'tjal_esaj_primeiro_grau', 'tjal_esaj_segundo_grau', 'tjce_esaj_segundo_grau',
             'tjac_esaj_primeiro_grau', 'tjac_eproc_primeiro_grau', 'tjdft_pje_primeiro_grau',
             'tjrj_eproc_primeiro_grau', 'tjse_eproc_primeiro_grau',
             'tjms_esaj_primeiro_grau', 'tjms_esaj_segundo_grau',
-            'tjpr_projudi_primeiro_grau', 'tjpr_projudi_segundo_grau', 'trf4_processos_primeiro_grau']);
+            'tjpr_projudi_primeiro_grau', 'tjpr_projudi_segundo_grau', 'trf4_processos_primeiro_grau',
+            'tjba_pje_primeiro_grau', 'tjba_pje_segundo_grau', 'tjba_projudi_primeiro_grau',
+            'tjba_eproc_primeiro_grau', 'tjba_saj_primeiro_grau',
+            // 13/11/2026: CPF no 1º grau do CE pelo PJe (a parte do DJEN que o e-SAJ não achou).
+            'tjce_pje_primeiro_grau',
+            // 14/11/2026: AP, MA e RO pelo PJe 1.x, CPF em laço fechado por grau (RO 1º grau só por número).
+            'tjap_pje_primeiro_grau', 'tjap_pje_segundo_grau', 'tjma_pje_primeiro_grau', 'tjma_pje_segundo_grau',
+            'tjro_pje_segundo_grau', 'tjpe_pje_primeiro_grau', 'tjpe_pje_segundo_grau',
+            // 15/11/2026: TRF5 pelo PJe 1.x, só 2º grau, CPF em laço fechado 3/3.
+            'trf5_pje_segundo_grau']);
     } else {
         expect(count($chaves))->toBeGreaterThanOrEqual(30);
     }

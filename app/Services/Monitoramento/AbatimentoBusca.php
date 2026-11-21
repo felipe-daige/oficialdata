@@ -143,7 +143,17 @@ class AbatimentoBusca
     {
         $total = 0.0;
 
+        // Preço único (10/11/2026): os tribunais são UMA busca, com piso por busca — somar os
+        // unitários devolveria menos do que se cobrou. `aplicar()` limita a `creditos_cobrados`.
+        $busca = array_values(array_filter((array) ($lote->fontes_selecionadas ?? []), \App\Support\Consultas\BuscaProcessual::abrange(...)));
+        if ($busca !== []) {
+            $total += (float) $this->catalogo->precificar($busca, (int) ($userId ?? $lote->user_id))['total'];
+        }
+
         foreach ((array) ($lote->fontes_selecionadas ?? []) as $chave) {
+            if (in_array($chave, $busca, true)) {
+                continue;
+            }
             if ($this->registry->get($chave) instanceof FonteProcessual) {
                 // 🔴 COM o comprador, senão o abatimento devolve mais do que se pagou. Sem
                 // `userId`, `precoDe()` cai no preço CHEIO: o Corporativo, que tem as fontes de

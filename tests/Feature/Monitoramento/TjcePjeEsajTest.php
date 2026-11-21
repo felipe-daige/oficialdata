@@ -117,12 +117,18 @@ test('sem número, preço e cobertura do TJCE seguem com o e-SAJ', function () {
         ->and($router->fonteDoDestino('8.06', 2)?->chave())->toBe('tjce_esaj_segundo_grau');
 });
 
-test('o PJe do TJCE não vira card nem vigilância por documento', function () {
+test('o PJe do TJCE busca por documento só no 1º grau, e só com a chave ligada (13/11/2026)', function () {
+    config(['consultas.providers.tjce_pje.busca_documento' => true]);
     $porDocumento = array_map(fn ($f) => $f->chave(), app(TribunalRouter::class)->fontesPorDocumento());
 
-    expect((array) config('advocacia.grupos.processual.fontes'))->not->toContain('tjce_pje_primeiro_grau')
-        ->and($porDocumento)->not->toContain('tjce_pje_primeiro_grau')
+    expect((array) config('advocacia.grupos.processual.fontes'))->toContain('tjce_pje_primeiro_grau')
+        ->and((array) config('advocacia.grupos.processual.fontes'))->not->toContain('tjce_pje_segundo_grau')
+        ->and($porDocumento)->toContain('tjce_pje_primeiro_grau')
         ->and($porDocumento)->not->toContain('tjce_pje_segundo_grau');
+
+    config(['consultas.providers.tjce_pje.busca_documento' => false]);
+    $porDocumento = array_map(fn ($f) => $f->chave(), app(TribunalRouter::class)->fontesPorDocumento());
+    expect($porDocumento)->not->toContain('tjce_pje_primeiro_grau');
 });
 
 // ------------------------------------------------------------------ varredura

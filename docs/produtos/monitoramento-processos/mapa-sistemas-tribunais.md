@@ -177,8 +177,8 @@ que existe no mapa.** Já rodamos PJe em 5 tribunais.
 ✅ **DESTRAVADO 2026-09-02 por proxy residencial.** O `403` era WAF por ASN de datacenter. A API
 pública é `/pje-consulta-api/api` (bundle Angular idêntico byte a byte em TRT2 e TRT12: um alvo,
 24 instalações). `dadosbasicos` respondeu em **22 dos 24**; ficha inteira provada em TRT2, TRT15
-(1º grau) e TRT4 (2º grau, 64 eventos). Abertos: **TRT3** (`405`) e **TRT12** (`403` no caminho da
-API, em 8 nós de saída). Receita completa em
+(1º grau) e TRT4 (2º grau, 64 eventos). Aberto: **TRT3** (CAPTCHA de imagem do AWS WAF, nem voucher pago abriu). **TRT12** entrou em
+13/11/2026 pelo passaporte AWS WAF (token preso ao IP + client hints). Receita completa em
 [`proxy-residencial-e-os-24-trts.md`](proxy-residencial-e-os-24-trts.md).
 
 🔴 **E o TRF6 está no motor errado:** entregamos por PJe, mas ele publica 232 de 250 no

@@ -6,6 +6,7 @@ use App\Models\Processo;
 use App\Models\ProcessoMovimentacao;
 use App\Services\AlertaCentralService;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Converte movimentações recém-detectadas em alerta, aplicando as regras de ruído da spec
@@ -28,6 +29,7 @@ class NotificadorMovimentacoes
 {
     public function __construct(
         private AlertaCentralService $alertas,
+        private AgendarAvisosProcessuais $avisosPersonalizados,
     ) {}
 
     /**
@@ -60,27 +62,33 @@ class NotificadorMovimentacoes
         $agrupadas = $this->agruparPorAto($pendentes);
         $criticas = $agrupadas->where('tier', ProcessoMovimentacao::TIER_CRITICO);
 
-        $this->alertas->registrarAlertaMonitoramento([
-            'user_id' => $processo->user_id,
-            'tipo' => $criticas->isNotEmpty() ? 'processo_movimentado' : 'processo_movimentado_informativo',
-            // Só o CRÍTICO acorda. O RELEVANTE entra como baixa e é consumido pelo digest.
-            'severidade' => $criticas->isNotEmpty() ? 'alta' : 'baixa',
-            'titulo' => $this->titulo($processo, $agrupadas, $criticas),
-            'descricao' => $this->descricao($processo, $agrupadas),
-            'participante_id' => $processo->participante_id,
-            'cliente_id' => $processo->cliente_id,
-            // Endereço do aviso: o e-mail abre a linha do tempo DESTE processo.
-            'processo_id' => $processo->id,
-            // OBRIGATÓRIO: o alerta é por PROCESSO, não por parte. A carteira concentrada é
-            // justamente o caso que a varredura otimiza (25 processos do mesmo CNPJ numa chamada),
-            // então processos irmãos movimentando no mesmo dia é o cenário comum — sem esta chave
-            // todos colidiriam num alerta só e apenas o primeiro geraria e-mail.
-            // Nova rodada de atos é outra ocorrência. Uma chave só por processo reutilizava
-            // `notificado_em` do primeiro aviso e silenciava as movimentações seguintes.
-            'dedup_extra' => 'processo:'.$processo->id.':mov:'.$pendentes->max('id'),
-        ]);
+        $avisosAtivos = $this->avisosPersonalizados->ativoPara($processo->user);
+        $registrar = function () use ($processo, $agrupadas, $criticas, $pendentes, $avisosAtivos) {
+            $alerta = $this->alertas->registrarAlertaMonitoramento([
+                'user_id' => $processo->user_id,
+                'tipo' => $criticas->isNotEmpty() ? 'processo_movimentado' : 'processo_movimentado_informativo',
+                // Só o CRÍTICO acorda. O RELEVANTE entra como baixa e é consumido pelo digest.
+                'severidade' => $criticas->isNotEmpty() ? 'alta' : 'baixa',
+                'titulo' => $this->titulo($processo, $agrupadas, $criticas),
+                'descricao' => $this->descricao($processo, $agrupadas),
+                'participante_id' => $processo->participante_id,
+                'cliente_id' => $processo->cliente_id,
+                // Endereço do aviso: o e-mail abre a linha do tempo DESTE processo.
+                'processo_id' => $processo->id,
+                // OBRIGATÓRIO: o alerta é por PROCESSO, não por parte. A carteira concentrada é
+                // justamente o caso que a varredura otimiza (25 processos do mesmo CNPJ numa chamada),
+                // então processos irmãos movimentando no mesmo dia é o cenário comum — sem esta chave
+                // todos colidiriam num alerta só e apenas o primeiro geraria e-mail.
+                // Nova rodada de atos é outra ocorrência. Uma chave só por processo reutilizava
+                // `notificado_em` do primeiro aviso e silenciava as movimentações seguintes.
+                'dedup_extra' => 'processo:'.$processo->id.':mov:'.$pendentes->max('id'),
+                'detalhes_extra' => $avisosAtivos ? ['avisos_personalizados' => true] : [],
+            ]);
+            $this->avisosPersonalizados->registrar($processo, $alerta, $agrupadas);
+            $this->marcarNotificadas($pendentes);
+        };
 
-        $this->marcarNotificadas($pendentes);
+        DB::transaction($registrar);
 
         return $agrupadas->count();
     }

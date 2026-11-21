@@ -135,9 +135,14 @@ it('trava o cadastral gratuito em mensal também neste endereço', function () {
     expect($assinatura->refresh()->frequencia_dias)->toBe(30);
 });
 
-it('aplica o teto de cadência do plano pago — o endpoint é chamável direto', function () {
-    // Essencial = mínimo semanal desde 2026-08-20. Sem trial: o trial libera tudo por desenho.
-    // `subscription_plans` é a fonte dos entitlements e vive no BANCO — sem o seeder o tier não existe.
+it('plano pago escolhe a cadência, e o MECANISMO do teto segue de pé', function () {
+    // 🔴 Este teste afirmava 403 para `diario` no Essencial, pela regra de "mínimo semanal" de
+    // 2026-08-20. Aquela regra foi RETIRADA em 2026-10-31 — e nunca tinha sido semeada:
+    // `frequencia_minima_dias` vale 1 em todos os planos pagos, no seeder e na produção. O teste
+    // cobrava um comportamento que o produto nunca teve, e estava vermelho por isso.
+    //
+    // No lugar, duas provas: plano pago escolhe o ritmo, e o teto continua funcionando para quem
+    // o declarar — senão apagar a regra morta levaria junto a guarda que ainda serve ao Gratuito.
     $this->seed(SubscriptionPlanSeeder::class);
     $user = User::factory()->create();
     AccountSubscription::create([
@@ -151,13 +156,23 @@ it('aplica o teto de cadência do plano pago — o endpoint é chamável direto'
     actingAs($user)->patchJson(
         route('app.monitoramento.assinatura.frequencia', ['id' => $assinatura->id]),
         ['frequencia' => 'diario'],
-    )->assertStatus(403);
+    )->assertOk();
 
-    // Semanal é o degrau que o plano vende — esse passa.
     actingAs($user)->patchJson(
         route('app.monitoramento.assinatura.frequencia', ['id' => $assinatura->id]),
         ['frequencia' => 'semanal'],
     )->assertOk();
+
+    // O MECANISMO: plano com teto escrito recusa o que está abaixo dele.
+    $plano = SubscriptionPlan::where('codigo', 'essencial')->firstOrFail();
+    $plano->update(['capabilities' => array_replace(
+        (array) $plano->capabilities, ['frequencia_minima_dias' => 7],
+    )]);
+
+    actingAs($user)->patchJson(
+        route('app.monitoramento.assinatura.frequencia', ['id' => $assinatura->id]),
+        ['frequencia' => 'diario'],
+    )->assertStatus(403);
 
     expect($assinatura->refresh()->frequencia_dias)->toBe(7);
 });

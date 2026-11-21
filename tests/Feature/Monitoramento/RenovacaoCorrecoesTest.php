@@ -138,7 +138,7 @@ it('resumo escapa nomes e organiza identidade, situação e próxima ação', fu
     $html = (string) $n->toMail($u)->render();
     expect($html)->toContain('Acompanhamento pausado', 'Faltou saldo.', '&lt;script&gt;')
         ->not->toContain('<script>');
-    expect($n->toWhatsapp($u)->texto)->toContain('Acompanhamento pausado. Faltou saldo.');
+    expect($n->toWhatsapp($u)->texto)->toContain("*Situação:* Acompanhamento pausado\nFaltou saldo");
 });
 
 it('executor preserva a próxima renovação quando o worker termina antes do retorno', function () {

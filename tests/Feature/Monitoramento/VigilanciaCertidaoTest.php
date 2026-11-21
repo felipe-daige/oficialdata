@@ -142,8 +142,16 @@ test('numeros alem dos vinte primeiros e homonimos nao se misturam', function ()
 
 test('preco CEAT usa tabela propria e nao cria cadencias novas', function () {
     $motor = app(VigilanciaPartes::class);
+    // 15 dias ENTROU em 28/10 com preço próprio nas duas tabelas (R$ 1,50 paga, R$ 0,75 própria);
+    // 60 continua fora porque `verificacoesNoMes()` devolve int e arredondaria meio mês para um.
     expect($motor->precos(null, 'TRT15', 1))->toBe(config('monitoramento_processos.vigilancia_parte.precos_robo_proprio'))
-        ->and(array_keys($motor->precos()))->not->toContain(15, 60);
+        ->and(array_keys($motor->precos()))->toContain(15)
+        ->and(array_keys($motor->precos()))->not->toContain(60)
+        ->and($motor->precos()[15])->toBe(1.50)
+        ->and($motor->precos(null, 'TRT15', 1)[15])->toBe(0.75)
+        // Duas varreduras no mês: é o que torna o preço explicável na tela.
+        ->and($motor->verificacoesNoMes(15))->toBe(2)
+        ->and($motor->cadenciaValida(15))->toBe(15);
 });
 
 test('delta da certidao e aditivo e idempotente', function () {

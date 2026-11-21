@@ -189,7 +189,9 @@ class VarreduraProcessos
         $relogio = hrtime(true);
         $this->progresso->consultando($grupo, $this->rotuloTribunal($primeiro));
 
-        $porDocumento = $fonte instanceof Fonte && $fonte->chave() === 'tjmt_processos'
+        // PJe do TJCE (13/11/2026) e de AP/MA/RO (`pje_legado`, 14/11): a relação por documento traz ficha só dos 3 primeiros e o portal
+        // corta o TLS em rajada; o monitorado segue lido pelo número, que abre a ficha inteira.
+        $porDocumento = $fonte instanceof Fonte && (in_array($fonte->chave(), ['tjmt_processos', 'tjce_pje_primeiro_grau'], true) || $fonte->provider() === 'pje_legado')
             ? null : $this->documentoDoGrupo($grupo, $fonte);
 
         // Uma chamada por documento cobre até 25 processos; sem documento, é uma por número.

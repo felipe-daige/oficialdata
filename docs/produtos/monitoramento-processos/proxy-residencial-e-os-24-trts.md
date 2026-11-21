@@ -1,6 +1,6 @@
 ---
 status: indefinido
-atualizado: 2026-09-03
+atualizado: 2026-11-13
 owner: OficialData
 tags: [monitoramento-processos, pje, trt, proxy-residencial, eproc]
 ---
@@ -102,6 +102,8 @@ do PJe legado, não deste. Aqui vem a trilha inteira.
 |---|---|---|
 | **TRT3** | `405` do CloudFront em `/consultaprocessual/` **e** em todo `/pje-consulta-api/`. `/pjekz/` responde `200` | rota da consulta mora noutro lugar; `pje-comum-api` dá `404` (host vivo, rota errada) |
 | **TRT12** | `/consultaprocessual/` `200`, mas `/pje-consulta-api/` `403` de 919 b **em 8 nós de saída diferentes** | regra no caminho, não no IP. Origin/Referer/HTTP1.1/sem-header: `403` nos quatro |
+
+**Remedido em 13/11/2026:** TRT3 = desafio JS do **AWS WAF** ("Human Verification", `405`) em todo egresso — falta `aws-waf-token`, não rota. TRT12 = página abre pelo residencial, API segue `403` do CloudFront no mesmo nó em que o TRT2 responde; o bundle chama o mesmo `/pje-consulta-api/api`. Detalhe e próximo lever nas fichas [TRT3](../../provedores/trt3/README.md) e [TRT12](../../provedores/trt12/README.md). **Navegador honesto, 13/11/2026:** TRT12 PASSA. É a ação Challenge (silenciosa) do WAF, e o `403` era a falta do token. O token é preso ao IP, então o passaporte guarda token + sessão residencial e o provider usa os dois ([contrato](../../provedores/trt12/pje-consulta-aws-waf.md)). TRT3 NÃO passa: é a ação CAPTCHA (imagem). **No ar em 13/11 à noite:** TRT12 com passaporte + client hints (`sec-ch-ua`/`Sec-Fetch-*`, sem eles o token válido leva `403`), smoke 25 s, gate aberto. TRT3: voucher pago AmazonTask aplicado com `submit ok` e a borda voltou ao CAPTCHA — sem caminho.
 
 ## 6. 🔴 Busca por documento nos TRTs: existe, e está fechada
 
@@ -227,8 +229,8 @@ php artisan esaj:smoke 0000548-71.2013.5.15.0084
 
 ### Aberto, e é consciente
 
-1. **TRT3 e TRT12** seguem fora. Não são veto — são `405` e `403` de caminho, a assinatura de
-   medição incompleta.
+1. **TRT3** segue fora: CAPTCHA de imagem do AWS WAF; nem o voucher pago abriu (13/11/2026).
+   **TRT12** entrou em 13/11/2026 pelo passaporte AWS WAF ([contrato](../../provedores/trt12/pje-consulta-aws-waf.md)).
 2. **TST não virou fonte.** Responde no mesmo contrato nos dois graus, mas os processos que ele
    guarda carregam o número do TRT de ORIGEM, e o `TribunalRouter` devolve UMA fonte por
    tribunal+grau — ele competiria pelo mesmo `5.NN`. Entra quando houver queda em cadeia.
@@ -248,4 +250,4 @@ php artisan esaj:smoke 0000548-71.2013.5.15.0084
    acervo por CNPJ. É o único dos três eproc do handoff que sobrou vivo.
 4. **Ler os `expedientes`.** O prazo já está sendo gravado e ninguém o usa. Depende do calendário
    forense, que o handoff §7.6 já apontou como pré-requisito do F2.
-5. **TRT3 e TRT12**: remedir. `405` e `403` de caminho não são veto.
+5. ~~**TRT3 e TRT12**: remedir~~ — feito 13/11/2026: TRT12 no ar; TRT3 sem caminho (CAPTCHA de imagem).

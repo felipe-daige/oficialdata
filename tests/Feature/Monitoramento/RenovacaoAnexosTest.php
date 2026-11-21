@@ -133,7 +133,7 @@ it('snapshot do evento preserva o PDF mesmo depois de outra consulta atualizar a
     expect($n->toWhatsapp($u)->arquivoPath)->toBe($pdf);
 });
 
-it('WhatsApp envia o comprovante como documento com o resumo na legenda', function () {
+it('WhatsApp envia a imagem com o resumo na legenda e depois o comprovante como documento', function () {
     config(['services.evolution.base_url' => 'http://evolution-api:8080', 'services.evolution.instance' => 'teste', 'services.evolution.api_key' => 'teste']);
     $u = User::factory()->create(['telefone' => '67999710175']);
     $a = ranAlerta($u);
@@ -143,10 +143,13 @@ it('WhatsApp envia o comprovante como documento com o resumo na legenda', functi
     ]);
     $aviso = (new MonitoramentoDigestNotification([$a]))->toWhatsapp($u);
     app(\App\Services\Whatsapp\AvisoWhatsappService::class)->enviar($u, '67999710175', $aviso);
+    // 18/11/2026 (opção B): imagem do tipo com a legenda, e o PDF logo depois, sem legenda.
+    Http::assertSent(fn ($r) => str_contains($r->url(), '/message/sendMedia/')
+        && $r['mediatype'] === 'image' && str_contains($r['caption'], 'Novo apontamento'));
     Http::assertSent(fn ($r) => str_contains($r->url(), '/message/sendMedia/')
         && $r['mimetype'] === 'application/pdf'
         && base64_decode($r['media']) === Storage::disk('local')->get($a->detalhes['arquivo_path'])
-        && str_contains($r['caption'], 'Novo apontamento'));
+        && ! array_key_exists('caption', $r->data()));
 });
 
 it('symlink com prefixo da conta não permite anexar documento de outra conta', function () {

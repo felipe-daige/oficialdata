@@ -17,7 +17,7 @@
     `data-mobile-filters-native`, `#filtros-part-toggle`/`-corpo`, `#acoes-lote` (a classe
     `hidden` é o toggle), `#participantes-list-view`.
 --}}
-<div id="monitoramento-participantes-importados-container" class="min-h-screen bg-gray-100">
+<div id="monitoramento-participantes-importados-container" data-spa-init="initMonitoramentoParticipantesImportados" class="min-h-screen bg-gray-100">
 <div class="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-6">
 
     <x-cadastros.cabecalho titulo="Participantes" singular="Participante" novo-url="/app/participante/novo" />
@@ -29,7 +29,7 @@
         {{-- `data-mobile-filters-native`: o colapso é nativo da tela e vale em qualquer largura;
              sem o atributo o `mobile-filters.js` injetaria um segundo botão "Filtros" no celular. --}}
         {{-- Sem `bg-white rounded border`: a moldura agora é do `<section>`. --}}
-        <form id="form-filtros" method="GET" action="/app/participantes" data-mobile-filters data-mobile-filters-native>
+        <form id="form-filtros" data-filtros-auto method="GET" action="/app/participantes" data-mobile-filters data-mobile-filters-native>
             @php
                 $avancadosPartKeys = ['tipo_documento', 'uf', 'monitorado', 'regime', 'relacao', 'papel', 'origem', 'cliente', 'importacao'];
                 $avancadosPartAtivos = collect($avancadosPartKeys)->filter(fn ($k) => ! empty($filtros[$k] ?? null))->count();
@@ -534,8 +534,8 @@
         var container = document.getElementById('monitoramento-participantes-importados-container');
         if (!container) return;
 
-        if (container.dataset.initialized === '1') return;
-        container.dataset.initialized = '1';
+        if (container._cadastroInitialized) return;
+        container._cadastroInitialized = true;
 
         console.log('[Monitoramento Participantes Importados] Inicializando...');
 

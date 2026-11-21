@@ -10,8 +10,12 @@ uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
 /**
  * 🔴 Cota de processos cobra só o EXCEDENTE (bug de 2026-10-01).
  *
- * A franquia decidia pela conta inteira (`usado < limite`): o Pro inclui 18 processos e, com 19
- * monitorados, TODAS as 19 varreduras pagavam — e com exatamente 18 também, porque 18 < 18 é falso.
+ * A franquia decidia pela conta inteira (`usado < limite`): com 19 monitorados num plano de 18,
+ * TODAS as 19 varreduras pagavam — e com exatamente 18 também, porque 18 < 18 é falso.
+ *
+ * 🔴 A cota do Pro é 15 desde 2026-10-31, e até então esta suíte estava VERMELHA por outro motivo:
+ * `EscadaPlanos::capabilities()` zerava `processos_monitorados_inclusos` em `array_replace`, por
+ * cima do que o seeder declarava. Com cota 0 não havia incluso nenhum e todo processo pagava.
  * Regra certa: os N monitorados mais ANTIGOS (`monitorado_desde`, depois `id`) são os inclusos; só
  * quem passou do teto paga. Sem processo em mãos (cotar um processo NOVO), vale "o próximo cabe?".
  *
@@ -43,35 +47,38 @@ function contaProComProcessos(int $quantos): array
     return [$user->fresh(), $processos];
 }
 
-test('com 19 monitorados no Pro (18), só o mais novo paga', function () {
-    [$user, $processos] = contaProComProcessos(19);
+test('com 16 monitorados no Pro (15), só o mais novo paga', function () {
+    [$user, $processos] = contaProComProcessos(16);
     $precos = app(PrecoMonitoramento::class);
 
     expect($precos->porVarreduraDe($user, 'tjsp_esaj_primeiro_grau', $processos[0]))->toBe(0.0)
-        ->and($precos->porVarreduraDe($user, 'tjsp_esaj_primeiro_grau', $processos[17]))->toBe(0.0)
+        ->and($precos->porVarreduraDe($user, 'tjsp_esaj_primeiro_grau', $processos[14]))->toBe(0.0)
         // Fora da cota vale a escada do Pro para a fonte.
-        ->and($precos->porVarreduraDe($user, 'tjsp_esaj_primeiro_grau', $processos[18]))->toBe(0.5);
+        ->and($precos->porVarreduraDe($user, 'tjsp_esaj_primeiro_grau', $processos[15]))->toBe(0.5);
 });
 
-test('com exatamente 18 monitorados nenhum paga', function () {
-    [$user, $processos] = contaProComProcessos(18);
+test('com exatamente 15 monitorados nenhum paga', function () {
+    [$user, $processos] = contaProComProcessos(15);
 
-    expect(app(PrecoMonitoramento::class)->porVarreduraDe($user, 'tjsp_esaj_primeiro_grau', $processos[17]))->toBe(0.0);
+    expect(app(PrecoMonitoramento::class)->porVarreduraDe($user, 'tjsp_esaj_primeiro_grau', $processos[14]))->toBe(0.0);
 });
 
 test('cotar um processo NOVO com a cota cheia mostra preço', function () {
-    [$user] = contaProComProcessos(18);
+    [$user] = contaProComProcessos(15);
 
     expect(app(PrecoMonitoramento::class)->porVarreduraDe($user, 'tjsp_esaj_primeiro_grau'))->toBeGreaterThan(0.0);
 });
 
 test('a estimativa mensal cobra só o excedente', function () {
-    [$user, $processos] = contaProComProcessos(19);
+    [$user, $processos] = contaProComProcessos(16);
     $precos = app(PrecoMonitoramento::class);
 
-    expect($precos->chaveFonteDe($processos[18]->numero_cnj, 1))->toBe('tjsp_esaj_primeiro_grau');
+    expect($precos->chaveFonteDe($processos[15]->numero_cnj, 1))->toBe('tjsp_esaj_primeiro_grau');
 
-    // Só o 19º entra na conta; os 18 inclusos não somam nada.
-    expect($precos->mensalEstimadoDe($user))
-        ->toBe(round($precos->varredurasPorMes(1) * 0.5, 2));
+    // Só o 16º entra na conta; os 15 inclusos não somam nada.
+    //
+    // 🔴 A unidade mudou em 2026-10-31: a projeção é o EXCEDENTE × mensalidade do plano
+    // (R$ 0,95 no Pro), não mais verificações × preço unitário. Multiplicar por
+    // `varredurasPorMes()` aqui mostraria R$ 15,00 por um processo que custa R$ 0,95 no mês.
+    expect($precos->mensalEstimadoDe($user))->toBe(0.95);
 });

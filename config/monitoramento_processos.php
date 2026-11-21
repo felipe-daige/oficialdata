@@ -173,13 +173,22 @@ return [
          *
          * A chave é o `frequencia_dias` gravado na assinatura — quem contrata escolhe a linha, e é
          * a mesma chave que a cobrança e a tela leem. Cadência fora desta tabela é recusada
-         * (`VigilanciaPartes::cadenciaValida`): aceitar 15 dias sem preço definido cobraria o valor
-         * de outra linha por um serviço diferente.
+         * (`VigilanciaPartes::cadenciaValida`): aceitar uma cadência sem preço definido cobraria o
+         * valor de outra linha por um serviço diferente.
+         *
+         * 🔴 **15 dias entrou em 2026-10-28**, com preço próprio nas duas tabelas — antes ela era
+         * recusada por não ter linha, e o comentário acima citava justamente ela como exemplo.
+         * **60 dias continua FORA, e não por esquecimento:** `verificacoesNoMes()` devolve `int` e
+         * `max(1, (int) floor(30 / 60))` dá **1**, então 60 dias seria precificado e exibido como
+         * se fosse mensal — dois meses de serviço pelo preço de um mês, com a tela prometendo uma
+         * varredura que não acontece. Entrar exige trocar aquele retorno para float e ajustar os
+         * três pontos que multiplicam por ele.
          */
         'precos' => [
             1 => (float) env('VIGILANCIA_PARTE_PRECO_DIARIO', 7.00),
             3 => (float) env('VIGILANCIA_PARTE_PRECO_3DIAS', 3.00),
             7 => (float) env('VIGILANCIA_PARTE_PRECO_SEMANAL', 2.00),
+            15 => (float) env('VIGILANCIA_PARTE_PRECO_QUINZENAL', 1.50),
             30 => (float) env('VIGILANCIA_PARTE_PRECO_MENSAL', 1.00),
         ],
 
@@ -193,10 +202,16 @@ return [
          * varredura de processo corrigiu neste dia. Como a vigilância assina por PARTE + TRIBUNAL,
          * a fonte já é conhecida na contratação e o preço pode seguir o destino.
          *
-         *   todo dia útil  R$ 3,00   ~21 varreduras   custo R$ 0,00
-         *   a cada 3 dias  R$ 1,50   ~10 varreduras   custo R$ 0,00
-         *   toda semana    R$ 1,00   ~4,3 varreduras  custo R$ 0,00
-         *   1x por mês     R$ 0,50    1 varredura     custo R$ 0,00
+         *   todo dia útil   R$ 3,00   ~21 varreduras   custo R$ 0,00
+         *   a cada 3 dias   R$ 1,50   ~10 varreduras   custo R$ 0,00
+         *   toda semana     R$ 1,00   ~4,3 varreduras  custo R$ 0,00
+         *   a cada 15 dias  R$ 0,75    2 varreduras    custo R$ 0,00
+         *   1x por mês      R$ 0,50    1 varredura     custo R$ 0,00
+         *
+         * 🔴 A CEAT trabalhista entra AQUI, não na tabela paga: `fonteDe()` só devolve a
+         * `CeatTrtDiretaFonte` para destino TRT, e `fonteComEscadaPropria()` reconhece certidão
+         * por parte. O custo dela NÃO é zero (R$ 0,015 de solver, `advocacia.custo_maximo`), mas
+         * fica muito abaixo do teto de R$ 0,08 do plano e não justifica a tabela da revenda.
          *
          * A margem aqui é INTEIRA, então o degrau por plano desce até zero — ver
          * `precos_por_plano_robo_proprio`. Onde o custo é real (InfoSimples: TJRJ, TRT2) nada muda.
@@ -205,6 +220,7 @@ return [
             1 => (float) env('VIGILANCIA_PARTE_PRECO_DIARIO_ROBO', 3.00),
             3 => (float) env('VIGILANCIA_PARTE_PRECO_3DIAS_ROBO', 1.50),
             7 => (float) env('VIGILANCIA_PARTE_PRECO_SEMANAL_ROBO', 1.00),
+            15 => (float) env('VIGILANCIA_PARTE_PRECO_QUINZENAL_ROBO', 0.75),
             30 => (float) env('VIGILANCIA_PARTE_PRECO_MENSAL_ROBO', 0.50),
         ],
 

@@ -733,6 +733,19 @@ test('diff de polos mostra so o papel que mudou — o resto era parede de texto 
         ->toBe('Partes: reqte: Lúcia Helena Viana Salomão → reqte: Maria Aparecida Souza');
 });
 
+test('troca de rotulos preserva os retratos sem inventar polos vazios', function () {
+    $alteracao = new ProcessoAlteracao([
+        'campo' => 'polos',
+        'de' => 'ativo: Antonio de Freitas · passivo: Estado de Minas Gerais',
+        'para' => 'embargado: Estado de Minas Gerais · embargante: Antonio de Freitas',
+    ]);
+
+    expect($alteracao->exibicao())->toBe([
+        'de' => $alteracao->de,
+        'para' => $alteracao->para,
+    ])->and($alteracao->resumo())->not->toContain('ativo: —', 'passivo: —');
+});
+
 test('papel que some de um dos lados aparece como vazio, nao desaparece do diff', function () {
     $processo = Processo::create([
         'user_id' => $this->user->id,
@@ -1414,7 +1427,15 @@ test('auto migrado para outro sistema declara o corte na trilha em vez de parece
     expect($marco)->not->toBeNull()
         ->and($marco['titulo'])->toContain('PROJUDI')
         ->and($marco['texto'])->toContain('não cresce mais')
-        ->and($marco['data']->format('Y-m-d'))->toBe('2025-10-31');
+        ->and($marco['data']->format('Y-m-d'))->toBe('2025-10-31')
+        // 🔴 Conferido no render dos dois temas em 06/11/2026: sem `trava` o cartão cai no
+        // `<details>` de `_evento-linha` (texto > 220 caracteres) e a frase inteira do corte some
+        // atrás de "Ler o teor completo" — o defeito que aquele partial proíbe por escrito para
+        // card de fronteira. `trava` também é o que põe `data-trava` no `<li>`, e sem ele o marco
+        // desaparece ao filtrar por "Prazos e decisões", justo no recorte em que a ausência mais
+        // engana. O botão de assinatura NÃO nasce junto: ele exige `numero_cnj` no evento.
+        ->and($marco['trava'])->toBeTrue()
+        ->and($marco)->not->toHaveKey('numero_cnj');
 });
 
 test('processo sem migração declarada não ganha o marco', function () {

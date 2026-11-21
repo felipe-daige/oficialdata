@@ -36,7 +36,8 @@ class MonitoramentoDigestNotification extends Notification implements ShouldQueu
     private const ITENS_POR_GRUPO = 6;
 
     /** Tópicos por seção no WhatsApp: quem tem 50 certidões recebe a lista inteira só no e-mail. */
-    private const TOPICOS_WHATSAPP = 10;
+    /** Certidões por seção no WhatsApp (18/11/2026: legenda curta embaixo da imagem do tipo). */
+    private const TOPICOS_WHATSAPP = 3;
 
     /** IDs retomados no resumo seguinte se o job esgotar as tentativas de envio. */
     private array $alertaIds = [];
@@ -301,6 +302,62 @@ class MonitoramentoDigestNotification extends Notification implements ShouldQueu
         ];
     }
 
+    /**
+     * Uma certidão do resumo em linhas rotuladas. O item é montado para o e-mail, com tudo colado
+     * por " · ": o título é "fonte · titular · vale até X" e o rótulo "situação · resultado".
+     *
+     * @return list<string>
+     */
+    private static function blocoWhatsapp(array $item): array
+    {
+        $partes = array_values(array_filter(array_map('trim',
+            explode(' · ', (string) preg_replace('/[\r\n*]+/u', ' ', (string) $item['titulo'])))));
+        $linhas = ['*'.($partes[0] ?? 'Certidão').'*'];
+        foreach (array_slice($partes, 1) as $parte) {
+            $linhas[] = preg_match('/^vale até\s+(.+)$/iu', $parte, $m) === 1 ? '*Válida até:* '.$m[1] : '*Titular:* '.$parte;
+        }
+
+        $rotulo = array_values(array_filter(array_map('trim', explode(' · ', (string) ($item['rotulo'] ?? '')))));
+        if (isset($rotulo[0])) {
+            $linhas[] = '*Situação:* '.$rotulo[0];
+        }
+        if (isset($rotulo[1])) {
+            $linhas[] = '*Resultado:* '.mb_strtoupper(mb_substr($rotulo[1], 0, 1)).mb_substr($rotulo[1], 1);
+        }
+
+        // A descrição é prosa do e-mail ("Resultado: Positiva. Válida até X. Próxima consulta: Y.");
+        // no WhatsApp cada frase vira uma linha, sem o ponto final.
+        $descricao = trim(str_replace('—', '-', (string) ($item['descricao'] ?? '')));
+        foreach (preg_split('/(?<=\.)\s+/u', $descricao) ?: [] as $frase) {
+            $frase = self::fraseRotulada(rtrim(trim($frase), '.'));
+            if ($frase !== null) {
+                $linhas[] = $frase;
+            }
+        }
+
+        return $linhas;
+    }
+
+    /**
+     * Frase do e-mail como "Rótulo: valor" para o WhatsApp. `null` = a frase só repete a Situação
+     * da linha de cima ("A origem ainda não emitiu" sob "Situação: Ainda não emitida").
+     */
+    private static function fraseRotulada(string $frase): ?string
+    {
+        if ($frase === '' || preg_match('/^(A origem ainda não emitiu|Não conseguimos consultar hoje)$/iu', $frase) === 1) {
+            return null;
+        }
+
+        return match (true) {
+            preg_match('/^Válida até\s+(.+)$/iu', $frase, $m) === 1 => '*Válida até:* '.$m[1],
+            preg_match('/^(?:Tentamos|Tentaremos|Tentar emitir|Consultar|Vamos tentar) de novo em\s+(.+)$/iu', $frase, $m) === 1 => '*Próxima tentativa:* '.$m[1],
+            preg_match('/^Renovar em\s+(.+)$/iu', $frase, $m) === 1 => '*Renovação prevista:* '.$m[1],
+            // Frase que já é "Rótulo: valor" ("Resultado: Positiva", "Próxima consulta: 16/12").
+            preg_match('/^([\p{L} ]{3,30}):\s+(.+)$/u', $frase, $m) === 1 => '*'.$m[1].':* '.$m[2],
+            default => $frase,
+        };
+    }
+
     /** Remove só os trechos financeiros do aviso, inclusive em eventos antigos da Central. */
     private static function semCustosCertidao(string $texto): string
     {
@@ -412,24 +469,18 @@ class MonitoramentoDigestNotification extends Notification implements ShouldQueu
             $frases[] = rtrim((string) $this->bloqueio->titulo, '.');
         }
 
-        // Uma linha por certidão, na mesma ordem e com o mesmo texto do e-mail.
-        $linhas = [($nome !== '' ? "Olá, {$nome}. " : 'Olá. ').implode('. ', $frases).'.'];
-        foreach (['Hoje' => $this->renovacoes, 'Próximos dias' => $this->previstas] as $secao => $itens) {
-            if ($itens === []) {
-                continue;
-            }
-            $linhas[] = '';
-            $linhas[] = "*{$secao}*";
+        // Um bloco por certidão, na mesma ordem do e-mail: fonte em negrito e uma informação por
+        // linha (padrão aprovado em 18/11/2026). A "Situação" já diz se é de hoje ou prevista.
+        // Saudação e uma contagem por linha: a frase única com três contagens não se lia no celular.
+        $linhas = [$nome !== '' ? "Olá, {$nome}." : 'Olá.', ...$frases];
+        foreach ([$this->renovacoes, $this->previstas] as $itens) {
             foreach (array_slice($itens, 0, self::TOPICOS_WHATSAPP) as $item) {
-                $descricao = trim((string) ($item['descricao'] ?? ''));
-                $titulo = (string) preg_replace('/[\r\n*]+/u', ' ', $item['titulo']);
-                $linhas[] = '• '.($descricao !== '' ? '*'.$titulo.'*' : $titulo);
-                if ($descricao !== '') {
-                    $linhas[] = '  '.$item['rotulo'].'. '.$descricao;
-                }
+                $linhas[] = '';
+                array_push($linhas, ...self::blocoWhatsapp($item));
             }
             if (count($itens) > self::TOPICOS_WHATSAPP) {
-                $linhas[] = '• E mais '.(count($itens) - self::TOPICOS_WHATSAPP).' no e-mail.';
+                $linhas[] = '';
+                $linhas[] = '+ '.(count($itens) - self::TOPICOS_WHATSAPP).' no e-mail';
             }
         }
 
@@ -444,10 +495,12 @@ class MonitoramentoDigestNotification extends Notification implements ShouldQueu
             texto: implode("\n", [
                 ...$linhas,
                 '',
-                'O resumo completo está no seu e-mail e em '.url('/app/consultas/vencimentos'),
+                'Ver no OficialData:',
+                url('/app/consultas/vencimentos'),
             ]),
             arquivoPath: $anexo['path'] ?? null,
             nomeArquivo: $anexo['nome'] ?? null,
+            imagem: \App\Support\Whatsapp\ImagemAviso::MONITORAMENTO_CERTIDOES,
         );
     }
 

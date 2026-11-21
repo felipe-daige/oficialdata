@@ -74,9 +74,15 @@ Do lado do monitoramento só entraram duas rotas, e nenhuma delas cobra pela con
 O usuário paga **por processo monitorado** (R$ 15/14/13/12 conforme a faixa). A busca não é uma
 segunda fonte de receita — é uma chamada paga ao tribunal que precisa ser coberta.
 
-Ela é cobrada na hora (`CatalogoFontesAvulsas::precoDe`, R$ 1,00 por tribunal/grau) e **devolvida
-ao saldo quando o usuário monitora o primeiro processo daquela parte** (`AbatimentoBusca`). Quem
-converte não paga pela descoberta; quem só olha, paga.
+Ela é cobrada na hora e **devolvida ao saldo quando o usuário monitora o primeiro processo daquela
+parte** (`AbatimentoBusca`). Quem converte não paga pela descoberta; quem só olha, paga.
+
+> 🔴 **Preço corrigido em 11/11/2026.** O "R$ 1,00 por tribunal/grau" deste texto não valia mais:
+> desde 06/10 o tribunal saía a R$ 3,90 no Gratuito (`preco_gratuito_por_categoria.processos`), e
+> os 39 tribunais somavam R$ 152,10. A regra nova (preço único, atrás de
+> `advocacia.busca_processual.preco_unico`) é R$ 0,25 por tribunal, piso de R$ 1,00 **por busca**
+> para quem não assina e **1 busca = 1 da cota**: [preco-unico-busca-processual.md](preco-unico-busca-processual.md).
+> O abatimento passa a devolver o total da busca (`precificar`), não a soma dos unitários.
 
 Por que não simplesmente dar a busca de graça:
 

@@ -67,7 +67,10 @@ test('TribunalCnj nomeia os segmentos J.TR que o catalogo pode alcancar', functi
         // Sem eles no mapa, a página renderizava "Tribunal 5.02" cru.
         ->and(TribunalCnj::sigla('5.02'))->toBe('TRT2')
         ->and(TribunalCnj::descricao('5.02'))->toContain('São Paulo')
-        ->and(TribunalCnj::sigla('4.02'))->toBe('TRF2');
+        ->and(TribunalCnj::sigla('4.02'))->toBe('TRF2')
+        // STJ (`pdpj_processos_stj`, 18/11/2026) saía como "3.00" na resposta da busca nacional.
+        ->and(TribunalCnj::sigla('3.00'))->toBe('STJ')
+        ->and(TribunalCnj::ufs('3.00'))->toBe([]);
 });
 
 test('segmento desconhecido degrada para rotulo legivel, nunca quebra', function () {

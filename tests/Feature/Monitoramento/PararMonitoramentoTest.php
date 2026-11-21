@@ -247,8 +247,11 @@ test('a tela volta a oferecer Monitorar, sem badge de monitorado', function () {
 
     $this->actingAs($this->user)->get("/app/processos/{$processo->id}")
         ->assertOk()
-        // Volta o botão de compra, com o preço vigente.
-        ->assertSee('Monitorar por R$ 1,00/verificação')
+        // Volta o botão de compra, com o preço vigente. O componente escreve
+        // "Monitorar · R$ x,xx/unidade" (`components/processos/botao-monitorar`); "Monitorar por"
+        // era a redação de uma versão anterior e não existe no blade — asserção órfã e vermelha.
+        // Aqui o setup força o caminho por verificação (`gratuitoPorVerificacao`).
+        ->assertSee('Monitorar · R$ 1,00/verificação')
         // E some a ação de parar: `data-desmonitorar` é o gatilho do modal.
         ->assertDontSee('data-desmonitorar', false);
 });

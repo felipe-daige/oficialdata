@@ -172,7 +172,7 @@ test('a tela anuncia o preco por tribunal, o gasto real e a projecao do ritmo at
         ->assertSee('no ritmo atual')
         // O que JÁ saiu do caixa, ao lado da projeção: a pergunta "quanto estou pagando" não tinha
         // resposta na tela, só "quanto deve custar".
-        ->assertSee('nos últimos 30 dias')
+        ->assertSee('Monitoramento em 30 dias')
         // A escada de volume não pode voltar pela porta da copy.
         ->assertDontSee('para o preço cair');
 });
@@ -188,14 +188,36 @@ function assinarTier(User $user, string $codigo): void
         'status' => 'ativa',
         'ciclo' => 'mensal',
     ]);
+    // 🔴 O seeder acima restaura `preco_mensal_processo` em TODA a escada (2026-10-31). Este
+    // arquivo prova o caminho por VERIFICAÇÃO, então a mensalidade volta a sair daqui — senão o
+    // processo dentro da cota do plano sai R$ 0 e nenhuma asserção de preço unitário se sustenta.
+    gratuitoPorVerificacao();
+}
+
+/**
+ * Tira a cota de processos inclusos do plano assinado.
+ *
+ * A cota entrou em 2026-10-31 (5/15/40/100) e dentro dela a verificação sai R$ 0 — correto para o
+ * produto, e fatal para um teste de PREÇO que monitora um processo só: ele mediria o incluso. Quem
+ * exercita a cota é `MensalidadePorProcessoTest`; aqui o alvo é sempre o excedente.
+ */
+function semCotaDeProcessos(): void
+{
+    $plano = \App\Models\SubscriptionPlan::whereIn('id', \App\Models\AccountSubscription::pluck('subscription_plan_id'))->get();
+
+    foreach ($plano as $p) {
+        $p->update(['capabilities' => array_replace((array) $p->capabilities, ['processos_monitorados_inclusos' => 0])]);
+    }
 }
 
 test('o plano assinado tem preco fixo por verificacao, nao mais um desconto sobre a tabela', function () {
-    assinarTier($this->user, 'escritorio'); // codigo escritorio = Equipe → R$0,80
+    assinarTier($this->user, 'profissional'); // R$ 0,80 por verificação
     monitorar($this->user, 10);
 
     // Tabela crua continua intacta em 0,60; o preço DESTE usuário vem da escada fixa (0,80), não
-    // mais de 0,60 × fator de desconto.
+    // mais de 0,60 × fator de desconto. O tier é o Profissional porque `escritorio` desceu para
+    // R$ 0,60 na renomeação dos planos — o comentário antigo ("escritorio = Equipe → R$0,80")
+    // descrevia a escada anterior e deixava esta asserção vermelha.
     expect($this->precos->porVarredura())->toBe(0.60)
         ->and($this->precos->porVarreduraDe($this->user))->toBe(0.80);
 });
@@ -203,7 +225,8 @@ test('o plano assinado tem preco fixo por verificacao, nao mais um desconto sobr
 test('a cobranca debita o preco fixo do plano, sem desconto por cima', function () {
     // Plano fora da lista AO CUSTO: continua no preço fixo da capability (R$ 0,80), que é o ponto
     // deste teste — o desconto do tier não entra por cima dele.
-    assinarTier($this->user, 'escritorio'); // codigo escritorio = Equipe → R$0,80
+    assinarTier($this->user, 'profissional'); // R$ 0,80 por verificação
+    semCotaDeProcessos();
     monitorar($this->user, 1);
     app(SaldoService::class)->add($this->user, 100, 'manual_add');
 
@@ -215,6 +238,7 @@ test('a cobranca debita o preco fixo do plano, sem desconto por cima', function 
 
 test('no Corporativo a cobranca debita o CUSTO da fonte, nao o preco fixo', function () {
     assinarTier($this->user, 'enterprise'); // codigo enterprise = Corporativo, AO CUSTO
+    semCotaDeProcessos();
     monitorar($this->user, 1);
     app(SaldoService::class)->add($this->user, 100, 'manual_add');
 
@@ -229,6 +253,19 @@ test('no Corporativo a cobranca debita o CUSTO da fonte, nao o preco fixo', func
 test('sem custo medido o Corporativo volta ao preco fixo, nunca a zero', function () {
     config(['advocacia.custo_provedor' => []]);
     assinarTier($this->user, 'enterprise');
+    semCotaDeProcessos();
+
+    // 🔴 O invariante é "custo desconhecido cai no PREÇO FIXO do plano", nunca em R$ 0 por
+    // acidente. Provar isso exige um fixo diferente de zero, e o Corporativo declara
+    // `preco_varredura_processo => 0.00` de propósito (ele paga ao custo, e no robô próprio o custo
+    // é zero). Com o fixo real do plano o teste media 0 contra 0 e passaria mesmo se o fallback
+    // tivesse sido removido — vermelho que não era regressão. R$ 0,40 é o fixo do Comercial.
+    App\Models\SubscriptionPlan::where('codigo', 'enterprise')->first()
+        ->update(['capabilities' => array_replace(
+            (array) App\Models\SubscriptionPlan::where('codigo', 'enterprise')->first()->capabilities,
+            ['preco_varredura_processo' => 0.40],
+        )]);
+
     monitorar($this->user, 1);
     app(SaldoService::class)->add($this->user, 100, 'manual_add');
 

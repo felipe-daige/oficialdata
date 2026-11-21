@@ -139,3 +139,30 @@ test('índice complementar do mesmo tribunal não duplica o preço da verificaç
         'consultas.providers.eproc_distribuicao.habilitado' => true]);
     expect($this->servico->precoPorVerificacao($this->user, '8.26', 1))->toBe(3.90);
 });
+
+// Preço único da busca processual (10/11/2026): a verificação é uma busca de um tribunal.
+test('preço único: verificação no gratuito sai a R$ 1,00, o piso de uma busca', function () {
+    FontePreco::query()->delete();
+    config()->set('advocacia.busca_processual.preco_unico', true);
+
+    expect($this->servico->precoPorVerificacao($this->user, '8.26', 1, $this->cliente->documento))->toBe(1.0);
+});
+
+test('sem o preço único, a verificação segue a tabela de hoje', function () {
+    config()->set('advocacia.busca_processual.preco_unico', false);
+    FontePreco::query()->delete();
+
+    expect($this->servico->precoPorVerificacao($this->user, '8.26', 1, $this->cliente->documento))
+        ->toBe((float) config('advocacia.preco_gratuito_por_categoria.processos'));
+});
+
+test('preço único: o abatimento devolve o que a busca cobrou, não a soma dos unitários', function () {
+    FontePreco::query()->delete();
+    config()->set('advocacia.busca_processual.preco_unico', true);
+    $lote = App\Models\ConsultaLote::create(['user_id' => $this->user->id, 'status' => 'concluido', 'total_participantes' => 1,
+        'creditos_cobrados' => 1.00, 'fontes_selecionadas' => ['tjsp_esaj_primeiro_grau', 'tjsp_esaj_segundo_grau', 'tjmg_eproc_primeiro_grau']]);
+    App\Models\ConsultaResultado::create(['consulta_lote_id' => $lote->id, 'cliente_id' => $this->cliente->id,
+        'status' => 'sucesso', 'resultado_dados' => []]);
+
+    expect(app(App\Services\Monitoramento\AbatimentoBusca::class)->aplicar($this->user, null, $this->cliente->id, 100.0))->toBe(1.0);
+});

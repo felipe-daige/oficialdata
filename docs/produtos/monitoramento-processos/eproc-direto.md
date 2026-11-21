@@ -1,11 +1,13 @@
 ---
 status: em-andamento
-atualizado: 2026-10-06
+atualizado: 2026-11-08
 owner: OficialData
 tags: [produtos, monitoramento-processos, eproc, tjmg, tjrj, trf6, cobertura]
 ---
 
 # eproc direto — a segunda família de leitura própria
+
+- [x] 08/11/2026 — Troca PJe → eproc no TJMG revalidada com `ativo/passivo` → `embargante/embargado`: proteção existente não gera alteração cadastral. Diff legado deixa de fabricar polos vazios; caso 17080 no [ledger TJMG](../../provedores/tjmg/smokes.md#2026-11-08--falso-alerta-legado-de-partes-processo-17080). Sem alteração de transporte, gate ou consulta externa.
 
 > Irmã do [`esaj-direto.md`](esaj-direto.md), e o caminho escolhido para crescer cobertura depois
 > que o PJe saiu do projeto em 2026-09-14. **Esta expansão adicionou TJAC/TJMS (1º e 2º graus) e TJSE (1º grau) em 2026-10-01.**

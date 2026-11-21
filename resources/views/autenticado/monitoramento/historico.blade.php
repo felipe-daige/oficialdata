@@ -1,5 +1,5 @@
 {{-- Monitoramento - Histórico de Consultas (DANFE Modernizado) --}}
-<div class="min-h-screen bg-gray-100" id="monitoramento-historico-container">
+<div class="min-h-screen bg-gray-100" id="monitoramento-historico-container" data-spa-init="initMonitoramentoHistorico">
     <div class="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
 
         {{-- Header --}}
@@ -41,62 +41,32 @@
             </div>
         </div>
 
-        {{-- Filtros --}}
-        <div class="bg-white rounded border border-gray-300 overflow-hidden mb-6" data-mobile-filters>
-            <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-                <span class="text-base font-semibold text-gray-900">Filtros</span>
+        <form method="GET" action="/app/monitoramento/historico" data-filtros-auto data-mobile-filters data-mobile-filters-native class="bg-white rounded border border-gray-300 p-4 mb-6">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <label class="text-sm font-medium text-gray-700">Nome ou CPF/CNPJ
+                    <input type="search" name="busca" value="{{ $filtros['busca'] ?? '' }}" placeholder="Digite o nome do cliente" maxlength="100" class="w-full mt-1 px-3 py-2 border border-gray-300 rounded">
+                </label>
+                <label class="text-sm font-medium text-gray-700">Tipo
+                    <select name="tipo" class="w-full mt-1 px-3 py-2 border border-gray-300 rounded">
+                        <option value="">Todos</option>
+                        <option value="avulso" @selected(($filtros['tipo'] ?? '') === 'avulso')>Avulso</option>
+                        <option value="assinatura" @selected(($filtros['tipo'] ?? '') === 'assinatura')>Assinatura</option>
+                    </select>
+                </label>
+                <label class="text-sm font-medium text-gray-700">Situação
+                    <select name="status" class="w-full mt-1 px-3 py-2 border border-gray-300 rounded">
+                        <option value="">Todas</option>
+                        @foreach(['sucesso' => 'Sucesso', 'pendente' => 'Pendente', 'processando' => 'Processando', 'erro' => 'Erro'] as $valor => $rotulo)
+                            <option value="{{ $valor }}" @selected(($filtros['status'] ?? '') === $valor)>{{ $rotulo }}</option>
+                        @endforeach
+                    </select>
+                </label>
             </div>
-            <div class="p-4 flex flex-col sm:flex-row sm:flex-wrap sm:items-end gap-3">
-                <div class="w-full sm:w-auto sm:flex-1 sm:min-w-[240px] sm:order-first">
-                    <label class="block text-sm font-semibold text-gray-600 mb-1">Buscar</label>
-                    <div class="relative">
-                        <input type="text" id="busca-historico" placeholder="Buscar por CNPJ..."
-                               class="w-full px-3 py-2 pl-9 border border-gray-300 rounded text-sm focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
-                        <svg class="absolute left-3 top-2.5 w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
-                        </svg>
-                    </div>
-                </div>
-                <details class="w-full border-t border-gray-200 pt-3 group sm:order-last">
-                    <summary class="cursor-pointer select-none inline-flex items-center gap-1.5 text-sm font-semibold text-gray-500 hover:text-gray-700">
-                        <svg class="w-3.5 h-3.5 transition-transform group-open:rotate-90" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
-                        Filtros avançados
-                    </summary>
-                    <div class="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div>
-                    <label class="block text-sm font-semibold text-gray-600 mb-1">Tipo</label>
-                    <select id="filtro-tipo" class="w-full px-3 py-2 text-sm border border-gray-300 rounded focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
-                        <option value="">Todos</option>
-                        <option value="avulso">Avulso</option>
-                        <option value="assinatura">Assinatura</option>
-                    </select>
-                </div>
-                <div>
-                    <label class="block text-sm font-semibold text-gray-600 mb-1">Status</label>
-                    <select id="filtro-status" class="w-full px-3 py-2 text-sm border border-gray-300 rounded focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
-                        <option value="">Todos</option>
-                        <option value="sucesso">Sucesso</option>
-                        <option value="pendente">Pendente</option>
-                        <option value="processando">Processando</option>
-                        <option value="erro">Erro</option>
-                    </select>
-                </div>
-                <div>
-                    <label class="block text-sm font-semibold text-gray-600 mb-1">Plano</label>
-                    <select id="filtro-plano" class="w-full px-3 py-2 text-sm border border-gray-300 rounded focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
-                        <option value="">Todos</option>
-                        <option value="basico">Básico</option>
-                        <option value="cadastral_plus">Cadastral+</option>
-                        <option value="fiscal_federal">Fiscal Federal</option>
-                        <option value="fiscal_completo">Fiscal Completo</option>
-                        <option value="due_diligence">Due Diligence</option>
-                        <option value="completo">Completo</option>
-                    </select>
-                </div>
-                    </div>
-                </details>
+            <div class="flex gap-2 mt-3">
+                <button type="submit" class="px-4 py-2 bg-gray-800 text-white rounded text-sm">Filtrar</button>
+                <a href="/app/monitoramento/historico" class="px-4 py-2 border border-gray-300 rounded text-sm text-gray-700">Limpar</a>
             </div>
-        </div>
+        </form>
 
         {{-- Lista de Consultas --}}
         <div class="bg-white rounded border border-gray-300 overflow-hidden">
@@ -108,8 +78,8 @@
                     <thead>
                         <tr class="border-b border-gray-300">
                             <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50">Data</th>
-                            <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50">CNPJ</th>
-                            <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50">Razão Social</th>
+                            <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50">CPF/CNPJ</th>
+                            <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50">Cliente / participante</th>
                             <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50">Plano</th>
                             <th class="px-4 py-3 text-center text-sm font-semibold text-gray-600 bg-gray-50">Tipo</th>
                             <th class="px-4 py-3 text-center text-sm font-semibold text-gray-600 bg-gray-50">Status</th>
@@ -124,10 +94,10 @@
                                     {{ $consulta->created_at->format('d/m/Y H:i') }}
                                 </td>
                                 <td class="px-3 py-3 text-sm font-mono text-gray-900 whitespace-nowrap" data-label="CNPJ">
-                                    {{ preg_replace('/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/', '$1.$2.$3/$4-$5', $consulta->participante->cnpj ?? '') }}
+                                    {{ \App\Support\Documento::formatar($consulta->participante?->documento ?? $consulta->cliente?->documento ?? '') }}
                                 </td>
                                 <td class="px-3 py-3 text-sm text-gray-900 max-w-xs truncate" data-label="Razão Social">
-                                    {{ $consulta->participante->razao_social ?? '-' }}
+                                    {{ $consulta->participante?->razao_social ?? $consulta->cliente?->nome ?? $consulta->cliente?->razao_social ?? '-' }}
                                 </td>
                                 <td class="px-3 py-3 text-sm text-gray-700 whitespace-nowrap" data-label="Plano">
                                     {{ $consulta->plano->nome ?? '-' }}
@@ -211,80 +181,14 @@
         const container = document.getElementById('monitoramento-historico-container');
         if (!container) return;
 
-        if (container.dataset.initialized === '1') return;
-        container.dataset.initialized = '1';
+        if (container._historicoInitialized) return;
+        container._historicoInitialized = true;
 
         console.log('[Monitoramento Historico] Inicializando...');
 
         const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
         const modalVerResultado = document.getElementById('modal-ver-resultado');
         const modalResultadoContent = document.getElementById('modal-resultado-content');
-        const buscaInput = document.getElementById('busca-historico');
-        const filtroTipo = document.getElementById('filtro-tipo');
-        const filtroStatus = document.getElementById('filtro-status');
-        const filtroPlano = document.getElementById('filtro-plano');
-
-        // Funcao para filtrar tabela
-        function filtrarTabela() {
-            const busca = buscaInput ? buscaInput.value.toLowerCase().trim() : '';
-            const tipo = filtroTipo ? filtroTipo.value : '';
-            const status = filtroStatus ? filtroStatus.value : '';
-            const plano = filtroPlano ? filtroPlano.value : '';
-
-            const linhas = document.querySelectorAll('#historico-tbody tr[data-consulta-id]');
-
-            linhas.forEach(function(linha) {
-                const cnpj = linha.querySelector('td:nth-child(2)').textContent.toLowerCase();
-                const razaoSocial = linha.querySelector('td:nth-child(3)').textContent.toLowerCase();
-                const tipoCell = linha.querySelector('td:nth-child(5)').textContent.toLowerCase();
-                const statusCell = linha.querySelector('td:nth-child(6)').textContent.toLowerCase();
-                const planoCell = linha.querySelector('td:nth-child(4)').textContent.toLowerCase();
-
-                let mostrar = true;
-
-                // Filtro de busca
-                if (busca && !cnpj.includes(busca) && !razaoSocial.includes(busca)) {
-                    mostrar = false;
-                }
-
-                // Filtro de tipo
-                if (tipo && !tipoCell.includes(tipo)) {
-                    mostrar = false;
-                }
-
-                // Filtro de status
-                if (status && !statusCell.includes(status)) {
-                    mostrar = false;
-                }
-
-                // Filtro de plano
-                if (plano) {
-                    const planoNomes = {
-                        'basico': 'basico',
-                        'cadastral_plus': 'cadastral',
-                        'fiscal_federal': 'fiscal federal',
-                        'fiscal_completo': 'fiscal completo',
-                        'due_diligence': 'due diligence',
-                        'completo': 'completo',
-                    };
-                    if (!planoCell.includes(planoNomes[plano] || plano)) {
-                        mostrar = false;
-                    }
-                }
-
-                linha.style.display = mostrar ? '' : 'none';
-            });
-        }
-
-        // Event listeners para filtros
-        [buscaInput, filtroTipo, filtroStatus, filtroPlano].forEach(function(el) {
-            if (el) {
-                el.addEventListener('input', filtrarTabela);
-                el.addEventListener('change', filtrarTabela);
-            }
-        });
-
-        // Botoes ver resultado
         document.querySelectorAll('.btn-ver-resultado').forEach(function(btn) {
             btn.addEventListener('click', async function() {
                 const consultaId = this.dataset.consultaId;

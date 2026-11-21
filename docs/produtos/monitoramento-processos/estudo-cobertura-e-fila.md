@@ -50,10 +50,10 @@ Inventário tirado de `FonteRegistry` + `TribunalRouter::fontesVendaveis()` dent
 | **e-SAJ** | TJSP 1·2 (+ porta eproc `consulta_unificada`), TJAL 1·2, TJCE 1·2, TJAC 1·2, TJAM 1·2, TJMS 1·2 | ✅ todos | ✅ TJSP/TJCE/TJAC/TJAL · ⚠️ TJMS (captcha) · ❌ TJAM (vazio falso) |
 | **eproc** | TJMG 1·2, TJRJ 1·2, TJSC 1·2, TRF6 1 | ✅ todos | ✅ TJMG/TJSC/TJRJ 1º (`txtStrOAB`, zero até 6 dígitos) |
 | **PJe 2.x (estadual)** | TJDFT 1·2 | ✅ | ❌ (`OAB` aceito, sempre 0; `nomeAdvogado` funciona, homônimos) |
-| **PJe-JT (`pje-consulta-api`)** | 21 TRTs × 2 graus (1, 2, 4–11, 13–22, 24) | ❌ `consultaterceiros` exige login | ❌ idem |
+| **PJe-JT (`pje-consulta-api`)** | 22 TRTs × 2 graus (1, 2, 4–22, 24; TRT12 desde 13/11/2026) | ❌ `consultaterceiros` exige login | ❌ idem |
 | **Projudi** | TJPR 1·2 · TJGO 1+2 | ✅ | TJPR exige comarca (1 reCAPTCHA por comarca) · TJGO não medido |
 | **InfoSimples (revenda)** | TJSP 1·2 (`tjsp_primeiro/segundo_grau`), TRT unificada | — | — |
-| **Fora** | TJRS (403 Cloudflare), TRT3 (405), TRT12 (403), TRT23 (pronta, fora de venda), TRF1/3/5, TJMA, TJPE, TJBA, TJES, TJMT… | | |
+| **Fora** | TJRS (403 Cloudflare), TRT3 (CAPTCHA AWS WAF), TRT23 (pronta, fora de venda), TRF1/3/5, TJMA, TJPE, TJBA, TJES, TJMT… | | |
 
 ## Sistema por sistema
 

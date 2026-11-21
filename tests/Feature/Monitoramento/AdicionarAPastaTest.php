@@ -183,5 +183,7 @@ test('os atalhos Pasta e Cliente são canônicos: lista, pasta aberta e painel',
     // Painel (carteira monitorada): mesma tabela, mesmos atalhos e o seletor.
     $this->get('/app/processos')->assertOk()
         ->assertSee('data-pasta-adicionar="'.$monitorado->id.'"', false)
+        ->assertSee('processos-pasta-seletor.css', false)
+        ->assertSee('id="modal-vincular-parte"', false)
         ->assertSee('data-pasta-seletor', false);
 });

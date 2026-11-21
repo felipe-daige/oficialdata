@@ -104,6 +104,11 @@ class TribunalCnj
         '5.23' => ['TRT23', 'Trabalho — Mato Grosso'],
         '5.24' => ['TRT24', 'Trabalho — Mato Grosso do Sul'],
 
+        // Superior Tribunal de Justiça (J=3, TR=00). Entrou na busca nacional pelo PDPJ em 18/11/2026
+        // sem esta linha, e a resposta da API dizia `"tribunal": "3.00"` (corrigido em 20/11/2026).
+        // Sem UF: tribunal nacional, não pinta o mapa de cobertura.
+        '3.00' => ['STJ', 'Superior Tribunal de Justiça'],
+
         // Justiça Eleitoral (J=6) — só o TSE. Os TREs têm o mesmo problema de ordem dos estaduais
         // e nenhum endpoint no catálogo.
         '6.00' => ['TSE', 'Eleitoral — Tribunal Superior'],

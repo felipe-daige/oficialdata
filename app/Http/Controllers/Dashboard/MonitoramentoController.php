@@ -94,15 +94,38 @@ class MonitoramentoController extends Controller
         $user = Auth::user();
         $userId = (int) $user->id;
 
-        // Buscar consultas com relacionamentos
-        $consultas = MonitoramentoConsulta::where('user_id', $userId)
-            ->with(['participante', 'plano', 'assinatura'])
+        $filtros = $request->validate([
+            'busca' => 'nullable|string|max:100',
+            'tipo' => 'nullable|in:avulso,assinatura',
+            'status' => 'nullable|in:sucesso,pendente,processando,erro',
+        ]);
+        $query = MonitoramentoConsulta::where('user_id', $userId);
+        if ($busca = trim($filtros['busca'] ?? '')) {
+            $query->where(function ($q) use ($busca) {
+                $q->whereHas('participante', fn ($alvo) => \App\Services\Consultas\BuscaHistorico::campos($alvo, ['razao_social', 'nome_fantasia', 'documento'], $busca))
+                    ->orWhereHas('cliente', fn ($alvo) => \App\Services\Consultas\BuscaHistorico::campos($alvo, ['nome', 'razao_social', 'nome_fantasia', 'documento'], $busca));
+            });
+        }
+        foreach (['tipo', 'status'] as $campo) {
+            if (! empty($filtros[$campo])) {
+                $query->where($campo, $filtros[$campo]);
+            }
+        }
+        $totalConsultas = (clone $query)->count();
+        $consultasSucesso = (clone $query)->where('status', 'sucesso')->count();
+        $totalCreditos = (clone $query)->sum('creditos_cobrados');
+        $consultas = $query
+            ->with(['participante', 'cliente', 'plano', 'assinatura'])
             ->orderBy('created_at', 'desc')
-            ->paginate(20);
+            ->orderByDesc('id')
+            ->paginate(20)->withQueryString();
 
         $data = [
             'consultas' => $consultas,
-            'planos' => MonitoramentoPlano::ativos(),
+            'filtros' => $filtros,
+            'totalConsultas' => $totalConsultas,
+            'totalCreditos' => $totalCreditos,
+            'taxaSucesso' => $totalConsultas ? round($consultasSucesso * 100 / $totalConsultas) : 0,
             'saldoReais' => ($this->saldoService->getBalance($user)),
         ];
 

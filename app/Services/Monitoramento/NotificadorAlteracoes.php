@@ -6,6 +6,7 @@ use App\Models\Processo;
 use App\Models\ProcessoAlteracao;
 use App\Services\AlertaCentralService;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Converte alterações cadastrais detectadas em alerta.
@@ -25,6 +26,7 @@ class NotificadorAlteracoes
 {
     public function __construct(
         private AlertaCentralService $alertas,
+        private AgendarAvisosProcessuais $avisosPersonalizados,
     ) {}
 
     /**
@@ -44,25 +46,30 @@ class NotificadorAlteracoes
 
         $urgentes = $pendentes->filter(fn (ProcessoAlteracao $a) => $a->severidade() === 'alta');
 
-        $this->alertas->registrarAlertaMonitoramento([
-            'user_id' => $processo->user_id,
-            'tipo' => $urgentes->isNotEmpty() ? 'processo_competencia_alterada' : 'processo_dados_alterados',
-            // Competência acorda; o resto espera o digest do dia.
-            'severidade' => $urgentes->isNotEmpty() ? 'alta' : 'baixa',
-            'titulo' => $this->titulo($processo, $urgentes),
-            'descricao' => $this->descricao($processo, $pendentes),
-            'participante_id' => $processo->participante_id,
-            'cliente_id' => $processo->cliente_id,
-            // Endereço do aviso: o e-mail abre a linha do tempo DESTE processo, onde o diff está.
-            'processo_id' => $processo->id,
-            // O ID da maior alteração entra na chave de propósito: sem ele, a SEGUNDA mudança do
-            // mesmo processo casaria no hash da primeira, o upsert acharia `notificado_em` já
-            // preenchido e engoliria o aviso — perda silenciosa, que é o modo de falha que o
-            // monitoramento existe para evitar. Mesmo cuidado do `dedup_extra` das movimentações.
-            'dedup_extra' => 'alteracao:'.$processo->id.':'.$pendentes->max('id'),
-        ]);
-
-        ProcessoAlteracao::whereIn('id', $pendentes->pluck('id'))->update(['notificada_em' => now()]);
+        $avisosAtivos = $this->avisosPersonalizados->ativoPara($processo->user);
+        $registrar = function () use ($processo, $pendentes, $urgentes, $avisosAtivos) {
+            $alerta = $this->alertas->registrarAlertaMonitoramento([
+                'user_id' => $processo->user_id,
+                'tipo' => $urgentes->isNotEmpty() ? 'processo_competencia_alterada' : 'processo_dados_alterados',
+                // Competência acorda; o resto espera o digest do dia.
+                'severidade' => $urgentes->isNotEmpty() ? 'alta' : 'baixa',
+                'titulo' => $this->titulo($processo, $urgentes),
+                'descricao' => $this->descricao($processo, $pendentes),
+                'participante_id' => $processo->participante_id,
+                'cliente_id' => $processo->cliente_id,
+                // Endereço do aviso: o e-mail abre a linha do tempo DESTE processo, onde o diff está.
+                'processo_id' => $processo->id,
+                // O ID da maior alteração entra na chave de propósito: sem ele, a SEGUNDA mudança do
+                // mesmo processo casaria no hash da primeira, o upsert acharia `notificado_em` já
+                // preenchido e engoliria o aviso — perda silenciosa, que é o modo de falha que o
+                // monitoramento existe para evitar. Mesmo cuidado do `dedup_extra` das movimentações.
+                'dedup_extra' => 'alteracao:'.$processo->id.':'.$pendentes->max('id'),
+                'detalhes_extra' => $avisosAtivos ? ['avisos_personalizados' => true] : [],
+            ]);
+            $this->avisosPersonalizados->registrar($processo, $alerta, $pendentes, 'alteracao');
+            ProcessoAlteracao::whereIn('id', $pendentes->pluck('id'))->update(['notificada_em' => now()]);
+        };
+        DB::transaction($registrar);
 
         return $pendentes->count();
     }

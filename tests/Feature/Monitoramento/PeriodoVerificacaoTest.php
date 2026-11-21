@@ -204,7 +204,10 @@ test('a tela oferece os periodos com o risco medido', function () {
         // seria vender caro por omissão. O que a tela não pode fazer é anunciar a economia sem o
         // risco no mesmo fôlego, senão vira cupom para perder prazo. Asserção nos dois pedaços em
         // vez de na frase inteira, que muda de redação sem mudar de sentido.
-        ->assertSee('Intervalo maior custa menos', false)
+        // O rótulo é o do bloco retrátil que a tela realmente tem. "Intervalo maior custa menos"
+        // foi a redação de uma versão anterior do modal e saiu do blade — a asserção ficou órfã e
+        // vermelha, apontando para texto que não existe em lugar nenhum.
+        ->assertSee('Como o intervalo afeta o custo e as movimentações', false)
         ->assertSee('por verificação')
         // Fragmentos que cabem numa linha só do blade: asserção que atravessa quebra de linha
         // depende da indentação do HTML e vira vermelha na primeira reformatação.

@@ -1,11 +1,18 @@
 ---
 status: em-andamento
-atualizado: 2026-10-28
+atualizado: 2026-11-14
 owner: Felipe
 tags: [produtos, consulta-cnpj, monitoramento-continuo]
 ---
 
 # Monitoramento Contínuo de Participantes
+
+## Busca no histórico — 14/11/2026
+
+- [x] Nome/CPF/CNPJ de cliente ou participante, sem acentos e com/sem máscara, pesquisados antes da paginação. Tipo/situação combináveis; removido seletor de planos legados fixos. Resumo usa o conjunto filtrado; PF mostra nome/documento.
+- [x] Busca automática via `data-filtros-auto`; mantém GET, paginação e abertura do resultado. Regressão cobre alvo fora dos primeiros 20 registros e isolamento da conta.
+
+Log 14/11/2026 — Teste `FiltrosAutomaticosTest` e revisão desktop/celular claro/escuro. [Contrato e evidências](../../../plataforma/spa.md#filtros-automáticos-de-listagens--14112026).
 
 - [x] 2026-10-17 — Vencimentos mantém data e prazo na mesma linha; resumos por e-mail e WhatsApp
   mostram dados, resultados e datas sem preços ou custos, inclusive em avisos já registrados.

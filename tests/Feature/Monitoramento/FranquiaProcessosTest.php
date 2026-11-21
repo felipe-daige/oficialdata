@@ -71,9 +71,17 @@ test('fonte propria segue R$ 0,00 mesmo acima da franquia', function () {
 });
 
 test('plano SEM franquia nao ganha varredura gratis por omissao', function () {
-    // O Escritório paga AO CUSTO, mas não tem franquia de processos: nunca deve cair em R$ 0,00
-    // por ausência de capability.
+    // Plano que paga AO CUSTO e NÃO declara franquia de processos: nunca deve cair em R$ 0,00 por
+    // ausência de capability.
+    //
+    // 🔴 A cota é retirada aqui de propósito. O Comercial passou a incluir 100 processos em
+    // 2026-10-31, então com 10 monitorados ele estaria DENTRO da cota e o teste mediria o incluso
+    // (R$ 0,00) em vez do invariante — vermelho que não seria regressão.
     $user = assinanteDaFranquiaProcessos('corporativo');
+    $plano = App\Models\SubscriptionPlan::where('codigo', 'corporativo')->firstOrFail();
+    $plano->update(['capabilities' => array_replace(
+        (array) $plano->capabilities, ['processos_monitorados_inclusos' => 0],
+    )]);
     monitorarNaFranquia($user, 10);
 
     expect(app(PrecoMonitoramento::class)->porVarreduraDe($user->fresh(), 'trt_processos'))

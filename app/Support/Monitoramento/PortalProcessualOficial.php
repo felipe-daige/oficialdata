@@ -23,6 +23,11 @@ class PortalProcessualOficial
             $portal = match ($sigla) {
                 'TJMG' => rtrim((string) config('consultas.providers.tjmg_pje.url'), '/').'/pje/ConsultaPublica/listView.seam',
                 'TJCE' => rtrim((string) config('consultas.providers.tjce_pje.url'), '/').'/pje'.$grau.'grau/ConsultaPublica/listView.seam',
+                'TJAP', 'TJMA', 'TJRO', 'TJPE' => (function () use ($sigla, $grau) {
+                    $g = config('consultas.providers.pje_legado.portais.'.strtolower($sigla).'.graus.'.($grau === 2 ? 'segundo' : 'primeiro').'-grau');
+
+                    return is_array($g) ? rtrim((string) $g['url'], '/').$g['contexto'].'/ConsultaPublica/listView.seam' : null;
+                })(),
                 'TRF1' => rtrim((string) config('consultas.providers.trf1_pje.url_'.($grau === 2 ? 'segundo' : 'primeiro').'_grau'), '/').'/consultapublica/ConsultaPublica/listView.seam',
                 default => null,
             };
@@ -31,6 +36,10 @@ class PortalProcessualOficial
             if (is_array($config) && ! empty($config['url']) && ! empty($config['app'])) {
                 $portal = rtrim($config['url'], '/').'/'.trim($config['app'], '/').'/externo_controlador.php?acao=processo_consulta_publica';
             }
+        } elseif ($sistema === 'projudi' && $sigla === 'TJRR') {
+            $portal = 'https://consultaprojudi.tjrr.jus.br/';
+        } elseif ($sistema === 'unificada' && $sigla === 'TJPA') {
+            $portal = 'https://consulta-processual-unificada-prd.tjpa.jus.br/';
         } elseif ($sistema === 'esaj') {
             $config = config('consultas.providers.esaj.portais.'.$tribunal);
             $base = is_array($config) ? ($config['url'] ?? null) : $config;
