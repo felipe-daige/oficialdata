@@ -1,6 +1,6 @@
 ---
-status: em-andamento
-atualizado: 2026-11-03
+status: concluido
+atualizado: 2026-11-10
 owner: OficialData
 tags: [provedor, sefaz-ms, cnd-estadual, caminho-proprio, contrato]
 ---
@@ -12,6 +12,14 @@ tags: [provedor, sefaz-ms, cnd-estadual, caminho-proprio, contrato]
 Hoje a chave `cnd_estadual` com `uf=MS` sai pela InfoSimples (`sefaz/ms/certidao-debitos`, ~R$ 0,24).
 O PNDFIS é **público, sem login, com captcha de IMAGEM próprio** — nada de reCAPTCHA de terceiro.
 Contrato medido em 30/10/2026 por `GET` público e leitura do JavaScript da página: R$ 0, sem emissão.
+
+🔴 **ABERTA em 10/11/2026** (decisão do Felipe: abrir a API a todas as fontes, com smoke antes). O ato
+real saiu: certidão **210059/2026**, **negativa**, validade 06/12/2026, PDF de 119.843 bytes, **R$ 0,00
+de origem**, no CNPJ da casa. ⚠️ A origem devolveu `reemissao_vigente: true` e a **data de emissão veio
+07/10/2026**, não a de hoje: o PNDFIS REEMITE a certidão vigente em vez de abrir uma nova. Não é cache
+nosso, e quem lê a data não deve tratá-la como falha. O gate `cnd_estadual_direta_ms` está descomentado
+em `advocacia.fontes_publicas_liberadas`, então MS saiu da InfoSimples **na tela e na API**, e
+`POST /v1/consultas/cnd-estadual-ms` responde a cliente. Ledger: [smokes](smokes.md).
 
 ✅ **Homologado no desfecho NEGATIVO em 30/10/2026**, com o ato disparado pelo próprio Felipe (o
 comando foi bloqueado para o agente por envolver gasto de OCR): certidão 210059/2026, **8,83 s**,

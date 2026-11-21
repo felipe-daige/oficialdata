@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-06
+atualizado: 2026-11-13
 owner: OficialData
 tags: [provedor, tjba, smokes]
 ---
@@ -1049,3 +1049,546 @@ na linha (`Exequente` / `Executado`). A mensagem ao cliente traz o recorte **esc
 🟢 Logo a ficha ABRE (a guarda deixou de descartá-la), a trilha é servida e o limite é declarado em
 vez de o achado ser jogado fora — e o `retry` que virava pendência e queimava captcha em loop por este
 auto deixa de existir. Nada ligado, pausado ou repreçado.
+
+## 2026-11-06 (9ª rodada) — porta PF do eproc BA responde; SAJ por documento sem acervo próprio
+
+Autorização do Felipe nesta sessão para provar PF no eproc BA e no 2º grau da SAJ. Alvos **próprios**
+(CNPJ da OficialData e CPF do dono, `reference-alvos-proprios-para-atos`), sem documento de terceiro.
+
+| Chamada | Resultado | Custo |
+|---|---|---|
+| `tjba:processos --sistema=saj --grau=2 --cpf=<dono> --somente-relacao` | `nao_encontrado`, mensagem limpa | R$ 0 |
+| `tjba:processos --sistema=saj --grau=1 --cnpj=63112970000107 --somente-relacao` | `nao_encontrado` | R$ 0 |
+| `tjba:processos --sistema=saj --grau=2 --cnpj=63112970000107 --somente-relacao` | `nao_encontrado` | R$ 0 |
+| `tjba:processos --sistema=eproc --grau=1 --cpf=<dono> --somente-relacao` | `code 200` · `nao_encontrado` · `processos: 0` | **R$ 0,0400** |
+
+Conferido em `provedor_custos` id **2929**: `eproc` · `eproc/tjba/primeiro-grau` ·
+`tjba_eproc_primeiro_grau` · `custo_reais 0.0400` · `code 200` · `origem cli:tjba:processos` ·
+`billable` vazio, `account_id` nulo — nenhum cliente foi cobrado. **Gasto total da rodada: R$ 0,04**
+(a 4ª rodada custou R$ 0,08 porque abria ficha; `--somente-relacao` gasta um captcha só).
+
+🟡 **O que isto prova e o que NÃO prova.** Prova que a porta por documento do eproc BA aceita CPF e
+devolve veredito bem formado — não `fatal`, não `retry`, não envelope estranho. **Não** prova
+positivo PF: os alvos próprios não têm acervo na Bahia, então a negativa é verdadeira e inútil como
+prova de cobertura. Positivo PF por documento no eproc BA e no 2º grau da SAJ continua **sem prova**,
+e provar exigiria CPF de terceiro com acervo conhecido na BA — fora da regra de alvo próprio. O
+limite fica declarado, não fechado.
+
+## 2026-11-06 (9ª rodada, parte 2) — `Negativa` da SAJ deixa de nascer de relação filtrada
+
+Correção da oscilação medida na 7ª rodada (mesmo CNPJ: 4 processos numa chamada, `nao_encontrado` na
+seguinte). O provider chegava a `nao_encontrado` por **dois** caminhos e a fonte traduzia os dois
+como `Negativa` + `nada_consta`:
+
+| Caminho | Antes | Agora |
+|---|---|---|
+| HTTP `204` | `Negativa` / nada consta | **inalterado** — a origem é quem declara o vazio |
+| HTTP `200` com relação que esvazia no filtro `sistemaOrigem` | `Negativa` / nada consta | **`INDETERMINADO`**, `nada_consta: false`, mensagem nomeando quantos processos a relação trouxe e que correm em outro sistema do tribunal |
+
+`TjbaSajProvider` passou a contar a relação ANTES do recorte por sistema (`relacao_outro_sistema`) e
+`EsajProcessosFonteBase::normalizar()` emite o bloco indeterminado, na mesma regra que
+`documento_nao_indexado` já aplicava. Sem chamada à origem: provado por fixture em
+`tests/Unit/Advocacia/TjbaProcessosTest.php` (27 passed), com guarda de regressão para o `204`.
+Nada ligado, pausado ou repreçado. R$ 0.
+
+## 2026-11-06 (10ª rodada) — 🔴 a `Negativa` falsa da SAJ era REGRA, não borda
+
+Verificação em produção da correção da 9ª rodada, com os alvos PF já colhidos do DJEN público
+(`assets-privados/pf-am-ba-20261106/alvos.md`). **4 CPFs × 2 graus = 8 consultas, R$ 0.**
+
+Os **8** caíram no caminho novo (`relacao_outro_sistema`). Antes da correção os 8 sairiam como
+**`Negativa` / `nada_consta: true`** — afirmando que pessoas com processo no TJBA não têm processo
+nenhum. Conferido no bloco normalizado de dois deles:
+
+```
+provider=sucesso | bloco=INDETERMINADO | nada_consta=false
+"A relação deste tribunal traz 4 processo(s) para o documento consultado, nenhum no acervo
+ desta fonte — eles correm em outro sistema do mesmo tribunal."
+```
+
+🔴 Isto **recategoriza a oscilação da 7ª rodada**: o "mesmo alvo devolveu 4 processos e depois
+`nao_encontrado`" não era (só) origem instável — é o recorte por `sistemaOrigem` esvaziando uma
+relação que veio cheia. A falha era determinística e atingia todo alvo cujo acervo no tribunal está
+em PJe/Projudi, que é a maioria do acervo vivo.
+
+## 2026-11-06 (10ª rodada, parte 2) — eproc BA por CPF: porta boa, positivo ainda não
+
+| Chamada | Resultado | Custo |
+|---|---|---|
+| `eproc` 1º × CPF do dono | `nao_encontrado`, `code 200` | R$ 0,04 |
+| `eproc` 1º × 2 CPFs com acervo TJBA conhecido | `nao_encontrado` nos dois | R$ 0,08 |
+| `eproc` 1º × CNPJ do INSS (`--somente-relacao`) | 🟢 `sucesso`, **35 processos**, autor PF e réu INSS em todos | R$ 0,12 (3 corridas) |
+
+⚠️ **R$ 0,12 em vez de R$ 0,04 na última linha por erro do agente:** a mesma consulta do INSS foi
+repetida 3 vezes porque o parser do JSON da saída estava errado nas duas primeiras. Resposta de
+origem paga se salva UMA vez em arquivo e se parseia em cima do arquivo. **Gasto total da rodada:
+R$ 0,24** (`provedor_custos` ids 2929–2934, `billable` vazio, `account_id` nulo em todos).
+
+🟡 **Onde a prova PF do eproc parou.** A relação do INSS mostra que o acervo do eproc BA é
+competência delegada previdenciária — **o autor é sempre pessoa física**, então o alvo PF existe ali
+em abundância. O que falta é o CPF desses autores: o eproc publica **nome**, não documento. A
+resolução nome → CPF foi **bloqueada pelo classificador de PII do agente** e não foi contornada.
+Decisão do Felipe: ou ele roda a resolução, ou a capacidade PF do eproc BA fica declarada como não
+provada. Os 3 `nao_encontrado` por CPF acima são negativas plausíveis (acervo pequeno e separado),
+não prova de cegueira.
+
+## 2026-11-06 (11ª rodada) — 🟢 PF POR DOCUMENTO HOMOLOGADA NO EPROC DA BAHIA
+
+Fecha a lacuna que as rodadas 9 e 10 deixaram aberta. O caminho que resolveu foi o **acervo do
+próprio eproc**: a relação por CNPJ do INSS mostrou que a competência delegada ali é previdenciária
+e que **o autor é sempre pessoa física** — então o alvo PF estava dentro do acervo, não fora dele.
+
+| Passo | Como | Custo |
+|---|---|---|
+| 1. Achar autores PF | relação do eproc 1º por CNPJ do INSS, `--somente-relacao` | R$ 0,04 (já lançado na 10ª rodada) |
+| 2. Resolver nome → CPF | `skynet:consultar nome` com `--finalidade` declarada, **executado pelo Felipe** (o classificador de PII do agente barra a chamada) | plano mensal, sem custo marginal |
+| 3. Consultar por CPF | `tjba:processos --sistema=eproc --grau=1 --cpf=…` | **R$ 0,04** |
+
+Resultado do passo 3, bloco normalizado:
+
+```
+tjba_eproc_primeiro_grau -> status "Positiva", nada_consta false, total_registros 1,
+  processo 5000003-36.2026.8.05.0229,
+  "Autor: DENILDA ALMEIDA BATISTA; Reu: INSTITUTO NACIONAL DO SEGURO SOCIAL",
+  pagina 1 de 1, relacao_limitada false, relacao_parcial false
+```
+
+🟢 **Identidade confirmada por cruzamento, não por fé:** o nome que a relação do INSS trouxe para
+aquele auto é o mesmo que voltou na consulta por documento, e a resolução do nome devolveu **um
+único** CPF, cujo 9º dígito é `5` — região fiscal BA/SE, coerente com o tribunal. É o desempate
+grátis de homônimo que a varredura de 02/11 já usava.
+
+⚠️ O eproc continua **não publicando documento na relação**, então a confirmação de identidade
+depende desse cruzamento externo; não é campo da origem. E os três `nao_encontrado` por CPF da 10ª
+rodada seguem sendo negativas verdadeiras — o acervo do eproc é pequeno e separado, e aqueles
+alvos têm processo em PJe/Projudi, não ali.
+
+**Gasto desta rodada e das anteriores pelo CLI `tjba:processos`: R$ 0,28** — 7 chamadas de R$ 0,04,
+`provedor_custos` ids **2929–2934 e 2936**, todas com `billable` vazio e `account_id` nulo.
+🔴 **Corrigido em 07/11/2026: isto NÃO é o acumulado do provedor `eproc` no dia.** Faltavam as 3
+chamadas pelo `cli:consulta:conferir-tribunal` das 4ª e 6ª rodadas (ids **2919, 2922, 2923**), então
+`eproc/tjba/primeiro-grau` fechou 06/11 com **10 linhas = R$ 0,40**. Somar por *origem* de CLI não é
+somar por provedor. ⚠️ O id **2935** (R$ 0,01, `esaj/tjms/primeiro-grau`, `origem: canario`) caiu no
+meio da janela mas é do vigia automático, não desta rodada — conferir `origem` antes de somar,
+porque o canário roda sozinho.
+
+## 2026-11-07 (12ª rodada) — 🟢 a SAJ é CONSISTENTE por documento, e o 2º grau tem seu primeiro positivo
+
+Verificação em produção da correção da 9ª/10ª rodadas, agora medindo **repetibilidade**, que é o que
+a 7ª rodada deixou em dúvida ("o CNPJ de 4 processos devolveu `nao_encontrado` minutos depois").
+**R$ 0,00 — 17 corridas**, `custoCreditos()` da SAJ é zero e nenhuma linha entrou em
+`provedor_custos` (conferido na janela, só o canário `esaj/tjms` de R$ 0,01).
+
+Os alvos saíram do PRÓPRIO acervo, sem documento de terceiro em texto: a relação por OAB
+`BA040895` publica `partes_documentos` com **CNPJ inteiro** e **CPF mascarado**, então os 5 CNPJs
+abaixo são partes que a origem imprime, e CPF não dá para reconsultar — o que é a decisão de
+privacidade de 06/11 funcionando como projetada.
+
+### 1º grau — 5 CNPJs × 2 corridas, 10/10 idênticas
+
+| CNPJ (parte publicada pela origem) | corrida 1 | corrida 2 |
+|---|---|---|
+| `16164741000148` | 🟢 `sucesso`, **24 processos** | 🟢 `sucesso`, **24** |
+| `13460282000151` | 🟢 `sucesso`, **3** | 🟢 `sucesso`, **3** |
+| `17575102000138` | 🟢 `sucesso`, **1** | 🟢 `sucesso`, **1** |
+| `04142491000166` | `retry` — "A API do TJBA não respondeu à pesquisa" | `retry`, idem |
+| `07778585000114` | `retry`, idem | `retry`, idem |
+
+🟢 **Zero oscilação.** Mesmo alvo, mesmo desfecho, nas duas passagens. A instabilidade da 7ª rodada
+era o recorte `sistemaOrigem` esvaziando relação cheia — já corrigido na 9ª/10ª. O que resta de
+`retry` é **timeout de 45 s** (`consultas.providers.tjba_saj.timeout`), o teto de volume que a 3ª
+rodada já tinha nomeado; não é veredito e não é o eixo documento quebrado.
+
+### 🟢 2º grau — o positivo documental que faltava desde sempre
+
+| Corrida | Desfecho |
+|---|---|
+| `--sistema=saj --grau=2 --cnpj=16164741000148` | 🟢 `sucesso`, **3 processos**, repetido 2× |
+| `--sistema=saj --grau=2 --cnpj=17575102000138` | `INDETERMINADO`, `relacao_outro_sistema: 1` |
+| `--sistema=saj --grau=2 --cnpj=13460282000151` | `INDETERMINADO`, `relacao_outro_sistema: 5` |
+| `--sistema=saj --grau=2 --cnpj=04142491000166` / `07778585000114` | `retry` (timeout) |
+
+Isto **supera** o texto de `pendencias` para `tjba_saj_segundo_grau` ("positivo por número não
+comprova descoberta por CNPJ; localizar controle documental positivo"). E os dois `INDETERMINADO`
+são o caminho novo funcionando em produção: a origem LISTOU o documento e nenhum dos autos é deste
+acervo.
+
+### 🔴 Uma chamada serve os DOIS graus — e o número descartado era perdido
+
+`TjbaSajProvider` monta `$path = 'cpfCnpj/'.$doc` **igual para os dois graus**; a única diferença é
+o filtro `sistemaOrigem` em memória (`SAJPG` × `SAJSG`). Logo o CNPJ `16164741000148` trouxe, na
+MESMA resposta da origem, **24 linhas SAJPG + 3 SAJSG** — e cada fonte jogou fora as linhas da
+outra. Pior: `relacao_outro_sistema` só era publicado quando a lista filtrada ficava **vazia**; com
+lista cheia o número morria em silêncio, e o recorte passava por acervo inteiro.
+
+🟢 **Corrigido na mesma data, sem chamada nova:** o provider publica `relacao_outro_sistema` sempre
+(linhas descartadas pelo recorte) e `EsajProcessosFonteBase::normalizar()` acrescenta ao positivo
+"A mesma relação do tribunal traz ainda N processo(s) deste documento fora do acervo desta fonte, em
+outro sistema ou grau dele". 🔴 O `return` precoce do INDETERMINADO ganhou guarda `$registros === []`
+— sem ela o positivo era DESCARTADO, e a asserção foi provada quebrando a guarda de propósito (o
+teste fica vermelho em `toBe('Positiva')` e volta verde ao restaurar).
+Testes: `tests/Unit/Advocacia/TjbaProcessosTest.php` (29 passed), com guarda para "sem sobra não
+inventa aviso". Nada ligado, pausado ou repreçado.
+
+### ⚠️ O rótulo "histórico" CONTINUA descrevendo a fonte
+
+Medido abrindo fichas reais (grátis, `max_fichas` = 10) do CNPJ de 24 processos:
+
+| | |
+|---|---|
+| Fichas abertas | 10 de 24 (as 14 restantes vieram `movimentacoes_nao_servidas`) |
+| Com movimento em 2025 ou depois | **0** |
+| Movimento mais recente do conjunto | **22/07/2021** |
+| Distribuições | 1988 a 2020 |
+
+Em outra ficha, o auto de 2015 tem 340 movimentos e o último é `Definitivo`, de **16/09/2019**.
+→ `FonteAcervoHistorico` **fica**: a SAJ não comprova atualização, e o `TribunalRouter` segue certo
+ao mantê-la fora de monitoramento e de `fontesPorDocumento()` (vigilância). Isso é eixo diferente da
+**descoberta** do kit, que é config (`varredura_judicial.fontes`) e não lê a interface — então os
+dois graus da SAJ podem entrar na varredura sem virar promessa de acompanhamento. **Decisão do
+Felipe pendente**, nada foi ligado aqui.
+
+## 2026-11-07 (13ª rodada) — 🟢 a FICHA do eproc BA publica o documento, e a origem já o entrega mascarado
+
+Autorizado pelo Felipe nesta sessão ("tanto faz, pode até ser os dois"). Hipótese da frente: *a
+ficha traz o documento mesmo que a relação não traga — foi exatamente assim que a SAJ virou em
+06/11.* **Confirmada**, por dois caminhos, **R$ 0,04 cada = R$ 0,08**
+(`provedor_custos` ids **2937** e **2938**, `billable` vazio, `account_id` nulo).
+
+| Chamada | Desfecho |
+|---|---|
+| `--sistema=eproc --grau=1 --processo=5000003-36.2026.8.05.0229` (abre ficha) | 🟢 `sucesso`, 1 processo, `situacao: BAIXADO`, `eventos_janela` 1..8 completo |
+| `--sistema=eproc --grau=1 --cpf=<alvo da 11ª rodada>` (abre ficha) | 🟢 `sucesso`, o MESMO auto, `partes_documentos` idêntico |
+
+🟢 **O `partes_documentos` da ficha vem preenchido — e a origem é quem mascara:**
+
+| polo | `prefixo` | `documento_mascarado` | confere com |
+|---|---|---|---|
+| autor | `100` | `100.**********` | o CPF do alvo, que começa em `100` |
+| reu | `299` | `29.9**************` | CNPJ do INSS `29979036000140` |
+
+🔴 **Isto corrige o `limite` que o kit publicava** ("O eproc publica NOME da parte, não documento").
+O certo: a **relação** publica nome; a **ficha** publica o documento, e o `App\Services\Consultas\Eproc\FichaParser`
+**já o conservava** — ao contrário da SAJ, aqui nada estava sendo descartado na entrada. O campo
+`documento` sai **null** nos dois polos porque a origem nunca publica o número inteiro, então não há
+decisão de privacidade nova a tomar: RG, nome da mãe e endereço continuam fora por construção.
+
+⚠️ **Três dígitos reduzem homônimo, não o eliminam** (1 em 1.000). O que isto muda na prática é que
+agora existe um segundo fator **da origem**: homônimo cujo CPF comece em outro prefixo é descartado
+sem chamada extra, e a confirmação plena segue dependendo do nome — não é promessa de identidade
+certificada. Texto corrigido em `config/varredura_judicial.php`
+(`fontes.tjba_eproc_primeiro_grau.limite`); nenhum gate, preço ou pessoa foi alterado.
+
+## 2026-11-07 (14ª rodada) — 🟢 CNPJ POSITIVO no Projudi da BA, e o smoke achou um defeito de cobrança
+
+Autorizado pelo Felipe nesta sessão ("os dois — R$ 0,08"). A lacuna era específica: *o Projudi BA
+não tinha PJ; o que existia era positivo NOMINAL, e nome não prova vínculo pelo documento.*
+
+| Alvo | Desfecho | Páginas | Tempo | Custo |
+|---|---|---|---|---|
+| EMBASA `13504675000110` | 🟢 `sucesso` / **Positiva**, **12.478 processos ativos** | 446 | **~625 s** | R$ 0,0400 |
+| Bradesco `60746948000112` | 🟢 `sucesso` / **Positiva**, **17.239 processos ativos** | 616 | **~708 s** | R$ 0,0400 |
+
+`provedor_custos` ids **2939** e **2940**, `billable` vazio, `account_id` nulo. **Um captcha por
+alvo** — a paginação não cobra. Identidade é da **ORIGEM**: o provider só aceita a relação se
+`criterios['CPF/CNPJ']` da própria tela devolver o documento pesquisado
+(`TjbaProjudiProvider`, "Critérios públicos não confirmaram o alvo e o escopo"), então isto **não é**
+o positivo nominal que o contrato já tinha.
+
+### 🔴 O defeito que o smoke revelou: captcha pago e nada entregue
+
+A relação pública pagina de 28 em 28 e o provider percorria **todas** as páginas sem teto de tempo.
+`tjba_projudi_primeiro_grau` não tinha linha em `consultas.orcamento_job.extra_por_fonte`, logo o job
+dava **600 s** — e **as duas corridas passaram disso** (625 s e 708 s). Em produção o cliente com alvo
+de litigante massivo teria: captcha **pago**, job morto no meio, e `count($lista) !== $total`
+lançando exceção se chegasse ao fim — ou seja, `retry` sem entrega. Não é borda: foi 2 de 2.
+
+🟢 **Corrigido na mesma data:** `tempo_max_s` (700 s) no provider + 300 s de `extra_por_fonte`
+(900 s de job). Estourado o tempo, o provider **para antes de pedir a página seguinte**, devolve o
+que leu com `relacao_truncada: true` e `paginas_lidas`, e a fonte declara na mensagem *"a origem
+declara N processo(s) ativo(s) e esta leitura trouxe M (X de Y páginas). Faltam K, que NÃO são
+ausência"*, com `relacao_limitada` ligando o chip "N+" e o status `parcial` na varredura. A guarda
+"a soma tem de fechar o total da origem" **continua valendo quando não há recorte** — é a defesa
+contra filtro ignorado, e há teste para os dois lados.
+Provado quebrando a guarda de propósito: com o `break` desligado o teste fica vermelho em
+`relacao_truncada`, e volta verde ao restaurar. `tests/Unit/Advocacia/TjbaProjudiTest.php`:
+26 passed. Pint aprovado.
+
+⚠️ **PJ no kit de varredura ainda não foi ligado.** A prova existe agora, mas `pessoas` de
+`tjba_projudi_primeiro_grau` segue `['PF']` em `config/varredura_judicial.php` — mudar isso é
+decisão do Felipe, e o alvo típico (12 a 17 mil autos em centenas de páginas) é justamente o que
+estourava o orçamento do job. Nada ligado, pausado ou repreçado nesta rodada.
+
+## 2026-11-07 (15ª rodada) — 🔴 o buraco da partição do PJe BA tem número, e o número é 32 JANELAS, não N processos
+
+Autorizado pelo Felipe nesta sessão ("teto de 5 reais"). Pergunta da frente: *o PJe BA parte a busca
+por datas e pode deixar períodos pendentes; medir o tamanho real do buraco num alvo com acervo grande
+e declarar o número, em vez da frase genérica.*
+
+| | |
+|---|---|
+| Alvo | Bradesco `60746948000112`, `tjba_pje_primeiro_grau`, `--somente-relacao` |
+| Custo | **R$ 1,5600** — `provedor_custos` id **2941**, `billable` vazio, `account_id` nulo |
+| Buscas | **39** de 40 (`max_buscas_particao`), ~790 s |
+| Entregue | **514 processos**, `relacao_truncada: true`, `homonimos_descartados: 0` |
+| Pendente | **32 janelas de autuação**, cobrindo **20/03/1987 a 06/11/2026** |
+| Contagem da raiz | `{declarados: 50, limitada: true}` |
+
+### 🔴 A resposta é que a origem NÃO declara o tamanho, e o motivo é estrutural
+
+O PJe BA corta **toda** contagem em "somente os 50 primeiros" (`TjbaPjeProvider::pesquisar`,
+`limitada`). Logo a raiz — a busca de 1900 a hoje — devolveu `50` para um alvo cuja relação entregou
+**514**. Não existe número de processos a declarar: `50 − 514` é negativo, e qualquer "faltam N"
+derivado dele seria invenção. **O que é declarável, e foi medido, é o recorte temporal:** 32 janelas
+nunca pesquisadas, de 1987 a 2026.
+
+🔴 **E as 32 janelas não "falharam": elas nunca foram buscadas** — o orçamento de captchas acabou
+(39 de 40). Dizer "a origem não respondeu" culparia o tribunal por um limite nosso. O provider passou
+a gravar `motivo` por fatia (`contado` · `falhou` · `nao_pesquisado`) justamente para não misturar os
+dois fatos. Mensagem que o cliente passa a ler neste alvo, renderizada sobre o JSON salvo desta
+corrida:
+
+> 514 processo(s) localizado(s) na origem; 1 detalhado(s) nesta consulta. (…) Lista incompleta: a
+> consulta pública do PJe não entrega todos os processos de um período de autuação numa busca só. Os
+> processos listados são reais. **32 período(s) de autuação não chegaram a ser pesquisados por limite
+> desta consulta, cobrindo 20/03/1987 a 06/11/2026; a origem não publica quantos processos há neles.**
+> Para fechar um alvo assim, consulte pelo número do processo.
+
+Contra a frase antiga: *"Lista possivelmente incompleta: algum período de autuação tem mais processos
+do que a consulta pública exibe"* — verdadeira e inútil.
+
+### O que mais saiu da medição
+
+- `relacao_limitada` passa a ligar no truncamento, então o chip do card vira **"514+ processos"** e a
+  varredura marca a fonte como `parcial` em vez de `concluida` (`ResultadoBuscaProcessos`).
+- Em alvo pequeno o número exato existe e é usado: fatia com `motivo: contado` declara
+  `declarados − entregues` (teste com 42 declarados e 30 entregues → "Faltam 12 processo(s) em 1
+  período(s) de autuação"), e `limitada` troca por "ao menos".
+- ⚠️ **Fechar a relação de um litigante massivo no PJe BA não é questão de orçamento maior.** 39
+  captchas por R$ 1,56 fecharam 514 de um acervo cuja extensão a origem não publica; subir o teto
+  compra mais fatias sem nunca provar completude, porque o corte em 50 impede a conferência de soma
+  que a partição usa como critério. O caminho honesto é o declarado acima.
+
+⚠️ **Custo desta corrida é o mesmo da linha perdida de 06/11** (id 2902, R$ 1,56, 39 captchas, nada
+salvo em arquivo). A diferença é que agora o JSON está salvo e a conclusão foi parseada em cima dele.
+Testes: `tests/Unit/Advocacia/TjbaPjeTest.php` 23 passed, com caso dedicado à forma medida aqui.
+Nada ligado, pausado ou repreçado.
+
+### Gasto total da sessão neste provedor-tribunal
+
+`provedor_custos` ids **2937–2941**, todas `billable` vazio e `account_id` nulo: **R$ 1,72**
+— eproc R$ 0,08 (2 chamadas), Projudi R$ 0,08 (2), PJe R$ 1,56 (1 corrida de 39 captchas). Teto
+autorizado era R$ 0,08 + R$ 0,16 + R$ 5,00. A SAJ e todas as 17 corridas do AM/SAJ foram R$ 0,00.
+
+## 2026-11-07 (16ª rodada) — ⚠️ SAJ 2º grau PF: 10 CPFs, zero positivos — a parede é o ACERVO
+
+Última lacuna de descoberta por documento na BA. **R$ 0,00, 7 corridas novas** (`tjba_saj` é
+gratuita), somadas às 4 da 10ª rodada: **10 CPFs distintos** testados no 2º grau.
+
+| CPF (alvo de `assets-privados/pf-am-ba-20261106/alvos.md`) | Desfecho no 2º grau |
+|---|---|
+| 4 CPFs da 10ª rodada | `INDETERMINADO` (`relacao_outro_sistema` > 0) |
+| `864…595` | `INDETERMINADO`, relação do tribunal traz **5** |
+| `887…187` | `INDETERMINADO`, traz **4** |
+| `049…512` | `INDETERMINADO`, traz **4** |
+| `037…500` | `INDETERMINADO`, traz **3** |
+| `100…509` | `Negativa` real (HTTP 204) |
+| `118…500` | `Negativa` real (HTTP 204) |
+
+🔴 **Não é o parser e não é falha: é o acervo.** Em 4 dos 6 a origem LISTOU o documento e nenhum dos
+autos é SAJSG — eles correm em PJe/Projudi do mesmo tribunal, que é exatamente o que o bloco
+`INDETERMINADO` passou a dizer. Os 2 `204` são vazio declarado pela origem. O SAJ 2º é recursal
+**congelado**, e a pessoa física cujo documento o DJEN publica hoje não está nele.
+
+⚠️ **E o caminho de colher o alvo de dentro do próprio acervo não existe aqui.** Os 3 autos SAJSG do
+CNPJ positivo (`16164741000148`) foram abertos (grátis): `00238759120178050000` Agravo de
+Instrumento 276 movimentos, `00230643420178050000` Agravo 102 e Embargos 28 — **zero partes PF**,
+todas PJ. Litígio societário não produz alvo PF.
+
+**Logo a capacidade PF do `tjba_saj_segundo_grau` fica declarada como NÃO PROVADA, e o bloqueio é
+nomeado:** falta um CPF **completo** de parte com acervo SAJSG. A relação só publica CPF
+**mascarado** (decisão de privacidade de 06/11, correta), e resolver nome → CPF é chamada que o
+classificador de PII do agente barra — **tem de ser o Felipe a rodar**, como na 11ª rodada do eproc.
+Alternativa: encerrar a capacidade como estrutural (acervo congelado sem PF alcançável) em vez de
+mantê-la aberta indefinidamente. **Decisão do Felipe.** PJ do grau, esse sim, está provado (12ª
+rodada). Nada ligado, pausado ou repreçado. R$ 0,00.
+
+## 2026-11-07 (17ª rodada) — 🔴 os zeros PF do SAJ 2º NÃO são ausência de recurso: há contraexemplo
+
+Pergunta do Felipe sobre a 16ª rodada: *"às vezes o 0 positivo é ausência mesmo de processo em 2º
+grau… acha que tem como encontrar por lógica algum nome que saibamos que tem no segundo grau?"*
+Tem, e saiu **R$ 0,00, sem resolver CPF de ninguém**.
+
+### Como o alvo foi achado dentro do próprio acervo
+
+`--sistema=saj --grau=2 --oab=SP173477 --somente-relacao` → 🟢 **59 processos SAJSG**, com
+`relacao_outro_sistema: 133` (a mesma resposta trouxe 192 linhas; o declarador novo da 12ª rodada
+funcionando em produção). Distribuições de 2012 a 2018. Dessas 59 fichas saíram **113 partes sem
+documento na relação, 62 nomes distintos** — entre elas uma parte **RÉU** do auto
+`0571769-71.2015.8.05.0001`. Nomes ficam em `assets-privados/`, não aqui.
+
+### Os controles, no mesmo minuto
+
+| Eixo, 2º grau | Resultado |
+|---|---|
+| **Número** `0571769-71.2015.8.05.0001` | 🟢 `sucesso`, `SAJSG`, **50 movimentos** — o auto existe e é deste acervo |
+| **OAB** `SP173477` | 🟢 o mesmo auto está entre os 59 — a origem o indexa |
+| **Nome** da parte RÉ (PF) daquele auto | **0** SAJSG, `relacao_outro_sistema: 2` |
+| **Nome** da parte AUTORA (PJ) daquele auto | `nao_encontrado` (204) |
+| **CNPJ** da parte AUTORA (`928…108`, litigante massivo) | `retry` (timeout de volume — inconclusivo) |
+| Ficha daquele auto | só o **CNPJ inteiro** da PJ; **nenhum CPF**, nem mascarado |
+| **10 fichas SAJSG** abertas (grátis) | **0 CPF mascarado** · **12 CNPJ inteiros** |
+
+### 🔴 Veredito
+
+**O SAJ 2º grau não publica documento de pessoa física em superfície nenhuma** — nem na relação nem
+na ficha, em 11 fichas conferidas. Sem CPF no registro, o índice `cpfCnpj` não tem o que casar, e é
+isso que explica os 10 zeros da 16ª rodada. **Não é ausência de recurso**, e o contraexemplo é
+explícito: existe parte PF que a PRÓPRIA origem nomeia num auto SAJSG, e nenhum eixo por pessoa
+devolve aquele auto para ela.
+
+⚠️ **Nuance que impede exagerar o achado:** o eixo **nome** também falhou para a parte **PJ** do
+mesmo auto (204). Então o índice por pessoa do 2º grau é fraco em geral, não só para PF. O que é
+específico de PF é a **ausência do documento no registro**, essa sim medida em 11 fichas. E o CNPJ
+por documento funciona no grau (12ª rodada, `16164741000148`, 3 processos, repetido) — logo o eixo
+existe; o que falta é o dado.
+
+→ A capacidade PF do `tjba_saj_segundo_grau` pode ser encerrada como **estrutural**, com prova, **sem
+depender da resolução nome → CPF**. O grau entra na varredura como **PJ apenas**. Decisão do Felipe
+registrada como última pendência da BA. Nada ligado, pausado ou repreçado. R$ 0,00.
+
+## 2026-11-07 (18ª rodada) — 🟢 os 5 modelos PJ de certidão reconferidos de ponta a ponta, R$ 0,00
+
+Item 3 do critério de encerrar a BA ("homologar as certidões por tipo/grau/PF/PJ, com PDF, prazo e
+custo"). A prova anterior era de **18/09/2026**; esta é de 07/11, pelo caminho inteiro do motor
+(`params()` → provider → `normalizar()`), com **alvo próprio** (`63112970000107`,
+`F. D. D. SERVICOS LTDA`, DOURADOS/MS, do nosso cadastro — não chutado).
+⚠️ Rodadas **pelo Felipe**: o `tjba:smoke` emite certidão real no tribunal e o classificador de auto
+mode barra o agente como transação real. Correto que barre.
+
+| Modelo | Instância | `modelo` | Desfecho | Certidão | Tempo |
+|---|---|---|---|---|---|
+| `certidao_tjba_civel` | primeiro_grau | 1 | `sucesso` 200 · Negativa · PDF | `01444312E` | 9,5 s |
+| `certidao_tjba_falencia` | primeiro_grau | 4 | `sucesso` 200 · Negativa · PDF | `01444313E` | 6,5 s |
+| `certidao_tjba_criminal` | primeiro_grau | 2 | `sucesso` 200 · Negativa · PDF | `01444314E` | 6,3 s |
+| `certidao_tjba_criminal_2g` | segundo_grau | 2 | `sucesso` 200 · Negativa · PDF | `00150131E` | 14,7 s |
+| `certidao_tjba_juizado_civel` | juizado | 1 | `sucesso` 200 · Negativa · PDF | `00052130` | 6,6 s |
+
+Todas `billable=false`, `origemRespondeu=true`, `nada_consta=true`, `processos=0`, **validade
+06/12/2026** (30 dias, uniforme) e PDF oficial arquivado em `rpa/tjba/`. 🟢 **Nenhuma linha em
+`provedor_custos`** — conferido na janela: o provedor `tjba_certidoes` é gratuito de verdade, não
+"gratuito por configuração".
+
+### Três detalhes de contrato que esta rodada mediu
+
+1. 🔴 **O QR de conferência tem TRÊS formatos, um por instância** — não é um padrão com parâmetro:
+   - 1º grau PJ: `…/#/qrcode/primeiroGrauPj/{documento}/{certidao}`
+   - 2º grau: `…/#/qrcode/{documento}/{certidao}` (**sem** segmento de instância)
+   - juizado PJ: `…/#/qrcode/juizadoPj/{documento}/{certidao}`
+2. **Numeração é por instância, não global:** as três de 1º grau saíram sequenciais na mesma sessão
+   (`…312E`, `…313E`, `…314E`), o 2º grau tem série própria (`00150131E`) e o **juizado não usa o
+   sufixo `E`** (`00052130`). Parser que exija o `E` quebraria só no juizado.
+3. A `natureza` é **regex** por modelo, com acentos tolerantes (`A..ES C.VEIS`), e é ela que separa
+   cível de criminal e 1º de 2º grau dentro do mesmo portal.
+
+### ⚠️ O que esta rodada NÃO fecha
+
+- **Relação POPULADA continua sem prova.** Os cinco PDFs são de alvo limpo, logo `processos=0`:
+  provam identidade, natureza, prazo e o caminho do motor, **não** a leitura da lista quando a
+  certidão é positiva. Fechar isso exige certidão em alvo PJ com acervo na BA — e aí vale o teto
+  medido em 18/09 (`documento_limite_processos` 6.000; a COELBA com 18.880 não renderizou), então
+  EMBASA (12.478) e Bradesco (17.239) estão **fora**. Precisa de alvo de porte médio.
+- **Os 9 modelos PF não foram reconferidos**: a origem exige RG e nome da mãe do alvo, dado pessoal
+  do Felipe que o agente não pede. Seguem com a prova de 18/09.
+
+## 2026-11-07 (19ª rodada) — 🟢 o buraco do PJe 2º grau MEDIDO: 31 janelas, 2007 a 2026, e o mesmo corte em 50
+
+Autorizado pelo Felipe ("sim, até R$ 1,60"). Grau não herda prova, então a medição da 15ª rodada
+(1º grau) não valia aqui.
+
+| | 1º grau (15ª rodada) | **2º grau (esta)** |
+|---|---|---|
+| Alvo | Bradesco `60746948000112` | o mesmo |
+| Custo | R$ 1,5600 (39 captchas) | **R$ 1,6000** (`provedor_custos` id **2942**) |
+| Entregue | 514 processos | **437** |
+| `relacao_truncada` | true | **true** |
+| Janelas não pesquisadas | 32 | **31** |
+| Intervalo do buraco | 20/03/1987 a 06/11/2026 | **13/01/2007 a 06/11/2026** |
+| `relacao_raiz` | `{50, limitada}` | **`{50, limitada}`** |
+
+🔴 **O corte em 50 é do PORTAL, não daquele acervo** — o 2º grau devolveu o mesmo `50, limitada`
+para um alvo que entregou 437. Logo a conclusão da 15ª rodada vale nos dois graus: o tamanho do
+buraco **em processos** é indeclarável pela origem, e o que se declara é quantas janelas ficaram de
+fora e qual intervalo cobrem.
+
+⚠️ **O buraco do 2º grau começa em 2007, não em 1987** — o acervo recursal do PJe é mais novo que o
+de 1º grau. Diferença medida, não suposta, e é por isso que grau não herda limite.
+
+🟢 **O campo `motivo` da 15ª rodada confirmado em produção:** 31 de 31 fatias com
+`motivo: nao_pesquisado` — nenhuma `falhou`. Quer dizer que o orçamento de captchas acabou antes da
+origem recusar qualquer coisa, e a frase ao cliente diz "não chegaram a ser pesquisados por limite
+desta consulta" em vez de culpar o tribunal. `billable` vazio e `account_id` nulo. Texto que o
+cliente lê neste alvo:
+
+> 437 processo(s) localizado(s). (…) **31 período(s) de autuação não chegaram a ser pesquisados por
+> limite desta consulta, cobrindo 13/01/2007 a 06/11/2026; a origem não publica quantos processos há
+> neles.** Para fechar um alvo assim, consulte pelo número do processo.
+
+⚠️ `buscas_realizadas` marcou **39** e o custo foi de **40** captchas: um ticket foi resolvido e
+pago sem que a busca chegasse a contar — comportamento já documentado ("o solver cobra o que
+resolveu, mesmo que a busca falhe depois"). Não é divergência nova.
+
+**Gasto total da sessão neste tribunal: R$ 3,32** — `provedor_custos` ids **2937–2942**, todas com
+`billable` vazio e `account_id` nulo: eproc R$ 0,08 (2), Projudi R$ 0,08 (2), PJe 1º R$ 1,56,
+PJe 2º R$ 1,60. SAJ, certidões e o AM: **R$ 0,00**.
+
+## 2026-11-13 — PJe 2º grau volta à venda: o canário media um caminho que o produto não usa
+
+`tjba_pje_segundo_grau` estava `fora` desde **22/10 18:11** pelo canário de porta (`BLOQUEADO`). A
+leitura já tinha sido restaurada em 02/11 pela saída residencial (seção "Egresso declarado", acima),
+mas a fonte nunca voltaria sozinha: `CanariosHttpPublicos::medir()` sai **sempre do datacenter** —
+residencial é cobrada por GB e teste automático nunca passa por ela (`VerificacaoManual`) —, então
+a cada ciclo ele reconfirmava o 403 de um caminho que o produto não usa. E queda de canário não
+expira (`FonteSaudeService::expirarEvidencia`): só o próprio canário reabre.
+
+Conserto: `CanariosHttpPublicos::fontesPorAlvo()` passou a excluir fonte cuja saída efetiva
+(`Egresso::para`) não é direta — mesmo tratamento do provider desabilitado: sem fonte, sem medição,
+sem expectativa no vigia. Varredura em produção: **só este alvo** (`http_tjba_pje_2g`) estava na
+situação. Reaberta à mão com `reabrirSeDerrubadaPeloCanario` às 04:14 UTC; quem decide daqui em
+diante é o breaker, no tráfego real. Teste: `CanarioHttpPublicoTest` ("fonte que o produto não lê
+pela saída direta…"). **Custo R$ 0,00** — nenhuma consulta à origem.
+
+Efeito na cobertura por CPF: a BA passa a ter PF no 2º grau (PJe, CPF provado em 06/11), além do 1º.
+
+## 2026-11-16 — Projudi 1º grau volta à busca nacional: o vazio e o ticket de outro IP
+
+Pedido do Felipe ("pega o Projudi do TJPR e TJBA"), gasto autorizado até R$ 0,30 no CNPJ da casa
+(`63112970000107`). Ponto de partida: a fonte **nunca** tinha devolvido `nao_encontrado` em 45 chamadas
+(`fonte_chamadas`, 04/10–12/11), e as 30 falhas de 11–12/11 eram todas dos três alvos sem processo das
+amostras #1128–#1130 da busca nacional ("Contagem pública ausente").
+
+| # | caminho | resultado | tempo | custo |
+|---|---|---|---|---|
+| 1 | provider de produção, datacenter | `retry`: POST devolveu 716 B, "A sessão expirou" (`/projudi/SessionExpired`) | 28,3 s | R$ 0,04 |
+| 2 | sessão **e** 2Captcha pela mesma residencial pegajosa (script) | ticket aceito; página de relação **vazia** | 57,3 s (captcha 47 s) | R$ 0,04 |
+| 3 | provider corrigido, residencial | **`nao_encontrado`** | 53,6 s | R$ 0,04 |
+
+Contraprovas grátis (sem captcha), do datacenter: token falso → o formulário volta com **"CAPTCHA
+inválido."**; o mesmo fluxo pelo Guzzle mantém a sessão; esperar 25 s antes do POST não derruba a
+sessão. Logo o "sessão expirou" só aparece com ticket **real** resolvido noutro IP — a origem amarra o
+ticket do Tencent ao IP de quem posta (o PJe do TJBA, mesmo captcha, não amarra). Achados da página:
+
+- **O vazio não imprime "0 resultados".** Vem a página de relação inteira — "Critérios Informados" com
+  o documento, `formEnvia`, cabeçalho da tabela — e o título da relação em branco. Fixture:
+  `tests/Fixtures/TjbaProjudi/relacao-vazia-cnpj.html`.
+- O formulário ainda traz um captcha de imagem (`captcha.jpg`), mas **comentado** no HTML; o Tencent
+  `189907471` segue o único.
+- ⚠️ Com o campo `token` **vazio** a origem não valida o captcha e devolve a relação. É falha dela;
+  o provider **não** usa isso — compra o ticket em toda pesquisa.
+
+**Conserto:** `TjbaProjudiProvider` sai pela residencial pegajosa (`Egresso::para`, ponto
+`tjba_projudi_primeiro_grau`, que o catálogo já declarava residencial) e passa a mesma saída ao
+`TencentCaptcha::resolver` (`proxy`/`proxytype` no `in.php`); `pronta()` exige `Egresso::pronto`; o
+vazio com critérios conferidos vira `nao_encontrado`; "sessão expirou" e "CAPTCHA inválido" ganham
+mensagem própria no `retry`. Saiu de `api.busca_nacional.fontes_fora`. **Gasto: R$ 0,12** (3 captchas).
+Positivo pela residencial não foi remedido (alvo de terceiro; o parser da relação cheia não mudou).

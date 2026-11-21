@@ -1209,3 +1209,14 @@ Os registros anteriores e seus resultados permanecem intactos. Os artefatos fora
 Material preservado integralmente, com SHA-256 conferido, fora da pasta de ativos. Os registros de execução anteriores permanecem intactos. Caminhos atuais:
 
 - `assets-privados/tecnico` → `storage/app/arquivo-assets-20261015/historico-referencia/tecnico`.
+
+
+## 2026-11-01 — revisão local de prova PF para o kit
+
+Prova autorizada de 14/10 relida: uma ficha pública por CPF, grau 1/Ativo; não prova arquivado positivo nem identidade civil independente. Referência histórica preservada, sem nova consulta, solver, débito ou habilitação PF.
+
+## 2026-11-02 — publicação autorizada do preset CPF
+
+O preset CPF passou a admitir a prova histórica do Projudi, após autorização do usuário em02/11/2026. Catálogo/saúde e requisitos do alvo continuam obrigatórios. CPF arquivado positivo, PDPJ e acervos físicos permanecem pendentes; não há nova prova externa.
+
+Referências: [contrato Projudi](projudi.md) e [provas](projudi-smokes.md). Bootstrap/catálogo/Blade verificados sem HTTP; nenhuma nova consulta, emissão, solver ou gasto. Este registro comprova a publicação, não novo smoke positivo da origem.

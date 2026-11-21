@@ -1,11 +1,63 @@
 ---
 status: em-andamento
-atualizado: 2026-10-18
+atualizado: 2026-11-12
 owner: OficialData
 tags: [produtos, consulta-cnpj, ux, piloto]
 ---
 
 # Consulta pelo alvo — duas etapas: Alvos e Fontes
+
+## Card de fonte no desenho da vitrine de APIs — 12/11/2026
+
+Pedido do Felipe, com print de referência: cards iguais aos de uma vitrine de APIs.
+
+- [x] **Layout único no blade** (`partials/_catalogo-fontes.blade.php`), nos dois fluxos. A remontagem
+  por JS do fluxo por alvo (`consulta-fontes.js`, que criava `.fonte-opt-principal/-decisao/-apoio`
+  e o botão "Selecionar") saiu, com as regras de CSS dela (logo 32px etc.).
+- [x] **Topo:** logo de 56px à esquerda. À direita, o estado ("Ativa", "Pausada", "Requer depósito",
+  "Em manutenção", "Em breve", "Sob consulta"; o motivo vai no tooltip) e, quando for o caso, o
+  selo **Fornecedor externo**. Marcado, o estado vira a pílula "Selecionada ✕". `ESTADO_LABEL` não
+  mudou (landing e PDFs seguem com "Disponível"); só o card troca a palavra.
+- [x] **Corpo:** categoria em caixa alta, nome (2 linhas) com **tooltip** e descrição prévia
+  (2 linhas). O tooltip do nome leva a descrição inteira, documentos aceitos, classificação
+  ordinária/extraordinária, **observações por peso** (antes eram o chip único + "+N" da face) e o
+  selo da Receita.
+- [x] **Rodapé:** o preço de sempre (riscado, "na cota", desconto) à esquerda e a **origem** à
+  direita: Base própria · Integração direta · Fornecedor externo (`App\Support\Consultas\OrigemExecucao`).
+  O selo do topo e o rodapé usam o mesmo texto. Se o card for estreito, a origem desce para uma
+  segunda linha, alinhada à direita.
+- [x] **Origem lida da fonte que RODA:** um caminho direto ativo (`CAMINHOS_DIRETOS`, com `pronta()`,
+  ou `protocoloPronto()` em certidão de duas etapas) vence a revenda registrada. Quando o direto
+  depende do alvo (UF, município, TRT) ou não cobre todo documento, o card mostra "Fornecedor
+  externo", e o tooltip diz que é só em parte dos casos. `rpa_onr` conta como integração direta:
+  fatura emolumento, mas não há terceiro entre nós e o ONR. Em 12/11: 191 diretas, 69 externas e
+  2 de base própria entre os 262 cards.
+- [x] **Cobertura clicável** (lista de municípios/TRFs, mapa de UFs) virou ícone ao lado do estado:
+  44px no toque, 28px no mouse.
+- [x] Testes: `OrigemExecucaoTest` (8 casos + render) e `ChipUnicoVitrineTest` (agora confere a
+  ordem das observações no tooltip). Validado em Chromium nos temas claro e escuro, em 1440 e
+  390 px, com o card selecionado e o tooltip aberto.
+
+## Revisão: consultas primeiro, e o X que piscava no F5 — 04/11/2026
+
+- [x] **Bug do "X que pisca".** A regra `.fonte-opt .fonte-opt-selecionada { display:none }`
+  morava num `<style>` DEPOIS da grade, com 3,4 MB de cards entre o primeiro `.fonte-opt-selecionada`
+  e ela: a cada F5 todo card pintava a pílula "Selecionada ✕" até o parser chegar na folha. O bloco
+  subiu para o topo de `_catalogo-fontes.blade.php` (regra antes do markup, conferido por offset no
+  HTML renderizado: 66303 < 66315). CSS idêntico, nenhuma regra alterada.
+- [x] **Fontes primeiro na revisão.** `Revisar consultas e conferir cobrança` abre agora por
+  **As consultas escolhidas** — uma linha por fonte com nome, preço/alvo, selo "pesquisa, não
+  certidão" e "roda em N de M alvos" quando a cobertura é parcial. O aviso de pesquisa processual
+  migrou para esse cartão (é sobre as consultas). O detalhamento por alvo virou **Alvo a alvo**,
+  logo abaixo, sem mudança de conteúdo.
+- [x] **Fecho informativo.** O `<summary>` ganhou `#cfa-revisao-resumo`: "· N consultas · N alvos ·
+  R$ X", escrito por `atualizarSumarioRevisao` a partir do MESMO total do cartão Resumo (local
+  enquanto a cotação não volta, do servidor depois). Sem `display:flex` no summary — apaga o
+  triângulo no Chrome.
+
+Log: 04/11/2026 — validado headless em 1440/390 px, claro e escuro, com a seleção restaurada pós-F5
+(1 alvo PJ e 2 alvos PF+PJ): fontes, cobertura parcial em âmbar, "Alvo a alvo" e resumo do fecho
+conferidos nos quatro recortes. Sem chamada paga.
 
 ## Propostas para o bloco Selecionados — 18/10/2026
 
@@ -221,7 +273,7 @@ Log: 17/10/2026 — Opção 5 escolhida como direção para Alvos/Fontes; pedido
 ### Implementação e verificação — 17/10/2026
 
 - Alvos segue a composição aprovada: título central, cinco tipos de entrada em cartões, campo destacado de 64 px no desktop/60 px no celular (input de 60/56 px), carteira em cartões e selecionados pela barra inferior. No celular, Pessoa ou empresa ocupa a primeira linha e os demais tipos ficam em duas colunas. Nome e motivo permanecem individuais; remoção do último alvo conserva Desfazer.
-- Fontes usa as categorias reais à esquerda acima de 1000 px, faixa rolável abaixo disso e grade de três/duas/uma colunas. Todas as fontes, Kits prontos e Meus planos compartilham a seleção; salvar abre Meus planos e atualiza a contagem. Seu conjunto, condição do plano/cotas do componente compartilhado e valor autoritativo continuam visíveis. Ordinária/Extraordinária e Incluso permanecem no card original.
+- Fontes usa as categorias reais à esquerda acima de 1000 px, faixa rolável abaixo disso e grade de três/duas/uma colunas. Todas as fontes, Kits prontos e Meus planos compartilham a seleção; salvar abre Meus planos e atualiza a contagem. Seu conjunto, condição do plano/cotas do componente compartilhado e valor autoritativo continuam visíveis. Incluso permanece no preço do card; Ordinária/Extraordinária mora no tooltip do nome desde 12/11/2026.
 - Estilos próprios em `public/css/consulta-catalogo-categorias.css`, limitados ao fluxo por alvo; menu de categorias em `_catalogo-categorias.blade.php` e faixa de plano em `_plano-consulta-alvo.blade.php`. Monitoramento conserva os filtros recolhidos e as duas abas anteriores. CSS/JS públicos e Blade dispensam build Vite.
 - `artisan route:list --path=consultas` confirmou as rotas. Em banco exclusivo `oficialdata_test_categorias_20261017`, **72 testes principais de Alvos/tour/handoff aprovados**. Ampliação para catálogo, monitoramento e cobertura: **135 de 139 testes aprovados**. Quatro falhas fora dos trechos alterados: cobrança com saldo de teste insuficiente (`ContratarNaConsultaTest`), expectativa R$ 1,00 versus R$ 4,90 (`AvisoCoberturaAntesDaCompraTest`), expectativa de accordion fiscal na sidebar e resposta BCB Positiva versus Negativa (`ConsultaAvulsaFontesTest`). Não se alteraram preços, sidebar ou conectores para acomodar essas expectativas. A flag `CONSULTA_ALVO_PUBLICO=false` foi fixada apenas na configuração temporária dos testes legados.
 - `tests/Frontend/consulta-categorias.test.mjs` usa **Blade, shell, catálogo e scripts reais**, conta sintética e transporte interceptado: 1440/1024/390/320 px, claro/escuro, sem overflow ou erro JS. Seleção por teclado, Pedem atenção por alvo, limpar/desfazer, F5, ida/retorno, restauração SPA, categorias, três abas, salvar plano, cotação com falha/retry, confirmação de R$ 60 e Monitoramento verificados sem enviar execução. Revisão adicional mobile de sugestões, matrícula, bloqueio de telefone e modal nominal. Quatro testes de máscaras/datas e Pint da fixture aprovados.
@@ -518,3 +570,4 @@ Validação: suíte `ConsultaPorAlvoTest` aprovada (28 testes, 102 assertions), 
 - 2026-10-02 — **Atalho direto (matrícula, telefone, placa) sem a tela de fontes.** Chegada com `entradaInicial` liga `atalhoPendente`; `seguirAtalho()` roda a cada `atualizarAcaoPiloto`: falta dado → abre a janela de dados (uma vez); completo e cotado → abre `#cfa-confirmar-modal` com a linha "o que vai ser consultado" + total + saldo depois + avisos de sempre. Só o **Confirmar** envia. Saldo insuficiente, erro de cotação, bloqueio ou Voltar → tela normal com o motivo. Decisão do Felipe: confirmação sempre, mesmo abaixo de R$ 50. Teste em `ConsultaPorAlvoTest`.
 - 2026-10-06 — **CNPJ fora da carteira vira cliente sozinho** (pedido do Felipe: a tela pedia "adicionar à carteira" documento a documento, na busca e na lista colada). `App\Actions\Consultas\GuardarCnpjsNaCarteira` + `POST /app/consultas/alvos/carteira` (`throttle:60,1`): ficha pública da Receita (`FichaCadastralPublica::respostasDeMuitas`, minhareceita com cache de 12 h), teto do plano pelo `firstOrCreateClienteComCap`, ficha aplicada pelo `AtualizarFichaCadastralService`. Lotes de 20 por chamada, o front manda em série com progresso. Sem ficha não cria (`indisponivel`/`inexistente`, nunca cliente anônimo); no teto volta `limite`; quem já está na carteira volta como está. CPF continua no formulário (finalidade, LGPD). Validado com a Receita real em transação desfeita (5 documentos, 0,4 s). Testes: `tests/Feature/Consulta/GuardarCnpjsNaCarteiraTest.php` (10).
 - 2026-10-06 — **"Você já consultou" na etapa Alvos**: matrícula, telefone, e-mail ou placa já pesquisados aparecem na busca, com "Ver resultado" e "Consultar de novo" (atalho com confirmação). Desenho e estado: [`historico-por-identificador.md`](historico-por-identificador.md).
+- 2026-11-12 — **Card no desenho da vitrine de APIs:** logo de 56px, estado e selo de fornecedor externo no topo; categoria, nome com tooltip e descrição; preço e origem do dado (base própria, integração direta ou fornecedor externo, via `OrigemExecucao`) no rodapé. Observações foram para o tooltip do nome, e a remontagem JS do fluxo saiu.

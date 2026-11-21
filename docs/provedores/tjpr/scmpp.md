@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-24
+atualizado: 2026-11-01
 owner: OficialData
 tags: [provedor, tjpr, scmpp, projudi, processos]
 ---
@@ -34,9 +34,13 @@ O TJPR tem DOIS caminhos, e eles não se confundem:
 | Transporte | SOAP MNI (`consultarProcesso`) | HTTP web (`consultaPublica.do`) |
 | Descobre por CPF/CNPJ? | ❌ **só por número CNJ** | ✅ **sim** (é o que vende) |
 | Credencial | exige `idConsultante`/senha (§5º descumprido) | **nenhuma** — só o reCAPTCHA |
-| Estado | construído, **bloqueado** em credencial | **construído e homologado**, gates OFF pré-conferência |
+| Estado | construído, **bloqueado** em credencial | provas históricas positivas; disponibilidade governada pelo canário/catálogo, conforme go-live abaixo |
 
 ### A consulta pública — construída e homologada em 2026-09-21
+
+Revisão de 01/11/2026 para o kit CNPJ: a prova por grau abaixo autoriza apenas a relação pública,
+com limites de paginação e sem movimentações. Não é homologação de carteira integral nem
+revalidação da disponibilidade atual. Seleção depende do catálogo da conta; CPF fica adiado.
 
 Provider `ProjudiPublicoProvider`; fontes `TjprProjudi{Primeiro,Segundo}GrauFonte` (`projudi/tjpr/{grau}`,
 CNJ `8.16`); parser `App\Services\Consultas\Projudi\ProjudiResultadoParser`. Reusa o contrato

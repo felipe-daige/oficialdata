@@ -104,3 +104,18 @@ Lote local ampliado para20intenções nestaUF, quatro ondas de5emvoo: excesso429
 sem débito extra,20protocolos distintos e arquivos entregues. RespostasHTTP simuladas;
 isso mede a aplicação, não vazão/concorrência/disponibilidade sustentadas daSEFAZ.
 Terceiros/desfechos/recuperação e abertura conjunta continuam pendentes. Evidências: `assets-privados/sefaz-estaduais-sequencia0347-20261103/`.
+
+## 10/11 — ato real, GO ABERTA
+
+Primeiro `POST` de emissão no portal da SEFAZ-GO, alvo o CNPJ da casa (63112970000107), autorizado
+pelo Felipe junto da decisão de abrir a API a todas as fontes. **R$ 0,00 de origem**, sem solver e sem
+chamada à revenda.
+
+Desfecho **negativa**: certidão `77624428`, autenticação `5.555.563.926.860`, despacho
+"NAO CONSTA DEBITO", emissão 10/11/2026, validade 10/03/2027 (120 dias), PDF de 7.566 bytes,
+SHA256 `079ce563293758158e55ff564e39325c5b09a00ff2020347a6744839bcb58152`.
+
+Com o PDF em mãos o gate `cnd_estadual_direta_go` foi descomentado: GO deixou a InfoSimples na tela e
+na API, e `POST /v1/consultas/cnd-estadual-go` passou a responder a cliente (401 sem token, conferido).
+O que ESTE ato não prova: alvo de terceiro, CPF, desfecho positivo, IE e volume sustentado.
+Evidência privada: `assets-privados/cnd-estadual/go-63112970000107-20261110-215157.pdf`.

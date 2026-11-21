@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-18
+atualizado: 2026-11-01
 owner: OficialData
 tags: [judicial, tribunal, tst]
 ---
@@ -18,6 +18,15 @@ tags: [judicial, tribunal, tst]
 Ramo: **Superior / nacional**. Recorte territorial para organizar o trabalho: **Nacional**.
 
 ## Onde retomar
+
+**Dossiê PJ — revisão 01/11/2026:** CNDT é certidão de débitos trabalhistas, com negativa,
+positiva e positiva com efeitos de negativa; contrato e provas em [CNDT](cndt.md) e seu ledger.
+Não é relação de todas as ações trabalhistas e uma negativa não interrompe a busca processual.
+`falencias` é outro serviço: revenda `tribunal/tst/banco-falencias`, parâmetros CNPJ da base
+`FonteListaInfoSimples`, listas esperadas `falencias/processos/registros/ocorrencias` e recorte
+de resumo. O [contrato do intermediário](../infosimples/README.md) registra 615/pausa;
+não há homologação integral ou disponibilidade atual deduzida do cadastro da classe.
+Permanece fora do preset; conferir origem, controle positivo e tarifa antes de propor novo smoke.
 
 Há fontes específicas no inventário abaixo. Revisar contrato, fixture e ledger por operação antes de ampliar; disponibilidade não comprova todos os acervos.
 

@@ -182,7 +182,7 @@ dentro.
 | [`plataforma/emails/`](plataforma/emails/README.md) | Disparos transacionais, matriz e dark mode |
 | [`plataforma/telegram.md`](plataforma/telegram.md) | Canal de **plantão** do operador (saldo de provedor, fonte fora da venda, canário do RPA). Não é canal de cliente |
 | [`plataforma/whatsapp.md`](plataforma/whatsapp.md) | **Inbox de WhatsApp (Evolution/Baileys)** — contrato, webhook, anexos, `@lid` sem telefone, nova conversa e busca de contatos. 🔴 O `55` que faltava em todo envio e por que falha de envio não pode virar bolha na tela |
-| [`plataforma/perfil-marketing.md`](plataforma/perfil-marketing.md) | **Fila de leads** (`/app/marketing`) — split, fronteira de dados, registro de contato, retorno, e o **mutirão de boas-vindas** com os quatro freios contra ban |
+| [`plataforma/perfil-marketing.md`](plataforma/perfil-marketing.md) | **Fila de leads** (`/app/marketing`) — split, fronteira de dados, registro de contato, retorno e a **boas-vindas automática da Clara** no cadastro (mutirão removido em 18/11/2026), com os freios contra ban |
 | [`plataforma/identidade/`](plataforma/identidade/README.md) | Cliente × Participante × papel |
 | [`plataforma/multiusuario/`](plataforma/multiusuario.md) | Conta, membros, convites, papéis, assentos |
 | [`plataforma/lgpd/`](plataforma/lgpd/README.md) · [`plataforma/seguranca/`](plataforma/seguranca/) · [`plataforma/multiusuario.md`](plataforma/multiusuario.md) | Consentimento, aceite, anonimização, hardening, conta e assentos |
@@ -194,7 +194,7 @@ dentro.
 | [`provedores/infosimples/`](provedores/infosimples/README.md) | Provedor principal hoje. Contrato + catálogo + ledger de smokes |
 | [`provedores/directdata/`](provedores/directdata/README.md) | Contrato levantado do OpenAPI 2026-08-14 (146 endpoints, 721 schemas) + cardápio comercial |
 | [`provedores/cndt-tst/`](provedores/tst/cndt.md) | CNDT própria por RPA sobre `cndt-certidao.tst.jus.br` (TST). F3 ativa em produção desde 2026-09-01; OCR por 2Captcha. Fallback InfoSimples reversível por `CONSULTAS_CNDT_PROVIDER` |
-| [`provedores/openai/`](provedores/openai/README.md) | LLM (GPT) e embeddings da Jurisprudência com IA. Chave no `.env`, ainda não ligada a config; 1 smoke (US$ 0,019) |
+| [`provedores/openai/`](provedores/openai/README.md) | LLM e embeddings; Responses integrado à leitura de matrícula e ao analista de uso. Configuração e ledger no diretório do provedor |
 
 **A divisão de 3 camadas vale para todo provedor** — ver [`provedores/`](provedores/README.md):
 `catalogo.md` (localizar e precificar, **nunca inferir contrato**) · `README.md` (contrato: auth,
@@ -218,7 +218,7 @@ envelope, códigos, params com grafia exata) · `smokes.md` (o que já foi prova
 | [`produtos/notas-fiscais/`](produtos/notas-fiscais/README.md) | Listagem, detalhe, dashboard e resumo fiscal |
 | [`produtos/catalogo-itens/`](produtos/catalogo-itens/README.md) | Catálogo EFD × itens de nota |
 | [`produtos/bi/`](produtos/bi/README.md) | Cruzamentos analíticos |
-| [`produtos/score-fiscal/`](produtos/score-fiscal/README.md) | Score + alertas |
+| [`produtos/score-risco/`](produtos/score-risco/README.md) | Score + alertas |
 | [`produtos/jurisprudencia/`](produtos/jurisprudencia/README.md) | IA de jurisprudência — spec + medição de volume/custo (pendente, F0) |
 | [`produtos/calculos/`](produtos/calculos/README.md) | Calculadoras jurídicas |
 | [`produtos/arquivos/`](produtos/arquivos/README.md) | Central de uploads, comprovantes, quota |
@@ -237,7 +237,7 @@ envelope, códigos, params com grafia exata) · `smokes.md` (o que já foi prova
 
 ### `comercial/` · `operacao/`
 
-`comercial/`: [`comercial/precos-planos/`](comercial/precos-planos/README.md) · [`comercial/landing/`](comercial/landing/README.md) · [`comercial/leads/`](comercial/leads/) · [`comercial/instrumentacao-tracking.md`](comercial/instrumentacao-tracking.md) · [`comercial/criativos/`](comercial/criativos/README.md)
+`comercial/`: [`comercial/precos-planos/`](comercial/precos-planos/README.md) · [`comercial/landing/`](comercial/landing/README.md) · [`comercial/leads/`](comercial/leads/) · [`comercial/instrumentacao-tracking.md`](comercial/instrumentacao-tracking.md) · [`comercial/google-ads.md`](comercial/google-ads.md) · [`comercial/criativos/`](comercial/criativos/README.md)
 
 `operacao/`: [`operacao/backup-restore.md`](operacao/backup-restore.md) · [`operacao/observabilidade/`](operacao/observabilidade.md) · [`operacao/migracao-dominio.md`](operacao/migracao-dominio.md) · [`operacao/timezone.md`](operacao/timezone.md) · [`operacao/observabilidade.md`](operacao/observabilidade.md)
 

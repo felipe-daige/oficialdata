@@ -9,11 +9,44 @@ tags: [judicial, tribunal, tjms]
 
 # TJMS — memória de cobertura
 
+## CPF no e-SAJ: 2º grau liberado, 1º grau só PF — 02/11/2026
+
+`tjms_esaj_segundo_grau` passou a atender **CPF** (3 autos, um deles o mesmo publicado no DJEN).
+O 1º grau ganhou entrada própria com **`pessoas => ['PF']` apenas**: o positivo por CPF foi medido
+(26 declarados, 25 na página 1) e a prova por CNPJ continua faltando — uma não arrasta a outra.
+✅ O 1º grau estava fora da venda pela saúde automática desde 01/11 e **voltou a `operacional`
+às 17:32 de 02/11 pela própria corrida de prova**, que fala com o provider observado e vota no
+disjuntor. O eproc de 1º grau deu vazio e segue só CNPJ.
+[Provas](smokes.md#2026-11-02--positivo-por-cpf-nos-dois-graus-do-e-saj-com-assimetria-entre-eles).
+
+## Certidões PF no dossiê — revisão local de 02/11/2026
+
+Dados: `CPF`, `nome`, `RG ou expedicao CIN`, `genero`.
+
+Modelos PF 91 cível/92 criminal; criminal acrescenta mãe, pai e nascimento. Protocolo e conferência têm gates distintos; CPF não faz fallback para revenda CNPJ. SAJ não certifica eproc e criminal exclui SEEU.
+
+Prova revisada: Negativas PF 91/92 e identidade/natureza dos PDFs conferidas em 12/10/2026, conforme ficha e ledger. Não homologam positivos nem busca processual PF.
+
+Referências: [contrato PF e dados por modelo](README.md#contrato-de-entrada-e-entrega-nos-relatórios--12102026) e [ledger](smokes.md). Inspeção local de parâmetros/chaves, com alvos sintéticos e HTTP bloqueado; não mede saúde externa nem libera PF no preset. Nenhuma emissão ou gasto novo.
+
+## Revisão processual PF para o kit — 01/11/2026
+
+Quatro fontes de processos e-SAJ/eproc declaram PF. As provas processuais revisadas são CNPJ, OAB ou número; CPF positivo não localizado por grau. Certidões PF 91/92 de 12/10 são documentos independentes, não validam descoberta processual. Captcha do SAJ 1º e negativos CNPJ do eproc 2º não são herdados como prova PF.
+
+Referências: [ledger eproc](eproc-smokes.md) e classes por sistema/grau. Sem nova consulta, emissão, gasto, credencial ou ativação PF.
+
 [Estados](../tribunais/estados.md) · [Convenções e índice](../tribunais/README.md) · [Fontes nacionais](../tribunais/fontes-nacionais.md)
 
 Ramo: **Estadual / Distrito Federal**. Recorte territorial para organizar o trabalho: **MS**.
 
 ## Onde retomar
+
+**Certidões PJ SAJ — revisão 01/11/2026:** modelos 91–95 têm parâmetros/naturezas próprios;
+família `SajDistribuicaoDiretaFonteBase` separa protocolo de conferência por gates. A certidão
+SAJ não deve ser anunciada como abrangendo eproc. Contrato e provas por modelo em
+[certidões TJMS](../../verticais/advocacia/certidoes-distribuicao-tjms.md); revisão no
+[ledger](smokes.md). Campos de formulário ou teste simulado não substituem PDF positivo/
+negativo PJ do modelo. Complemento independente, sem emissão automática dos cinco tipos.
 
 E-SAJ e eproc coexistem. Há modelos de certidão adicionais registrados e prontos nesta leitura; a spec antiga que dizia somente cível é histórica e não deve determinar o catálogo atual. Gate pronto não substitui smoke positivo por modelo.
 
@@ -164,12 +197,8 @@ eproc "deverão ser objeto de certidão complementar própria", sem indicar onde
 
 - 2026-10-14 — Consumo nos relatórios espera emissão/arquivamento do pedido, mesmo com lote concluído; regra compartilhada, sem mudança no contrato/gates do tribunal. Validação local, sem emissão, registrada no ledger.
 
-## CPF no e-SAJ: 2º grau liberado, 1º grau só PF — 02/11/2026
+## Auditoria do kit CNPJ — 01/11/2026
 
-`tjms_esaj_segundo_grau` passou a atender **CPF** (3 autos, um deles o mesmo publicado no DJEN).
-O 1º grau ganhou entrada própria com **`pessoas => ['PF']` apenas**: o positivo por CPF foi medido
-(26 declarados, 25 na página 1) e a prova por CNPJ continua faltando — uma não arrasta a outra.
-✅ O 1º grau estava fora da venda pela saúde automática desde 01/11 e **voltou a `operacional`
-às 17:32 de 02/11 pela própria corrida de prova**, que fala com o provider observado e vota no
-disjuntor. O eproc de 1º grau deu vazio e segue só CNPJ.
-[Provas](smokes.md#2026-11-02--positivo-por-cpf-nos-dois-graus-do-e-saj-com-assimetria-entre-eles).
+CNPJ positivo e-SAJ cposg5 (459 no controle alternativo); esta nota não valida 1º grau.
+Referência e limites registrados no [ledger](smokes.md#2026-11-01--auditoria-documental-do-kit-cnpj).
+Não homologa CPF ou criminal; sem consulta nova e sem mudança das fontes avulsas.

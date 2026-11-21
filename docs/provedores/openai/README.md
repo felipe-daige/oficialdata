@@ -1,6 +1,6 @@
 ---
-status: pendente
-atualizado: 2026-10-14
+status: em-andamento
+atualizado: 2026-11-08
 owner: OficialData
 tags: [provedor, openai, llm, embeddings, jurisprudencia]
 ---
@@ -11,11 +11,11 @@ tags: [provedor, openai, llm, embeddings, jurisprudencia]
 > Entra neste bucket porque é chamada paga e externa. Preço em [`catalogo.md`](catalogo.md); provas
 > pagas em [`smokes.md`](smokes.md).
 
-## Estado (2026-09-27)
+## Estado verificado (2026-11-08)
 
-- `OPENAI_API_KEY` no `.env` de produção desde 2026-09-26. **Não está ligada a nenhum `config/*.php`** —
-  só os scripts da medição a usaram. Ligar em `config/services.php` (`openai.key`) na F2.
-- 🔴 A chave foi colada numa conversa com agente. **Rotacionar no painel da OpenAI antes da F2.**
+- [x] `config/services.php` liga `OPENAI_API_KEY` a `services.openai.key`, com base URL, timeout e tentativas. Configuração resolvida no container: chave presente e base oficial; nenhum valor secreto foi impresso.
+- [x] `App\Services\Cartorio\LeituraMatricula` e `App\Services\Analista\AnalistaParecer` já usam `POST /v1/responses`. A afirmação anterior de ausência de integração estava desatualizada.
+- O registro de 27/09 relata exposição da chave em conversa; a verificação de configuração não comprova sua rotação.
 
 ## Embeddings
 
@@ -27,7 +27,11 @@ tags: [provedor, openai, llm, embeddings, jurisprudencia]
 
 ## Chat (GPT)
 
-A levantar na F2: modelo, formato de saída estruturada e Batch para a análise da indexação.
+`POST https://api.openai.com/v1/responses`, bearer token por `services.openai.key`. `AnalistaParecer` envia `model`, `instructions`, `input` e `text.format` com `type=json_schema`, `strict=true` e esquema fechado. Extrai `output[].content[]` do tipo `output_text` e contabiliza `usage.input_tokens`/`output_tokens`. Modelo resolvido do analista em 08/11: `gpt-6-luna`; não implica disponibilidade de qualquer outro modelo.
+
+Ferramentas do assistente devem seguir o [contrato oficial de function calling](https://developers.openai.com/api/docs/guides/function-calling): esquema fechado e validação adicional no servidor; a aplicação autoriza e executa cada ação. Batch para indexação continua sem contrato levantado neste documento.
+
+Log 08/11/2026 — Estado corrigido contra configuração em execução e consumidores existentes; revisão do contrato para piloto de assistente, sem chamada paga nesta verificação.
 
 ## Transcrição pontual autorizada — 14/10/2026
 

@@ -1,11 +1,35 @@
 ---
 status: concluido
-atualizado: 2026-10-16
+atualizado: 2026-11-13
 owner: OficialData
 tags: [produtos, relatorios-pdf, pdf-executivo-redesign]
 ---
 
 # Redesign do PDF executivo (padrão compartilhado) — 2026-06-23
+
+## Relatório de consulta por quadro de fontes — 13/11/2026
+
+Pedido do Felipe a partir do `consulta_lote_1135` (31 pesquisas processuais, 30 sem processos): 26 páginas de cartões iguais, parágrafo com 30 nomes de fonte corridos, o mesmo aviso repetido 31 vezes e 30 fontes processuais listadas em "Outras fontes".
+
+- [x] Cada documento abre com cabeçalho estruturado (titular em caixa alta, CPF/CNPJ, UF; protocolo, consulta e emissão à direita), três números (fontes consultadas · com apontamento · não confirmadas) e o destaque do que exige leitura, com o motivo dito pela fonte.
+- [x] Todas as fontes em tabela, uma linha cada, agrupadas por assunto; apontamento e resposta não confirmada sobem. Montagem em `App\Support\Reports\QuadroFontesPdf` (lê o badge do presenter, não reclassifica resposta).
+- [x] Cartão de detalhamento só para fonte com conteúdo além do veredito. Aviso comum a várias fontes é dito uma vez, com a contagem; ressalva de abrangência vira nota numerada.
+- [x] Assunto da fonte por `ConsultaReportService::temaDaFonte()`: fonte `FonteProcessual` fora de `consultas.fonte_etapa` cai em "Pesquisas processuais" (era o defeito do agrupamento).
+- [x] Lote com vários documentos abre com "Resumo do lote", uma linha por titular. Selo da capa passa a dizer o resultado. Saíram: "Resultado do lote", "Alcance da pesquisa" corrido, "Resultado deste documento" e `consulta-lote/_capa`.
+- [x] Corrigido de passagem: a data da consulta no miolo saía em UTC (3 h à frente da capa).
+- [x] Listas em campos: `App\Support\Reports\ListaEstruturadaPdf` lê a linha "Rótulo: valor · Rótulo: valor" do presenter e o PDF mostra tabela (até 5 colunas curtas) ou ficha por registro (processos). Lista sem rótulo segue linha simples; restrição/gravame/bloqueio sobe para antes dos campos, em destaque.
+- [x] Busca por telefone, placa, e-mail ou nome (`App\Support\Consultas\BuscaReversa`): capa, cabeçalho e miolo abrem pelo TERMO pesquisado, com "Encontrado: …" no topo; sem contagem de fontes nem quadro. Vale quando o lote inteiro é busca por argumento.
+- [x] Cadastro do solicitante não aparece mais nesses lotes, na tela e no PDF (`ResultadoDetalhePresenter::blocos`). O motor já não o consulta desde 06/11/2026 (`dados_receita.alvo_nao_e_assunto`); o card vinha do dado gravado em lotes antigos (871, 1059).
+- [x] Capa (`partials/_capa-parecer`, compartilhada): metadados em ficha de uma coluna, rótulo à esquerda e valor inteiro à direita, no lugar das 3 colunas em que o rótulo quebrava, o valor era cortado e a 2ª linha descia sobre o rodapé. Rodapé da capa com endereço de conferência em uma linha. No lote: Protocolo primeiro, Contratação sem o prefixo "À la carte". Revisão visual só na capa do lote; dossiê, processo e R1 herdam e passaram nos testes.
+- [x] Comprovante arquivado (`reports/consulta-evidencia`): cabeçalho com nome de catálogo da fonte (era o nome do arquivo), alvo e documento rotulados, código/consulta/emissão à direita; campos em grade de três; ressalva de cada campo vira nota numerada ao pé da seção; restrição em destaque no topo; CPF/CNPJ e telefone formatados; listas rotuladas em tabela; ressalva e QR num bloco indivisível (`fecho_proprio` no layout). Busca por telefone/placa/e-mail/nome abre pelo termo e por quem foi encontrado (`busca` no contexto, vindo do `ProcessarConsultaJob`), e a hora da consulta deixa de sair "Não informada". Vale para comprovantes NOVOS; os arquivados não são regerados.
+- [x] Lotes pesados conferidos (997: 27 fontes; 1030 e 763: 4 documentos; 1133: 31 fontes): destaque com muitos apontamentos quebra entre páginas em vez de pular inteiro; assuntos novos (Meio ambiente, Patrimônio e participações, Imóveis) e certidões de tribunal fora do mapa saem de "Outras consultas"; campos curtos do detalhamento em três colunas.
+- [x] Dossiê (participante, cliente e lotes): mesmo cabeçalho estruturado, três números, destaques e quadro de fontes do relatório de consulta (`consulta-lote/_quadro` e `_estilos`, agora compartilhados); detalhamento pelos mesmos cartões, só para fonte com conteúdo. Saíram a síntese em parágrafo, a ficha de identificação repetida e a lista de selos. Data da última consulta em horário de Brasília.
+- [x] Valor a receber no Banco Central deixa de contar como apontamento no PDF: destaque próprio "Achados a favor do consultado", em verde-azulado (`QuadroFontesPdf::ACHADOS_A_FAVOR`). Tela e classificação do presenter intactas.
+- [ ] Pendente (decisão do Felipe): Nos lotes grandes, 60 a 70% das páginas são os anexos (imagens das certidões originais), fora do alcance do layout.
+
+Log 13/11/2026 — Lote 1135 de 26 para 4 páginas; conferidos também 1129 (9 apontamentos, 2 órgãos fora do ar) e 1030 (4 documentos, certidões). 28 testes do PDF + 66 de superfícies vizinhas aprovados; Pint aprovado. Sem consulta paga: PDFs gerados dos dados já gravados. PDF é sempre claro; nenhuma tela web alterada.
+
+Log 13/11/2026 (2) — Busca reversa e listas estruturadas: lotes 871 (nome), 1081 (telefone) e 1059 (placa) de 4/3/5 para 2/2/3 páginas, achado no topo. 63 testes aprovados. Efeito na tela: lotes antigos dessas buscas deixam de exibir o card cadastral.
 
 ## Relatório de contatos, endereços e parentes — 16/10/2026
 

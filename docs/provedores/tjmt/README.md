@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-25
+atualizado: 2026-11-02
 owner: OficialData
 tags: [judicial, tribunal, tjmt]
 ---
@@ -9,11 +9,34 @@ tags: [judicial, tribunal, tjmt]
 
 # TJMT — memória de cobertura
 
+## Publicação do preset CPF — 02/11/2026
+
+O preset CPF passou a admitir a prova histórica da consulta unificada, após autorização do usuário em02/11/2026. Instâncias são preservadas por ocorrência, com limites/paginação declarados. A publicação não homologa carteira integral, registros restritos ou certidões com custas.
+
+Referências: [contrato processual](consulta-processual.md) e [provas](smokes.md). Orçamento antes da cobrança e certidões independentes mantidos. Sem nova consulta de pessoa, emissão ou gasto nesta publicação.
+
+## Certidões PF no dossiê — revisão local de 02/11/2026
+
+Dados: `CPF`, `birthdate`.
+
+Seis certidões SEC exclusivamente PF. Nome é resolvido na origem; sem nome ou nascimento compatível, recusa. Cível/criminal 1º: em andamento e réu; 2º tem recorte próprio. Recusa positiva de 1º não é veredito; positiva de 2º pode não ter PDF. Eleitoral tem fluxo próprio, inclusive arquivados no 1º.
+
+Prova revisada: Seis negativas com PDF e grau/tipo/identidade em 15/10/2026; positiva eleitoral 1º também documentada. Não atribuir o mesmo positivo às seis modalidades. PJ/pedidos com custas permanecem estacionados.
+
+Referências: [contrato SEC](certidoes-sec.md) e [ledger](smokes.md). Inspeção local de parâmetros/chaves, com alvos sintéticos e HTTP bloqueado; não mede saúde externa nem libera PF no preset. Nenhuma emissão ou gasto novo.
+
 [Estados](../tribunais/estados.md) · [Convenções e índice](../tribunais/README.md) · [Fontes nacionais](../tribunais/fontes-nacionais.md)
 
 Ramo: **Estadual / Distrito Federal**. Recorte territorial para organizar o trabalho: **MT**.
 
 ## Onde retomar
+
+**Preparação PF do kit, 01/11/2026:** positivo histórico de 15/10 por CPF: 58 processos,
+30 de 1º/28 de 2º grau, PJe/Apolo, identidade confirmada em 58/58. Não é prova de carteira
+integral, todos os polos/sistemas/páginas ou acesso a restritos. Fonte unificada pode devolver
+o mesmo CNJ em instâncias distintas; dossiê preserva `instancia` por ocorrência e não atribui
+os dois graus da fonte a cada registro. [Prova](smokes.md#2026-10-15--busca-processual-por-cpf-com-controle-positivo-r-0)
+e contrato em [consulta-processual](consulta-processual.md). Nenhuma nova consulta ou ativação PF.
 
 **Frente MT (2026-10-15, pedido após reunião): cobertura integral, todas as justiças.**
 

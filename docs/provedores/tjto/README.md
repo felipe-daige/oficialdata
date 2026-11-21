@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-30
+atualizado: 2026-11-16
 owner: OficialData
 tags: [judicial, tribunal, tjto]
 ---
@@ -8,6 +8,12 @@ tags: [judicial, tribunal, tjto]
 > **Catálogo e execução (07/10/2026):** [inventário operacional](catalogo-operacional.md), com chaves comerciais e caminhos próprios/revenda. [Todas as origens](../origens.md).
 
 # TJTO — memória de cobertura
+
+## Revisão processual PF para o kit — 01/11/2026
+
+Dois graus eproc têm provas CNPJ/OAB/número nos registros examinados; positivo CPF não localizado. Sessão/acesso e gates próprios continuam independentes da prova histórica. SPROC histórico PJ e PDFs de certidões PF não homologam descoberta processual por CPF no eproc.
+
+Referências: [contrato eproc](eproc.md) e [ledger](eproc-smokes.md). Sem nova consulta, emissão, gasto, credencial ou ativação PF.
 
 [Estados](../tribunais/estados.md) · [Convenções e índice](../tribunais/README.md) · [Fontes nacionais](../tribunais/fontes-nacionais.md)
 
@@ -111,3 +117,24 @@ Log27/10 — Sondas sem autenticação/alvo/custo; nove certidões continuam for
 
 Log30/10 — Conectividade recuperada na medição, sem causa determinada nem reativação.
 [Prova de rede](eproc-smokes.md); nenhum restart do Chrome92.
+
+## Por que o eproc segue fora — 16/11/2026
+
+- [x] Medido R$ 0,00, sem consulta: o atendente roda, mas loga `consentimento_pendente` / "Conexão CDP
+  indisponível" a cada 5 min; o Chrome próprio do TJTO (`:96`, perfil `/estado/chromes/tjto-humano/perfil`)
+  **não está de pé**, e não existe `rpa/tjto/status.json`. Logo `pronta()` = `false` nos dois graus.
+- [ ] Religar exige humano: subir o Chrome `:96`, login gov.br no VNC, clicar "Permitir" da conexão CDP
+  e confirmar `status.json` com os dois graus `true`. A prova CNPJ antiga basta para a busca nacional voltar.
+- [ ] Sem relogin de máquina (gov.br fechado), a cobertura cai a cada expiração; fora desde 17/10.
+
+## De volta à venda e à busca nacional — 16/11/2026
+
+- [x] Login gov.br humano (CPF, 2FA marcado como dispositivo confiável) no Chrome `:96` às 22h45; atendente
+  religado, "Permitir" clicado, `status.json` com os dois graus `true` (o 2º entrou pelo SSO, sem login próprio).
+- [x] Causa da 1ª falha depois do login: o TJTO trocou a chave do reCAPTCHA (uma por grau) e o
+  `TjtoEprocProvider` comparava com a antiga. A chave agora é lida do formulário, com guarda de formato e host.
+- [x] Prova paga autorizada pelo Felipe (CNPJ do INSS, ~R$ 0,02 de captcha cada): 1º grau 44 s, 2º grau 88 s,
+  25 linhas cada. Ledger em [eproc-smokes](eproc-smokes.md).
+- [x] `varredura_judicial.fontes` ganhou os dois graus, **só PJ**; busca nacional PJ com 85 fontes.
+- [ ] Teto da sessão gov.br do TJTO não medido: login às 22h45 de 16/11, anotar a hora da queda.
+- [ ] CPF segue sem prova positiva nos dois graus.

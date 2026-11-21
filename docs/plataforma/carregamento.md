@@ -124,6 +124,57 @@ rodar `php artisan config:cache` e `route:cache` como `www-data` logo em seguida
 requisição relê `config/` e `routes/`. Conferido no recreate de 27/10/2026, que aplicou o bind:
 `nginx -t` ok, `/login` 200, `?v=` imutável e `/build/` em `Content-Encoding: gzip`.
 
+## Ícone gigante piscando antes da tela — corrigido em 27/10/2026
+
+**Sintoma relatado:** por alguns milissegundos um ícone enorme aparece e some antes da página
+montar, na área logada comum e no console do admin.
+
+**Causa medida** (Chrome real, folha de estilo servida com 600 ms de atraso — o harness
+reproduziu o caso isolado): um `<svg viewBox="0 0 24 24">` **sem `width`/`height`**, cujo tamanho
+só existe numa folha de estilo, é pintado a **884×884 px** e só depois encolhe para os 16–20 px da
+regra. O `viewBox` sozinho não dá tamanho — dá proporção.
+
+Três caminhos de pintura, medidos um a um:
+
+| Onde o `<link rel="stylesheet">` está | Pinta sem estilo? |
+|---|---|
+| `<head>` | não — bloqueia a pintura |
+| corpo, **antes** do markup (`sidebar.css`) | não — o parser do Chrome segura ali |
+| corpo, **depois** do markup (`admin-console.css`, `app.blade.php` perto do `</body>`) | **sim** — tudo acima já pintou |
+| injetado por `app.innerHTML` no swap do SPA | **sim** — `<link>` por innerHTML não segura nada |
+
+Os dois últimos são os reais. O do admin é o mais visível: `admin-console.css:4` dimensiona
+`[data-admin-tab] > svg` e a folha é a penúltima linha do `<body>`, então toda abertura de tela do
+console com F5 mostrava os ícones das abas gigantes. No SPA o mesmo acontece em qualquer das views
+que trazem o próprio CSS no corpo.
+
+**Por que apareceu agora:** latente desde sempre, exposto pela fase 1. Leaflet e Swiper eram
+`<script src>` síncronos no `<head>` e seguravam o parser por centenas de milissegundos — tempo de
+sobra para o CSS do corpo chegar antes do primeiro paint. Sem eles o corpo pinta imediatamente.
+
+**Correção, em duas camadas:**
+
+1. **Dimensão intrínseca no markup** — 67 `<svg>` ganharam `width`/`height` iguais ao valor da
+   regra CSS correspondente. É a rede: sem folha nenhuma o ícone já nasce do tamanho certo. O CSS
+   continua autoritativo (`width="99"` com `.a{width:20px}` renderiza 20 — conferido), então nada
+   muda visualmente em claro ou escuro, desktop ou celular. Mesmo padrão que `x-brand-lockup` já
+   usava para o PNG da marca.
+2. **`_aquecerEstilos()` no `spa.js`** — ao receber o HTML (na navegação e no prefetch de hover),
+   o SPA extrai os `href` de `<link rel="stylesheet">` e pede cada um por `rel="preload"` **antes**
+   do swap. O `<link>` real continua onde a view o pôs: mover para o `<head>` inverteria a
+   precedência entre o CSS da view e o do layout, e não é o que se quer. O que muda é só o tempo
+   de resposta, que passa a vir do cache.
+
+**Guarda:** `tests/Unit/IconeDimensaoIntrinsecaTest.php` varre `resources/views/`, cruza a classe
+de cada `<svg>` sem dimensão com as classes dimensionadas por folha que **não** está no `<head>`,
+e falha listando os arquivos. Tem canário embutido — se o detector parar de reconhecer um caso
+ruim conhecido, o teste acusa antes de virar sempre-verde.
+
+**O que sobra:** mover `colaboracao.css`, `tour-guiado.css` e `admin-console.css` do fim do
+`<body>` para o `<head>` acabaria com o resto do FOUC daquelas telas (cor, espaçamento), mas
+inverte a precedência contra o CSS das views e pede passe visual próprio. Ficou para a fase 2,
+junto do item 15.
+
 ## Fase 2 — medido, decidido, não feito
 
 | # | Técnica | Por que ficou |

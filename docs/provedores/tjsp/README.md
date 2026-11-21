@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-19
+atualizado: 2026-11-02
 owner: OficialData
 tags: [judicial, tribunal, tjsp]
 ---
@@ -8,6 +8,71 @@ tags: [judicial, tribunal, tjsp]
 > **Catálogo e execução (07/10/2026):** [inventário operacional](catalogo-operacional.md), com chaves comerciais e caminhos próprios/revenda. [Todas as origens](../origens.md).
 
 # TJSP — memória de cobertura
+
+## Publicação do preset CPF — 02/11/2026
+
+Os dois graus e-SAJ passaram a integrar o preset CPF autorizado em02/11/2026, por provas documentais já revisadas. Isso não inclui índice nominal/eproc, Jus Postulandi autenticado ou certidões. Os limites por grau e as migrações continuam declarados.
+
+Referências: [contrato e-SAJ](../../produtos/monitoramento-processos/esaj-direto.md) e [provas](smokes.md). Orçamento antes da cobrança e certidões independentes mantidos. Sem nova consulta de pessoa, emissão ou gasto nesta publicação.
+
+## Certidões PF no dossiê — revisão local de 02/11/2026
+
+Dados: `CPF`, `nome`, `demais campos conforme modelo e caminho efetivo`.
+
+Dezessete chaves, incluindo caminhos alternativos, não dezessete acervos. SAJ e eproc são complementares. SAJ inventário é PF-only; direta cível/falência/inventário usa RG ou CIN suportada e não envia nascimento que o modelo não declara. Criminal/execução acrescentam gênero, mãe/pai/nascimento conforme contrato. Eproc exige UF/município, e dados desconhecidos usam declarações próprias. Criminal 2º DEPRO é assistido por e-mail, com finalidade/assinatura e prazo histórico de cinco dias úteis; seleção não envia requerimento.
+
+Prova revisada: SAJ cível/criminal PF têm PDFs negativos próprios de 12/09/2026. Outras três modalidades compartilharam forma contratual, o que não prova PDF PF individual. Protocolo eproc PF final não localizado na prova de CNPJ/lote801; conferência de pedido antigo não prova emissão autenticada. DEPRO requer entrega assistida específica.
+
+Referências: [SAJ por modelo](../../verticais/advocacia/certidoes-distribuicao-tjsp.md), [eproc e gates](../../verticais/advocacia/certidoes-govbr-eproc.md), classes e [ledger](smokes.md). Inspeção local de parâmetros/chaves, com alvos sintéticos e HTTP bloqueado; não mede saúde externa nem libera PF no preset. Nenhuma emissão ou gasto novo.
+
+## Revisão processual PF para o kit — 01/11/2026
+
+e-SAJ 1º grau: positivos CPF documentados em 01/09/2026, incluindo resposta direta de ficha única; e-SAJ 2º: positivo CPF reconferido em 08/09 e censo de 11/09. Código, fixtures e testes `EsajCoberturaTjspTest`/`EsajConferenciaTjspSegundoGrauTest` conferidos. Os dois são provas PF preparadas na matriz, mas `pessoas_lancamento=['PJ']` continua impedindo seleção PF. Revenda não soma acervo; índice eproc é nominal. Prova visual autenticada Jus Postulandi de 19/10 não homologa o conector automático ou outros graus.
+
+Referências: [e-SAJ direto](../../produtos/monitoramento-processos/esaj-direto.md#busca-por-cpfcnpj--o-que-a-origem-indexa) e [conferência por grau](../../verticais/advocacia/conferencia-tribunais.md). Sem nova consulta, emissão, gasto, credencial ou ativação PF.
+
+## Certidões SAJ no dossiê PJ — revisão 01/11/2026
+
+**Demais famílias PJ:** eproc cível 1º/2º e criminal 1º têm pedido/obtenção e acervos
+próprios; `EprocCertidaoDiretaFonteBase` mantém gates distintos para protocolo e conferência,
+checagem por raiz CNPJ e instância esperada. Conferir pronta de etapa 2 não prova emissão
+autenticada de etapa 1. Criminal de 2º grau é requerimento assistido por e-mail ao DEPRO,
+prazo histórico de cinco dias úteis, assinatura/finalidade e correlação de entrega próprias.
+Não é disparo de portal nem consulta instantânea. O kit não envia requerimentos ao selecionar.
+Contratos nas classes específicas e referências SAJ/eproc; revisão no ledger.
+
+Falência, cível, criminal e execução penal SAJ são modelos distintos da família
+`SajDistribuicaoDiretaFonteBase`, provider `saj_certidoes`, com protocolo e conferência
+separados. Acervo eproc exige certidões próprias, não é implícito no SAJ; inventário TJSP é
+PF e fica para depois. Contrato/modelos e provas no
+[documento específico](../../verticais/advocacia/certidoes-distribuicao-tjsp.md), revisão no
+[ledger](smokes.md). Não duplicar preço da chave comercial com seu caminho próprio.
+Identidade, modelo e entrega devem ser conferidos; negativa de um acervo não encerra buscas.
+
+## Recorte do kit CNPJ — 01/11/2026
+
+e-SAJ `tjsp_esaj_primeiro_grau` e `tjsp_esaj_segundo_grau` têm positivos históricos por CNPJ,
+referenciados no [ledger](smokes.md). Contrato: provider `esaj`, slugs
+`esaj/tjsp/primeiro-grau` e `esaj/tjsp/segundo-grau`, relação/ficha pelo envelope comum
+`data[0].processos[]`, consulta por `DOCPARTE`, paginação e teto específicos do portal/grau.
+Os testes de censo/conferência protegem participação, situação e preservação de zeros.
+
+Entram como candidatos do kit desabilitado; catálogo da conta, gates e preço continuam
+obrigatórios. O recorte é somente e-SAJ: não promove o índice nominal de distribuição eproc
+nem a prova visual autenticada a descoberta automática integrada. Migrações podem produzir
+lacunas e sobreposição de números. Revisão documental sem consulta externa; CPF adiado.
+
+## Retomada Jus Postulandi — componentes desacoplados, 20/10
+
+Implementados mantenedor, batimento/ledger, adaptador para lease central e orquestração
+CPF/CNPJ desativada por padrão;13 testes isolados aprovados. Seletores autenticados e
+integração comercial ainda não entregues. Chrome93 preservado, MTE VIVA; abaSP exibiu
+tela oficial de login na inspeção atual. [Etapas e dependências](../../plataforma/rpa/sessao-eproc-tjsp-jus.md#retomada--implementação-e-dependências-verificadas).
+Log20/10 — Sem implantação produtiva, consultas por alvo ou gasto. Após login humano,
+inspeção visual confirmou Painel Jus Postulandi na baseSP e menu Consultar Processos;
+consulta documental pelo provider ainda pendente. Em seguida, teste visual realUSP
+retornou25 registros com baixados e página3 acessível; extração automática das linhas
+e integraçãoLaravel não realizadas. [Ledger](smokes.md).
 
 ## Consulta pública por número em todas as instâncias — 20/10/2026
 

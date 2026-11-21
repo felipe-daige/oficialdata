@@ -9,11 +9,42 @@ tags: [judicial, tribunal, tjsc]
 
 # TJSC — memória de cobertura
 
+## CPF liberado nos dois graus do eproc — 02/11/2026
+
+`tjsc_eproc_primeiro_grau` e `tjsc_eproc_segundo_grau` passaram a atender **CPF** na varredura
+judicial, cada um com positivo próprio medido no mesmo dia (7 autos no 1º grau, um deles já no
+acervo; 1 auto no 2º). Nenhum grau entrou por herança.
+[Provas e custo](eproc-smokes.md#2026-11-02--positivo-por-cpf-nos-dois-graus). Teto de 1.000
+registros por grau continua valendo.
+
+## Certidões PF no dossiê — revisão local de 02/11/2026
+
+Dados: `CPF`, `nome`, `UF`, `municipio`, `email/credencial do solicitante configurados`.
+
+Pedido em duas etapas, grau/tipo por configuração; nascimento, RG e filiação são opcionais. Processamento pendente não é positivo; conferir 620 pelo texto antes de decidir se aguarda ou falha. Prova do eproc processual não homologa certidão.
+
+Prova revisada: Contrato registra pedido e desfecho pendente históricos; prova PF específica da emissão/entrega final por modalidade não localizada nesta revisão. Não fazer nova emissão para testar credencial.
+
+Referências: `TjscPedidoCertidaoFonte`, [contrato de pedidos](../../verticais/advocacia/certidoes-govbr-eproc.md) e [ledger](smokes.md). Inspeção local de parâmetros/chaves, com alvos sintéticos e HTTP bloqueado; não mede saúde externa nem libera PF no preset. Nenhuma emissão ou gasto novo.
+
 [Estados](../tribunais/estados.md) · [Convenções e índice](../tribunais/README.md) · [Fontes nacionais](../tribunais/fontes-nacionais.md)
 
 Ramo: **Estadual / Distrito Federal**. Recorte territorial para organizar o trabalho: **SC**.
 
 ## Onde retomar
+
+**Preparação PF do kit, 01/11/2026:** controles CPF autorizados de 20/09 retornaram vazio
+explícito nos dois graus, com o marcador reconhecido no parser. Não há positivo CPF de
+controle nesse registro; CNPJ/OAB positivos não o substituem. [Contrato](eproc.md) e
+[ledger](eproc-smokes.md#2026-09-20--cpf-autorizado-pelo-usuário-resposta-vazia-nos-dois-graus).
+Etapa PF não habilitada; nenhuma nova consulta ou solver nesta revisão.
+
+**Certidão PJ — revisão 01/11/2026:** `TjscPedidoCertidaoFonte`, provider InfoSimples,
+`tribunal/tjsc/pedido-certidao` → `obter-certidao`: duas etapas com credencial do solicitante
+na emissão. Instância e tipo são parâmetros; nome/UF/município/email são requisitos, sem
+restringir a sede do alvo a SC. Prazo histórico até cinco dias úteis; sem validade inventada.
+Não selecionar automaticamente para emitir sem contexto/credencial e orçamento próprios.
+Contrato técnico na classe e [InfoSimples](../infosimples/README.md), revisão no ledger.
 
 Há fontes específicas no inventário abaixo. Revisar contrato, fixture e ledger por operação antes de ampliar; disponibilidade não comprova todos os acervos.
 
@@ -47,11 +78,3 @@ O comando existente */20 agora relata por tribunal ao mesmo vigia (silêncio em 
 Ver [matriz de sessões e intervenção](../origens.md#auditoria-de-sessões-e-intervenção--15102026).
 
 Log 15/10/2026: sessão de certidões eproc no vigia compartilhado revisado com implementação e produção; evidências e limites no ledger do órgão.
-
-## CPF liberado nos dois graus do eproc — 02/11/2026
-
-`tjsc_eproc_primeiro_grau` e `tjsc_eproc_segundo_grau` passaram a atender **CPF** na varredura
-judicial, cada um com positivo próprio medido no mesmo dia (7 autos no 1º grau, um deles já no
-acervo; 1 auto no 2º). Nenhum grau entrou por herança.
-[Provas e custo](eproc-smokes.md#2026-11-02--positivo-por-cpf-nos-dois-graus). Teto de 1.000
-registros por grau continua valendo.

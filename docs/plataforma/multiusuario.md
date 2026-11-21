@@ -135,7 +135,7 @@ pior que item ausente — o membro fica batendo numa porta que nunca abre e não
 
 - Sidebar (`resources/views/autenticado/partials/sidebar.blade.php`) gateia por módulo e a seção
   inteira desaparece quando fica vazia. Casos que não são "um módulo por seção": `/app/catalogo` é
-  `relatorios` apesar de morar no grupo de notas, e `/app/score-fiscal` responde por `app.risk.*`,
+  `relatorios` apesar de morar no grupo de notas, e `/app/score-risco` responde por `app.risk.*`,
   que é `consultas`. `/app/minha-empresa` exige gestão da conta; o bloco Financeiro e o widget de
   trial são só do dono.
 - A logo e o sino de alertas apontavam fixo para `/app/dashboard` (módulo `painel`) — viravam 403 no

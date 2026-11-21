@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-14
+atualizado: 2026-11-20
 owner: Felipe
 tags: [produtos, cartorio, matricula, ia, relatorios]
 ---
@@ -302,3 +302,14 @@ Pedido junto com a matrícula (§3, checkbox): grava a intenção em
   anteriores ao ledger). O saldo real em dólar fica em platform.openai.com → Billing; ao recarregar,
   registrar a recarga na tela.
 
+- 2026-11-20 — **Prova antes da API (R$ 0,22 OpenAI, autorizada pelo Felipe; zero cartório).** 6/6
+  `concluida` com `gpt-6-luna` em leitura dupla sobre PDFs já arquivados da conta admin: 5
+  visualizações (1858, 1888, 1919, 1920, 1696) e o **primeiro inteiro teor** (1933, Lages/SC, 5 pág.).
+  R$ 0,012–0,056 por leitura (as duas chamadas), 14–75 s, 1–5 campos derrubados pela trava. 1696
+  conferiu com o gabarito (R.08 R$ 102.400; R.09 BARI → VERT pela AV.11; consolidação AV.13). A
+  1244 (46 MB) passa do teto de 15 MB e sairia `ilegivel` sem chamar o modelo. Uso que motiva a API:
+  `registradores_matricula` foi a fonte mais pedida na API em 60 dias (22 lotes, 17 de cliente).
+  Proposta: leitura opcional e cobrada à parte na API, R$ 2,90 (pendente de implementação).
+- 2026-11-20 — **Na API: no ar.** `POST`/`GET /v1/consultas/{protocolo}/leitura`, R$ 2,90 avulso /
+  R$ 1,90 Integrador, origem `api` em `matricula_leituras`, gate da tela não se aplica. `documentoDoResultado`
+  passou a ignorar bloco `EM_EMISSAO` (arquivo provisório). Contrato: [`docs/plataforma/api/leitura-matricula.md`](../plataforma/api/leitura-matricula.md).

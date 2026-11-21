@@ -185,3 +185,22 @@ Preço: `consultas.fontes.cnd_estadual` (R$ 0,40) — **do produto, não do cami
   porque a origem julga a reputação do egresso. Em troca, a API é a melhor de todas as UFs: JSON com
   envelope `ack`, dedup por booleano, Positiva com endpoint próprio e `429` dizendo a cadência.
   Código escrito com gate FECHADO, 20 testes offline, nenhuma emissão.
+
+## 10/11/2026 — ato real tentado: `403` de reputação, PR segue FECHADA
+
+Com a autorização do Felipe para abrir toda API que passasse no smoke, o `POST` de emissão foi
+tentado no CNPJ da casa (63112970000107) a partir do egresso normal da produção (datacenter):
+
+```
+status: retry | HTTP 403 | 6,67 s | gasto nosso: R$ 0,0200
+"Desculpe, mas seu computador ou rede pode estar enviando consultas automatizadas.
+ Para proteger nossos usuários, não podemos processar sua solicitação no momento."
+```
+
+🔴 **O `403` veio DEPOIS de comprar o token de reCAPTCHA** — os R$ 0,02 foram gastos e a origem
+recusou pela reputação do IP, não pelo score do captcha. Isso fecha a dúvida que o doc de 31/10
+deixava aberta: o bloqueio do PR é de **egresso**, e repetir do mesmo IP só queima token. Religar
+exige saída residencial (ver `project_egresso_e_proxies`), não nova medição do portal.
+
+O gate `cnd_estadual_direta_pr` continua comentado, e o PR segue como **card sem endpoint** no
+catálogo da API.

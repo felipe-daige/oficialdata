@@ -63,3 +63,7 @@ recusa de destinos/ações não autorizados e rádio que limpa o CNPJ.
 ## Bloqueio por dependência local — 19/10/2026
 
 Vigia alimenta o breaker por chave comercial quando a dependência própria está selecionada. Recuperação exige todos os sinais mapeados e só reabre queda do vigia; decisão manual, falha por voto e revenda preservadas. [Mapa/testes](README.md#sessões-e-processos-bloqueiam-a-venda--19102026), sem nova homologação de consulta/emissão.
+
+## Recuperação supervisionada — 20/10/2026
+
+Entrada revalidada via ponte real: HTTP200/formulário, sem busca ou solver. Supervisor comum recupera processo vencido somente com fila e sessões ociosas; nunca reinicia Chrome compartilhado. Prova no ledger.

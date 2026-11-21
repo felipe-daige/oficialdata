@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-29
+atualizado: 2026-11-07
 owner: OficialData
 tags: [plataforma, rpa, cnd, receita-federal, pgfn, captcha, hcaptcha, serpro]
 ---
@@ -21,6 +21,73 @@ tags: [plataforma, rpa, cnd, receita-federal, pgfn, captcha, hcaptcha, serpro]
 o `CaminhoDiretoResolver` não troca a instância: **toda** `cnd_federal` roda na InfoSimples — 81
 chamadas pagas em 30 dias, a maior linha de custo de provedor, e cobranças contínuas desde
 2026-09-05. O "SEM FALLBACK" só vale com o robô ligado.
+
+## 🔴 2026-11-07 — reavaliação de religar: ISP BR medido (`023`) e ROI NEGATIVO
+
+Pergunta do Felipe em 06/11: dá para religar, agora que existe ISP estático brasileiro?
+
+**1. A medição (R$ 0).** O `023` pelo ISP BR estava em aberto. Foi medido com o código de PRODUÇÃO,
+sem tocar no `rpa-1`: **`023` 2/2**. Arranjo e por que ele é legítimo estão na linha nova de
+§"O que está MORTO". Receita do banco de teste, reaproveitável para qualquer alvo do `rpa-1`:
+
+```bash
+# /app NÃO é bind-mount no rpa-crf-1 (só zoneinfo + /dados), então o cp não apaga nada do host;
+# o src da working tree vai para /app/src2 e o node resolve node_modules subindo até /app.
+docker exec oficialdata-rpa-crf-1 rm -rf /app/src2
+docker cp /var/www/html/docker/rpa/src oficialdata-rpa-crf-1:/app/src2
+docker cp /var/www/html/docker/rpa/ferramentas/cnd-egresso-sonda.mjs \
+  oficialdata-rpa-crf-1:/app/src2/cnd-egresso-sonda.mjs
+# modo `isp` | `direto` (controle no MESMO contêiner, mesmo Chrome), alvo, nº de voltas
+docker exec oficialdata-rpa-crf-1 sh -c 'cd /app && node src2/cnd-egresso-sonda.mjs isp 63112970000107 2'
+```
+
+Por que o `rpa-crf-1` é a bancada certa, e não o `rpa-1`:
+
+- **`RPA_PROXY_ATIVO` do `rpa-1` está proibido** — `--proxy-server` é do CONTÊINER e lido no
+  lançamento, então rotearia ONR/JUCER/TJMG pelo túnel; e recriar o `rpa-1` mata os logins gov.br.
+  O `emissao.js` tem egresso PRÓPRIO e opt-in (`RPA_CND_PROXY`), que é o que a sonda usa.
+- O `rpa-crf-1` já tem a credencial do ISP no `environment` (`RPA_CRF_PROXY_*`, a mesma
+  `RPA_PROXY_ISP_*`), **Chrome 153 real**, `RPA_CHROMIUM` correto, Xvfb `:99` em 1920×1080 e está
+  OCIOSO (58 MiB de 1 GiB). Nenhum segredo vai na linha de comando: a sonda lê do `environment`.
+- A CRF voltou para a revenda em 06/11, então este nó não tem tráfego para atrapalhar.
+- ⚠️ `config.navegador.executavel` cai em `/usr/bin/chromium` por default, que **não existe** nesta
+  imagem — a sonda força `RPA_CHROMIUM=/usr/bin/google-chrome`. Medir o `023` com chromium é medir
+  a variável que já se sabe reprovada.
+- ⚠️ Controle de egresso por `node:https` + `agent`. O `fetch` global do Node ignora `agent` **em
+  silêncio** e o controle sairia DIRETO enquanto a cadeia sai pelo túnel.
+- ⚠️ Conferir `docker stats` antes: timeout de CDP em contêiner cheio não é veredito da origem.
+
+**2. O ROI, com o número real (`provedor_custos`, 07/11).** `cnd_federal` → InfoSimples:
+
+| janela | chamadas | gasto |
+|---|---|---|
+| 30 dias | 24 | **R$ 7,20** |
+| 60 dias | 78 | R$ 22,50 |
+| 90 dias | 117 | R$ 34,20 |
+
+**O teto de economia é R$ 7,20/mês, e a linha está CAINDO** (117 → 78 → 24). São **0,8%** dos
+R$ 915,63 de provedor em 30 dias; 94% do gasto são as três do registro de imóveis
+(R$ 458,77 + R$ 273,30 + R$ 128,72). Contra isso, religar custa:
+
+- **um nó de RPA novo** — `rpa.cnd_federal.base_url` está **vazio**, logo a fonte religada hoje sai
+  pelo `rpa-1`, que é justamente onde não se pode mexer. Seria imagem delta + contêiner, como o
+  `rpa-crf`;
+- **um egresso que funcione**, e não existe: 11 arranjos, 11 `023`;
+- **revisar `rpa.cnd_federal.timeout`** (hoje 45 s; uma volta de `023` custa 50–75 s e nenhuma cabe).
+
+🔴 **Veredito: NÃO religar.** O caminho próprio não está "quase lá" — está barrado, e o prêmio é
+R$ 7,20/mês decrescentes. Reabrir só se o `023` cair por outra razão (a RFB mudar o `siteverify`, ou
+a porta do certificado destravar) **ou** se o volume subir uma ordem de grandeza. O valor da sonda
+acima não é a CND: é que ela responde à MESMA pergunta do `cadastro_pf` (R$ 1,44/30 d, bloqueado pelo
+mesmo hCaptcha) e do login por certificado de SP.
+
+⚠️ **Divergência achada de passagem, no instrumento do ROI.** As 3 emissões do robô em 2026-09-04
+estão em `provedor_custos` como `provedor=rfb_certidoes`, `custo_reais=0.3000`, `billable=true` e
+`preco_cliente_reais=null` — ou seja, o caminho de **R$ 0 de provedor** registrou R$ 0,30 de custo de
+provedor (R$ 0,90 no total). Não há efeito hoje (a fonte está desligada), mas quem religar precisa
+corrigir isso ANTES, senão o próprio ledger que mede a economia vai creditar ao robô o custo da
+revenda. `custoCreditos()` = R$ 0,40 é o preço do PRODUTO e está certo; o que está errado é a
+gravação do custo.
 
 🔴 O cabeçalho abaixo ("NO AR", "`pronta()` = `true`", "conferido em produção") estava **errado**
 desde pelo menos 2026-09-10 — a linha já era comentário naquela data. Motivo real do desligamento:
@@ -398,6 +465,7 @@ satisfeita** (toda sonda tem de imprimir o status do `validar-contribuinte`).
 | Reputação de IP residencial | túnel SOCKS reverso pela máquina do Felipe | ❌ `023` × 3 — **mas ver a ressalva abaixo** |
 | Proxy BR de datacenter | Oracle SP | ❌ |
 | **Perfil corrigido + IP de ISP** (IPRoyal estático, UK) | 2026-10-02, `RPA_CND_PROXY` por ponte do `rpa-ceat`, 3 voltas, CNPJ `33560529000119` | ❌ `023` × 3 (79 s). O ISP alcança a Receita e não muda o veredito |
+| 🔴 **Perfil de produção + ISP estático BRASILEIRO** (IPRoyal dedicado premium, `200.234.132.153`, Rio, AS10704 ML Telecom, Scamalytics 0/100) | 2026-11-07 00h26, `emissao.js` **de produção** por `docker exec` no `rpa-crf-1` (Chrome 153 real, Xvfb 1920×1080, ponte local de proxy, egresso conferido em `api.ipify.org` ANTES da origem), CNPJ `63112970000107`, 2 voltas | ❌ **`023` 2/2** em 47 s. O 11º arranjo. O IP inglês já havia reprovado em 02/10; agora reprova também um IP **brasileiro, dedicado, premium, sem flag de proxy** — o eixo "comprar reputação de egresso" está **fechado**, não só "não testado em BR" |
 | Migrar a VPS para São Paulo | implícito no anterior — o proxy JÁ é SP | ❌ não faça |
 | Proxy residencial de revendedor | IPRoyal comprado (US$ 6,25) | ❌ `.gov` é categoria restrita no setor: IPRoyal exige KYC + US$ 500; Webshare e Decodo, só KYC |
 | Token comprado pronto | `HCaptchaTask` **e** `HCaptchaTaskProxyless` | ❌ |

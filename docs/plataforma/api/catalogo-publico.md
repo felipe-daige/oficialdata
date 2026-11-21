@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-14
+atualizado: 2026-11-10
 owner: OficialData
 tags: [api, catalogo, vitrine, publico, integracao, prospeccao]
 ---
@@ -108,6 +108,71 @@ nenhum — e uma lista paralela seria mais uma coisa capaz de divergir em silên
 Cada cláusula tem `nivel` (`critico`/`atencao`/`info`) e a ordenação põe `critico` primeiro: o que
 muda a decisão de integrar não pode ficar abaixo do que é informativo.
 
+### Procedência: quem EXECUTA a consulta (10/11/2026)
+
+O cartão marca com o selo **Fornecedor externo** a consulta que não roda por caminho nosso, e o
+tooltip do selo diz a frase inteira: *"Consulta realizada por um fornecedor externo à
+OficialData."* É a mesma informação que a Direct Data publica no catálogo dela, e existe pelo mesmo
+motivo: de quem é o SLA, de quem é o formato que pode mudar sem aviso, de quem é a conta que fatura.
+O nome da consulta ganhou tooltip com o nome completo, porque ele agora corta em duas linhas no
+cartão.
+
+| Camada | Artefato |
+|---|---|
+| Classificação | `app/Support/ProcedenciaFonte.php` — única lista de providers externos |
+| Peça visual | `resources/views/components/selo-fornecedor-externo.blade.php` |
+| Estilo | `resources/css/public-site.css` (bloco "Procedência", exige `npm run build`) e `public/css/api-documentacao.css` |
+| Consumidores | `/apis` (cartão e ficha da fonte) e o catálogo do portal (`resources/views/api_docs/index.blade.php`) |
+| Testes | `tests/Unit/Support/ProcedenciaFonteTest.php` · `tests/Feature/CatalogoApiProcedenciaTest.php` |
+
+**Onde fica (11/11/2026, decisão do Felipe):** no **canto do rodapé**, à direita — em `/apis`
+empilhado sobre o chip de estado (`.od-api-card__canto`), no portal logo acima da linha do rodapé
+(`align-self: flex-end`). Visual branco com borda fina cinza, peso normal, para não competir com os
+chips de comportamento ao lado.
+
+🔴 **Não vai na linha do órgão, e não vai dentro do rodapé do portal — as duas foram tentadas e
+medidas.** Na linha do órgão o selo tirava ~140px do título e o nome da consulta passava a cortar já
+na primeira linha ("Cadastro e situação do…"). Dentro do rodapé do portal, preço + selo + "Ver
+contrato" + beta somam ~360px numa caixa de 330px e a linha quebrava em duas.
+
+🔴 **O selo lê o caminho EFETIVO, pelo `CaminhoDiretoResolver`, nunca o `provider()` declarado.**
+A primeira versão lia o declarado e errou três cartões, medidos em 10/11/2026:
+`registradores_certidao` e `registradores_matricula` declaram `infosimples` e rodam no robô nosso do
+RI Digital desde 19/10/2026 — o catálogo atribuía à InfoSimples justamente as duas consultas que a
+memória do ONR manda não atribuir a ela; e `cnd_estadual` é **uma chave com dois caminhos**, então
+`cnd-estadual-mg` (SEFAZ nossa pelo canal API) aparecia como revenda ao lado de `cnd-estadual-pa`,
+que é revenda de verdade. Por isso o alvo importa: `uf` escolhe o portal e `canal` escolhe o produto
+— é o mesmo motivo pelo qual [`FaixaPrecoApi`](precos-por-faixa-e-protestos.md) precifica por UF.
+
+⚠️ **Procedência não é faixa de preço.** `FaixaPrecoApi` classifica o mesmo `provider()` em faixas
+de CUSTO e o docblock dela proíbe publicar aquilo; procedência nasceu para ser publicada. As duas
+listas existem separadas porque `rpa_onr` é provedor **pago** (emolumento) e, ao mesmo tempo,
+caminho **nosso**: decidir o selo pela faixa marcaria o RPA do ONR como fornecedor externo.
+
+Provider desconhecido cai em "integração própria" para não derrubar uma página pública — e quem
+fecha o buraco é o teste: todo provider de `api.provedores_pagos` precisa estar classificado como
+externo ou em `ProcedenciaFonte::PROPRIOS_PAGOS`, senão a suíte falha.
+
+**Medido em 10/11/2026:** 252 consultas no catálogo, **76 com selo** (74 InfoSimples + Sollos +
+`minhareceita`); no portal da API, **13 dos 26 endpoints**.
+
+### Endpoint do cartão: uma linha, e quem encolhe é o prefixo (10/11/2026)
+
+No catálogo do portal o caminho (`POST /v1/consultas/{slug}`) **não quebra linha**. Medido: a
+1440px a caixa tem 329px e `POST /v1/consultas/processos-tjmg-primeiro-grau` pede 395px — 13 dos 53
+cartões viravam duas linhas, e a 390px, 16. Com 14px de piso tipográfico e três colunas, o texto
+simplesmente não cabe; a saída foi escolher **o que** se corta.
+
+Corta-se o **prefixo**, nunca o fim: `text-overflow: ellipsis` no elemento inteiro comeria o slug,
+que é a única parte que identifica a fonte. O `<p>` virou flex com duas peças —
+`.api-ref-endpoint__inicio` (método + caminho sem o último segmento) encolhe com reticências, e
+`.api-ref-endpoint__fim` (o slug) tem `flex: none`. Em tela larga nada é cortado; apertado, sai
+`POST /v1/…/processos-tjmg-primeiro-grau`. O caminho completo está no `data-od-tip` do próprio
+`<p>` — por isso ele **não** leva `overflow: hidden`, que recortaria o `::after` do tooltip.
+
+Conferido a 1440 / 1250 / 1000 / 390px: zero cartões em duas linhas, zero slugs cortados, sem
+overflow horizontal no cartão nem no documento.
+
 ### `site` ≠ `referencia_url`
 
 `config/orgaos.php` ganhou `site` — a página oficial do órgão, **exposta** ao usuário. Em 24 das 36
@@ -158,6 +223,19 @@ Conferido em 2026-08-21, contra a produção:
 | Header a 1024 / 1280 / 1440px com o link novo | 71px, sem quebra de linha |
 | 88 cards no DOM a 390px | ok |
 
+Conferido em 2026-11-10, na produção, com Chrome headless (`prefers-color-scheme` emulado e
+`availableHoverTypes` forçado, porque headless reporta `hover: none` e a regra de toque esconde o
+tooltip):
+
+| O quê | Resultado |
+|---|---|
+| `/apis` claro e escuro, 1440px · `/docs` claro e escuro | selo e tooltip legíveis nos quatro |
+| `/apis` a 390px | sem overflow; tooltip oculto por `@media (hover: none)` |
+| Contraste do tooltip no escuro | 🔴 **defeito achado e corrigido**: `color: #ffffff` fixo com `background: var(--od-ink)` — no escuro o token vira o texto CLARO e a bolha ficava branca com letra branca. Par invertido (`--od-ink` / `--od-paper`) |
+| Cartões com selo | `/apis` 76 de 252 · `/docs` 13 de 26 |
+| `cnd-estadual-mg`, `certidao-inteiro-teor`, `visualizacao-matricula` | sem selo (caminho nosso) |
+| `cnd-estadual-pa` | com selo (revenda) |
+
 ⚠️ **Armadilha de ambiente encontrada no caminho:** renderizar a view por `artisan tinker` compila o
 Blade como **root** dentro do container, e o `www-data` não consegue reescrever o arquivo depois —
 a página passa a dar **500 `Permission denied`** enquanto o `tinker` continua devolvendo 200. O
@@ -174,8 +252,26 @@ sintoma acusa o código e o defeito é de dono de arquivo. Conferir com
 | 2026-08-21 | Aviso de estágio acima da lista, nenhuma fonte "integrável" | A API não existe; anunciar porta que não abre é o defeito da Fase 7 |
 | 2026-08-21 | `site` novo em vez de reusar `referencia_url` | 12 marcas apontam para licença de logo no Wikimedia |
 | 2026-08-21 | Página pública, sem redirect de logado | Referência técnica, como `/consulta` |
+| 2026-11-10 | Selo de fornecedor externo + tooltip, igual ao que a Direct Data publica | Procedência muda a decisão de integrar; o integrador tem direito de saber de quem é o SLA |
+| 2026-11-10 | Selo lê o caminho efetivo (`CaminhoDiretoResolver`), não o `provider()` declarado | O declarado é o pior caminho: errava as duas do RI Digital e a CND estadual de MG |
+| 2026-11-10 | `minhareceita` leva selo, com rótulo próprio ("Base pública aberta") | A base é aberta e grátis, mas quem responde é terceiro — "integração própria" ali seria falso |
+| 2026-11-10 | Tooltip só no hover; a frase inteira em texto na página da fonte | Toque não tem hover, e o selo não pode ser o único lugar onde a informação está |
 
 ## Log
+
+- 2026-11-11 — [x] Selo de procedência movido para o canto do rodapé (à direita) nos dois
+  catálogos, com acabamento branco de borda fina. Duas posições foram descartadas por medição: na
+  linha do órgão cortava o nome da consulta; dentro do rodapé do portal quebrava a linha em duas.
+
+- 2026-11-10 — [x] Endpoint do cartão do portal em uma linha só: o prefixo encolhe com reticências
+  e o slug fica inteiro (`.api-ref-endpoint__inicio` / `__fim`), com o caminho completo no tooltip.
+  Antes, `overflow-wrap: anywhere` partia o caminho no meio em 13 cartões a 1440px e 16 a 390px.
+
+- 2026-11-10 — [x] Procedência publicada: selo **Fornecedor externo** com tooltip no cartão de
+  `/apis` e no do portal da API, tooltip com o nome completo da consulta e a frase em texto na ficha
+  da fonte. Classificação única em `App\Support\ProcedenciaFonte`, lendo o caminho efetivo pelo
+  `CaminhoDiretoResolver` (três cartões estavam errados pelo `provider()` declarado). Claro/escuro e
+  desktop/celular conferidos em headless; corrigido o tooltip invisível no tema escuro.
 
 - 2026-10-14 — [x] Atalho Criar token no hero público e destino direto na documentação API; visitante segue para login. Chromium desktop/celular claro/escuro, foco e hover aprovados, sem emitir credenciais.
 

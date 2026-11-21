@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-02
+atualizado: 2026-10-01
 owner: OficialData
 tags: [provedor, tjse, smokes]
 ---
@@ -47,6 +47,12 @@ Configuração final do código, gate habilitado apenas em memória durante a so
 Material preservado integralmente, com SHA-256 conferido, fora da pasta de ativos. Os registros de execução anteriores permanecem intactos. Caminhos atuais:
 
 - `assets-privados/smokes/eproc-expansao-20261001` → `storage/app/arquivo-assets-20261015/historico-referencia/smokes/eproc-expansao-20261001`.
+
+## 2026-11-01 — classificação documental PF do kit
+
+Fonte eproc 1º aceita PF, mas as provas examinadas são CNPJ/OAB/número. Positivo CPF não localizado; não estender resultados ao 2º grau nem a processos restritos. Host de download, sessão e captcha permanecem requisitos próprios, sem novo teste nesta revisão.
+
+Referências: [contrato eproc](eproc.md) e [ledger](eproc-smokes.md). Revisão local; nenhuma nova chamada/consulta/emissão ou gasto. Preset PF não foi habilitado.
 
 ## 2026-11-02 — positivo por CPF no eproc de 1º grau, em laço fechado
 

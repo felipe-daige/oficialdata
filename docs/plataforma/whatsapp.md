@@ -1,9 +1,45 @@
 ---
 status: em-andamento
-atualizado: 2026-10-27
+atualizado: 2026-10-28
 owner: felipe
 tags: [whatsapp, evolution, chat, comercial, suporte]
 ---
+
+## Navegação compartilhada de Comunicação — 19/10/2026
+
+- [x] Inbox usa o mesmo cabeçalho, abas e superfícies de Clientes novos/Funil/Novidades (`x-comunicacao.pagina`). Altura acompanha o cabeçalho real, inclusive no celular. `initWhatsapp` volta a ligar o nó restaurado pelo SPA com guarda por elemento; cleanup encerra SSE/observers e invalida respostas pendentes de lista/conversa. Rascunho por ator/conversa preservado apenas na memória da aba.
+
+Log: 19/10/2026 — [Estrutura e navegação SPA de Comunicação](perfil-marketing.md#estrutura-compartilhada-de-comunicação--19102026), sem envio a contatos reais nesta revisão.
+
+## Navegação compartilhada de Comunicação — 19/10/2026
+
+- [x] Inbox usa o mesmo cabeçalho, abas e superfícies de Clientes novos/Funil/Novidades (`x-comunicacao.pagina`). Altura acompanha o cabeçalho real, inclusive no celular. `initWhatsapp` volta a ligar o nó restaurado pelo SPA com guarda por elemento; cleanup encerra SSE/observers e invalida respostas pendentes de lista/conversa. Rascunho por ator/conversa preservado apenas na memória da aba.
+
+Log: 19/10/2026 — [Estrutura e navegação SPA de Comunicação](perfil-marketing.md#estrutura-compartilhada-de-comunicação--19102026), sem envio a contatos reais nesta revisão.
+
+## CADDI (Alexandre) — negociação em 27–28/10/2026
+
+- [x] Software house contábil (lead 639, `alexandre@caddi.com.br`, pedido de teste em 22/10, sem conta).
+  Conversa64. Quer, no sistema próprio, Situação Fiscal RFB (PDF do e-CAC), CND RFB e PDF da IE.
+  Situação Fiscal recusada: indicado o Integra Contador do SERPRO, com o Termo de Autorização
+  (procuração fica com a contabilidade) como hipótese a confirmar com eles
+  ([catálogo SERPRO](../provedores/serpro/catalogo.md)). Objeção de preço (100 clientes).
+  Proposta enviada (mensagem1004, lida): 7 dias de CND RFB + IE grátis e 100 consultas das demais
+  certidões; depois R$ 0,99 por CND/IE sem mensalidade (~R$ 198/mês para 100 clientes). Custo médio
+  em 60 dias: `cnd_federal` R$ 0,29, `sintegra` R$ 0,22. ⚠️ CND e IE ainda não estão na API
+  (prometidas sem custo de desenvolvimento) e R$ 0,99 sem mensalidade exige acordo personalizado.
+- [x] 28/10/2026 — Sem resposta desde 27/10, enviado texto aprovado pelo responsável: retorno sobre o
+  material, 15 min na quinta (10h ou 15h) ou sexta, e cadastro em `/cadastro` para liberar o teste.
+  Mensagem1104, ator1, `delivery_ack` às 15:42 UTC. Aguardando resposta e criação da conta.
+- [x] 28/10/2026 — Ele aceitou quinta 29/10 às 15h e levantou o custo: um cliente deles tem 300
+  empresas e um lote "estouraria o limite mensal". Resposta aprovada: reunião confirmada (link a
+  enviar), R$ 0,99 sem teto mensal, lote de 300 = 600 consultas, CND federal vale 180 dias
+  (`config/certidoes.php`) e pedido de estimativa de volume para preço por faixa. Mensagem1124,
+  ator1, 22:19 UTC. Para a reunião: `cnd_federal` em 30 dias teve 611 (sem emissão online) em ~1
+  de cada 6 alvos; API limita 5 consultas em voo por conta (`api.em_voo`).
+
+Log: 2026-10-28 — CADDI: proposta CND/IE a R$ 0,99 enviada em 27/10; retomada para marcar reunião.
+Log: 2026-10-28 — CADDI: reunião marcada para 29/10 às 15h; respondida a dúvida de custo por volume.
 
 ## Djalma Garcia — resposta em 20/10/2026
 
@@ -39,8 +75,129 @@ Log: 2026-10-19 — Respondida a pergunta de Alessandro sobre o contato da Const
   semanal) e abertura para ajustar cobertura ou valor. Mensagem957, ator1, conversa46, `delivery_ack`
   confirmado minutos depois. Sem anexo, sem oferta grátis.
 
+- [x] 28/10/2026 — Ele respondeu (mensagem1100, 13:23 UTC): "Bom dia, tudo bem? Consegue melhorar esses
+  valores?". Primeira resposta desde 17/10. Antes de dar número, o responsável aprovou perguntar o USO:
+  se o aviso de ação nova vai ser guardado/apresentado a alguém ou é decisão interna dele. A resposta
+  decide o mecanismo — certidão oficial (documento com fé pública) ou acompanhamento no sistema do
+  tribunal —, e os dois foram oferecidos no texto sem pedir que ele escolha a implementação.
+  Mensagem1102, ator1, conversa46, enviada às 14:59 UTC por `WhatsappController::enviar`, ID
+  `3EB03800E0D076D81ED191` confirmado pela Evolution. Sem saudação (pedido do responsável), sem anexo,
+  sem número e sem desconto prometido.
+
+  Custo medido antes de responder, contra o ledger `provedor_custos` (60 dias), não contra
+  `advocacia.custo_medido_captcha` — a tabela de referência carimba R$ 0,06 em todo robô com captcha e
+  superestima: a média real é R$ 0,0100 no e-SAJ, R$ 0,0151 no eproc e R$ 0,0100 na certidão SAJ. No
+  mesmo sistema, **certidão e consulta custam igual**; a certidão TJSP fecha o ciclo a R$ 0,01 pelo
+  caminho próprio (`protocolo_direto` = true nos dois provedores, provado em
+  `certidao_tjsp_civel_direta`: 4 chamadas, R$ 0,04). Para os 6 documentos, varredura semanal nacional:
+  R$ 71,55/mês no pacote inteiro, dos quais **R$ 55,77 (78%) são as 9 processuais ainda na InfoSimples**
+  — TSE, TRF2, TRF5, MP-SP inquérito civil, CARF, COMPROT, CADE, CVM e CNJ SEEU, todas de nicho e
+  nenhuma tribunal estadual. Sem elas: R$ 15,77/mês pela consulta, R$ 8,05/mês pela certidão. A R$ 109
+  a oferta atual rende +10%, abaixo do piso de 20% (`margem_minima_pct`); com o recorte, +83%.
+  Pendências levantadas e não executadas: tirar as 9 de nicho da varredura periódica, apurar por que a
+  revenda ainda é escolhida nas 11 certidões que já têm gêmea própria (`certidao_tjsp_falencias` rodou
+  10× a R$ 0,24 contra 3× a R$ 0,01 da direta), desligar os 3 restos fora da vitrine
+  (`tjsp_primeiro_grau`, `tjsp_segundo_grau`, `tjrj_eproc_processos`, R$ 8,44 em 60 dias) e conferir a
+  matriz PF/PJ das certidões (ele tem 3 CPF e 3 CNPJ). Vigilância por certidão **não existe**:
+  `VigilanciaPartes` é travada em `FonteProcessual` em 7 pontos.
+
 Log: 2026-10-19 — Enviadas ao Germano a saudação e a mensagem de retorno aprovadas, em duas mensagens e com entrega confirmada.
 Log: 2026-10-27 — Último toque ao Germano sobre o monitoramento de partes (mensagem957).
+- [x] 28/10/2026 — Ele respondeu (mensagem1105, 16:02 UTC): "Eu preciso do que for mais rápido. Se
+  identificar a distribuição do processo, eu preciso saber o número e tribunal para ação interna minha".
+  Isso descarta a certidão como produto: ele não quer o documento, quer velocidade e o número para agir.
+  Fica a consulta processual, que já entrega número + tribunal + grau — **sem obra nova**. Proposta
+  enviada com aprovação do responsável em três faixas, para os 6 documentos (3 CPFs e 3 CNPJs),
+  mensalidade fixa: **R$ 89** semanal em tudo · **R$ 99** TJSP todo dia útil e semanal nos demais ·
+  **R$ 189** a cada 3 dias em tudo. Mensagem1110, ator1, conversa46, 16:49 UTC, ID
+  `3EB07C85844AF0F55754A3`. Sem anexo e sem fidelidade. O texto também abre o ecossistema
+  (movimentações, prazos e audiências, cálculos, organização por cliente/pasta, publicações por OAB em
+  forma condicional) sem citar preço de plano, para não competir com a decisão de ritmo.
+
+  **Ele nunca falou de cadência** — a semanal foi nossa, na 758/759. Daí as três faixas em vez de uma
+  oferta: a pergunta do ritmo virou escolha comercial. 🔴 **Escada completa NÃO foi oferecida de
+  propósito:** publicar 39/49/69 (15, 30 e 60 dias) entregaria a quem acabou de pedir desconto um corte
+  de R$ 38/mês que ele não pediu — o custo quase não cai com a cadência lenta, então o ganho cai com o
+  preço. A faixa é estreita e a mais barata é R$ 89.
+
+  Três correções de custo medidas nesta sessão, todas contra `provedor_custos` (60 dias):
+  (1) a **diária conta dias ÚTEIS (~21)**, não 30 — `verificacoesNoMes()` usa
+  `CalendarioForense::diasUteisNoMes()`, e com isso "tudo diário" custa R$ 76,48/mês e não R$ 110,79;
+  (2) o **TJBA saiu do pacote** — 8 sistemas, R$ 0,140 por documento, os mais caros da carteira própria,
+  e ele nunca citou a BA; sem ele o pacote é de 38 fontes e 18 tribunais (15 estaduais, incluindo o DF,
+  mais TRF1/TRF4/TRF6), a R$ 0,468 por documento por varredura;
+  (3) margem de 70% é **piso, nunca teto** — com imposto+gateway de 15% o teto absoluto é 85%, então
+  exigir 70% equivale a custo ≤ 15% do preço. Nas cadências lentas a margem passa de 70% sozinha, e
+  baixar preço para "bater 70%" destruiria receita (60 dias a 70% = R$ 12 de preço e R$ 8 de ganho,
+  contra R$ 82 de ganho a R$ 99). Onde 70% não cabe: 3 dias exige R$ 189 e diária exige R$ 510.
+  Resultado das faixas enviadas: R$ 63,49 (71,3%) · **R$ 69,99 (70,7%)** · R$ 132,18 (69,9%).
+
+  Mercado conferido no mesmo dia: a **Judit** faz o mesmo produto (monitoramento de novas ações por
+  CPF/CNPJ/OAB/termo) a R$ 6–7 por documento/mês, **mas só dentro de plano Enterprise de R$ 500 ou
+  R$ 1.000/mês**; o "ilimitado" da **Jusfy** (R$ 47/117/227) é por OAB do próprio advogado, não por
+  parte de terceiro; o **Escavador** (R$ 2,50–3,30/processo/mês) exige o número do processo, que é
+  justamente o que ele quer descobrir. Ninguém vende descoberta por parte no varejo nesse volume — as
+  faixas de R$ 89–189 não são caras, são a única porta de entrada.
+
+  Cadências suportadas: **1, 3, 7 e 30 dias** (`VigilanciaPartes::precos()`, config
+  `monitoramento_processos.vigilancia_parte.precos`). 15 e 60 dias foram pedidos pelo responsável e
+  **não foram implementados**: 15 é config puro (a chave do array é a cadência, a validação segue por
+  `Rule::in`, `verificacoesNoMes(15)` já devolve 2); 60 exige código, porque
+  `max(1, (int) floor(30/$dias))` devolve **1** para 60 e trataria dois meses como um mês — preço igual
+  ao mensal e tela prometendo varredura que não acontece. Conserto é float no retorno, os três pontos
+  que multiplicam por ele e o rótulo. Decisão de preço e de escopo ainda pendente com o responsável.
+
+- [x] 28/10/2026 — Escopo real declarado por ele (mensagens1112/1117/1118/1119): **TJSP, TRT2 e TRT15**
+  com pesquisa de processos novos todo dia útil e semanal nos outros; **movimentações dos processos
+  localizados**; cíveis e reclamações trabalhistas; e a pergunta se dá para monitorar Procon, SUSEP e
+  CEJUSC. Proposta final aprovada pelo responsável em três ritmos, 6 documentos, 25 processos de
+  acompanhamento inclusos: **R$ 139** (SP todo dia útil, outros semanal) · **R$ 99** (tudo semanal) ·
+  **R$ 69** (tudo a cada 15 dias). Mensagem1121, ator1, conversa46, 17:44 UTC, ID
+  `3EB02FCEEA0FF568FC1B9F`. Margens 70,9% · 70,3% · 75,2% (ganho de R$ 98,59 · R$ 69,59 · R$ 51,92).
+  A quinzenal subiu de R$ 49 para R$ 69 por decisão do responsável: a R$ 49 o custo cai só R$ 8 contra
+  R$ 50 de preço, então o piso barato financiava desconto com dinheiro nosso e era o número que um
+  pedido de desconto tende a escolher.
+
+  🔴 **Descoberta trabalhista por CPF/CNPJ não existe por consulta processual.** Medido: as 44 fontes
+  `trt*_pje_consulta_api` e a `trt_processos` (InfoSimples) têm `aceitaBuscaPorDocumento() = false`, e
+  por isso `VigilanciaPartes` não as escolhe (`cobreDestinoPorDocumento` filtra pela mesma pergunta). O
+  endpoint `/processos/consultaterceiros` do PJe-JT **aceita** `cpfParte`/`cnpjParte`/`nomeParte`, mas
+  devolve `400 SJT-004` sem login e a rota do SPA tem `canActivate` — é gate de autenticação, não
+  ausência de índice. O caminho vendido é a **CEAT** (`ceat_trt_direta`, robô próprio, R$ 0,015), que
+  lista as ações em andamento por documento. ⚠️ A CEAT resolve por REGIÃO: SP tem dois TRTs (TRT2 = 46
+  municípios da Grande SP e Baixada; TRT15 = os outros 599), a fonte recusa chutar e por isso as duas
+  regiões são duas chamadas — foi o que o texto prometeu.
+
+  🔴 **DJEN por nome foi avaliado e REJEITADO para este caso**, apesar de ser grátis e nacional: ele
+  traz publicação, não distribuição (ação nova pode só aparecer semanas depois, ou nunca sem
+  intimação), casa por nome e não por documento (nome comum e variação de razão social erram para mais
+  e para menos), o item não traz CPF/CNPJ para confirmar identidade, e volume alto viraria ruído para o
+  cliente e custo de confirmação para nós. Fica como aposta separada e sinal extra, nunca como base. O
+  `DjenClient` hoje só manda `numeroOab`; o filtro por parte não foi medido.
+
+  **Procon, SUSEP e CEJUSC: nenhuma fonte** (busca no registry por procon, susep, cejusc, consumidor,
+  bacen, anatel, aneel e ans devolveu zero). O texto diz que estamos **estudando a viabilidade**, sem
+  prazo — compromisso assumido com o cliente, registrado no backlog.
+
+  Custos por varredura dos 6 documentos (ledger 60d): TJSP e-SAJ dois graus R$ 0,120 · CEAT TRT2+TRT15
+  R$ 0,180 · outros 16 tribunais R$ 2,688 · movimentações de 25 processos R$ 0,375.
+
+  🔴 **Duas obras ficam devendo se ele fechar:** a **CEAT recorrente** (o motor de vigilância só aceita
+  `FonteProcessual`, então certidão não roda em ciclo — ou programa, ou alguém roda a varredura
+  trabalhista à mão) e a **cadência de 15 dias**, que ainda não existe em
+  `monitoramento_processos.vigilancia_parte.precos`.
+
+Log: 2026-10-28 — Germano pediu desconto; perguntado o uso do alerta antes de dar valor (mensagem1102), com o custo real das fontes medido no ledger.
+Log: 2026-10-28 — Germano escolheu velocidade e número do processo; proposta de R$ 89/99/189 por ritmo enviada (mensagem1110), com TJBA fora do pacote e 70% de margem como piso.
+- [x] 28/10/2026 — Ele perguntou se as certidões de TRT2 e TRT15 são diárias (mensagem1122, 18:43 UTC).
+  Confirmado que sim no plano de R$ 139 (todo dia útil, junto com o TJSP), e que nos outros dois elas
+  acompanham o ritmo do plano; oferecida também a mistura (trabalhista diário, resto semanal), que
+  custa R$ 17,04 e renderia R$ 101,11 a R$ 139 (72,7%). Mensagem1123, ator1, conversa46, 19:07 UTC, ID
+  `3EB09A32394E68ACE4186B`. A CEAT diária já estava no custo da faixa: 2 regiões × 6 documentos ×
+  R$ 0,015 × 21 dias úteis = R$ 3,78/mês.
+
+Log: 2026-10-28 — Escopo fechado (TJSP/TRT2/TRT15 + movimentações, cível e trabalhista); proposta de R$ 139/99/69 enviada (mensagem1121), trabalhista pela CEAT porque nenhum TRT busca por documento.
+Log: 2026-10-28 — Confirmado a ele que TRT2/TRT15 são diários na faixa de R$ 139 (mensagem1123); spec da CEAT recorrente escrita em `docs/superpowers/specs/2026-10-28-vigilancia-por-certidao-ceat-design.md` (local).
 
 ## Nelson Assouf — retomada em 27/10/2026
 

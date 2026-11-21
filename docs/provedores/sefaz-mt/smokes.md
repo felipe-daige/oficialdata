@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-11-03
+atualizado: 2026-11-10
 owner: OficialData
 tags: [provedor, evidencias, sefaz-mt]
 ---
@@ -13,6 +13,9 @@ Ledger **append-only**: uma linha por ato na origem, com data, alvo, desfecho, c
 evidência. Nunca reescrever entrada anterior; nunca guardar segredo ou sessão aqui.
 
 🟢 **MT emite por caminho próprio desde 31/10/2026**, a R$ 0 por ato — a UF mais barata das cinco.
+✅ **ABERTO ao cliente em 10/11/2026** (gate `cnd_estadual_direta_mt` descomentado + endpoint de API
+`POST /v1/consultas/cnd-estadual-mt`), depois do segundo ato e do conserto da tela de espera — ver
+a última seção.
 
 ## ✅ Primeiro ato — 31/10/2026, certidão emitida
 
@@ -143,3 +146,55 @@ Lote local ampliado para20intenções nestaUF, quatro ondas de5emvoo: excesso429
 sem débito extra,20protocolos distintos e arquivos entregues. RespostasHTTP simuladas;
 isso mede a aplicação, não vazão/concorrência/disponibilidade sustentadas daSEFAZ.
 Terceiros/desfechos/recuperação e abertura conjunta continuam pendentes. Evidências: `assets-privados/sefaz-estaduais-sequencia0347-20261103/`.
+
+## ✅ 10/11/2026 — dois atos, um abandonado e um emitido, e o MT ABRIU
+
+Autorizado pelo Felipe (*"permito smoke pago"* e *"essa mt ai voce pode abrir se funciona"*). Alvo
+**nosso** (CNPJ da OficialData). **Dois atos na origem no mesmo dia**, e os dois ficam registrados —
+o ledger é append-only e um requerimento aberto é ato, mesmo sem documento na mão.
+
+### Ato 1 — 00:28:39 · requerimento ABERTO e ABANDONADO
+
+| Campo | Valor |
+|---|---|
+| Desfecho | `retry` em **0,47 s**, com o requerimento já aberto na origem |
+| Custo | R$ 0 |
+| Documento | **nenhum** — o ato foi feito e o resultado nunca foi buscado |
+| Evidência | `assets-privados/smokes/2026-11-10-sefaz-mt-abertura/mt-requerimento-abandonado.html` (2.498 B) |
+
+🔴 **Causa: a tela de espera mudou de forma, e a nossa expressão exigia a parte que desapareceu.**
+No ato de 31/10 ela vinha como `content="15;url=…ServletRotdAberto?numeroSolicitacaoCnd=N"`. Em
+10/11 veio apenas `content="15"` — refresh sem destino, que em HTML quer dizer *recarregue esta
+mesma URL*. O `SefazMtCndProvider::ESPERA` exigia `;\s*url=`, então o `preg_match` falhava,
+`aguardarRequerimento()` devolvia a própria tela de espera e ela caía no desfecho desconhecido.
+
+É o pior desfecho possível desta fonte — **ato feito na origem, documento abandonado** — e ele fazia
+a UF parecer não homologada quando o que mudou foi um atributo de HTML. Corrigido no mesmo dia: a
+`url=` virou opcional e, sem ela, o provider repete o **GET** da mesma URL (nunca o POST, que
+emitiria uma segunda certidão). O caso sem destino só é seguido quando a página se identifica como
+REQUERIMENTO (`ESPERA_SEM_URL`), para um refresh de página de erro não gastar as quatro voltas.
+
+### Ato 2 — 00:30:41 · certidão NEGATIVA emitida
+
+| Campo | Valor |
+|---|---|
+| Data | 10/11/2026, 00:30:41 (hora da origem) |
+| Alvo | CNPJ próprio, `6311297…0107` |
+| Desfecho | **NEGATIVA** |
+| CND nº | **0065762225** |
+| Autenticação | `2MUA9LT2U2L9B292` — conferível em `www.sefaz.mt.gov.br` ou `www.pge.mt.gov.br` |
+| Emissão / validade | 10/11/2026 → **08/01/2027** |
+| Tempo real | **30,65 s** (a espera que a própria origem manda cumprir) |
+| Custo | **R$ 0** — nem certidão, nem captcha, nem OCR |
+| PDF | 10.287 B, SHA-256 `5548ff673fa4234845b6147b3679c3adad54b07104ad5e7215530638ae591d5f` |
+| Evidência | `assets-privados/smokes/2026-11-10-sefaz-mt-abertura/mt-63112970000107-20261110-043056.pdf` |
+
+### O que a abertura mudou
+
+1. **Gate `cnd_estadual_direta_mt` descomentado** em `config/advocacia.php`. Isto tira o MT da
+   InfoSimples **também na tela**, que é o efeito normal deste gate — economiza os R$ 0,28 por
+   chamada que a revenda custava.
+2. **`POST /v1/consultas/cnd-estadual-mt` aberto ao cliente**, faixa própria R$ 0,33 avulso / R$ 0,19
+   no Integrador. `EspecificacaoCndEstadualMt::integravel()` passou a declarar `true`.
+3. MT é a **terceira** UF vendida da família por UF, depois de MG e RS, e a **primeira aberta fora
+   da "virada conjunta"** de 30/10 — por decisão explícita do Felipe, caso a caso.

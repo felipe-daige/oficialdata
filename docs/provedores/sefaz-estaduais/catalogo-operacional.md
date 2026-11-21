@@ -76,6 +76,21 @@ integrado/A1→contexto204/refresh200→formulário próprio reais emChrome novo
 original/API20 porrecuperação preservados. Jobintegral/capacidade ainda pendentes, runtimeSE
 emitirfalse. Não alterar disponibilidade pública pela nova prova parcial. Ver[matriz](portais-uf.md).
 
+### Piloto web administrativo — 04/11/2026
+
+O pedido explícito de um segundo card cria `cnd_estadual_propria` (**CND Estadual — própria**).
+A fonte atual permanece com seus caminhos e gates. O novo card é restrito ao **ator admin**,
+inclusive quando opera outra conta; ser membro de uma conta cujo responsável é admin não
+concede acesso. A autorização é conferida também antes da execução na fila.
+
+O piloto usa uma UF por alvo, mantém blocos/resultados separados e não recorre à revenda.
+Readiness técnico é independente do gate público: a seleção admite apenas os executores
+explicitamente mapeados e configurados, respeitando tipos de documento e alvos de cada UF.
+SP, PE, AL e SC continuam fora da emissão deste piloto enquanto persistirem os bloqueios
+documentados. Preço/cota usam a referência existente de CND estadual; o novo card não integra
+kits nem autoriza abertura pública conjunta. Provas de emissão e limites continuam nos ledgers
+estaduais, sem inferir homologação de `pronta()` ou da presença do card.
+
 - [Resolver do caminho direto](../../../app/Services/Consultas/CaminhoDiretoResolver.php): a seleção pode depender de UF, município, alvo e sessão; ter par não significa fallback automático.
 - [Resolver de providers](../../../app/Services/Consultas/ProviderResolver.php): execução concreta e envelope observado.
 - [Catálogo comercial](../../../app/Services/Advocacia/CatalogoFontesAvulsas.php): seleção/preço/acordo; não copiar valores para outra autoridade.

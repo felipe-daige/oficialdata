@@ -1,11 +1,15 @@
 ---
 status: em-andamento
-atualizado: 2026-11-05
+atualizado: 2026-11-18
 owner: OficialData
 tags: [judicial, tribunal, tjes]
 ---
 
 # TJES — memória de cobertura
+
+**Processos por CNPJ, 18/11/2026:** pelo PDPJ do CNJ (`pdpj_processos_tjes`), base nacional filtrada por este
+tribunal, R$ 0, na varredura PJ e na busca nacional. Capa e último ato, sem a trilha; CPF sem prova.
+Contrato e prova: [CNJ](../cnj/README.md#pdpj-fonte-por-tribunal--18112026).
 
 [Estados](../tribunais/estados.md) · [Convenções e índice](../tribunais/README.md) · [Fontes nacionais](../tribunais/fontes-nacionais.md)
 

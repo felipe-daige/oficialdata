@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-25
+atualizado: 2026-11-13
 owner: OficialData
 tags: [judicial, tjce, pje, contrato]
 ---
@@ -23,10 +23,34 @@ Fazenda Pública de Fortaleza), monitorado desde 21/09/2026: 89 atos no PJe do 1
 
 ## Escopo
 
-- **Só por número, 1º e 2º grau.** Sem busca por CPF/CNPJ (a relação do PJe para em 30) e fora da
-  vitrine (`advocacia.grupos.processual`); liberadas só para o motor.
+- **Por número, 1º e 2º grau.** O 2º grau segue só por número e fora da vitrine.
+- **Por CPF/CNPJ, só o 1º grau, desde 13/11/2026** (seção abaixo): card na vitrine
+  (`advocacia.grupos.processual`) e fonte da varredura para PF e PJ. Chave
+  `consultas.providers.tjce_pje.busca_documento` (env `TJCE_PJE_BUSCA_DOCUMENTO`); desligada, o card
+  sai junto. O monitoramento continua lendo o processo pelo número (`VarreduraProcessos`).
 - Os dois graus são irmãs do mesmo provider, sem custo: a varredura lê o outro grau em toda passada e
   acompanha o recurso (`VarreduraProcessos::acompanharOutroGrau`).
+
+## Busca por documento (1º grau) — 13/11/2026
+
+Medido do egresso de produção, sem captcha, R$ 0,00:
+
+- Campo `fPP:dpDec:documentoParte`. 🔴 **Só com pontuação**: `00.000.000/0001-91` acha, `00000000000191`
+  devolve a tabela vazia sem mensagem, igual a um nada consta. O provider sempre formata.
+- Teto de **30** por busca, os mais antigos, com aviso num `div.alert-danger` ("somente os 30
+  primeiros"). O `div.alert-info` fixo da página não é aviso de busca. Outro texto em
+  `alert-danger` é falha da fatia, nunca vazio.
+- Filtro de data de autuação (`dataAutuacao{Inicio,Fim}InputDate`, `dd/mm/aaaa`) funciona. A relação
+  cortada é dividida ao meio, mais recente primeiro, até caber. Dia único acima de 30, orçamento
+  (`max_buscas` 12) ou tempo (`tempo_max_s` 150) esgotados viram `periodos_pendentes` no mesmo
+  formato do TJBA, e o card diz "Lista incompleta".
+- A linha da relação já traz classe, `SIGLA NÚMERO - Assunto`, "ATIVO X PASSIVO" e o último ato;
+  a ficha é aberta nos 3 primeiros (`max_fichas`).
+- Uma busca = 2 requisições (formulário + POST). Banco do Brasil: 279 processos em 12 buscas, 73 s,
+  sem queda de TLS, 13 períodos pendentes declarados. PF: 2 processos em 1 busca, 8,6 s, com fichas.
+- 2º grau respondeu ao CNPJ (30, com aviso), mas a prova de CPF é do 1º grau; segue fechado.
+
+Prova de CPF e medições: [smokes](smokes.md#2026-11-13--pje-1º-grau-acha-pf-por-cpf-laço-fechado-r-000).
 
 ## Roteamento entre PJe e e-SAJ
 

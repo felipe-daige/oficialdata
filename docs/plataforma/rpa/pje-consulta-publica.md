@@ -27,6 +27,8 @@ As observações de setembro abaixo descrevem a família RPA daquela medição.
 reprovava com `CAPTCHA_VISIVEL` os portais da família `hcaptcha` (TJBA, TRF1, TRF6): três tribunais
 GRATUITOS declarados como fechados por defeito nosso. Hoje a comparação é regex e aceita as três
 famílias. Fora mesmo seguem TJRR e TRF5, que rodam uma versão de PJe sem `executarReCaptcha()`.
+**Remedido em 15/11/2026:** o TRF5 mudou para `pje{1,2}g.trf5.jus.br/pjeconsulta` e hoje tem `if (false)`;
+o 2º grau roda pelo `pje_legado` ([ledger](../../provedores/trf5/smokes.md)).
 
 ### 🔴 O TJBA: a causa era outra, e foi medida em 2026-09-19
 

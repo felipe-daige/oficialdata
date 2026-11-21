@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-07
+atualizado: 2026-11-01
 owner: OficialData
 tags: [judicial, tribunal, tse]
 ---
@@ -14,6 +14,16 @@ tags: [judicial, tribunal, tse]
 Ramo: **Superior / nacional**. Recorte territorial para organizar o trabalho: **Nacional**.
 
 ## Onde retomar
+
+**Dossiê CNPJ — revisão 01/11/2026:** `tse_processos` é uma quarta relação documental fora
+de `FonteProcessual`, não mera fonte correlata. Implementação `TseProcessosFonte`, provider
+InfoSimples, slug `tribunal/tse/pje`, entrada CNPJ e lista esperada `data[0].processos[]`;
+essa forma positiva não foi comprovada pelo smoke de 10/09/2026, que retornou **603 sem
+cobrança** (consulta não habilitada). O ledger do intermediário registra decisão permanente
+de **não solicitar liberação à InfoSimples**: futura descoberta requer caminho nativo com
+contrato e prova próprios. Não reabrir o gate nem propor novo smoke pago dessa revenda.
+`quitacao_eleitoral` atende PF e fica para a etapa posterior; certidão não é carteira processual.
+[Prova e decisão](../infosimples/smokes.md#2026-09-10--4-processuais-fechadas-quais-dá-para-abrir-r-048).
 
 Há fontes específicas no inventário abaixo. Revisar contrato, fixture e ledger por operação antes de ampliar; disponibilidade não comprova todos os acervos.
 

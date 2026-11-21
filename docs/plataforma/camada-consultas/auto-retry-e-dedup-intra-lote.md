@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-09-21
+atualizado: 2026-11-02
 owner: OficialData
 tags: [plataforma, camada-consultas, auto-retry-e-dedup-intra-lote]
 ---
@@ -118,12 +118,41 @@ determinística (a fonte recusou os dados do CNPJ).
 ### 2. Dedup de chamadas idênticas intra-lote
 
 Antes de chamar o provedor, o job monta a chave
-`consulta_dedup:{loteId}:md5(provider|slug|params)` e reutiliza resposta de **sucesso** cacheada
-(TTL 6h). Só sucesso é cacheado — falha transitória de um alvo não contamina o outro. Escopo por
+`consulta_dedup:{loteId}:md5(provider|slug|params)` e reutiliza resposta terminal de **sucesso ou
+nao_encontrado** cacheada (TTL 6h), incluindo billable/price. Falha transitória não é cacheada. Escopo por
 lote: lote novo sempre re-consulta (dado fresco).
 
 Caso concreto coberto: N filiais da mesma matriz num lote → 1 chamada PGFN paga, N resultados.
 De quebra, o retry da 2ª filial acerta o cache se a chamada idêntica da 1ª tiver sucedido.
+
+## Retomada e estorno — 02/11/2026
+
+O ensaio `tests/Frontend/fixtures/varredura-retomada-worker.php` encerra de verdade o processo
+com código77 depois de gravar a resposta no cache em disco e antes de persistir a fonte. Outro
+processo executa a tentativa2. Sucesso e vazio pagos simulados não são consultados novamente;
+contratação e reenvio mantêm um lote/débito. Não é prova de uma operação externa real nem da
+janela entre a ação remota e seu primeiro checkpoint local.
+
+O terceiro caso revelou perda do estorno: fonte já persistida como `nao_aplicavel` era pulada
+na retomada e o total era sobrescrito com zero. `estornosNaoAplicaveisPersistidos()` recompõe
+valor/cota pelas fontes persistidas do escopo atual e chave vendida; não apropria valores de
+pendências ou planos que debitam só o executado. No controle sintético, R$7,80 cobrados por duas
+fontes passaram a R$3,90 líquidos após a indisponibilidade de uma.
+
+`FecharLoteService` consome os envelopes de estorno somente após obter a trava do lote; lote já
+concluído/erro descarta envelope tardio sem novo crédito/cota. O ensaio observa dois processos
+esperando essa trava no PostgreSQL, confirma cache intacto até a liberação, e testa job tardio
+após o fechamento. Os três casos terminam com uma chamada simulada por fonte executada, uma
+cobrança e um CNJ único; indisponível não chama a origem. Nenhum HTTP/solver/gasto externo.
+
+Rodada focada: 50 testes/266 asserções aprovados. A ampliação `RetryAlaCarteTest` apresentou
+12 falhas com expectativas antigas de preço; as duas classes anteriores carregadas só em
+memória reproduziram os mesmos12 casos, comparados por JUnit. Não alterar tarifas para
+fazer esses testes passarem. Nenhuma falha de preço atribuída a esta correção.
+
+Regressões de saldo, cota zero, chave comercial/própria, fonte fora do escopo e dono da pendência:
+`tests/Feature/Consultas/EstornoNaoAplicavelRetomadaTest.php`. Prova privada em
+`assets-privados/varredura-judicial-auditoria/retomada-worker-20261102.json`.
 
 ## Testes
 

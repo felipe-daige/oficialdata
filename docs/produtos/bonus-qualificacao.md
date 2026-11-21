@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-10-13
+atualizado: 2026-11-11
 owner: OficialData
 tags: [comercial, planos, trial, brasil-salomao]
 ---
@@ -34,6 +34,7 @@ Saldos e trials anteriores já concedidos permanecem com vencimento original. Pe
 `tests/Feature/Planos/EscadaOrdinarias20261009Test.php`, `tests/Feature/Cadastro/OfertaTrialPublicaTest.php`, `tests/Feature/Cadastro/TrialAposVerificacaoTest.php`: 112 testes/417 asserções. WhatsApp simulado; sem mensagem real de teste. Formulário e admin revisados em Chromium em1440/390px, claro/escuro.
 
 ## Log
+- 2026-11-11 — **Dois tipos de trial manual.** Além do Comercial de 7 dias (`trial_empresarial_admin`, padrão), nasce o **trial de integrador** (`trial_integrador_admin`): plano Integrador por 15 dias, sem saldo. Vale como o plano em todo lugar que pergunta "qual plano": taxa de cartório 2,90/3,90/4,90, preço de assinante por requisição e porta da API aberta pelo plano. Fonte única `App\Support\TrialOferta::manuais()`; os pontos que comparavam a string do Comercial passaram a `TrialOferta::ehManual()`. `EscadaPlanos::codigo()` dá o código do plano que vale (no trial, o contratado é Gratuito). Tela `/app/admin/qualificacoes` ganhou um botão por tipo. Código novo de trial exige reinício dos workers ANTES da primeira aprovação: worker antigo lê a origem desconhecida como trial legado (`enterprise`). Primeira concessão: pedido #4 (conta 123), até 26/11. Teste: `tests/Feature/BonusQualificacao/TrialIntegradorTest.php`. Não validado no navegador: os dois botões do admin e o banner do cliente em trial de integrador.
 - 2026-10-14 — Os 13 trials legados `landing_signup` ainda ativos viraram trial manual (Comercial) até sexta 16/10/2026 23:59 SP, saldo restante preservado até o fim; contas de acordo antigo (Brasil Salomão ×2, Grupo UTAM, Lange e Conti) e o `enterprise` legado do Santiago foram para o acordo Empresarial. Trilha em `admin_action_logs`.
 - 2026-10-13 — Trial manual passa a ser o Comercial R$ 899 por sete dias (era o Empresarial sintético); `trial.plano_manual_codigo`, textos de landing/preços/dúvidas/painel/admin/e-mail/WhatsApp por `TrialOferta::plano()`. Nenhum trial manual ativo no momento da troca; 15 legados `landing_signup` intocados. Testes do trial (escada, topbar, catálogo, bônus) verdes; falhas restantes de `PrecoRelatorioBens` são anteriores.
 - 2026-10-09 — Substituído bônus por trial manual Empresarial de sete dias, sem saldo, com aviso WhatsApp administrativo e guarda de aprovação/repetição.

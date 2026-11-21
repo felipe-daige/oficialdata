@@ -30,3 +30,11 @@ recusa de SP sem município, erro/indeterminado, exclusão de homônimos e cota 
 Provider simulado, `Http::preventStrayRequests`, credenciais/guardas do container preservadas.
 Custo desta validação: R$ 0. Não é smoke de emissão nem homologação de cobertura. Delta de
 estado entregue na migration existente, instalação de produção pendente.
+
+## 2026-11-02 — revisão local de certidões PF, sem emissão
+
+Quatro chaves físicas/digitais com caminhos alternativos; regional é explícito e SP depende de município. Não trocar físico por digital nem presumir toda a Justiça do Trabalho. Requisitos, estratégias, egresso, homônimos e gates variam por TRT; lista extraída não é carteira integral.
+
+Testes recorrentes de 28/10/2026 usam fixtures. PF positiva real e alcance por TRT/acervo precisam ser localizados separadamente; prova de CNPJ ou de um TRT não homologa todos os demais.
+
+Referências: [contrato recorrente](README.md#uso-recorrente-da-ceat--28102026), classes `CeatTrtFonte`/`CeatTrtDiretaFonte` e [ledger](smokes.md). Métodos de contrato/params e caminho efetivo inspecionados localmente; nenhum HTTP, CPF novo, protocolo, emissão, solver, gasto ou ativação. Provas citadas são históricas, não smokes novos.

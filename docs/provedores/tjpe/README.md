@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-02
+atualizado: 2026-11-14
 owner: OficialData
 tags: [judicial, tribunal, tjpe]
 ---
@@ -12,6 +12,12 @@ tags: [judicial, tribunal, tjpe]
 Ramo: **Estadual / Distrito Federal**. Recorte territorial para organizar o trabalho: **PE**.
 
 ## Onde retomar
+
+**14/11/2026 — processos no ar pelo PJe 1.x, por número e CPF/CNPJ, nos dois graus.** Fontes
+`tjpe_pje_primeiro_grau` e `tjpe_pje_segundo_grau` (provider `pje_legado`, config
+`consultas.providers.pje_legado.portais.tjpe`). A borda (AWS WAF) desafia o IP de datacenter e deixa
+o residencial passar sem token: a saída é **residencial obrigatória**. CPF provado em laço fechado
+nos dois graus. Prova: [smokes.md](smokes.md). Pendente das certidões abaixo segue igual.
 
 **02/11/2026 — o canal de certidões foi localizado e o contrato de transporte, medido (R$ 0,00).**
 `certidoesunificadas.app.tjpe.jus.br` é uma SPA Angular sobre backend JHipster, **sem login e sem

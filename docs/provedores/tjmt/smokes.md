@@ -230,3 +230,22 @@ varredura manual nem mensagem de teste em conta real. Custo de origem/solver nov
 Validação final:210testes/911asserções aprovados (OAB TJMT/TJGO/jobs/tela, varredura, cobrança,
 notificador/digest e provider/mapeador/fonte TJMT). Pint20arquivos aprovado. Resultado textual,
 JUnit e capturas preservados no diretório privado de evidências acima.
+
+
+## 2026-11-01 — revisão local PF e instâncias no dossiê
+
+Positivo CPF de 15/10: 58 processos (30 de 1º/28 de 2º), PJe/Apolo, identidade confirmada em 58/58. Contrato e fixtures conferidos; dossiê passa a conservar instância por ocorrência do CNJ, sem converter graus atendidos pela fonte em grau do processo. Sem nova consulta/emissão/gasto, sem habilitar o preset PF.
+
+## 2026-11-02 — revisão local de certidões PF, sem emissão
+
+Seis certidões SEC exclusivamente PF. Nome é resolvido na origem; sem nome ou nascimento compatível, recusa. Cível/criminal 1º: em andamento e réu; 2º tem recorte próprio. Recusa positiva de 1º não é veredito; positiva de 2º pode não ter PDF. Eleitoral tem fluxo próprio, inclusive arquivados no 1º.
+
+Seis negativas com PDF e grau/tipo/identidade em 15/10/2026; positiva eleitoral 1º também documentada. Não atribuir o mesmo positivo às seis modalidades. PJ/pedidos com custas permanecem estacionados.
+
+Referências: [contrato SEC](certidoes-sec.md) e [ledger](smokes.md). Métodos de contrato/params e caminho efetivo inspecionados localmente; nenhum HTTP, CPF novo, protocolo, emissão, solver, gasto ou ativação. Provas citadas são históricas, não smokes novos.
+
+## 2026-11-02 — publicação autorizada do preset CPF
+
+O preset CPF passou a admitir a prova histórica da consulta unificada, após autorização do usuário em02/11/2026. Instâncias são preservadas por ocorrência, com limites/paginação declarados. A publicação não homologa carteira integral, registros restritos ou certidões com custas.
+
+Referências: [contrato processual](consulta-processual.md) e [provas](smokes.md). Bootstrap/catálogo/Blade verificados sem HTTP; nenhuma nova consulta, emissão, solver ou gasto. Este registro comprova a publicação, não novo smoke positivo da origem.

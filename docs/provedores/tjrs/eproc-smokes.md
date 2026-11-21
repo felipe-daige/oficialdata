@@ -155,3 +155,9 @@ Prova privada: `assets-privados/smokes/eproc-expansao-20261005/tjrs-honesto-prov
 Material preservado integralmente, com SHA-256 conferido, fora da pasta de ativos. Os registros de execução anteriores permanecem intactos. Caminhos atuais:
 
 - `assets-privados/smokes/eproc-expansao-20261005` → `storage/app/arquivo-assets-20261015/historico-referencia/smokes/eproc-expansao-20261005`.
+
+## 2026-11-01 — classificação documental PF do kit
+
+Dois graus eproc continuam com acesso/contrato positivo não concluídos no recorte examinado. Campo CPF publicado ou implementação compartilhada não substituem resposta positiva. Não contornar o bloqueio, pedir credencial OAB ou promover cadastro nominal de certidão a descoberta CPF.
+
+Referências: [contrato eproc congelado](eproc.md) e [ledger](eproc-smokes.md). Revisão local; nenhuma nova chamada/consulta/emissão ou gasto. Preset PF não foi habilitado.

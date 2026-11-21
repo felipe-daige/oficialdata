@@ -273,3 +273,27 @@ prova o corpo de cada `POST`, não prova granularidade, polo, positiva/negativa 
 de formulário não homologa fonte.
 
 Custo de origem: R$ 0,00. Solver: R$ 0,00 (nenhum captcha enviado).
+
+## 2026-11-14 — PJe 1.x (consulta pública) por número e CPF/CNPJ — R$ 0,00
+
+Egresso de produção. Consulta pública gratuita: nenhum captcha, nenhuma chamada paga. Tempos por
+consulta (dentro dela, ~2 s por POST da paginação RichFaces).
+
+| Medição | Resultado |
+|---|---|
+| `GET pje.cloud.tjpe.jus.br/{1g,2g}/ConsultaPublica/listView.seam` direto (PHP/Guzzle, IP da VPS) | `202` vazio, `x-amzn-waf-action: challenge`, 6/6 — mesmo com client hints |
+| Mesmo GET por `curl` com client hints + `Sec-Fetch-*` (IP da VPS) | 5/6 `200` (~47 kB), 1/6 `202` — não se repete no PHP |
+| Mesmo GET pelo residencial (IPRoyal, sessão nova a cada pedido), sem token | **6/6 `200`**, 2,8–4,3 s |
+| Chrome do nó `rpa-tjes` pelo residencial (`/aws-waf/token`) | sem `aws-waf-token` em 30 s — o residencial nem recebe o desafio |
+| CNPJ Banco do Brasil, 1º grau (max_buscas 3) | `sucesso`, 60 processos, relação truncada, 46–60 s |
+| CNPJ Banco do Brasil, 2º grau | `sucesso`, 30 processos, relação truncada, 151 s com 4 fichas paginadas (~2 s/página) |
+| CPF em laço fechado, 1º grau | parte PF (não advogado) lida na ficha de `0000004-27.1977.8.17.1220` → busca pelo CPF devolve 4 processos, **contém o mesmo**, 10,3 s |
+| CPF em laço fechado, 2º grau | parte PF da ficha de `0000024-79.1983.8.17.0970` → 2 processos, **contém o mesmo**, 14,9 s |
+| CNPJ da casa (63.112.970/0001-07), 1º e 2º grau | `nao_encontrado`, 11,4 s e 8,1 s |
+| Por número `0000004-27.1977.8.17.1220`, 1º grau | `sucesso`, ficha aberta (classe INVENTÁRIO), 13,1 s |
+
+Decisão: os dois graus entram por número e CPF/CNPJ, saída **residencial obrigatória**
+(`via_proxy_residencial` no portal; sem residencial o ponto recusa). Passaporte do AWS WAF
+(Chrome + token) **não** é necessário — foi medido e descartado. CPF não registrado neste ledger.
+
+Custo de origem: R$ 0,00. Proxy residencial: ~50 kB por GET.

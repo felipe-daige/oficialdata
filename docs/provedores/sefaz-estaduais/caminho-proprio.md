@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-05
+atualizado: 2026-11-10
 owner: OficialData
 tags: [provedor, sefaz-estaduais, cnd-estadual, caminho-proprio, spec]
 ---
@@ -8,6 +8,27 @@ tags: [provedor, sefaz-estaduais, cnd-estadual, caminho-proprio, spec]
 # CND estadual própria, UF a UF — spec e conhecimentos adquiridos
 
 [Visão geral](README.md) · [Portais por UF](portais-uf.md) · [Catálogo operacional](catalogo-operacional.md) · [Ledger](smokes.md)
+
+> 🔴 **10/11/2026 — a venda pela API agora tem um endpoint por UF**, além da unificada:
+> `POST /v1/consultas/cnd-estadual-{uf}`, **27 deles**, um por UF. Estado no fim daquele dia:
+>
+> | | UFs | Preço | Cliente |
+> |---|---|---|---|
+> | Caminho nosso, vendido | MG, RS, **MT** | R$ 0,33 / R$ 0,19 | aberto |
+> | Revenda autorizada e provada | AC, PA, PE, RJ, RN, RO, TO | R$ 0,66 / R$ 0,39 | aberto |
+> | Caminho nosso, gate fechado | AL AM AP BA CE DF GO MA MS PB RR SC SE SP | — | 404, só admin |
+> | Autorizada à revenda e reprovada | ES, PR, PI | — | card, sem rota |
+>
+> ⚠️ **A abertura conjunta que este arquivo registra NÃO foi rompida**: as 14 de gate fechado seguem
+> fechadas, e a spec de cada UF deriva o piso de `integravel()` do gate. O que mudou foi o MT, aberto
+> caso a caso por decisão do Felipe depois de ato real (CND 0065762225), e as sete de REVENDA — que
+> não têm caminho nosso e por isso não pertencem a esta frente.
+>
+> 🔴 **Descomentar o gate de uma UF passa a ter um segundo efeito**: além de trocar a execução na
+> tela, tira o endpoint dela de admin. Exige `route:cache` junto do `config:cache` + `queue:restart`.
+>
+> Contrato, os sete mapas consertados, o preço por UF e os testes:
+> `docs/plataforma/api/cnd-estadual.md`. Ledger das sondagens de revenda: [`smokes.md`](smokes.md).
 
 **05/11,23h25:** [SP](../sefaz-sp/README.md) executou captura passiva sempausarGov/hCaptcha.
 2305foiQR:generate200/verify401, contador encerrava cedopor confundirpolling comlogin;JSONstatus
@@ -178,15 +199,22 @@ e a [retomada para sessão nova](#retomada-para-sessão-nova--03112026).
 
 ## O que muda e o que não muda
 
-O cliente compra **`cnd_estadual`** e não sabe por onde a certidão saiu. Caminho próprio troca o
-executor, nunca o produto: mesma chave, mesmo card, mesmo preço, mesma cota.
+O cliente continua comprando **`cnd_estadual`**, com os caminhos e gates existentes.
+**Decisão do Felipe em 04/11/2026:** adicionar um segundo card, **CND Estadual — própria**,
+com chave `cnd_estadual_propria`, visível e executável somente pelo ator administrador.
+Esse piloto web não abre os gates públicos nem autoriza fallback pago. A seleção própria
+deve preservar as restrições técnicas de cada UF, a identidade da intenção e a recuperação
+sem reemitir. O administrador escolhe uma UF por alvo; emissão incompleta ou sessão sem
+autonomia não se tornam homologadas por aparecerem no catálogo.
+Esta decisão substitui a exigência anterior de card único exclusivamente para o piloto admin;
+não altera preço/cota da oferta atual nem a decisão de abertura pública conjunta.
 
 ## Invariantes (todas vêm de precedente, não de preferência)
 
-1. **A chave vendida continua `cnd_estadual`; só o `provider()` muda.** O par de
+1. **Na oferta atual a chave vendida continua `cnd_estadual`; só o `provider()` muda.** O par de
    `CaminhoDiretoResolver::CAMINHOS_DIRETOS` é 1:1 e já está ocupado por `cnd_estadual_direta_mg`;
-   uma segunda direta com chave própria quebraria preço, card único, estorno e renovação em uma dúzia
-   de lugares. Toda UF nova segue o desenho do RS: classe **fora** do `FonteRegistry`, devolvida por
+   a chave administrativa nova não deve ocupar esse par nem alterar os seus aliases.
+   Toda UF nova segue o desenho do RS: classe **fora** do `FonteRegistry`, devolvida por
    `CaminhoDiretoResolver::efetiva()` quando a UF do alvo casa e o gate está aberto
    ([`CndEstadualDiretaRsFonte`](../../../app/Services/Consultas/Fontes/Advocacia/CndEstadualDiretaRsFonte.php)).
 2. **Preço é do produto, não do caminho.** `custoCreditos()` devolve `consultas.fontes.cnd_estadual`.
@@ -1093,6 +1121,16 @@ evento nativo, com checkpoint cifrado e no máximo um ato por etapa. Captcha ass
 permanece limite: não declarar emissão autônoma AL/SC concluída. AL comparado sem novo gasto,
 RR GET/formulário medidos semPOST. SP timer06h05 permanece futuro na conferência01h57; CE
 monitorado, perfisSP/PE preservados. Gates novos fechados, abertura conjunta e sem fallback pago.
+
+
+## Nota do mapa por UF — 04/11
+
+A nota do mapa do card ficou enxuta a pedido do Felipe: `UFS_EM_HOMOLOGACAO` agora traz AL/SC
+como "Documento obtido; emissão pendente." e PE com nota VAZIA (estado em homologação sem
+texto). UF sem caminho próprio fica INDISPONÍVEL sem nota ("Sem fluxo próprio concluído."
+saiu). `CndEstadualPropriaFonte::coberturaPorUf` degrada nota vazia para `null`, então o mapa
+mostra só o estado. Estados e gates inalterados; `CndEstadualPropriaAdminTest` segue verde
+(27 testes/166 asserções).
 
 
 Atualização04/11,17h40BRT — SP06h05 foi executado/analisado: cookiesSIDEB/SSO enviados,

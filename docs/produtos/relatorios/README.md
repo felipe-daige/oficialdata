@@ -1,9 +1,25 @@
 ---
 status: em-andamento
-atualizado: 2026-11-05
+atualizado: 2026-11-14
 owner: Felipe
 tags: [produtos, relatorios, dossie, due-diligence, comercial]
 ---
+
+## Busca automática no histórico — 14/11/2026
+
+- [x] Nome informado/identificado ignora acentos; CPF/CNPJ aceita máscara. Busca, tipo, situação e datas atualizam automaticamente; gates, fuso das datas, paginação e abertura de pedidos preservados.
+
+Log 14/11/2026 — Testes do histórico e revisão nos dois temas em desktop/celular aprovados. [Contrato e evidências](../../plataforma/spa.md#filtros-automáticos-de-listagens--14112026).
+
+## Dossiê judicial sem taxa e com a cota — 11/11/2026
+
+Com `advocacia.busca_processual.preco_unico` ligada, as três classes do dossiê deixam de cobrar
+serviço de montagem (R$ 9,90 / 19,90 / 29,90): o pedido custa o mesmo que as mesmas fontes no
+catálogo (`precificar()` + `aplicarFranquia()`), reserva a cota no débito
+(`composicao.judicial.franquia_ids`) e a devolve com a fonte sem entrega ou com o estorno total.
+Desligada, vale a regra anterior. Spec: [preço único](../monitoramento-processos/preco-unico-busca-processual.md).
+
+Log 11/11/2026 — `DossieJudicialTest` + `RelatorioJudicialTelaTest` 40/40 com os casos de preço único.
 
 ## Mapa do dossiê diz o que é PF e o que é PJ — 05/11/2026
 

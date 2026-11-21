@@ -1,11 +1,18 @@
 ---
 status: concluido
-atualizado: 2026-08-31
+atualizado: 2026-11-14
 owner: OficialData
 tags: [produtos, importacao-efd, sped, motor]
 ---
 
 # Importação EFD (SPED)
+
+## Filtros do histórico EFD/XML — 14/11/2026
+
+- [x] Busca automática por cliente/documento/arquivo, seletor EFD/XML e competência. EFD cruza o período declarado; XML cruza a emissão das notas e encontra clientes resolvidos por nota quando não há cliente único no cabeçalho.
+- [x] Queries restritas à conta; vazio filtrado distinto de nenhuma importação. Nome PF aparece no preview quando vinculado ao cabeçalho.
+
+Log 14/11/2026 — Regressões EFD/XML e revisão desktop/celular claro/escuro aprovadas. [Contrato e evidências](../../plataforma/spa.md#filtros-automáticos-de-listagens--14112026).
 
 > **Roda 100% no Laravel.** O n8n saiu do OficialData em 2026-07-23 e a extração EFD foi o último uso
 > a migrar. Não há webhook, `API_TOKEN` nem endpoint de entrada — o upload despacha

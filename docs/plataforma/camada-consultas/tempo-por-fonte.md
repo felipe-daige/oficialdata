@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-10-08
+atualizado: 2026-11-13
 owner: Felipe
 tags: [plataforma, camada-consultas, admin, observabilidade]
 ---
@@ -41,11 +41,66 @@ valer em **2026-09-25**; não há como reconstruir o passado.
 
 ## Na trilha de consultas
 
-- **Cabeçalho do lote:** "levou X", de `consulta_lotes.created_at` a `processado_em`. Vale para o
-  histórico. Lote aberto não mostra (medir até "agora" mudaria a cada recarga). Em fonte de duas
-  etapas o lote fecha no protocolo — a entrega do documento está na tela de tempos.
+- **Cabeçalho síncrono:** “Processamento: X”, de `consulta_lotes.created_at` a `processado_em`.
+- **Execução assíncrona registrada (20/10/2026):** três tempos por pedido, lidos em lote por página:
+  **Pedido** (início → protocolo confirmado; em certidões genéricas, `solicitado_em` é o aceite;
+  no ONR legado, fechamento do lote como fallback), **Resultado** (protocolo →
+  `correlacao.medicao_entrega.pdf_validado_em`) e **Repasse** (PDF válido →
+  `certidao_pedidos.concluido_em`, apenas quando `baixada`). Pesquisa Prévia lê `pago_em`,
+  `respondido_em` e o rastro `resultado_dados.pesquisa_previa_bens.entregue_em` do mesmo alvo;
+  esse último é a marca do fluxo de entrega, não confirmação de download ou do instante de commit.
+  Repasse significa resultado disponível
+  no sistema/API, sem afirmar retirada pelo cliente. Ausência de marco histórico = “não medido”.
+  Espera em aberto tem contador; nova leitura da página atualiza os estados. Horários em Brasília,
+  preservando UTC na persistência. [Contrato da trilha](../../produtos/admin/README.md#trilha-de-consultas-por-usuário).
 - **Linha da fonte:** soma de `fonte_chamadas` do par (lote, fonte), pela MESMA regra do custo:
   num lote de vários alvos a linha fica sem número em vez de ratear.
+
+### Onde a divisão em três etapas se aplica — 20/10/2026
+
+O critério é **o ciclo real daquela execução**, nunca o nome “certidão”, a classe da fonte,
+a fila Laravel ou o HTTP `202`. A fila pode executar uma fonte inteiramente síncrona.
+
+| Execução observada | Tempos exibidos |
+|---|---|
+| Cadastro, consulta fiscal, busca processual ou certidão com resultado na mesma execução, sem pedido de entrega posterior | Somente **Processamento** |
+| Inteiro teor ou visualização de matrícula protocolados com acompanhamento posterior | **Pedido → Resultado → Repasse**, com os marcos existentes |
+| Certidão que gera `certidao_pedidos` para conferência posterior ou entrega por e-mail | As três etapas **naquela execução**; a mesma fonte pode ter outras consultas síncronas |
+| Pesquisa Prévia em `pesquisa_previa_pedidos` | As três etapas pelo protocolo/pagamento, resposta observada e rastro de entrega |
+| Cotação, orçamento aguardando aprovação, orçamento cancelado ou ato explicitamente recusado antes do protocolo | Sem três tempos de emissão; não iniciar espera fictícia na origem |
+| Pedido assistido aprovado e ainda sem protocolo externo | **Pedido** em andamento; **Resultado** só começa em `protocolado_em` |
+| Verificação automática de processo/parte/OAB, retentativa técnica ou comprovante/complemento de resultado já obtido | Não transforma o processamento principal em três etapas de emissão |
+
+Em lote misto, cada pedido assíncrono é identificado pela fonte/alvo. Filtros usam as mesmas linhas
+da trilha (incluindo a chave comercial/direta); um recorte síncrono não herda os tempos de outra
+fonte ou alvo do lote. Histórico sem medição permanece “não medido”. Estado `disponivel` sem hora
+do recebimento não mantém contador de espera na origem: o resultado já chegou.
+
+## Matrículas por UF — entregue em 13/11/2026
+
+**Por quê:** clientes sempre perguntam quanto demora a resposta das 3 APIs de matrícula. Por ora a
+resposta é do Felipe (uso interno); depois vira documentação pública de cada endpoint.
+
+**Abordagens:** (A) bloco por UF nesta tela, calculado na hora — **escolhida**; (B) comando diário
+que regrava um `.md` — descartada (arquivo sujo na working tree, número velho entre rodadas);
+(C) A+B — duplicação sem ganho agora.
+
+- Bloco **"Matrículas por UF"** em `/app/admin/fontes/tempos`: linha = UF; colunas por serviço
+  (pesquisa prévia, visualização, inteiro teor) com nº de entregas, mediana, p90 e data da última entrega.
+- Mesmos intervalos da tabela de entrega: `certidao_pedidos.solicitado_em → concluido_em`
+  (`registradores_matricula`, `registradores_certidao`, estados disponível/baixada, UF de
+  `alvo_contexto.uf`) e `pesquisa_previa_pedidos.enfileirado_em → respondido_em` (coluna `uf`).
+- Inteiro teor mostra também **horas úteis** (`ExpedienteCartorio::minutosUteisEntre`), comparável
+  ao prazo de 4 h úteis do cartório.
+- Usa o histórico inteiro, não o período de 7/30/90 dias da tela (a amostra é pequena); a data da
+  última entrega indica se o número está velho. Falhas ficam fora da mediana, como no resto da tela.
+- Cálculo em método próprio do `TemposFontesService`, recebendo amostra mínima: hoje 1 (mostra
+  tudo); a futura doc pública reaproveita com corte maior.
+- Fora do escopo agora: exibição pública, separação por cartório/município.
+- [x] Entregue: `TemposFontesService::matriculasPorUf(int $minAmostra = 1)` + 3ª seção da tela; testes em
+  `tests/Feature/Provedores/TempoPorFonteTest.php`. Validado em claro/escuro, 1440 e 390 px (tabela rola na
+  horizontal no celular). UF fora do formato de duas letras cai em "—". Horas úteis usam a
+  janela única do expediente (09–16 de Brasília, feriados nacionais): em UF de outro fuso ou com feriado estadual o número é aproximado. Primeira leitura real: visualização ~2–4 min em SP/MT/MS/MG; inteiro teor 26 min–2 h 29 min úteis (MT/MS/SC).
 
 ## Limites conhecidos
 
@@ -64,6 +119,12 @@ A referência anterior de 48 minutos para o lote 355 não corresponde aos timest
 `2026-08-22 01:19:39 → 01:25:57` UTC, ou 6 min 18 s.
 
 ## Log
+
+- **2026-11-13** — Bloco "Matrículas por UF": mediana, p90, entregas e última entrega por UF nas 3 APIs de matrícula; inteiro teor também em tempo útil.
+
+- **2026-10-20** — Classificação por execução revisada: processamento único nas síncronas; três etapas nas certidões diferidas e Pesquisa Prévia; orçamento/recusa separados, assistência sem protocolo não inicia espera e filtros não misturam fontes/alvos.
+
+- **2026-10-20** — Trilha separa pedido, espera pelo PDF válido e disponibilização; fechamento do lote deixa de se apresentar como duração total da consulta assíncrona.
 
 - **2026-10-08** — Histórico real de visualizações conferido no banco: cinco entregas, mediana
   2 min 3 s; corrigida a referência de 48 minutos do lote 355 pelos timestamps atuais.

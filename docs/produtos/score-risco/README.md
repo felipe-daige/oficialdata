@@ -1,11 +1,34 @@
 ---
 status: concluido
-atualizado: 2026-10-14
+atualizado: 2026-11-13
 owner: OficialData
-tags: [produtos, score-fiscal]
+tags: [produtos, score-risco]
 ---
 
-# Score Fiscal (Score de Risco de Regularidade)
+# Score de Risco (antes "Score Fiscal")
+
+## Score de Risco por eixos — 13/11/2026
+
+- [x] Desenho B aprovado pelo Felipe: eixos (cadastral, fiscal, judicial, crédito, integridade,
+      ambiental), o **pior eixo** define o risco, selo verde só com **2 eixos cobertos além do
+      cadastral**, vertical é lente (ordem), não peso. Spec, regras e calibração:
+      [`score-risco-eixos.md`](score-risco-eixos.md).
+- [x] Motor `App\Services\Risco\{ClassificadorSinais, AvaliadorRisco, Eixo, Gravidade, Sinal}`;
+      `RiskScoreService::avaliar()`/`detalharEixos()`/`metodologiaEixos()`.
+- [x] `participante_scores.eixos`/`cobertura`/`metodologia_versao` (ALTER em prod 13/11/2026).
+- [x] Telas, painel da consulta, dossiê PDF/XLSX, PDF do lote (agora também para advogado e
+      imobiliária), exports do Score; CPF avaliado; `RiscoCreditoCpfService` removido.
+- [x] Rota `/app/score-risco` (301 de `/app/score-fiscal/*`).
+- [x] `score:backfill` rodado em 13/11/2026: 245 linhas na metodologia 2 (103 mudaram de classificação; lote 997/cliente 722 `baixo → critico`). Telas validadas em claro/escuro, desktop/celular (render headless).
+- [x] Fase 2: eixo Imóvel — ônus da matrícula lida por IA, GeoSampa, CND de obra; CETESB áreas contaminadas no ambiental ([regras](score-risco-eixos.md#fase-2--eixo-imóvel-13112026)).
+
+> 🔴 As seções abaixo sobre **pesos, média ponderada, piso por certidão e cobertura "CND Federal
+> + 1"** descrevem o motor anterior a 13/11/2026 e estão **superadas** pelo Score por eixos. Os
+> subscores das 5 certidões (`score_cnd_*` etc.) continuam gravados só para alertas e BI.
+
+Log: 13/11/2026 — Dossiê de CPF (participante e cliente) passa a mostrar os blocos de fontes consultadas; selo `NAO_CONSULTADA` sai "Indisponível"; resumo sem nota quando inconclusivo.
+Log: 13/11/2026 — Fase 2: eixo Imóvel (ônus da matrícula, GeoSampa, CND de obra).
+Log: 13/11/2026 — Score Fiscal virou Score de Risco por eixos (caso lote 997: saía 0 · Baixo Risco com 113 protestos e recuperação judicial; agora sai Crítico).
 
 ## Leitura dos PDFs — 14/10/2026
 
@@ -16,8 +39,8 @@ Log: 14/10/2026 — Revisão PDF validada com exemplos renderizados locais; sem 
 
 > Status: ✅ **em produção.** Conferido em 2026-08-15: o placeholder
 > `DashboardController::scoreFiscalPlaceholder` **não existe mais**, `RiskScoreController` serve as
-> 7 rotas de `/app/score-fiscal` (incluindo os 3 exports), e `participante_scores` tem **682
-> linhas** com dado real. Não há simulação no controller — ele lê `ParticipanteScore`.
+> 7 rotas de `/app/score-risco` (incluindo os 3 exports), e `participante_scores` tinha **682
+> linhas** com dado real (242 em 13/11/2026, 132 delas de CPF). Não há simulação no controller — ele lê `ParticipanteScore`.
 >
 > ⚠️ O item "Score Fiscal real: substituir simulação do `RiskScoreController`" no backlog do
 > `CLAUDE.md` está **vencido** — a substituição já aconteceu.
@@ -28,6 +51,7 @@ Log: 14/10/2026 — Revisão PDF validada com exemplos renderizados locais; sem 
 > Título e status vêm do próprio arquivo.
 
 | Status | Doc | Assunto |
+| ✅ `concluido` | [`score-risco-eixos.md`](score-risco-eixos.md) | Score de Risco por eixos — desenho aprovado e regras (13/11/2026) |
 |---|---|---|
 | ✅ `concluido` | [`credito-reforma-fundamentacao-legal.md`](credito-reforma-fundamentacao-legal.md) | Score de Crédito IBS/CBS — Fundamentação Legal e Fontes |
 | ✅ `concluido` | [`credito-reforma.md`](credito-reforma.md) | Score de Crédito IBS/CBS (Reforma Tributária) — Spec |
@@ -187,7 +211,7 @@ reais do service — mudou a regra no código, o PDF acompanha sem editar view. 
 
 ## Detalhe do participante — UX (2026-07-12)
 
-`/app/score-fiscal/participante/{id}` (`RiskScoreController::show` + `risk/show.blade.php`)
+`/app/score-risco/participante/{id}` (`RiskScoreController::show` + `risk/show.blade.php`)
 reformada em série de commits (`14d4c7c`…`2549f3b`):
 
 - **Headline pela classificação persistida** (não pela faixa numérica): piso por certidão
@@ -232,6 +256,6 @@ a revalidação); CLI enxergava normal. Fix: `docker restart oficialdata-app-1`.
 
 ## Decisões em aberto
 
-- Clientes (escopo `cliente_id`) não são pontuados — `participante_scores` é por `participante_id`.
-  Avaliar tabela/coluna polimórfica se houver demanda.
+- ~~Clientes não são pontuados~~ — falso desde a F6 (2026-06-06): `participante_scores` é
+  polimórfico (`participante_id` ou `cliente_id`). Corrigido em 13/11/2026.
 - Incluir sinais do EFD (saúde fiscal própria) num score combinado é um produto separado — fora daqui.

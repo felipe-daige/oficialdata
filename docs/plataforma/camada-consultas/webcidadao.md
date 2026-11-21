@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-08-27
+atualizado: 2026-11-09
 owner: OficialData
 tags: [camada-consultas, webcidadao, memory, cnd-municipal, captcha, piumhi]
 ---
@@ -151,6 +151,13 @@ Não há classe nova, nem registro no presenter: a fonte é uma só.
 
 ## Log de progresso
 
+- **2026-11-09** — **porta remedida e API aberta.** Smoke com o alvo próprio (CNPJ da OficialData,
+  que não tem cadastro em Piumhi): `200` em **63,6 s**, parser rodando, desfecho `nao_encontrado` com
+  a mensagem da origem *"CNPJ NÃO LOCALIZADO – PROCURE A PREFEITURA PARA MAIORES INFORMAÇÕES"* — o
+  caminho provado, a emissão não, exatamente como o passo 4 de "Município novo" prevê. **R$ 0,00**:
+  nem o solver foi consumido (sem linha em `provedor_custos`). A emissão segue provada pela medição de
+  27/08. Com isso `cnd-municipal-direta` virou `integravel()` na API, com a cobertura publicada como
+  o que ela é: **Piumhi/MG, um município**.
 - **2026-08-27** — fonte no ar. Origem localizada pelo Wayback (o site da prefeitura bloqueia nosso
   IP), contrato medido, 6 armadilhas documentadas, 9 testes, PDF real emitido em produção
   (certidão 50423 e 50424, `QUEIJOS PIUMHI LTDA`, validade 60 dias). Custo total da descoberta:

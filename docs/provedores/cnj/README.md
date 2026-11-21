@@ -1,11 +1,17 @@
 ---
 status: em-andamento
-atualizado: 2026-10-16
+atualizado: 2026-11-18
 owner: OficialData
 tags: [provedor, origem, cnj]
 ---
 
 # CNJ — fontes e integrações
+
+## Revisão processual PF para o kit — 01/11/2026
+
+SEEU tem contratos diferentes: caminho público próprio consulta CNJ conhecido; revenda pode declarar documento, mas a prova 200 histórica com CNPJ não valida CPF. Consulta própria por CNJ não é descoberta nacional documental. Manter fora da admissão automática PF e não prometer certidão ou antecedentes completos.
+
+Referências: [contrato SEEU nesta ficha](README.md#seeu-público-próprio-por-cnj--14102026) e `CnjSeeuProcessosFonte`. Sem nova consulta, emissão, gasto, credencial ou ativação PF.
 
 [Índice de origens](../origens.md) · [Catálogo operacional completo](../catalogo-operacional.md)
 
@@ -121,6 +127,29 @@ Login concluído pelo usuário no navegador humano existente, via gov.br/certifi
 
 Log15/10/2026: login PDPJ resolvido, consulta pública TJGO real com157 atos e alvos incluídos no encadeamento;30 testes de lógica aprovados. Provas sanitizadas em `storage/app/arquivo-assets-20261015/historico-referencia/pdpj-20261015/`; [ledger](smokes.md#2026-10-15--pdpj-autenticado-e-consulta-tjgo). Sem nova despesa.
 
+## Portas do ES medidas — 06/11/2026 (R$ 0,00)
+
+Motivo: o TJES não tem consulta pública (`300` → base nacional do CNJ) e o `pje.tjes.jus.br` tem
+verificação humana da AWS WAF na frente. Medição das portas oficiais, sem gastar e sem login novo:
+
+| Porta | Resultado | Leitura |
+|---|---|---|
+| `comunicaapi.pje.jus.br/api/v1/comunicacao` (DJEN) | **200**, grátis, sem login | números reais do TJES colhidos para teste; é o que já sustenta `djen:varrer-numeros` |
+| `portaldeservicos.pdpj.jus.br/api/v2/processos` | **401** sem sessão | é a rota que deu TJGO com 157 movimentos em 15/10; exige sessão gov.br viva |
+| `api.pdpj.jus.br/processos/{cnj}` | **403** | API institucional — depende de credencial PDPJ, caminho sem captcha e sem humano; **não solicitada** |
+| DataJud `api_publica_tjes/_search` | **timeout** direto; **429 `es_rejected_execution_exception`** pela saída residencial | fila de busca cheia NO CNJ. Não é chave revogada nem bloqueio do nosso IP: a raiz responde `401` em 0,1 s e o `_count` também expira |
+
+🔴 **Sessão PDPJ caída desde 06/11 05:45** (`sso.acesso.gov.br/login` no espelho do keep-alive), então
+a medição do ES por PDPJ ficou pendente de login humano. Ferramenta pronta:
+`docker/rpa/ferramentas/pdpj-medir-es.mjs` (copiada para `/estado/govbr-manter/`) — mede número,
+partes, movimentos e testa DESCOBERTA por documento (`documento`, `cpfCnpj`, `numeroDocumento`,
+`cpf`, `cnpj`, `documentoParte`), gravando resumo sem PII em `/estado/pdpj-es/`.
+
+⚠️ O Chrome do gov.br (`:90`, perfil `/estado/chromes/govbr-recuperacao/perfil`) sobe sem
+`--remote-debugging-port`: `/json/version` devolve **404** e o `DevToolsActivePort` do perfil pode
+apontar porta velha (dizia 42285 com o 9222 também em escuta). Conectar por perfil, não por porta,
+e contar com o clique de consentimento. VNC do `:90` aberto na porta **5905** (DNAT só do IP do dono).
+
 ## Vigilância PDPJ e contrato DataJud — 15/10/2026
 
 - [x] PDPJ Processos e Criminal inscritos no vigia existente, com sinais independentes e repetidos em produção.
@@ -180,8 +209,98 @@ Falha reproduzida por2 testes antes da correção.73 testes/423 asserções apro
 
 Log16/10/2026: corrigida classificação de espera como falha após expansão DataJud; silêncio e falhas reais permanecem independentes.
 
+## Retomada de supervisão PDPJ — 20/10/2026
+
+Mantenedor dos dois serviços PDPJ retomado; ambos relatam SEM_CHROME porque o perfil govbr está fechado. Sem login, consulta ou solver. Conector comercial e recuperação autenticada continuam pendentes. Prova no ledger.
+
 
 ## Infraestrutura central — 20/10/2026, retomada noturna
 
 PDPJ processos e SEEU: navegador recuperado em perfil persistente separado de :93, páginas oficiais chegaram ao broker sso.cloud.pje.jus.br. AGUARDANDO_INTERVENCAO_HUMANA; não confundir recuperação do navegador com consulta disponível.
 Contrato, limites e rollback: [serviço central](../../plataforma/rpa/contrato-sessoes.md). Sem emissão, solver, pagamento ou alteração comercial.
+
+## PDPJ: descoberta por documento medida — 16/11/2026, R$ 0,00
+
+Sessão gov.br refeita por login humano com o e-CNPJ (certificado + captcha, sem 2FA) no Chrome `:90`;
+o portal entra em nome da empresa. Medido de dentro da aba logada, sem PII no relatório.
+
+- [x] `GET /api/v2/processos?numeroProcesso=` devolve processo do TJES (`200`, `siglaTribunal`,
+  `tramitacoes`) — o login pela pessoa jurídica serve para consulta.
+- [x] **`cpfCnpjParte` é o parâmetro de descoberta, e é nacional.** CNPJ do INSS: `200`, total
+  24,6 milhões, 100 por página, `searchAfter` para paginar. Nosso CNPJ: `404` "Não foram encontrados
+  registros" (`externalUrlService: datalake`) — negativo de verdade. Sem filtro válido a base conta
+  276 milhões.
+- [x] `documento`, `cpfCnpj`, `numeroDocumento`, `cnpj`, `documentoParte`, `outroDocumentoParte` são
+  **ignorados** (devolvem a base inteira): nunca tratar `200` com esses nomes como achado.
+- [x] **Filtro por tribunal: `tribunal=<JTR sem ponto>`** (TJES `808`, TJPI `818`, TJRS `821`, TJTO
+  `827`, TRF2 `402`), lido do bundle lazy do portal (`montarParametros`: `l.tribunal = tribunal.jtr`).
+  INSS com filtro: TJES 31.422 · TJPI 41.373 · TJRS 247.095 · TJTO 39.191 · TRF2 1.837.778, página de
+  100 só do tribunal pedido. Nosso CNPJ + `808`: `404` negativo. `siglaTribunal=` é ignorado e
+  `tribunal=` com sigla ou `8.08` devolve `500`. O mesmo método expõe `oabRepresentante`,
+  `numeroHistorico` e `searchAfter` (lista unida por vírgula) — não medidos.
+- [ ] O token do portal vive só em memória (não há mais JWT em `localStorage`): a sonda o captura
+  provocando a busca do próprio portal. `pdpj-medir-es.mjs` devolve `401` por isso.
+- Ferramentas: `docker/rpa/ferramentas/pdpj-sonda-documento.mjs` e `pdpj-sonda-filtros.mjs` (cada
+  execução pede um "Permitir" no VNC do `:90`).
+
+## PDPJ: fonte por tribunal — 18/11/2026
+
+- [x] **Token sem anexar em aba alheia:** aba PRÓPRIA no `:90`, gancho registrado antes do Angular
+  (`Page.addScriptToEvaluateOnNewDocument`) e `/home`; o keycloak-js troca o código e o gancho lê o
+  `access_token` da resposta de `openid-connect/token` (o header usa `bearer` minúsculo). ~2 s, vale
+  ~100 min. Resolve o `[ ]` acima.
+- [x] **Atendente** `docker/rpa/ferramentas/pdpj-atendente.mjs` (lançador `pdpj-atendente.sh`, religador
+  `pdpj`): fila `rpa/pdpj/{pedidos,respostas}`, batimento `rpa/pdpj/status.json` a cada 2 min com a
+  sonda no NOSSO CNPJ (`404` = sessão viva). Não reloga: o keep-alive do gov.br faz isso.
+- [x] **Fontes** `pdpj_processos_tjes|tjpi|tjrs|tjam|tjpr|stj` (AM, PR e STJ no mesmo dia) (`PdpjProcessosFonte`, provider `pdpj`), só CNPJ,
+  na varredura PJ e na busca nacional. `FonteSemMovimentacoes`: o PDPJ dá capa (classe, assunto,
+  órgão, partes, advogados, último ato), não a trilha — fora do monitoramento por número.
+- [x] Formato medido: `content[].{numeroProcesso, siglaTribunal, nivelSigilo, tramitacoes[]}`; cada
+  tramitação traz `grau{sigla G1|G2, numero}`, `classe[]`, `assunto[]`, `orgaoJulgador`, `valorAcao`,
+  `ultimoMovimento`, `partes[]{polo ATIVO|PASSIVO|OUTROS_PARTICIPANTES, tipoParte, documentosPrincipais,
+  representantes[]{tipoRepresentacao, oab[]}}`; `searchAfter` = 2 valores. Documento de parte vem
+  INTEIRO: só serve para apontar qual parte é o alvo e não sai do provider.
+- 🔴 Guarda: linha sem a sigla do tribunal pedido **e** sem tramitação dele = filtro ignorado → relação
+  descartada (`retry`), nunca entregue sob o rótulo do tribunal. O filtro casa a TRAMITAÇÃO; o card usa só
+  as tramitações do tribunal pedido (o recurso que subiu ao STJ não vira capa do TJ).
+- [x] Mapa: os 27 TJs e TRF1–TRF6 respondem só com o tribunal pedido pelo critério da tramitação; STJ
+  serve; STF não (24/100); JT `404`.
+- [x] CPF: laço fechado 15/15 nos cinco tribunais (18/11/2026); `pessoas` = `['PJ', 'PF']`.
+- [x] **Reserva** (18/11/2026, decisão do Felipe: "só onde falta"): `pdpj_processos_<tj|trfN>` para os 22
+  TJs restantes e TRF1–TRF6, sem card (`PdpjProcessosFonte::VITRINE` fica com os 6 de card).
+  `CatalogoFontesAvulsas::grupos(..., comReservas: true)` só em `chavesDisponiveis()`; a
+  `ComposicaoVarreduraJudicial` inclui a reserva só se nenhuma fonte própria incluída (pronta, com prova
+  para o tipo de pessoa e fora de `fontes_fora`) cobrir o segmento. Fonte própria caída sai do catálogo e a
+  reserva assume. No dia: CNPJ não usa reserva; CPF usa 7 (TJPA, TJPB, TJRN, TJRR, TJTO, TRF2, TRF3).
+- [x] Reserva por GRAU (18/11/2026): `pdpj_processos_<trib>_g1|_g2` (56 chaves, cadastro gerado por
+  `PdpjProcessosFonte::porGrau()`; presenter por `ordem()`/`siglas()`). Entra quando a fonte própria cobre o
+  tribunal num grau só. O PDPJ não filtra grau: o provider varre até `pagina_maxima` páginas, guarda as
+  linhas com tramitação no grau, detalha 100 e marca `relacao_parcial` acima do teto.
+- [x] **Reserva na EXECUÇÃO** (18/11/2026): fonte processual própria fora do ar quando o job roda (breaker
+  ou `fontes_pausadas`) não vira INDISPONÍVEL se o PDPJ cobre o mesmo tribunal e grau —
+  `App\Services\Consultas\Pdpj\ReservaPdpj` escolhe a reserva (inteira para própria de 1º+2º, `_gN` para
+  própria de um grau) e o `ProcessarConsultaJob` a roda sob a chave vendida (`PdpjProcessosFonte::substituindo`),
+  sem estorno. Sem sessão PDPJ, o caminho antigo (INDISPONÍVEL + estorno) segue. Teste:
+  `tests/Feature/Consultas/ReservaPdpjNaExecucaoTest.php`.
+- [x] **Vigia** (18/11/2026): `pdpj_atendente` no painel de sessões e no aviso de queda.
+- [x] Segunda sessão PDPJ (outro Chrome/conta) para não depender só do `govbr-recuperacao`.
+  19/11/2026: NO AR. Login humano no VNC (2FA lembrado no navegador), failover provado (principal
+  parado → TJES pela reserva, `sucesso` em 0,8 s), religador do host instalado. Histórico: Chrome `:97`, perfil
+  `/estado/chromes/pdpj-reserva/perfil`. Atendente `pdpj-atendente.sh reserva` (status
+  `status-reserva.json`, mesma fila, só pega pedido com o próprio batimento ok, reloga pelo freio, grupo
+  `pdpj-reserva`). `PdpjTransporte::disponivel()` = qualquer status vivo
+  (`consultas.providers.pdpj.status_arquivos`). Religador (`pdpjreserva`, spec com `argv` no
+  `religador-processo.mjs`), vigia `pdpj_atendente_reserva` e Chrome `pdpj_reserva` no
+  `CatalogoSessoes`. 🔴 **Bloqueio:** o login pelo certificado passou o hCaptcha (6 rodadas, R$ 0,12
+  no livro), mas o gov.br parou na **verificação em duas etapas** (código do app), porque o perfil é
+  novo. Resolvido com humano uma vez no VNC do `:97`, com "Não solicitar verificação em duas etapas
+  novamente neste navegador" marcado.
+- [ ] Leitura por número (`numeroProcesso=`) existe e não foi homologada como fonte.
+
+Log 18/11/2026: fonte PDPJ por tribunal no ar para ES, PI e RS. [Ledger](smokes.md#2026-11-18--pdpj-por-tribunal-pelo-laravel-de-produção).
+Log 18/11/2026: TJAM e TJPR entram pelo mesmo caminho; STJ/STF/TRF1 recusados pela guarda (misturam tribunais), JT `404`. [Ledger](smokes.md#2026-11-18--pdpj-tjam-e-tjpr-pelo-laravel-de-produção).
+Log 18/11/2026: reserva na execução (fonte própria fora do ar → PDPJ sob a chave vendida) e `pdpj_atendente` no vigia.
+Log 18/11/2026: reserva por grau (CNPJ 6 variantes, CPF 4). [Ledger](smokes.md#2026-11-18--pdpj-de-reserva-por-grau).
+Log 18/11/2026: reserva para 22 TJs + TRF1–6 (CPF 87/87), só onde falta fonte própria. [Ledger](smokes.md#2026-11-18--pdpj-de-reserva-22-tjs-e-trf1trf6-provados-antes-de-ligar).
+Log 18/11/2026: STJ (`pdpj_processos_stj`, grau 3, PF e PJ) e guarda pela tramitação; mapa dos 33 tribunais. [Ledger](smokes.md#2026-11-18--pdpj-stj-pela-tramitação-e-o-mapa-dos-33-tribunais).
+Log 18/11/2026: CPF liberado nos cinco tribunais após laço fechado 15/15. [Ledger](smokes.md#2026-11-18--pdpj-cpf-em-laço-fechado-nos-cinco-tribunais).

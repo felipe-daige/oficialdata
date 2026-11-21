@@ -75,6 +75,16 @@ sem novas tentativas de login, admissãofalse. SE mediu report401/credencial ven
 recuperação A1; prova parou antes do POSTcontexto/novo GET. Provas anteriores preservadas,
 96Node locais passaram. [SP](../sefaz-sp/README.md),[SE](../sefaz-se/README.md),[matriz](portais-uf.md).
 
+### Segundo card, restrito a admin — 04/11/2026
+
+Por instrução do Felipe, a vitrine passa a separar **CND Estadual** (oferta atual) e
+**CND Estadual — própria** (`cnd_estadual_propria`, piloto administrativo). O segundo é oculto
+para usuários comuns e valida o ator administrador no aceite e na fila. Escolhe uma UF por
+alvo, preserva resultados separados e reutiliza as proteções de intenção/checkpoint existentes.
+Não abre gates públicos, não usa fallback pago e não amplia o escopo homologado das UFs.
+Contrato atualizado na [spec](caminho-proprio.md#o-que-muda-e-o-que-não-muda) e no
+[catálogo](catalogo-operacional.md#piloto-web-administrativo--04112026).
+
 Este diretório reúne a origem institucional. Cada integração tem contrato próprio; o catálogo
 não substitui parâmetros, autenticação, escopo ou desfechos medidos. O provider da classe pode
 ser revenda, caminho próprio ou serviço assistido. Confira as substituições por alvo antes de
@@ -686,6 +696,50 @@ autônoma no job pendente. [RR](../sefaz-rr/README.md) tem formulário/scripts G
 semPOST. SP06h05 ainda futuro na conferência01h57, CE monitorado sem nova emissão, AM/MS/RO/PE
 preservados. Matriz27UFs separa autonomia, recuperação/download e disponibilidade comercial.
 32Node/86PHP/1749asserções passaram em isolamento; gates novos fechados/abertura conjunta.
+
+## Seletor de estados e mapa de disponibilidade — 04/11/2026
+
+A `cnd_estadual_propria` passou a usar o MESMO seletor de UFs da revenda. Antes o card existia e a
+UF vinha do endereço do alvo, então um alvo sediado em GO não tinha como pedir a certidão de outro
+estado — que é o pedido inteiro da fonte. A lista de chaves que abrem o seletor virou
+`CndEstadualMultiUf::CHAVES` (`cnd_estadual`, `cnd_estadual_propria`), servida à tela em
+`#cnd-multiuf-chaves`: antes a tela repetia a string no JS, e foi por isso que a própria nasceu sem
+o seletor.
+
+A seleção de UF é UMA por alvo (`cnd_estadual_ufs`) e vale para as duas fontes marcadas; o lote
+segue fatiado por estado, uma fatia por UF. 🔴 A exclusão por indisponibilidade passou a ser POR
+CHAVE: em RO a revenda roda sozinha, porque a própria não tem caminho lá. Antes o
+`$aplicaveis = []` derrubava as duas juntas — com uma fonte só isso não aparecia.
+
+Cada card com recorte por estado ganhou um botão `N UFs` que abre o mapa do Brasil
+(`_catalogo-mapa-uf.blade.php`, contornos IBGE reaproveitados de `relatorios/_mapa-ufs` sem tocar
+naquele arquivo). Três faixas: atendido, em homologação, sem cobertura. 48 cards do catálogo têm
+mapa hoje — as duas CND estaduais, o SINTEGRA e as processuais, que derivam a UF do segmento CNJ.
+
+🔴 **A cobertura sai de `CoberturaUf`, a mesma tabela que o gate consulta** — mapa verde num estado
+que a execução recusa vende o que não entrega. `UFS_COM_CAMINHO` é a segunda escrita da tabela do
+`CaminhoDiretoResolver`, e quem impede as duas de divergirem é o teste que percorre as 27 UFs e
+exige que o resolver troque a instância exatamente nessas e em nenhuma outra.
+
+Medido em produção em 04/11: 9 UFs atendidas (AP BA GO MA MT MS MG PB RS) e 7 em homologação. AM,
+CE e DF têm caminho no resolver mas estão **sem `base_url`/token de RPA** — o mapa os mostra em
+homologação porque a execução os recusaria. PE (equivalência parcial), SP (autonomia da sessão) e
+AL/SC (emissão pelo job) seguem como a matriz de 27 UFs já registrava.
+
+### O seletor só oferece estado atendido — 04/11/2026
+
+A lista das 27 UFs saiu. O seletor monta a partir da tabela `#mapa-uf-cobertura` (a mesma que o
+mapa pinta e que o gate consulta) e oferece só o que está `disponivel`. "Em homologação" não entra:
+tem caminho medido e não emite sozinho, então oferecê-lo era vender o que o backend recusa depois.
+
+É **união** entre as CNDs marcadas, não interseção: com as duas, um estado que só a revenda cobre
+segue comprável — a própria não roda lá e a exclusão já é por chave. Medido: só a própria → 8 no
+ambiente de teste (9 em produção); as duas → 27; ao desmarcar a revenda, os 27 selecionados são
+**podados** para os 8 válidos em vez de virarem 422 na confirmação.
+
+Sem a tabela na página (tela que inclua a grade sem o mapa) o seletor cai nas 27 e quem barra segue
+sendo o backend. O teste `publica na página a cobertura por estado que o seletor de UFs consome`
+trava a igualdade entre o oferecido e o executável.
 
 
 Atualização04/11,17h40BRT — o experimentoSP agendado06h05 **executou**: SIDEB recebeuFedAuth,

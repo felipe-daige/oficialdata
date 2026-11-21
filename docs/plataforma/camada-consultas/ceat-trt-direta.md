@@ -33,6 +33,16 @@ egresso dele está de pé (`Egresso::pronto('trt{n}_pje_certidoes')`). Senão a 
 - **Saída de emergência:** tirar `ceat_trt_digital_direta` da lista de liberadas + `config:cache`
   em app/worker/scheduler + `queue:restart` (conferir PID). Sem deploy.
 
+**Busca processual nacional (13/11/2026):** a mesma emissão, com o TRT fixo, roda nas 24 regiões
+dentro da busca da API (`CeatDigitalTrtNacionalFonte`, `ceat_trt_digital_nacional_trt{N}`) — ver
+[busca nacional §10](../api/busca-processual-nacional.md). Tirar a direta da lista de liberadas tira
+as 24 da busca também.
+
+**Física na busca nacional (16/11/2026):** `CeatTrtNacionalFonte` (`ceat_trt_nacional_trt{N}`) roda a
+física com o TRT fixo só nos TRTs sem estratégia `pje` (1, 2, 3, 5, 7, 11, 15, 18, 21), e só onde o
+caminho direto está pronto. Gate = liberação da `ceat_trt_direta`. Ver
+[busca nacional §11](../api/busca-processual-nacional.md).
+
 ## CEAT "física" (`ceat_trt`) — `ceat_trt_direta`, um sistema por TRT
 
 A `ceat_trt` não tem contrato único: cada TRT emite a CEAT oficial no SEU sistema. A fonte direta

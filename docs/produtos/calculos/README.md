@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-27
+atualizado: 2026-11-13
 owner: OficialData
 tags: [produtos, calculos]
 ---
@@ -23,6 +23,11 @@ Documentação por calculadora:
 - [Atualização de Débito Judicial](atualizacao-judicial.md)
 - [Cálculo de Custo de Processo](custo-processo.md)
 - [Assistente em etapas — cumprimento de sentença e atualização simples](assistente.md) (implementado)
+
+## Calculadoras dentro da Clara — 13/11/2026
+
+- [x] Os quatro fluxos existentes abrem em cartões com etapas na conversa do assistente IA, com ampliação, respostas por mensagem/campos e rascunho privado da conversa. Os três jurídicos salvam somente após confirmação; o tributário continua sem salvar na lista/exportar. Motores e exports são os mesmos das telas independentes. [Contrato e validação](../assistente-ia/README.md#cálculos-em-cartões--13112026).
+- Log: 2026-11-13 — Editores oficiais integrados ao chat; o autosave das telas independentes permanece, e a ponte no chat guarda rascunho até a confirmação humana.
 
 ## As calculadoras
 

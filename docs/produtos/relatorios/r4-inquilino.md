@@ -77,7 +77,8 @@ Uma versão. `relatorio_pedidos.tipo = 'inquilino'`.
 5. **Finalidade pré-preenchida** ("Análise cadastral e de crédito para locação de imóvel"), editável,
    e um aceite obrigatório: "Declaro que o pretendente autorizou esta análise para fins de locação".
    Base legal: proteção do crédito e procedimentos preliminares de contrato (LGPD art. 7º, X e V).
-6. **Protesto como no R1:** resumo sem datas sempre; com datas só se positivo.
+6. **Protesto como no R1:** a consulta COM datas direto (11/11/2026). O resumo saiu do contrato da
+   Sollos; a cadeia de reserva está em `relatorios.composicao.protestos`.
 
 ## 4. Conteúdo
 
@@ -98,7 +99,7 @@ CPF sem data confirmável: mesmo fluxo `aguardando_dados` do R1. CPF/CNPJ inexis
 | Cheque sem fundo | `cheque_sem_fundo` | `cheque_sem_fundo` |
 | Renda | `renda_presumida` | — |
 | Restrições dos sócios | — | `restricoes_socios_pj` |
-| Protestos | `protestos_resumo` (+ `protestos` com datas se positivo) | idem |
+| Protestos | `protestos` (COM data, direto desde 11/11/2026) | idem |
 | Dívida ativa | `cadin_nacional`, `pgfn_devedores` | idem |
 
 ### 4.3 Judicial (etapa 2, em paralelo; processos na etapa 3)

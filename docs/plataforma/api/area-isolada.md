@@ -1,11 +1,27 @@
 ---
 status: concluido
-atualizado: 2026-10-18
+atualizado: 2026-11-13
 owner: Felipe / Codex
 tags: [api, area-logada, navegacao, especificacao]
 ---
 
 # Espaço da API — especificação aprovada e implementação
+
+## Tela canônica — 13/11/2026
+
+- [x] Menu **API** substitui “APIs e preços” e “Documentação”. Índice compartilhado público `/docs` e logado `/documentacao`, título **API OficialData**; rotas antigas `/catalogo` e `/catalogo/{slug}` passam a redirects 301. A view de marketplace da plataforma continua usada fora do portal e não foi removida.
+- [x] 43 testes/562 asserções do portal e Pint aprovados.
+- [x] Capturas da viewport revisadas nos dois temas, desktop/celular; busca/filtros exercitados em 1440/390/320 px. Limites: captura de página inteira distorce o menu fixo, scrollWidth excede a viewport na prévia sem elemento visível cortado, sem sessão real. Capturas em `/tmp/api-unificada-visual/`.
+
+Log 13/11/2026 — Catálogo, preços e referência convergem para a tela escolhida; contextos público/logado preservados.
+
+## Referência com catálogo visual — 10/11/2026
+
+- [x] `/documentacao` usa a organização da etapa 2 de consultas: filtros laterais de disponibilidade, busca por fonte/órgão/endpoint e grade responsiva de cards. Instruções de autenticação, ciclo e envelope ficam em “Como integrar”, recolhível. Conteúdo e preços continuam derivados das specs e do contexto da conta; `/docs` reaproveita a mesma view.
+- [x] Busca ignora acentos, combina termos e informa quantidade/estado vazio; limpar restaura o catálogo. Sem JavaScript, todas as fontes e o conteúdo técnico continuam acessíveis. CSS/JS próprios com `filemtime`, sem alteração do contrato, cobrança ou gates.
+- [x] 43 testes do portal/577 asserções aprovados. Chromium com Blade real, usuário sintético e assets locais: 1440/390/320 px × claro/escuro, busca, filtros, vazio, limpeza, foco, hover, alternância de tema e instruções abertas, sem overflow nem erros JS. Capturas em `assets-privados/api-documentacao-20261110/`. `/docs` conferido por HTTP 200 em produção; revisão autenticada em prévia isolada, sem conta real ou aparelho físico.
+
+Log 10/11/2026 — Referência reorganizada como catálogo visual; leitura e controles revisados nos dois temas, preservando contratos e preços.
 
 ## Documentação dentro do painel — 18/10/2026
 

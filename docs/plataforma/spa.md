@@ -1,11 +1,20 @@
 ---
 status: concluido
-atualizado: 2026-10-18
+atualizado: 2026-11-14
 owner: Codex
 tags: [plataforma, spa]
 ---
 
 # Navegação SPA e histórico do navegador
+
+## Filtros automáticos de listagens — 14/11/2026
+
+- [x] `public/js/filtros-auto.js` e CSS no layout, restritos a formulários GET com `data-filtros-auto`: digitação aguarda 350 ms, selects/datas aplicam imediatamente. Mantém GET sem JS; não marcar compra, upload, exclusão ou busca externa.
+- [x] Busca no servidor antes da paginação; trocar filtro elimina `page`, paginação conserva filtros e limpar recupera o estado inicial. Resposta usa `navigateTo` com HTML já recebido, preservando cleanup/init das ações, foco/cursor, rolagem e estado da SPA.
+- [x] AbortController e sequência descartam respostas antigas; navegação/Voltar cancela pendências. Falha preserva os resultados e exibe aviso. Período invertido é impedido no formulário. Campos de 44 px/16 px.
+- [x] Oito telas: monitoramento, importações, dois históricos de Clearance, relatórios, arquivos, clientes e participantes.
+
+Log 14/11/2026 — 59 testes/376 asserções de backend; Chromium com Blade/assets reais, fixtures sintéticas e transporte interceptado nos dois temas em 1440/390 px. Busca, paginação, resposta atrasada e remontagem SPA; evidências em `assets-privados/filtros-auto-20261114/`. Não é ensaio autenticado com dados de cliente nem aparelho físico.
 
 ## Console e Comunicação — 19/10/2026
 
@@ -16,7 +25,13 @@ Log 19/10/2026 — Console e Comunicação.
 
 - [x] 19/10/2026 — Clientes/participantes: listas e fichas declaram `data-spa-init`, com guardas por nó; retorno pelo histórico religa seleção e modais. ID vem da ficha restaurada, e respostas/recargas abandonadas não alteram a tela seguinte. [Contrato e regressão](../produtos/cadastros/perfil-cliente-participante/README.md#retorno-às-fichas-pelo-spa--19102026).
 
+## Comunicação — 19/10/2026
 
+- [x] Revisão posterior: `initMarketingFila` declarado no conteúdo da fila e ficha, além do script; seleção em memória e controles preservados após Voltar/Avançar. Respostas de view desmontada e avanço automático pendente descartados. Remoção dos quatro blocos de título/descrição registrada em [perfil de marketing](perfil-marketing.md#retorno-pelo-spa-e-remoção-dos-textos--19102026).
+
+- [x] Casca compatível entre `/app/whatsapp`, `/app/marketing/*` e `/app/admin/novidades`: troca entre as quatro abas preserva documento/sidebar. O teste de fronteira vale também para redirects; demais fronteiras continuam com reload. `comunicacao.js` reutiliza `navigateTo` para filtros GET e lembra o endereço das abas. WhatsApp declara `data-spa-init` e guarda por nó; restauração religa SSE/listeners, preservando rascunhos na memória.
+
+Log: 19/10/2026 — [Comunicação com estrutura compartilhada](perfil-marketing.md#estrutura-compartilhada-de-comunicação--19102026); núcleo validado também pela regressão `tests/Frontend/spa-navegacao.test.mjs`.
 
 > **Status:** núcleo auditado e correções verificadas em 2026-10-08
 > **Owner:** Codex
@@ -47,6 +62,8 @@ Validação: `tests/Frontend/areas-spa.test.mjs` — 16 combinações de tela ×
 Contraprova: servindo apenas o `mensagens-equipe.js` anterior pela rede simulada, Responder não abre a citação após restaurar o snapshot; o mesmo cenário passa com o módulo corrigido. Para reproduzir a suíte transversal, gerar em `/tmp/spa-fluidez-{prazos,vigilancia,relatorios,colaboracao}.json` os fixtures de mesmo nome (`prazos-redesign.php`, `vigilancia.php`, `consultas-relatorios.php`, `colaboracao.php`); Prazos exige `oficialdata_test_prazos`, os demais `oficialdata_test`, sempre `APP_ENV=testing`, cache/session array e sem chamadas externas. Executar `node tests/Frontend/areas-spa.test.mjs`.
 
 Log: 18/10/2026 — Histórico reinicializável nas áreas solicitadas, ações do chat restauradas e entrada suave de 160 ms, com preferência por movimento reduzido.
+
+- 20/11/2026 — **Clara (`/app/assistente`) entrou no padrão**: a raiz declara `data-spa-init="initAssistente"` e a guarda compara o ELEMENTO (`window._assistenteRaiz`), não só a marca `data-ready`. Diferente das outras telas, ela não religa o snapshot: a ilha `data-historico` do snapshot é da carga antiga e perderia as mensagens enviadas depois, então `renovarAssistente()` busca a tela de novo em XHR e troca a raiz (falhou: `location.reload()`). Regressão `tests/Frontend/assistente-spa-volta.test.mjs` (reproduz restauração + replay de `[data-spa-init]:not(script)`). Núcleo do SPA não mudou.
 
 - 18/10/2026 — Processos e busca automática passaram a ouvir `spa:navegou`, religando snapshots atualizados sem scripts; listener eproc fica na página ativa. [Contrato e validação](../produtos/monitoramento-processos/README.md#retorno-pelo-spa--18102026), regressão `tests/Frontend/processos-spa.test.mjs`. Núcleo do SPA preservado nesta correção.
 

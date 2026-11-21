@@ -22,3 +22,10 @@ não autoriza afirmar que o serviço nunca foi testado.
 
 Acrescentar, sem reescrever entradas anteriores: data, operação e escopo, referência de evidência
 privada, resultado, custo de origem/solver e limitações. Nunca salvar segredo ou sessão aqui.
+
+## 2026-11-01 — revisão da descoberta CNPJ, sem consulta externa
+
+Classe `TseProcessosFonte` e [prova de 10/09/2026](../infosimples/smokes.md#2026-09-10--4-processuais-fechadas-quais-dá-para-abrir-r-048)
+conferidas: CNPJ público INSS, revenda `tribunal/tse/pje`, código 603 não tarifado. Não prova
+lista positiva nem abrangência dos TREs. Decisão permanente de não pedir liberação da revenda
+preservada; fonte fica excluída do preset. Nenhum documento consultado ou custo novo nesta revisão.

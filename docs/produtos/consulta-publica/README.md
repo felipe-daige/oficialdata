@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-19
+atualizado: 2026-11-20
 owner: OficialData
 tags: [produtos, consulta-publica, landing, seo, aquisicao]
 ---
@@ -251,6 +251,10 @@ duas frentes, nenhuma delas nesta view:
 
 ## Log de progresso
 
+- **2026-11-20** — Matrícula no mesmo campo: "matrícula 12345", "mat. 12.345" ou CNM de 16 dígitos vira prévia `/consultar` (visualização e inteiro teor, preço a partir de, aviso de depósito) e, depois do cadastro/login, `/app/consultas?matricula=` abre o modal "Consultar matrícula" com o número. Ver seção 11.
+
+- **2026-11-20** — Consulta pretendida: CPF digitado na home vai por POST para `/consultar` (prévia de fontes e preços, CPF mascarado, nada na URL, nenhuma origem chamada) e o documento fica na sessão até o cadastro/login, que abrem `/app/consultas?documento=`. O dossiê CNPJ também guarda o documento. Ver seção 11.
+
 - 2026-10-19 — Pedido LGPD deixa de duplicar: reenvio do mesmo e-mail para o mesmo sócio, com pedido pendente, atualiza o existente e preserva a data do primeiro (prazo). Os dois pendentes do caso real de 15/10 foram fundidos no mais antigo.
 
 - 2026-10-08 — PDF de consulta pública usa ficha canônica de empresa e QSA compartilhado, preservando a minimização de documentos e os campos já disponíveis; testes de consulta pública aprovados.
@@ -314,3 +318,36 @@ Reenvio do mesmo e-mail para o mesmo sócio enquanto há pedido pendente **atual
 
 Testes: `tests/Unit/Rfb/ImportadorCnpjIndexavelTest.php`, `tests/Feature/Landing/SitemapEmpresasTest.php`,
 `ConsultaPublicaRastreamentoTest.php`, `RemocaoSocioPublicoTest.php`, `tests/Feature/Cache/LimparCacheVencidoTest.php`.
+
+## 11. Consulta pretendida: o documento sobrevive ao cadastro (2026-11-20)
+
+Medido nos 30 dias anteriores: 1.653 visitantes chegaram à etapa 1 do cadastro, 59 à etapa 2, 42
+contas criadas e **2** com consulta. A busca da home mandava CPF direto para `/cadastro?origem=home-cpf`
+e o documento se perdia; a conta nascia num painel vazio.
+
+- `POST /consultar` (throttle 30/min): CPF válido → sessão `consulta_pretendida` + `url.intended`
+  → `GET /consultar`. CNPJ → dossiê `/consulta/{cnpj}`. Inválido → `/consulta`.
+- `GET /consultar` (noindex): CPF mascarado `***.982.247-**`, vitrine `catalogoPublico('PF')` e CTA
+  de cadastro/login. **Decisão (opção A, Felipe 20/11):** nenhum dado do titular e nenhuma chamada
+  de origem antes do cadastro — confirmar nome exigiria fonte paga por visita anônima e abre LGPD.
+- O CPF **nunca** vai na URL (log de acesso, Referer, analytics).
+- Cadastro (`AuthController::createTrialAccount`) e login (`url.intended`) levam a
+  `/app/consultas?documento=`, que já traduz para a etapa de alvos com o documento no campo.
+  Consumido uma vez.
+- `/consulta/{cnpj}` guarda o CNPJ (exceto robô) só para o pós-cadastro; login não é desviado.
+- Vitrine dentro de `.od-home-catalog`: é o único invólucro com regras de tema escuro.
+- **Matrícula (mesmo dia):** prefixo explícito (`matrícula`, `matr.`, `mat.`, `cnm`) ou CNM de 16
+  dígitos; número curto solto NÃO vira matrícula (é o começo de um CPF sendo digitado — a dica
+  ensina o prefixo). O JS manda `tipo=matricula`; o servidor também reconhece o prefixo. "Mateus"
+  não casa (exige delimitador). Prévia: `registradores_matricula` + `registradores_certidao` com
+  preço "a partir de" do catálogo e o aviso de `ExigeDeposito` (cartório só depois do primeiro
+  depósito ou com plano pago). Destino: `/app/consultas?matricula=` → `/consultas?matricula=`
+  (`ConsultaAlvosController::matriculaInicial`) → `especifica.abrir('imovel')` com o número e a
+  empresa própria; serviço, UF, município e cartório seguem no modal. Endereço ainda não entra.
+
+Código: `App\Support\Publico\ConsultaPretendida`, `Landing\ConsultaPretendidaController`,
+`landing_page/paginas/consultar.blade.php`, `public/js/home-ao-vivo.js` (`data-consultar`).
+Teste: `tests/Feature/Publico/ConsultaPretendidaTest.php` (13).
+
+Próximos passos: endereço no mesmo campo; Pix na 1ª consulta; funil das etapas 3–5 e da
+1ª consulta.

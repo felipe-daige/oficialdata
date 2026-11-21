@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-07
+atualizado: 2026-11-12
 owner: OficialData
 tags: [provedor, catalogo, registro-civil]
 ---
@@ -16,8 +16,10 @@ Preços, custo de captcha e reservas não são inferidos: autoridade em catálog
 
 | Chave / implementação | Provider declarado | Natureza do caminho | `pronta()` | Selecionável PF / PJ | Caminho direto relacionado |
 |---|---|---|---|---|---|
-| [obito_registro](../../../app/Services/Consultas/Fontes/Advocacia/ObitoRegistroFonte.php) | `assistido` | Assistido / e-mail | sim | sim / fora da vitrine | — |
-| [certidao_obito](../../../app/Services/Consultas/Fontes/Advocacia/CertidaoObitoFonte.php) | `assistido` | Assistido / e-mail | sim | sim / fora da vitrine | — |
+| [obito_registro](../../../app/Services/Consultas/Fontes/Advocacia/ObitoRegistroFonte.php) | `assistido` | Assistido / e-mail | **não** (gate desligado em 12/11/2026) | não / fora da vitrine | — |
+| [certidao_obito](../../../app/Services/Consultas/Fontes/Advocacia/CertidaoObitoFonte.php) | `assistido` | Assistido / e-mail | **não** (gate desligado em 12/11/2026) | não / fora da vitrine | — |
+
+🔴 **12/11/2026:** as duas estão DESLIGADAS por `CRC_CERTIDAO_OBITO_HABILITADO=false` (decisão do Felipe). A tabela acima reflete isso; a fotografia de 07/10 mostrava `sim`.
 
 ## Evidência e regras compartilhadas
 

@@ -1,6 +1,6 @@
 ---
-status: pendente
-atualizado: 2026-10-07
+status: em-andamento
+atualizado: 2026-11-14
 owner: OficialData
 tags: [judicial, tribunal, tjma]
 ---
@@ -13,11 +13,25 @@ Ramo: **Estadual / Distrito Federal**. Recorte territorial para organizar o trab
 
 ## Onde retomar
 
-Nenhuma fonte específica deste tribunal foi identificada no recorte do registry inspecionado. Isso não prova ausência de software, acervo ou acesso público. Próximo passo: Fase 1, identificar sistemas e certidões antes de implementar.
+🟢 **14/11/2026 — processos pelo PJe 1.x: 1º e 2º grau por número e por CPF/CNPJ.** A consulta
+pública do tribunal é só o PJe, com a tela do TJCE; captcha desligado, R$ 0,00 de origem. Fontes
+`tjma_pje_primeiro_grau` e `tjma_pje_segundo_grau`, provider `pje_legado`
+(`PjeLegadoPortaisProvider`, config `consultas.providers.pje_legado.portais.tjma`). Entram na
+busca nacional e na varredura judicial pelo grau com prova (`config/varredura_judicial.php`).
+
+**Contrato:** 1º grau `https://pje.tjma.jus.br/pje`, 2º grau `https://pje2.tjma.jus.br/pje2g` (`/ConsultaPublica/listView.seam`), segmento
+`8.10`. Documento só casa **pontuado**; a relação para em 30 (os mais antigos) com o aviso
+"somente os 30 primeiros", e o provider divide a data de autuação até cada fatia caber — o que não
+couber no orçamento (12 buscas, 150 s) vira período pendente declarado no card. A ficha pública
+traz polos com CPF/CNPJ e a trilha inteira. Por número, qualquer sequencial (é o único sistema
+público; o legado entra migrado com o mesmo número). Provas: [smokes](smokes.md).
+
+Pendente: certidões do tribunal; Justiça Federal, Trabalho e Eleitoral da UF seguem nas fichas próprias.
 
 ## Documentos neste diretório
 
 - [Fontes](fontes.md): implementações, providers, capacidades e configuração verificados.
+- [Smokes](smokes.md): ledger das provas por grau e tipo de documento.
 - Contratos e provas por sistema nos links abaixo; pendência não significa integração entregue.
 
 ## Contratos, provas e contexto
@@ -35,3 +49,4 @@ Nenhuma fonte específica deste tribunal foi identificada no recorte do registry
 ## Log
 
 - 2026-10-07 — Memória separada por tribunal; inventário de código/runtime e referências consolidados, sem nova consulta externa.
+- 2026-11-14 — PJe 1.x medido e ligado: 1º e 2º grau por número e por CPF/CNPJ (CNPJ e CPF em laço fechado, R$ 0,00).

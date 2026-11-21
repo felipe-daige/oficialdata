@@ -156,3 +156,14 @@ histórica e sucesso doGET não homologa formulário/emissão. Não há alarme e
 para silêncio do próprio timer: conferir batimento/exitstatus, e atraso>15min será percebido
 pela próxima leitura. Não abrir gates por esses sinais. OrigemGETR$0, nenhum novo gastoOCR.
 Provas, manifesto e batimentos: `assets-privados/sefaz-estaduais-sequencia0347-20261103/`.
+
+## 10/11 — ato real tentado, MA segue FECHADA
+
+Com a autorização do Felipe para abrir toda API que passasse no smoke, o `POST` de emissão foi
+tentado no CNPJ da casa (63112970000107): **`retry` em 10,09 s, HTTP 0, R$ 0,00 gastos** — "O portal
+da SEFAZ-MA não respondeu ao formulário da certidão". Nenhum documento, nenhum OCR cobrado.
+
+O gate `cnd_estadual_direta_ma` continua comentado, agora por **medição e não por decisão**: MA segue
+pela InfoSimples na tela e `POST /v1/consultas/cnd-estadual-ma` segue `somenteAdmin`. O que falta é
+entender por que o formulário não responde (o portal é JSF, e a cadeia incompleta do certificado da
+origem já exigiu tratamento próprio) — não falta permissão.

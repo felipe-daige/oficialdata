@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-14
+atualizado: 2026-11-11
 owner: Felipe
 tags: [provedor, sollos, contrato, credito, protesto]
 ---
@@ -96,6 +96,31 @@ Erro de provedor volta **HTTP 500 com `status: completed` e `success: false`**, 
 `/consultas/faturamento` devolve `total`, `queries_realizadas`, `detalhes` por consulta e
 `nao_cobradas`; o dia é contado em **UTC** (chamada das 21h de Brasília cai no dia seguinte).
 
+### 🔴 O `400` tem DOIS significados, e um deles é falha nossa (medido 2026-11-11)
+
+| `400` que descreve | Classe | Cobra o cliente? |
+|---|---|---|
+| o ALVO (CPF malformado, parâmetro faltando) | `erro_participante` | **sim** — alguém respondeu recusando os dados |
+| a NOSSA conta (consulta desligada, sem saldo) | `fatal` | **não** — nada foi perguntado sobre o alvo |
+
+Medido no lote **#1110** (2026-11-11, API da LM Corretora): a consulta **#39** (protestos resumo,
+**PF**) devolveu `400` com `resultados.error = "Esta consulta está desativada."`. Classificado como
+`erro_participante` — a única classe que não estorna —, o cliente pagou **R$ 1,49** por uma chamada
+que nunca passou da porta da Sollos; a própria Sollos não cobrou nada (`billable: false`, nenhuma
+linha em `provedor_custos`).
+
+A discriminação é por ASSINATURA no corpo, em `consultas.providers.sollos.falha_nossa_400`
+(editável sem deploy, como `consultas.falha_tecnica_612`). ⚠️ **Allowlist de falha nossa, nunca
+denylist de erro do alvo:** assinatura ampla demais transformaria "CPF inválido" em estorno, que é o
+erro simétrico e também caro. Casando, a resposta vira `fatal` → estorna no fechamento
+(`ResultadoFonte::ehFalhaEstornavel`) **e abre o breaker**, que tira a fonte da venda enquanto o id
+seguir desligado no painel.
+
+🔴 **A #39 (PF) segue desativada na nossa conta.** A **#40 (PJ)** respondeu `200` em 08/10 e não foi
+retestada desde. Enquanto a #39 não for religada no painel da Sollos, a primeira chamada PF de
+`protestos_resumo` estorna e fecha o breaker da fonte (que é por fonte, não por tipo de pessoa — o
+PJ cai junto até o breaker reabrir). **Pendência: religar ou medir o motivo com a Sollos.**
+
 ## 6. A confirmar (ordem de trabalho)
 
 1. ~~Passo 0~~ ✅ 2026-10-07: login OK (`twoFactorRequired: false`), `#` = `id`, 74 consultas,
@@ -143,8 +168,13 @@ A diferença vendida é a data, e está no nome dos cards ("— com a data de ca
 chave (era Direct Data, R$ 3,50, marcada "fora" à mão em 06/10 e reaberta na troca). As duas exigem
 o 1º depósito (`ExigeDeposito`).
 
-**No relatório R1:** roda `protestos_resumo` sempre e `protestos` (com datas) só quando o resumo dá
-positivo — nada consta é cobrado, então a de datas em todo alvo seria R$ 1,52 desperdiçado.
+**No relatório R1/R4 (atualizado em 11/11/2026):** roda `protestos` (com datas) DIRETO, em CPF e
+CNPJ. Até 10/11 rodava `protestos_resumo` sempre e aprofundava só no positivo — nada consta é
+cobrado, então a de datas em todo alvo era R$ 1,52 desperdiçado; com as consultas de resumo fora do
+nosso contrato a cascata perdeu o primeiro degrau e o laudo deixava de verificar protesto sem cobrar
+e sem declarar. `relatorios.composicao.protestos` é a cadeia de reserva
+(`protestos` → `protestos_resumo` → `cenprot_sp_protestos`), a primeira disponível entra, e a
+cascata de `GerarRelatorioJob` volta a valer sozinha se a Sollos religar #39/#40.
 `cadin_nacional` roda sempre, ao lado de `pgfn_devedores` (dívidas, grupo `divida`, +R$ 0,19 por
 relatório); quando a PGFN dá Negativa e o CADIN traz SIDA, o PDF avisa a divergência (dados abertos
 não publicam dívida negociada). Spec: [`novas-fontes.md`](novas-fontes.md).

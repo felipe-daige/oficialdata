@@ -74,11 +74,68 @@ GETs16:12:02.154/03.235UTC para `/Certidao/Emitir`:200/formulário ambas, redire
 
 Atendente no Chrome logado (`--browser-ws-perfil`), sessão VIVA às 19:41. `consultas:backfill-fonte mte_certidao_debitos_direta --status=INDISPONIVEL --lote=997 --lote=1030`: 5 emissões reais na origem, R$ 0, sem cobrança ao cliente. Res 1941 (`04648053000174`) Negativa · 1977 (`38182546000183`) Negativa · 1976 (`60968178000152`) Negativa · 1974 (`47487193000110`) Positiva · 1975 (`45571956000181`) Positiva na 2ª tentativa (a 1ª voltou `erro` do atendente após ~60 s, transitório). Fonte reaberta (`automatizar`) depois do vigia sem pendência.
 
+## 2026-10-20 15:09UTC — patch de conectividade ativado
+
+Patch SEM_CONEXAO implantado14:56UTC, sem pedidos em voo e sem reiniciar Chrome.
+Estado SEM_CONEXAO confirmado pelo arquivo e sem_chrome pelo vigia; aguarda Permitir
+humano.8 testes Node aprovados. Não houve nova emissão, solver ou custo.
+Recuperação de sessão ainda não validada.
+
+## 2026-10-20 17:47UTC — consentimento recupera conexão, sessão expirada
+
+Após clique humano em Permitir, o mesmo atendente publicou `EXPIRADA`, `atendidos:0`.
+A sonda existente abriu `/Certidao/Emitir` e não permaneceu na rota protegida.
+Conectividade recuperada; não há prova de sessão autenticada nem de emissão.
+Login humano solicitado em nova aba para não conflitar com a sonda de60s.
+VNC liberado temporariamente somente ao IP autorizado, com encerramento automático
+em30min. Falha de autenticação VNC era arquivo root600 para processo UID33;
+propriedade corrigida mantendo600 e senha existente, autenticação RFB real aceita.
+Sem emissão, solver, consulta por alvo ou cobrança.
+
+## 2026-10-20 — contenção do acúmulo de diálogos e abas
+
+Após relato humano, um único atendente identificado; fila vazia, parada seletiva
+por SIGTERM, Chrome preservado. Código permitia novas conexões depois de cada
+falha e perdia referência de abas no catch da sonda. Correção testada em11 casos
+MTE e4 do conector: uma tentativa consentida por ativação, aba persistida por
+targetId, reuso em erro de navegação, nenhuma adoção/remoção de aba humana.
+Ativação e validação no navegador ainda pendentes nesta entrada.
+
+## 2026-10-20 20:51UTC — ativação após limpeza humana dos diálogos
+
+Operador confirmou tela livre e página do eProcesso aberta. Fila vazia e ausência
+de atendente confirmadas; backup dos dois módulos e ativação da versão corrigida.
+15 testes repetidos aprovados. Estado inicial DESCONHECIDA aguardando a única
+conexão consentida. VNC expirado reaberto por30min com IP restrito e mesma senha.
+Nenhuma aba humana fechada nem Chrome reiniciado; prova funcional ainda pendente.
+
+## 2026-10-20 21:51UTC — erro do conector corrigido após login humano
+
+Operador informou login concluído. Verificação encontrou atendente encerrado e
+batimento antigo: `ws.onerror` chamava `close`, que no Undici podia emitir novo
+erro síncrono e causar recursão. Falha introduzida na correção anterior, agora
+reproduzida em teste de timeout/erro de handshake. Fechamento desarma o handler
+antes de fechar;16 testes aprovados. Correção implantada e atendente reativado
+com fila vazia, Chrome/login preservados. Nova e única solicitação de consentimento
+aguarda clique; sessão autenticada ainda não confirmada pelo atendente.
+
+## 2026-10-20 21:52UTC — login e consentimento reconhecidos
+
+Operador confirmou login e clique. Atendente PID210719 publicou VIVA às21:52:48UTC,
+atendidos0; vigia leu mte e mte_atendente VIVO. Sonda existente navegou à rota
+`/Certidao/Emitir`, sem emitir ou solver. Prova é da rota autenticada, não de emissão.
+Resumo sanitizado de abas:9 no total (6 TJSP,2 MTE,1 interna); nenhuma aba antiga
+fechada ou adotada por heurística. Um atendente e aba própria registrada.
+VNC210243 encerrado por identidade e regras DNAT/ACCEPT temporárias removidas;
+Chrome e conexão do atendente preservados. Venda ainda fora/auto com motivo
+antigo de sessão na leitura seguinte; recuperação comercial aguarda vigia periódico.
+
 
 ## Infraestrutura central — 20/10/2026, retomada noturna
 
 Revalidação somente leitura: Chrome79561 e atendente210719 preservados, status VIVA atual; motivo comercial antigo resolvido no banco. VNC sem processo/regras5902/5903. Não houve nova conexão CDP ao :93, emissão nem cópia de seu perfil.
 Contrato, limites e rollback: [serviço central](../../plataforma/rpa/contrato-sessoes.md). Sem emissão, solver, pagamento ou alteração comercial.
+
 
 ## 27/10/2026 — retomada pós-reboot, sem emissão
 
@@ -129,3 +186,5 @@ fetch Node retornou502 em155ms. Sonda do atendente também502 (última prova pos
 28/10 00:25:07BRT). Nenhuma renovação além das seis históricas. Chrome93 PID698780 e
 atendente780462 preservados. Isso afasta falha exclusiva do navegador, sem identificar
 causa do502. MTE fora/auto; nenhum documento, autenticação, emissão ou custo novo.
+
+19/11/2026 19:46 BRT — `MteCertidaoService::emitir` no CNPJ da casa pelo atendente novo (modo perfil, Chrome `:93`): `sucesso`, PDF arquivado em `rpa/mte/`, 28,3 s ponta a ponta. Origem gratuita, R$ 0.

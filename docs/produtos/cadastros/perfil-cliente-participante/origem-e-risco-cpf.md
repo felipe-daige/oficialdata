@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-07-13
+atualizado: 2026-11-13
 owner: Codex
 tags: [produtos, cadastros, perfil-cliente-participante, origem-e-risco-cpf]
 ---
@@ -28,11 +28,10 @@ atrasos, renda, restrições ou capacidade de pagamento.
 ## Estado atual / Arquitetura
 
 - `ParticipanteOrigem` é a fonte única de origem derivada para listagem, ficha e Score de Risco.
-- `RiscoCreditoCpfService` expõe o contrato explícito de não avaliação e preserva a movimentação
-  apenas como evidência comercial.
-- Builders de dossiê e XLSX distinguem CPF de CNPJ e não criam score na ausência de fonte.
-- `/app/score-fiscal` mantém a carteira fiscal de CNPJs e mostra CPFs em seção própria de risco de
-  crédito, sem misturar os dois produtos.
+- ~~`RiscoCreditoCpfService`~~ **removido em 13/11/2026**: CPF passou a ter o Score de Risco por
+  eixos, igual ao CNPJ ([score-risco-eixos](../../score-risco/score-risco-eixos.md)). Sem fonte
+  consultada continua "Não avaliado" — nunca risco médio por padrão.
+- `/app/score-risco` lista CNPJ e CPF na mesma carteira; a seção separada de CPF deixou de existir.
 
 ## Fluxos
 

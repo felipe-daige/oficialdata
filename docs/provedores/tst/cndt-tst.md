@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-09-19
+atualizado: 2026-11-20
 owner: OficialData
 tags: [plataforma, rpa, cndt, tst, automacao, captcha]
 ---
@@ -169,6 +169,17 @@ inteiro. Testar "positiva pura" antes de "com efeito de negativa" inverte todo v
 🔴 **O texto sai em byte único (WinAnsi), não UTF-8.** `CERTIDÃO` chega como `CERTID\xC3O`:
 comparar direto contra a frase acentuada não casa, e o texto ainda estouraria o `json_encode` do
 `resultado_dados` (jsonb), entregando bloco vazio à tela. A conversão é obrigatória, não cosmética.
+
+🔴 **Nunca `trim()` no stream comprimido (lote #1155, 2026-11-20).** A leitura era
+`gzuncompress(trim($stream, "\r\n"))`. Quando o último byte do adler32 do zlib é `0x0A`/`0x0D`
+(~1 em 128 emissões; varia com o texto da certidão), o `trim` o comia junto com a quebra de linha
+antes do `endstream`, o `gzuncompress` recusava o checksum e o texto do conteúdo sumia — sobrava o
+"1" do número da página (`trecho: "1 1"` no log, PDF de 85.896 bytes, o mesmo tamanho dos que liam
+bem). Saía `fatal 502` "classe ilegível", estornado, e o disjuntor abria na 1ª (`CLASSE_ILEGIVEL`):
+a CNDT sumia da venda por 10 min. Hoje `CndtPdf::inflar` tira só UMA quebra de linha e, se o
+`gzuncompress` ainda recusar, infla o deflate cru (`gzinflate` sem os 2 bytes de cabeçalho), que não
+confere o trailer. Teste: `tests/Unit/Consultas/CndtPdfTest.php` (3 casos LF/CRLF, vermelhos antes,
+"1 1" idêntico ao de produção); os 99 PDFs reais em `storage/app/rpa/cndt/` seguem classificando.
 
 ### 4.3 Reproduzir o recon (custo R$ 0)
 

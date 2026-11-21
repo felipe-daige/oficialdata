@@ -115,8 +115,8 @@ Peça o **protocolo** (ou o `Request-Id` do cabeçalho). Depois, nesta ordem:
 - **Cliente pagou = emolumento + taxa da conta** (José ao custo: R$ 25,52 debitados = R$ 25,52 no
   `provedor_custos`). Divergência entre os dois é bug — investigar antes de qualquer outra coisa.
 - **Toda chamada paga a operação UMA vez** (2026-10-16): ou gasta 1 da cota — de QUALQUER fonte
-  ordinária, pela API também (R$ 0; cartório na cota = emolumento + taxa do degrau 5/8/10, 2/4/5
-  ou 1/2/3 desde 2026-10-27; conta 86 só emolumento) —, ou paga o piso
+  ordinária, pela API também (R$ 0; cartório na cota = emolumento + taxa do degrau 6/8/10, 3/4/5
+  ou 2/2/3 desde 2026-10-27 (pesquisa prévia reajustada em 29/10/2026); conta 86 só emolumento) —, ou paga o piso
   `api.preco_consulta` = **R$ 0,30**, inclusive o Gratuito (o piso de R$ 1,00 de quem não assina não vale
   na API; fonte sensível mantém o dele). Cartório fora da cota: emolumento + taxa 10/15/20. Ver `PrecoOnr::condicao` e
   `CatalogoFontesAvulsas::comPisoDaApi`.

@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-29
+atualizado: 2026-11-19
 owner: OficialData
 tags: [advocacia, certidoes, tjsp, tjsc, govbr, eproc, caminho-direto]
 ---
@@ -626,6 +626,10 @@ janela é de 4 h); só o número muda.
   efetivamente agendado de hora em hora em `routes/console.php`, não a cada 90 minutos.
 - O login continua sendo **humano, uma vez** (VNC/depuração remota) — não há caminho de
    automatizar o gov.br sem esbarrar no captcha do §3.3.
+   **Superado em 19/11/2026:** relogin automático pelo certificado, com o desafio classificado pelo
+   solver sob freio, no Chrome `govbr-recuperacao`. Ferramenta:
+   `docker/rpa/ferramentas/eproc-certidoes-relogar.mjs` (`--uma tjsp` / `--vigiar`). Runbook em
+   `docs/plataforma/rpa/sessoes-logadas.md` (Log de 19/11).
 - Cookies capturados hoje (`/estado/tjsp-eproc/felipe-cookies.json`, `felipe.cookie`) já estão
    MORTOS — não reusar; servem só de referência de formato.
 

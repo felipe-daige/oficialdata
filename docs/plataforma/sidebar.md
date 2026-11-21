@@ -1,18 +1,61 @@
 ---
 status: concluido
-atualizado: 2026-10-18
+atualizado: 2026-11-13
 owner: Felipe / Claude
 tags: [plataforma, sidebar]
 ---
 
 # Sidebar — refatoração por frequência de uso
 
+## Assistente em destaque — 13/11/2026
+
+- [x] No produto, Assistente IA aparece abaixo de Início: admin na própria conta abre o chat; demais usuários veem “Em breve” e abrem a apresentação, sem acesso operacional. No console, o atalho continua reservado ao admin autorizado. A home mantém mapa de ferramentas e painel, com destaque do assistente acima deles.
+- Log 13/11/2026 — Gate compartilhado com rotas/ferramentas/job, sem herança ou impersonação. 12 testes/75 asserções e revisão Chromium de Blade real em 390/1440 px, claro/escuro; usuários sintéticos. [Contrato](../produtos/assistente-ia/README.md).
+
+## Morfologia dos rótulos — 08/11/2026
+
+A regra: **item de menu é substantivo seco; título da tela e texto explicativo podem ser longos.**
+Quase todo item já era assim (Processos, Vigilância, Clientes, Arquivos) — sobravam três sintagmas
+coordenados, e dois deles repetiam a mesma palavra em linhas vizinhas do grupo Organização.
+
+| Antes | Agora | Por quê |
+|---|---|---|
+| Prazos e audiências | **Prazos** | O Ctrl+K já chamava `/app/prazos` de "Processos — Prazos": encurtar removeu uma divergência que existia, não criou uma. `audiencia` segue nas keywords da paleta. |
+| Tarefas e equipe | **Tarefas** | Nomeia o quadro de tarefas. `equipe` segue nas keywords. |
+| Equipe e acessos | **Equipe** | Com "Tarefas" liberando a palavra, o destino fica com o nome do objeto que ele administra. `acessos` e `permissao` entraram nas keywords para não perder a busca. |
+
+Renomeado nas TRÊS superfícies que nomeiam o mesmo destino — sidebar, `PaletteRegistry` (que é o
+que o `Breadcrumb` lê) e `AbasConta`. Deliberadamente **não** mexidos: o `<h1>` das telas
+(`Agenda de prazos`, `Tarefas e equipe`), a grade de atalhos do dashboard, a cópia da landing e as
+frases explicativas do 403 — são prosa ou outra superfície, não vocabulário de navegação.
+
+Mantidos como estão, apesar de fugirem da forma: **Assistente IA** (o `IA` distingue do assistente
+de cálculos, que já existe e é outra coisa), **Clearance** e **Radar** e **OAB** (nomes próprios do
+produto, como a marca os usa), **Notas fiscais** (termo composto consagrado).
+
+`tests/Feature/Monitoramento/AgendaPrazosTest.php` assertava `Prazos e audiências` dentro de um
+teste de TELA — estava dependendo do rótulo do menu. Passou a assertar o `<h1>` da própria página.
+
+## Ícone do item: a classe não é decorativa — 08/11/2026
+
+- [x] O SVG do item **Assistente IA** era o único dos 23 sem `class="sidebar__item-icon"`. A classe
+  carrega `@apply w-5 h-5 shrink-0` (`resources/css/app.css`) e `html.sidebar-rail
+  .sidebar__item-icon { flex-shrink: 0 }`. Sem ela o ícone não tinha `shrink-0`: no rail de 64px o
+  rótulo conserva a largura (a animação é por opacidade, não `display`), então o flex esmagava
+  justamente aquele ícone. Também herdava a cor errada, por faltar `color: var(--sb-cor-texto-3)`.
+  Medido depois da correção: 20×20 nos quatro cenários (claro/escuro × aberto/rail), igual aos
+  vizinhos. **Ícone novo na sidebar nasce com a classe — `width`/`height` inline não bastam.**
+
+Log 08/11/2026 — Pedido do Felipe ("melhore a morfologia" e "o ícone do assistente encolhe quando
+fecha"). As falhas de `SidebarTest` (4), `DashboardVisoesTest` (7, chave `cockpit`) e
+`PlanosViewTest` (6, cota de armazenamento) são de outras frentes em voo e não citam nenhum destes
+rótulos.
+
 ## Radar no grupo Jurídico — 19/10/2026
 
 - [x] Item **Radar** (`/app/processos/radar`) logo depois de Vigilância, nas visões advogado e imobiliária, com o mesmo gate da tela e da aba (`RadarDistribuicaoService::liberadoPara` do ator; hoje só admin). Ctrl+K e trilha ganham "Processos — Radar" com gate `radar` no `PaletteRegistry`. Na rota do radar acende só o Radar (maior correspondência vence Processos).
 
 Log 19/10/2026 — Pedido do Felipe. Teste em `tests/Feature/Monitoramento/RadarDistribuicaoTest.php` (admin vê depois de Vigilância e no Ctrl+K; cliente não). Conferido claro/escuro, desktop e celular. As 6 falhas de `SidebarTest` (`/consultas`, Bens, Mensagens) são anteriores e não tocam o item. [Feature](../produtos/radar-distribuicao/README.md).
-
 
 ## Caminhos ativos do console — 19/10/2026
 
@@ -21,6 +64,19 @@ Log 19/10/2026 — Pedido do Felipe. Teste em `tests/Feature/Monitoramento/Radar
 Log 19/10/2026 — Caminhos ativos do console.
 
 
+## Conta completa no portal API — 19/10/2026
+
+- [x] Menu do perfil passa a oferecer Minha conta, Saldo e extrato (responsável), Status dos serviços e Suporte, com identificação por e-mail e grupos separados para troca/console e saída. Estilo e comportamento canônicos preservados, ícones uniformes e texto de 16 px.
+
+Log 19/10/2026 — [Conteúdo, gates e validação em desktop/celular nos dois temas](api/README.md#conteúdo-e-design-do-menu-da-conta--19102026).
+
+Log 19/10/2026 — Ícone de Espaço Plataforma alterado para o pulso de Status dos serviços, mantendo dimensões e traço canônicos.
+
+## Admin no perfil da API — 19/10/2026
+
+- [x] Perfil expansível do portal inclui Admin para o ator administrador, apontando diretamente para o domínio da plataforma; membros comuns não herdam o atalho do responsável admin.
+
+Log 19/10/2026 — [Implementação e validação desktop/celular nos dois temas](api/README.md#admin-no-perfil-expansível--19102026).
 
 ## Sete áreas administrativas — 18/10/2026
 

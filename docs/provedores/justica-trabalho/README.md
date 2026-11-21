@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-28
+atualizado: 2026-11-13
 owner: OficialData
 tags: [provedor, origem, justica-trabalho]
 ---
@@ -8,6 +8,16 @@ tags: [provedor, origem, justica-trabalho]
 > **Seletor multi-origem:** este diretório descreve fontes que escolhem município, UF ou regional. Não representa um órgão único; contratos locais específicos ficam na instituição correspondente.
 
 # Justiça do Trabalho — fontes compartilhadas — fontes e integrações
+
+## Certidões PF no dossiê — revisão local de 02/11/2026
+
+Dados: `CPF`, `UF e municipio quando exigido para TRT`, `nome e requerente na CEAT fisica conforme regional`.
+
+Quatro chaves físicas/digitais com caminhos alternativos; regional é explícito e SP depende de município. Não trocar físico por digital nem presumir toda a Justiça do Trabalho. Requisitos, estratégias, egresso, homônimos e gates variam por TRT; lista extraída não é carteira integral.
+
+Prova revisada: Testes recorrentes de 28/10/2026 usam fixtures. PF positiva real e alcance por TRT/acervo precisam ser localizados separadamente; prova de CNPJ ou de um TRT não homologa todos os demais.
+
+Referências: [contrato recorrente](README.md#uso-recorrente-da-ceat--28102026), classes `CeatTrtFonte`/`CeatTrtDiretaFonte` e [ledger](smokes.md). Inspeção local de parâmetros/chaves, com alvos sintéticos e HTTP bloqueado; não mede saúde externa nem libera PF no preset. Nenhuma emissão ou gasto novo.
 
 [Índice de origens](../origens.md) · [Catálogo operacional completo](../catalogo-operacional.md)
 
@@ -35,6 +45,8 @@ estão no catálogo operacional. Nenhuma homologação foi inventada por esta or
 - [ ] Consolidar eventuais parâmetros ainda dispersos na implementação, somente após medição.
 
 ## Log
+
+- 2026-11-13 — CEAT Digital com TRT fixo (`ceat_trt_digital_nacional_trt{1..24}`) para a busca processual nacional da API; fora do catálogo, mesmo gate da direta, desligada até medir ([§10](../../plataforma/api/busca-processual-nacional.md)). TRT3/TRT12 remedidos (processos): ver fichas.
 
 - 2026-10-07 — Organização institucional baseada no registry e catálogo reais; sem consulta externa ou mudança de gates.
 

@@ -244,6 +244,12 @@ Essas provas não autorizam anunciar 100% de processos/atos de qualquer document
 
 ## Investigação Projudi — contrato público em 2026-10-04
 
+🔴 **Contrato desde 16/11/2026:** a sessão inteira (`AcessoPublico`, formulário, POST, páginas, fichas) sai
+pela **residencial pegajosa** e o ticket Tencent é resolvido pela **mesma** saída — ticket de outro IP
+faz a origem responder "A sessão expirou" (`/projudi/SessionExpired`). O **vazio** não traz "N resultados
+encontrados": é a página de relação com critérios e cabeçalho, sem linhas; com os critérios do alvo
+conferidos, vira `nao_encontrado`. Prova em [smokes](smokes.md#2026-11-16--projudi-1º-grau-volta-à-busca-nacional-o-vazio-e-o-ticket-de-outro-ip).
+
 Integrado em 2026-10-04 pela fonte `tjba_projudi_primeiro_grau` e provider `tjba_projudi`.
 Gate `TJBA_PROJUDI_HABILITADO` ativo; resolver/registry/catálogo/preço/marca/presenter ligados.
 Config publicada no app, três workers e scheduler, com reinício gracioso da fila e runtime confirmado.
@@ -268,6 +274,26 @@ com filtro/contagem preservados e um captcha no conector final. São candidatos:
 adicional não confirmou o CNPJ do INSS na API pública. 🟢 **CPF positivo provado em 06/11/2026**:
 busca por documento devolveu 1 auto (`0241834-44.2024.8.05.0001`, `status: Positiva`,
 `fichas_truncadas: 1`), identidade pelo índice da própria origem — ver [ledger](smokes.md#2026-11-06-4ª-rodada--cpf-positivo-no-projudi-1º-e-a-guarda-da-ficha-não-entrega).
+
+🟢 **CNPJ positivo provado em 07/11/2026, duas vezes, e o que existia antes era positivo NOMINAL.**
+EMBASA (`13504675000110`): `Positiva`, **12.478 processos ativos em 446 páginas**, ~625 s.
+Bradesco (`60746948000112`): `Positiva`, **17.239 em 616 páginas**, ~708 s. **Um captcha por alvo**
+(R$ 0,04) — a paginação não cobra. Identidade é da ORIGEM: o provider só aceita a relação se
+`criterios['CPF/CNPJ']` da própria tela devolver o documento pesquisado.
+
+🔴 **E esse mesmo smoke achou um defeito de cobrança: as duas corridas passaram dos 600 s de job
+desta fonte** (625 s e 708 s — 2 de 2, não é borda). A relação pagina de 28 em 28, o provider
+percorria TODAS as páginas sem teto de tempo, e `count($lista) !== $total` lançava exceção — então o
+cliente com alvo de litigante massivo teria o **captcha pago, o job morto no meio e nada entregue**.
+Contrato a partir de 07/11/2026:
+
+- `consultas.providers.tjba_projudi.tempo_max_s` (700 s) + `orcamento_job.extra_por_fonte`
+  (`tjba_projudi_primeiro_grau` = 300 s, logo 900 s de job);
+- estourado o tempo, o provider **para antes de pedir a página seguinte**, devolve o que leu com
+  `relacao_truncada: true` e `paginas_lidas`, e a fonte declara na mensagem "a origem declara N
+  processo(s) ativo(s) e esta leitura trouxe M (X de Y páginas). Faltam K, que NÃO são ausência";
+- sem recorte, a soma continua tendo de fechar o total exato da origem — a guarda contra filtro
+  ignorado não foi afrouxada, e há teste para os dois lados.
 Testes atualizados do Projudi: 14 testes/49 asserções; Pint aprovado.
 Persistência mantém `busca_nominal=true`/`identidade_confirmada=false` ao completar ou varrer
 um candidato pelo CNJ; leitura por número não confirma vínculo com o alvo nominal. Busca documental
@@ -485,6 +511,33 @@ Lista inclui `id`, `numProcessoCnj`, `classe`, `assunto`, `sistemaOrigem`, `codV
 Movimentos: `dataMovimento`, `descricao`, `codMovCnj`, `desLinguagemSimples`.
 Filtrar **SAJPG/SAJSG**; conservar origem/grau/id, pois um CNJ pode ter dois registros de graus
 diferentes. Não tratar PJE1G como e-SAJ. Número eproc conhecido retornou 204 nesta API.
+
+🔴 **`/cpfCnpj/{valor}` tem positivo desde 06/11/2026, e a linha "positivo ainda pendente" da tabela
+acima está vencida nos DOIS graus** (07/11/2026: 24 processos SAJPG e 3 SAJSG no mesmo CNPJ, cada
+desfecho repetido em segunda corrida).
+
+🔴 **UMA resposta serve os dois graus.** O caminho é o MESMO (`/cpfCnpj/{doc}`) e a separação por
+grau é só o filtro `sistemaOrigem` em memória; logo `tjba_saj_primeiro_grau` e
+`tjba_saj_segundo_grau` fazem **duas requisições idênticas** à origem e cada uma descarta as linhas
+da outra. Contrato a partir de 07/11/2026:
+
+- o provider conta as linhas descartadas pelo recorte e publica `relacao_outro_sistema` **sempre**,
+  não só quando a lista filtrada fica vazia;
+- lista filtrada **vazia** com `relacao_outro_sistema > 0` → `INDETERMINADO`, `nada_consta: false`
+  (a origem conhece o documento; afirmar ausência seria mentir sobre uma busca que deu resultado);
+- lista filtrada **cheia** com `relacao_outro_sistema > 0` → `Positiva`, e a mensagem declara
+  "a mesma relação traz ainda N processo(s) fora do acervo desta fonte, em outro sistema ou grau";
+- `204` segue sendo `Negativa` de verdade — ali a origem é quem declara o vazio.
+
+⚠️ `retry` com "A API do TJBA não respondeu à pesquisa" é **timeout de 45 s**
+(`consultas.providers.tjba_saj.timeout`), o teto de volume de litigante massivo. É reprodutível por
+alvo (medido 2×2 em 07/11), então não é instabilidade e não é veredito de ausência.
+
+⚠️ **Acervo congelado, medido e não suposto:** 10 fichas abertas do CNPJ de 24 processos não têm
+**nenhum** movimento em 2025 ou depois; o mais recente do conjunto é 22/07/2021 e as distribuições
+vão de 1988 a 2020. `FonteAcervoHistorico` continua correto, e com ele a SAJ fica fora de
+monitoramento e de `TribunalRouter::fontesPorDocumento()` (vigilância). Isso **não** é o mesmo eixo
+da descoberta do kit, que é `config/varredura_judicial.php` e não lê a interface.
 
 O e-SAJ direto (`esaj.tjba.jus.br`, `/cpopg/open.do`, `/cposg/open.do`) deu timeout direto e
 502 via ISP com controles positivos. Proxy residencial deu 504 inclusive nos controles:

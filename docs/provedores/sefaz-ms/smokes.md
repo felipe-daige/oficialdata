@@ -317,3 +317,23 @@ Gate fechado, abertura conjunta, sem fallback pago; nenhum ato adicional para es
 ## 03/11,22h40 — consolidação sem novo ato
 
 Recuperação real na origem e API da nova intenção concluídas; certidão vigente de 07/10, nenhuma nova emissão. Somente intenção antiga 9800000000001 indeterminada, custo individual OCR desconhecido. Gates fechados.
+
+## 10/11 — ato real, MS ABERTA
+
+`POST` de emissão no PNDFIS com o OCR do captcha de imagem, alvo o CNPJ da casa (63112970000107),
+autorizado pelo Felipe junto da decisão de abrir a API a todas as fontes. **R$ 0,00 cobrados pela
+origem**; o custo individual do OCR segue dentro da regra de 31/10 (solver pago quando o ato sai abaixo
+dos ~R$ 0,24 da revenda).
+
+Desfecho **negativa**: certidão `210059/2026`, validade 06/12/2026, PDF de 119.843 bytes, SHA256
+`b6b4c39380e282df02989422a1e9ceb3543f9820b07be1bca31ae287e8695112`.
+
+⚠️ **A origem respondeu `reemissao_vigente: true` e emissão `07/10/2026`** — a mesma certidão vigente
+de outubro, reentregue, não um documento novo de hoje. É o comportamento do portal, já observado em
+03/11, e não um cache nosso: quem ler a data no bloco não deve tratá-la como ato falho.
+
+Com o PDF em mãos o gate `cnd_estadual_direta_ms` foi descomentado: MS deixou a InfoSimples na tela e
+na API, e `POST /v1/consultas/cnd-estadual-ms` passou a responder a cliente (401 sem token, conferido).
+O que ESTE ato não prova: alvo de terceiro, CPF, desfecho positivo, emissão NOVA (só a reemissão) e
+volume sustentado. Evidência privada:
+`assets-privados/cnd-estadual/ms-63112970000107-20261110-215222.pdf`.

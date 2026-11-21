@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-10-16
+atualizado: 2026-11-13
 owner: OficialData
 tags: [provedor, telegram, investigacao, dados-sensiveis]
 ---
@@ -51,6 +51,14 @@ as travas anti-flood da ponte vivem em [`../../plataforma/telegram.md`](../../pl
   estruturado: `LOGRADOURO`, `NÚMERO`, `COMPLEMENTO`, `BAIRRO`, `CIDADE`, `ESTADO`, `CEP`. A chave
   do documento também é `CPF/CNPJ`.
 - ⚠️ `SEM INFORMAÇÃO` é o sentinela de vazio do bot em qualquer comando, e vira `null` no parser.
+- ⚠️ **São DOIS sentinelas, e eles convivem na mesma resposta (medido em 06/11/2026).** A base
+  agregada por baixo também escreve `NULL` literal onde não tem o campo: `• RG: NULL` ao lado de
+  `• PROFISSÃO: SEM INFORMAÇÃO`. E ele aparece no MEIO da linha de endereço montada do `/cpf3`,
+  no lugar do bairro — `R CERAMICA, 103 - E PROX PANUFICADORA SAO - NULL, SIMOES FILHO-BA
+  43700000`. Os dois viram `null`/campo vazio no parser; na linha de endereço sai só a palavra,
+  nunca o hífen ou a vírgula, porque `EnderecoTexto::partes()` ancora na posição dos
+  separadores. Passando cru, "NULL" era impresso como NOME DE BAIRRO no comprovante arquivado e
+  seguia para o geocodificador.
 - ⚠️ `• USUÁRIO:` é o rodapé com o nome da NOSSA conta na ponte, não dado do alvo. Fica fora de
   toda estrutura: gravá-lo poria o operador dentro do resultado que o cliente compra.
 - Respostas extensas podem chegar em várias mensagens ou como arquivo `text/plain`. A ponte junta
@@ -107,6 +115,32 @@ Invariantes que não devem ser desfeitas:
   um lote de 5 fontes mandaria 5 e-mails iguais.
 - **O cliente recebe uma SAÍDA**, não um "tente mais tarde": o card mostra que nada foi cobrado e o
   botão *Falar com o administrador* (WhatsApp do suporte técnico).
+
+## Captcha anti-flood — trava, aviso e liberação (13/11/2026)
+
+O bot tem anti-flood próprio, acima do teto da ponte (10/min): **10 perguntas em 56 s** bastaram
+para ele responder captcha no lugar da ficha. Textos medidos, todos tratados por
+`RespostaSkynet::pediuVerificacao()`:
+
+| Texto | Botões | Significado |
+|---|---|---|
+| `⚠️ Muitas consultas em pouco tempo. Resolva o captcha para continuar.` | números + `🔄 Trocar captcha` | desafio novo |
+| `🔐 Verificação pendente. Resolva o captcha para continuar.` | números + `🔄 Trocar captcha` | desafio ainda aberto |
+| `⏳ Verificação pendente. Faça uma consulta novamente em cerca de 2 minutos para receber um novo captcha.` | nenhum | desafio expirou |
+
+Mesma forma da mensalidade (`VerificacaoSkynet`): a primeira resposta de captcha **trava os dois
+caminhos** (`SkynetProvider` e `SkynetService`), tira da venda as fontes com `provider() ===
+'skynet'` (prefixo `Verificação humana: `) e avisa **uma vez** por e-mail e pelo Telegram de plantão
+(`VerificacaoSkynetAdmin`). Consulta travada sai `fatal`, `billable: false`, código
+`VERIFICACAO_PENDENTE`. Robô **não** resolve o captcha: quem resolve é gente, no app do Telegram da
+conta da ponte.
+
+**Liberação automática:** `skynet:verificacao vigiar` roda a cada minuto e, com trava, lê o histórico
+do chat (grátis, não envia mensagem). Sinal medido em 13/11: o bot **apaga** a mensagem do desafio
+resolvido e mantém a do desafio que só expirou. Libera quando um desafio vigiado some, ou quando o bot
+volta a responder normalmente a uma mensagem nossa posterior à trava. Manual:
+`php artisan skynet:verificacao liberar` (`status` mostra a trava). Reabre só o que o captcha
+derrubou.
 
 ## Privacidade e produto
 

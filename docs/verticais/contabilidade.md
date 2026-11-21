@@ -67,7 +67,7 @@ kits estão com `publico = 'todos'`, os dois aparecem na mesma vitrine — confi
 | Catálogo × itens de nota | [`../produtos/catalogo-itens/`](../produtos/catalogo-itens/README.md) |
 | Clearance DF-e — declarado × SEFAZ | [`../produtos/clearance/`](../produtos/clearance/README.md) |
 | BI Fiscal — cruzamentos e apuração | [`../produtos/bi/`](../produtos/bi/README.md) |
-| Score Fiscal e alertas | [`../produtos/score-fiscal/`](../produtos/score-fiscal/README.md) |
+| Score Fiscal e alertas | [`../produtos/score-risco/`](../produtos/score-risco/README.md) |
 
 ## Regras deste vertical
 

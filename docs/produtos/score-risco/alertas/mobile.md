@@ -2,7 +2,7 @@
 status: concluido
 atualizado: 2026-07-13
 owner: Codex
-tags: [produtos, score-fiscal, alertas, mobile]
+tags: [produtos, score-risco, alertas, mobile]
 ---
 
 # Central de Alertas no mobile

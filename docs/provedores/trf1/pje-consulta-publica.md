@@ -1,6 +1,6 @@
 ---
-status: em-andamento
-atualizado: 2026-10-25
+status: congelado
+atualizado: 2026-11-13
 owner: OficialData
 tags: [judicial, trf1, pje, contrato]
 ---
@@ -8,6 +8,10 @@ tags: [judicial, trf1, pje, contrato]
 # TRF1 — consulta pública do PJe 1.x (contrato)
 
 [Visão geral](README.md) · [Fontes](fontes.md) · [Smokes](smokes.md)
+
+> 🔴 **Superado em 13/11/2026.** O PJe 1.x saiu do ar em 01/11 (`listView.seam` → 404) e o provider
+> fala com a API JSON do PJe 2.x. Contrato vivo: [README › seção de 13/11/2026](README.md). Este
+> arquivo fica como registro do contrato antigo.
 
 Medido em 2026-10-16, R$ 0 (sem captcha, sem login). Implementação: `Trf1PjeProvider` sobre o
 núcleo `App\Services\Consultas\PjeLegado\RichFacesPje` (o mesmo do PJe 1.x do TJBA).

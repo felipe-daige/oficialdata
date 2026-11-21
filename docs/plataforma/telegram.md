@@ -144,7 +144,9 @@ lugar onde "uma por vez" é verdade. O Laravel só sabe respeitar a recusa dela.
 3. **Serial + espaçamento com jitter** (3s + até 2,5s). Intervalo perfeitamente regular é a
    assinatura mais barata de detectar num cliente: gente não manda mensagem de 5 em 5s exatos.
 4. **Tetos em três janelas** — valores vêm do `.env`; em produção, 10/min, 120/h, 600/dia. Só o
-   teto por minuto deixaria uma automação quebrada vazar por horas.
+   teto por minuto deixaria uma automação quebrada vazar por horas. ⚠️ O teto da ponte não protege
+   do anti-flood do **Skynet**: 10 perguntas em 56 s geraram captcha (13/11/2026). A trava, o aviso
+   e a liberação ficam em `VerificacaoSkynet` ([contrato](../provedores/skynet/README.md)).
 5. **Lista branca de peers, nos DOIS lados** (container e Laravel). Vazia = ninguém. Com um peer
    só, o pior bug possível incomoda UM chat; sem ela, o mesmo bug percorre a agenda e custa a conta.
 6. **Nunca relogar sozinho.** Login é humano e raro: conta que pede código de SMS repetidamente é

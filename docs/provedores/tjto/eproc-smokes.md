@@ -119,3 +119,13 @@ registra `login humano necessário` nos dois graus; heartbeat graus=false não r
 agora timeout de rede. Nenhuma consulta de processo/documento, login, solver ou emissão.
 Nove certidões fora/manual confirmadas no banco; recuperação comercial não autorizada.
 Causa da interrupção/retorno não determinada; sem promessa de estabilidade global.
+
+## 2026-11-01 — classificação documental PF do kit
+
+Dois graus eproc têm provas CNPJ/OAB/número nos registros examinados; positivo CPF não localizado. Sessão/acesso e gates próprios continuam independentes da prova histórica. SPROC histórico PJ e PDFs de certidões PF não homologam descoberta processual por CPF no eproc.
+
+Referências: [contrato eproc](eproc.md) e [ledger](eproc-smokes.md). Revisão local; nenhuma nova chamada/consulta/emissão ou gasto. Preset PF não foi habilitado.
+
+## 2026-11-16 — revalidação por CNPJ depois do relogin
+
+Autorização do Felipe por chamada. `consulta:conferir-tribunal --permitir-paga`, CNPJ 29.979.036/0001-40 (INSS, controle local), sem lote e sem débito de saldo. 1º grau: `sucesso`, 25 linhas, 44 s. 2º grau: `sucesso`, 25 linhas, 88 s. Custo: reCAPTCHA v2 pelo 2Captcha, ~R$ 0,015 cada. Duas tentativas anteriores pararam antes do solver (chave do reCAPTCHA trocada na origem), R$ 0,00.

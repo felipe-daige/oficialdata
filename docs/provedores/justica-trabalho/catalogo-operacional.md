@@ -20,6 +20,7 @@ Preços, custo de captcha e reservas não são inferidos: autoridade em catálog
 | [ceat_trt_digital](../../../app/Services/Consultas/Fontes/Advocacia/CeatDigitalTrtFonte.php) | `infosimples` | Terceiro | sim | sim / sim | → `ceat_trt_digital_direta` (condicional ao alvo/config) |
 | [ceat_trt_digital_direta](../../../app/Services/Consultas/Fontes/Advocacia/CeatDigitalTrtDiretaFonte.php) | `pje_certidoes` | Próprio | sim | fora da vitrine / fora da vitrine | Executa `ceat_trt_digital` (condicional) |
 | [ceat_trt_direta](../../../app/Services/Consultas/Fontes/Advocacia/CeatTrtDiretaFonte.php) | `ceat_direta` | Próprio | sim | fora da vitrine / fora da vitrine | Executa `ceat_trt` (condicional) |
+| [ceat_trt_digital_nacional_trt{1..24}](../../../app/Services/Consultas/Fontes/Advocacia/CeatDigitalTrtNacionalFonte.php) (13/11/2026) | `pje_certidoes` | Próprio | gate da `ceat_trt_digital_direta` | fora do catálogo (`FonteForaDoCatalogo`) | TRT fixo por chave; só a [busca processual nacional](../../plataforma/api/busca-processual-nacional.md) §10, atrás de `API_BUSCA_NACIONAL_CEAT_DIGITAL` |
 | [trt_processos](../../../app/Services/Consultas/Fontes/Advocacia/TrtProcessosFonte.php) | `infosimples` | Terceiro | sim | fora da vitrine / fora da vitrine | — |
 
 ## Evidência e regras compartilhadas

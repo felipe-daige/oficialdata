@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-20
+atualizado: 2026-11-14
 owner: Felipe
 tags: [plataforma, camada-consultas, saude-fontes, monitoramento, rpa]
 ---
@@ -200,6 +200,14 @@ Decisão do Felipe: teste que custa centavos pode rodar, **só à mão**; autom�
 
 ## Log
 
+- 2026-11-14 — **`PortaDeVenda`: VIVO só reabre o que o PRÓPRIO alvo derrubou** (alvo gravado em
+  `saude:porta:alvo:{fonte}`; queda anterior à marca reabre como antes). Causa medida do flap do
+  GeoSampa: o alvo "lote compartilhado" cobre os 9 slugs e passa a cada 6 h, reabrindo as 3 camadas
+  (`_tca`, `_areas_contaminadas`, `_vegetacao_significativa`) que o alvo da camada derrubava 10 min
+  depois — 418 das 690 transições de 30 dias, cada queda com exatos ~360 min, 29/10 a 11/11. A camada
+  dava `CONTRATO_ALTERADO` com HTTP 200 por 13 dias e `400` nos dois últimos; VIVO desde 11/11 12:21
+  sem mudança nossa (origem). CETESB (11 quedas de 18–681 min, `http 0`) e INPI (7, `503`) foram
+  indisponibilidade real da origem, não flap. Teste: `PortaDeVendaTest` "VIVO de outro alvo".
 - 2026-10-20 (noite) — Decisões do Felipe aplicadas: venda suspensa à mão de TJTO certidões (9) e
   CETESB licenciamento, com `bloqueioHumano` valendo para insumo gratuito e sonda; botão de porta
   manual das 44 PJe TRT; painel com quatro perguntas (venda, porta, saúde técnica, consulta

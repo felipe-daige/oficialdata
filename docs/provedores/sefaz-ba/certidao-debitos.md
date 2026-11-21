@@ -1,6 +1,6 @@
 ---
-status: em-andamento
-atualizado: 2026-10-30
+status: concluido
+atualizado: 2026-11-10
 owner: OficialData
 tags: [provedor, sefaz-ba, cnd-estadual, caminho-proprio, contrato]
 ---
@@ -12,6 +12,13 @@ tags: [provedor, sefaz-ba, cnd-estadual, caminho-proprio, contrato]
 Hoje a chave `cnd_estadual` com `uf=BA` sai pela InfoSimples (`sefaz/ba/certidao-debitos`, ~R$ 0,24).
 O DSCRE é **ASP.NET WebForms público, sem login e sem captcha** — o mesmo fornecedor de desenho que
 o RS já provou. Contrato medido em 30/10/2026 **só por `GET` público** — R$ 0, sem POST e sem emissão.
+
+🔴 **ABERTA em 10/11/2026** (decisão do Felipe: abrir a API a todas as fontes, com smoke antes). O
+ato real saiu: certidão **20265672231**, **negativa**, emitida 10/11/2026, válida até 09/01/2027, PDF
+de 99.528 bytes, **2,68 s**, **R$ 0,00 de origem**, no CNPJ da casa — a mais rápida das três abertas
+hoje. O gate `cnd_estadual_direta_ba` está descomentado em `advocacia.fontes_publicas_liberadas`, então
+a BA saiu da InfoSimples **na tela e na API**, e `POST /v1/consultas/cnd-estadual-ba` responde a
+cliente. Ledger: [smokes](smokes.md).
 
 ✅ **Homologado no desfecho NEGATIVO em 30/10/2026**, com ato autorizado no nosso próprio CNPJ:
 certidão **20265414051**, PDF de 99.715 bytes, **2,32 s** nos três passos, R$ 0

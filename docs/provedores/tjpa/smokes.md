@@ -203,3 +203,27 @@ clicado** — protocolar é ato, e a autorização era de uma emissão.
 Canal localizado, catálogo por GET público (4 naturezas, 10 tipos), os dois formulários campo a
 campo, 33 endpoints da API, fluxo de duas telas e o portão de captcha provado em
 `dadosusuario/validar-hcaptcha`. Detalhe em [certidoes.md](certidoes.md). Nenhuma emissão.
+
+---
+
+## Consulta processual (Consulta Unificada) — 15/11/2026
+
+Sistema SEPARADO do portal de certidão: SPA `consulta-processual-unificada-prd.tjpa.jus.br`, API
+`consilium-rest`. Todas as chamadas abaixo são **leitura pura, R$ 0 de origem** (só banda de proxy
+residencial). Contrato em [processos.md](processos.md).
+
+- **Recon F5/reCAPTCHA/Token** (Chrome honesto + residencial): página carrega (TSPD passa), o deep-link
+  para `#/consulta/resultado` dispara a busca com o `Token` TOTP sem adulteração. O XHR da busca NÃO
+  leva recaptcha. Confirmado contra o dump "Copy as cURL" do Brave do Felipe (residencial real): nosso
+  CNPJ `63112970000107` → `200 {"qtdRegistrosTotal":0,"listaResultado":[]}`.
+- **Taxa do F5 Shape**: 9 IPs residenciais IPRoyal, ~1/3 passam no 1º hit; o resto `Request Rejected`.
+  ISP fixo (nó CRF) passou 1 vez e queimou o IP. ⇒ retry de IP rotativo.
+- **Por documento (CNPJ)** `60746948000112` (Banco Bradesco): `200`, `qtdRegistrosTotal=198`, 1ª página
+  com 10 processos, partes inline (`Promovente`/`Promovido`), `cpfcnpj` null. 1 tentativa de IP.
+- **Por número** `0000152-33.2009.8.14.0304`: `200`, ficha com partes `RECLAMANTE`/`RECLAMADO`/`ADVOGADO`,
+  polo `A`/`P`, classe/assunto/vara/comarca/valor da causa. 1 tentativa.
+- **E2E produção (15/11, go-live)**: nó `rpa-tjpa` no ar (`/vivo` ok), rota `POST /tjpa-processos/consultar`
+  SUCESSO em 1 tentativa; e pelo caminho Laravel completo (worker-1 → RpaClient → nó → TJPA) a mesma
+  consulta deu `status=sucesso price=0`, card `Positiva total=2`, polo passivo `BANCO BRADESCO SA`.
+- Nossos CNPJ (`63112970000107`) e o BB (`00000000000191`) por documento: BB **não** serve de alvo — o
+  padrão de zeros tripa uma assinatura do F5 com mais frequência; CNPJ de dígitos variados é o normal.

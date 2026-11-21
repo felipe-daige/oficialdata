@@ -71,6 +71,7 @@ comprovada; disponíveis no sistema e na API às contas elegíveis. A declaraç�
 | `ceat_trt` | [justica-trabalho](justica-trabalho/catalogo-operacional.md) | `infosimples` | PF, PJ |
 | `ceat_trt_digital` | [justica-trabalho](justica-trabalho/catalogo-operacional.md) | `infosimples` | PF, PJ |
 | `ceat_trt_digital_direta` | [justica-trabalho](justica-trabalho/catalogo-operacional.md) | `pje_certidoes` | fora da vitrine |
+| `ceat_trt_digital_nacional_trt{1..24}` (24 chaves, 13/11/2026) | [justica-trabalho](justica-trabalho/catalogo-operacional.md) | `pje_certidoes` | fora do catálogo — só a busca processual nacional da API |
 | `ceat_trt_direta` | [justica-trabalho](justica-trabalho/catalogo-operacional.md) | `ceat_direta` | fora da vitrine |
 | `trt_processos` | [justica-trabalho](justica-trabalho/catalogo-operacional.md) | `infosimples` | fora da vitrine |
 | `comprot_processo` | [ministerio-fazenda](ministerio-fazenda/catalogo-operacional.md) | `infosimples` | PF, PJ |
@@ -123,8 +124,8 @@ comprovada; disponíveis no sistema e na API às contas elegíveis. A declaraç�
 | `nirf_imovel` | [receita-federal](receita-federal/catalogo-operacional.md) | `infosimples` | PF, PJ |
 | `participacao_societaria` | [receita-federal](receita-federal/catalogo-operacional.md) | `rfb_dump` | PF, PJ |
 | `receita_situacao_fiscal` | [receita-federal](receita-federal/catalogo-operacional.md) | `infosimples` | PF, PJ |
-| `certidao_obito` | [registro-civil](registro-civil/catalogo-operacional.md) | `assistido` | PF |
-| `obito_registro` | [registro-civil](registro-civil/catalogo-operacional.md) | `assistido` | PF |
+| `certidao_obito` | [registro-civil](registro-civil/catalogo-operacional.md) | `assistido` | PF — desligada em 12/11/2026 |
+| `obito_registro` | [registro-civil](registro-civil/catalogo-operacional.md) | `assistido` | PF — desligada em 12/11/2026 |
 | `cartorio_pj_certidao` | [registro-pj](registro-pj/catalogo-operacional.md) | `assistido` | fora da vitrine |
 | `cnd_estadual` | [sefaz-estaduais](sefaz-estaduais/catalogo-operacional.md) | `infosimples` | PF, PJ |
 | `sintegra` | [sefaz-estaduais](sefaz-estaduais/catalogo-operacional.md) | `infosimples` | PJ |
@@ -302,6 +303,8 @@ comprovada; disponíveis no sistema e na API às contas elegíveis. A declaraç�
 | `trt10_pje_consulta_api_segundo_grau` | [trt10](trt10/catalogo-operacional.md) | `pje_consulta_api` | fora da vitrine |
 | `trt11_pje_consulta_api_primeiro_grau` | [trt11](trt11/catalogo-operacional.md) | `pje_consulta_api` | fora da vitrine |
 | `trt11_pje_consulta_api_segundo_grau` | [trt11](trt11/catalogo-operacional.md) | `pje_consulta_api` | fora da vitrine |
+| `trt12_pje_consulta_api_primeiro_grau` | [trt12](trt12/fontes.md) | `pje_consulta_api` | fora da vitrine |
+| `trt12_pje_consulta_api_segundo_grau` | [trt12](trt12/fontes.md) | `pje_consulta_api` | fora da vitrine |
 | `trt13_pje_consulta_api_primeiro_grau` | [trt13](trt13/catalogo-operacional.md) | `pje_consulta_api` | fora da vitrine |
 | `trt13_pje_consulta_api_segundo_grau` | [trt13](trt13/catalogo-operacional.md) | `pje_consulta_api` | fora da vitrine |
 | `trt14_pje_consulta_api_primeiro_grau` | [trt14](trt14/catalogo-operacional.md) | `pje_consulta_api` | fora da vitrine |

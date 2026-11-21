@@ -299,3 +299,77 @@ cliente depois do ato, e o atraso aqui aparece: último ato 28–29/10 lido em 0
 **declarar**: quando a trilha do e-SAJ contém "Processo transferido para o PROJUDI", marcar o
 processo como migrado, dizer na tela que a trilha ao vivo acaba ali e oferecer o histórico do CNJ.
 Anotado no backlog; nada ligado, pausado ou repreçado nesta rodada.
+
+## 2026-11-07 — 🔴 não existe outra base do e-SAJ no AM, e a leitura "origem 0001" morre aqui
+
+Pergunta da frente: *antes de contar com o Projudi, existe outra base/origem do e-SAJ do AM
+alcançável?* Resposta medida, **R$ 0,00, sem captcha, só GET em portal público**: **não**, e a
+explicação que o `config/varredura_judicial.php` carregava estava errada nas duas pontas.
+
+### 1. Varredura de cadernos no host — só os dois que já usamos respondem
+
+`GET https://consultasaj.tjam.jus.br/{caderno}/open.do`, 15 caminhos conhecidos da família SAJ:
+
+| Caderno | HTTP | Bytes |
+|---|---|---|
+| `cpopg` | **200** | 39.278 (formulário completo) |
+| `cposgcr` | **200** | 30.766 (formulário completo) |
+| `cposg` | 503 | 299 |
+| `cjsg`, `esaj`, `sajcas` | 400 | 820 |
+| `cpopg5`, `cposg5`, `cpopgcr`, `cjpg`, `cjpg5`, `cjsg5`, `cposgsec`, `cpoanterior`, `cpopgsg` | 302 | 0 |
+
+Casa com a varredura de família de 02/09/2026 (660 combinações de host): **não há sétimo e-SAJ nem
+terceira porta neste**. Não procurar outra sem origem nova.
+
+### 2. 🔴 O `cpopg` NÃO é preso à origem 0001 — e o filtro de foro não é nosso
+
+`search.do` por `DOCPARTE` com o CNPJ do Bradesco (`60746948000112`), **duas corridas**: sem
+`cdForo` e com `cdForo=-1` (o valor que o próprio formulário traz em `comboForo`).
+
+| Corrida | Contador da origem | Processos distintos |
+|---|---|---|
+| sem `cdForo` | `8 Processos encontrados` | 8 |
+| `cdForo=-1` | `8 Processos encontrados` | 8 |
+
+**Idênticas** — o provider não manda `cdForo` no 1º grau e não perde nada por isso. E os 8 autos são
+de **três** origens: **4600** (Iranduba, 6), **0001** (Manaus, 1) e **0022** (1).
+
+🔴 Isto encerra a medição de 02/11 ("a base responde só pela origem 0001") também pelo lado **CNPJ** —
+o lado PF já tinha caído em 06/11, quando os positivos saíram de 4600 e 4900. O eixo nunca foi a
+origem: é o auto ter ficado no SAJ em vez de migrar para o Projudi.
+
+### 3. O número que de fato mede a fineza da cobertura: o permalink do DJEN
+
+Censo novo pela API Comunica (`comunicaapi.pje.jus.br`, `siglaTribunal=TJAM`, 5 páginas de 50),
+**250 publicações, todas `TJAM`**:
+
+| | |
+|---|---|
+| Com permalink | 103 |
+| Permalink em `projudi.tjam.jus.br` | **103 de 103 (100%)** |
+| Permalink em `consultasaj.tjam.jus.br` (e-SAJ) | **0** |
+| Sem permalink | 147 |
+| Origem dominante | `1000` (119, 47,6% — Juizados Especiais de Manaus) |
+| Origem `0001` | 36 (**14,4%**, não 9,3%) |
+
+→ A frase honesta é "o e-SAJ do AM serve o que **não migrou** para o Projudi", e a ordem de grandeza
+dessa fatia se mede pelo permalink (0 de 103), não pela contagem de origem. O texto corrigido está em
+`config/varredura_judicial.php` (`pendencias.tjam_esaj_primeiro_grau`); o comentário órfão que
+repetia a leitura velha sobre a chave do **MS** foi removido de lá.
+
+Nada ligado, pausado ou repreçado. Nenhum gate alterado. R$ 0,00.
+
+## 2026-11-16 — verificacao local do ambiente grafico
+
+Inspeção somente de leitura em `oficialdata-rpa-tjes-1`, container usado nas provas
+anteriores: `/dev/dri` ausente; `/usr/bin/google-chrome` presente;
+`/app/src/navegador-honesto.js` usa `--use-gl=angle`, `--use-angle=swiftshader` e
+`--enable-unsafe-swiftshader`. As mesmas flags estão no arquivo da working tree.
+`/sys/fs/cgroup/cpu.max` retorna `max 100000`, sem quota nesse nível do cgroup;
+não mede restrições do hipervisor nem utilização/latência do renderer.
+
+Resultado: ambiente atual não oferece GPU via DRI ao navegador. A causa do bloqueio
+F5 continua não demonstrada; falta uma máquina com GPU real para avaliar a hipótese.
+Não foi feita chamada ao TJAM, consulta de processo, emissão, débito, rebuild,
+recreate ou alteração de fonte. Custo de origem/solver R$ 0,00. Esta inspeção não é
+smoke positivo do Projudi e não altera a taxa histórica de 1/21.

@@ -13,11 +13,17 @@ Ramo: **Estadual / Distrito Federal**. Recorte territorial para organizar o trab
 
 ## Onde retomar
 
+**PJe 1º grau NO AR para CNPJ — 16/11/2026** (Felipe autorizou resolver o desafio do Cloudflare):
+`tjpb_pje_primeiro_grau` pela ponte do navegador; o desafio volta ao Laravel e se resolve no 2Captcha (~US$ 0,0075).
+BB 30 com corte; vazio legível. Só CNPJ (a ficha imprime CPF só de advogado). 2º grau (`consultapublica-pjesg/pje2g`)
+não respondeu à pesquisa — fora até medir de novo. [Ledger](smokes.md).
+
 Nenhuma fonte específica deste tribunal foi identificada no recorte do registry inspecionado. Isso não prova ausência de software, acervo ou acesso público. Próximo passo: Fase 1, identificar sistemas e certidões antes de implementar.
 
 ## Documentos neste diretório
 
 - [Fontes](fontes.md): implementações, providers, capacidades e configuração verificados.
+- [Smokes](smokes.md): ledger das medições.
 - Contratos e provas por sistema nos links abaixo; pendência não significa integração entregue.
 
 ## Contratos, provas e contexto
@@ -34,4 +40,7 @@ Nenhuma fonte específica deste tribunal foi identificada no recorte do registry
 
 ## Log
 
+- 2026-11-16 — 2º grau remedido (125 s num vazio, fora); custo do desafio passa a ir para `provedor_custos`.
+- 2026-11-16 — Desafio do Cloudflare resolvido na aba (autorizado); 1º grau por CNPJ no ar ([smokes](smokes.md)).
+- 2026-11-16 — Consulta pública medida: desafio do Cloudflare não cede ao navegador honesto + residencial sem solver.
 - 2026-10-07 — Memória separada por tribunal; inventário de código/runtime e referências consolidados, sem nova consulta externa.

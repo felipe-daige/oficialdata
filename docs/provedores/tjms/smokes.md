@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-02
+atualizado: 2026-11-01
 owner: OficialData
 tags: [provedor, evidencias, tjms]
 ---
@@ -145,6 +145,37 @@ Teste simulado com `CertidaoPedido` PROCESSANDO/DISPONIVEL/BAIXADA ligado a lote
 Material preservado integralmente, com SHA-256 conferido, fora da pasta de ativos. Os registros de execução anteriores permanecem intactos. Caminhos atuais:
 
 - `assets-privados/relatorios-cobertura-20261011` → `storage/app/evidencias-frontend/relatorios-cobertura-20261011`.
+
+## 2026-11-01 — auditoria documental do kit CNPJ
+
+CNPJ positivo e-SAJ cposg5 (459 no controle alternativo); esta nota não valida 1º grau.
+Prova histórica em [e-SAJ direto](../../produtos/monitoramento-processos/esaj-direto.md),
+seções da expansão de 02/09 e revalidação de 10/09. Contagens são das medições, não expectativa
+atual. Consulta documental não prova cobertura criminal, identidade de cada registro ou
+completude do tribunal; outros sistemas, sigilo e paginação mantêm limites próprios.
+Sem consulta externa, gasto ou alteração de oferta nesta revisão. CPF fica para etapa posterior.
+
+## 2026-11-01 — revisão contratual das certidões SAJ PJ
+
+Classes da família SAJ/modelos 91–95 e [contrato histórico](../../verticais/advocacia/certidoes-distribuicao-tjms.md)
+conferidos. Modelo 91 tem pedido/PDF histórico; para os demais, preservar as pendências de
+protocolo/entrega por modelo registradas no contrato, mesmo quando o catálogo os oferece.
+Não inferir alcance eproc de emissão SAJ. Conferência de pedido não é protocolo novo nem
+homologação de toda natureza. Sem emissão, solver ou custo novo nesta revisão.
+
+## 2026-11-01 — classificação documental PF do kit
+
+Quatro fontes de processos e-SAJ/eproc declaram PF. As provas processuais revisadas são CNPJ, OAB ou número; CPF positivo não localizado por grau. Certidões PF 91/92 de 12/10 são documentos independentes, não validam descoberta processual. Captcha do SAJ 1º e negativos CNPJ do eproc 2º não são herdados como prova PF.
+
+Referências: [ledger eproc](eproc-smokes.md) e classes por sistema/grau. Revisão local; nenhuma nova chamada/consulta/emissão ou gasto. Preset PF não foi habilitado.
+
+## 2026-11-02 — revisão local de certidões PF, sem emissão
+
+Modelos PF 91 cível/92 criminal; criminal acrescenta mãe, pai e nascimento. Protocolo e conferência têm gates distintos; CPF não faz fallback para revenda CNPJ. SAJ não certifica eproc e criminal exclui SEEU.
+
+Negativas PF 91/92 e identidade/natureza dos PDFs conferidas em 12/10/2026, conforme ficha e ledger. Não homologam positivos nem busca processual PF.
+
+Referências: [contrato PF e dados por modelo](README.md#contrato-de-entrada-e-entrega-nos-relatórios--12102026) e [ledger](smokes.md). Métodos de contrato/params e caminho efetivo inspecionados localmente; nenhum HTTP, CPF novo, protocolo, emissão, solver, gasto ou ativação. Provas citadas são históricas, não smokes novos.
 
 ## 2026-11-02 — positivo por CPF nos dois graus do e-SAJ, com assimetria entre eles
 

@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-21
+atualizado: 2026-11-20
 owner: OficialData
 tags: [produtos, payments]
 ---
@@ -51,6 +51,29 @@ o código do MP saiu em 2026-10-20.
 - Na mesma aba e navegação SPA, a consulta conserva alvos, fontes, dados complementares, finalidade e frequência em memória por 30 minutos, isolados por dono/ator; fontes que ficaram indisponíveis não são remarcadas. Dados pessoais não são adicionados ao storage.
 - Recarregar o checkout retoma o pagamento pelo id na URL e pode mostrar novamente o comprovante, sem criar cobrança nova. F5 ou fechar a aba perde os campos pessoais mantidos em memória; o rascunho persistente existente continua limitado aos campos públicos. O retorno exige nova confirmação do usuário para executar a consulta.
 - Validação: `PagamentoMercadoPagoTest` (10 testes, 71 asserções) e Chromium com respostas simuladas (retorno com campos pessoais, cartão pendente, Pix/comprovante após reload, fallback local, tema, hover e foco), nos temas claro/escuro e desktop/celular. Evidências em `storage/app/arquivo-assets-20261015/historico-referencia/tecnico/validacoes/pagamento-retorno-20261008/`. Sem cobrança real.
+
+## Pix da primeira consulta (2026-11-20)
+
+Decisão do Felipe: a conta que **nunca depositou** paga no Pix o valor da consulta que está montando,
+sem o depósito mínimo (R$ 100); da segunda em diante volta o depósito normal.
+
+- `calcular-custo` devolve `pix_primeira_consulta_reais` = o que falta para o lote, arredondado para
+  cima ao centavo, com **piso de R$ 5** (menor cobrança do Asaas; a sobra fica de saldo). Null quando a
+  conta já depositou, quando quem age não é o dono, quando o saldo cobre, quando o preço é estimado ou
+  quando o valor chegaria ao depósito normal.
+- A revisão troca o botão por "Pagar R$ X no Pix e consultar", abre o QR na própria tela
+  (`POST /app/pagamento/asaas` com `forma=pix` + `primeira_consulta`) e consulta o status a cada 4 s;
+  saldo liberado → cotação refeita → a consulta dispara (passa pela confirmação condicional de sempre).
+- Quem decide o piso é o servidor: `PricingCatalogService::minimoPara($ator, $primeiraConsulta)` só
+  baixa para R$ 5 no Pix e enquanto o dono não tem `purchase`. Cartão, boleto ou conta que já depositou
+  recebem o mínimo normal.
+- **Cartório e Cenprot (mesmo dia, decisão do Felipe):** `ExigeDeposito` libera a conta **sem saldo**
+  (só consulta pagando, e o Pix é dinheiro real); segue travando quem tem saldo sem nunca ter depositado
+  (bônus, trial legado, crédito manual — 9 contas, R$ 1.018 em 20/11). O modal de matrícula
+  (`consulta-especifica.js`) também oferece o Pix; a janela é compartilhada em
+  `public/js/pix-primeira-consulta.js`. A confirmação "Solicitar por" continua explícita depois do Pix.
+
+Teste: `tests/Feature/Asaas/PixPrimeiraConsultaTest.php`.
 
 ## Regras
 
@@ -212,6 +235,8 @@ API, sem cartão para checkout). Recomendação: **Asaas**. Fontes e detalhe no 
 - [ ] Concluir a varredura de nomes técnicos remanescentes sem afetar idempotência histórica.
 
 ## Log de progresso
+
+- **2026-11-20** — Pix da primeira consulta: conta sem depósito paga no Pix o valor do lote (piso R$ 5) na própria revisão, e a consulta dispara quando o saldo entra. Ver seção própria.
 
 - 2026-10-21 — Cartão salvo único no ar: carteira `cartoes_salvos`, recarga sem fatura com cartão salvo, depósito pelo cartão salvo, assinatura no cartão (nova ou vinda do boleto) e janela "Meios de pagamento".
 - 2026-10-20 — **Só Asaas.** Recarga automática ligada no Asaas (tokenização liberada; mínimo R$ 5 no cartão) e o Mercado Pago removido do código: recarga, depósito, assinatura, vault, preapproval e `GatewayRecebimento`. Webhook do MP fica só para estorno de compra antiga; 15 `preapproval_plan` cancelados no MP.

@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-02
+atualizado: 2026-11-19
 owner: OficialData
 tags: [provedor, origem, sefaz-rs]
 ---
@@ -48,6 +48,7 @@ Providers declarados no registry: `ccc`; caminho direto deCND estadual: `sefaz_r
 
 ## Log
 
+- 2026-11-19 — **CCC de volta (parado desde 10/11).** O par `rpa-humano-ccc` + `rpa-ccc-atendente-central` (modo porta CDP) segue parado; o atendente passou ao `rpa-1` em modo central (`CCC_SESSAO_CENTRAL=1`, lease na instância `govbr-recuperacao`, Chrome `:90`), lançador `docker/rpa/ferramentas/ccc-atendente.sh`, linha `ccc` do religador apontada para ele. A sessão gov.br do `:90` tinha caído; login pelo certificado só com captcha (Felipe, VNC). Consulta real no CNPJ da casa: SP e MS `nao_encontrado` em 12–20 s, R$ 0; a primeira chamada pegou `CAPACIDADE_ESGOTADA` (lease da partida), transitório.
 - 2026-10-07 — Organização institucional baseada no registry e catálogo reais; sem consulta externa ou mudança de gates.
 
 ## CCC: acesso recusado — 15/10/2026
@@ -82,6 +83,10 @@ Log 16/10/2026 00:16 BRT: smoke real autorizado confirmou consulta CCC após log
 
 Log: 19/10/2026 — TDD reproduziu duas falhas antes da correção; 90 testes/205 asserções aprovados (vigia+breaker), Pint aprovado. Sem consulta externa, solver, cobrança ou estorno.
 
+## Retomada da supervisão CCC — 20/10/2026
+
+Keep-alive retomado sob supervisor comum, sem solver/login: relato SEM_CHROME, perfil govbr fechado. Atendente CCC continua parado e fonte fora. Recuperação comercial pendente; ledger em smokes.md.
+
 
 ## Infraestrutura central — 20/10/2026, retomada noturna
 
@@ -106,6 +111,7 @@ Log 21/10/2026 14:47 BRT — CCC central ativado na fila produtiva em rpa-ccc-at
 
 Log 21/10/2026 18:22 BRT — Auditoria longitudinal: CCC perdeu conexão técnica às18:01 após cerca de3h de leituras positivas desde a retomada14:44. Consulta pela fila às18:13 retornou erro apesar de heartbeat VIVA; tela mantinha portal autenticado e modal de consentimento. Não atribuir a expiração de cookies: causa inicial da desconexão não comprovada. Corrigidos falso VIVA após falha técnica, gate local para exigir VIVA explícito e pausa do núcleo após invalidar CDP consentido. Testes:57 Node e16 PHP/63 asserções, Pint aprovado. Consumidores atualizados com Chrome preservado; retomada funcional ainda aguardando consentimento do keep-alive. Sem cobrança, emissão ou alteração comercial.
 
+
 ## CCC após reboot — 27/10/2026
 
 - [x] Operador consentiu atendente e mantenedor; formulário autenticado e três ciclos VIVO confirmados até11:25 BRT.
@@ -114,16 +120,16 @@ Log 21/10/2026 18:22 BRT — Auditoria longitudinal: CCC perdeu conexão técnic
 
 Log27/10 11:30 — Sessão preservada, consulta ainda não validada; evidência no ledger e continuidade no handoff compartilhado.
 
-- [x] Container humano e volume original recuperados sem recreate, após backup do perfil fechado e `PRAGMA quick_check=ok`. Captura X11 atual confirma usuário autenticado, Sair e formulárioCCC.
-- [x] Atendente central reconectado com consentimento humano; VIVA/atendidos1 e mantenedor VIVO às11:51, leases vazios. Marcador anti-legado mantido. VNC e regras temporárias encerrados; pausa de trabalho solicitada antes da próxima fonte.
-
-Log27/10 — Perfil e autenticação visual preservados; infraestrutura recuperada, integração funcional aguardando humano. [Handoff](../../plataforma/rpa/handoff-pos-reboot.md).
-
 Atualização noturna27/10 — Mantenedor isolado ficou VIVO até19:59:08; timeout de navegação20:01:31 acionou pausa. Produtor antigoCCC removido do mantenedor90 e do espelho; isolado passou a relatar pelo endpoint existente. Estado local de pausa traduzido para INDEFINIDO no contratoHTTP. Sem alterar código do monitor; consentimento e recuperação atual pendentes.
 
 Validação21:04 — Consentimento/login humano concluído, mantenedor VIVO com `relato ok`,
 atendente VIVA. Consulta gratuita SP/CNPJ homologado: sucesso1registro/3,03s. Catálogo
 ccc_ie operacional/auto desde21:03:35, sem forçar gate. VNC encerrado; duas abas necessárias.
+
+- [x] Container humano e volume original recuperados sem recreate, após backup do perfil fechado e `PRAGMA quick_check=ok`. Captura X11 atual confirma usuário autenticado, Sair e formulárioCCC.
+- [x] Atendente central reconectado com consentimento humano; VIVA/atendidos1 e mantenedor VIVO às11:51, leases vazios. Marcador anti-legado mantido. VNC e regras temporárias encerrados; pausa de trabalho solicitada antes da próxima fonte.
+
+Log27/10 — Perfil e autenticação visual preservados; infraestrutura recuperada, integração funcional aguardando humano. [Handoff](../../plataforma/rpa/handoff-pos-reboot.md).
 
 
 ## CCC — revalidação de30/10/2026

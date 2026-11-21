@@ -324,3 +324,11 @@ container e o `www-data` passa a dar **500 Permission denied** — enquanto o ti
   Prévia (6 parâmetros, 27 campos, 9 notas, 26 UFs de preço), registro, controller, duas views,
   `TextoDoc`, item de sidebar. Conferido a 1440px e 390px. **Nenhuma rota de API criada.**
 - **2026-08-21 (depois)** — `2704c333` trocou a margem do ONR por tier de assinatura. `precos()` ganhou `$contexto`, o controller injeta `user_id`, as views deixaram de recalcular e a nota de dispersão passou a derivar da tabela em vez de trazer valor escrito à mão.
+
+## Pedido de liberação pelo cliente (2026-11-12)
+
+A tela dizia "Peça a liberação da sua conta" sem botão algum. Agora o dono pede em `POST /app/apis/acesso`
+(botão da tela) ou pelo assistente (`pedir_acesso_api` → `POST /app/assistente/api/confirmar`); os dois passam por
+`App\Services\Api\PedidoAcessoApi::registrar`, que grava `accounts.api_pedida_em`/`api_pedida_por` e despacha
+`AvisarPedidoAcessoApiAdminJob` (WhatsApp de `trial.aviso_admin_whatsapp`). Um pedido por conta; a liberação segue
+manual em `AdminAcaoService::definirAcessoApi`, e a ficha do usuário mostra "Pedido pelo cliente em …".

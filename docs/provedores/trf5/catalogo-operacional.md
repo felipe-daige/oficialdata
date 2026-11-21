@@ -17,6 +17,7 @@ Preços, custo de captcha e reservas não são inferidos: autoridade em catálog
 | Chave / implementação | Provider declarado | Natureza do caminho | `pronta()` | Selecionável PF / PJ | Caminho direto relacionado |
 |---|---|---|---|---|---|
 | [trf5_processos](../../../app/Services/Consultas/Fontes/Advocacia/Trf5ProcessosFonte.php) | `infosimples` | Terceiro | não | não / não | — |
+| [trf5_pje_segundo_grau](../../../app/Services/Consultas/Fontes/Advocacia/Trf5PjeSegundoGrauFonte.php) (15/11/2026) | `pje_legado` | Próprio (PJe 1.x, datacenter direto) | sim | sim / sim | — |
 
 ## Evidência e regras compartilhadas
 

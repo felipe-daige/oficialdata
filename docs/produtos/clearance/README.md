@@ -1,11 +1,18 @@
 ---
 status: concluido
-atualizado: 2026-10-14
+atualizado: 2026-11-14
 owner: OficialData
 tags: [produtos, clearance]
 ---
 
 # Clearance DF-e
+
+## Busca nos históricos — 14/11/2026
+
+- [x] Lotes buscam cliente/partes/documentos/chave/número dos snapshots além de lote e erro. Busca avulsa também ignora acentos e normaliza documentos; cliente PF usa nome quando não há razão social.
+- [x] Ambos atualizam enquanto se digita; preservam fluxo lote/avulsa, conta, filtros e detalhes expansíveis.
+
+Log 14/11/2026 — Testes de busca PF, partes, documento mascarado, ausência de resultado e previews aprovados; revisão desktop/celular claro/escuro em fixtures. [Contrato e evidências](../../plataforma/spa.md#filtros-automáticos-de-listagens--14112026).
 
 ## Leitura dos PDFs — 14/10/2026
 

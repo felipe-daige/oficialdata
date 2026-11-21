@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-27
+atualizado: 2026-11-18
 owner: Felipe / Claude
 tags: [plataforma, marketing, whatsapp]
 ---
@@ -9,6 +9,20 @@ tags: [plataforma, marketing, whatsapp]
 
 ## PDFs comerciais — 27/10/2026
 
+- [x] 18/11/2026 — **Vídeo de anúncio** na mesma tela, que passa a se chamar **Materiais comerciais**
+  (aba, título e atalho da Central). Pasta nova `storage/app/videos/` com extensão por pasta
+  (`MateriaisComerciais::EXTENSOES`): `videos/` só `.mp4`, as outras só `.pdf` — `.mp4` na pasta de
+  propostas ou PDF na de vídeos dão 404. Material atual `video_anuncio` (padrão
+  `videos/anuncio-reels/*.mp4`) com prévia `<video>` na linha (`preload=metadata`; `response()->file`
+  atende `Range`), Abrir inline e Baixar como `Video OficialData - anuncio Reels - DD-MM-AAAA.mp4`.
+  `storage/` é volume nomeado: o arquivo entra por `docker exec -i -u www-data … cat > .tmp && mv`.
+  3 testes novos (22 no arquivo); revisão headless 1440/390 px, claro e escuro.
+
+- [x] 01/11/2026 — **Proposta da API** também em **Materiais atuais**: edição geral sem
+  destinatário, escolhida pelo padrão `propostas-api/Proposta-API-comercial-AAAA-MM-DD.pdf`.
+  Propostas personalizadas ficam na lista por cliente e nunca substituem esse material;
+  edições gerais anteriores ficam em versões anteriores. Download com nome genérico legível.
+  Geração pelo mesmo comando `api:proposta-pdf`, sem `--para`. [Proposta e validação](api/README.md#proposta-geral-da-api--01112026).
 - [x] Aba **PDFs comerciais** na Comunicação (`/app/marketing/materiais`, admin e marketing pelo
   `EnsureMarketing`) e atalho no Acesso rápido da Central. Lista os PDFs de `storage/app/` em
   `propostas-api`, `portfolio-comercial` e `catalogo` (mais novo primeiro), com Abrir (inline) e
@@ -31,6 +45,38 @@ tags: [plataforma, marketing, whatsapp]
 
 Log: 27/10/2026 — PDFs comerciais na Comunicação, com geração da proposta da API e atalho na Central.
 Log: 27/10/2026 — Tela reduzida às versões atuais, nomes legíveis no download e arquivos velhos arquivados.
+Log: 18/11/2026 — Vídeo de anúncio em Materiais comerciais (mp4 só na pasta de vídeos, prévia e download legível).
+Log: 01/11/2026 — Proposta geral da API incluída entre os materiais atuais, com escolha da última
+versão e teste contra substituição por proposta personalizada; 28 testes e revisão nos dois temas.
+
+## Retorno pelo SPA e remoção dos textos — 19/10/2026
+
+- [x] Removidos os quatro blocos introdutórios (sobretítulo, título e descrição) de WhatsApp, Clientes novos, Funil e Novidades a pedido do responsável. Abas e ação CSV ficam na faixa compartilhada; nome da seção preservado em `aria-label`. Observer do inbox acompanha a faixa existente, sem observar cabeçalho removido.
+- [x] Fila e ficha direta declaram `initMarketingFila` no próprio conteúdo, permitindo religar seleção/envio quando o histórico restaura um snapshot sem scripts. Seleção por recorte da fila preservada apenas na memória da aba (limite24); Voltar/Avançar não perde os contatos marcados e Limpar funciona após o retorno. Atualização de painel móvel preserva metadados existentes do histórico.
+- [x] Cleanup invalida prévias/envios da view desmontada e cancela avanço automático pendente; resposta antiga não altera uma nova tela. Handler de histórico da fila fica restrito a `/app/marketing`.
+- [x] Inicialização por `spa:navegou` com guarda por elemento elimina a janela em que a fila já aparecia, mas ainda não tinha listeners; replays do script não duplicam handlers. KPIs usam a cor de texto do tema, inclusive no retorno ao Funil escuro.
+- [x] Validação final:49 testes/313 asserções de marketing/novidades aprovados. Runner ampliado em320/390/1440px claro/escuro:24 telas, ausência dos textos, contraste, sem reload/erro JS, seleção/Limpar após Back/Forward, filtros, busca, rascunho e alternância de tema. Transporte SSE simulado no navegador para contar uma conexão ativa no inbox e zero após sair; demais rotas/controllers/PostgreSQL reais e isolados. Evidências em `assets-privados/comunicacao-spa-revisao-final-20261019/resultado.json`. Sem envio ou publicação reais; revisão em navegador headless.
+
+Log: 19/10/2026 — Controles da fila reinicializados nos snapshots, seleção preservada no histórico e cabeçalhos introdutórios retirados das quatro abas.
+
+## Estrutura compartilhada de Comunicação — 19/10/2026
+
+- [x] WhatsApp, Clientes novos, Funil e Novidades usam `x-comunicacao.pagina` para ações, abas e conteúdo; os títulos e descrições introdutórios foram removidos na revisão posterior. Estilo em `public/css/comunicacao.css`, com tokens claro/escuro, Inter, campos de 16px e controles de 44px. A ficha individual reutiliza a mesma navegação. Destinos e permissões continuam derivados de `AdminNav` pelo ator.
+- [x] `comunicacao.js` guarda nesta aba do navegador o último endereço de cada seção (filtros, janela e conversa), inicializa por nó e remove observers/listeners ao sair. Filtros GET de Clientes novos usam `navigateTo`; CSV continua download. O roteador permite a troca SPA entre esses caminhos, incluindo `/app/admin/novidades`, sem alterar as fronteiras do restante do produto.
+- [x] WhatsApp reinicializa no retorno e nos snapshots, sem duplicar SSE; rascunho continua apenas na memória da aba por ator/conversa. Contexto de busca/conversa acompanha a URL, respostas antigas de lista/conversa são descartadas após desmontagem. Sidebar reconhece os caminhos de Comunicação e abas não recebem o destaque genérico de links.
+- [x] Build aprovado;121 regressões de marketing/novidades,22 do inbox e um caso novo de estrutura SPA aprovados, além das quatro combinações do runner do núcleo SPA. Jornada integrada `tests/Browser/Admin/comunicacao.mjs`:24 telas (quatro abas ×320/390/1440px ×claro/escuro), sem reload entre seções, overflow, exceções JS ou falhas de contraste; filtros, janela90dias, Voltar, rascunho do WhatsApp e alternância de tema conferidos. Evidências em `assets-privados/comunicacao-20261019/resultado.json`. Tudo em ambiente HTTP/PostgreSQL isolado, sem mensagem real ou publicação em produção.
+- [x] Suíte ampliada da sidebar:41 passam e quatro divergências anteriores do menu do produto persistem também sem o novo atributo de Comunicação (compilação Blade em memória, sem regravar a aplicação): destinos de monitoramento/grupos, seletor `visao-chip` e item `/app/mensagens`. Contraprova em `assets-privados/comunicacao-20261019/sidebar-contraprova.log`; teste temporário removido. A suíte de18 cenários de chapéu/permissões/estrutura compartilhada passa integralmente.
+
+Log: 19/10/2026 — Cabeçalho e navegação canônicos nas quatro telas de Comunicação; filtros e retorno ao inbox integrados ao SPA existente, sem nova rota ou alteração de permissões.
+
+## Ficha individual e perfil completo — 19/10/2026
+
+- [x] `/app/marketing/ficha/{id}` carrega o CSS de marketing e usa cabeçalho com identidade, empresa e resumo de cadastro/último contato/quantidade de registros. Contato, conversa, qualificação, atualização e histórico ficam em duas colunas no desktop e uma no celular, com tokens dos dois temas, campos de16px e foco visível.
+- [x] Administrador recebe “Perfil completo” para `/app/admin/usuarios/{id}`, usando o ator real; marketing comum preserva a projeção fechada e não recebe link administrativo. Rotas e gates existentes preservados.
+- [x] Envio rápido individual passa a inicializar também na ficha direta, com limpeza de listeners ao navegar pelo SPA e sem tentar avançar uma fila ausente. Revisão do envio com resposta simulada no navegador, sem envio externo.
+- [x] 48 testes/248 asserções de marketing e Pint aprovados em PostgreSQL exclusivo. Chromium em320/390/1440px claro/escuro: contraste, overflow, navegação ao perfil e retorno à fila; registro de contato persistido com usuário sintético, alternância de tema e envio rápido simulado. Evidências em `assets-privados/marketing-ficha-20261019/`; navegador headless, sem aparelho físico.
+
+Log: 19/10/2026 — Ficha individual redesenhada, acesso administrativo ao perfil completo e inicialização do envio rápido corrigidos; dados do cliente e regras comerciais preservados.
 
 ## Refino da tela e da fila de contatos — 18/10/2026
 
@@ -317,6 +363,40 @@ mexer em Blade.
   de WhatsApp, onde o rascunho nasce editável na caixa de texto antes de enviar (nada gravado até
   o envio) — e "Escrever e-mail" é um `mailto:` fixo, já com assunto e corpo preenchidos.
 
+### Primeiro contato por vertical — 09/11/2026
+
+🔴 **Os modelos de boas-vindas são por VERTICAL, e a ORDEM do array é o fallback.** Como a tela usa
+só `$modelos[0]`, basta pôr o específico antes do genérico: `paraCliente()` filtra por `personas`,
+descarta o que tem placeholder vazio e entrega o primeiro que serve. Nenhum `if` novo no código.
+
+| ordem | slug | `personas` |
+|---|---|---|
+| 1 | `boas-vindas-advogado` | `advogado` |
+| 2 | `boas-vindas-imobiliaria` | `imobiliaria` |
+| 3 | `boas-vindas-contador` | `contador` |
+| 4 | `boas-vindas` | (todas) — **último fallback**, só `{primeiro_nome}` e `{agente}` |
+
+`empresa`, `outro` e cadastro cru caem no 4. Travado por `Marketing/PainelMarketingTest` ("o modelo
+que a tela abre é o da vertical declarada" + o guarda da frase sem buraco).
+
+🔴 **Nenhum primeiro contato pergunta só por "consulta".** Os seis modelos antigos perguntavam
+apenas isso ("como é sua rotina de consultas", "qual consulta você mais faz", "o que você precisava
+consultar"), e a maior parte do que se vende não é consulta: é processo, prazo, vigilância,
+matrícula, levantamento de bens, SPED e API. Cada abordagem agora tem **duas** perguntas: o que a
+pessoa precisa resolver, e **qual fonte/tribunal/cartório falta** — a mesma segunda pergunta do
+e-mail de boas-vindas (`docs/plataforma/emails/disparos.md`), e a entrada mais barata para
+descobrir cobertura faltando.
+
+⚠️ **5 dos 9 modelos são inalcançáveis pela UI.** Só `$modelos[0]` é usado (painel e o
+`&modelo={slug}` que ele monta), então `objetivo`, `demonstracao`, `sem-resposta`,
+`sem-primeira-consulta` e `escritorio` existem no config e nunca aparecem para a operação. O
+seletor saiu na Task 6 e não voltou. Decisão pendente: devolver um seletor no rascunho do WhatsApp
+ou assumir que esses cinco são rascunho de copy, não modelo vivo.
+
+⚠️ `config/` é cacheado: depois de mexer numa frase, `config:cache` em app/workers/scheduler +
+`queue:restart` — senão o texto velho continua saindo, e o disparo em lote resolve o texto no
+`DisparoBoasVindasService`, que roda no worker.
+
 ## Mobile e idioma visual (2026-09-24)
 
 **As três telas falam o canon do design system**, e não variantes locais. O que estava fora e foi
@@ -351,7 +431,23 @@ irmão do `nomeProprio()`, que por design só age em texto GRITADO e por isso de
 intacto. O novo normaliza qualquer caixa mas NÃO aplica sigla nem UF: aquilo serve razão social e
 endereço, e em nome de gente alguém chamado Sá viraria sigla. Roda na leitura, não regrava cadastro.
 
-## Boas-vindas sem o vai-e-vem, e em lote (2026-09-24)
+## Boas-vindas automática no cadastro, na voz da Clara (2026-11-18)
+
+Decisão do Felipe: a boas-vindas **sai sozinha logo depois do cadastro** e o **mutirão em lote saiu**
+(rotas `app.marketing.disparo*`, `MarketingDisparoController`, `DisparoBoasVindasService`, barra,
+caixas de seleção e modal). `AuthController::agendarBoasVindasWhatsapp` despacha o
+`EnviarBoasVindasLeadJob` depois do commit, com o texto de `MensagensMarketing::padrao()` pela
+vertical; convite para conta existente não dispara, e falha aqui não desfaz o cadastro. Os freios do
+job continuam (janela 08–20h SP, teto diário, descarte de quem já foi abordado ou já escreveu):
+cadastro às 23h recebe às 8h. Os quatro modelos `boas-vindas*` de `config/marketing.php` falam como a
+**Clara** ("Sou a Clara, assistente de IA do OficialData"), sem travessão e sem `{agente}`, e fecham
+com "sua resposta será analisada pela nossa equipe e uma pessoa vai continuar a conversa com você",
+porque quem responde é gente. `marketing.boas_vindas.ator_id` (padrão 1) é o autor registrado no
+inbox. O envio individual pela ficha continua. Sem retroativo para quem se cadastrou antes.
+Pendência: o JS do mutirão em `public/js/marketing-fila.js` ficou morto (inerte, à prova de elemento
+ausente). Testes: `tests/Feature/Marketing/BoasVindasAutomaticaTest.php`.
+
+## Boas-vindas sem o vai-e-vem, e em lote (2026-09-24) — mutirão removido em 18/11/2026
 
 Trabalhar a fila era ir à aba do WhatsApp, mandar a mesma mensagem, voltar — lead a lead. Medida da
 base no dia: **51 leads, 47 nunca contatados, ~1,4 cadastro/dia**. Ou seja, um mutirão represado de

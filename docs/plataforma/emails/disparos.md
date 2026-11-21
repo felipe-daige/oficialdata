@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-10-17
+atualizado: 2026-11-09
 owner: OficialData
 tags: [plataforma, emails, disparos, verticais]
 ---
@@ -89,11 +89,31 @@ E o **piso de relevância** passou a ser da vertical: `vazio` era `alertas == 0 
 clearance == 0 && importacoes == 0`, e as duas últimas são sempre 0 fora do contador — advogado e
 imobiliária caíam sempre no lado "tem coisa". Hoje `vazio` compara o placar da própria vertical.
 
+### Conteúdo por vertical — boas-vindas (2026-11-09)
+
+🔴 **Os 3 primeiros passos do e-mail de boas-vindas saem de `users.persona`, não de uma lista fixa.**
+Até 2026-11-09 todo mundo recebia o roteiro do contador ("consulte um CNPJ / importe um SPED / ligue
+o monitoramento") — texto de uma vertical para a base inteira, que tinha 13 advogados e 8
+imobiliárias contra 2 contadores, e que invertia a ordem de comunicação do produto (advogado
+primeiro). `BoasVindasNotification::passos()` tem roteiro para `advogado`, `imobiliaria`,
+`contador`, `empresa` e um genérico para persona ausente (34 contas antigas), e `atalhos()` monta a
+linha de links da vertical, porque o único botão do e-mail está gasto no trial.
+
+A pergunta final deixou de ser "não sabe qual **consulta** usar" e virou aberta: pede (a) o caso real
+em uma linha e (b) **o que a pessoa procurou e não achou**, inclusive tribunal, cartório ou órgão que
+falta — é a entrada mais barata para descobrir fonte faltando. Travado por
+`tests/Feature/Cadastro/BoasVindasPorPersonaTest.php`.
+
+⚠️ `BoasVindasNotification::$bonusMaximo` é vestigial: `TrialOferta::maximo()` devolve R$ 0,00 desde
+2026-09-30 (o trial aprovado empresta o **plano**, não saldo) e o valor não é exibido. Dois testes
+ainda afirmavam o saldo antigo (`$n->saldoTrial`, que nem existe mais como propriedade, e
+`toContain('0,00')`) e estavam **vermelhos desde então** — corrigidos em 2026-11-09.
+
 ## Matriz de disparos — ao usuário final
 
 | # | E-mail | Quando dispara | Código (arquivo:local) | Teste do gatilho |
 |---|--------|----------------|------------------------|------------------|
-| 1 | **BoasVindas** | Signup com trial (após `DB::commit`) | `AuthController::createTrialAccount` (`:600`) | `Emails/VerificacaoEmailTest` |
+| 1 | **BoasVindas** | Signup (após `DB::commit`) — **não** concede trial nem saldo; convida para o pedido | `AuthController::createTrialAccount` (`:755`) | `Emails/VerificacaoEmailTest` + `Cadastro/BoasVindasPorPersonaTest` |
 | 2 | **VerifyEmail** (`VerifyEmailQueued`) | (a) Signup; (b) botão "reenviar" no perfil | `User::sendEmailVerificationNotification` (`:412`) | `Emails/VerificacaoEmailTest` |
 | 3 | **ConfirmarTrocaEmail** | Pedido de troca de e-mail (ao endereço NOVO, on-demand) | `EmailVerificationController::solicitarTroca` (`:93`) | `Emails/VerificacaoEmailTest` (`assertSentOnDemand`) |
 | 4 | **ResetPassword** (`ResetPasswordQueued`) | "Esqueci senha" (broker `Password::sendResetLink`) | `User::sendPasswordResetNotification` (`:407`) | `Auth/EsqueciSenhaTest` + `Unit/Notifications/ResetPasswordQueuedTest` |

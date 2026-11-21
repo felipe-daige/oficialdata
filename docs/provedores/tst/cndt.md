@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-18
+atualizado: 2026-11-10
 owner: OficialData
 tags: [provedor, cndt, tst, rpa, contrato, api]
 ---
@@ -93,16 +93,30 @@ catálogo 6xx com regra de estorno por classe, `latenciaP50=13s` (dos 3 smokes),
 Borda declarada por ausência: a `CndtFonte` **não** é `FonteNaoIdempotente` — reemitir é grátis na
 origem, é retry-bounded (teto de `rpa.cndt.tentativas_captcha`), sem `idempotency_key` NA ORIGEM.
 
-## API pública `POST /v1/consultas/cndt` — aberta em 2026-10-16 (beta)
+## API pública `POST /v1/consultas/cndt` — ABERTA em 2026-11-10 (beta)
+
+🔴 **Esta seção dizia "aberta em 2026-10-16" e era FALSA por 25 dias.** A decisão de abrir é de
+16/10/2026 e está registrada em [`review-cndt-gate-api.md`](review-cndt-gate-api.md), mas o flip
+nunca chegou ao código: `EspecificacaoCndt` seguiu com `somenteAdmin(): true`, então a rota existia
+só para admin e **o cliente que lesse esta página levava 404**. Doc mentindo sobre código, do lado
+caro: um integrador montaria a chamada a partir daqui e não teria como diagnosticar.
+
+Virado em 10/11/2026 a pedido do Felipe (*"abre cndt"*), com o que sustenta a abertura conferido no
+código naquele dia, não herdado deste arquivo: `CndtFonte::pronta()` = `true`, `provider()` =
+`rpa_cndt` (caminho nosso), `FaixaPrecoApi::precoDe('cndt')` = R$ 0,33, `precoCobreCusto('cndt')` =
+`true`, e a saúde de 14/14 emissões em 14 dias que o review mediu.
 
 Aberta para a conta 86 (imobiliária, dossiê de compra e venda: CNDT do vendedor). Spec:
 `App\Services\Api\EspecificacaoCndt`; testes `tests/Feature/Api/{CndtApi,EspecificacaoCndt}Test.php`.
 
 - **Preço:** assinante usa a cota do plano (R$ 0 dentro dela — a CNDT é ordinária, custo de
-  provedor R$ 0); sem cota ou sem plano, R$ 0,30 (`api.preco_consulta`). Custo real: ~R$ 0,015 de OCR
-  (2Captcha) + proxy BR.
-- **Entrada:** `cpf_cnpj` (o endpoint não lê `documento`), `finalidade` na 1ª consulta de um CPF
-  novo; `Idempotency-Key` opcional desde18/10. Sem header, cada POST é novo; só header explícito permite replay.
+  provedor R$ 0); sem cota ou sem plano, a **faixa própria** de `FaixaPrecoApi` — R$ 0,33 avulso,
+  R$ 0,19 no Integrador (desde 08/11/2026; `api.preco_consulta` de R$ 0,30 sobrou como piso
+  histórico). Custo real: ~R$ 0,015 de OCR (2Captcha) + proxy BR.
+- **Entrada:** `cpf_cnpj` (o endpoint não lê `documento`); `Idempotency-Key` opcional desde18/10.
+  Sem header, cada POST é novo; só header explícito permite replay. ⚠️ `finalidade` **saiu da API
+  inteira em 09/11/2026** (decisão do Felipe) — este bullet pedia o campo na 1ª consulta de um CPF
+  novo, e o `ExecutarConsultaController` não o lê mais. Não recolocar.
 - **Histórico, substituído em18/10 — chave automática (16/10):** os exemplos executáveis Node.js e PHP/Laravel publicados por
   `ExemplosIntegracaoApi` geram e persistem UUID e dados antes do primeiro POST, usando o ID interno
   do pedido do ERP. Nenhuma pessoa cria/copia a chave. Repetir o mesmo pedido após timeout preserva

@@ -95,11 +95,16 @@ Sem data confirmável: pedido vai para `aguardando_dados` e a tela pede a data.
 | Certidões federais | `cnd_federal`, `crf_fgts`, `cndt`, `certidao_trf_direta`, `certidao_stj_direta`, `certidao_mpf_direta`, `ceat_trt_direta` | `cnd_federal`, `cndt`, `certidao_trf_direta`, `certidao_stj_direta`, `certidao_mpf_direta` |
 | Certidões estaduais/municipais | `cnd_estadual`, `cnd_municipal` (UF/município da sede) | — |
 | Certidões do TJ | cível + criminal (PF) + falência (PJ) de **cada UF marcada**, pelo mapa `config/relatorios.php` (§7) | idem |
-| Dívidas | `pgfn_devedores` (base própria), `cadin_nacional`, `protestos_resumo` → `protestos` condicional | mesmas fontes |
+| Dívidas | `pgfn_devedores` (base própria), `cadin_nacional`, `protestos` (COM data, direto desde 11/11/2026) | mesmas fontes |
 | Sanções | `ceis`, `cnep`, `improbidade`, `sit_trabalho_escravo`, `ofac_sancoes`, `onu_sancoes` | `ceis`, `cnep`, `improbidade`, `ofac_sancoes`, `onu_sancoes` |
 
-**Contrato atual (07/10, já implementado):** `protestos_resumo` Sollos sempre, e `protestos`
-com datas apenas quando o resumo dá positivo; uma linha no PDF quando a fonte com datas responde.
+**Contrato atual (11/11/2026):** `protestos` (COM a data de cada título, R$ 1,80 de custo) entra
+DIRETO na etapa principal, em CPF e CNPJ, e o PDF mostra uma linha só. A cascata de 07/10 — resumo
+sempre, irmã com datas só no positivo — está DORMENTE: a Sollos desativou as consultas de resumo
+(#39 PF e #40 PJ) no nosso contrato, e com elas fora o laúdo deixava de verificar protesto sem
+cobrar e sem declarar. `relatorios.composicao.protestos` é a cadeia de reserva
+(`protestos` → `protestos_resumo` → `cenprot_sp_protestos`), e a cascata volta a valer sozinha se a
+Sollos religar os ids.
 `cadin_nacional` acompanha a PGFN. `falencias` está pausada e sai da composição; a evidência vem
 da certidão do TJ. A trava de depósito vigente é `ExigeDeposito`; não presumir que o débito do
 relatório é o mesmo que uma compra confirmada de saldo. Detalhes de implementação em §14.
@@ -528,9 +533,11 @@ ComposicaoEssencial, CreditoRelatorio, AlvoRelatorio, LoteRelatorio, LeitorResul
 
 - **Chaves vendidas**, não as `_direta`: `certidao_trf`, `certidao_stj`, `certidao_mpf`, `ceat_trt`. O
   `CaminhoDiretoResolver` troca pelo robô e a leitura acha o bloco pelas duas chaves.
-- **Protestos (atualizado 2026-10-07):** Sollos. O Essencial roda `protestos_resumo` (sem datas, R$ 0,28) e,
-  **só se der positivo**, `protestos` (com a data de cada protesto, R$ 1,80) na etapa de processos; o PDF
-  mostra uma linha só (a com datas, quando respondeu). Contrato: `docs/provedores/sollos/README.md` §7.
+- **Protestos (atualizado 2026-11-11):** Sollos. O Essencial roda `protestos` (com a data de cada
+  protesto, R$ 1,80) DIRETO na etapa principal; o PDF mostra uma linha só. Até 10/11 rodava
+  `protestos_resumo` (sem datas, R$ 0,28) e só aprofundava no positivo — a Sollos desativou #39/#40
+  no nosso contrato e a cascata ficou sem primeiro degrau. Contrato:
+  `docs/provedores/sollos/README.md` §7.
 - **CADIN Nacional (2026-10-07):** `cadin_nacional` (Sollos #52/#59, +R$ 0,19) ao lado de `pgfn_devedores` em dívidas; PDF mostra total por origem e avisa quando a PGFN diz Negativa e o CADIN traz SIDA.
   **`falencias`** sai (pausada): falência vem da certidão de falência do TJ de cada UF.
 - **Fonte indisponível no momento do pedido** (pausada, despublicada) vira "não consultada" e **não** acende o

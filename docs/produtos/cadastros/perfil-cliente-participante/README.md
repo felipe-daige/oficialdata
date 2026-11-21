@@ -1,18 +1,51 @@
 ---
 status: em-andamento
-atualizado: 2026-10-18
+atualizado: 2026-10-19
 owner: OficialData
 tags: [produtos, cadastros, perfil-cliente-participante]
 ---
 
 # Enriquecimento dos perfis Cliente / Participante — sessão 2026-06-25→29
 
+## Retorno às fichas pelo SPA — 19/10/2026
+
+- [x] Listas de clientes/participantes e fichas declaram seus inicializadores no DOM. Guardas ficam em propriedades dos nós, sem viajar no HTML do histórico; seleção e modais são religados mesmo em snapshots sem scripts.
+- [x] Assinatura lê o ID da ficha restaurada, evitando capturar outro participante visitado. Respostas de assinatura/exclusão e recargas agendadas deixam de agir quando a ficha já saiu do DOM.
+
+Log: 2026-10-19 — Corrigidos controles após lista → ficha → Voltar/Avançar e troca de abas; regressão `tests/Frontend/perfis-spa.test.mjs` com Blade/bundle reais, dados sintéticos e rede interceptada em 1440/390 px, claro/escuro. Cobre seleção persistida, modais, snapshots atualizados por `spa:conteudo-atualizado`, submissão única, ID após visitar outro participante e recarga agendada após sair da ficha; nenhuma escrita em produção. Contraprova temporária com marca serializada e sem os inicializadores declarados reproduz seleção quebrada após Voltar. Revisão visual em Chromium headless, sem aparelho físico.
+
+## Perfil canônico do participante — 19/10/2026
+
+- [x] Cabeçalho identifica explicitamente **Perfil do participante** ou **Perfil do cliente** acima do nome, com tipografia destacada e persistência em todas as abas. A distinção não depende apenas do badge ou de cor.
+
+Log: 2026-10-19 — Tipo explícito confirmado em 25 páginas renderizadas e 16 cenários Chromium PF/PJ em 1440/390 px claro/escuro, incluindo troca de abas, tema, foco, relatório e ausência de overflow. Evidências em `assets-privados/perfil-tipo-explicito-20261019/`; dados sintéticos, rede interceptada, sem aparelho físico.
+
+- [x] Cliente e participante compartilham cabeçalho, abas, conteúdo executivo e agora os componentes `perfil.editar` e `perfil.origem`. Editar cadastro é a primeira ação, com o mesmo destaque para PF/PJ; Nova consulta e controles de assinatura conservam as condições anteriores. Origem passa ao mesmo detalhe antes das ações, sem duplicação nos indicadores operacionais; arquivo, vínculo e informação de reatribuição preservados. Origem Investigação usa texto próprio.
+- [x] Cards mantêm tamanho conforme conteúdo após o desfazer solicitado. Colaboração continua restrita às origens aceitas por `ColaboracaoService::ORIGENS`; participante ainda não é uma delas, portanto não recebe atalhos inválidos.
+
+Log: 2026-10-19 — Perfil do participante alinhado aos componentes canônicos do cliente; regressão `PerfilExecutivoTest` em banco exclusivo: 14 testes/71 asserções. Chromium: 36 cenários aprovados em 1440/390/320 px claro/escuro, clientes/participantes PF/PJ, edição primária, origem, condições de assinatura, relatório/Escape, alternância de tema, foco, contraste e ida/volta SPA. Evidências em `assets-privados/perfil-participante-canonico-20261019/`, fixtures renderizadas e rede interceptada, sem consultas externas; navegador headless, sem aparelho físico.
+
+Log: 2026-10-19 — Ajuste de dimensões fixas de Fontes e Dados cadastrais desfeito por solicitação do usuário; restaurados os tamanhos conforme o conteúdo. Identificação constante nas abas preservada.
+
+## Identificação constante nas abas — 19/10/2026
+
+- [x] Visão geral, Cadastro, Consultas, Fiscal e Histórico mantêm o mesmo cabeçalho: avatar, nome, PF/PJ, Cliente/Participante, estado ativo do cliente e CPF/CNPJ formatado. Consultas deixa de substituir a identificação por um título; “Todas as consultas” identifica apenas o conteúdo abaixo das abas. Ações e navegação permanecem iguais entre as seções.
+
+Log: 2026-10-19 — Cabeçalho compartilhado corrigido; 25 fichas renderizadas confirmam identidade igual nas cinco seções; 24 cenários Chromium de clientes/participantes PF/PJ em 1440/390/320 px claro/escuro aprovados, incluindo ida/volta SPA, relatório, tema, foco e contraste mínimo 4,79:1. Evidências em `assets-privados/perfil-identidade-20261019/`, com dados sintéticos e sem consultas externas; navegador headless, sem aparelho físico.
+
+## Quantidade de participantes no botão — 19/10/2026
+
+- [x] Ações do cliente exibem **Participantes (N)** com contagem dos vínculos da própria conta. Com zero, o botão permanece visível, nativamente desabilitado, com aparência atenuada, borda tracejada e sem link.
+- [x] Acesso direto a `/app/participantes?cliente={id}` e `/app/cliente/{id}/participantes` retorna 404 quando não há vínculos ou o cliente não pertence ao usuário. Filtros adicionais sem resultados continuam permitidos quando o cliente possui participantes.
+
+Log: 2026-10-19 — Contagem e bloqueio solicitados pelo usuário; 15 testes/79 asserções aprovados, Pint e Blade válidos; oito cenários Chromium em desktop/celular claro/escuro. Evidências: `assets-privados/perfil-executivo-20261018/participantes-contagem/`.
+
 ## Perfil executivo e todas as consultas — 18/10/2026
 
 Estado vigente das fichas de **cliente e participante**, após aprovação das duas imagens:
 
 - [x] Visão geral: identidade, navegação por seções, pontos de atenção e score, tabela compacta **Fontes**, cadastro resumido, últimas consultas e gráfico de movimentação. Inter, ações existentes e relatório no cabeçalho; no celular, ação fixa com espaço para foco e conteúdo.
-- [x] Tela separada **Todas as consultas**, acessada por `?secao=consultas` na própria rota do perfil: índice lateral no desktop, cards compactos em três colunas, busca, situação, período e paginação de 12 execuções por fonte. Execuções repetidas continuam no histórico; nenhuma consulta paga é disparada ao abrir ou filtrar a ficha.
+- [x] Tela separada **Todas as consultas**, acessada por `?secao=consultas` na própria rota do perfil: abas superiores **Visão geral, Cadastro, Consultas, Fiscal e Histórico**, cards compactos em três colunas, busca, situação, período e paginação de 12 execuções por fonte. A navegação permanece no topo em todas as seções, com rolagem horizontal no celular; Fiscal conserva sua condição de disponibilidade de dados. Execuções repetidas continuam no histórico; nenhuma consulta paga é disparada ao abrir ou filtrar a ficha.
 - [x] `?secao=cadastro`, `?secao=fiscal` e `?secao=historico` conservam cadastro completo/QSA/CNAEs, composição de score, notas, consolidado e histórico CNPJ + Clearance. `Minha empresa` conserva o fluxo anterior; não estender este redesign implicitamente a ela.
 - [x] Leitura por documento e dono do lote em `PerfilExecutivoService`; classificação, marca e comprovante vêm de `ResultadoDetalhePresenter`. Resumo seleciona o último retorno por fonte **e parâmetros**; cada execução conserva sua própria data. Projeção/registro sem data de consulta não herda a data de outro lote. Erro sem resposta e fonte de dados sem avaliação não afirmam ausência de pendências.
 - [x] Gráfico usa os 12 meses encerrados no último mês **do acervo**, com período explícito e tabela acessível; cliente reutiliza a união EFD/XML deduplicada, participante reutiliza o predicado de dedup do BI. Sem números ou retornos ilustrativos em produção.
@@ -27,6 +60,8 @@ Fixtures e testes em `tests/Frontend/fixtures/perfil-executivo.php`, `tests/Brow
 **Divergências históricas verificadas:** o antigo contrato de composição exclusivamente vertical foi substituído para estas duas fichas pela aprovação de 18/10; a origem de importação do cliente, descrita abaixo como entregue mas ausente da view anterior, foi restaurada em um detalhe próprio. As seções antigas abaixo são histórico, não o contrato visual atual.
 
 Log: 2026-10-18 — Visão geral e tela de consultas implementadas conforme imagens aprovadas; leitura por fonte, navegação, filtros e ações preservados, com validação visual nos dois temas e regressões em banco isolado.
+
+Log: 2026-10-18 — Por preferência do usuário, navegação das seções unificada no topo; removido o índice lateral local da tela de consultas. Validados 30 cenários Chromium (1440/1024/768/390/320 px, claro/escuro): abas visíveis, seleção ativa, navegação SPA, contraste, foco, relatório e ausência de overflow. Blade compilado; evidências em `assets-privados/perfil-executivo-20261018/navegacao-superior/`.
 
 ## Leitura dos PDFs — 14/10/2026
 

@@ -19,6 +19,7 @@ Preços, custo de captcha e reservas não são inferidos: autoridade em catálog
 | [certidao_trf3](../../../app/Services/Consultas/Fontes/Advocacia/CertidaoTrf3Fonte.php) | `infosimples` | Terceiro | sim | sim / sim | → `certidao_trf3_direta` (condicional ao alvo/config) |
 | [certidao_trf3_direta](../../../app/Services/Consultas/Fontes/Advocacia/CertidaoTrf3DiretaFonte.php) | `rpa_trf3` | Próprio | sim | fora da vitrine / fora da vitrine | Executa `certidao_trf3` (condicional) |
 | [certidao_trf3_criminal](../../../app/Services/Consultas/Fontes/Advocacia/CertidaoTrf3CriminalFonte.php) | `rpa_trf3` | Próprio | sim | sim / sim | — |
+| [trf3_pje_primeiro_grau](../../../app/Services/Consultas/Fontes/Advocacia/Trf3PjePrimeiroGrauFonte.php) (15/11/2026) | `pje_legado` | Próprio (PJe 1.x pelo Chrome honesto do `rpa-1`) | sim | não / sim | — |
 | [certidao_trf3_eleitoral](../../../app/Services/Consultas/Fontes/Advocacia/CertidaoTrf3EleitoralFonte.php) | `rpa_trf3` | Próprio | sim | sim / fora da vitrine | — |
 
 ## Evidência e regras compartilhadas

@@ -108,3 +108,19 @@ Lote local ampliado para20intenções nestaUF, quatro ondas de5emvoo: excesso429
 sem débito extra,20protocolos distintos e arquivos entregues. RespostasHTTP simuladas;
 isso mede a aplicação, não vazão/concorrência/disponibilidade sustentadas daSEFAZ.
 Terceiros/desfechos/recuperação e abertura conjunta continuam pendentes. Evidências: `assets-privados/sefaz-estaduais-sequencia0347-20261103/`.
+
+## 10/11 — ato real, BA ABERTA
+
+Primeiro `POST` de emissão no DSCRE, alvo o CNPJ da casa (63112970000107), autorizado pelo Felipe
+junto da decisão de abrir a API a todas as fontes. **R$ 0,00 de origem**, sem solver e sem chamada à
+revenda.
+
+Desfecho **negativa**: certidão `20265672231`, emissão 10/11/2026, validade 09/01/2027 (60 dias), PDF
+de 99.528 bytes, SHA256 `328be8e2904118e6af82640f8aa532cabf0e4b2bdc0e30d3cde39077cb1acca6`, **2,68 s**
+de ponta a ponta — a mais rápida das três UFs abertas hoje. O documento declara que engloba todos os
+estabelecimentos, inclusive os débitos inscritos na Dívida Ativa da PGE.
+
+Com o PDF em mãos o gate `cnd_estadual_direta_ba` foi descomentado: a BA deixou a InfoSimples na tela
+e na API, e `POST /v1/consultas/cnd-estadual-ba` passou a responder a cliente (401 sem token,
+conferido). O que ESTE ato não prova: alvo de terceiro, CPF, desfecho positivo e volume sustentado.
+Evidência privada: `assets-privados/cnd-estadual/ba-63112970000107-20261110-215208.pdf`.

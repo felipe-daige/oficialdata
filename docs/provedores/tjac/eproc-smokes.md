@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-02
+atualizado: 2026-11-13
 owner: OficialData
 tags: [provedor, tjac, smokes]
 ---
@@ -60,3 +60,14 @@ Método: parte PF de processo cível publicado no **DJEN do CNJ** (`comunicaapi.
 `busca_cpf_por_nome`. Classe criminal, família, infância e interdição ficaram fora do sorteio. CPF e
 nome ficam na evidência privada `assets-privados/varredura-pf-20261102/`; aqui só o CNJ, que é
 público. Autorização do Felipe em 02/11/2026, inclusive para o custo de captcha.
+
+## 2026-11-13 — positivo por CPF no eproc de 2º grau, em laço fechado
+
+`tjac_eproc_segundo_grau`: **1 auto, o mesmo** que o gabinete de desembargador publicou no DJEN
+(`5015481-03.2026.8.01.0001`, apelação cível) — o grau passou a atender CPF. 8 s. O vazio da primeira
+tentativa do dia não valia como prova: aquele CPF era de processo do acervo e-SAJ, que tem fonte
+própria (`tjac_esaj_segundo_grau`, também provada por CPF hoje).
+
+Método: parte PF de processo publicado no DJEN por órgão de 2º grau, no sistema desta fonte (host
+`eproc` no `link`), classe cível; CPF pela `busca_cpf_por_nome`; busca com `consulta:conferir-tribunal`.
+Nome e CPF em `assets-privados/varredura-pf-20261113/`.

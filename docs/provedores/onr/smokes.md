@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-30
+atualizado: 2026-10-31
 owner: OficialData
 tags: [provedor, evidencias, onr]
 ---
@@ -553,6 +553,10 @@ Gasto da frente nesta data: R$ 18,90 de emolumento ONR + tokens de captcha (cent
   às 10:48:31 UTC e baixou o documento (2×). Antes, reconsultou os protocolos antigos e recebeu
   `615`/`601` (não mais `code: 0`). O `cadastro` ainda rodou neste lote: `api.dispensa_cadastro` só
   valeu depois do `config:cache` das 12:4x UTC.
+
+## 2026-10-30 — entrega sem identificação do requerente
+
+Validação local, R$ 0: matrícula arquivada de Aiuruoca, duas páginas, perdeu a linha textual `SOLICITADO POR:` em ambas; extração de texto e renderização conferidas. Serviço Laravel executado no app com sucesso. Inteiro teor de Barra do Garças sem esse rótulo manteve bytes idênticos (`cmp`), preservando assinatura. Teste sintético de duas páginas cobre conteúdo registral, remoção, original intacto e idempotência. Não foi feita emissão nem chamada à origem. Não cobre identificação incorporada à imagem ou escrita sob outro rótulo. Original privado preservado; cópia alterada não conserva validade criptográfica da assinatura original. Interfaces de tema não foram modificadas nem revisadas em navegador.
 
 ## 2026-10-16 — cópia opcional de leitura sem a tarja diagonal
 
@@ -1349,3 +1353,129 @@ protocolo, emissão, cotação de pedido nem débito.
 - **Sem prova ainda:** a leitura autenticada do `GET /v1/cartorios` (depende de um token) e a
   aceitação do CNM de 16 dígitos no formulário da visualização (smoke de preparo, R$ 0, aguardando
   autorização).
+
+## 2026-10-31 — proposta Consultei e atualização de taxas, sem ato externo
+
+- Escopo autorizado: avulso API R$ 9,90/14,90/19,90 e proposta Integrador R$ 129/mês, taxas
+  R$ 2,90/3,90/4,90 com execução incluída. Comparativo único na página 2: avulso × Escritório
+  R$ 297/mês × Integrador, com R$ 168/mês (56%) de economia na assinatura e 70%/73%/75% nas
+  taxas frente ao avulso. Equilíbrio de 19/12/9 pedidos/mês considera apenas economia de taxas.
+- Diagnóstico: `config/api.php` já estava corrigido, mas a configuração em cache do app ainda
+  resolvia 10/15/20. Regenerado o cache no app, nos três workers gerais, no worker API e no
+  scheduler. Leitura posterior nos seis containers confirmou 9,90/14,90/19,90 e mensalidade
+  Integrador de 12900 centavos. `queue:restart` gracioso; os quatro workers retomaram em execução.
+- Validação: **76 testes / 457 asserções** da proposta, orçamento, Integrador, cartório
+  extraordinário e taxas por conta; Pint em quatro arquivos e `git diff --check` aprovados.
+  Inclui alteração simulada das tarifas/mensalidades para provar que preço e economia do PDF
+  acompanham configuração e banco. Nenhuma requisição externa nesses testes.
+- PDF final com **9 páginas** renderizadas e revisadas: comparativo e condições inteiros na
+  página 2; 27 UFs na página 3; 11 serviços em desenvolvimento na página 6, sem linha órfã.
+  Capa sem preço. Emolumento separado das taxas; não há promessa de desconto sobre o repasse.
+  Artefato e prévias em `assets-privados/proposta-api-consultei-20261031/`.
+- Card público do Integrador confirmado pelo HTML real servido após o cache: R$ 129 e −70%,
+  com taxas 2,90/3,90/4,90. Chromium com assets locais em 1440/390 px × claro/escuro: sem
+  transbordamento no card ou erros JS; foco/hover e alternância de tema conferidos. Evidências
+  `validacao-web.json` e `card-integrador-claro-escuro.png` no diretório privado da proposta.
+- SHA-256 idêntico no container e no PDF privado:
+  `0a830b24917fba068d1781a621e90a4cf54ad0fb01eab306866d30c8e3cd5ab1`.
+- Custo de origem/solver: **R$ 0**. Sem consulta paga, protocolo, emissão, envio ao parceiro ou
+  alteração de conta/token. Esta verificação comercial não constitui nova homologação ONR.
+  Limites: PDF de impressão claro; navegador headless com HTML real e assets locais, sem ensaio
+  em aparelho físico ou login autenticado.
+
+## 2026-10-31 — revisão da mensalidade do Integrador para R$ 97, sem ato externo
+
+- Decisão do responsável: R$ 129 → R$ 97/mês, sem crédito de saldo, para destacar dois dígitos
+  frente ao Escritório de R$ 297. Taxas ONR continuam R$ 2,90/3,90/4,90; API avulsa continua
+  R$ 9,90/14,90/19,90. Economia na assinatura: R$ 200/mês, 67% conservadores; equilíbrio pela
+  economia de taxas: 14 pesquisas prévias, 9 visualizações ou 7 inteiros teores por mês.
+- Leitura anterior à escrita: plano Integrador id 11, mensal 12900, anual 154800, crédito e
+  rollover zerados; nenhuma assinatura vinculada ou plano de cobrança remoto configurado.
+  Transação local com trava e conferência do preço anterior alterou somente os dois preços
+  e `updated_at` dessa linha: mensal 9700, anual 116400 (12 × R$ 97). Sem executar o seeder inteiro.
+- Configuração e seed alinhados; cache regenerado nos seis containers da aplicação/filas/scheduler,
+  leitura posterior confirmou 9700 em todos e banco reconferido em 9700/116400/sem crédito.
+  Renovação graciosa dos workers solicitada após os jobs atuais.
+- **27 testes / 127 asserções** da proposta e do Integrador, Pint em seis arquivos e
+  `git diff --check` aprovados. A asserção anual protege a equivalência 12 × R$ 97.
+- PDF revisado com 9 páginas: comparativo completo na página 2, Escritório R$ 297 × Integrador
+  R$ 97, economia de R$ 200 e equilíbrio atualizado. Nenhuma ocorrência de `R$ 129,00` no PDF.
+  Arquivo, prévias e metadados substituídos pela revisão em
+  `assets-privados/proposta-api-consultei-20261031/`.
+- HTML real público confirma R$ 97 no card. Chromium, assets locais: quatro cenários
+  1440/390 px × claro/escuro, alternância de tema e foco/hover conferidos; sem overflow do card
+  ou erros JS. Limite: headless, sem aparelho físico; PDF continua em tema de impressão claro.
+- SHA-256 do PDF privado e do container:
+  `4be445086ede3c266adaf5922b05cf8bb020a2174d0a4436d4df02b025ff5843`.
+- Custo de origem/solver **R$ 0**. Sem consulta paga, alteração de conta/assinatura, chamada a
+  gateway ou envio ao parceiro; esta revisão de preço não é homologação de consulta ONR.
+
+## 2026-11-13 — certidão de cadeia dominial (tipo 18) até a confirmação, R$ 0
+
+Medição do assistente `CertidaoDigital/Formulario.aspx` pelo `POST /onr/certidao/medir-pedido`
+(recusa botão/evento que possa gastar), conta PJ atual, sem concluir pedido. Evidência redigida no
+volume do `rpa-onr`: `/dados/app/private/rpa/ridigital/medir-pedido/2026-11-13T20-09-13-628Z*`.
+
+- **Oferta por cartório:** o tipo 18 **não aparece** na lista de 1º RI Dourados/MS nem 1º RI
+  Jaraguá do Sul/SC (medições de 13/10). Aparece em **1º RI Taquaritinga/SP** (cidade `272`,
+  cartório `336`, CNS `120055`), com "Pedido por" = `4` Nº de Matrícula/CNM ou `5` Nº de Transcrição.
+- Tela de solicitação: mesmo painel do inteiro teor (`PorMatriculaComComplemento`, `hdnTags`),
+  "Valor Total 0", **prazo 5 dias úteis**.
+- **Confirmação** (matrícula `1000`, número qualquer, sem dado pessoal): 1 item,
+  `5 Dia(s) útel(eis)`, **R$ 0,00**, as mesmas 5 finalidades, `Concluir Pedido` presente, sem botão
+  de saldo de créditos. Aviso literal: *"Seu pedido necessita que o cartório informe custas. Em até
+  24 horas úteis — dentro do expediente cartorário — o valor será enviado ao e-mail do cadastro e
+  sua quitação poderá ser feita em até 72 horas."*
+- Leitura: cadeia dominial é pedido **em duas fases** — concluir (R$ 0) → cartório orça em até
+  24 h úteis → quitar em até 72 h → emitir em 5 dias úteis. Não há preço fechado antes do pedido.
+- Não medido (exige concluir um pedido real, mesmo sem débito): onde o orçamento aparece no portal
+  além do e-mail, como se quita (créditos, boleto, cartão) e o que acontece sem quitação em 72 h.
+- 4 chamadas de medição, ~2–10 s cada. Custo **R$ 0**, nenhum pedido concluído.
+
+### Pedido real concluído À MÃO pelo Felipe (entre 14 e 17/11/2026)
+
+- 1º RI Taquaritinga/SP, tipo 18 Cadeia Dominial, por matrícula `1000`, concluído no portal com
+  R$ 0,00. O portal indicou **até 5 dias úteis** para a resposta (orçamento de custas).
+- **Não está na conta do robô:** a leitura de "Meus pedidos" da conta PJ atual (`riEspiar`,
+  17/11, R$ 0, 3,6 s, sessão do robô viva) mostra o último pedido em 09/11. Saiu pela outra conta.
+- Pendente: protocolo, valor orçado, forma de quitação e o que acontece sem quitação em 72 h.
+  Quitar é ato pago e exige o ok do Felipe.
+- ⚠️ 18/11: o recibo de R$ 76,57 do `P26110571052D` que apareceu na conta **não é** a cadeia
+  dominial — é inteiro teor da matrícula 84.831 de Barra do Garças/MT, pedido pelo robô às 14:13 de
+  17/11 para cliente da API (`certidao_pedidos` #135, lote #1144, `origem=api`), emitido 18:19 e
+  baixado 21:19. Recibo de pedido avulso de cliente não serve de pista para a cadeia dominial.
+- O pedido manual não chegou a ser concluído (nada de Taquaritinga em "Meus pedidos").
+
+### 2026-11-18 22:16 — pedido de cadeia dominial CONCLUÍDO pelo robô, R$ 0 (autorizado pelo Felipe)
+
+- Script avulso no `rpa-onr` (`comPagina` + `restaurarSessao` da própria imagem, conta PJ atual),
+  sem endpoint novo: anda o assistente até a confirmação, confere 1 item / Taquaritinga /
+  matrícula `1000` / R$ 0,00 / aviso de custas, e só então posta `Confirmacao$btnConcluirPedido`
+  com finalidade `5` (não declarar). Rodado antes em modo "ver" (8,9 s); conclusão em 9,7 s.
+- **Protocolo `P26110644881D`**, número registral `20261118-1-120055-5928753-23`, `IDPedido=46881016`.
+  Créditos antes e depois: **R$ 124,31** (nada debitado).
+- Tela 6 diz: pedido enviado ao cartório; **valor por e-mail em até 24 h úteis, quitação em até
+  72 h; certidão emitida depois da confirmação do pagamento**. O HTML traz `PREPAGO=1`,
+  `hdnProtocoloPix` e `tipoPagamento = 2` — indício de quitação por PIX, a confirmar.
+- Evidência redigida: `/dados/app/private/rpa/ridigital/pedido-certidao/cadeia-dominial-2026-11-19T01-16-*`.
+- Próximo: ler o orçamento (e-mail / "Meus pedidos" / mensagens do pedido). **Quitar é ato pago:
+  só com ok do Felipe.**
+- 20/11 01:32 (`riEspiar`, R$ 0, ~7 s cada): status **"Informar valor dos emolumentos"**, sem
+  valor nem mensagem; protocolo da solicitação no cartório `S26110671774D`. O detalhe traz uma
+  tabela "Conta Corrente / Poupança" (provável dado bancário para devolução). Pedido entrou fora do
+  expediente (18/11 22:16) e 20/11 é feriado nacional: a contagem das 24 h úteis começou em 19/11.
+- 20/11 18:45 (`riEspiar`, R$ 0): sem mudança. Mesmo status, sem valor, sem mensagem.
+
+## 2026-11-13 — inteiro teor em AC, CE, MA e RR: varredura da tabela pública, R$ 0
+
+- Escopo: todo cartório de `CoberturaOnr::cartoriosDaUf` em AC (22), CE (207), MA (214) e RR (8),
+  serviço Certidão, linha `Matrícula - Inteiro Teor` pela via Matrícula, na página pública
+  `ConsultaTaxas` do RI Digital (sem login). 451 cartórios em ~12 min, zero erro, zero
+  `INATIVO P/ ESSE CARTÓRIO`.
+- Resultado: **451/451 `CÁLCULO CARTÓRIO`**: o cartório oferece o inteiro teor (prazo publicado de
+  4 h úteis), mas só informa o valor após a solicitação, em até 24 h. É por isso que
+  `emolumentos-onr.php` traz `certidao = null` nessas 4 UFs: a UF tem cobertura, mas não tem preço fechado.
+  `CotacaoRiDigital::linhaDoTipo` recusa vender sem preço, por desenho.
+- Evidência: `assets-privados/onr/varredura-inteiro-teor-AC-CE-MA-RR-2026-11-13.json`.
+- Limites: tabela pública não prova emissão nem valor; vender nessas UFs exige fluxo em duas fases
+  (pedido → orçamento do cartório → quitação), como a cadeia dominial acima. Custo **R$ 0**.

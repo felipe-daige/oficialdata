@@ -9,8 +9,11 @@ parecer:
 
 # Review — fonte `cndt` (RPA + API) antes de abrir o gate `/v1/consultas/cndt`
 
-> 🧊 **SUPERADO em 2026-10-16 — o gate foi aberto por decisão do Felipe** (cliente de API pedindo:
-> conta 86). Este roteiro não foi executado como escrito e não deve ser: a **Etapa 1** (rebuild +
+> 🧊 **SUPERADO em 2026-10-16 — a ABERTURA foi DECIDIDA pelo Felipe** (cliente de API pedindo:
+> conta 86). ⚠️ **Corrigido em 10/11/2026: a decisão de 16/10 nunca chegou ao código.** Este aviso
+> dizia "o gate foi aberto", e `EspecificacaoCndt` seguiu 25 dias com `somenteAdmin(): true` —
+> rota só de admin, 404 para o cliente, enquanto `cndt.md` publicava "aberta em 2026-10-16". O flip
+> de `integravel()` saiu em 10/11/2026, a pedido do Felipe, e os dois docs foram corrigidos junto. Este roteiro não foi executado como escrito e não deve ser: a **Etapa 1** (rebuild +
 > `up -d` do `rpa`) reverteria a produção, porque a imagem do `rpa-1` diverge da working tree e
 > recriá-lo derruba o login gov.br. O que foi conferido no lugar está em
 > [`cndt.md` §API pública](cndt.md#api-pública-post-v1consultascndt--aberta-em-2026-10-16-beta):

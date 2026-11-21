@@ -2,7 +2,7 @@
 status: concluido
 atualizado: 2026-07-14
 owner: OficialData
-tags: [produtos, score-fiscal, icone-painel-consulta]
+tags: [produtos, score-risco, icone-painel-consulta]
 ---
 
 # Ícone de risco no painel de consulta (`/app/consultas`) — alinhar com o Score Fiscal

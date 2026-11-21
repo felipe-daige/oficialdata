@@ -18,7 +18,7 @@ Log 26/10/2026 — `TopbarTest` (+3), `PortalApiTest` (banco da API) verdes; `Si
 
 ## Console administrativo — 18/10/2026
 
-- [x] Administrador com permissão do WhatsApp tem atalho direto ao inbox no cabeçalho compartilhado da plataforma: rótulo no desktop, ícone acessível e alvo de44px no celular. Faixa móvel usa duas linhas para manter todos os controles visíveis; espaço API preservado. Seis cenários Chromium em1440/390/320px e dois temas; [registro](../produtos/admin/README.md#atalho-direto-para-whatsapp--18102026).
+- [x] 19/10/2026 — Atalho de WhatsApp removido do cabeçalho por solicitação do usuário. No celular, sua posição passa à troca Plataforma ↔ API para todos os usuários; ícone de 44 px, nome acessível e formulário POST/CSRF compartilhados com o desktop.
 
 - [x] Em Admin, Marketing e WhatsApp, o admin usa busca interna por conta, pessoa, pedido ou tela; o marketing vê “Relacionamento com clientes”. Saldo, recarga, plano pessoal, tour e aviso cadastral pessoal saem dessa casca. As demais áreas conservam a topbar do produto.
 - [x] Controles de 44 px; em 320 px as ações ocupam segunda linha, sem esconder notificações, equipe, tema ou perfil. Paleta mantém foco, Escape e descarte de respostas atrasadas; servidor autoriza pelo ator.
@@ -39,7 +39,7 @@ Log 16/10/2026 — Componentes e medidas compartilhados com a API; [contrato e v
 
 ## Troca para o espaço API — 16/10/2026
 
-- [x] Botão **Espaço API** próprio no desktop, entre plano/cotas e os controles, separado dos ícones de notificações; troca por POST e preserva a visão profissional. No cabeçalho móvel foi removido a pedido do Felipe; acesso pelo menu lateral. [Contrato do portal](api/area-isolada.md).
+- [x] Botão **Espaço API** próprio no desktop, entre plano/cotas e os controles, separado dos ícones de notificações; troca por POST e preserva a visão profissional. No cabeçalho móvel voltou em 19/10/2026, a pedido do Felipe, como primeiro controle da linha de ações. [Contrato do portal](api/area-isolada.md).
 
 Log 16/10/2026 — Posição revisada por orientação do usuário; login/saldo/cota compartilhados, sem emissão ou chamada paga. Chromium em 1440/390/320 px, claro/escuro: foco e largura conferidos; header móvel sem o botão e acesso pelo menu. Evidências em `assets-privados/api-portal-20261016/`.
 
@@ -180,6 +180,8 @@ por assunto".
   demais o botão segue "em breve".
 
 ## Log
+
+- **2026-10-19** — Troca Plataforma ↔ API no header mobile e remoção do WhatsApp administrativo. Chromium em 1440/390/320 px, claro/escuro, com Blade real e ator sintético: foco, hover, alternância de tema, largura e POST/CSRF nos dois sentidos; casca administrativa também exercitada. Capturas em `/tmp/topbar-troca-mobile-20261019/`; transporte interceptado, sem sessão real de produção. TopbarTest: 25 aprovados, uma divergência de rota da trilha (`/consultas` × `/app/consultas`), fora dos arquivos alterados.
 
 - **2026-10-14** — Nome do plano por `App\Support\Planos\NomePlano` (topbar, resumo e sidebar): acordo vigente vence o trial, como em `planFor()`. Na escada, só o eixo de consultas diz "consultas ordinárias livres"; localização e crédito mantêm o próprio rótulo.
 

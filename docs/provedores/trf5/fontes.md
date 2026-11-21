@@ -17,3 +17,4 @@ não veredito de venda, saúde externa ou homologação. Preço/seleção: `Cata
 | Fonte / implementação | Provider | Tipo | `pronta()` | Graus declarados | Número / documento / OAB declarados |
 |---|---|---|---|---|---|
 | [trf5_processos](../../../app/Services/Consultas/Fontes/Advocacia/Trf5ProcessosFonte.php) | `infosimples` | Processos / descoberta | não | — | — / — / — |
+| [trf5_pje_segundo_grau](../../../app/Services/Consultas/Fontes/Advocacia/Trf5PjeSegundoGrauFonte.php) (15/11/2026) | `pje_legado` | Processos / descoberta | sim | 2º | sim / CPF e CNPJ / não |

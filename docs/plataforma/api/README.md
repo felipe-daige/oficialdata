@@ -1,11 +1,15 @@
 ---
 status: em-andamento
-atualizado: 2026-11-04
+atualizado: 2026-11-13
 owner: OficialData
 tags: [api, integracao, catalogo, produto, indice]
 ---
 
 # API pública — vender as consultas por integração
+
+- [x] 13/11/2026 — Tela canônica **API OficialData** em `/docs` (pública) e `/documentacao` (logada), compartilhando `api_docs.index`; menu único **API**. `/catalogo` e `/catalogo/{slug}` redirecionam permanentemente à documentação, e links internos usam o destino novo. Preços por conta e gates preservados. 43 testes/562 asserções e Pint aprovados. Revisão headless em 1440/390/320 px, claro/escuro, executou busca/filtros sem erros JS; capturas de viewport revisadas nos dois temas (em `/tmp/api-unificada-visual/`). Captura de página inteira distorce o menu fixo; medição de scrollWidth excede a viewport na prévia, sem elemento visível cortado. Sem validação com sessão real.
+
+- [x] 10/11/2026 — Referência `/documentacao` e `/docs` reorganizada com cards, busca e filtros inspirados na etapa 2 de consultas; instruções recolhíveis, preços/contratos preservados. 43 testes/577 asserções e revisão Chromium claro/escuro em desktop/celular aprovados. [Registro e limites](area-isolada.md#referência-com-catálogo-visual--10112026).
 
 ## CND estadual própria em manutenção — 02/11/2026
 
@@ -27,6 +31,136 @@ tags: [api, integracao, catalogo, produto, indice]
 Contrato, limites e procedimento: [CND estadual](cnd-estadual.md). Log02/11 — API preparada
 e provas reaisPB/MG/RS e conta comum privada concluídas; matrizCADDI/custoR$0,22 por premissas
 no contrato. RestriçãoMG/RS cobrada semPDF exige acordo; nenhuma liberação comercial ou escala.
+
+## Proposta geral da API — 01/11/2026
+
+- [x] Design original da capa preservado: navy, grade, símbolo ampliado, selo e rodapé.
+  Somente textos reduzidos: “Dados oficiais por API”, selo “API OficialData / Integração”,
+  data, documentação e contato. A edição geral é gerada sem `--para`; não cita Consultei
+  na capa, nos cabeçalhos ou nos metadados do documento.
+- [x] `MateriaisComerciais::MATERIAIS` inclui **Proposta da API** em **Materiais atuais**.
+  Seleciona apenas o PDF geral mais recente (`Proposta-API-comercial-AAAA-MM-DD.pdf`);
+  propostas por cliente não o substituem, e revisões gerais anteriores ficam recolhidas.
+  Download: `Proposta API OficialData - DD-MM-AAAA.pdf`, sem destinatário.
+- [x] Mesmos bytes no material geral e no caminho anterior da Consultei. Edição anterior
+  preservada em `revisoes/`; PDF compartilhável em
+  `assets-privados/proposta-api-20261101/Proposta-API-OficialData.pdf` e material atual em
+  `storage/app/propostas-api/Proposta-API-comercial-2026-11-01.pdf`.
+- [x] 17 páginas; lista de 163 serviços e vantagens do Integrador preservadas. Capa e planos
+  revisados visualmente, sem texto fora da página. 28 testes/172 asserções e Pint aprovados.
+  Lista de materiais conferida em 1440/390/320 px, claro/escuro, sem overflow, com foco e
+  contraste dos textos da nova linha acima de 10:1. Prévia do componente Blade com assets
+  locais, sem sessão persistente; rotas e downloads cobertos pelos testes.
+
+Log 01/11/2026 — Correção da direção visual: restaurada a capa original, mantendo os textos
+enxutos, e publicada a proposta geral sem destinatário como material atual reutilizável.
+
+## Proposta: comparação dos planos da plataforma — 01/11/2026
+
+- [x] Seção final redesenhada em uma página: quatro planos mensais lado a lado, Profissional
+  destacado e faixas próprias para Gratuito e Empresarial. Compara consultas/certidões,
+  processos acompanhados, OABs, buscas semanais, excedentes e relatórios; distingue consulta
+  por OAB, acompanhamento de processos conhecidos e descoberta semanal.
+- [x] Revisão solicitada: Integrador ocupa a chamada principal verde, com mensalidade e economia
+  frente ao Escritório calculadas, mesmas taxas de cartório e execução incluída. Texto distingue
+  suas condições das cotas jurídicas dos demais planos. Empresarial ganha cabeçalho navy,
+  quatro indicadores de capacidade e faixa separada para relatórios e extraordinárias.
+- [x] Capa intermediária (substituída pela edição geral acima): “Dados oficiais por API”, marca e três metadados (destinatário, data e
+  contato); sem selo, grade, símbolo ampliado ou rodapé repetindo a marca. Data de teste autorizada
+  continua visível quando informada. Estilo restrito à proposta, sem mudar outras capas.
+- [x] Preços e benefícios vêm da matriz e das capabilities do próprio plano. Empresarial usa
+  suas cotas reais, sem herdar os valores de apresentação do Comercial. Nenhum preço, regra
+  de cobrança ou gate foi alterado. Comparativo do Integrador e lista de 163 serviços preservados.
+- [x] PDF de 17 páginas, com a comparação inteira na página 17, revisado visualmente.
+  27 testes/162 asserções de proposta e materiais comerciais e Pint aprovados. Alteração
+  exclusiva do PDF de impressão claro; não muda interface web ou alternância de tema.
+
+Log 01/11/2026 — Planos da plataforma reorganizados para comparação, com monitoramento
+incluído e cotas próprias do Empresarial. PDF e prévia atualizados no diretório privado da
+proposta; edição anterior preservada em `revisoes/`, download do admin no caminho existente.
+Revisão 01/11/2026 — Empresarial com hierarquia própria e Integrador como vantagem principal
+da página: R$ 97/mês frente ao Escritório de R$ 297, economia de R$ 200/mês na assinatura,
+sem equiparar as cotas dos produtos. Comparativo e card mantidos juntos na mesma página.
+Revisão da capa 01/11/2026 — Reduzido o texto e ampliado o respiro; capa e página de planos
+revistas no PDF final, preservando a lista de 163 serviços e os comparativos comerciais.
+
+## Proposta: Certidões e consultas — lista única — 31/10/2026
+
+- [x] Correção expressa do responsável: as listas “Em desenvolvimento” e de consultas/certidões
+  da plataforma foram substituídas por **uma única seção chamada “Certidões e consultas”**.
+  São 163 linhas: as 11 entradas da seleção anterior e as 152 fontes judiciais/processuais,
+  uma linha por serviço, com logo, nome e recorte PF/PJ. Não há outra lista dessas fontes no PDF.
+- [x] Todas as 163 referências à direita dizem **“Em desenvolvimento”**. A lista não mostra preços,
+  gratuidade nem estados de disponibilidade da plataforma; não chama `precoDe()` para precificá-la.
+  Isso é apresentação comercial desta proposta, sem alterar gates, preços ou operação das fontes.
+- [x] Selo da capa: “CONSULTAS E CERTIDÕES / Dados oficiais / Certidões e consultas para o seu
+  sistema”, substituindo “3 APIs”. Comparativo das três APIs de imóveis e planos preservados.
+- [x] PDF de 18 páginas revisado visualmente; as 163 entradas conferidas no texto extraído, com
+  zero preços dentro da lista, 163 ocorrências de “Em desenvolvimento” e nenhuma palavra fora da página.
+  Cópia privada e prévias atualizadas em `assets-privados/proposta-api-consultei-20261031/`, com
+  edição anterior em `revisoes/`. A mesma versão está em
+  `storage/app/propostas-api/Proposta-API-consultei-2026-10-31.pdf`, resolvida pelo download de
+  `/app/marketing/materiais`; SHA256 das duas cópias idêntico.
+- [x] 26 testes/128 asserções de proposta e materiais comerciais aprovados; Pint em dois arquivos
+  aprovado. Extração, igualdade das 152 chaves e presença das 11 entradas anteriores conferidas no host.
+  Alteração restrita ao PDF de impressão claro, sem mudança de interface web ou consulta paga.
+
+Log 31/10/2026 — Corrigido o entendimento: seleção em desenvolvimento e catálogo inteiros reunidos
+em uma lista de 163 serviços, todos “Em desenvolvimento”, no padrão visual da antiga lista curta.
+PDF atualizado no admin; nenhuma mensagem enviada ao destinatário. Registros abaixo são edições anteriores.
+
+## Proposta Consultei e taxas avulsas — 31/10/2026
+
+- [x] API avulsa ONR: Pesquisa Prévia R$ 9,90, Visualização R$ 14,90 e Inteiro Teor R$ 19,90 de
+  taxa, mais emolumento e execução aplicável. Integrador: R$ 97/mês, taxas R$ 2,90/3,90/4,90,
+  com execução incluída, sem crédito de saldo e sem cota de cartório. Acordos e pedidos já aceitos
+  conservam suas condições; [autoridade de preço ONR](../../provedores/onr/README.md#preços-onr-vigentes--31102026).
+- [x] Página 2 única compara API avulsa × Escritório × Integrador. A mensalidade do Escritório vem
+  do banco; taxas, descontos conservadores (70%/73%/75%) e equilíbrio (14/9/7 pedidos/mês)
+  vêm da configuração. Evidencia R$ 200/mês a menos na assinatura (67%) e as mesmas taxas de cartório,
+  sem confundir desconto de taxa com desconto de emolumento ou equivalência dos demais benefícios.
+- [x] Lista única de 11 serviços em desenvolvimento preservada, com marcas dos órgãos quando
+  disponíveis e sem preço/prazo prometido. PDF em
+  `assets-privados/proposta-api-consultei-20261031/Proposta-API-Consultei-2026-10-31.pdf`.
+
+Log 31/10/2026 — Retomada da proposta interrompida: comparativo consolidado, execução do Integrador
+incluída no texto e correção do cache antigo de preços. Validação e limites no [ledger ONR](../../provedores/onr/smokes.md).
+76 testes/457 asserções e Pint aprovados; nove páginas revisadas, comparativo inteiro na página 2.
+Card Integrador conferido em 1440/390 px, claro/escuro; sem envio ao parceiro ou consulta paga.
+Revisão 31/10/2026 — Mensalidade reduzida de R$ 129 para R$ 97 por decisão do responsável:
+dois dígitos frente ao Escritório de R$ 297. Banco, seed/config, vitrine e PDF alinhados;
+anual equivalente R$ 1.164, sem crédito de saldo ou mudança nas taxas por pedido.
+Validação da revisão: 27 testes/127 asserções, Pint em seis arquivos e card nos dois temas/tamanhos;
+PDF de nove páginas e preços carregados nos seis containers conferidos no ledger.
+
+- [x] Revisão editorial 31/10/2026 — Removidas integralmente as seções repetidas “Taxa por pedido”
+  e “Com assinatura, a taxa cai”, incluindo tabelas e notas. Comparativo principal da página 2
+  preservado; instruções de integração e limites ficam juntos na página 4. PDF final com oito
+  páginas, lista dos 11 serviços em desenvolvimento na página 5; prévias privadas atualizadas.
+
+Log 31/10/2026 — Remoção solicitada no template e PDF regenerado; ausência dos dois blocos
+conferida no texto extraído, oito páginas renderizadas e revisadas. Somente conteúdo de PDF
+de impressão claro alterado; sem tela web, mudança de preço ou consulta externa.
+
+- [x] Listas canônicas 31/10/2026 — “Em desenvolvimento”, certidões judiciais e consultas
+  processuais usam `reports.partials._lista-orgaos`: mesma marca, nome, recortes e referência
+  à direita. Logos locais como data URI, fallback institucional de `config/orgaos.php`, sem
+  imagens remotas. A lista comercial de APIs em desenvolvimento preserva a seleção aprovada.
+- [x] Catálogo completo da plataforma nos grupos `judicial` e `processual` de
+  `CatalogoFontesAvulsas::grupos()`: 97 fontes de certidões e 55 de processos na leitura local,
+  sem filtro pelo nome conter “cível/criminal”. Cada fonte aparece uma vez; nomes, PF/PJ,
+  graus e sistemas preservados. Agrupamento por órgão e estado, com manutenção/indisponibilidade
+  explícitas e sem preço para fontes não selecionáveis. Disponibilidade web não promete API.
+
+Log 31/10/2026 — Componente visual extraído e três listas alinhadas; fontes do PDF comparadas
+por chave com o catálogo, 100% dos dois grupos preservados. Escopo é apresentação/catalogação;
+nenhuma fonte, gate, preço, provedor ou cobertura operacional foi alterado.
+Fechamento: 97 certidões em 21 grupos e 55 fontes processuais em 30 grupos; todas as descrições
+conferidas no texto do PDF. 14 páginas revisadas, sem notas órfãs, certidões a partir da página 7
+e processos a partir da 11. Logo da Justiça Federal usa PNG de impressão rasterizado do SVG
+institucional, pois o dompdf não desenhava as coordenadas do vetor; marca web preservada.
+47 testes/241 asserções e Pint aprovados; snapshot e prévias no diretório privado da proposta.
+PDF de impressão claro, sem revisão de tema web necessária para a mudança destas listas.
 
 ## Localizar o cartório e endereçar o imóvel por CNS, CNM ou cidade — 30/10/2026
 
@@ -57,7 +191,41 @@ no contrato. RestriçãoMG/RS cobrada semPDF exige acordo; nenhuma liberação c
   `pesquisa-previa-bens`, que devolve CNS e matrícula e fecha a cadeia. Circunscrição é frente
   separada. Contrato e medição: [`docs/provedores/onr/localizador-serventias.md`](../../provedores/onr/localizador-serventias.md).
 
-## `finalidade` publicada nas 4 APIs que a exigiam sem documentar — 29/10/2026
+## `finalidade` REMOVIDA da API inteira — 09/11/2026
+
+> Decisão do Felipe: o integrador não declara motivo de consulta. O parâmetro deixou de existir em
+> todas as specs e os **dois** `422` que o sustentavam saíram do `ExecutarConsultaController` — o do
+> cadastro de PF nova e o de fonte sensível por chamada. Esta seção desfaz a de 29/10 logo abaixo,
+> que fica como histórico de por que o campo havia sido publicado.
+
+- [x] Parâmetro fora de 16 specs; `parametros()` da `EspecificacaoCertidaoTjmgCriminal` deixou de
+  existir (era override só para acrescentá-lo, virou duplicata da base).
+- [x] Gates fora do controller. CPF novo nasce no cadastro sem declaração, e `origem_ref.lgpd` não é
+  mais gravado por esta rota — alvo criado pela TELA continua gravando o bloco, que lá a declaração
+  existe.
+- [x] `CatalogoFontesAvulsas` saiu da injeção do controller: `chavesSensiveis()` era sua única razão
+  de estar lá.
+- [x] Nota padrão de fonte sensível (`EspecificacaoApiBase::notaSensivel()`) reescrita: ela prometia
+  a trilha de propósito. Agora diz o que é verdade — habilitação conta a conta, e o propósito fica
+  nos registros do próprio integrador.
+- [x] Testes invertidos, não apagados: `CatalogoApisPropriasTest` agora **proíbe** o campo em
+  qualquer spec e prova que fonte sensível roda sem ele; `ConsultaApiTest` prova que o CPF novo
+  entra e que o alvo nasce sem bloco `lgpd`.
+- 🔴 **Achado ao inverter:** o teste `não cadastra pessoa física sem finalidade declarada` passava
+  pelo motivo errado desde que foi escrito. Ele usava o CPF `19839388005`, que **não passa no dígito
+  verificador**: o `422` que ele lia como "Finalidade obrigatória" era "Documento inválido", emitido
+  antes daquele guard. O guard de LGPD nunca foi exercitado por ele.
+- ⚠️ **O que se perdeu, registrado porque é consequência e não detalhe:** nas cinco investigativas e
+  na certidão criminal, `finalidade` era o controle escrito do art. 11 por chamada. O acesso continua
+  decidido por nós (liberação por conta, `403`), mas o motivo de cada consulta não existe mais do
+  nosso lado. Reabrir exige recolocar parâmetro **e** gate juntos.
+- `imovel_finalidade` **não** foi tocado: é a declaração AO CARTÓRIO (`1`/`2`/`3`), lida de
+  `alvo['imovel_finalidade']` por `PesquisaPreviaBensFonte::finalidadeDe()`. Nome mantido porque
+  renomear quebraria o payload de quem já integra. `finalidade` fica em `CamposDeAlvo::PROPRIOS`
+  mesmo sem existir na API, para que integração antiga que ainda a mande não a transforme em campo
+  de alvo.
+
+## `finalidade` publicada nas 4 APIs que a exigiam sem documentar — 29/10/2026 (desfeito em 09/11)
 
 - [x] `finalidade` (texto de LGPD, mínimo 10 caracteres) entra na tabela de parâmetros de
   `pesquisa-previa-bens`, `visualizacao-matricula`, `certidao-inteiro-teor` e `processos-tjgo`.
@@ -169,6 +337,34 @@ Log19/10/2026 — [E2E real e limites](../../provedores/onr/README.md#inteiro-te
 confirmados.84 testes/887 asserções e Pint em7 arquivos: usuário comum/admin por API/sistema,
 PDF, dois pedidos distintos, catálogo/preços, liberação manual e travas financeiras. Conta86
 reconferida por leitura às12:41 BRT; nenhum pedido real, token novo ou mensagem ao cliente.
+
+## Conteúdo e design do menu da conta — 19/10/2026
+
+- [x] Perfil expansível inclui e-mail do ator, Minha conta e Status dos serviços na plataforma, Saldo e extrato somente para o responsável e Suporte dentro da API. Troca de espaço, Admin exclusivo do ator administrador e Sair preservados. Assuntos de segurança/privacidade/equipe seguem nas abas canônicas de Minha conta.
+- [x] Hierarquia com cabeçalho de identificação, opções de conta, troca/console e saída; ícones de 20 px com traço uniforme, rótulos de 16 px, linhas canônicas de 48 px, alinhamento à esquerda e cores semânticas nos dois temas. CSS restrito à sidebar API; rail, drawer, foco, Escape e rolagem do popover compartilhados.
+- [x] Espaço Plataforma usa o mesmo ícone de pulso de Status dos serviços, conforme ajuste solicitado em 19/10/2026.
+
+Log 19/10/2026 — 43 testes/575 asserções e Pint aprovados. Blade real com ator sintético no Chromium em 1440/390/320 px × claro/escuro, com tela de 320×640, foco/hover, Escape, alternância e destino Admin interceptado; capturas em `/tmp/api-sidebar-conta-20261019/`. Sem sessão real de produção ou validação das telas de destino.
+
+## Admin no perfil expansível — 19/10/2026
+
+- [x] Menu do perfil na sidebar conserva avatar/nome, troca de espaço e saída; acrescentado Admin somente quando o ator conectado é administrador. Link absoluto para a plataforma em `/app/admin`, com navegação de documento completo e gates administrativos existentes.
+
+Log 19/10/2026 — 43 testes/568 asserções e Pint aprovados; Chromium em 1440/390 px × claro/escuro, com abertura, foco/hover, Escape, alternância de tema e clique no destino interceptado. Capturas revisadas em `/tmp/api-sidebar-admin-20261019/`; ator sintético, sem sessão real de produção nem validação da tela administrativa de destino.
+
+## Favicon próprio da API — 18/10/2026
+
+- [x] Símbolo canônico branco sobre fundo verde em gradiente, com cantos arredondados;
+  SVG e PNGs 16/32/180/256/512 em `public/images/api/`, nomes datados para evitar cache antigo.
+  Componente `api-favicon` aplicado à documentação, portal, login da API e transição para API;
+  login comum e retorno à plataforma conservam seu favicon original.
+- [x] Cinco PNGs públicos conferidos por HTTP e dimensões; quatro cenários da documentação
+  em 1440/390 px × claro/escuro com links corretos. Ícones 16/32/180 revisados visualmente
+  em fundos claro/escuro; evidências em `assets-privados/criativos/api-favicon-20261018/`.
+  Cinco regressões existentes de portal/login aprovadas (162 asserções). Limite: Chromium
+  headless, sem aparelho físico e sem inspeção da aba nativa do navegador.
+
+Log 18/10/2026 — Favicon verde próprio aplicado à API, mantendo o símbolo da marca e o favicon da plataforma.
 
 ## OG em alta resolução — 18/10/2026
 
@@ -461,10 +657,14 @@ Log: 14/10/2026 — Revisão PDF validada com exemplos renderizados locais; sem 
 > o caminho inteiro em produção ainda — e `latencia_p95_s` continua publicado como *não medido*.
 > Vender autoatendimento nessas condições é prometer vazão e prazo que ninguém verificou.
 >
-> 💰 **Preço vigente do canal (14/10/2026):** a tabela vem de `CatalogoFontesAvulsas`, respeitando
-> acordos da conta. ONR usa taxas fixas R$10/15/20 para Pesquisa Prévia/Visualização/Inteiro Teor
-> (R$5/10/15 até 14/10, mantidos só para a conta em piloto vendido nessa taxa — `api.onr_taxas_piloto_contas`, hoje a NSIGHTS até 07/11),
-> mais emolumento e execução aplicável. Sem desconto mensal por consumo definido; o orçamento
+> 💰 **Preço vigente do canal (31/10/2026):** a tabela vem de `CatalogoFontesAvulsas`, respeitando
+> acordos da conta. ONR avulso usa taxas fixas R$9,90/14,90/19,90 para Pesquisa Prévia/Visualização/Inteiro Teor
+> mais emolumento e execução aplicável. Integrador: R$97/mês e taxas R$2,90/3,90/4,90, com execução incluída.
+> 🔴 **Piloto (10/11/2026) = Integrador por 15 dias:** conta em `api.piloto_contas` paga 2,90/3,90/4,90
+> nos dois canais, com execução absorvida. A tabela própria de piloto (`api.onr_taxas_piloto`, 5/10/15)
+> e a lista `api.onr_taxas_piloto_contas` foram APAGADAS — um terceiro preço que não se vende em lugar
+> nenhum fazia o teste prometer um número que não existiria depois.
+> Os demais planos têm as taxas de seu degrau. Sem desconto mensal por consumo definido; o orçamento
 > do alvo é a referência. As faixas percentuais citadas no histórico foram substituídas.
 >
 > ✅ **2026-08-29: 13 fontes de tabela publicadas.** O catálogo saiu de uma spec para **quatorze** —
@@ -481,9 +681,14 @@ Log: 14/10/2026 — Revisão PDF validada com exemplos renderizados locais; sem 
 >
 > 🔴 **Fonte sensível passou a ser vendável por API** (decisão de produto de 2026-08-29). Até então
 > `EscoposApi::emissiveis()` omitia essas fontes, e a ausência ERA o gate de LGPD art. 11. O controle
-> não sumiu: mudou para dentro do contrato — `finalidade` é parâmetro obrigatório (≥10 caracteres)
-> em toda chamada às seis fontes sensíveis, verificada no `ExecutarConsultaController` antes de
-> qualquer efeito e gravada na trilha com o token que pediu.
+> mudou para dentro do contrato — `finalidade` obrigatória (≥10 caracteres) em toda chamada às seis
+> fontes sensíveis, verificada no `ExecutarConsultaController` e gravada na trilha com o token.
+>
+> 🔴 **Em 09/11/2026 esse parâmetro foi retirado da API inteira** (decisão do Felipe: o integrador
+> não declara motivo). Sobra UM controle para fonte sensível, e ele é de ACESSO: a liberação por
+> conta (`FonteSensivel::liberadaPara`), `403` antes de qualquer efeito. O propósito de cada consulta
+> deixou de ser declarado e deixou de ir à trilha — a trilha guarda a chamada e o token, não o
+> motivo. Quem reabrir isso recoloca o parâmetro **e** o gate, nunca só a doc.
 >
 > ✅ **Em produção `/v1/*` responde** desde 2026-08-31, quando `bootstrap/app.php` virou bind-mount
 > de ARQUIVO em app/worker/scheduler (antes o alias de middleware novo não existia no container e
@@ -515,10 +720,12 @@ Log: 14/10/2026 — Revisão PDF validada com exemplos renderizados locais; sem 
 - [x] Certidões preservam PF/PJ, grau/sistema e recorte por comarca, excluindo fontes não selecionáveis; a lista não promete homologação integral. São serviços da plataforma, sem endpoint de execução por API. Empresarial é oferta negociada: o card sintético não determina o acesso efetivo da conta.
 - [x] Proposta José Vitor em `assets-privados/comercial/propostas-historicas/jose-vitor/JOSE-VITOR__Proposta-API-Jose-Vitor-2026-10-14.pdf`: seis páginas A4 revisadas visualmente, escala 11/10/9 pt, impressão clara. Nenhuma tela web alterada nesta entrega; testes dedicados e Pint aprovados. Recarga ONR, smoke pago do inteiro teor e envio ao cliente permanecem pendentes.
 
-## ONR — preço vigente em 14/10/2026
+## ONR — histórico de preço em 14/10/2026
+
+Tabela histórica, substituída pelas [condições vigentes de 31/10/2026](#proposta-consultei-e-taxas-avulsas--31102026).
 
 - [x] API padrão: Pesquisa Prévia R$10, Visualização R$15, Inteiro Teor R$20 de taxa por pedido,
-  além do emolumento e execução aplicável. R$5/10/15 só para piloto vendido nessa taxa (`api.onr_taxas_piloto_contas`) até seu término — piloto sozinho abre o acesso e cobra a tabela; sem desconto por plano ou volume.
+  além do emolumento e execução aplicável. R$5/10/15 só para piloto vendido nessa taxa (`api.onr_taxas_piloto_contas`) até seu término — piloto sozinho abre o acesso e cobra a tabela; sem desconto por plano ou volume. **Superado em 10/11/2026:** as duas chaves saíram da config e o piloto passou a pagar a taxa do Integrador.
 - [x] Removidos configuração de faixas e contador mensal de precificação. Acordos explícitos e
   condições congeladas de pedidos anteriores permanecem preservados.
 - [x] Tela: taxas R$30/30/40 em todos os planos padrão (R$15/20/25 até 14/10); contrato no README ONR.
@@ -533,6 +740,7 @@ Log: 14/10/2026 — Revisão PDF validada com exemplos renderizados locais; sem 
 | `em-andamento` | [`padrao-de-implementacao.md`](padrao-de-implementacao.md) | **Como todo endpoint se comporta.** 7 invariantes, envelope, dinheiro, tempo, limites, erros, observabilidade, testes e checklist. **Fases 1 a 4, 7 e 8 implementadas** — a API cobra e entrega |
 | `em-andamento` | [`playbook-operacao.md`](playbook-operacao.md) | **Como operar a API em produção.** Acompanhar o uso (consulta pronta), triagem de "deu erro" por protocolo, invariantes de dinheiro, checklist de publicação (config:cache, workers, imagem do ONR) e particularidades da matrícula. |
 | `em-andamento` | [`handoff-testes-e2e.md`](handoff-testes-e2e.md) | **Onde parou o primeiro teste e2e**: quem está liberado, qual token existe, qual das três APIs dá para executar hoje e com que caixa. Retome por aqui |
+| `em-andamento` | [`leitura-matricula.md`](leitura-matricula.md) | **Leitura da matrícula por IA na API** (20/11/2026): `POST`/`GET /v1/consultas/{protocolo}/leitura`, opcional e à parte, R$ 2,90 avulso / R$ 1,90 Integrador, sobre o PDF já entregue |
 | `concluido` | [`tela-tokens.md`](tela-tokens.md) | **Tela `/app/apis/tokens` e ver o token de novo.** Cópia cifrada (`token_cifrado`), senha confirmada por 15 min, trilha e ocultação em 30 s; segredo do webhook no mesmo fluxo |
 
 **Fora deste diretório, e obrigatório:**
@@ -567,6 +775,13 @@ Detalhe e justificativa em [`padrao-de-implementacao.md`](padrao-de-implementaca
    pagando é o pior momento.
 
 ## Log
+
+- 2026-11-16 — [x] `/documentacao` (portal e `/docs` público) levava ~5 s no servidor: o índice chamava `precos()` de TODA spec para um teto que só aparece sem `PrecoVitrineApi::de()`; só a pesquisa prévia (27 UFs) custava ~2,6 s descartados. `$teto` agora só é calculado quando `$par === null` (`api_docs/index.blade.php`). Medido: render da página inteira 5,1 s → 0,3–0,6 s; 78 testes de doc/preço verdes.
+- 2026-11-13 — [x] Documentação das três APIs do registro de imóveis com as MESMAS seções e nomes (pedido do Felipe): matrícula e inteiro teor ganham "Testar no Postman, passo a passo" (partial compartilhado, corpo de `exemploRequisicao()`) e trocam "Preço" por "Preço por UF", na mesma grade da pesquisa prévia. A referência por UF sai de `EspecificacaoRiDigital::precosReferenciaPorUf()` (menor emolumento medido na UF em `EmolumentosOnr` + execução + taxa avulsa, via `PrecoOnr::detalhar`); `precos()` segue `BR` e o menor valor da grade é o piso do card. UF sem medição aparece como "Sem referência" (inteiro teor: AC, CE, MA, RR). Índice lateral ganha "Orçamento". Conferido claro/escuro, 1440/390 px; `DocsOnrSecoesCanonicasTest`.
+
+- 2026-11-12 — [x] Telas de cartões da documentação em largura total (pedido do Felipe): no portal, `main.portal-content--larga` tira o teto de 1370px em `/documentacao`, `/documentacao/{slug}` e `/catalogo*` (o guia mantém a medida de leitura); na doc pública, `.docs-repaint main … > .w-full` e `.docs-aviso` perdem o `--doc-largura` (1320px) e ficam só com a goteira. O cabeçalho do host segue centralizado. Conferido 2560/1440/390 px, claro/escuro, sem rolagem horizontal.
+
+- 2026-11-12 — [x] Cartões da referência (`api_docs/index.blade.php`, pública e portal) com marca oficial do órgão: logo de `orgaos.marcas` via `$spec->orgao()['logo']` e, nas 27 `cnd-estadual-{uf}`, o brasão do estado (`EspecificacaoCndEstadualPorUfBase::orgao()` → `MarcaCnd`, que também passa a aparecer no cabeçalho da página de contrato). Registro de Imóveis leva o símbolo do ONR na API e no `/apis` público (`RegistroImoveisApresentacao::marcaApi()`, aplicado no `CatalogoApiService::enriquecer()`; o nome segue "Registro de Imóveis" e a tela de consulta segue com `marca()`, sem logo). Sem marca, a placa de sigla `x-marca-fonte`, igual ao `/apis`: CND estadual unificada, CND municipal e a busca nacional. Ladrilho branco nos dois temas; conferido em desktop/celular claro/escuro; 5 testes em `CatalogoApiProcedenciaTest`.
 
 - 2026-10-17 — [x] [Webhook e KPIs do portal](area-isolada.md#webhook-restrito-e-kpis-compactos--17102026): selo lateral canônico, tela só para ator admin (403 para cliente/membro) e cards de resumo ~22% menores no desktop. 25 testes/227 asserções, Pint e quatro larguras nos dois temas; sem consulta paga nem entrega externa.
 
@@ -839,3 +1054,24 @@ com404 para outra conta, replay sem novoledger e422 emconflito. Não é emissão
 AL tem orquestração integrada/checkpoint cifrado e recuperação exclusiva, mas as provas novas
 não passaram pelo captcha dentro do limite; não declarar homologação funcional por testes.
 41Node/10PHP/86verificações, sem abertura comercial ou alteração de preços/cotas.
+
+## Preço da documentação: avulso × assinante, taxa de cartório — 11/11/2026
+
+Pedido do Felipe, a partir de um lead integrador que leu "R$ 54,20" no cartão do inteiro teor como o
+nosso preço. O índice (`api_docs.index`) e a página de contrato (`autenticado.apis.doc`), nas duas
+portas (pública e portal logado), passam a publicar **dois números lado a lado**: avulso e assinante
+do Integrador (o mesmo do piloto de 15 dias). Nas três APIs do registro de imóveis o número é a
+**taxa da requisição** (9,90/14,90/19,90 × 2,90/3,90/4,90), com "+ emolumento do cartório" à parte;
+o total por UF segue na grade da pesquisa prévia, rotulado como total no avulso.
+
+- Fonte única: `App\Support\Api\PrecoVitrineApi::de($spec)`, que lê `api.onr_taxas`,
+  `planos.integradores.integrador.taxas` e `FaixaPrecoApi::precoDoDegrau()`. É vitrine, não cobra.
+  Devolve `null` quando o avulso calculado não bate com `precos()` da spec (ex.: `cnd-estadual`
+  unificada, 0,33 a 0,66) — aí a página segue com o preço de tabela.
+- As três specs de cartório saíram de `beta` para `disponivel` (muda também o campo `estado` do
+  orçamento e da introspecção de token) e abrem o catálogo no grupo **Destaques**, na ordem da cadeia.
+- Selo beta do cartão foi para o canto superior direito; o parágrafo de abertura e o bloco
+  Base URL/Autenticação/Envelope/Formato saíram do índice.
+- Não alterados: `/apis` (catálogo do site), guia e PDF de preços.
+- Validado em claro e escuro, 1440 e 390 px. Teste: `tests/Feature/Api/PrecoVitrineApiTest.php`.
+

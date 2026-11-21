@@ -1,11 +1,17 @@
 ---
 status: concluido
-atualizado: 2026-10-07
+atualizado: 2026-11-14
 owner: OficialData
 tags: [produtos, cadastros, participantes-lista]
 ---
 
 # Listagem de Participantes — Movimentação, Origem e Badges de Consulta
+
+## Busca automática em clientes e participantes — 14/11/2026
+
+- [x] Ambas usam `data-filtros-auto`: digitação atualiza após 350 ms, selects aplicam sem recarga completa. Mantém `BuscaAlvos`, filtros avançados, seleção em lote e inicialização das ações; nova busca reinicia a paginação.
+
+Log 14/11/2026 — Regressões de busca e revisão desktop/celular claro/escuro com fixtures. [Contrato e evidências](../../plataforma/spa.md#filtros-automáticos-de-listagens--14112026).
 
 > **Status:** concluído (2026-07-03)
 > **Rota:** `GET /app/participantes` — `ParticipanteController::index` + view `autenticado/monitoramento/participantes-importados.blade.php`

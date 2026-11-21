@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-06
+atualizado: 2026-11-18
 owner: OficialData
 tags: [judicial, tribunal, tjam]
 ---
@@ -8,6 +8,29 @@ tags: [judicial, tribunal, tjam]
 > **Catálogo e execução (07/10/2026):** [inventário operacional](catalogo-operacional.md), com chaves comerciais e caminhos próprios/revenda. [Todas as origens](../origens.md).
 
 # TJAM — memória de cobertura
+
+## 🟢 CNPJ de volta à busca nacional pelo PDPJ — 18/11/2026
+
+`pdpj_processos_tjam` (base nacional do CNJ filtrada pelo JTR 804, sessão gov.br do `:90`, R$ 0): controle
+com 96.654 processos, nosso CNPJ negativo, pelo Laravel de produção. A amostra traz a origem `1000` (Juizados
+de Manaus, acervo do Projudi), que o e-SAJ por documento não alcança. Capa e último ato, sem trilha. CPF liberado no mesmo dia (laço fechado 3/3).
+O e-SAJ segue fora da varredura e vendável na avulsa; a frente Projudi continua aberta para trilha e CPF.
+[Ledger](../cnj/smokes.md#2026-11-18--pdpj-tjam-e-tjpr-pelo-laravel-de-produção).
+
+## Retomada — ambiente gráfico verificado em 16/11/2026
+
+- [x] Conferir o ambiente usado nas provas: `oficialdata-rpa-tjes-1` não expõe
+  `/dev/dri`, e seu `/app/src/navegador-honesto.js` força ANGLE/SwiftShader, como o
+  arquivo correspondente na working tree.
+- [x] Usuário disponibilizou seu computador em 16/11; falta conferir aceleração no Chrome.
+- [ ] Validar a hipótese gráfica no computador disponibilizado, com acesso manual ao portal.
+- [ ] Confirmar acesso e contrato público antes de implementar/homologar o Projudi.
+
+O cgroup do container informa `cpu.max = max 100000`: não há quota nesse nível.
+Isso não mede limitação da VPS pelo hipervisor nem invalida a medição histórica de CPU.
+GPU permanece **hipótese**, sem prova causal de recusa pelo F5. Remover flags não cria
+hardware gráfico. Nenhum acesso ao tribunal, retry, rebuild ou mudança de gate nesta retomada.
+[Verificação local](smokes.md#2026-11-16--verificacao-local-do-ambiente-grafico).
 
 ## 🟢 PF por documento HOMOLOGADA nos dois graus — 06/11/2026
 
@@ -28,6 +51,19 @@ com o movimento **"Processo transferido para o PROJUDI"**; o auto administrativo
 A origem não era o eixo certo: por número o portal abre auto migrado, por documento não. A nota
 âmbar "Base parcial do tribunal" continua correta no card; o que muda é a explicação do limite.
 
+🟢 **Fechado pelo lado CNPJ e pelo lado "existe outra base?" em 07/11/2026, R$ 0,00.** Três
+medições: (1) dos **15 cadernos** varridos em `consultasaj.tjam.jus.br` só `cpopg` e `cposgcr`
+respondem com formulário (`cposg` 503, o resto 302/400) — **não há terceira porta**, coerente com a
+varredura de família de 02/09; (2) a relação por `DOCPARTE` do Bradesco devolve os **mesmos 8 autos
+com e sem `cdForo=-1`**, e eles são de **três origens** (4600, 0001, 0022), então o `cpopg` **não é
+preso à 0001** e o recorte também não é filtro nosso; (3) censo novo do DJEN com **250 publicações
+TJAM**: 103 trazem permalink e **103/103 apontam para `projudi.tjam.jus.br`, zero para o e-SAJ**;
+origem dominante é a `1000` (119, Juizados de Manaus) e a `0001` é **14,4%**, não 9,3%.
+→ A medida honesta da cobertura é o permalink (0 de 103), não a contagem de origem; e a frase certa é
+"o e-SAJ serve o que **não migrou**". `config/varredura_judicial.php` foi corrigido, e o comentário
+órfão que repetia a leitura velha sobre a chave do **MS** saiu de lá.
+[Medição](smokes.md#2026-11-07--não-existe-outra-base-do-e-saj-no-am-e-a-leitura-origem-0001-morre-aqui).
+
 🔴 **Frente aberta: fonte PROJUDI do TJAM** (`projudi.tjam.jus.br`), onde está o acervo vivo. O
 motor já tem três providers Projudi (`ProjudiPublicoProvider`, `ProjudiTjgoProvider`,
 `TjbaProjudiProvider`) — é um quarto variante, não obra nova. Nada foi pausado nem repreçado.
@@ -41,6 +77,34 @@ tem registro A). Não é recusa de IP: é desafio JavaScript do Shape (`bobcmn`,
 anterior ("o navegador honesto não passa"), que vinha de erro de método: lia o corpo da PRIMEIRA
 resposta e os cookies, e a primeira resposta é o desafio até nas corridas que passam — o encolhimento
 de cookie aos 30 s acontece igual nas duas. A prova é o DOM/URL **depois** do desafio.
+
+🔴 **Remedido em 06/11, à noite, com método corrigido — e o egresso continua NÃO sendo a variável.**
+O método anterior lia o DOM numa chamada só e estourava o `protocolTimeout`, porque a VM do Shape
+trava a thread do renderer; agora cada leitura é um tick isolado numa corrida de 8 s, em laço de
+40 s. Critério de passagem: `bobcmn` ausente **E** campos de formulário presentes.
+
+| Egresso | Corridas | Passou |
+|---|---|---|
+| ISP BR dedicado (`200.234.132.153`, ML Telecom) | 3 | 0 — nenhuma leitura de DOM em 40 s |
+| Mobile IPRoyal | 6 | 0 |
+| Residencial (medição anterior) | 19 | 1 |
+| Direto, datacenter (medição anterior) | 2 | 0 |
+
+⚠️ **`bobcmn` ausente NÃO é passagem** — foi o erro de leitura de uma versão anterior desta seção,
+que chegou a declarar que o mobile passava. O que as corridas do mobile devolveram, sem nenhum
+formulário: `Request Rejected` com **254 bytes** (página de bloqueio do próprio F5),
+`ERR_CONNECTION_CLOSED`, `ERR_TUNNEL_CONNECTION_FAILED` e, em uma corrida,
+`Oracle GlassFish Server 3.1.2.2 - Error report` com **1012 bytes e 0 scripts**. Só esta última
+sugere ter chegado ao servidor do tribunal, e uma observação isolada não é veredito.
+
+⚠️ **O pool mobile do IPRoyal não é brasileiro:** as corridas saíram por `37.208.152.106`,
+`31.94.29.105`, `122.171.20.132` (este último indiano) e `154.124.141.195` — IP diferente a cada
+corrida, país variando. Metade das falhas é do próprio túnel, não do tribunal, então este braço mede
+pouco contra portal brasileiro. Mobile e ISP ficam descartados; o residencial segue sendo o único
+que já passou, 1 em 19.
+
+🔴 **Insistir em série continua sendo circunvenção e não se faz.** O caminho segue sendo GPU real ou
+navegador fora desta VPS, ou o pedido institucional. Decisão do Felipe.
 
 🔴 **Mas a taxa é 1/21, e o egresso não a muda** (residencial 1/19, direto 0/2 — ao contrário do
 TJES). Anti-throttle (0/3) e `--autoplay-policy` + clique real (0/3) também não. Em toda falha a VM
@@ -90,6 +154,7 @@ Há fontes específicas no inventário abaixo. Revisar contrato, fixture e ledge
 
 ## Log
 
+- 2026-11-16 — Ambiente gráfico conferido no container de execução; GPU não exposta e SwiftShader forçado. Validação em máquina com GPU pendente, sem nova consulta externa.
 - 2026-10-07 — Memória separada por tribunal; inventário de código/runtime e referências consolidados, sem nova consulta externa.
 
 ## Auditoria do kit CNPJ — 01/11/2026

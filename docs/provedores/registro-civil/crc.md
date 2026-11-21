@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-03
+atualizado: 2026-11-12
 owner: OficialData
 tags: [recon, fase-0, registro-civil, crc, onrcpn, obito, certidao, emolumento, convenio]
 ---
@@ -290,6 +290,44 @@ As portas 1 e 2 correm em paralelo e não dependem da resposta:
 - **Porta 2 — conta no portal + atendimento assistido (dias).** É o que o termo manda: humano na
   interface. ⚠️ Sem convênio a conta é de **pessoa física** — o emolumento e a responsabilidade
   ficam num CPF, o que serve para os primeiros pedidos e **não** como regime.
+
+## Quem já tem convênio — e o convênio PAGO existe (pesquisa 2026-11-12, R$ 0)
+
+Pesquisa em fonte pública, sem contato com a origem. Há **dois modelos** de termo publicados, e o
+que este doc lia até aqui era só o primeiro:
+
+| Modelo | Exemplo publicado | Ônus | Repasse a terceiros |
+|---|---|---|---|
+| Cooperação sem ônus (ente público) | [CGE-SP × ARPEN, 27/03/2023](https://www.controladoriageral.sp.gov.br/files/Parcerias_4/009.00001983.2023-52%20-%20ARPEN%20termo.pdf?rendition=Original) | nenhum | 🔴 **proibido** (cláusula VIII + Termo de Confidencialidade); desvio de finalidade cobra os emolumentos + 100% de multa |
+| **Convênio oneroso** | [TCM-SP × ARPEN Brasil (ARPEN-SP anuente), 29/05/2020](https://portal.tcm.sp.gov.br/Management/GestaoPublicacao/Documento?id=33390) | tabela do Comitê Gestor, boleto até dia 10, reajuste IGP-M | sem vedação expressa no termo; rescinde por "desvio da finalidade" |
+
+**Tabela do Comitê Gestor da CRC (aprovada em 16/10/2019 — conferir o valor vigente):**
+
+| Serviço | Retorno | R$ |
+|---|---|---|
+| Web service — consulta simples | flag óbito/nascimento/casamento/interdição/união estável (S/N) + data | 0,50 |
+| Web service — consulta qualificada | matrícula, nome, filiação, data do registro e do ato, nome do cartório | 1,00 |
+| Monitoramento | alerta de alteração no registro indicado | 0,35/mês por nome |
+| Franquia mínima | — | 400,00/mês |
+
+🔴 **A entrada do web service é por CPF** (nascimento: `cpf_registrado` + genitores + data;
+casamento: CPF dos dois cônjuges). Isso resolve o homônimo que a busca por nome do portal (R$ 5,00)
+não resolve, e a consulta qualificada devolve **cartório + matrícula** — o elo que encadeia o pedido
+da certidão. O cadastro pede dados do conveniado (nome, CNPJ, endereço, contato) e de um responsável
+(CPF); a CRC devolve uma chave de acesso.
+
+**Conveniados localizados:** quase todos públicos — TCM-SP, CGE-SP, MP-SP, MP-RJ, MPC-SP, MP-RR,
+TJDFT, TRE-SP, STJ, Defensoria-SC, SEAPs de 26 UFs (CRC-Jud prisional), Receita Federal (CPF),
+Dataprev/INSS, MRE (consulados) e o acordo ON-RCPN × CNJ/MJ/COAF. **Privado, um só:** a Conecta
+Soluções Associativas (Life Checking, ~2022), que monitora óbito por CPF e **revende a fundos de
+pensão associados à Abrapp** — substituiu o Sisobi. É o precedente de PJ privada atendendo terceiros
+com dado da CRC. Nenhum banco, bureau ou despachante apareceu. A ARPEN-SP alerta, em 30/04/2025,
+contra "sites de terceiros que atuam como despachantes".
+
+**O que muda no pedido de 03/09:** pedir o produto que **já tem preço** (web service simples +
+qualificada + monitoramento, no modelo oneroso do TCM-SP), citar o precedente Conecta e perguntar se
+esse modelo admite consulta para atender cliente que declara a finalidade. A pergunta 3 (repasse)
+fica mais estreita: o modelo oneroso não traz a vedação expressa do modelo sem ônus.
 
 ## Desenho provável (SDD em [`sdd.md`](crc-sdd.md))
 

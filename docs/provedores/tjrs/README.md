@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-07
+atualizado: 2026-11-18
 owner: OficialData
 tags: [judicial, tribunal, tjrs]
 ---
@@ -9,11 +9,40 @@ tags: [judicial, tribunal, tjrs]
 
 # TJRS — memória de cobertura
 
+**Processos por CNPJ, 18/11/2026:** pelo PDPJ do CNJ (`pdpj_processos_tjrs`), base nacional filtrada por este
+tribunal, R$ 0, na varredura PJ e na busca nacional. Capa e último ato, sem a trilha; CPF sem prova.
+Contrato e prova: [CNJ](../cnj/README.md#pdpj-fonte-por-tribunal--18112026).
+
+## Certidões PF no dossiê — revisão local de 02/11/2026
+
+Dados: `CPF`, `nome`, `RG`, `orgao_expedidor`, `uf_rg`, `nome_mae`, `birthdate`.
+
+Onze tipos PF. Sete cíveis de 1º pesquisam nome exato; CPF impresso não confirma identidade. Folha corrida: condenação definitiva ou pena ativa; criminal: condenação definitiva, não distribuição pendente. Duas LC 135/2010 de 2º não são certidões genéricas e conferem identidade por RG, pois não imprimem CPF. Recusa/homonímia não é veredito.
+
+Prova revisada: Contrato registra onze emissões PF em 21/09/2026 com qualificação completa. Endereço não é requisito PF; sexo/nacionalidade/estado civil não recebem defaults. Nome do cadastro do tribunal pode divergir no 2º, com RG conferido.
+
+Referências: [contrato das três famílias](../../verticais/advocacia/certidoes-distribuicao-tjrs.md), `TjrsDistribuicaoFonteBase`/`TjrsInelegibilidadeFonteBase` e [ledger](smokes.md). Inspeção local de parâmetros/chaves, com alvos sintéticos e HTTP bloqueado; não mede saúde externa nem libera PF no preset. Nenhuma emissão ou gasto novo.
+
+## Revisão processual PF para o kit — 01/11/2026
+
+Dois graus eproc continuam com acesso/contrato positivo não concluídos no recorte examinado. Campo CPF publicado ou implementação compartilhada não substituem resposta positiva. Não contornar o bloqueio, pedir credencial OAB ou promover cadastro nominal de certidão a descoberta CPF.
+
+Referências: [contrato eproc congelado](eproc.md) e [ledger](eproc-smokes.md). Sem nova consulta, emissão, gasto, credencial ou ativação PF.
+
 [Estados](../tribunais/estados.md) · [Convenções e índice](../tribunais/README.md) · [Fontes nacionais](../tribunais/fontes-nacionais.md)
 
 Ramo: **Estadual / Distrito Federal**. Recorte territorial para organizar o trabalho: **RS**.
 
 ## Onde retomar
+
+**Certidões CNPJ no dossiê — revisão 01/11/2026:** sete tipos cíveis de 1º grau aceitam PJ.
+Consulta é **nominal**, pela razão social exata: CNPJ impresso não comprova pesquisa documental
+ou validação cadastral. Cobertura estadual por comarcas não inclui certidão cível genérica de
+2º grau. Folha corrida/criminal/inelegibilidade são PF no contrato e ficam para depois.
+Recusa eletrônica pode decorrer de homonímia/nome e não é veredito positivo. Contrato detalhado
+em [certidões TJRS](../../verticais/advocacia/certidoes-distribuicao-tjrs.md), código
+`TjrsDistribuicaoFonteBase`; revisão no [ledger](smokes.md). Complemento nominal independente,
+sem promoção à descoberta documental automática do kit.
 
 Processos eproc: gates não prontos nesta leitura; prova de 403 também com Chrome honesto em 06/10 está no ledger. Frente encerrada após o bloqueio conforme orientação do usuário. Isso NÃO bloqueia automaticamente as certidões: há fontes próprias registradas prontas no mesmo tribunal.
 

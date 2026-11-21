@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-02
+atualizado: 2026-11-01
 owner: OficialData
 tags: [provedor, tjpr, smokes]
 ---
@@ -181,6 +181,22 @@ sessão (**R$ 0, 4,8 s**).
 
 Custo desta rodada: 5 solves (R$ 0,15) + tráfego residencial. Sem cobrança de saldo, sem persistência.
 
+## 2026-11-01 — revisão documental para o kit CNPJ, sem nova chamada
+
+O [contrato](scmpp.md) registra o smoke Copel de 21/09/2026: primeiro grau 17 linhas de
+30.467 e segundo grau 17 de 13.826, com `parte_consultada` resolvida. O parser de linhas foi
+corrigido posteriormente para 20 por página (registro de 24/09 abaixo); os números históricos
+não representam totais atuais. Classes dos dois graus, `FonteSemMovimentacoes`, parser e testes
+locais conferidos. Ambos são candidatos do kit, limitados à relação pública, com paginação
+explícita e sem garantia de resposta do captcha. SCMPP por número não integra essa descoberta.
+Sem consulta externa, nova cobrança, prova CPF ou ampliação criminal nesta revisão.
+
+## 2026-11-01 — classificação documental PF do kit
+
+Positivo medido no Projudi público usa CNPJ Copel; a frase de formulário CPF/CNPJ e o parser comum não são um positivo CPF. Nos dois graus, controle PF ainda deve ser localizado. SCMPP/MNI é por número, não descoberta. Paginação, captcha/residencial e ausência de movimentações permanecem limites próprios.
+
+Referências: [contrato Projudi/SCMPP](scmpp.md) e seu ledger. Revisão local; nenhuma nova chamada/consulta/emissão ou gasto. Preset PF não foi habilitado.
+
 ## 2026-11-02 — positivo por CPF nos dois graus do Projudi
 
 1º grau: origem declarou **46 autos**, 20 entregues na página 1. 2º grau: **40 declarados**, 20 na
@@ -193,3 +209,54 @@ continuação é ação explícita do usuário.
 Alvo colhido no DJEN do CNJ (parte de processo cível, com o número CNJ para conferência), CPF
 resolvido pela nossa `busca_cpf_por_nome`. Nome e CPF em `assets-privados/varredura-pf-20261102/`;
 aqui só o CNJ. Sem emissão, protocolo ou débito de cliente. Autorização do Felipe em 02/11/2026.
+
+## 2026-11-16 — Projudi recusa todo token por score; segue fora da busca nacional
+
+Pedido do Felipe ("pega o Projudi do TJPR e TJBA"), gasto autorizado até R$ 0,30 no CNPJ da casa
+(`63112970000107`), 1º grau. Ponto de partida (`fonte_chamadas`): semana de 09/11 com **1 sucesso em
+71** nos dois graus, todos recusados por score ou sem página inicial; a última aceitação foi 12/11.
+
+| # | saída | token | campo `temCaptcha` | resultado | tempo | custo |
+|---|---|---|---|---|---|---|
+| 1 | residencial | v2 Enterprise invisível (o de produção) | não | "Captcha inválido" | 18,2 s | R$ 0,03 |
+| 2 | **mobile** (4G) | v2 Enterprise invisível | não | "Captcha inválido" | 15,3 s | R$ 0,03 |
+| 3 | residencial | **v3 Enterprise** | não | "Captcha inválido" | 22,7 s | R$ 0,03 |
+| 4 | residencial | v2 Enterprise invisível | **sim** | "Captcha inválido" | 13,7 s | R$ 0,03 |
+
+Achados no formulário (GET grátis): a página chama `grecaptcha.enterprise.execute(sitekey, {action:
+'actre_consulta_publica'})` — reCAPTCHA Enterprise de **score puro** —, e ganhou o campo oculto
+`temCaptcha=true`, que o provider não envia. Sitekey e ação iguais às do config. Nenhuma das três
+variações (saída, tipo de token, campo) passou: o limiar de score subiu acima do que o token do
+solucionador alcança. **Não insisti** além dos 4 tokens (taxa baixa não se resolve com tentativa).
+Gasto: **R$ 0,12**. Fontes seguem em `api.busca_nacional.fontes_fora`; a tela e o dossiê continuam
+chamando (e falhando com `retry`). Próximo passo é decisão: revenda `tribunal/tjpr/processo`
+(InfoSimples, fora de escopo por decisão de 2026), token gerado num navegador honesto pela
+residencial, ou manter fora.
+
+## 2026-11-16 (tarde) — navegador honesto e 2Captcha v3 também não passam; revenda descartada
+
+Pedido do Felipe: "faça funcionar", **sem depender da InfoSimples** (revenda `tribunal/tjpr/processo`
+descartada por ele). Alvo `63112970000107`, 1º grau.
+
+| # | caminho | resultado | custo |
+|---|---|---|---|
+| 5 | Chrome honesto (`comChromeHonesto`) + residencial (ponte do `rpa-tjes-1`), digitação e clique de mouse reais | o `reload` do Google devolve o token (`rresp`, prefixo `0cAF`), mas **o callback da página nunca recebe**: botão fica travado, sem alerta, 90 s sem navegar (2 corridas, só instrumentação) | R$ 0 |
+| 6 | mesmo, entregando ao `onSubmit(token)` o `rresp` capturado na rede | **"Verificação do Captcha inválida"** | R$ 0 |
+| 7 | 2Captcha `RecaptchaV3TaskProxyless`, `isEnterprise`, `minScore 0.9` | `ERROR_CAPTCHA_UNSOLVABLE` em 5 s: nenhum trabalhador alcança o score | R$ 0 (não cobrado) |
+
+Tráfego residencial: ~1,1 MB por corrida de Chrome (3 corridas). Uma 8ª variação (2Captcha com
+`minScore 0.7`) foi **barrada pelo classificador do agente**, com razão: trocar de variação até
+uma passar é insistir contra verificação de robô. A frente por captcha está **encerrada**: sete
+caminhos, nenhum aceito, inclusive o navegador real. O Google não libera o token para a página no
+Chrome da VPS (GL por swiftshader, sem GPU), e o token liberado à força recebe score baixo.
+
+O que sobra, sem captcha e sem revenda: (1) **SCMPP/MNI**, o webservice oficial, que exige
+credencial do TJPR (§5º da Res. 532-OE manda dispensá-la) e só busca por **número**;
+(2) descoberta por nome via DJEN (`DescobertaPorNomeDjen`), parcial, que alimenta o SCMPP com os
+números; (3) navegador fora da VPS, com GPU real.
+
+**Prova humana (Felipe, celular, 16/11):** a pesquisa passou sem nenhum desafio visível. A página
+mobile é o mesmo formulário (GET grátis com UA Android: `enterprise.js` + `temCaptcha` presentes),
+então não existe porta sem captcha. O captcha é de nota invisível, e o aparelho real tira nota
+suficiente. **A origem funciona; o muro é a nota do nosso ambiente.** O caminho (3) passa a ser
+o candidato concreto: Chrome num aparelho real (celular Android em 4G ou PC com GPU), fora da VPS.

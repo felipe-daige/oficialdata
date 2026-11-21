@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-30
+atualizado: 2026-10-31
 owner: OficialData
 tags: [provedor, origem, onr]
 ---
@@ -360,26 +360,41 @@ ao esgotar, registra necessidade de intervenção sem repetir o pedido. Varredur
 assistida; estas rotas nunca fazem login automático nem fallback para InfoSimples.
 
 
-## Preços ONR vigentes — 14/10/2026
+## Preços ONR vigentes — 31/10/2026
 
-- [x] Taxas fixas por canal, sem desconto por volume ou plano nas três fontes registrais.
-Autoridade: `PrecoOnr`, `planos.onr.taxas` e `api.onr_taxas`.
+- [x] Taxa por pedido conforme canal, plano contratado e acordo da conta; cartório não consome
+  cota ordinária. Autoridade: `PrecoOnr`, `api.onr_taxas`, `planos.onr.taxas`,
+  `planos.onr.taxas_por_degrau`, `planos.integradores` e `planos.onr.taxas_por_conta`.
 
-| Canal | Pesquisa Prévia | Visualização | Inteiro Teor |
+| Condição | Pesquisa Prévia | Visualização | Inteiro Teor |
 |---|---:|---:|---:|
-| API padrão | R$ 10 | R$ 15 | R$ 20 |
-| API — conta com taxa de piloto vigente | R$ 5 | R$ 10 | R$ 15 |
-| Tela — todos os planos padrão | R$ 30 | R$ 30 | R$ 40 |
+| API avulsa, sem plano | R$ 9,90 | R$ 14,90 | R$ 19,90 |
+| Tela avulsa, sem plano | R$ 30 | R$ 30 | R$ 40 |
+| Essencial, tela e API | R$ 6 | R$ 8 | R$ 10 |
+| Profissional, tela e API | R$ 4 | R$ 5 | R$ 7 |
+| Escritório em diante e Integrador, tela e API | R$ 2,90 | R$ 3,90 | R$ 4,90 |
 
-Taxa de piloto apenas para contas explicitadas em `api.onr_taxas_piloto_contas`, dentro da vigência:
-NSIGHTS até 07/11/2026. O piloto do José usa a taxa padrão 10/15/20. Log: 15/10/2026 —
-tabela deste README corrigida contra a configuração e a memória comercial durante a geração do
-portfólio canônico; sem consulta paga ou nova homologação (ver ledger).
+🔴 **O piloto da API paga a taxa do Integrador** (Felipe, 10/11/2026): não existe mais tabela própria
+de piloto. `api.onr_taxas_piloto` e `api.onr_taxas_piloto_contas` (5/10/15 + lista de contas) foram
+APAGADAS — eram um terceiro preço de cartório que não se vende em lugar nenhum, e quem testava via um
+número que não existiria depois. Conta em `api.piloto_contas` dentro da vigência cai na linha do
+Integrador acima (2,90/3,90/4,90), na tela e na API, com a execução absorvida; vencido o prazo, volta
+sozinha para a tabela do canal. Condições negociadas por conta prevalecem sobre a tabela de planos:
+José/86 ao custo e Gustavo/101 em R$ 2,90/3,90/4,90 (reajustado em 09/11/2026, era 2/2/3) estão
+em `planos.onr.taxas_por_conta`.
 
-Somar emolumento e execução aplicável. Cartórios não consomem cotas ordinárias.
-Removidos descontos automáticos por plano, isenção Comercial e cálculo por volume mensal.
+Somar o emolumento oficial em todos os casos. Execução absorvida nas taxas dos planos e nas
+taxas negociadas por conta; no avulso, matrícula/inteiro teor acrescentam a execução aplicável.
+Integrador R$ 97/mês sem crédito de saldo: desconto conservador de 70%/73%/75% sobre a taxa
+avulsa da API; emolumento não recebe desconto. Não existe faixa de desconto por volume mensal.
 Condições negociadas explícitas e Corporativo legado assinado permanecem preservados.
 Pedidos já aceitos mantêm a condição congelada; a compatibilidade histórica não concede desconto a pedidos novos.
+
+Log 31/10/2026 — Tabela alinhada à configuração e ao resolver; proposta Consultei compara avulso,
+Escritório e Integrador em uma página. Cache antigo identificado na retomada e atualização
+operacional registrada no [ledger](smokes.md); nenhuma consulta paga ou nova homologação.
+Revisão no mesmo dia — R$ 129 → R$ 97 na mensalidade do Integrador, preservando as taxas:
+R$ 200/mês a menos que o Escritório; equilíbrio frente ao avulso de 14/9/7 pedidos/mês.
 
 Orçamento, débito e contexto usam a mesma regra. API congela a condição no alvo; pedidos anteriores
 com `_margem_onr_pct` preservam o percentual já aceito. Histórico/documentos já pagos não são recalculados.
@@ -438,6 +453,8 @@ têm a mesma proteção.
 - [ ] Consolidar eventuais parâmetros ainda dispersos na implementação, somente após medição.
 
 ## Log
+
+- 2026-10-30 — [x] Download/preview dos endpoints de comprovante web e documento API de matrícula e inteiro teor removem automaticamente a linha textual `SOLICITADO POR:` da cópia entregue. Original privado preservado; sem a linha, bytes intactos. Remoção em PDF assinado gera cópia modificada, não original assinado. Dependência `python3-fitz` no Dockerfile e app atual. Não cobre identificação rasterizada ou outros rótulos; provas locais no ledger.
 
 - 2026-10-20 — [x] `pesquisa_previa_bens` `degradado` desde 09/10 02:37 UTC era voto falso: o `retry`/`202` do pedido enfileirado contava como queda e a entrega nunca reabria (pedido #29, 16/10, respondido). `202` agora é neutro no breaker ([saúde](../../plataforma/camada-consultas/saude-fontes.md)); a linha publicada ainda precisa voltar ao controle automático. Mapas `onr_mapa_*` em `manutencao` por `ONR_MAPA_ATIVO` ausente (default `false`): é o gate fechado do I1/I2 de 17/10 (`57d13f6c`), não queda; `onr_mapa_registro` não depende dele. Os 43 testes do RPA que chamavam o `rpa-onr` de produção pelo `.env` ganharam baseline `rpa.onr.base_url = ''` em `tests/Pest.php`.
 
@@ -526,6 +543,13 @@ têm a mesma proteção.
 - 2026-10-15 — Taxa de piloto (5/10/15) passa a valer só para conta listada em
   `api.onr_taxas_piloto_contas` (NSIGHTS, até 07/11, depois 10/15/20). Piloto do José abre o acesso e
   cobra 10/15/20, como na proposta que ele recebeu.
+- 2026-11-10 — **A taxa de piloto deixou de existir: o piloto é o plano Integrador por 15 dias**
+  (Felipe). As duas chaves (`api.onr_taxas_piloto`, `api.onr_taxas_piloto_contas`) saíram da config e
+  `PrecoOnr::taxasDoPiloto()` foi apagado; quem está em `api.piloto_contas` resolve pela mesma função
+  do plano (`taxaDoPlanoIntegrador`), então o teste prova a condição real de quem assina — e, sendo
+  taxa de plano, vale também na TELA e absorve a execução (o card da API caiu de 19,93 para 19,45 no
+  exemplo da matrícula). Prazos vigentes não mudam de porta: NSIGHTS/79 venceu em 07/11 e o piloto do
+  José/86 segue pelo acordo da conta.
 
 ## Integração com o relatório de imóvel — 11/10/2026
 

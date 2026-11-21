@@ -491,6 +491,10 @@ registrada); `fatal` não pendura.
   dossiê. Depende de: os dois robôs; a leitura de matrícula por IA (em andamento, só admin) para achar
   o elo anterior; cotação por elo antes de cobrar; regra de parada (transcrição em outro cartório,
   elo não digitalizado). Spec própria quando os robôs estiverem no ar.
+  **Medido em 13/11/2026 (R$ 0, [smokes](smokes.md)):** a certidão oficial tipo 18 existe só em
+  parte dos cartórios (Taquaritinga sim; Dourados e Jaraguá não), por matrícula ou transcrição,
+  5 dias úteis, e é orçada pelo cartório DEPOIS do pedido (R$ 0,00 na confirmação, custas por
+  e-mail em 24 h úteis, quitação em 72 h).
 - **Web Service oficial do ONR** (`ws.onr.org.br`, serviços `matriculaonline` e `certidoes`): o destino
   de longo prazo, dependente do convênio de parceiro (negociação parada desde 2026-08-18).
 

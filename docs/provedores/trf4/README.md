@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-02
+atualizado: 2026-11-01
 owner: OficialData
 tags: [judicial, tribunal, trf4]
 ---
@@ -8,6 +8,19 @@ tags: [judicial, tribunal, trf4]
 > **Catálogo e execução (07/10/2026):** [inventário operacional](catalogo-operacional.md), com chaves comerciais e caminhos próprios/revenda. [Todas as origens](../origens.md).
 
 # TRF4 — memória de cobertura
+
+## CPF liberado no 1º grau, em laço fechado — 02/11/2026
+
+`trf4_processos_primeiro_grau` passou a atender **CPF** — vale para PR, RS e SC — depois de a busca
+devolver o mesmo auto publicado no DJEN (`5002313-55.2024.4.04.7210`, JEF em SC). O 2º grau deu
+vazio e segue só CNPJ. Antes disso, outro alvo deu `retry` duas vezes, que não é veredito.
+[Provas](consulta-smokes.md#2026-11-02--positivo-por-cpf-no-1º-grau-em-laço-fechado-2º-grau-vazio).
+
+## Revisão processual PF para o kit — 01/11/2026
+
+As duas fontes declaram CPF, mas as provas revisadas de descoberta são CNPJ; positivo CPF não localizado. No 1º grau, PR/SC só legado por documento e RS eproc são recortes distintos; não estender a prova entre seções ou confundir leitura por número com filtro CPF.
+
+Referências: [contrato da consulta](consulta.md) e [ledger](consulta-smokes.md). Sem nova consulta, emissão, gasto, credencial ou ativação PF.
 
 [Estados](../tribunais/estados.md) · [Convenções e índice](../tribunais/README.md) · [Fontes nacionais](../tribunais/fontes-nacionais.md)
 
@@ -45,10 +58,3 @@ nova consulta externa; catálogo da conta decide disponibilidade.
 
 - 2026-11-01 — Descoberta documental de 1º grau marca alcance parcial, inclusive no vazio; modalidade preservada pelo provider e leitura por número protegida por regressão local.
 - 2026-10-07 — Memória separada por tribunal; inventário de código/runtime e referências consolidados, sem nova consulta externa.
-
-## CPF liberado no 1º grau, em laço fechado — 02/11/2026
-
-`trf4_processos_primeiro_grau` passou a atender **CPF** — vale para PR, RS e SC — depois de a busca
-devolver o mesmo auto publicado no DJEN (`5002313-55.2024.4.04.7210`, JEF em SC). O 2º grau deu
-vazio e segue só CNPJ. Antes disso, outro alvo deu `retry` duas vezes, que não é veredito.
-[Provas](consulta-smokes.md#2026-11-02--positivo-por-cpf-no-1º-grau-em-laço-fechado-2º-grau-vazio).

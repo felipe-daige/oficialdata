@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-07
+atualizado: 2026-11-12
 owner: OficialData
 tags: [provedor, origem, registro-civil]
 ---
@@ -34,3 +34,5 @@ Providers declarados no registry: `assistido`.
 ## Log
 
 - 2026-10-07 — Organização institucional baseada no registry e catálogo reais; sem consulta externa ou mudança de gates.
+- 2026-11-12 — 🔴 **Desligadas** por decisão do Felipe: `CRC_CERTIDAO_OBITO_HABILITADO=false` (`crc.habilitado`). `obito_registro` e `certidao_obito` ficam com `pronta()` = `false`, fora de `chavesDisponiveis()` inclusive para admin; nada foi removido (classes, cards, lote #508 seguem). Religar = `true` + `config:cache` em app/worker/scheduler/worker-api + reciclar workers.
+- 2026-11-12 — Pesquisa pública (R$ 0): existe **convênio oneroso** da CRC com web service por CPF (consulta simples R$ 0,50, qualificada R$ 1,00, monitoramento R$ 0,35/mês, franquia R$ 400/mês — tabela de 2019) e um conveniado privado que revende (Conecta/Life Checking). Ver [crc § Quem já tem convênio](crc.md#quem-já-tem-convênio--e-o-convênio-pago-existe-pesquisa-2026-11-12-r-0).

@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-20
+atualizado: 2026-11-02
 owner: Felipe / Claude
 tags: [consultas, motor, fonte, provider, estorno, breaker]
 ---
@@ -64,6 +64,14 @@ Log: 18/10/2026 — Espera compartilhada para emissão e proteção contra execu
 > Estado do código conferido em **2026-08-26**.
 
 ## Fluxo executável
+
+- [x] 2026-11-02 — Retomada recompõe estorno/cota de `nao_aplicavel` persistido no escopo atual; fechamento consome cache sob trava do lote e recusa crédito tardio duplicado. Ensaio de interrupção real e dois fechamentos concorrentes, sem origem externa; [contrato e limites](auto-retry-e-dedup-intra-lote.md#retomada-e-estorno--02112026).
+
+- [x] 2026-11-01 — Fluxo web por fontes repassa `total_confirmado` validado ao executor comum, assim como multi-UF; modal processual envia sua cotação. Divergência recusa antes do lote/débito. Pedido judicial guarda limites contratados no resumo preservado pelo fechamento.
+
+- [x] 2026-11-01 — Pedido judicial identificado: ensaio em dois processos/duas conexões observou espera da trava no PostgreSQL e confirmou um lote/débito; término antes de commit reverte dados e permite retomada pelo mesmo UUID. Script isolado `tests/Frontend/fixtures/varredura-concorrencia.php`; fila/HTTP simulados.
+
+- [x] 2026-11-01 — POST web por fontes aceita `pedido_busca` UUID igual ao `tab_id`: trava usuário antes de executar, grava hash/resposta no resumo do lote e recupera o pedido em reenvios; conteúdo diferente recebe 409. `FecharLoteService` preserva os metadados. Escopo inicial: modal processual; API mantém seu contrato próprio.
 
 - [x] 2026-11-01 — Contratação de páginas relê e trava o resultado antes de orçamento/débito; protege repetição em andamento e estado desatualizado. Contrato e teste em [paginação sob demanda](paginacao-sob-demanda.md#proteção-da-contratação--01112026).
 
@@ -235,6 +243,9 @@ Registro/configuração não comprovam saúde externa ou homologação.
 - Nunca versionar exemplo com CPF/CNPJ, credencial ou dado processual real sem sanitizar.
 
 ## Log
+
+- 2026-11-02 — Corrigidas perda de estorno na retomada e duplicação por job tardio; execução e fechamento testados em processos/PG separados, com fontes sintéticas e sem alterar gates ou preços.
+- 2026-11-02 — Correção carregada nos quatro workers por recarga graciosa, PIDs renovados e cache de configuração idêntico. 50 testes/266 asserções aprovados; 12 falhas antigas de preço na suíte ampliada reproduzidas com as classes anteriores, sem ajustar tarifas.
 
 - 2026-10-08 — Relatórios e dossiês excluem comprovantes sintéticos e seus links (`AnexosPdf::daOrigem`); documentos oficiais por integração própria permanecem. Template de evidência sem seção de requisições técnicas; coleta interna preservada.
 

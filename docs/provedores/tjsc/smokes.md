@@ -76,3 +76,11 @@ Infraestrutura e testes simulados na [matriz de sessões e intervenção](../ori
 Material preservado integralmente, com SHA-256 conferido, fora da pasta de ativos. Os registros de execução anteriores permanecem intactos. Caminhos atuais:
 
 - `assets-privados/auditoria-fontes-proprias-20261015` → `storage/app/arquivo-assets-20261015/historico-referencia/auditoria-fontes-proprias-20261015`.
+
+## 2026-11-02 — revisão local de certidões PF, sem emissão
+
+Pedido em duas etapas, grau/tipo por configuração; nascimento, RG e filiação são opcionais. Processamento pendente não é positivo; conferir 620 pelo texto antes de decidir se aguarda ou falha. Prova do eproc processual não homologa certidão.
+
+Contrato registra pedido e desfecho pendente históricos; prova PF específica da emissão/entrega final por modalidade não localizada nesta revisão. Não fazer nova emissão para testar credencial.
+
+Referências: `TjscPedidoCertidaoFonte`, [contrato de pedidos](../../verticais/advocacia/certidoes-govbr-eproc.md) e [ledger](smokes.md). Métodos de contrato/params e caminho efetivo inspecionados localmente; nenhum HTTP, CPF novo, protocolo, emissão, solver, gasto ou ativação. Provas citadas são históricas, não smokes novos.

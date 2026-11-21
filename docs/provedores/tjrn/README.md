@@ -1,6 +1,6 @@
 ---
-status: pendente
-atualizado: 2026-10-07
+status: em-andamento
+atualizado: 2026-11-16
 owner: OficialData
 tags: [judicial, tribunal, tjrn]
 ---
@@ -13,10 +13,16 @@ Ramo: **Estadual / Distrito Federal**. Recorte territorial para organizar o trab
 
 ## Onde retomar
 
+**PJe NO AR para CNPJ — 16/11/2026:** `tjrn_pje_primeiro_grau` e `tjrn_pje_segundo_grau` pela API PJe 2.x
+(`pje{1,2}gconsulta-api.tjrn.jus.br`), atrás de Akamai, pela ponte do navegador honesto (`docker/rpa/ferramentas/pje-transporte-atendente.mjs`).
+Teto 2.000 por busca; uma busca e uma ficha por consulta, trava de 90 s. CPF fora (documentos mascarados). Certidões
+não tratadas nesta frente. [Ledger](smokes.md).
+
 Nenhuma fonte específica deste tribunal foi identificada no recorte do registry inspecionado. Isso não prova ausência de software, acervo ou acesso público. Próximo passo: Fase 1, identificar sistemas e certidões antes de implementar.
 
 ## Documentos neste diretório
 
+- [Smokes](smokes.md): ledger das medições.
 - [Fontes](fontes.md): implementações, providers, capacidades e configuração verificados.
 - Contratos e provas por sistema nos links abaixo; pendência não significa integração entregue.
 
@@ -34,4 +40,5 @@ Nenhuma fonte específica deste tribunal foi identificada no recorte do registry
 
 ## Log
 
+- 2026-11-16 — PJe 2.x ligado para CNPJ nos dois graus, pela ponte do navegador ([smokes](smokes.md)).
 - 2026-10-07 — Memória separada por tribunal; inventário de código/runtime e referências consolidados, sem nova consulta externa.

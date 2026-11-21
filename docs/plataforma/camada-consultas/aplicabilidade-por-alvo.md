@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-06
+atualizado: 2026-11-11
 owner: Felipe / Claude
 tags: [consultas, aplicabilidade, matriz, preco, pf-pj, requisitos-alternativos]
 ---
@@ -113,6 +113,40 @@ estrago maior que o silêncio que o contrato veio consertar.
 digitou nenhum (`escopoDeCadastroDosAlvos`, o mesmo fallback que o `executarFontes` já fazia):
 ninguém digita o município da sede, ele vem da Receita. Sem essa perna a matriz julgava um alvo sem
 cidade, a fonte respondia "não sei" e o aviso nunca aparecia.
+
+### 🔴 A porta NÃO pergunta `aplicavelPara()` — e foi o que a API da LM pagou (2026-11-11)
+
+A matriz julga a célula por `requisitos_alvo`, `FonteRecusaDefinitiva` e `FonteCoberturaAlvo`.
+**`Fonte::aplicavelPara()` não entra nessa conta** (fora dos dois ramos da CND estadual): ele é a
+autoridade FINAL, dentro do `ProcessarConsultaJob`, com o alvo já enriquecido. Fonte que exija um
+campo só ali passa a porta, é debitada, e morre inaplicável no lote.
+
+Medido na integração da LM Corretora: `certidao_tjmg_civel`/`criminal` exigem comarca em
+`aplicavelPara()` e não declaravam nenhum dos três gates. Seis chamadas (#1105, #1106, #1111–#1114)
+entraram com `202`, R$ 0,33 debitados em cada, zero protocolo no tribunal — e o `/v1/orcamento`
+tinha dito `disponivel: true` no segundo anterior, porque orçamento e execução leem a MESMA matriz.
+O fechamento estornou tudo; o que não se estorna é o integrador lendo "Não se aplica" seis vezes sem
+saber que faltava `comarca_id`.
+
+Conserto: `CertidaoTjmgFonte` passou a implementar `FonteCoberturaAlvo`, e a recusa saiu de graça na
+porta (`602`, `billable: false`, sem lote). **Só no canal API**, de propósito: na tela a comarca se
+escolhe em "Onde consultar", e aquele bloco só é desenhado para fonte MARCADA
+(`EscopoConsulta::campos`) — recusar antes da escolha esconderia o card de quem ainda ia preencher o
+campo, que é o alarme falso que o contrato manda evitar. Na API não existe segundo momento: o
+payload é tudo o que haverá, e nenhuma fonte grátis roda antes para preencher o município
+(`fontesExecutaveisPara(modoApi: true)`), então ali "não sei" é "nunca vou saber".
+
+⚠️ **O `foraDeCobertura` do TJMG julga a COMARCA e só ela.** O alvo do `OrcamentoController` não
+carrega `nome` por construção (`CamposDeAlvo::PROPRIOS`, porque lá o nome alimenta o cadastro do
+alvo — que o orçamento não cria): devolver `aplicavelPara()` inteiro faria TODO orçamento do TJMG
+sair `disponivel: false`, inclusive o do pedido que a execução aceitaria. O `nome` tem porta
+própria, `obrigatorio_pf` no parâmetro da spec.
+
+🔴 **Auditoria das 29 APIs abertas (11/11): o TJMG era o único caso.** Toda outra fonte com
+`aplicavelPara()` próprio já declara `requisitos_alvo` (`uf`, `car`, `imovel_*`), um contrato de
+recusa, ou cai no ramo dedicado da `cnd_estadual`. A exceção que sobra é a `cnd_municipal_direta`,
+cuja cobertura (Piumhi/MG) é decidida por município: ela não foi mexida porque nenhuma chamada
+chegou a passar por lá, e o conserto é o mesmo quando passar.
 
 ### Três chamadores, três `Modo`
 
@@ -430,6 +464,12 @@ Agora monta a matriz em `Modo::OFERTA` sobre o `_alvo_contexto` persistido de ca
 
 ## Log
 
+- **2026-11-11** — 🔴 **A porta da API não perguntava `aplicavelPara()`, e seis certidões do TJMG
+  foram debitadas sem protocolo** (seção acima). `CertidaoTjmgFonte` virou `FonteCoberturaAlvo` (só
+  no canal API), o `nome` ganhou `obrigatorio_pf` na spec e o bloco de `nao_aplicavel` passou a
+  repetir o `_motivo` em vez de "Não foi possível consultar o TJMG agora" — que descrevia uma
+  tentativa inexistente e escondia a única informação acionável. Auditadas as 29 APIs abertas: era o
+  único caso, com a `cnd_municipal_direta` como próximo da fila.
 - **2026-11-06** — 🔴 **A consulta cadastral grátis passou a ser MEDIDA, e a auditoria provou que o
   resto é coerente** (seção "a pergunta é MEDIDA" acima). Partiu do lote #1081, em que a linha do
   CPF da titular de um telefone exibia situação cadastral, QSA de 212 sócios e regime do CNPJ do

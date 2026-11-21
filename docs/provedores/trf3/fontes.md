@@ -19,4 +19,5 @@ não veredito de venda, saúde externa ou homologação. Preço/seleção: `Cata
 | [certidao_trf3](../../../app/Services/Consultas/Fontes/Advocacia/CertidaoTrf3Fonte.php) | `infosimples` | Certidão | sim | — | — / — / — |
 | [certidao_trf3_direta](../../../app/Services/Consultas/Fontes/Advocacia/CertidaoTrf3DiretaFonte.php) | `rpa_trf3` | Certidão | sim | — | — / — / — |
 | [certidao_trf3_criminal](../../../app/Services/Consultas/Fontes/Advocacia/CertidaoTrf3CriminalFonte.php) | `rpa_trf3` | Certidão | sim | — | — / — / — |
+| [trf3_pje_primeiro_grau](../../../app/Services/Consultas/Fontes/Advocacia/Trf3PjePrimeiroGrauFonte.php) (15/11/2026) | `pje_legado` (`via_navegador`) | Processos / descoberta | sim | 1º | sim / CNPJ (CPF sem prova) / não |
 | [certidao_trf3_eleitoral](../../../app/Services/Consultas/Fontes/Advocacia/CertidaoTrf3EleitoralFonte.php) | `rpa_trf3` | Certidão | sim | — | — / — / — |

@@ -1,11 +1,73 @@
 ---
 status: em-andamento
-atualizado: 2026-10-19
+atualizado: 2026-11-18
 owner: Felipe
 tags: [plataforma, rpa, sessoes, login, keep-alive, govbr, admin, monitoramento]
 ---
 
 # Sessões logadas e keep-alive — mapa único, monitorado
+
+## PDPJ: atendente da busca processual no vigia — 18/11/2026
+
+`pdpj_atendente` entrou no `JuntasSessaoVigia` (modo `sessao`, batimento até 300 s) e na ficha `pdpj` do
+`CatalogoSessoes`. O atendente grava `sessao` = `VIVA` | `EXPIRADA` (portal mandou ao SSO) | `SEM_CONEXAO`
+(Chrome não atende) e, no erro, grava `ok:false` em vez de apagar o arquivo — o painel e o aviso
+`JuntaSessaoCaiuAdmin` acusam a queda. Importa porque a busca nacional depende desta sessão para 6 cards, 28
+reservas e 56 variantes por grau; a última queda do `pdpjprocessos` (17/11) durou 8h27.
+
+## Recuperação em execução — 20/10/2026, 12:09 BRT
+
+Esta leitura substitui o inventário histórico abaixo onde houver divergência.
+
+- `CONCLUIDA_E_VALIDADA`: religador instalado com `OnBootSec=90s`, cooldown progressivo
+  (10–60min), circuito de6h após6 tentativas, inspeção de identidade/fila antes de SIGTERM,
+  sem SIGKILL/Chrome/container. Só relança após saída confirmada; fila/`.atendendo`,
+  sessões TRF6 em uso e processo duplicado impedem intervenção. Processo que não encerra
+  permanece pendente. SIGEF com heartbeat independente ainda pode travar uma operação sem
+  vencer o batimento: não afirmar recuperação universal.
+- Ensaio não destrutivo:5 testes Node do recuperador, incluindo processo descartável real,
+  16 verificações shell,8 testes MTE,16 do mantenedor e2 de bloqueio/isolamento.
+  O ensaio de subprocesso falhou no sandbox por timeout e passou no host (5/5).
+  `RELIGADOR_SIMULADO=1 bash scripts/rpa/rpa-religador.sh` agora não grava inventário/estado.
+  Não houve reboot nem restart de container para testar.
+- `CONCLUIDA_E_VALIDADA` para a supervisão, **não para as sessões**: mantenedor JUCEES,
+  JUCESE, JUCEMG, CCC e dois PDPJ retomado, seis relatos aceitos às15:09UTC com
+  `SEM_CHROME`. Perfil `/tmp/login-humano-govbr/perfil` preservado, Chrome fechado.
+  Supervisor reapresenta o lançador idempotente; não mata mantenedor travado.
+  Arquivo DevTools antigo só é usado se há processo principal do mesmo perfil.
+- MTE `AGUARDANDO_INTERVENCAO_HUMANA`: versão corrigida efetivamente implantada às14:56UTC,
+  fila vazia, Chrome preservado. `SEM_CONEXAO` e vigia `sem_chrome` observados.
+  Consentimento **Permitir** concluído pelo operador às17:47UTC: estado mudou para
+  `EXPIRADA`. Após login e nova correção do conector, VIVA confirmado às21:52:48UTC,
+  atendidos0. Vigia reconhece ambos os sinais VIVO; venda ainda fora/auto por motivo
+  antigo de sessão, aguardando reconciliação periódica. VNC temporário encerrado.
+  VNC privado172.18.0.6:5902, senha existente, sem publicação de porta externa,
+  autorizado pelo operador depois de bloqueio inicial da revisão automática.
+  Posteriormente o operador autorizou acesso direto restrito ao seu IP; regras temporárias
+  com encerramento automático em30min. A senha falhava por root600 com processo UID33;
+  propriedade corrigida e autenticação RFB aceita. Encerrar só VNC após intervenção.
+- TRF6 2º: abertura real via `NavegadorTransporte::requisitar` retornou HTTP200,
+  `frmProcessoLista` e `txtNumProcesso`; sessão temporária fechada. Sem consulta por alvo,
+  solver ou emissão. SIGEF continua comercialmente operacional por batimento, **sem
+  nova prova funcional de consulta**. TJTO continua dois graus false, CCC fora.
+- `CONCLUIDA_E_VALIDADA`: reexecução da suíte PHP RPA391/391,1277 asserções,
+  banco `oficialdata_test_rpa`, token fictício. As44 falhas históricas já estavam corrigidas
+  antes desta retomada; relatório em `/tmp/rpa-recuperacao-testes-20261020.log`.
+- Relogin por2Captcha **já existia**, contradizendo relatório anterior. Política desta missão:
+  solver de autenticação gov.br desativado nos pontos de entrada, implantação conferida;
+  retorna `AGUARDANDO_INTERVENCAO_HUMANA`, custo0, sem conexão/rede. Autorização histórica
+  não autoriza novas chamadas. Não foi implementado novo mecanismo de contorno.
+- ERL0039300: pesquisa oficial não encontrou significado específico publicado. NTP
+  sincronizado; sucesso humano histórico no perfil93 impede atribuir categoricamente aoIP.
+  Não foi repetida autenticação nem apagado cookie. Causa continua não isolada.
+
+Rollback do religador: cópias anteriores em `/var/lib/rpa-religador/backup-20261020/`;
+restaurar script/timer e `systemctl daemon-reload`, restart **apenas do timer**.
+Backup MTE em `/estado/mte-atendente/recuperacao-20261020/atendente-anterior.mjs`;
+rollback do processo também exige consentimentoCDP, não reiniciar Chrome.
+
+Log20/10/2026 — Recuperação de supervisão implantada e ensaiada; MTE ativado aguardando
+Permitir, seis alvos voltaram a relatar SEM_CHROME, TRF6 formulário confirmado. Missão aberta.
 
 > **Frente nova (19/10/2026), pedido do Felipe:** "precisamos organizar essa parte de logins e
 > keep-alive. Quero juntar as partes espalhadas em algo sólido e monitorado, onde eu como admin
@@ -261,6 +323,40 @@ Chrome do eproc (`:92` desde 18/10) nasceu com a porta em `127.0.0.1` e é oper�
   navegar, ler, baixar, fechar) só em abas próprias, com fila, limite de abas e log. Robôs (MTE,
   CCC, TJTO…) e sessões de agente passam por ele em vez de conectar direto.
 
+## Sessão sem intervenção — 17/11/2026 (Felipe: "fazer sozinho, sem eu precisar intervir")
+
+Revê duas decisões: a de 20/10/2026 (não terceirizar o desafio do gov.br) e a de 05/11/2026
+(conviver com o clique manual em "Permitir"). Liga e desliga por UM marcador no contêiner:
+`/estado/infra-sessoes/relogin-automatico-adotado`. Sem ele nada muda; apagar e religar desfaz.
+
+| Peça | Onde | Estado |
+|---|---|---|
+| Clique em "Permitir" pela tela virtual (XTEST, Node puro, sem pacote novo) | `docker/rpa/ferramentas/x11-toque.mjs`, chamado por `conectarPorPerfil` com `RPA_CONSENTIMENTO_AUTOMATICO=1` | **Provado**: conexão nova em 3,3 s no `:90` e 2,2 s no `:96`; keep-alive e atendente TJTO religados sem humano |
+| Relogin pelo certificado dentro da lease do keep-alive | `entrarPeloCertificado` em `govbr-relogar-certificado.mjs`, chamado por `govbr-manter.mjs` com `RPA_RELOGIN_AUTOMATICO=1` | **Provado** em queda real (17/11: TJTO 08h47, JUCEMG+PDPJ 19h19; 18/11: 5 de 5 aceitos) |
+| Relogin do TJTO (broker `idp.tjto.jus.br` → Login Único) | `relogarGrau` em `tjto-atendente.mjs` | Armado, **não provado**; a tela do IdP do tribunal nunca foi medida |
+
+- O botão é achado por pixel (duas pílulas `#D3E3FD` lado a lado sobre a caixa branca, tela
+  escurecida) e só enquanto uma conexão NOSSA espera consentimento. Na dúvida não clica.
+  🔴 O ponteiro precisa sair de cima do botão entre leituras: o hover muda a cor.
+- Com o clique automático, falha de conexão não grava mais `intervencao-humana.json` (a pausa
+  existia para poupar o humano de diálogos repetidos).
+- Freio do relogin: 1 a cada 30 min e 6 por dia **por navegador**, teto de gasto de **R$ 15 por
+  mês civil de São Paulo** (Felipe, 18/11; era R$ 2,00 no total desde 17/11, que acabaria em ~22/11
+  no ritmo medido de ~R$ 0,30/dia). Livro append-only em `/estado/govbr-manter/relogin-livro.jsonl`,
+  com reserva do pior caso antes de começar. Estourou o teto, volta a esperar humano.
+- A chave do solver não fica no ambiente do contêiner: os lançadores (`scripts/rpa/govbr-manter-seguro.sh`,
+  `docker/rpa/ferramentas/tjto-atendente.sh`) a leem do `.env` só para o processo.
+- Conferir: `grep relogin /estado/govbr-manter/manter.log` e `grep relogin /tmp/tjto-atendente.log`.
+- Testes: `docker/rpa/testes/sessao-sem-intervencao.test.mjs`.
+- **Primeiras quedas reais (17/11):** TJTO 2º grau relogou sozinho às 08h47 (2 rodadas, R$ 0,04).
+  No keep-alive do gov.br falhou por dois defeitos, corrigidos às 19h: (1) a aba visitada fica em
+  segundo plano e o clique em "Seu certificado digital" não reage — agora `bringToFront` e conferir
+  `visibilityState` antes; (2) com várias abas paradas no Login Único, o iframe do desafio era o
+  primeiro `frame=challenge` do navegador, de outra aba — agora casado pelo `src` da própria aba.
+  A cópia instalada era anterior ao `grupo` do freio e contou o TJTO junto (limite diário cedo).
+  **Provado às 19h19:** relogin do JUCEMG aceito sem humano (4 rodadas, R$ 0,08) e PDPJ processos
+  e SEEU voltaram VIVOS na mesma volta, pela sessão gov.br renovada. Gasto do dia: R$ 0,12 de R$ 2,00.
+
 ## Regras duras desta frente
 
 - **Nunca** reiniciar/recriar o `rpa-1` nem fechar os Chromes logados sem OK explícito do Felipe;
@@ -294,6 +390,30 @@ Chrome do eproc (`:92` desde 18/10) nasceu com a porta em `127.0.0.1` e é oper�
 - Em aberto: quando fazer o restart planejado que liga CDP com porta fixa no `:93` e `--disable-gpu` no `:92`.
 
 ## Log
+
+- 2026-11-20 (noite) — **Todos os Chromes de sessão no volume e com relançamento.** `:96` (TJTO) entrou no `chromes.json` com `relanca: true`, e a linha `tjto` do religador passou a vigiar o perfil certo (era o do `:92`). `:92` (eproc/SIGEF) migrado de `/tmp/login-humano-tjsp-eproc-processos/perfil` para `/estado/chromes/eproc-processos/perfil` (navegador do SIGEF, religador, painel, `tjto-atendente` padrão, catálogo do serviço de sessões); `chrome-perfil.sh` ganhou `cdp: porta` (porta efêmera no loopback). 🔴 Lições: (1) o serviço de sessões do `rpa-1` tem `reinicio_automatico` no catálogo e relançou o Chrome no caminho novo, VAZIO, no meio da cópia — desligar antes de mover perfil; (2) sem `--use-gl=angle --use-angle=swiftshader` o WebGL vem nulo sob Xvfb e o hCaptcha do gov.br recusa até resposta certa — as flags valem para os dois modos agora. Login gov.br do `:92` refeito pelo Felipe; clique "Entrar" do SIGEF volta logado. Perfil antigo em `/tmp` ficou como reserva. Só o PJe TJES (outro nó) segue fora do relançamento.
+- 2026-11-20 — **Vigia cobre o relogin.** `rpa:saldo-solver` (hora em hora, só `getBalance`) grava `rpa/solver/status.json`; o `rpa:juntas-vigiar` acusa `solver_2captcha` abaixo de R$ 5 e o batimento `eproc_relogin` (vigia das certidões TJSP/TJSC), pelo e-mail + Telegram de sempre. Painel: sessão `solver_captcha`. Retrato do vigia às 02:40 BRT: 16 de 40 sessões/atendentes vivos; fora: JUCEMG (`CAIU`, relogin com captcha recusado), JUCEES/JUCESE (`INDEFINIDO` desde outubro), MTE (logout de teste, relogin em curso), TJTO 2º grau, PJe TJES e TJMS sem relato; 16 juntas nunca tiveram sessão. Relogin: volta extra quando o gov.br recusa a resposta do captcha (`FERL0010000`) e "novo desafio" no `UNSOLVABLE`.
+- 2026-11-20 — **Relogin único e manifesto de Chromes (passos 1 e 2 do plano "todo perfil reloga sozinho").** `docker/rpa/ferramentas/govbr-garantir-sessao.mjs`: abre a entrada do alvo de `govbr-encadear.mjs` (`ALVOS`, 29 fontes, mesmo detector de logado), segue broker/botão gov.br uma vez e, no Login Único, chama o relogin pelo certificado sob o freio (`reloginDoAmbiente(grupo)`). Ligado em MTE (sonda EXPIRADA, grupo `mte`), CCC (partida e `sessao_expirada`, grupo `ccc`, dentro do lease) e PDPJ principal (`relogaSozinha: true`). `docker/rpa/chromes.json` é o manifesto único dos Chromes: `chrome-perfil.sh` lê dele e `scripts/rpa/rpa-religador.test.sh` trava religador e painel contra ele. Pendentes: `:92` e `:96` (`relanca: false`), juntas e TJTO no módulo único, vigia funcional por fonte.
+- 2026-11-20 — **Chrome morto volta sozinho.** `docker/rpa/ferramentas/chrome-perfil.sh <perfil>` relança no MESMO perfil (tabela: `:90` govbr-recuperacao, `:97` pdpj-reserva, `:93` ecnpj), sobe o Xvfb se faltar, limpa `Singleton*` de processo morto e liga `session.restore_on_startup=1` antes de lançar; Chrome vivo nunca é tocado. O religador o chama quando um atendente cai em `sem_chrome` (freio de 10 min por perfil). `:92` e `:96` seguem fora (ritual próprio). Perfil do e-CNPJ movido de `/tmp/govbr-diagnostico-20261019/perfil` (sumia num recreate do rpa-1) para `/estado/chromes/ecnpj/perfil`, pelo próprio relançador: a sessão do eProcesso sobreviveu e a emissão real saiu em 25 s. A cópia antiga em `/tmp` ficou como reserva.
+- 2026-11-19 (noite) — **MTE e CCC de volta, no religador.** Os dois morreram em 10/11 por ainda conectar pela porta CDP. MTE: `mte-atendente.sh` (Chrome e-CNPJ `:93`, modo perfil, reconexão sem humano com clique automático). CCC: `ccc-atendente.sh` no `rpa-1`, modo central na instância `govbr-recuperacao`. Painel (`CatalogoSessoes`) marca os dois como `religa_sozinho`. Login gov.br pelo certificado, nos dois perfis, pediu só captcha.
+- 2026-11-19 — **Relogin automático nas certidões eproc TJSP/TJSC e segunda sessão PDPJ.**
+  `docker/rpa/ferramentas/eproc-certidoes-relogar.mjs --vigiar` (lançador `.sh`, religador
+  `eproc_relogin`) confere a cada 5 min. Se a sessão caiu, reloga no Chrome `govbr-recuperacao` (:90)
+  pelo certificado, sob o freio (grupo `eproc-certidoes`). Depois lê os cookies do host na aba própria
+  (`cookiesDe` no `cdp-browser-ws.mjs`) e importa pela rota `/tjsp-eproc/sessao/importar`.
+  Estavam fora desde 13/11; voltaram com login humano no VNC e importação sem solver.
+  Reserva PDPJ no Chrome `:97` (`pdpj-reserva`), login feito pelo Felipe com 2FA lembrado neste
+  navegador. Atendente `pdpj-atendente.sh reserva`. Failover provado: principal parado, TJES pela
+  reserva em 0,8 s. 🔴 O Chrome `:97` NÃO religa sozinho se o `rpa-1` reiniciar (igual ao :90).
+  🔴 No mesmo dia o 2Captcha zerou (`ERROR_ZERO_BALANCE`): sem saldo, NENHUM relogin automático anda.
+  VNC temporário só do IP do Felipe (DNAT `vnc-felipe-temp`), removido ao fim.
+
+- 2026-11-06 — **PJe TJES inscrito no painel** (sinal `pjetjes`). A sessão saiu do `rpa-1` para o nó
+  próprio `oficialdata-rpa-tjes-1` (Xvfb `:99`, VNC `5907`) porque o PJe 2.x exige o agente **PJe
+  Office** em `localhost:8800` — certificado por mTLS de navegador não participa do fluxo. O
+  keep-alive relata no mesmo canal das juntas; `CatalogoSessoes` passou a apontar nó, perfil e o
+  passo humano real (verificação da AWS WAF, não login). Estado e scripts:
+  [TJES processual](../../provedores/tjes/processual.md).
 
 - 2026-10-19 — Frente aberta a partir da conversa do radar de distribuição; spec e inventário
   inicial (não verificado). Próximo: F1.

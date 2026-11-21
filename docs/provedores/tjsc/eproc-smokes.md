@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-02
+atualizado: 2026-09-20
 owner: OficialData
 tags: [provedor, tjsc, smokes]
 ---
@@ -125,6 +125,11 @@ Vitrine confirmada à parte do registry (registry não é vitrine): `CatalogoFon
 Material preservado integralmente, com SHA-256 conferido, fora da pasta de ativos. Os registros de execução anteriores permanecem intactos. Caminhos atuais:
 
 - `assets-privados/smokes/tjsc-20260920` → `storage/app/arquivo-assets-20261015/historico-referencia/smokes/tjsc-20260920`.
+
+
+## 2026-11-01 — revisão dos controles PF vazios
+
+Registros de 20/09 nos dois graus comprovam vazio explícito e correção offline do parser. Não há positivo CPF de controle nessa medição; CNPJ e OAB não o substituem. Nenhuma consulta, solver, débito, alteração de gate ou liberação PF nesta revisão.
 
 ## 2026-11-02 — positivo por CPF nos DOIS graus
 

@@ -1,9 +1,36 @@
 ---
 status: concluido
-atualizado: 2026-11-01
+atualizado: 2026-11-18
 owner: Codex
 tags: [produtos, admin]
 ---
+
+## Coluna de uso compacta — 17/11/2026
+
+- [x] Grupos de contagem ficam sob “Detalhar uso”, recolhidos inicialmente; monitoramento também inicia fechado. Total e acesso à trilha preservados.
+- Validação visual desktop/celular nos dois temas pendente: ambiente sem acesso ao Docker/navegador autenticado.
+
+Log 17/11/2026 — Detalhamento de uso recolhido para reduzir altura e largura inicial da coluna na lista de contas.
+
+
+## Uso por área na lista de contas — 17/11/2026
+
+- [x] Lista e contexto detalham os últimos 30 dias: lotes por origem (API, consultas, investigação, processos, patrimônio, monitoramento de CNPJ, renovação de certidões e demais origens), verificações de OAB/processo/parte e itens criados ou pedidos (investigações, relatórios, leitura de matrícula, importações EFD/XML e cálculos salvos). Zeros permanecem visíveis ao expandir cada grupo.
+- [x] Total e filtros continuam somando apenas lotes + verificações, sem duplicar investigações/relatórios e suas consultas. API conta lotes persistidos, sem polling/orçamento. Execuções não realizadas ficam fora. Itens criados são registros ainda existentes; não há reconstrução de exclusões ou inferência de acessos à tela. Uso gratuito não implica pagamento. Agregações em lote por página, sem consultas por linha; monitoramento e itens incluem equipe atual, lotes pertencem ao titular.
+- [x] Pest: 9 testes/92 asserções (indicadores + regressão administrativa); Pint nos arquivos novos.
+- [x] Blade com dados existentes revisado no Chromium em 1440/390 px, claro/escuro: lista e contexto, grupos expandidos, foco, alvos de 44 px, alternância e ausência de overflow. Evidências locais em `/tmp/admin-uso-20261117/`; ensaio do fragmento com CSS real, sem sessão administrativa completa ou aparelho físico.
+
+Log 17/11/2026 — Uso discriminado por origem e tipo de monitoramento, com criações separadas e explicação da contagem.
+
+## Identificação e uso na lista de contas — 17/11/2026
+
+- [x] Contexto de conta/pessoa mostra e-mail, telefone, CPF formatado e cadastro da pessoa; ausências são explícitas.
+- [x] Aba Contas mostra Consultas · 30 dias: lotes do responsável + registros de monitoramento (processo, parte, OAB) do responsável/equipe atual, excluindo `nao_executada`. Total usado no filtro mínimo/máximo e ordenação; discriminação de solicitadas/varreduras na célula e contexto. Cada processo verificado conta uma execução, inclusive em grupo; não mede chamadas ao provedor. CNPJ monitorado já entra pelos lotes. Link abre a trilha completa.
+- Validação: diff dos caminhos alterados sem erros de whitespace; lint/testes indisponíveis (PHP ausente no host e Docker sem permissão nesta sessão). Revisão visual de claro/escuro em desktop/celular não realizada.
+
+Log 17/11/2026 — Identificação no contexto e contagem filtrável de pedidos em 30 dias na aba Contas.
+
+- [x] Leitura rápida: contato, plano/saldo, uso e equipe separados por seções; números de uso destacados, e-mail na lista, filtros com rótulos completos e explicação da contagem recolhida. CSS usa tokens dos dois temas e adaptação móvel. Revisão visual no navegador ainda não realizada.
 
 ## Criação da conta na lista de Pessoas — 01/11/2026
 
@@ -72,7 +99,6 @@ Log19/10/2026 — Retomado o rascunho de despesas manuais, corrigidos limites mo
 Log 19/10/2026 — Corrigidos limite de layout no SPA, identificação da trilha na sidebar e fontes indevidamente abertas no celular; aposentada a ferramenta temporária TJGO.
 
 
-
 ## Atividades recentes — 18/10/2026
 
 - [x] Central e Sistema exibem descrições em português via `AdminActionLog::acao_label`, como “Saldo adicionado”, “Acesso à API liberado” e “Período de teste atualizado”; identificação explícita de pessoa e responsável. Códigos persistidos e trilha de auditoria preservados; ações desconhecidas recebem fallback sem underscores.
@@ -80,7 +106,15 @@ Log 19/10/2026 — Corrigidos limite de layout no SPA, identificação da trilha
 
 Log 18/10/2026 — Slugs substituídos por descrições legíveis na atividade recente; autoria explicitada.
 
-## Atalho direto para WhatsApp — 18/10/2026
+## Troca de espaço no cabeçalho — 19/10/2026
+
+- [x] Atalho de WhatsApp retirado do header a pedido do usuário; celular recebe troca Plataforma ↔ API no mesmo lugar. O acesso rápido da Central continua disponível.
+
+Log 19/10/2026 — [Contrato e validação do header compartilhado](../../plataforma/topbar.md#log).
+
+## Histórico: atalho direto para WhatsApp — 18/10/2026
+
+> O atalho do header descrito abaixo foi removido em 19/10/2026.
 
 - [x] Cabeçalho do administrador com acesso direto ao inbox, rótulo “WhatsApp” no desktop e ícone com nome acessível no celular; o cartão da Central também passa a usar esse nome. Link usa a rota existente, navegação SPA e permissão do ator, sem aparecer no espaço API.
 - [x] Chromium autenticado em ambiente isolado: 1440/390/320 px nos temas claro/escuro, clique/teclado até o inbox, foco, hover, alternância de tema e controles dentro da tela; seis cenários aprovados e capturas revisadas. Dez regressões existentes/77 asserções passaram. Evidências em `assets-privados/admin-whatsapp-atalho-20261018/`; nenhuma mensagem externa enviada na validação.
@@ -418,6 +452,55 @@ atende. Testes: `CeatRpaTest` (regras) e `PainelProvedoresTest` (tela).
 
 Log 21/10/2026 — Trilha redesenhada (uma lista por aba, quem fez em toda lista, tempo e custo da verificação).
 
+- [x] 20/10/2026 — **Quatro abas em vez de quatro listas** (`?aba=`, `AdminTrilhaConsultasController`).
+  Felipe não entendia a tela: "Todas as execuções" repetia as chamadas dos pedidos e das verificações
+  (77% das linhas em 7 dias). Agora: **Pedidos** (com "em andamento"; selo verde com quantos estão
+  rodando), **Certidões monitoradas** (assinaturas de `monitoramento_assinaturas`, uma por alvo, e
+  abaixo os lotes que elas disparam — `TrilhaConsultasService` filtra `tipo_lote`; disparo é lote
+  amarrado em `monitoramento_consultas` ou de origem `monitoramento_auto`/`renovacao_certidao`),
+  **Processos e OAB monitorados** (alvos + verificações, com o custo de fornecedor da varredura) e
+  **Fora de pedido** (ledger sem lote e sem origem de varredura: investigação, canário, smoke, testes,
+  sem cliente; selo vermelho = sem cliente nos últimos 7 dias). Encerrados não viraram lista: seletor
+  Todos/Em monitoramento/Pausados/Encerrados com contagem nas duas abas de monitoramento. Link
+  `?lote=` abre na aba da família do lote. Assinatura cancelada não guarda a hora: fim aproximado (≈).
+  Testes `TrilhaAbasTest` (7/46) + suíte da trilha; prints claro/escuro 1440/390 conferidos em
+  `assets-privados/admin-trilha-abas-20261020/`.
+
+Log 20/10/2026 — Trilha de consultas dividida em quatro abas (pedidos, certidões monitoradas, processos/OAB, fora de pedido); fim da lista de execuções duplicada.
+
+- [x] 20/10/2026 — **Categoria conforme a execução.** Síncronas, inclusive certidão e API, mostram
+  apenas “Processamento”. Três etapas exigem pedido com entrega posterior (`certidao_pedidos` ou
+  Pesquisa Prévia); orçamento/aceite/cancelamento e recusa anterior ao ato não criam tempos de emissão.
+  Pedido assistido só inicia espera da origem em `protocolado_em`. Recorte por fonte/alvo preserva
+  o mesmo conjunto de linhas da trilha; lote misto identifica a fonte do tempo assíncrono.
+  [Matriz e critérios](../../plataforma/camada-consultas/tempo-por-fonte.md#onde-a-divisão-em-três-etapas-se-aplica--20102026).
+- [x] Validação da categorização:112 regressões/574 asserções; após os ajustes finais,14 retestes
+  focados/82 asserções (sobrepostos, sem somar como testes distintos), Pint em3 arquivos e sintaxe
+  do runner aprovados. Chromium autenticado: certidão síncrona via API, Pesquisa Prévia e inteiro
+  teor em1440/390/320px claro/escuro, com fuso do navegador em Tóquio;18 páginas sem overflow/erro
+  JS, teclado e alternância de tema conferidos, capturas inspecionadas. Evidências `categorias-*`
+  em `assets-privados/admin-trilha-fuso-20261020/`. Lote1035 preserva três etapas na renderização
+  local; nenhuma chamada ao provedor, emissão, mensagem ou gravação em pedido de produção.
+
+- [x] 20/10/2026 — **Horários e três tempos assíncronos.** Toda a trilha usa `HoraBr` (Brasília),
+  incluindo pedido em andamento, última fonte e reexecução. Certidões com `certidao_pedidos` mostram
+  **Pedido** (início do lote → protocolo confirmado, com fechamento do lote como fallback),
+  **Resultado** (protocolo → PDF válido observado em `correlacao.medicao_entrega.pdf_validado_em`) e
+  **Repasse** (PDF recebido → `concluido_em`, quando `baixada`: resultado disponível no sistema/API,
+  sem afirmar retirada/download). Datas completas com segundos; etapas abertas têm contador local,
+  baseado na duração do servidor, até nova leitura da página. Histórico sem marco fica “não medido”,
+  nunca zero inventado; marcos no mesmo segundo exibem `< 1 s`. Leituras em lote por página.
+  Autoria só aparece se o executor difere do titular; sem autoria individual (como API), fica só a
+  conta responsável. Corrigida também a exclusão acidental de lotes antigos com `origem=NULL` pelo
+  filtro de família. Evidências privadas: `assets-privados/admin-trilha-fuso-20261020/`.
+- [x] Validação de 20/10: **100 testes/521 asserções** de trilha, execuções, monitoramento e escopo;
+  Pint em cinco arquivos e sintaxe do JavaScript aprovados. Chromium autenticado e banco exclusivo:
+  1440/390/320px, claro/escuro, navegador em `Asia/Tokyo` mantendo Brasília, contador em andamento,
+  teclado, alternância de tema e ausência de overflow. Capturas finais inspecionadas. Lote real
+  **1035** conferido somente por leitura/renderização: protocolo **13 s**, resultado **53 min 1 s**,
+  disponibilização no mesmo segundo do PDF válido (`< 1 s`); autoria desconhecida/redundante ausente.
+  Nenhuma consulta paga, chamada à origem, mensagem externa ou alteração no pedido real.
+
 - [x] 20/10/2026 — **Todas as execuções, com quem pediu.** Bloco no topo da trilha lê o ledger
   `provedor_custos` (`TrilhaExecucoesService`): uma linha por chamada a fornecedor — tela, API,
   investigação, monitoramento, canário, smoke, agente na linha de comando —, com dono pelo lote ou
@@ -476,7 +559,6 @@ Log 21/10/2026 — Trilha redesenhada (uma lista por aba, quem fez em toda lista
   para cá. Período = monitoramento de pé em algum momento do intervalo. Vigilância cancelada antes
   de 20/10/2026 sem prova no log de atividade sai com fim aproximado (`≈`, última alteração).
   Prod no dia: 43 em monitoramento, 1 pausado, 22 encerrados; OAB 11555/SP 30/09 04:48 → 20/10 11:23.
-
 
 - [x] 18/10/2026 — **Dinheiro da trilha é só de cliente**, mesma regra do `/app/admin`:
   `AuditoriaReceitaService::usuariosInternos()` (`is_admin` ou e-mail no domínio próprio) mais
@@ -548,9 +630,9 @@ some. Escolher uma linha já aplica o filtro, levando fonte, período e busca qu
 44px em `(pointer: coarse)` e o card do pedido deixa de repetir a conta: o e-mail do titular, o
 rótulo "Conta responsável" e o e-mail do executor ficam só no desktop. Eram 4 linhas iguais em
 todo card — o card caiu de **305px para 240px** num viewport de 390. **Desde 2026-09-27** a coluna
-inteira troca, no celular, por uma frase só (`.trilha-quem`, acima do alvo): "Consultado por
-**executor** · na conta de dono", com a conta omitida quando o executor É o dono e "Autor não
-registrado" quando não há autoria — nunca o dono promovido a autor.
+inteira troca, no celular, por uma frase só (`.trilha-quem`, acima do alvo). Desde **20/10/2026**,
+"Consultado por **executor** · na conta de dono" aparece somente para executor diferente do
+titular; nos demais casos, inclusive autoria ausente na API, aparece apenas a conta responsável.
 
 🔴 **Hidden não conta como filtro por padrão** — `_token`, `page` e `tab_id` não são filtro —, e o
 seletor guarda a pessoa escolhida exatamente num hidden. O acordeão do celular passou a mostrar só
@@ -721,6 +803,12 @@ Implementação e homologação pendentes; executar a [spec](redesign-implementa
 Conjunto visual definido, com verificação dos contratos reais antes de cada alteração.
 
 ## Log de progresso
+
+- 2026-11-18 — Ficha do usuário: profissão (rótulo da persona) e versão aceita de Termos/Privacidade no topo; bloco "Perfil de cadastro" ganhou nome completo, CPF formatado, telefone, e-mail com confirmação, data de cadastro, marketing e, por documento, versão + data + IP do último aceite (de `consent_logs`) contra a vigente. Novo controle "Clara (assistente IA)" libera/retira a conta da lista de piloto. Teste em `tests/Feature/Assistente/UsoRealAdminTest.php`; visual 1440/390 claro/escuro. ⚠️ As datas da ficha (`$fmtDataHora`) saem em UTC, sem converter para São Paulo — dívida anterior, não corrigida aqui.
+
+- 2026-10-20 — Revisada a categorização dos tempos: síncronas com processamento único; entrega diferida, Pesquisa Prévia e assistência com etapas correspondentes ao ciclo real, respeitando filtros.
+
+- 2026-10-20 — Corrigidos fuso da trilha, tempos independentes de protocolo/resultado/repasse e autoria redundante/desconhecida; validação isolada registrada na seção da trilha.
 
 - 2026-10-20 — Admin sem plantão: `users.avisos_admin_email = false` tira o e-mail dos avisos `*Admin` sem tirar o console (porta em `User::routeNotificationForMail`, chave na edição do usuário). Santiago e João ficam sem e-mail; só o Felipe recebe. Teste em `AvisosAdminEmailTest`.
 

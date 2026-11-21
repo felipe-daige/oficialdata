@@ -2,14 +2,14 @@
 status: concluido
 atualizado: 2026-06-24
 owner: OficialData
-tags: [produtos, score-fiscal, credito-reforma]
+tags: [produtos, score-risco, credito-reforma]
 ---
 
 # Score de Crédito IBS/CBS (Reforma Tributária) — Spec
 
 > Status (2026-06-24): **COMPLETO e em prod** — backend (config + `fatorCreditoRegime` +
 > `scoreCreditoReforma` + migration + persist + backfill 48 scores + `CreditoRiscoReformaService`)
-> **e frontend** (coluna "Crédito IBS/CBS" na lista `/app/score-fiscal`, card R$ no detalhe do
+> **e frontend** (coluna "Crédito IBS/CBS" na lista `/app/score-risco`, card R$ no detalhe do
 > fornecedor, explicador "Crédito IBS/CBS na Reforma" com base legal). 50 testes verdes.
 > Extensão do [Score Fiscal](README.md). Reaproveita `RiskScoreService`,
 > `participante_scores`, dados do EFD (`EfdNota`/`Participante`) e a camada de consultas.

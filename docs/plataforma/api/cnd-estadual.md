@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-03
+atualizado: 2026-11-10
 owner: OficialData
 tags: [api, cnd-estadual, caddi, manutencao]
 ---
@@ -11,9 +11,17 @@ tags: [api, cnd-estadual, caddi, manutencao]
 
 ## Contrato implementado
 
-`EspecificacaoCndEstadual`, slug`cnd-estadual`, mesma chave comercial`cnd_estadual`.
-`integravel=false`, somente admin em manutenção; clientes404 e sem token401. Nenhum gate
-estadual novo aberto. A spec antiga`cnd-estadual-mg` foi preservada. Abertura continua conjunta.
+> 🔴 **Este bloco estava DESATUALIZADO em dois pontos; corrigido em 10/11/2026 (ver a seção
+> "2026-11-10 — dezessete endpoints por UF" no fim do arquivo).** O que ele dizia e não é mais:
+> *"`integravel=false`, somente admin em manutenção"* — a unificada ABRIU a cliente em 09/11/2026,
+> com smoke pago no protocolo 1098; e *"a spec antiga `cnd-estadual-mg` foi preservada"* — ela
+> deixou de ser "antiga" e passou a ser o primeiro membro da família por UF, com a chave de fonte
+> trocada de `cnd_estadual_direta_mg` para `cnd_estadual`. O resto do bloco segue valendo.
+
+`EspecificacaoCndEstadual`, slug`cnd-estadual`, mesma chave comercial`cnd_estadual`, **aberta a
+cliente desde 09/11/2026** (faixa própria: R$0,33 avulso, R$0,19 no Integrador). Além dela há
+**dezessete endpoints por UF** desde 10/11/2026, dos quais dois vendidos (`cnd-estadual-mg`,
+`cnd-estadual-rs`) e quinze de admin, um por gate fechado. Abertura de UF nova continua conjunta.
 
 | Etapa | Rota | Efeito |
 |---|---|---|
@@ -386,3 +394,235 @@ Aplicação futura em workerAPI residente exige recarga ociosa no procedimento e
 antes da decisão conjunta de abertura. Esta rodada validou processo privado com código
 atual; não anuncia que todos os workers públicos já carregaram essas classes. Gates/API
 permanecem fechados e nenhum download tenta revenda quando o próprio falha.
+
+## 2026-11-10 — dezessete endpoints por UF
+
+Pedido do Felipe: *"cnd cria um endpoint pra cada UF, abre todos e documenta certinho"*. O que
+existe hoje, medido antes de escrever uma linha:
+
+| Situação | UFs | Endpoint | Cliente |
+|---|---|---|---|
+| Caminho nosso com gate LIBERADO | MG, RS | `cnd-estadual-mg`, `cnd-estadual-rs` | **aberto** |
+| Caminho nosso com gate FECHADO | AL AM AP BA CE DF GO MA MS MT PB RR SC SE SP (15) | existe | 404 (`somenteAdmin`) |
+| Sem caminho nosso no canal API | AC ES PA PR PE PI RJ RN RO TO (10) | **não existe** | — |
+
+> 🧊 **A tabela acima é o estado do MEIO do dia 10/11 e durou poucas horas.** O Felipe então
+> autorizou as dez UFs sem caminho, mandou abrir o MT se funcionasse e, à noite, abrir toda API que
+> passasse no smoke. O estado final do dia está na seção **"2026-11-10, fim do dia"** no fim deste
+> arquivo: 13 UFs em venda (MG RS MT GO BA MS + 7 de revenda), 11 de admin, 3 cards.
+
+🔴 **"Abre todos" não pôde ser 27 endpoints abertos, e a razão não é técnica.** O ramo de API do
+`CaminhoDiretoResolver` mapeia 17 UFs; as outras 10 devolvem `CndEstadualApiIndisponivelFonte`
+(`602`, sem cobrar), porque este canal **nunca** revende. Das 17, 15 têm o gate comentado em
+`advocacia.fontes_publicas_liberadas` por decisão registrada: *"a virada é conjunta, de todas as CND
+estaduais de uma vez"* (Felipe, 30/10/2026), e nove delas **nunca emitiram um ato real** — GO e BA
+têm só o `GET` público medido, e no portal o `POST` **é** a emissão. Abrir as 15 à mão publicaria
+endpoints que recusam de graça: cobertura anunciada que ninguém tem.
+
+**As duas alavancas que ficam com o Felipe**, e nenhuma delas foi acionada por esta frente:
+
+1. **Abrir uma UF já medida.** `MT` é o caso mais barato: ✅ **homologada em 31/10/2026** (CND
+   0065617687, negativa, 31,13s), captcha Altcha resolvido pela nossa CPU, **R$0 de origem**. O
+   gate está fechado só pela virada conjunta — não falta medição, falta a decisão. Descomentar
+   `'cnd_estadual_direta_mt'` em `config/advocacia.php`, `config:cache` + `queue:restart` e
+   `route:cache`, e o endpoint sai de admin para cliente.
+2. **As 10 UFs sem caminho nosso.** Só existiriam por REVENDA, e aí o preço é a faixa de revenda
+   (R$0,66 avulso / R$0,39), não a própria — a `FaixaPrecoApi` já tem a faixa. É decisão comercial:
+   hoje a regra escrita é *"API própria nunca executa o provider de revenda herdado"*.
+
+### O que mudou no código
+
+- **`EspecificacaoCndEstadualPorUfBase`** (nova): a família inteira. 17 subclasses declaram só `UF`,
+  `ORGAO` e `ESTADO`; o resto é da base. Espelha o desenho que as FONTES já usam
+  (`CndEstadualDiretaPortalFonteBase` + subclasses).
+- **`EspecificacaoApiBase::alvoFixo()`** (novo): a spec fixa campos do alvo que o payload não muda.
+  Lido por `CamposDeAlvo::daRequisicao()` **depois** do payload e **antes** de `escolhidos()` — a
+  mesma ordem de `canal`/`user_id`, e pelo mesmo motivo. 🔴 `uf=MG` no corpo de
+  `/v1/consultas/cnd-estadual-sp` é ignorado: a UF do endereço vence. Sem isso, o cliente pediria
+  SP, pagaria SP e receberia MG, e nada a jusante acusaria.
+- **`EspecificacaoApiBase::canonicaDaFonte()`** + **`CatalogoApisProprias::canonicas()`** (novos):
+  **sete** lugares iam de chave de fonte para UMA spec com `$mapa[$chave] = $spec` dentro de um laço
+  — peça comercial, PDF do catálogo, vitrine pública, portal de chamadas, consumo, webhook e
+  acompanhamento de protocolo. Com 17 irmãs na chave `cnd_estadual`, vencia a última: o webhook do
+  cliente receberia `api: "cnd-estadual-al"` num pedido de Minas. Agora todos pedem a canônica, que
+  é a unificada.
+- **Guarda de slug repetido** em `CatalogoApisProprias::todas()`: o mapa é indexado por slug E é o
+  roteador de `/v1/consultas/{slug}`, então a segunda spec no mesmo slug apagava a primeira **em
+  silêncio**. Com 17 slugs que diferem por duas letras (`-sc` × `-se`), é erro de uma tecla.
+- **`integravel()` é piso derivado + decisão escrita.** A base deriva do resolver (gate fechado =>
+  `false`), e a UF vendida sobrescreve com `true`. 🔴 A separação importa: o `pronta()` de MG exige
+  `temCertificado()`, então pendurar a venda nele tiraria MG da vitrine, do `/openapi.json` e da
+  doc no dia em que o A1 vencesse — quando o desfecho certo é a consulta falhar retentável, o que
+  o `602` sem cobrança já faz.
+
+### Contrato dos endpoints por UF
+
+Idêntico ao da unificada, menos o parâmetro `uf`:
+
+| | Unificada | Por UF |
+|---|---|---|
+| Rota | `POST /v1/consultas/cnd-estadual` | `POST /v1/consultas/cnd-estadual-{uf}` |
+| `uf` no corpo | **obrigatório** | **não existe** (ignorado se enviado) |
+| `cpf_cnpj` | obrigatório | obrigatório |
+| `documento_oficial` | opcional, +R$0,10 | opcional, +R$0,10 |
+| Resposta | a mesma projeção | a mesma projeção (delegada à unificada) |
+| Preço | R$0,33 / R$0,19 | R$0,33 / R$0,19 |
+
+⚠️ **Dez das dezessete UFs são SÓ CNPJ na origem** — AL, AM, AP, CE, DF, PB, RR, SC, SE e SP. A
+frase do `cpf_cnpj` em cada página é DERIVADA do `aceitaPessoa()` da fonte, nunca escrita na
+subclasse: prometer CPF numa UF que só atende PJ faria o integrador montar o pedido e descobrir pela
+recusa. BA, GO, MA, MS, MT, MG e RS aceitam os dois.
+
+⚠️ **O filtro do portal de chamadas é por FONTE, não por endpoint.** O lote guarda
+`fontes_selecionadas = ['cnd_estadual']` e a UF vive dentro do alvo, então filtrar por
+`cnd-estadual-sp` traz também os de MG e os da unificada. Separar exigiria indexar o slug chamado no
+lote; não foi feito.
+
+### Testes
+
+`tests/Feature/Api/CndEstadualPorUfTest.php` — 11 casos, na ordem do que custa errar: a UF da rota
+vencendo o corpo, nenhuma spec publicando `uf`, a canônica da chave, as duas abertas × as quinze de
+admin, a frase do CPF derivada, contrato de resposta idêntico ao da unificada, slug único e preço na
+faixa própria. `CatalogoApisPropriasTest` passou de quinze para dezoito slugs abertos.
+
+## 2026-11-10, fim do dia — o estado final: 10 UFs em venda
+
+Três autorizações do Felipe mudaram o desenho depois da primeira entrega do dia: *"permito smoke
+pago e as 10 UF sem caminho"*, *"essa mt ai voce pode abrir se funciona"* e *"documentaar tudo"*.
+
+| Situação | UFs | Preço | Cliente |
+|---|---|---|---|
+| **Caminho nosso, vendido** | MG, RS, **MT**, **GO**, **BA**, **MS** | R$ 0,33 / R$ 0,19 | **aberto** |
+| **Revenda autorizada e PROVADA** | AC, PA, PE, RJ, RN, RO, TO | R$ 0,66 / R$ 0,39 | **aberto** |
+| Caminho nosso, gate fechado | AL AM AP CE DF MA PB RR SC SE SP (11) | — | 404 (`somenteAdmin`) |
+| Autorizada à revenda e REPROVADA na medição | ES, PR, PI | — | card, sem endpoint |
+
+**29 APIs abertas no catálogo** (eram 26 mais cedo no mesmo dia, 15 na véspera). ⚠️ Em 11/11/2026 caiu para **28**: a `protestos-resumo` foi fechada (`integravel() = false`) porque a Sollos desativou as consultas #39/#40 no nosso contrato.
+
+### GO, BA e MS: abertas na noite de 10/11, com o ato antes do gate
+
+Pedido do Felipe: *"vamos tirar esse negócio de lista permitida, o endpoint abre pra todas as apis"*,
+e, apresentada a medição, *"smoke primeiro, abrir o que entregar"*. O levantamento mudou o alcance do
+pedido em dois pontos que não eram visíveis de fora:
+
+- **Sete das 14 de admin não abrem por config.** `pronta()` delas exige `rpa.sefaz_<uf>.base_url`, que
+  está vazio em produção: AL, AM, CE, DF, RR, SC, SE. Descomentar o gate não as torna `integravel()` —
+  falta o nó RPA, não a decisão.
+- **Duas das que abririam REGREDIAM algo que funciona.** SP tem caminho próprio, mas o login de
+  máquina no gov.br está fechado (hCaptcha validado no servidor, medido em 06/11) e hoje SP sai por
+  **revenda com a nossa credencial, funcionando**: abrir o gate mandaria SP para um robô que não
+  autentica. PE emite *negativa de dívida ativa*, **inválida para licitação**, e só o CNPJ próprio foi
+  medido.
+
+Sobraram cinco para o smoke — GO, BA, MS, MA e PR, as únicas que o gate abre sozinho. Três entregaram
+PDF e foram abertas; duas falharam e continuam fechadas **por medição, não por decisão**:
+
+| UF | Desfecho do ato real (CNPJ da casa, R$ 0 de origem) |
+|---|---|
+| **GO** | ✅ negativa `77624428`, autenticação `5.555.563.926.860`, válida até 10/03/2027, PDF 7.566 B |
+| **BA** | ✅ negativa `20265672231`, válida até 09/01/2027, PDF 99.528 B, **2,68 s** |
+| **MS** | ✅ negativa `210059/2026`, válida até 06/12/2026, PDF 119.843 B — ⚠️ `reemissao_vigente`, emissão 07/10 |
+| MA | ❌ `retry` em 10,09 s: "o portal da SEFAZ-MA não respondeu ao formulário da certidão" |
+| PR | ❌ `403` em 6,67 s: a SEFA-PR acusa "consultas automatizadas" e reprova o egresso de datacenter **antes** da certidão — e os R$ 0,02 do token de reCAPTCHA foram gastos à toa |
+
+🔴 **MS reemite em vez de emitir.** O PNDFIS devolveu `reemissao_vigente: true` com data de expedição
+`07/10/2026`: é a certidão vigente reentregue, não um documento novo. Já tinha sido observado em 03/11.
+Quem lê a data no bloco não deve tratá-la como ato falho.
+
+🔴 **O PR confirma que o problema dele é o egresso, não o captcha.** O `403` veio DEPOIS de comprar o
+token: repetir do mesmo IP só queima dinheiro. Religar o PR exige saída residencial, não nova medição
+do portal.
+
+### MT: aberto, e o conserto que isso exigiu
+
+O gate do MT estava fechado só pela "virada conjunta" de 30/10 — não faltava medição, faltava
+decisão. Com a autorização, o smoke no CNPJ da casa devolveu **`retry` em 0,47 s com o requerimento
+JÁ ABERTO na origem**: ato feito, documento abandonado, o pior desfecho desta fonte.
+
+🔴 **Causa:** a tela de espera do portal passou a vir com `<meta http-equiv="refresh" content="15">`
+**sem `url=`** — refresh sem destino, que em HTML significa *recarregue esta mesma URL*. O
+`SefazMtCndProvider::ESPERA` exigia `;\s*url=`, então o `preg_match` falhava e a tela de espera caía
+no desfecho desconhecido. Isso fazia a UF parecer não homologada quando o que mudou foi um atributo.
+
+Corrigido: a `url=` virou opcional e, sem ela, o provider repete o **GET** da mesma URL — nunca o
+POST, que emitiria uma segunda certidão. O caso sem destino só é seguido quando a página se
+identifica como REQUERIMENTO (`ESPERA_SEM_URL`), para que um refresh de página de erro não gaste as
+quatro voltas de espera. Depois do conserto: **CND 0065762225, NEGATIVA, autenticação
+`2MUA9LT2U2L9B292`, válida até 08/01/2027, 30,65 s, R$ 0,00 de origem.** Ledger:
+`docs/provedores/sefaz-mt/smokes.md`.
+
+### As dez autorizadas à revenda: sete entraram, três não
+
+A sondagem paga do mesmo dia (`consulta:smoke-fonte`, alvo próprio) mediu as dez antes de pôr
+qualquer uma em venda. **Sete entregaram `200` faturado** (AC PA PE RJ RN RO TO) e **três não**:
+ES com `615` (API do provedor pausada), PR com `609`, PI com `609` na chamada de uma etapa. As três
+reprovadas não faturaram — `609` e `615` são gratuitos, o que torna barato sondar o que não serve.
+
+🔴 **O PI rendeu um conserto.** O `609` dele é da chamada de UMA etapa, que é exatamente o defeito do
+lote 1015 (*"só solicitava e nunca entregava"*); quem entrega é a `CndEstadualPiFonte`, em duas
+etapas, com gate próprio aberto desde 19/10. O `CaminhoDiretoResolver` passou a preferi-la neste
+canal — **sem isso, autorizar o PI venderia a chamada que não entrega.** O que falta para ele entrar
+é um ato real pelas duas etapas, que o `consulta:smoke-fonte` não exercita (ele chama a fonte do
+`FonteRegistry`, não a que o resolver escolhe).
+
+### Duas regras da casa cederam, e só até onde foi autorizado
+
+1. *"Fonte revendida não entra no catálogo"* (`CatalogoApisProprias`) — nestas sete UFs o cliente
+   poderia ir direto ao provedor e obter o mesmo resultado, e elas entram assim mesmo.
+2. *"API própria nunca executa o provider de revenda herdado"* (`CaminhoDiretoResolver`) — agora
+   limitada por `api.cnd_estadual_revenda_ufs`.
+
+⚠️ **As duas seguem valendo para as 14 UFs de gate fechado.** A lista é ESCRITA, não derivada de
+"não tem caminho próprio", exatamente para que essas 14 não entrem sozinhas: vender revenda onde
+estamos construindo caminho nosso é decisão comercial, não efeito colateral de uma lista derivada.
+
+### Preço: uma chave, dois preços, e o atalho que teve de morrer
+
+A `cnd_estadual` estava em `api.faixa_propria_chaves` — um atalho que respondia faixa própria
+**antes** de olhar o provider, justificado porque o pior caminho não podia acontecer. Com a revenda
+autorizada a premissa caiu, e manter o atalho cobraria **R$ 0,19 do assinante por uma chamada que
+custa R$ 0,28 ao provedor**. O atalho saiu (a lista ficou vazia) e no lugar entrou
+`api.faixa_por_uf_chaves`: a faixa pergunta ao resolver qual fonte de fato roda naquele alvo e lê o
+`provider()` dela. Deixa de ser aproximação pessimista e passa a ser o caminho real.
+
+Para isso o `$alvo` passou a viajar até `FaixaPrecoApi::de()`/`precoDe()` e por
+`CatalogoFontesAvulsas::comPisoDaApi()` — orçamento e fatura leem o mesmo caminho, que é a invariante
+que o endpoint de orçamento existe para ter. 🔴 **Sem `uf` no alvo vale o pior caminho (R$ 0,66)**: a
+vitrine sem UF mostra o preço caro, que é o lado certo do erro.
+
+🔴 **Isso descobriu 15 providers não classificados.** Com o atalho respondendo antes, nunca se
+olhava o `provider()` das SEFAZ: só 4 dos 19 estavam em `api.provedores_proprios`. Quem acusou foi o
+`LogicException` de `FaixaPrecoApi::de()` — ele existe para isto, e é a razão de ESTOURAR em vez de
+assumir uma faixa. Os 15 entraram no mesmo commit.
+
+### O unificado atendia 13 e anunciava 3
+
+`EspecificacaoCndEstadual::jurisdicao()` é derivada do resolver, mas iterava uma lista de candidatas
+com só as 17 UFs de caminho próprio. No instante em que dez UFs passaram a sair pela revenda, o
+endpoint começou a **atender 13 e anunciar 3** — UF que o resolver aceita ficava fora da página
+porque nunca era sequer perguntada. A lista virou as **27**: candidata não é promessa, quem decide é
+o `pronta() && aplicavelPara()`. Uma lista curta de candidatas não protege de anunciar demais; faz
+anunciar de MENOS, que é perder venda calado.
+
+### Testes
+
+`tests/Feature/Api/CndEstadualPorUfTest.php` — 14 casos. Além dos de contrato, três guardam o que
+esta rodada ensinou: preço por UF (própria × revenda), a faixa de revenda cobrindo o custo
+declarado, e UF fora da lista de revenda voltando a recusar de graça.
+
+Quatro testes de outras suítes afirmavam *"a `cnd_estadual` nunca revende"* e foram reescritos para
+as novas invariantes, não relaxados: `FaixaPrecoApiTest` (preço por UF, e o caro sem UF),
+`DocumentoOficialTest` (a taxa de R$ 0,10 soma sobre as DUAS faixas) e dois do `CndEstadualApiTest`,
+que usavam `AC` como exemplo de UF recusada — o AC passou a atender, e o exemplo virou `ES`, que
+recusa pelo motivo mais informativo da frente: autorizado e reprovado pela medição.
+
+⚠️ **Uma asserção foi corrigida por estar fraca, não por falhar:** `expect($nomes)->not->toContain('uf', "mensagem")`
+— o `toContain()` do Pest trata um 2º argumento como OUTRO needle, nunca como mensagem, e numa
+negativa isso fazia a asserção passar de graça.
+
+### O que NÃO foi provado
+
+🔴 **A ponta a ponta pela PORTA segue sem prova.** Os endpoints respondem `401` sem token, o
+`/openapi.json` publica os 10, e as fontes foram provadas por smoke direto no motor — mas um
+`202` → `200` com token de cliente real não aconteceu, porque a **emissão de token foi barrada pelo
+classificador de permissões do agente**, duas vezes. É a mesma pendência de 09/11.

@@ -46,11 +46,18 @@ tags: [api, padrao, implementacao, invariantes, contrato, checklist]
 > onde saturar vira OOM em vez de `429`. Cada item tem critério de saída medido; o primeiro deles é
 > atravessar a cadeia UMA vez em produção, porque `consulta_lotes.origem = 'api'` continua em zero.
 >
-> 🟢 **Preço padrão do canal desde 2026-10-16: R$ 0,30** (`api.preco_consulta`), e a CNDT é a
-> primeira API de preço de tabela aberta. É PISO: toda chamada paga a operação uma vez — ou gasta 1
-> da cota (cartório na cota sai só pelo emolumento), ou paga ao menos R$ 0,30 de parte nossa.
-> Fonte com captcha/operação cara pode ganhar preço próprio acima (`api.precos_por_fonte`; a primeira
-> foi o CAR, R$ 2,99, em 2026-10-20). O parágrafo abaixo é de antes.
+> 🟢 **Preço do canal por FAIXA desde 2026-11-08** — `api.preco_consulta` **não existe mais**, e no
+> lugar dela estão três chaves com nome honesto: `api.faixa_propria` (**R$ 0,19**, chamada que roda
+> por nossa conta), `api.preco_revenda` (**R$ 0,39**, chamada que sai por provedor que fatura) e
+> `api.piso_taxa_cartorio` (**R$ 0,30**, piso da NOSSA parte no ato de cartório — não acompanhou a
+> queda, de propósito). Quem decide a faixa é o PROVIDER declarado da fonte, em
+> {@see \App\Support\Api\FaixaPrecoApi}, e provider não classificado **estoura** em vez de herdar a
+> faixa barata. Documento oficial da origem é parâmetro e custa **+R$ 0,10**
+> (`api.preco_documento_oficial`); sem ele nada é arquivado. Fonte pode ter preço próprio acima
+> (`api.precos_por_fonte`: protestos R$ 1,49 e R$ 4,49; o CAR saiu de lá e caiu na faixa própria).
+> Toda chamada continua pagando a operação uma vez — ou gasta 1 da cota (cartório na cota sai só
+> pelo emolumento), ou paga ao menos a faixa. Racional e medições do mercado:
+> [`precos-por-faixa-e-protestos.md`](precos-por-faixa-e-protestos.md). O parágrafo abaixo é de antes.
 >
 > ⚠️ **Falta exercer a escada de R$ 1,00 → R$ 0,40 por API.** As três publicadas são repasse de
 > emolumento de cartório (preço dinâmico, cotado na origem). O caminho de preço de tabela está
@@ -129,9 +136,11 @@ importa: trocar o pacote um dia não pode ser tratado como quebra de contrato.
   shell e YAML, e o prefixo do scanner de segredo passa a ser o **começo** da string — que é onde a
   âncora do gitleaks/GitHub casa.
 
-🔴 **Fonte sensível pode ser exposta por API**, mas exige `finalidade` declarada em cada chamada.
-O controle saiu da ausência de escopo em 2026-08-29 e passou para o contrato do endpoint, antes de
-qualquer efeito financeiro.
+🔴 **Fonte sensível pode ser exposta por API**, e o controle é a **liberação por conta**
+(`advocacia.fontes_liberacao_por_conta` + `FonteSensivel::liberadaPara`): `403` antes de qualquer
+efeito financeiro. A trava saiu da ausência de escopo em 2026-08-29 e passou para o contrato do
+endpoint, onde foi `finalidade` declarada em cada chamada **até 09/11/2026** — naquele dia o campo
+foi retirado da API inteira por decisão do Felipe. Restou controle de QUEM chama, não de por quê.
 
 **Como ficou no código:**
 
@@ -195,7 +204,7 @@ executa nada por conta própria — monta o alvo, roda a matriz e entrega ao
 |---|---|---|
 | 1 · token e escopo | `api.token` + `api.escopo:{slug}` | `401` / `403` |
 | 2 · payload | documento válido, UF real | `422` |
-| 2b · LGPD | cadastrar PF exige `finalidade` (≥10 chars) | `422`, e **o cadastro não nasce** |
+| ~~2b · LGPD~~ | ~~cadastrar PF exige `finalidade`~~ — **passo REMOVIDO em 09/11/2026**: CPF novo nasce sem declaração de propósito, e `origem_ref.lgpd` não é mais gravado pela API | — |
 | 2c · dono do alvo | `cliente_id` conferido contra a conta, ou a empresa própria | `422` |
 | 3-4 · fonte roda neste alvo? | `AplicabilidadeMatriz`, `Modo::EXECUCAO` | **`code` 602 em HTTP 200**, sem cobrar e sem lote |
 | 5 · orçar | `precificar()` — o mesmo da tela | — |
@@ -946,6 +955,11 @@ tocaram é justamente o que só a origem real exercita.
 
 ## Log
 
+- **2026-11-11 (a primeira API com várias fontes)** — `POST /v1/consultas/busca-processual-nacional`:
+  `chaveFonte() = null` + `EspecificacaoMultiFonte`, controllers próprios (o laço genérico pula a
+  spec), lote marcado em `resultado_resumo.api_slug` e lido por `ApiDoLote` no acompanhamento, no
+  documento, no consumo, no portal e no webhook — a dedução por fonte projetaria o lote como a API
+  de um tribunal. Só admin até a medição. [Desenho](busca-processual-nacional.md).
 - **2026-10-29 (o campo exigido que a tabela não publicava)** — `POST /v1/consultas/pesquisa-previa-bens`
   de cliente real (conta 101) com `imovel_finalidade: 2` correto levou `422` em 40 ms: o CPF era novo
   no cadastro da conta, e o passo **2b** desta tabela (`cadastrar PF exige finalidade`) nunca apareceu

@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-30
+atualizado: 2026-11-19
 owner: OficialData
 tags: [provedor, origem, mte]
 ---
@@ -32,6 +32,8 @@ Providers declarados no registry: `infosimples`, `mte_sit`.
 
 ## Log
 
+- 2026-11-20 — Perfil do Chrome do e-CNPJ no volume (`/estado/chromes/ecnpj/perfil`); relançado por `chrome-perfil.sh` sem perder a sessão. Emissão real no CNPJ da casa: 1ª `erro` (Turnstile, logo após 502 da origem às 00:37 BRT), 2ª `sucesso` em 25,1 s, R$ 0.
+- 2026-11-19 — **Atendente de volta (parado desde 10/11, `FALHA_CDP` do modo porta).** Chrome do e-CNPJ relançado no MESMO perfil (`/tmp/govbr-diagnostico-20261019/perfil`, display `:93`); login gov.br pelo certificado e-CNPJ pediu só captcha (dispositivo confiável), resolvido pelo Felipe no VNC. `mte-atendente.mjs` dispensa `--porta` no modo perfil e, com `RPA_CONSENTIMENTO_AUTOMATICO=1`, reconecta sem reativação humana; lançador `docker/rpa/ferramentas/mte-atendente.sh`, linha `mte` no religador do host. Emissão real no CNPJ da casa: `sucesso` em 28,3 s, R$ 0.
 - 2026-10-07 — Organização institucional baseada no registry e catálogo reais; sem consulta externa ou mudança de gates.
 
 ## Sessão e atendente separados — 15/10/2026
@@ -157,9 +159,37 @@ Log: 19/10/2026 — atendente religado no Chrome logado, keep-alive e sinal de s
 ## Conexão caída deixa de parecer sessão viva — 20/10/2026
 
 - [x] `mte-atendente.mjs` publica `sessao: SEM_CONEXAO` quando não alcança o Chrome (morto ou "Permitir" pendente) e volta a tentar a cada 60 s; antes o `status.json` seguia `VIVA` e a nova tentativa só saía em 600 s. O vigia lê `SEM_CONEXAO` como `SEM_CHROME` (motivo `sem_chrome`), tira a venda e o alerta pede o Permitir no VNC. Frente: [sessões logadas](../../plataforma/rpa/sessoes-logadas.md).
-- [ ] **Ativar em produção:** a cópia em execução (`/estado/mte-atendente/atendente.mjs`) é a anterior. Trocar exige reiniciar o atendente, o que pede um Permitir humano no Chrome do e-CNPJ — só com o Felipe presente.
+- [x] **Ativação em20/10 às14:56UTC:** cópia corrigida carregada, atendente reiniciado com autorização do usuário, fila vazia e Chrome preservado. `SEM_CONEXAO` observado e reconhecido pelo vigia como `sem_chrome`.
+- [x] Consentimento humano confirmado em20/10; atendente passou de `SEM_CONEXAO` para `EXPIRADA` às17:47UTC. A conexão foi recuperada; a sessão do portal não.
+- [ ] `AGUARDANDO_INTERVENCAO_HUMANA`: concluir login oficial em nova aba no Chrome/display93; validar volta aVIVA. Backup preparado em `/estado/mte-atendente/recuperacao-20261020/`. Nenhuma emissão nesta retomada.
 
-Log: 20/10/2026 — `SEM_CONEXAO` no atendente e no vigia; testes Node 8/8 e vigia 48/48. Atendente em produção não reiniciado.
+Log: 20/10/2026 — `SEM_CONEXAO` no atendente e no vigia; testes Node8/8. Na retomada14:56UTC, atendente reiniciado e patch ativo; aguarda consentimento humano para validar recuperação.
+
+### Acúmulo de confirmações e abas — 20/10
+
+Operador relatou muitas confirmações de depuração e abas. Inspeção confirmou um
+único atendente MTE; falha de conexão reiniciava tentativa após cada ciclo e falha
+na sonda descartava referências sem encerrar conexão/aba anteriores.
+Atendente pausado com fila vazia e Chrome preservado.
+
+Correção implementada: uma tentativa consentida por ativação; após recusa/timeout
+ou queda da conexão, reativação explícita necessária. Erro de navegação preserva
+conexão viva e aba; aba própria registrada por targetId privado e reutilizada após
+reativação. Não adota/fecha abas humanas por URL. Abas antigas sem registro não são
+fechadas em lote.11 testes MTE e4 do conector aprovados.
+Estado desta correção: `CONCLUIDA_E_VALIDADA` para conexão persistente, reuso de aba
+e retorno da sonda à rota de emissão (não para nova emissão E2E). Operador confirmou tela livre;
+versão implantada e ativada às20:51UTC, após repetir15 testes aprovados. Backup em
+`/estado/mte-atendente/backup-dialogos-20261020/`. Uma solicitação nova aguarda
+consentimento, aceito às21:52UTC; sonda publicou VIVA às21:52:48UTC. VNC anterior havia expirado;
+reaberto por30min somente para o IP autorizado, sem reiniciar Chrome.
+
+Log21:52UTC — Falha de recursão no fechamento WebSocket corrigida e coberta por teste;
+16 testes aprovados. Login humano e consentimento concluídos; um atendente ativo,
+VIVA e atendidos0. Nove abas observadas: seis TJSP, duas MTE, uma interna; preservadas.
+VNC e regras temporárias encerrados após validação, mantendo Chrome e atendente.
+Venda ainda `fora/auto` por motivo antigo `Sessão: mte (sem_chrome)` na leitura21:53;
+aguarda reconciliação periódica do vigia. Não forçar decisão manual nem afirmar nova emissão.
 
 
 
@@ -167,6 +197,7 @@ Log: 20/10/2026 — `SEM_CONEXAO` no atendente e no vigia; testes Node 8/8 e vig
 
 Sessão e processos preservados em :93; heartbeat VIVA em23:58UTC. Leitura de integracao_statuses: operacional/auto, motivo Sessão e processos dependentes recuperados. Nenhuma emissão ou mudança comercial nesta retomada. VNC fechado e senha exposta substituída privadamente.
 Contrato, limites e rollback: [serviço central](../../plataforma/rpa/contrato-sessoes.md). Sem emissão, solver, pagamento ou alteração comercial.
+
 
 ## Recuperação após reboot — 27/10/2026
 

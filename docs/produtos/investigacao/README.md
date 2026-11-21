@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-26
+atualizado: 2026-11-20
 owner: OficialData
 tags: [produtos, investigacao, busca-de-bens, advocacia]
 ---
@@ -2623,6 +2623,8 @@ sobrenome. Vale para a descoberta na abertura, o prefill da consulta nova e o `d
 quadro (que também troca o título da investigação quando ele era o nome abreviado).
 
 ## Log de progresso
+
+- 2026-11-20 — Drawer da investigação completa: “Role para ver mais” acima do card de total/botões (`data-mp-rodape`), card encostado na borda sem a lista vazar por baixo e hint duplicado removido; revisão 1280/390 px claro/escuro em página isolada.
 
 - 2026-10-14 — Cotas investigativas no canvas e cota ordinária dos jurídicos: reserva antes da chamada, estorno em falha/resposta desconhecida ou sem nome, uso justo de 50/dia no Ilimitado; regressões com ponte simulada, sem chamadas externas. Regras comerciais em `docs/comercial/precos-planos/README.md`.
 

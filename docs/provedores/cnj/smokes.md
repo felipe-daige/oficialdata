@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-16
+atualizado: 2026-11-18
 owner: OficialData
 tags: [provedor, evidencias, cnj]
 ---
@@ -156,8 +156,125 @@ Falha reproduzida por2 testes antes da correção.73 testes/423 asserções apro
 
 Log16/10/2026: corrigida classificação de espera como falha após expansão DataJud; silêncio e falhas reais permanecem independentes.
 
+## 2026-10-20 — supervisão dos dois PDPJ
+
+Às15:09UTC, pdpjprocessos e pdpjseeu enviaram SEM_CHROME, relatos aceitos. Nenhuma consulta/solver/custo, perfil preservado e fechado. Não é recuperação da sessão nem prova de cobertura comercial.
+
 
 ## Infraestrutura central — 20/10/2026, retomada noturna
 
 Em23:57UTC, GET nas entradas PDPJ processos e PDPJ SEEU em abas próprias do serviço comLease chegou ao broker sso.cloud.pje.jus.br. Sem autenticação confirmada, pesquisa ou extração. Keep-alive reativado na cópia persistente.
 Contrato, limites e rollback: [serviço central](../../plataforma/rpa/contrato-sessoes.md). Sem emissão, solver, pagamento ou alteração comercial.
+
+## 2026-11-01 — classificação documental PF do kit
+
+SEEU tem contratos diferentes: caminho público próprio consulta CNJ conhecido; revenda pode declarar documento, mas a prova 200 histórica com CNPJ não valida CPF. Consulta própria por CNJ não é descoberta nacional documental. Manter fora da admissão automática PF e não prometer certidão ou antecedentes completos.
+
+Referências: [contrato SEEU nesta ficha](README.md#seeu-público-próprio-por-cnj--14102026) e `CnjSeeuProcessosFonte`. Revisão local; nenhuma nova chamada/consulta/emissão ou gasto. Preset PF não foi habilitado.
+
+## 2026-11-18 — PDPJ por tribunal pelo Laravel de produção
+
+R$ 0,00 (origem gratuita, sem captcha). Caminho inteiro: `PdpjProvider` → `PdpjTransporte` → atendente no
+`rpa-1` → aba própria no Chrome `:90`. Controle positivo = CNPJ do INSS (autorizado como controle); negativo
+= nosso CNPJ. Sem nomes nem documentos de partes no registro.
+
+| Tribunal (JTR) | INSS | Nosso CNPJ |
+|---|---|---|
+| TJES (808) | Positiva, 31.510, 100 na página, alvo achado na parte, 0,8 s | Negativa (`404` "Não foram encontrados registros"), 0,2 s |
+| TJPI (818) | Positiva, 41.450, 0,6 s | Negativa, 0,4 s |
+| TJRS (821) | Positiva, 247.380, 0,6 s | Negativa, 0,4 s |
+
+Página 2 do TJES pelo cursor `searchAfter`: 100 processos, 1,2 s. Amostra de 100 do TJES: todas as linhas
+`TJES`, 96 com uma tramitação e 4 com 1º e 2º grau. Liberadas na mesma data.
+
+## 2026-11-18 — PDPJ: TJAM e TJPR pelo Laravel de produção
+
+R$ 0,00. Mesmo caminho e mesmos alvos da entrada anterior. Sondagem do transporte antes do cadastro: as duas
+relações vieram só com a sigla do tribunal pedido (a guarda não recusou nada).
+
+| Tribunal (JTR) | INSS | Nosso CNPJ |
+|---|---|---|
+| TJAM (804) | Positiva, 96.654, 100 na página, 0,6 s | Negativa, 0,4 s |
+| TJPR (816) | Positiva, 144.857, 100 na página, 0,6 s | Negativa, 0,6 s |
+
+TJAM: a amostra de 100 traz a origem `1000` (Juizados de Manaus, a fatia que o DJEN mostra no Projudi) ao lado
+da `0001` — a base do PDPJ não sofre o recorte de "acervo migrado" que tirou o e-SAJ da varredura em 06/11.
+Medido também, R$ 0: STJ (300) e STF (100) misturam tribunais e TRF1 (401) mistura TRF6 → guarda recusa; TRT
+(502/503/515) e TST (500) dão `404` → JT segue na CEAT. Liberadas na mesma data.
+
+## 2026-11-18 — PDPJ: CPF em laço fechado nos cinco tribunais
+
+R$ 0,00. Método: da relação do controle (INSS) no tribunal, ler o CPF de uma parte PF no índice do PDPJ, buscar
+pelo CPF no MESMO tribunal e exigir o mesmo processo de volta. Nenhum CPF, nome ou número de processo registrado.
+
+| Tribunal | Transporte (3 CPFs) | Laravel (`PdpjProvider`, 1 CPF) |
+|---|---|---|
+| TJES | 3/3, só `TJES`, 0,4–0,6 s | mesmo processo, alvo achado na parte |
+| TJPI | 3/3, só `TJPI` | idem |
+| TJRS | 3/3, só `TJRS` | idem (43 processos, 42 com o alvo; 1 sigiloso sem partes) |
+| TJAM | 3/3, só `TJAM` | idem |
+| TJPR | 3/3, só `TJPR` | idem |
+
+15/15. `consultas.providers.pdpj.pessoas` passou a `['PJ', 'PF']` na mesma data. Negativo PF não medido em
+separado: o `404` é o mesmo contrato do negativo de CNPJ.
+
+## 2026-11-18 — PDPJ: STJ pela tramitação, e o mapa dos 33 tribunais
+
+R$ 0,00. O filtro `tribunal=<JTR>` casa a **tramitação**, não o `siglaTribunal` (que é a origem do processo).
+STJ (300): 200/200 linhas em duas páginas com tramitação `STJ` (grau `SUP`), vindas de TJs e TRFs; total 160.442
+no controle; nosso CNPJ `404`; CPF em laço fechado 3/3 pelo transporte e 1/1 pelo Laravel. STF (100): só 24/100
+com tramitação `STF` — filtro frouxo, fica fora.
+
+Página 1 do controle em todos os JTR (critério: linha com tramitação do tribunal pedido):
+
+| Grupo | Resultado |
+|---|---|
+| 27 TJs (801–827) | 100/100 em todos; TJRR traz 2 linhas **sem** tramitação (aceitas pela sigla do processo) |
+| TRF1–TRF6 (401–406) | 100/100 em todos; TRF1 e TRF6 se misturam no `siglaTribunal` (80/20, 87/13), não na tramitação |
+| Tramitação alheia na linha | STJ em TJAM, TJBA, TJRR, TJSP, TRF1, TRF3; TRF5 no TJAL; CJF no TRF3/TRF6 |
+
+🔴 Bug corrigido no mesmo dia: o card escolhia a tramitação ativa de grau mais alto de **qualquer** tribunal — 1 em
+100 linhas do TJAM e do TJPR mostrava a Presidência do STJ. `PdpjProvider::linha()` agora usa só as tramitações do
+tribunal pedido, e a guarda recusa linha que não tem nem a sigla nem uma tramitação dele.
+
+## 2026-11-18 — PDPJ de reserva: 22 TJs e TRF1–TRF6 provados antes de ligar
+
+R$ 0,00. Mesmos alvos e método (positivo = controle; negativo = nosso CNPJ; CPF de parte PF do índice → busca
+pelo CPF devolve o mesmo processo, só com linhas do tribunal pedido). Medido pelo transporte antes do
+`config:cache`; as 7 reservas que a composição incluiu foram refeitas pelo `PdpjProvider` depois.
+
+| Grupo | Positivo | Proteção | Nosso CNPJ | CPF laço fechado |
+|---|---|---|---|---|
+| 22 TJs (AC AL AP BA CE DFT GO MA MT MS MG PA PB PE RJ RN RO RR SC SE SP TO) | 22/22 (`200`, de 441 no TJRR a 1,3 mi no TJSP) | 100/100 em todos | `404` em todos | 69/69 |
+| TRF1–TRF6 | 6/6 | 100/100 | `404` | 18/18 |
+
+Total CPF: 87/87. Pelo Laravel, depois de ligar: TJPA, TJPB, TJRN, TJRR, TJTO, TRF2, TRF3, mesmo processo e
+alvo achado na parte nos 7.
+
+## 2026-11-18 — PDPJ de reserva por grau
+
+R$ 0,00. O portal não filtra grau (parâmetros do bundle: `tribunal`, `cpfCnpjParte`, `oabRepresentante`,
+`numeroProcesso`, `searchAfter`), então a variante `_gN` varre a relação do tribunal até 20 páginas e guarda os
+processos com tramitação no grau pedido. Pelo `PdpjProvider`, antes de ligar:
+
+| Variante | Controle | Nosso CNPJ | CPF laço fechado |
+|---|---|---|---|
+| TJRO g1 | 1.962 só do 1º grau, parcial (acima de 2.000), 12 s | negativo | mesmo processo |
+| TRF5 g1 | 1.984, parcial, 14 s | negativo | mesmo processo |
+| TJPB g2 | 281, parcial | negativo | mesmo processo |
+| TJRR g2 | 32, completa, 3 s | negativo | mesmo processo |
+| TJPA g2 | 386, parcial | negativo | mesmo processo |
+| TJSE g2 | 141, parcial | negativo | mesmo processo |
+| TRF6 g2 | 102, parcial | negativo | mesmo processo |
+
+O resultado detalha 100 e conta todos; "parcial" vira frase no card. Ligado: CNPJ usa TJPA/TJPB/TJRR/TJSE g2,
+TJRO/TRF5 g1; CPF usa TJRO g1, TJSE g2, TRF5 g1, TRF6 g2.
+
+## 19/11/2026 — segunda sessão PDPJ (Chrome :97), login pelo certificado
+
+| Quando (UTC) | Gasto | Resultado |
+|---|---|---|
+| 03:39–03:42 | R$ 0,12 (solver, 6 rodadas, livro `relogin-livro.jsonl`, grupo `pdpj-reserva`) | hCaptcha aceito; gov.br parou na verificação em duas etapas (perfil novo). Sem sessão. |
+| 19:52 | R$ 0 | Login humano no :97 (VNC); atendente reserva VIVO. Failover: principal parado, `pdpj/processos/tjes` no controle positivo → `sucesso`, 200, 306 ms na origem, 0,8 s ponta a ponta. |
+
+Cadeia medida: portal → `sso.cloud.pje.jus.br` (Keycloak, botão gov.br) → `sso.acesso.gov.br/login` em ~7 s.

@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-19
+atualizado: 2026-11-02
 owner: OficialData
 tags: [judicial, tribunal, tjgo]
 ---
@@ -8,6 +8,18 @@ tags: [judicial, tribunal, tjgo]
 > **Catálogo e execução (07/10/2026):** [inventário operacional](catalogo-operacional.md), com chaves comerciais e caminhos próprios/revenda. [Todas as origens](../origens.md).
 
 # TJGO — memória de cobertura
+
+## Publicação do preset CPF — 02/11/2026
+
+O preset CPF passou a admitir a prova histórica do Projudi, após autorização do usuário em02/11/2026. Catálogo/saúde e requisitos do alvo continuam obrigatórios. CPF arquivado positivo, PDPJ e acervos físicos permanecem pendentes; não há nova prova externa.
+
+Referências: [contrato Projudi](projudi.md) e [provas](projudi-smokes.md). Orçamento antes da cobrança e certidões independentes mantidos. Sem nova consulta de pessoa, emissão ou gasto nesta publicação.
+
+**Preparação PF do kit, 01/11/2026:** a prova autorizada de 14/10 registra uma ficha
+pública por CPF, grau 1/Ativo, após correção da resposta direta. Não valida arquivado
+positivo, identidade civil independente, PDPJ ou criminal integral. Contrato Projudi e
+[ledger](projudi-smokes.md#2026-10-14--cpf-informado-e-ficha-documental-única) mantêm os
+limites; revisão apenas documental, sem nova consulta nem liberação do preset PF.
 
 ## Ferramenta temporária aposentada — 19/10/2026
 

@@ -1,11 +1,420 @@
 ---
 status: em-andamento
-atualizado: 2026-11-02
+atualizado: 2026-11-19
 owner: OficialData
 tags: [produtos, consulta-cnpj]
 ---
 
 # Compliance / Consulta CNPJ
+
+## Cards da seleção de fontes — 17/11/2026
+
+- [x] Busca processual nacional é card COMUM (19/11/2026): primeiro da grade, mesmo markup e seleção dos demais, entra no `fontes[]` com a chave `busca_processual_nacional`. O servidor a separa do lote comum (`ConsultaController::calcularCustoFontes` soma o preço único por alvo; `executarComBuscaNacional` dispara `DispararBuscaNacionalWeb` por alvo no mesmo Consultar agora, exige finalidade LGPD e recusa monitoramento). Sem botão nem `confirm` próprios; fora do modo monitoramento.
+- [x] Todos os cards de fonte exibem badge Ordinária/Extraordinária ao lado do status, conforme `ordinaria` do catálogo (`EscadaPlanos`); repasses levam badge Emolumentos. Busca nacional exibe Ordinária desde 19/11/2026 (usa uma unidade da cota quando disponível). Selos quebram linha quando necessário e a classificação permanece ao selecionar a fonte.
+- [x] Chromium em 1440/390/320 px, claro/escuro, com Blade e assets reais, dados sintéticos e transporte interceptado: grade, rótulos, busca, foco/hover/desabilitado, confirmação e alternância de tema. Regressão de cota cheia/parcial/cartório/ausente aprovada em desktop/celular nos dois temas.
+
+Log: 19/11/2026 — Busca nacional virou card comum selecionável, primeiro do catálogo, e pode compor plano salvo (`salvarPlano`/`presets` aceitam a chave pelo gate do ator; preço via `CatalogoFontesAvulsas::precoPreset`). O card sintético declara `tipos_pessoa_planejados` PF/PJ: lista vazia faz o JS esconder o card. Desenho igual ao das ordinárias: preço fora da cota riscado (`PrecoBuscaNacional::precoForaDaCota`, R$ 3,90 avulso / R$ 2,90 integrador) + "R$ 0,00 na cota", e rodapé Integração direta (os 106 tribunais saem por caminho próprio). Teste em `tests/Feature/Consulta/BuscaNacionalConsultasTest.php`.
+Log: 17/11/2026 — Busca nacional integrada visualmente ao catálogo e classificação comercial exposta nos cards. Capturas em `assets-privados/consulta-cards-20261117/`; revisão headless, sem sessão real de cliente, consulta externa ou cobrança.
+
+Log: 17/11/2026 — Classificação convertida em badge junto do status, a pedido do usuário; revisão Chromium em 1440/390/320 px nos dois temas, incluindo alternância e seleção. Capturas em `assets-privados/consulta-cards-badges-20261117/` com dados sintéticos e transporte interceptado.
+
+## Filtros do histórico — 14/11/2026
+
+- [x] Campos com rótulos permanentes, datas De/Até, controles de 44 px e busca explícita; filtros permanecem visíveis no celular.
+- [x] Resultado vazio diferencia ausência de histórico de busca sem correspondência e oferece limpar filtros.
+- [x] Busca por nome de cliente/participante, contexto salvo e CPF/CNPJ com ou sem máscara; nomes ignoram caixa e acentos. Comparação do ID usa cast explícito para texto no PostgreSQL.
+- [x] Atualização automática após 350 ms de digitação, troca de situação/datas, paginação e limpar sem perder foco; respostas antigas são descartadas. Seletor legado de produtos/kits removido da tela.
+- [x] Validação dos filtros em Chromium nos temas claro/escuro, 1440/390 px, com HTML Blade e assets reais, dados sintéticos e transporte interceptado; sem overflow. Não equivale a sessão autenticada real de cliente.
+
+Log: 14/11/2026 — Busca funcional por alvo e filtros automáticos; 20 testes/89 asserções de busca, isolamento entre contas e desfechos. Capturas em `assets-privados/historico-filtros-20261114/`. Links antigos com `plano_id` continuam aceitos pelo backend; nenhuma alteração no catálogo.
+
+## Legibilidade do lote 1135 — 13/11/2026
+
+- [x] Índice da mesa não comprime a altura das fontes: nomes longos e resultado ocupam linhas próprias, sem sobreposição.
+- [x] Resultado explícito “Sem processos” recebe visto verde na mesa, índice e Panorama; falha/indeterminação preserva atenção. Alteração visual, sem mudar classificação persistida ou cobertura.
+- [x] Organizar com a equipe, Monitorar esta seleção e Monitorar processos encontrados ficam na mesma linha, sem quebra dos rótulos; celular usa rolagem horizontal local. Consultar novamente permanece na mesma barra.
+
+Log: 13/11/2026 — Chromium com renderização dos dados reais do lote 1135 em transação somente leitura e cache em memória; 1440/390 px × claro/escuro, sem sobreposição ou overflow da página, ações alinhadas e abertura de equipe conferida. Capturas em `assets-privados/lote1135-revisao/`. Transporte externo bloqueado; prévias de comprovantes não validadas nesta captura.
+
+## A cota aparecia no card e sumia na hora de pagar — 04/11/2026
+
+O catálogo (etapa 1) já marcava **Incluso** na consulta coberta pela cota desde 17/10, mas a etapa 3
+continuava imprimindo o preço de tabela em cada linha e o Resumo mostrava "Preço por alvo" cheio ao
+lado de um Total menor — uma conta que não fecha na tela, lida como "vou pagar por isso". O número
+nunca esteve errado: `calcularCustoFontes` já aplicava a cota com a MESMA leitura do débito
+(`ExecutarLoteAvulsoService::aplicarFranquia`, que só lê). O que faltava era a resposta DIZER quais
+fontes foram cobertas — ela devolvia só `franquia_celulas_cobertas`, uma contagem, e o
+`consulta-fontes.js` a ignorava inteira (o próprio comentário admitia "sem consumidor na tela").
+
+- [x] Resposta de `POST /app/consulta/nova/fontes/calcular-custo` ganha `franquia_por_fonte`
+  (`chave`, `alvos`, `onr`) e `franquia_valor_coberto_reais`. O valor é **medido** (total antes ×
+  depois da cota), nunca reconstruído de preço de tabela: cartório coberto segue pagando emolumento
+  + taxa do degrau, então "preço cheio × células cobertas" anunciaria economia inexistente.
+- [x] Revisão: linha coberta sai com o preço **riscado** e `incluída no plano` ao lado; cota que
+  acabou no meio do lote vira `incluída em N de M`. Cartório na cota **não** se risca e lê
+  `na cota · emolumento + taxa` — a cota ali abate a nossa taxa, não o dinheiro do cartório.
+- [x] Resumo: linha `Incluído no plano (N consultas) −R$ X` entre o preço por alvo e o Total, que é
+  o que fecha a conta na tela.
+- [x] Cota conferida é **esquecida** a cada mudança de seleção (`esquecerCota`), pelo mesmo motivo
+  do preview do ciclo: quem decide o que cabe na cota é o servidor, e prometer inclusão com a
+  resposta velha é pior que mostrar o preço cheio.
+
+Log: 04/11/2026 — `tests/Frontend/consulta-cota-incluida.test.mjs` (Blade real, catálogo real,
+transporte interceptado) aprova cota cheia, parcial, cartório e ausente em 1440/390 px × claro e
+escuro; capturas em `storage/app/evidencias-frontend/consulta-cota-incluida/`. Sem consulta externa
+e sem cobrança. Pint aprovado; as falhas de `PrecoPreviewIgualCobradoTest` e `FranquiaNaTelaTest`
+são as da `tests/linha-de-base.txt`, anteriores a esta mudança.
+
+## Cobertura real de TJAM e TJCE — 02/11/2026
+
+O vazio de PF virou pergunta de cobertura, e a resposta vale para **CNPJ**, que é o que se vende hoje
+nessas fontes. Método: pegar CNJ recente publicado pelo próprio tribunal no DJEN e **ler por
+número** — caminho que não depende de descoberta. R$ 0, sem emissão.
+
+- [x] **TJAM — a base responde só pela origem 0001.** Dois números de origem 0001 reconhecidos (um
+  deles em segredo de justiça, o que também prova presença na base) e **0 de 5** fora dela (origem
+  1000 e comarcas do interior). Em 300 publicações recentes do tribunal, a origem coberta é
+  **9,3%**; a origem 1000 sozinha é 58%. Não existe fonte PJe do TJAM, então o resto do acervo não é
+  alcançável nem por descoberta nem por número.
+- [x] **TJCE — 1º grau partido em dois acervos.** Processo de 2026 da 1ª Vara Cível de Fortaleza foi
+  lido pelo PJe; um de 2012, da mesma vara, pelo e-SAJ. Por número o tribunal está coberto, porque o
+  `TribunalRouter` troca de sistema sozinho. Por **documento**, não: o PJe do CE não declara busca
+  por documento, então a varredura fala só com o e-SAJ.
+- [x] Restrição declarada onde o cliente decide: `limite` do kit (que alimenta o PDF do dossiê) e o
+  **card do catálogo**, em nota âmbar — `catalogo_fontes.tjam_esaj_*` e `.tjce_esaj_primeiro_grau`,
+  com os números da medição. Até aqui essas três fontes não tinham entrada de catálogo e o card saía
+  sem descrição nenhuma.
+- [x] **Nada foi pausado nem repreçado.** Manter, repreçar ou pausar o TJAM é decisão comercial;
+  o que mudou é que a limitação deixou de ser invisível.
+
+Log: 02/11/2026 — Medição por leitura de número, R$ 0: 7 corridas no AM e 2 no CE. Sem teste novo —
+a mudança é de texto declarado, não de comportamento; `php -l` nos dois configs e `config:cache` nos
+seis containers, com workers reiniciados. Três frentes abertas no backlog: fonte PJe do TJAM,
+descoberta documental no PJe do TJCE e repetir o teste nos tribunais com mais de um acervo.
+
+## PF em 14 estados e a assimetria do TJMS — 02/11/2026 (rodadas 3 e 4)
+
+- [x] PF saiu de 3 para **14 estados** no dia (AC AL CE DF GO MG MS MT PR RJ RS SC SE SP), com
+  **20 fontes vendáveis** (21 declaradas; TRF1 fora pela saúde automática). No dossiê judicial, PF
+  passou a 84 fontes em 16 escopos — praticamente o alcance de PJ, que tem 84 em 17.
+- [x] Mais **5 fontes** em CPF: `tjms_esaj_segundo_grau` (3 autos, um deles o do DJEN),
+  `tjms_esaj_primeiro_grau` (26 declarados, 25 na página 1), `tjpr_projudi_primeiro_grau` (46/20),
+  `tjpr_projudi_segundo_grau` (40/20) e `trf4_processos_primeiro_grau` (1 auto, laço fechado), esta
+  valendo para PR, RS e SC. PF chega a **21 fontes declaradas** e **14 estados** (+ MS, PR e, pelo TRF4, RS).
+- [x] 🔴 **O 1º grau do TJMS entrou com `pessoas => ['PF']` e nada mais** — tem prova de CPF e não
+  tem de CNPJ. É o inverso do resto do preset e mostra que a lista é por fonte e por tipo de pessoa,
+  nunca herdada. ✅ Ele estava fora da venda pela saúde automática desde 01/11 e **voltou a
+  `operacional` às 17:32 pela própria corrida de prova**: a conferência usa o provider observado e
+  vota no disjuntor, ao contrário do canário de tribunal. A fonte voltou à venda com a liberação
+  valendo.
+- [x] **Paginação é o que muda na escala PF.** No Projudi do PR a origem declarou 46 e 40 autos e
+  entregou 20 por página: relação de pessoa física grande cai na mesma continuação paga da de CNPJ,
+  e a página 1 não é o acervo.
+- [x] Sem liberação, com motivo medido: AM deu vazio em **três** corridas (dois CPFs distintos, 1º e
+  2º grau), o que repete a suspeita do TJCE de acervo fora do índice e-SAJ consultado; BA deu vazio
+  no eproc e no PJe porque o alvo tinha processo no acervo SAJ, que essas fontes não cobrem; TRF6
+  deu `retry` duas vezes e vazio no 2º grau; TRF4 de 2º grau, vazio.
+
+Log: 02/11/2026 — Mais cinco fontes liberadas por prova medida; 10 testes/129 asserções, com a lista
+PF fechada em 21 chaves e duas regras travadas: grau não herda o outro, e tipo de pessoa não herda o
+outro (TJMS 1º grau, PF sem PJ). Pint aprovado. Ledgers e fichas de TJMS, TJPR, TRF4, e os negativos
+registrados em TJAM, TJBA e TRF6. Nenhuma emissão, protocolo ou débito de cliente.
+
+## PF em 11 estados: alvo vindo do DJEN — 02/11/2026 (rodada 2)
+
+- [x] Mais **8 fontes** passaram a atender CPF, cada uma com positivo próprio: `tjal_esaj_primeiro_grau`
+  (10 autos), `tjal_esaj_segundo_grau` (1), `tjce_esaj_segundo_grau` (1), `tjac_esaj_primeiro_grau`
+  (1, laço fechado), `tjac_eproc_primeiro_grau` (2), `tjdft_pje_primeiro_grau` (1, laço fechado),
+  `tjrj_eproc_primeiro_grau` (2) e `tjse_eproc_primeiro_grau` (1, laço fechado). Com as três da
+  rodada 1, PF vai de 5 para **16 fontes declaradas** e de 3 para **11 estados** (SP, GO, MT, MG, SC,
+  AL, CE, AC, DF, RJ, SE). Efetivas hoje são **15**: `trf1_pje_processos` está declarada e fora da
+  venda pela saúde automática, porque a consulta pública do TRF1 virou SPA.
+- [x] **O problema de alvo está resolvido para qualquer estado.** O DJEN do CNJ
+  (`comunicaapi.pje.jus.br/api/v1/comunicacao?siglaTribunal=<SIGLA>`) publica intimação de todos os
+  tribunais com a parte estruturada (`destinatarios`, com polo) **e o número CNJ**. Daí sai um alvo
+  PF cível com processo garantido naquele tribunal, e o CNJ permite conferir em laço fechado se a
+  busca por CPF reencontra aquele processo. Nome raro escolhido à mão, CPF resolvido pela nossa
+  `busca_cpf_por_nome`: dos 9 nomes, 8 resolveram em CPF único.
+- [x] Classe criminal, família, infância e interdição ficam fora do sorteio de alvo; nome e CPF
+  moram em `assets-privados/varredura-pf-20261102/` e os docs versionados citam só o CNJ, que é
+  público.
+- [x] **Os vazios não liberaram nada, e um deles virou achado:** os 2º graus de AC, DF e RJ deram
+  vazio com o mesmo CPF do 1º grau e seguem só CNPJ. No TJCE, dois alvos distintos deram vazio no 1º
+  grau — um com processo ativo em Vara Cível de Fortaleza publicado sob numeração de Núcleo de
+  Justiça 4.0, indício de acervo fora do índice do e-SAJ de 1º grau, a medir antes de liberar. AM e
+  BA também deram vazio; MS não teve nome resolvido na base.
+
+Log: 02/11/2026 — Liberação por prova medida, oito fontes. 10 testes/126 asserções, com a lista PF
+fechada em 16 chaves e a regra "grau não herda o outro" travada contra AC, DF, RJ e MG de 2º grau.
+Pint aprovado. Custo: captcha das corridas pagas no `provedor_custos` (origem
+`cli:consulta:conferir-tribunal`) mais 12 consultas do plano do bot no total do dia; nenhuma emissão,
+protocolo, débito de cliente ou mudança de preço. Ledgers e fichas atualizados em TJAL, TJCE, TJAC,
+TJDFT, TJRJ e TJSE.
+
+## PF sai de 3 para 5 UFs por prova real — 02/11/2026
+
+- [x] `tjmg_eproc_primeiro_grau`, `tjsc_eproc_primeiro_grau` e `tjsc_eproc_segundo_grau` passaram a
+  atender **CPF** na varredura. A lista PF vai de 5 para 8 fontes e de 3 para 5 estados (SP, GO, MT +
+  MG, SC). Nada entrou por inferência: cada grau tem positivo próprio medido em 02/11/2026.
+- [x] Método, que fica disponível para as demais UFs: alvo é uma PARTE de processo que já estava no
+  nosso acervo, o nome vira CPF pela nossa fonte `busca_cpf_por_nome`, e a busca por documento tem de
+  reencontrar os autos que já conhecíamos. No MG isso fechou o laço (8 de 8 CNJs iguais aos do
+  acervo); em SC, 1 dos 7 autos já constava. Prova assim não pode ser confundida com homônimo nem com
+  vazio — e o próprio bot devolveu três homônimas no MG, a primeira testada dando vazio.
+- [x] **Vazio não liberou nada.** `tjmg_eproc_segundo_grau` ficou fora por vazio com o mesmo CPF;
+  `tjdft_pje_primeiro_grau` e `tjms_esaj_segundo_grau`, testados com o CPF do dono, deram vazio
+  coerente, que só prova que o formulário aceita CPF. `trf4_processos_primeiro_grau` deu `retry` em
+  duas corridas (origem sem resposta) e segue sem veredito.
+- [x] As demais UFs do preset continuam só CNPJ porque **não há parte PF no nosso acervo naquele
+  estado** — em BA, CE, DF, MS, MT, RJ e GO as partes guardadas são empresa ou ente público. Não é
+  limitação de código: as 44 fontes já aceitam CPF e 36 já estão liberadas no catálogo para PF.
+
+Log: 02/11/2026 — Liberação por prova medida, três fontes. Custo real **R$ 0,065** de captcha em
+cinco corridas (`provedor_custos`, origem `cli:consulta:conferir-tribunal`) mais 3 consultas do plano
+do bot; nenhuma emissão, protocolo, débito de cliente ou alteração de preço. 10 testes/124 asserções
+em `ElegibilidadeVarreduraJudicialTest`, `ComposicaoVarreduraJudicialTest` e `VarreduraJudicialTest`,
+com a lista PF fechada e a regra de "um grau não herda o outro" travada em teste. Evidência com CPF e
+nome em `assets-privados/varredura-pf-20261102/`; docs versionados citam só os CNJs, que são públicos
+e já estavam no acervo. Autorização do Felipe em 02/11/2026 para usar CPF de parte do acervo e o
+custo de captcha. Fichas e ledgers atualizados: [TJMG](../../provedores/tjmg/smokes.md) ·
+[TJSC](../../provedores/tjsc/eproc-smokes.md).
+
+## Kit de varredura judicial — definição inicial em 01/11/2026
+
+**Estado atual em02/11/2026:** preset **liberado em produção para CPF e CNPJ**. CNPJ foi
+publicado primeiro após “Sim, liberar o preset CNPJ”; usuário autorizou a continuação/liberação
+CPF com “segue eu atutorizo o que quiser”. Publicação restrita ao grupo `varredura_judicial`,
+comparando os demais grupos do cache antes/depois. Runtime/Blade confirmaram **33 fontes PJ e
+quatro PF** na verificação sintética, com limites e TRF1 excluído pela saúde automática.
+Contagem varia com catálogo/saúde/conta; não equivale a tribunais ou cobertura integral.
+
+`pessoas_lancamento = ['PF', 'PJ']` limita apenas o novo preset por prova; fontes individuais
+existentes continuam com seus contratos. Nenhuma consulta real ou emissão nova nesta publicação.
+Certidões são complementos independentes: negativa não interrompe a descoberta de processos.
+Detalhamento e monitoramento têm seleção, escopo e preço próprios.
+
+### Estado comprovado e limites
+
+- [x] Censo de 204 chaves judiciais/correlatas: 104 processuais (52 declaram descoberta,
+  incluindo nominais/indisponíveis; 52 só por número), 89 nomes de certidão/CEAT,
+  quatro relações documentais fora do roteador e sete correlatas. É classificação de
+  implementações, não contagem de tribunais, acervos independentes ou serviços homologados.
+- [x] Matriz histórica com 35 candidatas PJ; 34 presentes no primeiro censo do catálogo e
+  **33 na verificação produtiva após liberação**. TRF1 está fora pelo canário de rede e BA PJe
+  2º continua excluído do catálogo; as provas históricas não foram removidas.
+  Seleção efetiva cruza prova, pessoa e catálogo da conta; `pronta()` não atesta saúde externa.
+  Exclusões e evidências ficam nas [fichas institucionais](../../provedores/tribunais/estados.md)
+  e em `config/varredura_judicial.php`, sem duplicar aqui a cobertura de cada tribunal.
+- [x] Limites das 70 entradas de certidão que aceitam PJ revisados; as 19 não-PJ também
+  foram classificadas posteriormente na etapa PF, descrita abaixo.
+  São chaves comerciais e caminhos próprios, não 70 acervos distintos. Protocolo/entrega,
+  modelos, comarca/região e credenciais sem prova mantêm pendências nas respectivas fichas.
+- [x] Correlatas restantes classificadas por contrato. TSE/PJe é a quarta relação documental
+  fora de `FonteProcessual`; o 603 histórico e a decisão de não pedir liberação da revenda
+  estão na [ficha TSE](../../provedores/tse/README.md). Não propor novo smoke dessa revenda.
+- [x] Custos configurados das 204 fontes extraídos sem HTTP: `Fonte::custoCreditos()` e
+  `CustoFonte::de()/tabela()` registrados separadamente. São autoridades com finalidades
+  diferentes; divergência ou custo desconhecido fica marcado para reconciliação. Esses
+  valores não equivalem a tarifa externa atual, fatura ou preço de venda.
+- [x] Publicação aprovada e aplicada somente ao grupo judicial. Bootstrap produtivo e Blade
+  real confirmaram botão, 33 fontes PJ com seus limites, nenhuma PF e complementos opcionais;
+  identidade sintética não persistida e HTTP externo bloqueado. Não recompor o cache geral.
+
+Inventário e lista completa de pendências, com ação/dependência, modalidade, pessoa,
+referência, custos e limites: `assets-privados/varredura-judicial-auditoria/inventario-20261101.json`
+e `pendencias-20261101.csv`. O [índice nacional](../../provedores/tribunais/fontes-nacionais.md)
+explica a classificação; a autoridade de cobertura continua em cada órgão.
+
+### Contratação, resultado e dossiê
+
+O botão **Selecionar Varredura Judicial** escolhe fontes elegíveis no modal processual e
+reutiliza a cotação existente. Selecionar não executa consulta, emite certidão ou cria
+monitoramento. A confirmação envia o total cotado; divergência é recusada antes do débito/lote.
+Cards, fonte individual, franquia, acordo comercial e expansão seguem no motor existente.
+
+O pedido conserva UUID por usuário/seleção em `localStorage`, sem CPF/CNPJ/nome/resultados.
+Reenvio recupera a resposta persistida; alteração de conteúdo no mesmo UUID recebe 409.
+Trava transacional protege a primeira aceitação; fechamento preserva pedido e escopo contratado.
+Expansão relê/trava o resultado antes de cobrar. Não há expiração que autorize recobrar um pedido.
+
+O relatório reutiliza `relatorio-lote.pdf?alvo=...&busca=...`, valida conta/alvo e apresenta CNJs
+únicos, ocorrências por origem/grau, participação/situação informadas, estados, datas e limites
+salvos. Graus salvos no pedido prevalecem sobre mudança posterior do registry quando a fonte
+executada é a mesma. Data da origem e horário registrado pelo executor são distintos; ausência
+é explícita e a exibição usa Brasília. `status=INDISPONIVEL` também é reconhecido, inclusive no SAJ.
+
+PDFs têm até 40 processos por volume e links anterior/próximo; 41 processos foram conferidos.
+Cobertura extensa com 35 fontes foi renderizada em 12 páginas, sem omissão de escopos/ocorrências.
+Dados atuais do acervo são datados na emissão; não são snapshot imutável. Quando a relação
+persistida não permite vínculo exato, a reconstrução por janela é avisada. Valor da causa não
+é dívida; processo criminal não é condenação; o preset não promete antecedentes ou cobertura
+criminal nacional integral.
+
+### Validação e pendências priorizadas
+
+- [x] Rodada final: 40 testes/254 asserções aprovados; Pint nos quatro arquivos PHP alterados.
+  Fixtures e providers simulados, com rede bloqueada; não é nova homologação externa.
+- [x] Após ativação por padrão: 35 testes/215 asserções de contratação, exclusões, pessoa e
+  relatório aprovados. Preflight produtivo sem dispatch: job das 33 fontes com timeout de
+  900 s, reserva da fila de 1.000 s e três tentativas; respostas terminais têm dedup no motor
+  existente. Isso não mede duração externa do conjunto completo nem garante uma origem estável.
+- [x] Cotação/contratação com a composição completa conservam fontes em lote/job; certidão
+  negativa prévia não bloqueia busca. Replay, colisão, preço divergente e escopo congelado cobertos.
+- [x] Job real com providers simulados: uma fonte entrega e outra falha; estorna apenas a falha,
+  sem duplicar crédito no fechamento. Expansão repetida não gera novo débito/job.
+- [x] PostgreSQL isolado, dois processos concorrentes no mesmo UUID: duas esperas de trava,
+  um lote/débito; interrupção antes do commit reverte e permite retomada. Script reproduzível
+  `tests/Frontend/fixtures/varredura-concorrencia.php`. Complementado pelo ensaio de retomada
+  após cache durável em02/11, abaixo; não mede operação remota real ou falha antes do checkpoint.
+- [x] PDF e Blade reais, rede interceptada, 1440/390 px, claro/escuro, rolagem e alternância de tema;
+  seleção de 34 fontes e novos horários conferidos. Artefatos em
+  `assets-privados/varredura-judicial-visual/`. Sem validação com aparelho físico ou nova prova externa.
+
+| Prioridade | O que resta | Ação/dependência |
+|---|---|---|
+| Entregue | Liberação em produção | Aprovada pelo usuário, aplicada e conferida no runtime/Blade. Código versionado na branch isolada `varredura-judicial-cnpj-20261101`, sem alterar o índice/HEAD compartilhados. |
+| P1 | Fontes indisponíveis | TRF1: canário de rede 2º grau; TO eproc, RS eproc e BA PJe 2º: acesso, sessão/transporte ou exclusão comercial conforme cada ficha. Prova histórica não abre gate. |
+| P1 | Positivo documental pendente | MS SAJ 1º/eproc 2º e BA SAJ/Projudi: localizar controle CNPJ com ocorrência conhecida; nominal, OAB, número ou vazio não substituem positivo documental. |
+| P1 | Relações fora do roteador | TRF2/TRF5/TJMG: conferir provas/limites, tarifa e integração, evitando duplicações. TSE: somente eventual caminho nativo, sem pedir liberação da revenda. |
+| P1 | Certidões e complementos | Provas por modelo/região/protocolo nas fichas; TO SPROC/índice TJSP são nominais/históricos e BA carteira deriva de certidão. CNDT, improbidade e procedimentos MP não são carteira judicial integral. |
+| P1 | Custo e provas externas de ampliação | Reconciliar custos marcados no inventário. Antes de qualquer smoke pago, fechar alvo conhecido, operação, tentativas/páginas, tarifa e orçamento; nenhuma chamada paga autorizada/executada nesta frente. |
+| Entregue | CPF | Preset liberado após autorização em02/11; quatro fontes na composição atual, demais provas/lacunas na matriz e fichas. Não consultar pessoas aleatórias. |
+
+### Preparação da etapa CPF — revisão local de 01/11/2026
+
+Registro histórico desta preparação: o preset ainda era exclusivamente PJ. A triagem
+PF usa apenas implementação e provas anteriores, sem buscar novos CPFs ou emitir documentos.
+Das 52 classes que declaram descoberta documental, 49 aceitam PF pelo contrato; capacidade
+não é prova positiva. Matriz privada recebeu colunas PF separadas, sem documento de controle.
+
+Classificação das 49 capacidades processuais PF concluída nas fichas e matriz privada:
+cinco positivos históricos localizados (GO, MT, TRF1 e dois graus e-SAJ/SP), três controles
+vazios sem positivo, três revendas duplicadas fora da seleção, duas com acesso/prova pendentes,
+um complemento nominal, uma modalidade dependente do provider (SEEU) e 34 sem positivo PF
+localizado nas referências examinadas. Isso não afirma que nunca foram testadas nem homologa
+as 49 capacidades. Não usar campo publicado ou positivo PJ para promover uma fonte a PF.
+
+TJSP e-SAJ 1º/2º tiveram prova PF acrescentada à matriz de preparação; o bloqueio global
+`pessoas_lancamento=['PJ']` permanece. Limites por grau, sistema e identidade continuam nas
+fichas. Referência histórica não significa nova reprodução do artefato ou revalidação externa.
+As 82 entradas de certidão que declaram PF (19 exclusivamente PF) tiveram contrato, requisitos,
+caminho efetivo e provas históricas classificados em 02/11. Não são 82 acervos homologados:
+as diferenças de natureza/modelo, identidade, comarca/região e prova faltante estão nas fichas
+e no campo `certidao_pf_*` da matriz privada. Não há cobertura criminal integral anunciada.
+
+Verificação desta rodada: 47 testes/158 asserções de elegibilidade e leitura e-SAJ/SP aprovados
+com fixtures. Pint identificou somente ordem de imports no teste adicionado, corrigida no
+próprio arquivo. Sem rede externa, CPF de controle novo, alteração de cache ou liberação PF.
+
+Nesta revisão, corrigido o dossiê das fontes unificadas: `instancia_informada` e `grau_informado`
+são preservados por ocorrência, separados dos graus atendidos pela fonte. Mesmo CNJ em Apolo
+1º/PJe 2º não perde uma origem na deduplicação; instância ausente não vira “1º e 2º grau”.
+Regressões de relatório/TJMT/TRF1: 46 testes/239 asserções, Pint aprovado e PDF sintético
+inspecionado. Nenhuma nova consulta CPF/CNPJ, mensagem ou cobrança nesta continuação.
+
+### Preparação CPF validada — 02/11/2026
+
+- [x] Parâmetros das 82 certidões inspecionados com alvos sintéticos e HTTP bloqueado,
+  inclusive substituições condicionais no `CaminhoDiretoResolver`. Arquivo privado
+  `certidoes-pf-insumos-20261102.json`: somente nomes de chaves/aplicabilidade, sem credenciais
+  ou valores pessoais. Aplicável não é pronta/saudável/homologada; cenário regional genérico
+  que não atende uma fonte também não prova indisponibilidade. Referências e limites nas
+  17 fichas institucionais e respectivos ledgers, sem duplicar aqui a cobertura por órgão.
+- [x] Cotação, contratação e replay do conjunto PF comprovado testados; não adicionam cadastral
+  CNPJ ao job PF. Certidão negativa anterior não bloqueia busca; preço divergente não debita,
+  reenvio não duplica lote/débito e cobertura contratada permanece congelada.
+- [x] Rótulo do modal acompanha os tipos liberados. Fixture habilita PF apenas em memória:
+  cinco fontes preparadas; CNPJ mantém 34 na fixture controlada. Chromium em 1440/390 px,
+  claro/escuro, oito cenários com seleção exata, rolagem, limites, orçamento, complementos,
+  PDF e alternância de tema; nenhuma execução/consulta externa. Capturas revisadas em
+  `assets-privados/varredura-judicial-visual/` e `cpf/`; R$ 1 é preço simulado, não oferta.
+- [x] Rodada final: **123 testes/758 asserções aprovados**, Pint em quatro PHP. O primeiro
+  teste de extração falhou por faltar `pdftotext` na instância app-test; Poppler instalado
+  somente nesse container e rodada repetida com sucesso. A receita produtiva já inclui a
+  dependência; instalação na instância de teste precisa ser preservada na imagem se recriada.
+- [x] Bootstrap/Blade de produção reconferidos: **33 fontes PJ, zero PF**, sem recompor cache
+  ou executar fontes. Prévia PF somente em memória, com prova completa do arquivo e saúde
+  atual, selecionou quatro fontes na conta sintética; não é liberação ou promessa para toda
+  conta. Quinta prova permanece excluída pela saúde automática, conforme ficha institucional.
+- [x] CPF liberado após autorização posterior do usuário em02/11/2026, conforme registro final
+  abaixo. Sem nova consulta CPF, emissão, requerimento assistido, solver ou gasto nesta etapa.
+
+### Publicação CPF e conferência da entrega — 02/11/2026
+
+- [x] Atualizado somente o grupo judicial do cache com troca atômica e guarda de hash contra
+  mudança concorrente. Mantidos os outros grupos; runtime conferido depois da troca, inclusive
+  quatro chaves PF e seus limites no Blade. Prova privada `cpf-publicacao-20261102.json` e
+  `cpf-runtime-20261102.json`. Fontes e limites continuam nas fichas institucionais.
+- [x] Rodada final: **57 testes/364 asserções aprovados**, cobrindo seleção, contratação,
+  preço confirmado, replay, relatório/PDF/volumes, paginação adicional e estorno/cota.
+  Listener real do modal aprovado no Node. Chromium repetido em oito cenários PF/PJ ×
+  1440/390 px × claro/escuro, com leitura dos screenshots, foco/hover, rolagem, seleção exata,
+  links e tema; zero execução externa. Fixture controlada seleciona cinco PF/34 PJ;
+  produção respeita saúde atual e selecionou quatro PF/33 PJ. R$1 da fixture é simulado.
+
+Conferência contra os oito requisitos do objetivo:
+
+| Requisito | Evidência e limite da entrega |
+|---|---|
+| 1 · Classificar fontes | Matriz privada204 chaves, classes/fichas existentes, tipo de busca e origem/provider separados; índice nacional e fichas/contratos/ledgers revisados. |
+| 2 · Alcance por fonte | Pessoa, graus, sistemas, identidade, recortes/paginação e sobreposições nas fichas; custos configurados separados de fatura/venda. Incertezas continuam explícitas na matriz. |
+| 3 · Reusar provas | Provas históricas sustentam seleção; nenhum CPF novo, chamada paga de descoberta ou emissão. Plano de ampliação abaixo exige controle qualificado e tarifa antes de fechar total. |
+| 4 · Maior conjunto comprovado | Prova × pessoa × catálogo/saúde por conta; seleção vigente33 PJ/quatro PF. Nominais, número apenas, revendas duplicadas e fontes sem prova não são promovidas ao preset. |
+| 5 · Contratar e retomar | Motor existente, orçamento antes da cobrança, UUID/replay e trava transacional; expansão relê resultado. Ensaios reais de concorrência/interrupção locais preservam débito/estorno/cota. |
+| 6 · Dossiê | CNJ único com ocorrências, instância/polo/situação quando informados, datas e cobertura salvas; parcial/vazio/indisponível distintos. PDF40 por volume, sem confundir valor da causa com dívida ou crime com condenação. |
+| 7 · Complementos | Link do mesmo alvo para certidões independentes; negativa não bloqueia busca. Aprofundamento/paginação e monitoramento mantêm escopo/preço/aceite próprios. |
+| 8 · Validar e registrar | Testes finais, oito cenários visuais e ensaios de fila/PG; docs/provedores/backlog e commits isolados, preservando árvore e índice concorrentes. |
+
+**Limites da verificação:** providers simulados e provas externas anteriores; não foi refeito
+o conjunto de consultas externas em cada conta. Dossiê usa dados atuais do acervo na emissão,
+com cobertura contratada salva; não é snapshot imutável de todas as capas. Queda antes do
+primeiro checkpoint remoto/local não tem garantia de exatamente uma chamada externa.
+Doze expectativas antigas de preço da suíte ampliada continuam fora desta entrega, reproduzidas
+com código anterior. Isso não altera o orçamento/preço confirmado dos testes do preset.
+Ampliações das fontes excluídas permanecem no plano abaixo, sem promessa de cobertura nacional.
+
+### Estorno após interrupção — 02/11/2026
+
+- [x] Ensaio com término real do processo após resposta cacheada e retomada em outra tentativa:
+  sucesso e vazio não repetem consulta simulada. Fonte indisponível após compra conserva seu
+  estorno; controle corrigido de R$7,80 cobrados para R$3,90 líquidos por uma fonte entregue.
+- [x] Fechamentos simultâneos observados esperando a trava do PostgreSQL, com cache preservado
+  até adquiri-la. Job tardio e reenvio não repetem crédito/débito; saldo, cota zero, caminhos
+  comercial/próprio, outras fontes do lote e valores de pendência têm regressões específicas.
+- [x] 50 testes/266 asserções aprovados e Pint em quatro PHP. Na ampliação de reconsulta,
+  12 expectativas antigas de preço também falham com as classes anteriores em memória;
+  JUnit confirma os mesmos casos. Tarifas preservadas; suíte ampliada não está toda verde.
+- [x] Quatro workers recarregados por `queue:restart`; PIDs anteriores/novos conferidos.
+  Hashes do cache/código preservados antes/depois, `retry_after=1000`, preset somente PJ.
+  Registro privado `recarga-workers-20261102.json`; sem dispatch de consulta de controle.
+
+Contrato, execução reproduzível e limites na [memória do motor](../../plataforma/camada-consultas/auto-retry-e-dedup-intra-lote.md#retomada-e-estorno--02112026).
+Sem consulta real, emissão ou gasto. Esta correção não habilita CPF nem amplia fontes homologadas.
+
+### Provas externas de ampliação — sem execução autorizada
+
+Não é necessário reemitir as 70 entradas de certidão para usar o lançamento sustentado pelas
+provas já existentes. Novos smokes abaixo são de ampliação e continuam fora do preset:
+
+| Fonte/operação | Alvo e requisito anterior | Limite proposto e situação do orçamento |
+|---|---|---|
+| TRF1, TO eproc, RS eproc: entrada/sessão | Sem documento para a primeira verificação; seguir ficha e canário. Login humano apenas quando necessário. | Diagnóstico da entrada sem solver/consulta de parte: R$ 0 tarifado; não resetar saúde manualmente nem inferir descoberta a partir da página de login. |
+| TRF2 revenda: descoberta por CNPJ | Caixa `00.360.305/0001-04` tem ocorrência pública JFRJ/eproc registrada na ficha, mas ainda falta comprovar inclusão no acervo da consulta do TRF2; não é controle positivo do segundo grau. | Não executar antes dessa conferência gratuita. Depois, no máximo uma chamada, sem expansão/retry; último preço faturado localizado R$ 0,24 em 10/09. Tarifa atual da conta deve ser confirmada antes de aprovar orçamento. |
+| TRF5/TJMG revenda: descoberta por CNPJ | Controle público com vínculo no sistema/grau exatos ainda deve ser qualificado; existência em outro sistema ou precatório não basta. | Uma chamada por fonte, sem páginas extras/retry, somente após tarifa atual e alvo confirmados. TRF5 não tem custo de precificação definido; TJMG tem custo configurado histórico R$ 0,20, que não é tarifa atual garantida. Orçamento ainda não liberável. |
+| MS SAJ 1º/eproc 2º; BA SAJ/Projudi: positivo documental | CNPJ público com processo conhecido no portal e grau específicos. Os vazios INSS/BB do eproc MS 2º não validam ramo positivo. | Até uma busca por fonte após qualificar alvo; nenhuma expansão. Solver/tarifa e teto financeiro devem ser fechados antes do aceite; não usar custo zero do método da fonte como prova de ausência de gasto com captcha. |
+| Certidões por modelo/região | CNPJ público, natureza, comarca/região, requerente e documento de controle conforme a ficha. Prova existente é reutilizada antes de qualquer emissão. | Orçamento por protocolo + conferências + custas + solver, quando houver. Sem lote indiscriminado de emissões e sem envio automático de requerimentos por esta tarefa. |
+| TSE/PJe por revenda | Decisão permanente: não pedir liberação. | Excluído deste plano de smokes; eventual implementação nativa tem frente própria. |
+
+Estimativa, preço adicional público, custo configurado e fatura são valores distintos. Não
+consolidar um total fictício quando falta tarifa ou alvo qualificado. Nenhum orçamento de
+smoke pago acima foi aprovado; a aprovação recebida foi para disponibilizar o preset CNPJ.
+
+Log 01/11/2026 — Implementação, auditoria PJ, concorrência, contratação, estorno e dossiê validados;
+custos das 204 entradas e revisão TSE/correlatas incorporados. Após recusa inicial da revisão
+automática, usuário autorizou explicitamente a liberação; preset ativado apenas para PJ, demais
+configurações preservadas. Pós-verificação real: botão e 33 limites renderizados, zero fontes PF
+no preset e zero chamadas externas. Teste isolado da view inicialmente omitiu preço/clientes
+obrigatórios; completado com valores sintéticos sem alterar o fluxo produtivo.
 
 ## Campo de placa Mercosul — 26/10/2026
 
@@ -1127,6 +1536,14 @@ confirmou essas falhas; mantidas fora do escopo.
 
 ### Log de progresso
 
+- 2026-11-14 — Relógio "tempo decorrido" da rede nascia em ~1 min: contava `Date.now()` do PC contra o início gravado pelo servidor (NTP ok). `consulta-lote-detalhe.js` passa a medir o desvio pelo cabeçalho `Date` do polling e conta na hora do servidor; traço até a primeira medida.
+
+- 2026-11-02 — Preset CPF publicado após autorização, runtime com quatro PF/33 PJ e outros grupos de config preservados;57 testes/364 asserções e oito cenários visuais aprovados. Conferência dos oito requisitos registrada com lacunas das demais fontes mantidas.
+
+- 2026-11-02 — Interrupção após cache durável e fechamento concorrente revelaram perda/duplicação de estorno; recuperação e trava corrigidas com provas sintéticas, mantendo PF desligado e as tarifas atuais.
+
+- 2026-11-02 — 82 complementos PF classificados nas fichas/matriz, contratação e modal PF preparados com 123 testes/758 asserções e revisão visual PF/PJ nos dois temas/tamanhos. Produção segue somente CNPJ; liberação PF aguarda autorização específica.
+
 - 2026-10-14 — Consultar novamente pela tela (`ReconsultaPelaTela`, `?reconsulta=`), memo `AssinaturaPagaMemo` (scoped) e tela de fontes limitada a 1440 px como o lote. Reproduzido em Chrome headless com banco isolado: sem erro de JS no caminho lote → reconsulta (SPA) → fontes; testes `ConsultarNovamenteAlaCarteTest` (9) e `CatalogoSemNmaisUmAssinaturaTest` (3).
 
 - 2026-10-14 — Lugar da consulta (lote 930): sugestão igual ao cadastro deixa de contar como escolha, sede da Receita sugerida e conferida antes de executar (aviso + "Consultar na sede"), e cards de SINTEGRA/CND Estadual/Municipal mostram a UF consultada com ressalva quando não é a sede. Aviso validado em página estática com o CSS real (1280/390 px, claro/escuro); sem consulta paga. Ver [Escopo da consulta](#escopo-da-consulta-esfera-e-uf).
@@ -1250,117 +1667,3 @@ confirmou essas falhas; mantidas fora do escopo.
 - 2026-09-27 — Finalidade estruturada como campo obrigatório no modal, com estado persistente durante o preenchimento e explicação legal recolhida.
 
 - 2026-10-07 — Apresentação SIGEF ampliada com os dados existentes do lote842; comprovante mantido, registro não confirmado explícito e ressalva de vínculo com o alvo. Claro/escuro e desktop/celular revisados com os dados reais em prévia privada.
-
-## Cobertura real de TJAM e TJCE — 02/11/2026
-
-O vazio de PF virou pergunta de cobertura, e a resposta vale para **CNPJ**, que é o que se vende hoje
-nessas fontes. Método: pegar CNJ recente publicado pelo próprio tribunal no DJEN e **ler por
-número** — caminho que não depende de descoberta. R$ 0, sem emissão.
-
-- [x] **TJAM — a base responde só pela origem 0001.** Dois números de origem 0001 reconhecidos (um
-  deles em segredo de justiça, o que também prova presença na base) e **0 de 5** fora dela (origem
-  1000 e comarcas do interior). Em 300 publicações recentes do tribunal, a origem coberta é
-  **9,3%**; a origem 1000 sozinha é 58%. Não existe fonte PJe do TJAM, então o resto do acervo não é
-  alcançável nem por descoberta nem por número.
-- [x] **TJCE — 1º grau partido em dois acervos.** Processo de 2026 da 1ª Vara Cível de Fortaleza foi
-  lido pelo PJe; um de 2012, da mesma vara, pelo e-SAJ. Por número o tribunal está coberto, porque o
-  `TribunalRouter` troca de sistema sozinho. Por **documento**, não: o PJe do CE não declara busca
-  por documento, então a varredura fala só com o e-SAJ.
-- [x] Restrição declarada onde o cliente decide: `limite` do kit (que alimenta o PDF do dossiê) e o
-  **card do catálogo**, em nota âmbar — `catalogo_fontes.tjam_esaj_*` e `.tjce_esaj_primeiro_grau`,
-  com os números da medição. Até aqui essas três fontes não tinham entrada de catálogo e o card saía
-  sem descrição nenhuma.
-- [x] **Nada foi pausado nem repreçado.** Manter, repreçar ou pausar o TJAM é decisão comercial;
-  o que mudou é que a limitação deixou de ser invisível.
-
-Log: 02/11/2026 — Medição por leitura de número, R$ 0: 7 corridas no AM e 2 no CE. Sem teste novo —
-a mudança é de texto declarado, não de comportamento; `php -l` nos dois configs e `config:cache` nos
-seis containers, com workers reiniciados. Três frentes abertas no backlog: fonte PJe do TJAM,
-descoberta documental no PJe do TJCE e repetir o teste nos tribunais com mais de um acervo.
-
-## PF em 14 estados e a assimetria do TJMS — 02/11/2026 (rodadas 3 e 4)
-
-- [x] PF saiu de 3 para **14 estados** no dia (AC AL CE DF GO MG MS MT PR RJ RS SC SE SP), com
-  **20 fontes vendáveis** (21 declaradas; TRF1 fora pela saúde automática). No dossiê judicial, PF
-  passou a 84 fontes em 16 escopos — praticamente o alcance de PJ, que tem 84 em 17.
-- [x] Mais **5 fontes** em CPF: `tjms_esaj_segundo_grau` (3 autos, um deles o do DJEN),
-  `tjms_esaj_primeiro_grau` (26 declarados, 25 na página 1), `tjpr_projudi_primeiro_grau` (46/20),
-  `tjpr_projudi_segundo_grau` (40/20) e `trf4_processos_primeiro_grau` (1 auto, laço fechado), esta
-  valendo para PR, RS e SC. PF chega a **21 fontes declaradas** e **14 estados** (+ MS, PR e, pelo TRF4, RS).
-- [x] 🔴 **O 1º grau do TJMS entrou com `pessoas => ['PF']` e nada mais** — tem prova de CPF e não
-  tem de CNPJ. É o inverso do resto do preset e mostra que a lista é por fonte e por tipo de pessoa,
-  nunca herdada. ✅ Ele estava fora da venda pela saúde automática desde 01/11 e **voltou a
-  `operacional` às 17:32 pela própria corrida de prova**: a conferência usa o provider observado e
-  vota no disjuntor, ao contrário do canário de tribunal. A fonte voltou à venda com a liberação
-  valendo.
-- [x] **Paginação é o que muda na escala PF.** No Projudi do PR a origem declarou 46 e 40 autos e
-  entregou 20 por página: relação de pessoa física grande cai na mesma continuação paga da de CNPJ,
-  e a página 1 não é o acervo.
-- [x] Sem liberação, com motivo medido: AM deu vazio em **três** corridas (dois CPFs distintos, 1º e
-  2º grau), o que repete a suspeita do TJCE de acervo fora do índice e-SAJ consultado; BA deu vazio
-  no eproc e no PJe porque o alvo tinha processo no acervo SAJ, que essas fontes não cobrem; TRF6
-  deu `retry` duas vezes e vazio no 2º grau; TRF4 de 2º grau, vazio.
-
-Log: 02/11/2026 — Mais cinco fontes liberadas por prova medida; 10 testes/129 asserções, com a lista
-PF fechada em 21 chaves e duas regras travadas: grau não herda o outro, e tipo de pessoa não herda o
-outro (TJMS 1º grau, PF sem PJ). Pint aprovado. Ledgers e fichas de TJMS, TJPR, TRF4, e os negativos
-registrados em TJAM, TJBA e TRF6. Nenhuma emissão, protocolo ou débito de cliente.
-
-## PF em 11 estados: alvo vindo do DJEN — 02/11/2026 (rodada 2)
-
-- [x] Mais **8 fontes** passaram a atender CPF, cada uma com positivo próprio: `tjal_esaj_primeiro_grau`
-  (10 autos), `tjal_esaj_segundo_grau` (1), `tjce_esaj_segundo_grau` (1), `tjac_esaj_primeiro_grau`
-  (1, laço fechado), `tjac_eproc_primeiro_grau` (2), `tjdft_pje_primeiro_grau` (1, laço fechado),
-  `tjrj_eproc_primeiro_grau` (2) e `tjse_eproc_primeiro_grau` (1, laço fechado). Com as três da
-  rodada 1, PF vai de 5 para **16 fontes declaradas** e de 3 para **11 estados** (SP, GO, MT, MG, SC,
-  AL, CE, AC, DF, RJ, SE). Efetivas hoje são **15**: `trf1_pje_processos` está declarada e fora da
-  venda pela saúde automática, porque a consulta pública do TRF1 virou SPA.
-- [x] **O problema de alvo está resolvido para qualquer estado.** O DJEN do CNJ
-  (`comunicaapi.pje.jus.br/api/v1/comunicacao?siglaTribunal=<SIGLA>`) publica intimação de todos os
-  tribunais com a parte estruturada (`destinatarios`, com polo) **e o número CNJ**. Daí sai um alvo
-  PF cível com processo garantido naquele tribunal, e o CNJ permite conferir em laço fechado se a
-  busca por CPF reencontra aquele processo. Nome raro escolhido à mão, CPF resolvido pela nossa
-  `busca_cpf_por_nome`: dos 9 nomes, 8 resolveram em CPF único.
-- [x] Classe criminal, família, infância e interdição ficam fora do sorteio de alvo; nome e CPF
-  moram em `assets-privados/varredura-pf-20261102/` e os docs versionados citam só o CNJ, que é
-  público.
-- [x] **Os vazios não liberaram nada, e um deles virou achado:** os 2º graus de AC, DF e RJ deram
-  vazio com o mesmo CPF do 1º grau e seguem só CNPJ. No TJCE, dois alvos distintos deram vazio no 1º
-  grau — um com processo ativo em Vara Cível de Fortaleza publicado sob numeração de Núcleo de
-  Justiça 4.0, indício de acervo fora do índice do e-SAJ de 1º grau, a medir antes de liberar. AM e
-  BA também deram vazio; MS não teve nome resolvido na base.
-
-Log: 02/11/2026 — Liberação por prova medida, oito fontes. 10 testes/126 asserções, com a lista PF
-fechada em 16 chaves e a regra "grau não herda o outro" travada contra AC, DF, RJ e MG de 2º grau.
-Pint aprovado. Custo: captcha das corridas pagas no `provedor_custos` (origem
-`cli:consulta:conferir-tribunal`) mais 12 consultas do plano do bot no total do dia; nenhuma emissão,
-protocolo, débito de cliente ou mudança de preço. Ledgers e fichas atualizados em TJAL, TJCE, TJAC,
-TJDFT, TJRJ e TJSE.
-
-## PF sai de 3 para 5 UFs por prova real — 02/11/2026
-
-- [x] `tjmg_eproc_primeiro_grau`, `tjsc_eproc_primeiro_grau` e `tjsc_eproc_segundo_grau` passaram a
-  atender **CPF** na varredura. A lista PF vai de 5 para 8 fontes e de 3 para 5 estados (SP, GO, MT +
-  MG, SC). Nada entrou por inferência: cada grau tem positivo próprio medido em 02/11/2026.
-- [x] Método, que fica disponível para as demais UFs: alvo é uma PARTE de processo que já estava no
-  nosso acervo, o nome vira CPF pela nossa fonte `busca_cpf_por_nome`, e a busca por documento tem de
-  reencontrar os autos que já conhecíamos. No MG isso fechou o laço (8 de 8 CNJs iguais aos do
-  acervo); em SC, 1 dos 7 autos já constava. Prova assim não pode ser confundida com homônimo nem com
-  vazio — e o próprio bot devolveu três homônimas no MG, a primeira testada dando vazio.
-- [x] **Vazio não liberou nada.** `tjmg_eproc_segundo_grau` ficou fora por vazio com o mesmo CPF;
-  `tjdft_pje_primeiro_grau` e `tjms_esaj_segundo_grau`, testados com o CPF do dono, deram vazio
-  coerente, que só prova que o formulário aceita CPF. `trf4_processos_primeiro_grau` deu `retry` em
-  duas corridas (origem sem resposta) e segue sem veredito.
-- [x] As demais UFs do preset continuam só CNPJ porque **não há parte PF no nosso acervo naquele
-  estado** — em BA, CE, DF, MS, MT, RJ e GO as partes guardadas são empresa ou ente público. Não é
-  limitação de código: as 44 fontes já aceitam CPF e 36 já estão liberadas no catálogo para PF.
-
-Log: 02/11/2026 — Liberação por prova medida, três fontes. Custo real **R$ 0,065** de captcha em
-cinco corridas (`provedor_custos`, origem `cli:consulta:conferir-tribunal`) mais 3 consultas do plano
-do bot; nenhuma emissão, protocolo, débito de cliente ou alteração de preço. 10 testes/124 asserções
-em `ElegibilidadeVarreduraJudicialTest`, `ComposicaoVarreduraJudicialTest` e `VarreduraJudicialTest`,
-com a lista PF fechada e a regra de "um grau não herda o outro" travada em teste. Evidência com CPF e
-nome em `assets-privados/varredura-pf-20261102/`; docs versionados citam só os CNJs, que são públicos
-e já estavam no acervo. Autorização do Felipe em 02/11/2026 para usar CPF de parte do acervo e o
-custo de captcha. Fichas e ledgers atualizados: [TJMG](../../provedores/tjmg/smokes.md) ·
-[TJSC](../../provedores/tjsc/eproc-smokes.md).

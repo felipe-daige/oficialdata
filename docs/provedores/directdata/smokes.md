@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-08-27
+atualizado: 2026-11-08
 owner: Felipe
 tags: [provedor, directdata, smoke, ledger]
 ---
@@ -92,3 +92,39 @@ origem para comprar. A pergunta do preço (linha 6 acima) vale para as OUTRAS fo
 >
 > E o item 1 desta lista (o `404` billable) **não é bloqueio para ela**: ninguém está vendendo
 > nenhuma API que use `404` hoje.
+
+---
+
+## 2026-11-08 — `GERARCOMPROVANTE`: o flag gera o documento e NÃO dá para pedir depois
+
+Autorizado pelo Felipe na conversa (saldo de ~R$ 40 na conta deles). **Duas** chamadas à
+`TSTCertidaoNegativaDebitosTrabalhistas` (catálogo V5.8: R$ 0,36), alvo o **CNPJ próprio**, uma com
+`GERARCOMPROVANTE=Desabilitar` e outra com `Habilitar`, para isolar o preço do PDF — a pergunta
+aberta nº 6 desta página.
+
+| # | Chamada | HTTP | Tempo | `urlComprovante` |
+|---|---|---|---|---|
+| 1 | `GERARCOMPROVANTE=Desabilitar`, uid `direct-3b59559a…c161dd`, 22:33:46 | `200` | 4.071 ms | `null` |
+| 2 | `GERARCOMPROVANTE=Habilitar`, uid `direct-dfef7c2c…045f1222`, 22:33:52 | `200` | 3.564 ms | `/api/Historico?ConsultaUid=…&Extensao=pdf` |
+
+Fatos observados:
+
+1. 🔴 **O flag é a única porta do documento, e ela fecha.** `/api/Historico` com `Extensao=pdf`
+   devolve `200` + `application/pdf` (85.912 bytes) para a chamada #2 e **`404` para a #1**. Pedir o
+   PDF depois de consultar sem o flag é impossível — tem de consultar (e pagar) de novo. É o mesmo
+   desenho que a nossa API adotou em 08/11: sem o parâmetro, não arquiva nada.
+2. **`Extensao=json` no `Historico` funciona nas duas** (`200`, 609 bytes), e é releitura grátis —
+   equivalente do nosso `GET /v1/consultas/{protocolo}/documento`.
+3. ⚠️ **O "comprovante oficial" é RENDER DELES, não o PDF da origem.** `Producer: OpenPDF 2.4.0`,
+   gerado no mesmo segundo da chamada. Reproduz o texto da CNDT com nº de certidão, expedição,
+   validade de 180 dias e a instrução de conferir autenticidade no portal do TST — mas não é o
+   arquivo que o TST emite. Nós arquivamos o PDF da própria origem; é diferença a favor nossa.
+4. **Cada chamada emite certidão NOVA na origem:** nº `94523480/2026` na #1 e `94523485/2026` na #2,
+   expedições 6 segundos apart. Não há cache de certidão do lado deles.
+5. **`metaDados` não tem campo de custo** (confirmado nos dois retornos), e não existe endpoint de
+   saldo/consumo nos 160 do spec. **O preço do comprovante só sai no extrato do painel** — as duas
+   `consultaUid` acima isolam a comparação: mesma consulta, mesmo alvo, 6 s de diferença.
+
+**Pergunta nº 6 segue aberta no valor**, mas deixou de ser bloqueio: o catálogo V5.8 (30/10/2026)
+não cita comprovante em 3.965 linhas, e a InfoSimples entrega `site_receipts[]` incluso. Para
+precificar a nossa API, o comparável é o **total** da chamada com documento, não a linha do PDF.

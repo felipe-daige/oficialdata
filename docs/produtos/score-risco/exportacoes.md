@@ -2,7 +2,7 @@
 status: concluido
 atualizado: 2026-07-10
 owner: Codex
-tags: [produtos, score-fiscal, exportacoes]
+tags: [produtos, score-risco, exportacoes]
 ---
 
 # Exportações do Score Fiscal
@@ -13,7 +13,7 @@ tags: [produtos, score-fiscal, exportacoes]
 
 ## Contexto
 
-A tela `/app/score-fiscal` consolida CNPJs avaliados e ainda não consultados, mas não oferece um
+A tela `/app/score-risco` consolida CNPJs avaliados e ainda não consultados, mas não oferece um
 arquivo para análise, compartilhamento ou acompanhamento fora do sistema. A exportação deve respeitar
 o recorte atual da tela e remover apenas a paginação.
 

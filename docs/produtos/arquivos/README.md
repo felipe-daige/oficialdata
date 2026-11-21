@@ -1,11 +1,23 @@
 ---
 status: concluido
-atualizado: 2026-10-11
+atualizado: 2026-11-14
 owner: Codex
 tags: [produtos, arquivos]
 ---
 
 # Meus Arquivos e gestão de armazenamento
+
+## Filtros automáticos — 14/11/2026
+
+- [x] Busca de arquivo/cliente/documento ignora acentos e atualiza enquanto se digita; origem aplica imediatamente e Limpar reinicia filtros. GET, agrupamentos, paginação, upload, download, prévia e exclusão preservados.
+
+Log 14/11/2026 — Regressões de arquivos/importações e busca com acento aprovadas; revisão desktop/celular claro/escuro com fixtures. [Contrato e evidências](../../plataforma/spa.md#filtros-automáticos-de-listagens--14112026).
+
+## Dossiê Judicial administrativo — 02/11/2026
+
+- [x] PDF consolidado judicial restrito ao ator administrador, inclusive nas rotas diretas de download/prévia/exclusão. Agrupamento judicial oculto para equipe comum mesmo com dono admin. Arquivos restritos permanecem na quota; arquivos comuns e comprovantes originais conservam as regras existentes.
+
+Log: 02/11/2026 — Gate administrativo estendido à central; regressões de arquivos, quota e relatórios aprovadas (57 testes/366 asserções), Pint e oito cenários Chromium em 1440/390 px, claro/escuro. [Evidências e limites da revisão](../relatorios/README.md#continuação-administrativa-e-entrega-segura--02112026). Banco/disco isolados e HTTP bloqueado; nenhum arquivo de cliente alterado.
 
 > **Status:** concluído (2026-07-13)
 > **Owner:** Codex

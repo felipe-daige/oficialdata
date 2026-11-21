@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-02
+atualizado: 2026-11-13
 owner: OficialData
 tags: [provedor, trf4, smokes]
 ---
@@ -63,6 +63,12 @@ passa a registrar modalidade; normalizador marca o primeiro grau documental como
 inclusive vazio. Leitura por número não recebe essa marca. Sem chamada externa nem custo;
 histórico positivo não comprova disponibilidade atual nem cobertura criminal integral.
 
+## 2026-11-01 — classificação documental PF do kit
+
+As duas fontes declaram CPF, mas as provas revisadas de descoberta são CNPJ; positivo CPF não localizado. No 1º grau, PR/SC só legado por documento e RS eproc são recortes distintos; não estender a prova entre seções ou confundir leitura por número com filtro CPF.
+
+Referências: [contrato da consulta](consulta.md) e [ledger](consulta-smokes.md). Revisão local; nenhuma nova chamada/consulta/emissão ou gasto. Preset PF não foi habilitado.
+
 ## 2026-11-02 — positivo por CPF no 1º grau, em laço fechado; 2º grau vazio
 
 A busca por CPF devolveu **o mesmo auto** publicado no DJEN (`5002313-55.2024.4.04.7210`, Juizado
@@ -75,3 +81,14 @@ não gerou custo. `retry` não é veredito: repetir antes de concluir qualquer c
 Alvo colhido no DJEN do CNJ (parte de processo cível, com o número CNJ para conferência), CPF
 resolvido pela nossa `busca_cpf_por_nome`. Nome e CPF em `assets-privados/varredura-pf-20261102/`;
 aqui só o CNJ. Sem emissão, protocolo ou débito de cliente. Autorização do Felipe em 02/11/2026.
+
+## 2026-11-13 — positivo por CPF no 2º grau, em laço fechado
+
+`trf4_processos_segundo_grau`: **1 auto, o mesmo** que o gabinete publicou no DJEN
+(`5068650-31.2025.4.04.7100`, apelação cível) — o grau passou a atender CPF. R$ 0,01. O vazio de 02/11
+era de amostragem.
+
+⚠️ Na colheita, "Seção Judiciária" no nome do órgão é **1º grau** (CEJUSCON): o filtro de 2º grau
+precisa excluí-la.
+
+Método (13/11/2026, autorização do Felipe): parte PF de processo publicado no **DJEN do CNJ** por órgão de **2º grau** (câmara, turma ou gabinete de desembargador) e no **sistema** desta fonte (lido do host do `link`), classe cível; nome raro resolvido em CPF pela nossa `busca_cpf_por_nome` e busca pelo CPF com `consulta:conferir-tribunal`. Nome e CPF ficam em `assets-privados/varredura-pf-20261113/`; aqui só o CNJ.

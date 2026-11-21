@@ -2,7 +2,7 @@
 status: concluido
 atualizado: 2026-07-04
 owner: OficialData
-tags: [produtos, score-fiscal, alertas]
+tags: [produtos, score-risco, alertas]
 ---
 
 # Central de Alertas — racional auditável

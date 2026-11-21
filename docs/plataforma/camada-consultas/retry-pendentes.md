@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-09-29
+atualizado: 2026-11-20
 owner: OficialData
 tags: [plataforma, camada-consultas, retry-pendentes]
 ---
@@ -144,8 +144,29 @@ public function retentar(Request $request, int $loteId)
 |---|---|---|---|
 | `GET` | `/app/consulta/lote/{id}/retry/pendentes` | json dos pendentes (Consulta CNPJ) | ✅ registrada |
 | `POST` | `/app/consulta/lote/{id}/retry` | cria retry (Consulta CNPJ) | ✅ registrada |
+| `GET` | `/app/consulta/lote/{id}/tentar-novamente` | cotação do "Tentar novamente" (falha nossa já estornada) | ✅ 2026-11-20 |
+| `POST` | `/app/consulta/lote/{id}/tentar-novamente` | lote NOVO pela porta da tela, `pedido` = UUID do modal | ✅ 2026-11-20 |
 | `GET` | `/app/clearance/notas/resultado/{id}/pendentes` | json dos pendentes (Clearance) | ❌ **nunca existiu** |
 | `POST` | `/app/clearance/notas/resultado/{id}/retentar` | cria retry (Clearance) | ❌ **nunca existiu** |
+
+## Tentar novamente — falha NOSSA já estornada (2026-11-20)
+
+A reconsulta com desconto só cobre `retry`/`erro_participante`. Falha `fatal` (defeito nosso, valor
+já devolvido) não tinha saída além de "Consultar novamente", que abre a tela de Consultas para EDITAR
+— e, com a fonte fora do catálogo naquele minuto, pedia para escolher a fonte de novo (lote #1155,
+CNDT). `App\Services\Consultas\TentarNovamenteLote` oferece o par alvo × fonte quando:
+
+- a falha é `fatal`/`interno` e o código tem `reconsulta_util` (601, 606 e 620 ficam fora: repetir
+  falha idêntico, e o 606 é faturado);
+- a fonte está em `chavesDisponiveis` AGORA (disjuntor, pausa, depósito);
+- não é cartório, não idempotente nem sensível (emolumento e finalidade não cabem num clique);
+- todos os alvos afetados falharam NAS MESMAS fontes (fontes × alvos refaria o que deu certo).
+
+O botão "↻ Tentar novamente …" abre um modal com fonte, alvo e preço (`calcularCustoFontes`); o
+Confirmar chama `executarFontes` com `pedido_busca` = UUID do modal aberto. Lote NOVO, preço cheio da
+consulta (a falha já foi estornada inteira), mesma idempotência e cota da tela. Na Clara, o cartão
+do lote ganha "Tentar de novo", que só PREPARA o pedido (R$ 0) — o Confirmar continua no cartão
+seguinte (`CestaConsulta::situacao().refazer`). Testes: `tests/Feature/Consultas/TentarNovamenteLoteTest.php`.
 
 ## Telas afetadas
 
@@ -183,4 +204,5 @@ public function retentar(Request $request, int $loteId)
 
 ## Log de progresso
 
+- 2026-11-20 — "Tentar novamente" para falha `fatal` já estornada: modal com preço e lote novo na tela do lote, "Tentar de novo" no cartão da Clara (seção acima). Motivo: lote #1155 (CNDT mal lida do nosso lado) só tinha a tela de seleção como saída.
 - 2026-09-29 — modal "Reconsultar fontes com falha" (`lote.blade.php`) passou a ser LAZY: abre com spinner e busca corpo/rodapé em `GET /app/consulta/lote/{id}/retry/pendentes?html=1` (partials `_retry-corpo`, `_retry-rodape`, `_retry-carregando`). Card redesenhado: alvo com nome/documento formatado (sem "()" vazio), fonte a fonte com preço ou "Sem custo", inelegíveis agrupados em "Fora desta reconsulta", rodapé Custo · Saldo atual · Saldo depois.

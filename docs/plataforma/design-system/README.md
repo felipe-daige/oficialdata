@@ -1,9 +1,37 @@
 ---
 status: em-andamento
-atualizado: 2026-10-25
+atualizado: 2026-11-20
 owner: OficialData
 tags: [plataforma, design-system]
 ---
+
+## Miniaturas de logos de órgão — 16/11/2026
+
+- [x] Logo exibido a ≤ 64 px passa por `App\Support\LogoMiniatura::caminho()`, que serve
+  `public/images/orgaos/mini/<mesmo caminho>.webp` (lado maior ≥ 128 px, altura ≥ 80 px, nunca
+  ampliado) e cai no original quando não há miniatura. Usado em `x-icone-fonte`, `x-logo-tribunal`,
+  catálogo de consultas, cards de CND por UF e índice da documentação da API. Página de contrato e
+  PDF seguem com o original.
+- Medido: 134 logos de 31,6 MB → 1,4 MB; imagens do `/documentacao` 11,1 MB → 382 KB.
+- **Logo novo:** sem miniatura ele funciona (original). Para gerar: PNG/JPG com Pillow no host
+  (`thumbnail` pela regra acima, WEBP q90, só se ficar < 80% do original); SVG rasterizado no Chrome
+  do `oficialdata-rpa-1` (`img.decode()` + canvas, perfil em `/tmp`, saída copiada com `docker cp`
+  DO contêiner — nunca PARA caminho montado). `public/images` é `:ro` nos contêineres do app.
+
+## Lista de órgãos nos PDFs — 31/10/2026
+
+- [x] `reports.partials._lista-orgaos` é o componente compartilhado da proposta API para listas
+  de fontes: logo local embutido, nome, uma descrição por recorte e referência à direita
+  (preço ou estado). Design aprovado a partir de “Em desenvolvimento”, também aplicado ao
+  catálogo de certidões judiciais e consultas processuais.
+- Entrada `itens`: `nome`, `orgao`, `logo` data URI ou nulo, `descricoes` (lista), `referencia`
+  e `nota` opcional. CSS incluído uma vez; corpo de 10,5 pt, apoio de 9 pt, linha com borda
+  discreta, largura do logo de 28 px e referência de 112 px na célula, conforme dompdf.
+- Estado comercial, preço e escopo vêm do consumidor; o componente não infere disponibilidade.
+  Documento de impressão claro, sem alteração nas telas web ou nos temas da aplicação.
+
+Log 31/10/2026 — Lista única extraída para reutilização, preservando o padrão visual aprovado;
+catálogo completo e evidências registrados na [API](../api/README.md#proposta-consultei-e-taxas-avulsas--31102026).
 
 ## Acompanhamento processual canônico — 25/10/2026
 
@@ -22,6 +50,14 @@ Log 25/10/2026 — Rede Oficial promovida a padrão processual por solicitação
 - Validação e evidências: [README do admin](../../produtos/admin/README.md#navegação-e-ações-canônicas--19102026). Estados de seleção, cards de métricas e botões que abrem seletores mantêm os componentes próprios; não converter um card em botão regular.
 
 Log19/10/2026 — Contrato único de abas e ações administrativas, com ajuda contextual e redução dos títulos introdutórios.
+
+## Comunicação — 19/10/2026
+
+- [x] Orientação posterior: retirados os quatro blocos de título e descrição; a faixa agora reúne apenas abas e ações (CSV). Acessibilidade mantém nome da seção em `aria-label`; busca no celular e controles dos dois temas preservados.
+
+- [x] `x-comunicacao.pagina` centraliza cabeçalho, ações e abas de WhatsApp, Clientes novos, Funil e Novidades. Cartões e formulários reutilizam tokens claro/escuro; navegação com ícones20px, controles44px e campos16px. [Contrato e validação](../perfil-marketing.md#estrutura-compartilhada-de-comunicação--19102026).
+
+Log: 19/10/2026 — Estrutura visual canônica aplicada às quatro telas de Comunicação e à navegação da ficha individual.
 
 ## Console administrativo — 18/10/2026
 
@@ -475,6 +511,8 @@ pílula + degradê e acende quando há conteúdo abaixo — vale para modal Blad
 JS (`monitorar-do-card.js`). 🔴 O indicador é irmão ABSOLUTO da área, com `top` = borda de baixo
 dela; nunca `sticky` dentro do corpo — o `padding` do corpo o descolava 16px do rodapé. Não
 desenhar aviso próprio por tela (o da janela de dados do alvo da consulta foi removido).
+Rodapé `sticky` DENTRO da área rolável (total + botões) leva `data-mp-rodape`: a pílula e o degradê
+sobem para a borda de cima dele — na borda do corpo caíam por baixo do card (2026-11-20).
 
 #### Contrato de fechamento — três portas (2026-10-27, pedido do Felipe)
 
@@ -718,7 +756,7 @@ Medido com `appearance: none`: 42 × 42. Sem a seta desenhada o campo perderia o
 uma caixa que parece aceitar digitação. O `padding-right` da seta é da regra, não do autor.
 
 Auditoria (headless, 1440px, 10 telas): `/app/notas`, `/app/clearance/notas`, `/app/monitoramento`,
-`/app/catalogo`, `/app/bi/cruzamentos`, `/app/score-fiscal`, `/app/consulta/historico` e
+`/app/catalogo`, `/app/bi/cruzamentos`, `/app/score-risco`, `/app/consulta/historico` e
 `/app/arquivos` ficaram sem divergência entre select e input da mesma linha.
 
 ### Raio canônico — dois valores, e só dois
@@ -897,6 +935,19 @@ O utilitário neutraliza larguras fixas de coluna (`w-40`, `max-w-[180px]`) no m
 `npm run build` só na 1ª vez (o CSS já está no bundle). Tabelas financeiras densas (matrizes de
 apuração) **não** usam este padrão — ficam em `overflow-x-auto` com scroll horizontal limpo.
 
+🔴 **Célula com mais de um filho (corrigido em 2026-11-11).** No card a `<td data-label>` é uma linha
+flex: `::before` com o rótulo à esquerda e os filhos da célula à direita. Até 11/11 os filhos levavam
+`min-width: 0`, que os deixa encolher **abaixo do próprio min-content** — com dois filhos (valor +
+sub-linha) a sub-linha virava uma coluna de poucos pixels e a palavra quebrava no meio: a chave
+`processos_tjsp` saía *"proce / ssos_tj / sp"* na tela de perguntas derivadas. Hoje a célula tem
+`flex-wrap` e os filhos usam `min-width: auto` + `margin-left: auto` + `overflow-wrap: break-word`:
+quem não couber ao lado do rótulo cai inteiro para a linha de baixo, encostado à direita, e a quebra
+dentro da palavra só acontece quando nem a linha inteira comporta (chave de acesso de 44 dígitos).
+
+⚠️ **Não pôr piso em `rem`** (`min-width: 7rem` e parentes) nem `flex: 1 1 auto` nesses filhos: as duas
+variantes foram medidas no mesmo dia e esticavam os chips curtos de estado (`EFD`, `NF-e`, `Saída`,
+`Autorizada` em `/app/clearance/notas`) em barras de borda a borda.
+
 ## Links e Interações
 
 | Elemento | Classe/Estilo |
@@ -1013,6 +1064,8 @@ Não há uma frente ampla de conversão aberta. A dívida visual autenticada foi
 2026-04-15; novas entradas aqui exigem regressão específica reproduzida, não uma varredura genérica.
 
 ## Log de progresso
+
+- 2026-11-20 — `x-modal-rolagem` aceita `data-mp-rodape`: pílula sobe acima do rodapé fixo; aplicado ao drawer da investigação completa. Revisão em página isolada 1280/390 px claro/escuro.
 
 - 2026-10-14 — “Gerar relatório” padronizado; botão/modal compartilhado revistos em lista/ficha de cliente e resultado, desktop/celular claro/escuro com teclado/hover e sem overflow. [Evidências](../../produtos/consulta-cnpj/resultado-mesa-editorial.md#prévia-do-documento-e-perfil-automático--14102026).
 

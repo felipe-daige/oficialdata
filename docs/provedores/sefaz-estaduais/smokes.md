@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-05
+atualizado: 2026-11-10
 owner: OficialData
 tags: [provedor, evidencias, sefaz-estaduais]
 ---
@@ -8,6 +8,53 @@ tags: [provedor, evidencias, sefaz-estaduais]
 # Secretarias estaduais da Fazenda — seletor — provas e smokes
 
 [Visão geral](README.md) · [Catálogo](catalogo-operacional.md)
+
+## 2026-11-10 — sondagem paga das 10 UFs sem caminho nosso, pela REVENDA
+
+Autorizado pelo Felipe (*"permito smoke pago e as 10 UF sem caminho"*). Alvo **nosso** (CNPJ da
+OficialData, `6311297…0107`). Objetivo: antes de pôr essas UFs em venda pela API, descobrir quais o
+provedor de fato entrega — a frente inteira existiu para não anunciar cobertura que ninguém tem.
+
+Comando: `php artisan consulta:smoke-fonte cnd_estadual --cnpj=… --uf=XX` (não cobra saldo, não
+persiste). Slug sondado: `sefaz/{uf}/certidao-debitos`, chamada de UMA etapa.
+
+| UF | `code` | `billable` | Desfecho | Em venda? |
+|---|---|---|---|---|
+| AC | 200 | **sim** | certidão entregue | ✅ |
+| PA | 200 | **sim** | certidão entregue | ✅ |
+| PE | 200 | **sim** | certidão entregue | ✅ |
+| RJ | 200 | **sim** | certidão entregue | ✅ |
+| RN | 200 | **sim** | certidão entregue | ✅ |
+| RO | 200 | **sim** | certidão entregue | ✅ |
+| TO | 200 | **sim** | certidão entregue | ✅ |
+| **ES** | 615 | não | *"A API foi pausada temporariamente"* — pausa do PROVEDOR | ❌ |
+| **PR** | 609 | não | tentativas à origem excedidas | ❌ |
+| **PI** | 609 | não | tentativas à origem excedidas, na chamada de UMA etapa | ❌ |
+
+**Custo da sondagem: 7 chamadas faturadas** (~R$ 0,22 cada, ≈ R$ 1,54). As três reprovadas não
+faturaram — `609` e `615` são gratuitos, o que torna barato sondar justamente o que não serve.
+
+### O que cada reprovação ensinou
+
+- **ES** é pausa do provedor, não defeito nosso, e volta sozinha. Reacrescentar `ES` a
+  `api.cnd_estadual_revenda_ufs` a põe em venda no mesmo instante — uma linha, sem deploy de código.
+- **PR** combina com o que a classe própria dele já registrava: a SEFA-PR reprova a reputação do
+  nosso egresso de datacenter e exige saída residencial. O `609` sugere que a revenda sofre do mesmo
+  mal, o que é informação nova — até aqui a suspeita valia só para o caminho próprio.
+- **PI** é o mais instrutivo: o `609` é da chamada de UMA etapa, exatamente o defeito do lote 1015
+  (*"só solicitava e nunca entregava"*). Quem entrega no PI é a `CndEstadualPiFonte`, em DUAS etapas,
+  com gate próprio aberto desde 19/10/2026. 🔴 O `CaminhoDiretoResolver` foi corrigido no mesmo dia
+  para preferi-la neste canal — sem isso, autorizar o PI venderia a chamada que não entrega. O que
+  falta para o PI entrar em venda é um ato real PELAS DUAS ETAPAS, que o `consulta:smoke-fonte` não
+  exercita (ele chama a fonte do `FonteRegistry`, não a que o resolver escolhe).
+
+### Preço
+
+As sete em venda pagam a **faixa de REVENDA** da API: R$ 0,66 avulso, R$ 0,39 no Integrador — o
+dobro das UFs de caminho nosso, e não é margem: o custo declarado da chave é R$ 0,28 por chamada
+(`advocacia.custo_provedor.cnd_estadual`), que em MG/RS/MT não existe. Quem decide é
+`FaixaPrecoApi`, perguntando ao resolver qual fonte roda naquele alvo (`api.faixa_por_uf_chaves`) —
+não existe tabela de preço por UF escrita à mão. Contrato: `docs/plataforma/api/cnd-estadual.md`.
 
 ## 2026-10-07 — organização, sem nova consulta
 

@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-02
+atualizado: 2026-11-13
 owner: OficialData
 tags: [judicial, trf1, pje, smokes]
 ---
@@ -147,8 +147,73 @@ preço.
 - Chromium com HTML sintético/rede interceptada: TRF1 em 1440/390/320, claro/escuro, foco/hover/alternância e sem overflow/erro JS; evidências em `assets-privados/partes-localizacao-20261025/`.
 - Custo de origem/solver/cliente: R$ 0. Esta conferência não amplia a homologação judicial.
 
+## 2026-11-01 — disponibilidade local após liberação do preset CNPJ
+
+Leitura do runtime/`integracao_statuses`: `pronta=true`, gate habilitado, mas estado `fora`
+automático pelo canário do formulário de 2º grau (ERRO_REDE desde 19:20, detectado às
+22:40:46 UTC). Catálogo e seletor excluem a fonte; prova histórica segue na matriz do kit.
+Nenhuma nova consulta ao TRF1, solver, débito, reset de disjuntor ou mudança de gate.
+
+## 2026-11-01 — revisão documental para kit judicial (sem consulta externa)
+
+Metadados locais confirmam `trf1_pje_processos` entre as fontes por documento do roteador.
+Leitura da prova de 17/10 corrigiu a ficha: re-prova de madrugada já executada, ainda parcial
+(308 instâncias/294 CNJs). Não é nova homologação, nem prova de cobertura criminal integral.
+Custo de origem/solver/cliente: R$ 0; nenhuma chamada externa ou alteração comercial.
+
+
+## 2026-11-01 — revisão documental do controle PF
+
+Prova do provider e plataforma de 16/10: um processo de 1º grau pelo CPF de controle autorizado. Não promove prova por número do 2º a descoberta CPF nesse grau. Referências históricas apenas, sem reproduzir artefato ou nova chamada; preset PF e estado de saúde preservados.
+
 ## 2026-11-02 — publicação autorizada do preset CPF
 
 A ampliação do preset a CPF foi autorizada em02/11/2026, mas TRF1 permanece excluído pela saúde automática atual. Prova histórica não reabre o disjuntor. Não houve consulta, reset manual de saúde ou ampliação de prova para outros graus.
 
 Referências: [contrato PJe](pje-consulta-publica.md) e [provas](smokes.md). Bootstrap/catálogo/Blade verificados sem HTTP; nenhuma nova consulta, emissão, solver ou gasto. Este registro comprova a publicação, não novo smoke positivo da origem.
+
+## 2026-11-13 — de volta à venda pela API JSON do PJe 2.x (R$ 0,00)
+
+`Trf1PjeProvider` reescrito do `RichFacesPje` para `GET {pje1g|pje2g}-consultapublica.trf1.jus.br/consultapublica/api/v1/processos`
+(relação, `size=300`) e `/v1/processos/{token}/dados|poloAtivo|poloPassivo|outrosInteressados|movimentacoes`
+(ficha). Partição por data mantida. Canário trocado para a mesma API (número zerado → vazio íntegro).
+Workers reciclados (PIDs novos conferidos), canário `VIVO` nos dois graus às 05:03 UTC e a fonte
+voltou a `operacional` pelo próprio canário. Nenhum solver, nenhuma chamada paga.
+
+| Prova (provider direto, egresso de produção) | Resultado | Tempo |
+|---|---|---|
+| Número `0002893-29.2001.4.01.3600` | `sucesso`, 2 instâncias com ficha: 2º grau (28 movimentações) e 1º grau (56), a mais recente por último | 1,2 s |
+| CNPJ da casa `63112970000107` | `nao_encontrado` nos dois graus | 0,2 s |
+| Energisa MT `03467321000199` | **347 processos** (157 no 1º, 190 no 2º) em 2 buscas, sem pendência | 0,6 s |
+| INSS desde 13/11 | 40 no 1º grau, 0 no 2º, sem pendência | 47,5 s |
+
+Antes, no leitor 1.x: Energisa 321 processos em 33 buscas e 410 s.
+
+🔴 **Duas armadilhas achadas na prova real, ambas corrigidas com teste:**
+
+1. **O fim do período é EXCLUSIVO na origem** (compara com a meia-noite). Energisa, 2º grau:
+   `[11/02, 11/02]` = 0, `[11/02, 12/02]` = 1 (autuado 11/02 14h03), e
+   `[1960, 11/02]` + `[11/02, 14/11]` = 176 + 14 = **190, o total exato**. Na primeira corrida do
+   INSS, toda janela de um dia voltou 0 e o provider declarou cobertura completa — "nada consta"
+   falso. Agora a origem recebe `[de, ate + 1)`.
+2. **Chamada longa atravessava a reserva do 2º grau.** INSS desde 11/11: buscas de ~85 s no 1º grau,
+   a última começou perto do prazo, a consulta foi a 498 s e o 2º grau ficou sem busca (declarado
+   pendente, mas inútil). Agora só começa chamada que termina antes do prazo, contando o `timeout`.
+   Na mesma corrida: dia 12/11 do 1º grau deu HTTP 500 três vezes na origem (pendente) e o dia 11/11
+   bateu o teto de 300 num dia só (pendente) — litigante de massa no recente não cabe, e é declarado.
+
+⚠️ **PF pela API nova ainda não foi provada por CPF de controle** — a prova PF de 16/10 é do 1.x. A
+busca por `documento` é o mesmo parâmetro para CPF e CNPJ; a prova fica para a rodada de CPFs de
+controle (pedido de autorização à parte).
+
+## 2026-11-13 — CPF provado na API nova, nos dois graus
+
+Parte PF de apelação publicada no DJEN por gabinete de desembargador (`1002049-44.2019.4.01.3305`):
+a busca pelo CPF devolveu **o mesmo CNJ nos dois graus** (a ação de improbidade no 1º e a apelação no
+2º) e mais uma apelação. 1 s, R$ 0,00. Fecha a pendência PF da seção anterior.
+
+Método (13/11/2026, autorização do Felipe): parte PF de processo publicado no **DJEN do CNJ** por órgão de **2º grau** (câmara, turma ou gabinete de desembargador) e no **sistema** desta fonte (lido do host do `link`), classe cível; nome raro resolvido em CPF pela nossa `busca_cpf_por_nome` e busca pelo CPF com `consulta:conferir-tribunal`. Nome e CPF ficam em `assets-privados/varredura-pf-20261113/`; aqui só o CNJ.
+
+## 2026-11-13 — teto de 300 por dia: classe não divide o INSS (R$ 0,00)
+
+Cinco GETs na API pública (CNPJ do INSS, dia 12/01/2026, egresso de produção): data com hora → `400` (`LocalDate`); 1º grau dia inteiro 300/88 s; só Juizado Especial Cível 300/90 s; só Procedimento Comum Cível 32/90 s; 2º grau dia inteiro 300/10 s; só Apelação Cível 63/9 s. `classeJudicial` casa por trecho, sem diferenciar maiúscula. Divisão por classe descartada (README, seção de 13/11). Sem alvo pessoal, solver ou cobrança.

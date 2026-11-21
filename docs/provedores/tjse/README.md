@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-02
+atualizado: 2026-11-01
 owner: OficialData
 tags: [judicial, tribunal, tjse]
 ---
@@ -8,6 +8,18 @@ tags: [judicial, tribunal, tjse]
 > **Catálogo e execução (07/10/2026):** [inventário operacional](catalogo-operacional.md), com chaves comerciais e caminhos próprios/revenda. [Todas as origens](../origens.md).
 
 # TJSE — memória de cobertura
+
+## CPF liberado no eproc de 1º grau — 02/11/2026
+
+`tjse_eproc_primeiro_grau` passou a atender **CPF** por laço fechado: a busca devolveu o mesmo auto
+publicado no DJEN (1ª Vara Cível e Criminal). O sistema próprio de 2º grau continua fora.
+[Provas](eproc-smokes.md#2026-11-02--positivo-por-cpf-no-eproc-de-1º-grau-em-laço-fechado).
+
+## Revisão processual PF para o kit — 01/11/2026
+
+Fonte eproc 1º aceita PF, mas as provas examinadas são CNPJ/OAB/número. Positivo CPF não localizado; não estender resultados ao 2º grau nem a processos restritos. Host de download, sessão e captcha permanecem requisitos próprios, sem novo teste nesta revisão.
+
+Referências: [contrato eproc](eproc.md) e [ledger](eproc-smokes.md). Sem nova consulta, emissão, gasto, credencial ou ativação PF.
 
 [Estados](../tribunais/estados.md) · [Convenções e índice](../tribunais/README.md) · [Fontes nacionais](../tribunais/fontes-nacionais.md)
 
@@ -37,9 +49,3 @@ Eproc de 1º grau tem contrato próprio. O censo não comprovou acervo eproc de 
 ## Log
 
 - 2026-10-07 — Memória separada por tribunal; inventário de código/runtime e referências consolidados, sem nova consulta externa.
-
-## CPF liberado no eproc de 1º grau — 02/11/2026
-
-`tjse_eproc_primeiro_grau` passou a atender **CPF** por laço fechado: a busca devolveu o mesmo auto
-publicado no DJEN (1ª Vara Cível e Criminal). O sistema próprio de 2º grau continua fora.
-[Provas](eproc-smokes.md#2026-11-02--positivo-por-cpf-no-eproc-de-1º-grau-em-laço-fechado).

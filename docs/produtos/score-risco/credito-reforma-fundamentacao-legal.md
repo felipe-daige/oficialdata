@@ -2,7 +2,7 @@
 status: concluido
 atualizado: 2026-07-31
 owner: OficialData
-tags: [produtos, score-fiscal, credito-reforma-fundamentacao-legal]
+tags: [produtos, score-risco, credito-reforma-fundamentacao-legal]
 ---
 
 # Score de Crédito IBS/CBS — Fundamentação Legal e Fontes

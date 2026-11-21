@@ -129,3 +129,140 @@ Material preservado integralmente, com SHA-256 conferido, fora da pasta de ativo
 
 - `assets-privados/smokes/sollos-catalogo-20261007` → `storage/app/arquivo-assets-20261015/historico-referencia/smokes/sollos-catalogo-20261007`.
 - `assets-privados/smokes/sollos-credito-20261007` → `storage/app/arquivo-assets-20261015/historico-referencia/smokes/sollos-credito-20261007`.
+
+## 2026-11-11 — #39 (protestos resumo PF) DESATIVADA na nossa conta · R$ 0,00 de origem
+
+Lote **#1110**, chamada da API pela conta 115 (L.M. Corretora), alvo CPF do cliente dela.
+`POST /consultas/executar/39` → **HTTP 400** com `resultados.error = "Esta consulta está
+desativada."`. Nada cobrado pela Sollos (`billable: false`; `provedor_custos` sem linha nova) —
+**R$ 0,00 de custo de origem nesta descoberta**, que é por isso que ela cabe aqui sem autorização
+de gasto.
+
+O que a medição provou, além do estado da #39:
+
+- o `400` da Sollos **não é sempre sobre o alvo**. Era classificado como `erro_participante` (não
+  estorna) e o cliente pagou R$ 1,49 pela nossa configuração. Contrato corrigido no
+  [README §5](README.md#5-códigos-e-cobrança);
+- a **#40 (PJ)** não foi retestada nesta data. A última prova dela é o `200` de 08/10/2026.
+
+Nenhuma chamada paga foi feita para confirmar a #40 — fazê-lo custaria R$ 0,28 e depende de
+autorização.
+
+## 2026-11-11 (2º) — a #40 (PJ) TAMBÉM está desativada · R$ 0,00 de origem
+
+Smoke autorizado pelo Felipe no mesmo dia, uma chamada, alvo **CNPJ da casa**
+(`63112970000107`): `POST /consultas/executar/40` → `{"message":"Esta consulta está desativada."}`,
+**HTTP 400**. Custo real: **R$ 0,00** (a Sollos não cobra erro) — a autorização previa R$ 0,28 e
+nada foi gasto.
+
+🔴 **`protestos_resumo` está morta nos DOIS caminhos**: #39 (PF) e #40 (PJ). A última prova positiva
+da #40 é o `200` de 08/10/2026, então o desligamento é posterior a essa data e não tem aviso nosso.
+A irmã **#217** (`protestos`, R$ 1,80, COM datas) **não foi testada** — custaria R$ 1,80 e exige
+autorização própria; sua última prova é o `200` de 20/10/2026.
+
+Confirmado na mesma corrida que a classificação nova está em produção: a resposta voltou como
+`fatal` (estornável) com a mensagem da origem preservada, em vez do `erro_participante` que retinha
+o dinheiro.
+
+**Impacto além da API:** o R1/R4 compõem o pedido com `protestos_resumo` e só acionam a irmã com
+datas quando o resumo dá POSITIVA (`ExecutarRelatorioInquilino::processos`,
+`RelatorioPedidoService`). Com o resumo morto, o relatório cobra a linha (hoje estornada) e **nunca
+chega à #217** — nenhum protesto é verificado. Decisão pendente: pausar `protestos_resumo` por env,
+trocar a composição do relatório pela irmã, ou religar no painel da Sollos.
+
+### Fechamento e o que o catálogo da conta provou (de graça)
+
+`GET /consultas` — **gratuito** (§4 do contrato) e decisivo: a conta lista **72** consultas e
+**nem a #39 nem a #40 estão nela**. A irmã **#217** está, com
+`status: em_producao`, `price: 1.8`, `parametros: ["cpfCnpj"]`, sem limite diário ou mensal. Não
+era instabilidade: as duas do resumo saíram do nosso contrato.
+
+🔴 **Lição para a próxima:** antes de pagar para descobrir se uma consulta da Sollos morreu,
+perguntar ao catálogo. Custaria R$ 0,00 e teria respondido pelas duas de uma vez — a sondagem paga
+da #40 só confirmou o que a lista já dizia.
+
+`protestos_resumo` ficou **fechada à mão** (`IntegracaoStatus` `manutencao`, `origem: manual`) em
+11/11/2026, com a mensagem apontando a consulta completa. Fechamento por linha de admin e não por
+`CONSULTAS_FONTES_PAUSADAS`: não mexe no `.env`, não exige `config:cache` nem restart de worker,
+vale também para o insumo gratuito, e reabre em `/app/admin/fontes` quando a origem religar.
+Conferido depois de fechar: fora de `chavesDisponiveis()` (logo, 602 na API e card fora da vitrine,
+sem cobrar), com a irmã `protestos` ainda dentro.
+
+
+### Decisão tomada em 11/11/2026 (Felipe): a irmã #217 entra DIRETO no R1/R4
+
+A pendência de cima está fechada, e não foi nenhuma das três saídas que ela listava: em vez de
+pausar por env ou esperar a Sollos religar, `relatorios.composicao.protestos` virou **cadeia de
+reserva** — `protestos` → `protestos_resumo` → `cenprot_sp_protestos` —, e a primeira disponível
+entra. Hoje é a **#217** (R$ 1,80 de custo, COM a data de cada título), em CPF e CNPJ, no R1, no
+Completo e no R4.
+
+- **O que isso custa:** +R$ 1,52 por alvo limpo, que antes a cascata economizava. O que se compra
+  com isso é um laudo que não omite o tema: com o resumo morto, a cascata não acionava nada e o
+  protesto saía do relatório **sem cobrar e sem declarar**.
+- **A cascata não morreu, ficou dormente.** `GerarRelatorioJob` (~linhas 468–477) segue guardada por
+  `algumLoteTem('protestos_resumo')`: como o lote principal não leva mais o resumo, ela não dispara
+  — ninguém paga a de datas duas vezes. Se a Sollos religar #39/#40, basta reordenar a cadeia.
+- **A API não encadeia** (decisão de 08/11, intacta): quem paga decide gastar. E a
+  `protestos-resumo` foi **fechada como endpoint** no mesmo dia (`integravel() = false`): card
+  publicado com o motivo, rota fora, igual a ES/PR/PI na CND estadual.
+- Prova: `tests/Feature/Relatorios/ComposicaoEssencialTest.php` (cadeia, reserva e a cortada
+  declarada quando nenhuma está de pé), `RelatorioInquilinoTest`, `ProtestoNoRelatorioTest` (só a de
+  datas no lote → uma linha e um gatilho) e `tests/Feature/Api/ProtestosApiTest.php`.
+
+### Estorno do lote #1110 — R$ 1,49 devolvidos em 11/11/2026 13:00
+
+O lote que descobriu o desligamento cobrou antes de a classificação ser corrigida. Devolvido à conta
+656 (`credit_transactions` #1439, `consulta_refund`, `source_id = 1110`, saldo depois R$ 93,78) e
+comunicado ao integrador por WhatsApp no mesmo dia. ⚠️ O estorno saiu por script, **sem linha em
+`admin_action_logs`** — estorno de dinheiro deve sair pelo painel, que grava ator e motivo.
+
+
+## 2026-11-11 (3º) — #217 (protestos com data) devolvendo `500` na origem · R$ 0,00 de origem
+
+Quem achou foi o integrador da conta 656: lote **#1131** (API, `/v1/consultas/protestos`, CPF, 22:15
+SP) fechou com `615` e a mensagem `provedor (produto): passo 1 voltou sem resposta.`
+
+| Quando (SP) | Chamada | Alvo | Resposta | Tempo | Custo |
+|---|---|---|---|---|---|
+| 22:15–22:16 | #217, 3 tentativas do lote #1131 (`query_execution` 604053/604054) | CPF do cliente | HTTP `500`, `success: false` | ~28 s cada | R$ 0,00 |
+| 23:34 | #217, smoke autorizado pelo Felipe (`query_execution` 604138) | CNPJ da casa | HTTP `500`, `status: completed`, `success: false`, `resultados.error` = mesma mensagem | 28,2 s | R$ 0,00 |
+
+- **Não é o alvo nem o contrato:** CPF e CNPJ falham igual, com 1h20 de intervalo, e o
+  `GET /consultas` (grátis) segue listando a #217 `em_producao`. O erro é do produto
+  `protesto-data-completo` dentro da Sollos. Último `200` nosso na #217: 20/10/2026.
+- **Faturamento conferido** (`GET /consultas/faturamento`, grátis): as chamadas aparecem em
+  `nao_cobradas.com_erro`, nada cobrado.
+- **Dinheiro do cliente:** o `500` é `retry`, então os R$ 4,49 ficaram RETIDOS na pendência #95
+  (não estornados, ao contrário do que o cliente entendeu). Estornados em 11/11 23:33 SP por
+  decisão do Felipe (`credit_transactions` #1455, saldo depois R$ 91,14). ⚠️ De novo por script
+  (`PendenciaService::estornar`), sem linha em `admin_action_logs`.
+- 🔴 **Pendente:** chamado na Sollos (mensagem a enviar em 12/11). A fonte foi fechada à mão no
+  mesmo dia, ver abaixo.
+
+### Mesmo dia, 23:38 SP — #216 (protesto nacional exclusivo, sem data) também falha · R$ 0,00
+
+Smoke autorizado pelo Felipe para achar substituta provisória da #217. CNPJ da casa, HTTP `500` em
+4,3 s (`query_execution` 604140): `Erro ao criar uma atividade. [...] [ERRO] VERIFIQUE O DOCUMENTO E
+TESTE NOVAMENTE`. Erro diferente do da #217, não cobrado. Não serve de reserva como está; não
+testadas: #142/#143 (bureau) e #35/#36 (provedor 02).
+
+**`protestos` fechada à mão** no mesmo horário (`IntegracaoStatus` `manutencao`, `origem: manual`,
+via `IntegracaoStatusEditor`): fora de `chavesDisponiveis()`. Com ela e a resumida fechadas, a
+cadeia do R1/R4 cai em `cenprot_sp_protestos`. Reabrir só depois de um smoke `200`.
+
+## 2026-11-13 — #217 e #216 seguem fora; #39/#40 seguem fora do catálogo · R$ 0,00 de origem
+
+Conferência pedida pelo Felipe. Antes, de graça: `GET /consultas` com 72 consultas, sem #39/#40,
+#216/#217 `em_producao` (não prova nada, a #217 já aparecia assim com `500`); `GET /consultas/logs`
+sem execução de protesto desde os smokes de 11/11. Depois, smokes autorizados pelo Felipe, CNPJ da
+casa, `{"cpfCnpj": "63112970000107"}`:
+
+| Quando (SP) | Chamada | Resposta | Tempo | Custo |
+|---|---|---|---|---|
+| 15:51:09 | #217 (`query_execution` 617609) | HTTP `500`, `success: false`, `resultados.error` = `timeout of 10000ms exceeded` | 10,4 s | R$ 0,00 |
+| 15:51:13 | #216 (`query_execution` 617611) | HTTP `500`, `success: false`, mesmo `[ERRO] VERIFIQUE O DOCUMENTO E TESTE NOVAMENTE` de 11/11 | 4,2 s | R$ 0,00 |
+
+- A #217 **mudou de erro**: antes era 28 s sem resposta, agora um timeout de 10 s da própria
+  Sollos com o produto dela. Segue quebrada do lado deles.
+- `protestos` e `protestos_resumo` seguem fechadas à mão (`manutencao`). Nada reaberto.

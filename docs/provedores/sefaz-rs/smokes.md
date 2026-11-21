@@ -62,6 +62,10 @@ Vigia ligado ao breaker conforme [ficha](README.md#sessões-e-processos-bloqueia
 
 Quatro pedidos à mão em `CertidaoSitFiscalSolic_result.aspx` (ALTCHA resolvido localmente), autorizados pelo operador, para os CNPJs do incidente Gabriel: matriz `04648053000174` e filial `04648053000689`. Primeira rodada: "CERTIDÃO EM PROCESSAMENTO" nos dois; segunda, minutos depois: "Certidões positivas ou positivas com efeito de negativa disponíveis apenas para o sujeito da certidão". Contrato e desfechos em [certidao-situacao-fiscal.md](certidao-situacao-fiscal.md). Custo R$ 0 (sem InfoSimples, sem solver pago); sem cobrança, estorno ou alteração de gate. Depois, com autorização do operador, 2 pedidos com o CNPJ da própria OficialData (`63112970000107`): a resposta veio direto como `application/pdf`, CERTIDAO NEGATIVA nº 42461051, válida até 17/12/2026 (os dois pedidos devolveram o mesmo arquivo).
 
+## 2026-10-20 — supervisão CCC retomada
+
+Relato SEM_CHROME aceito pelo Laravel às15:09UTC; perfil govbr fechado e atendente parado. Sem nova consulta, login, solver ou cobrança. CustoR$0. Valida monitoramento, não recuperação comercial.
+
 
 ## Infraestrutura central — 20/10/2026, retomada noturna
 
@@ -85,6 +89,7 @@ Log 21/10/2026 14:47 BRT — CCC central ativado na fila produtiva em rpa-ccc-at
 
 
 Log 21/10/2026 18:22 BRT — Auditoria longitudinal: CCC perdeu conexão técnica às18:01 após cerca de3h de leituras positivas desde a retomada14:44. Consulta pela fila às18:13 retornou erro apesar de heartbeat VIVA; tela mantinha portal autenticado e modal de consentimento. Não atribuir a expiração de cookies: causa inicial da desconexão não comprovada. Corrigidos falso VIVA após falha técnica, gate local para exigir VIVA explícito e pausa do núcleo após invalidar CDP consentido. Testes:57 Node e16 PHP/63 asserções, Pint aprovado. Consumidores atualizados com Chrome preservado; retomada funcional ainda aguardando consentimento do keep-alive. Sem cobrança, emissão ou alteração comercial.
+
 
 ## 27/10/2026 — CCC: sessão visual preservada após recuperação
 

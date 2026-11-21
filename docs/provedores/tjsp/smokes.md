@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-20
+atualizado: 2026-11-01
 owner: OficialData
 tags: [provedor, evidencias, tjsp]
 ---
@@ -655,3 +655,89 @@ Alvos `tjspeproc` e PDPJ já existem; essa inspeção corrige presumir necessida
 Faltam renovação humana do login habitual, retorno autenticado e medição de busca/permissões.
 Custo tarifado novo R$0, sem solver/proxy pago, gates, DDL, consulta de processo ou mensagem.
 Evidência sanitizada: `assets-privados/tjsp-vigilancia-20261017/sso-20261018/resultado.json`.
+
+## 2026-10-20 — retomada desacoplada Jus Postulandi
+
+Chrome93 preservado, MTE VIVA. Inspeção por VNC loopback de conexão única, sem novo
+CDP: aba SP inicialmente ERR_CONNECTION_RESET e depois tela oficial de login.
+GETs sem cookies à entrada SP e SSO retornaram302. Não houve consulta CPF/CNPJ,
+certificado automático, solver, proxy pago ou alteração de gate.
+13 testes isolados aprovados:7 sessão/laço/adaptador,5 consulta documental,1 persistência.
+Nova implementação desativada; seletores DOM e consulta real aguardam login humano.
+Evidência visual privada em assets-privados/tjsp-jus-retomada-20261020/login-sp.png.
+Repetição dos13 testes em Node22 do rpa-1, diretório temporário e sem rede: todos
+aprovados. VNC privado172.18.0.6:5902 preparado por15min via timeout, sem regra de
+firewall ou porta pública; acesso humano por túnelSSH, senha existente.
+
+## 2026-10-20 — login humano Jus Postulandi confirmado nesta retomada
+
+Após operador informar login e confiança2FA, leitura visual atual pelo VNC existente
+confirmou Painel Jus Postulandi na baseSP. Menu Consulta Processual expandido contém
+Consultar Processos. Nenhum CPF/CNPJ preenchido, pesquisa submetida ou certificado
+acionado; nenhuma nova conexãoCDP. Confiança2FA foi informada pelo operador, sem
+verificação por logout/relogin. Prova de autenticação e menu, não de consulta E2E.
+Captura privada: assets-privados/tjsp-jus-retomada-20261020/painel-autenticado.png.
+
+## 2026-10-20 — consulta documental real após relogin
+
+No Chrome93 autenticado, menu Consultar Processos abriu formulário com tipo CPF/CNPJ.
+CNPJ públicoUSP63025530000104, sem filtro de classe, Exibir Baixados marcado: lista
+de25 registros,10 por página. Página3 aberta, Próximo desabilitado. Leitura visual
+por VNC; não houve extração integral das25 linhas, chamada do providerLaravel,
+exportação ou abertura de peças. Prova do formulário e paginação na sessão atual,
+não da integração automática nem de completude cadastral universal. Custo tarifado0.
+Evidências privadas: tjsp-jus-retomada-20261020/usp-25.png e usp-pagina3.png.
+
+## 2026-11-01 — revisão das provas e-SAJ para o kit CNPJ
+
+Sem nova chamada. Primeiro grau: medição de 01/09/2026 registrada em
+`TjspEsajPrimeiroGrauFonte` e no [contrato compartilhado](../../produtos/monitoramento-processos/esaj-direto.md):
+CNPJ `02.558.157/0001-62`, 1.000 registros, 25 por página. Identificação histórica como
+Bradesco em alguns documentos está errada; não reutilizar esse rótulo.
+
+Segundo grau: [conferência de 11/09/2026](../../verticais/advocacia/conferencia-tribunais.md#conferência-2--tjsp-2º-grau-2026-09-11--2-defeitos),
+CNPJ INSS `29.979.036/0001-40`, 489 registros no portal; relação de 25 itens e fichas conferidas,
+com correções de participação, situação e zeros à esquerda. Testes locais:
+`EsajCoberturaTjspTest` e `EsajConferenciaTjspSegundoGrauTest`.
+
+Essas provas sustentam candidatos PJ dos dois graus e-SAJ, sem validar eproc, restritos ou
+cobertura criminal integral. Paginação e teto são por portal/grau; disponibilidade e preço
+atuais vêm do catálogo da conta. Custo novo desta revisão: R$ 0; nenhum alvo consultado.
+
+## 2026-11-01 — revisão da família SAJ de certidões PJ
+
+Provider/base/filhas e fixtures `tests/Fixtures/SajCertidoes` conferidos com contrato
+[SAJ TJSP](../../verticais/advocacia/certidoes-distribuicao-tjsp.md). PDFs históricos de
+cível, falência, criminal e execução penal preservam tipo, documento e acervo; protocolos
+reais referenciados pelo teste `SajCertidoesProviderTest`. Conferência não autoriza inferir
+protocolo pronto em todo modelo. SAJ/eproc mantêm emissão e acervos distintos. Sem nova
+emissão, captcha ou gasto; certidão de inventário PF fora desta etapa.
+
+## 2026-11-01 — revisão das certidões eproc e requerimento de 2º grau
+
+Bases/filhas eproc, modelos de instância e `TjspCriminalSegundoGrauFonte` conferidos com
+testes locais. Protocolo e conferência têm gates/provas distintos; conferência por raiz CNPJ
+não autoriza presumir todas as filiais ou acervos. Requerimento criminal 2º tem modelos PJ
+oficiais medidos em 10/09, mas formulário publicado não prova entrega de uma certidão.
+Sem login, envio de e-mail, requerimento, emissão ou gasto nesta revisão. Gate/entrega real
+por modalidade continuam dependências próprias, não removidas pela revisão contratual.
+
+## 2026-11-01 — classificação documental PF do kit
+
+e-SAJ 1º grau: positivos CPF documentados em 01/09/2026, incluindo resposta direta de ficha única; e-SAJ 2º: positivo CPF reconferido em 08/09 e censo de 11/09. Código, fixtures e testes `EsajCoberturaTjspTest`/`EsajConferenciaTjspSegundoGrauTest` conferidos. Os dois são provas PF preparadas na matriz, mas `pessoas_lancamento=['PJ']` continua impedindo seleção PF. Revenda não soma acervo; índice eproc é nominal. Prova visual autenticada Jus Postulandi de 19/10 não homologa o conector automático ou outros graus.
+
+Referências: [e-SAJ direto](../../produtos/monitoramento-processos/esaj-direto.md#busca-por-cpfcnpj--o-que-a-origem-indexa) e [conferência por grau](../../verticais/advocacia/conferencia-tribunais.md). Revisão local; nenhuma nova chamada/consulta/emissão ou gasto. Preset PF não foi habilitado.
+
+## 2026-11-02 — revisão local de certidões PF, sem emissão
+
+Dezessete chaves, incluindo caminhos alternativos, não dezessete acervos. SAJ e eproc são complementares. SAJ inventário é PF-only; direta cível/falência/inventário usa RG ou CIN suportada e não envia nascimento que o modelo não declara. Criminal/execução acrescentam gênero, mãe/pai/nascimento conforme contrato. Eproc exige UF/município, e dados desconhecidos usam declarações próprias. Criminal 2º DEPRO é assistido por e-mail, com finalidade/assinatura e prazo histórico de cinco dias úteis; seleção não envia requerimento.
+
+SAJ cível/criminal PF têm PDFs negativos próprios de 12/09/2026. Outras três modalidades compartilharam forma contratual, o que não prova PDF PF individual. Protocolo eproc PF final não localizado na prova de CNPJ/lote801; conferência de pedido antigo não prova emissão autenticada. DEPRO requer entrega assistida específica.
+
+Referências: [SAJ por modelo](../../verticais/advocacia/certidoes-distribuicao-tjsp.md), [eproc e gates](../../verticais/advocacia/certidoes-govbr-eproc.md), classes e [ledger](smokes.md). Métodos de contrato/params e caminho efetivo inspecionados localmente; nenhum HTTP, CPF novo, protocolo, emissão, solver, gasto ou ativação. Provas citadas são históricas, não smokes novos.
+
+## 2026-11-02 — publicação autorizada do preset CPF
+
+Os dois graus e-SAJ passaram a integrar o preset CPF autorizado em02/11/2026, por provas documentais já revisadas. Isso não inclui índice nominal/eproc, Jus Postulandi autenticado ou certidões. Os limites por grau e as migrações continuam declarados.
+
+Referências: [contrato e-SAJ](../../produtos/monitoramento-processos/esaj-direto.md) e [provas](smokes.md). Bootstrap/catálogo/Blade verificados sem HTTP; nenhuma nova consulta, emissão, solver ou gasto. Este registro comprova a publicação, não novo smoke positivo da origem.

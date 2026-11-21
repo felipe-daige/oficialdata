@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-02
+atualizado: 2026-11-18
 owner: OficialData
 tags: [judicial, tribunal, tjpr]
 ---
@@ -9,6 +9,25 @@ tags: [judicial, tribunal, tjpr]
 
 # TJPR — memória de cobertura
 
+## 🟢 CNPJ de volta à busca nacional pelo PDPJ — 18/11/2026
+
+`pdpj_processos_tjpr` (base nacional do CNJ filtrada pelo JTR 816, sessão gov.br do `:90`, R$ 0): controle
+com 144.857 processos, nosso CNPJ negativo, pelo Laravel de produção. Capa e último ato, sem trilha. CPF liberado no mesmo dia (laço fechado 3/3).
+O Projudi segue em `api.busca_nacional.fontes_fora` (reCAPTCHA por score), sem mudança.
+[Ledger](../cnj/smokes.md#2026-11-18--pdpj-tjam-e-tjpr-pelo-laravel-de-produção).
+
+## CPF liberado nos dois graus do Projudi — 02/11/2026
+
+`tjpr_projudi_primeiro_grau` (46 declarados, 20 na página 1) e `tjpr_projudi_segundo_grau` (40 e 20)
+passaram a atender **CPF**, cada grau com prova própria. Relação PF grande cai na mesma paginação
+paga da de CNPJ. [Provas](scmpp-smokes.md#2026-11-02--positivo-por-cpf-nos-dois-graus-do-projudi).
+
+## Revisão processual PF para o kit — 01/11/2026
+
+Positivo medido no Projudi público usa CNPJ Copel; a frase de formulário CPF/CNPJ e o parser comum não são um positivo CPF. Nos dois graus, controle PF ainda deve ser localizado. SCMPP/MNI é por número, não descoberta. Paginação, captcha/residencial e ausência de movimentações permanecem limites próprios.
+
+Referências: [contrato Projudi/SCMPP](scmpp.md) e seu ledger. Sem nova consulta, emissão, gasto, credencial ou ativação PF.
+
 [Estados](../tribunais/estados.md) · [Convenções e índice](../tribunais/README.md) · [Fontes nacionais](../tribunais/fontes-nacionais.md)
 
 Ramo: **Estadual / Distrito Federal**. Recorte territorial para organizar o trabalho: **PR**.
@@ -16,6 +35,12 @@ Ramo: **Estadual / Distrito Federal**. Recorte territorial para organizar o trab
 ## Onde retomar
 
 SCMPP e Projudi são portas distintas. A presença de relações Projudi e gate pronto não comprova leitura de movimentações nem carteira integral. Certidões de 1º grau podem depender do distribuidor da comarca e custas; a spec não é emissão homologada.
+
+**Kit CNPJ (01/11/2026):** as provas positivas da Copel nos dois graus, registradas no contrato
+e referenciadas no ledger, sustentam a seleção de `tjpr_projudi_primeiro_grau` e
+`tjpr_projudi_segundo_grau`. Ambas implementam `FonteSemMovimentacoes`: entregar relação não
+equivale a entregar andamento. Paginação exige contratação explícita; captcha/canário podem
+indisponibilizar a fonte. Sem nova validação externa nesta revisão; CPF fica para etapa posterior.
 
 ## Documentos neste diretório
 
@@ -37,10 +62,6 @@ SCMPP e Projudi são portas distintas. A presença de relações Projudi e gate 
 
 ## Log
 
+- 2026-11-16 — Projudi: Chrome honesto + residencial e 2Captcha v3 (score 0,9) também recusados, a R$ 0; frente por captcha encerrada, revenda descartada pelo Felipe; saída própria = SCMPP (credencial) + DJEN ([smokes](scmpp-smokes.md#2026-11-16-tarde--navegador-honesto-e-2captcha-v3-também-não-passam-revenda-descartada)).
+- 2026-11-16 — Projudi: 4 tokens recusados por score (residencial, mobile, v3 e `temCaptcha`); segue fora da busca nacional, decisão pendente ([smokes](scmpp-smokes.md#2026-11-16--projudi-recusa-todo-token-por-score-segue-fora-da-busca-nacional)).
 - 2026-10-07 — Memória separada por tribunal; inventário de código/runtime e referências consolidados, sem nova consulta externa.
-
-## CPF liberado nos dois graus do Projudi — 02/11/2026
-
-`tjpr_projudi_primeiro_grau` (46 declarados, 20 na página 1) e `tjpr_projudi_segundo_grau` (40 e 20)
-passaram a atender **CPF**, cada grau com prova própria. Relação PF grande cai na mesma paginação
-paga da de CNPJ. [Provas](scmpp-smokes.md#2026-11-02--positivo-por-cpf-nos-dois-graus-do-projudi).

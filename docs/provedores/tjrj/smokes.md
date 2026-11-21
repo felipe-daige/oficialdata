@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-02
+atualizado: 2026-11-13
 owner: OficialData
 tags: [provedor, evidencias, tjrj]
 ---
@@ -38,6 +38,42 @@ privada, resultado, custo de origem/solver e limitações. Nunca salvar segredo 
   cURL aborta (erro 61). Corrigido com `decode_content: false` e reconferido nos quatro casos.
 - **Evidência:** JSON real em `tests/Fixtures/TjrjDcp/` (nomes trocados por fictícios).
 - **Limites:** 2º grau (`ejud`), processo volumoso e segredo de justiça não medidos.
+
+## 2026-11-01 — revisão de provas CNPJ eproc, sem nova chamada
+
+Referência histórica: [eproc direto, medição TJRJ de 17/09/2026](../../produtos/monitoramento-processos/eproc-direto.md#tjrj--a-instalação-que-mudou-três-regras-da-família-2026-09-17),
+conferida com `TjrjEprocPrimeiroGrauFonte`, `TjrjEprocSegundoGrauFonte` e a base comum.
+CNPJ de controle já usado: Light, `60.444.437/0001-46`.
+
+- Primeiro grau: 1.000 processos, teto declarado; fichas lidas na sessão de busca.
+- Segundo grau: 1.000 processos, teto declarado; fichas com câmara, relatora e eventos.
+- Medição histórica: R$ 0,01 por busca; não representa custo/preço vigente nem nova despesa.
+- Escopo: somente eproc público de cada grau, sem legado DCP/eJUD ou garantia criminal.
+- Censo local da presente auditoria: ambas aparecem no catálogo PJ. Isso não comprova saúde
+  externa atual. Revisão documental custa R$ 0 e não revalida captcha, sessão ou proxy.
+
+## 2026-11-01 — revisão local da família de certidões PJ
+
+`TjrjDistribuicaoFonteBase`, filhas cível/criminal/falência/fazendária, provider e leitor
+documental conferidos. Contrato por comarca/finalidade e duas etapas; capital/interior têm
+competências distintas. Validação da entrega compara identidade/pedido/natureza; recusa ou
+documento divergente não comprova negativa. Testes locais de provider/documento utilizam
+fixtures e rede simulada; não são nova homologação de todos os tipos/comarcas.
+Sem emissão, CAPTCHA, gasto ou ampliação de abrangência nesta revisão; PF fica adiado.
+
+## 2026-11-01 — classificação documental PF do kit
+
+Dois graus eproc têm provas históricas CNPJ; não foi localizado positivo CPF no contrato/ledger examinados. Revenda `tjrj_eproc_processos` não constitui outro acervo para somar cobrança. DCP/eJUD não ficam cobertos por prova eproc; certidões por comarca continuam complementos independentes.
+
+Referências: [eproc direto](../../produtos/monitoramento-processos/eproc-direto.md) e classes eproc por grau. Revisão local; nenhuma nova chamada/consulta/emissão ou gasto. Preset PF não foi habilitado.
+
+## 2026-11-02 — revisão local de certidões PF, sem emissão
+
+Quatro competências por comarca/finalidade, capital/interior separados e pedido/obtenção distintos. PF depende de liberação específica; nascimento/filiação não podem ser inventados. Fazendária de pessoa não é certidão de imóvel.
+
+Positivo/negativo PF por competência não localizado nas referências desta revisão. Capacidade PF atual da classe e presença no catálogo não substituem emissão real identificada; comentário histórico PJ-only não descreve sozinho a configuração vigente.
+
+Referências: `TjrjDistribuicaoFonteBase` e [ledger](smokes.md). Métodos de contrato/params e caminho efetivo inspecionados localmente; nenhum HTTP, CPF novo, protocolo, emissão, solver, gasto ou ativação. Provas citadas são históricas, não smokes novos.
 
 ## 2026-11-02 — positivo por CPF no eproc de 1º grau
 
@@ -144,3 +180,11 @@ sem captcha e com resposta rica.
 Nenhuma consulta paga, captcha, emissão, protocolo ou débito de cliente nesta medição. O nome de
 parte usado é de alvo já registrado em `assets-privados/varredura-pf-20261102/`; aqui não vai nome
 nem CPF.
+
+## 2026-11-13 — positivo por CPF no eproc de 2º grau, em laço fechado
+
+`tjrj_eproc_segundo_grau`: **1 auto, o mesmo** agravo de instrumento que a câmara publicou no DJEN
+(`3010261-60.2026.8.19.0000`) — o grau passou a atender CPF. Captcha R$ 0,01. O vazio de 02/11 era de
+amostragem (CPF sem recurso).
+
+Método (13/11/2026, autorização do Felipe): parte PF de processo publicado no **DJEN do CNJ** por órgão de **2º grau** (câmara, turma ou gabinete de desembargador) e no **sistema** desta fonte (lido do host do `link`), classe cível; nome raro resolvido em CPF pela nossa `busca_cpf_por_nome` e busca pelo CPF com `consulta:conferir-tribunal`. Nome e CPF ficam em `assets-privados/varredura-pf-20261113/`; aqui só o CNJ.
