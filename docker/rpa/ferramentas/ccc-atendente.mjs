@@ -148,7 +148,8 @@ export function classificarFalhaCentral(erro) {
 export const executar = async (argv) => {
   let porta = Number(argumento(argv, 'porta'));
   const perfil = argumento(argv, 'perfil');
-  if (!Number.isInteger(porta) || porta < 1024 || porta > 65535) throw new Error('--porta CDP inválida');
+  // Modo central (sessão pelo websocket consentido) dispensa a porta: os Chromes não a expõem mais (19/11/2026).
+  if (process.env.CCC_SESSAO_CENTRAL !== '1' && (!Number.isInteger(porta) || porta < 1024 || porta > 65535)) throw new Error('--porta CDP inválida');
   const fila = argumento(argv, 'fila', '/dados/app/private/rpa/ccc');
   const dirEstado = argumento(argv, 'saida', '/estado/ccc-atendente');
   const monitor = argumento(argv, 'monitor', '/dados/app/private/rpa/govbr-manter/status.json');
@@ -174,14 +175,24 @@ export const executar = async (argv) => {
   let ultimoBatimento = 0;
   let ultimaConsulta = 0;
 
+  // Relogin único (20/11/2026): sessão gov.br do :90 caída → certificado sob o freio, grupo `ccc`.
+  const relogin = central ? await (await import('./govbr-garantir-sessao.mjs')).reloginDoAmbiente('ccc') : null;
+  const relogar = async () => {
+    const { garantirSessao } = await import('./govbr-garantir-sessao.mjs');
+    const { ALVOS } = await import('./govbr-encadear.mjs');
+    const g = await servico.comLease(instancia, p => garantirSessao(p, { alvo: ALVOS.ccc, relogin, rotulo: 'CCC (SVRS)' }));
+    console.log(`[ccc] ${new Date().toISOString()} relogin ${JSON.stringify(g)}`);
+    return g.ok;
+  };
   if (central) {
     // Consentimento antes de aceitar pedidos: nunca deixar o primeiro cliente esperar MFA.
-    await servico.comLease(instancia, async p => {
+    let validada = await servico.comLease(instancia, async p => {
       await p.goto(ENTRADA);
       const { ALVOS, classificar } = await import('./govbr-encadear.mjs');
-      const estado = classificar(ALVOS.ccc, { url: await p.lerUrl(), html: await p.content() });
-      if (estado !== 'AUTENTICADO') throw Error('CCC_SESSAO_NAO_VALIDADA');
+      return classificar(ALVOS.ccc, { url: await p.lerUrl(), html: await p.content() }) === 'AUTENTICADO';
     });
+    if (!validada && relogin) validada = await relogar();
+    if (!validada) throw Error('CCC_SESSAO_NAO_VALIDADA');
     sessao = 'VIVA';
     ultimaConsulta = Date.now(); // A sonda inicial é mais recente que o monitor persistido.
   }
@@ -226,6 +237,8 @@ export const executar = async (argv) => {
         try {
         if (central) {
           resultado = await servico.comLease(instancia, p => consultaCentral(p, pedido));
+          // Sessão caiu no meio: reloga para os próximos (este pedido volta como expirado, sem repetir).
+          if (resultado?.status === 'sessao_expirada' && relogin) await relogar().catch(() => false);
         } else { await comReserva(async () => {
         for (let tentativa = 1; tentativa <= 2; tentativa += 1) {
           try {

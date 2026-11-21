@@ -29,5 +29,33 @@ echo $((agora + 600)) > "$tmp/pausa-tjto"; confere_pausa sim tjto; confere_pausa
 echo $((agora - 1)) > "$tmp/pausa-tjto"; confere_pausa nao tjto
 echo $((agora + 600)) > "$tmp/pausa"; confere_pausa sim sigef
 rm -rf "$tmp"
+# Todo atendente da tabela (menos o keep-alive, que não passa pela recuperação) precisa de spec no
+# `religador-processo.mjs`, senão a recuperação morre em "Atendente desconhecido" (19/11/2026).
+for linha in "${ATENDENTES[@]}"; do
+  IFS='|' read -r nome _ <<< "$linha"
+  [ "$nome" = govbr_manter ] && continue
+  if grep -Eq "^  $nome: \{" "$(dirname "$0")/../../docker/rpa/ferramentas/religador-processo.mjs"; then echo "ok   spec de recuperação $nome"
+  else echo "FALHA sem spec de recuperação: $nome"; falhas=$((falhas+1)); fi
+done
+# Manifesto único dos Chromes (20/11/2026): todo perfil do religador e do painel está nele, e todo
+# Chrome do manifesto tem o mesmo perfil no painel. Uma divergência aqui é o "4 listas" voltando.
+raiz="$(dirname "$0")/../.."
+manifesto="$raiz/docker/rpa/chromes.json"
+perfis_manifesto=$(python3 -c 'import json,sys; [print(c["perfil"]) for c in json.load(open(sys.argv[1]))["chromes"]]' "$manifesto")
+for linha in "${ATENDENTES[@]}"; do
+  IFS='|' read -r nome _ _ perfil _ <<< "$linha"
+  [ "$perfil" = - ] && continue
+  if grep -qxF "$perfil" <<< "$perfis_manifesto"; then echo "ok   religador $nome → perfil no manifesto"
+  else echo "FALHA religador $nome usa perfil fora do manifesto: $perfil"; falhas=$((falhas+1)); fi
+done
+perfis_painel=$(grep -oE "'perfil' => '[^']+'" "$raiz/app/Support/Rpa/CatalogoSessoes.php" | sed -E "s/'perfil' => '([^']+)'/\1/")
+for p in $perfis_painel; do
+  if grep -qxF "$p" <<< "$perfis_manifesto"; then echo "ok   painel $p no manifesto"
+  else echo "FALHA painel usa perfil fora do manifesto: $p"; falhas=$((falhas+1)); fi
+done
+for p in $perfis_manifesto; do
+  if grep -qxF "$p" <<< "$perfis_painel"; then echo "ok   manifesto $p no painel"
+  else echo "FALHA manifesto tem perfil que o painel não mostra: $p"; falhas=$((falhas+1)); fi
+done
 echo "falhas: $falhas"
 exit $((falhas > 0))

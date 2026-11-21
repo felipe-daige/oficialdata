@@ -81,6 +81,52 @@ it('sem nome no cadastro nao consulta: a origem casa por nome exato', function (
         ->and($fonte->motivoIndisponivel($alvo))->toContain('nome');
 });
 
+/*
+ * 🔴 Lotes #1105/#1106/#1111–#1114 (2026-11-11, API da LM Corretora): seis pedidos aceitos com
+ * `202`, R$ 0,33 debitados em cada um, e nenhum protocolo no TJMG — a comarca não era decidível
+ * (CPF sem município no cadastro e sem `comarca_id` no payload) e o job recusou dentro do lote.
+ * O dinheiro voltou, mas o cliente leu "Não se aplica" seis vezes na trilha sem saber o que
+ * mandar.
+ *
+ * A causa é a porta: a `AplicabilidadeMatriz` não chama `aplicavelPara()` — ela pergunta
+ * `requisitos_alvo`, `FonteRecusaDefinitiva` e `FonteCoberturaAlvo`, e esta fonte não declarava
+ * nenhum dos três. Quem sabe responder sem gastar um centavo tem de responder ANTES do débito.
+ */
+it('na API, comarca indecidivel e recusa NA PORTA, com o campo a enviar no texto', function () {
+    $fonte = new CertidaoTjmgCivelFonte;
+    $alvo = ['documento' => '01185774688', 'nome' => 'LEONARDO ANDRADE MONTEIRO', 'canal' => 'api'];
+
+    expect($fonte)->toBeInstanceOf(App\Services\Consultas\Contracts\FonteCoberturaAlvo::class)
+        ->and($fonte->foraDeCobertura($alvo))->toContain('comarca_id');
+
+    // Com a comarca escolhida a porta abre — a recusa é da falta do dado, não da fonte.
+    expect($fonte->foraDeCobertura($alvo + ['comarca_id' => ComarcaTjmg::porSlug('belo-horizonte')['id']]))->toBeNull();
+});
+
+/*
+ * ⚠️ A TELA não muda: lá a comarca se escolhe em "Onde consultar", e o bloco só aparece para fonte
+ * MARCADA (`EscopoConsulta::campos`). Recusar na matriz antes da escolha tiraria o card de quem
+ * ainda ia preencher o campo — alarme falso que fecha a venda, o erro-espelho deste.
+ */
+it('na tela a fonte segue oferecida: a comarca ainda vai ser escolhida', function () {
+    expect((new CertidaoTjmgCivelFonte)->foraDeCobertura([
+        'documento' => '01185774688', 'nome' => 'LEONARDO ANDRADE MONTEIRO',
+    ]))->toBeNull();
+});
+
+it('recusado por inaplicabilidade, o card diz o MOTIVO e nao "nao foi possivel consultar"', function () {
+    // É o que o `ProcessarConsultaJob` injeta quando `aplicavelPara()` recusa dentro do lote.
+    $fonte = new CertidaoTjmgCivelFonte;
+    $alvo = ['documento' => '01185774688', 'nome' => 'LEONARDO ANDRADE MONTEIRO'];
+    $bloco = $fonte->normalizar(['_motivo' => $fonte->motivoIndisponivel($alvo)], 'nao_aplicavel')['certidao_tjmg_civel'];
+
+    expect($bloco['mensagem'])->toContain('comarca')
+        // Vocabulário de "sem resposta" (`ResultadoFonte::STATUS_SEM_RESPOSTA`): nada foi
+        // perguntado ao tribunal, então o card não pode parecer uma tentativa que falhou.
+        ->and($bloco['status'])->toBe('INDISPONIVEL')
+        ->and($bloco['status_consulta'])->toBe('INDISPONIVEL');
+});
+
 it('protocolado e ainda nao liberado e EM ANDAMENTO, jamais um veredito', function () {
     $bloco = (new CertidaoTjmgCivelFonte)->normalizar([
         'status_consulta' => 'sucesso',

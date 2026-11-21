@@ -16,7 +16,7 @@
 #   ./login-humano-vnc.sh sonda  --rotulo govbr [--intervalo 10]      # inicia (arquiva medição anterior)
 #   ./login-humano-vnc.sh sonda-status --rotulo govbr                  # resumo + últimas leituras
 #   ./login-humano-vnc.sh sonda-parar  --rotulo govbr
-#   ./login-humano-vnc.sh manter --rotulo govbr --alvos jucees,jucemg [--intervalo 5] [--relogar jucees]   # keep-alive das juntas
+#   ./login-humano-vnc.sh manter --rotulo govbr --alvos jucees,jucemg [--intervalo 5]   # keep-alive das juntas (sem --relogar: desativado)
 #   ./login-humano-vnc.sh manter-status --rotulo govbr
 #   ./login-humano-vnc.sh manter-parar  --rotulo govbr
 #   ./login-humano-vnc.sh atendente --rotulo govbr         # consulta IE no CCC a pedido do Laravel
@@ -256,6 +256,7 @@ copiar_ferramentas() {
 PADRAO_MANTER="govbr-manter/[m]anter.mjs"
 
 manter() {
+  [ -z "$RELOGAR" ] || { echo "Relogin gov.br por solver desativado; use autenticação humana. Nenhuma chamada paga autorizada." >&2; exit 1; }
   [ -n "$ALVOS" ] || { echo "--alvos é obrigatório em 'manter' (ex.: jucees,jucemg ou juntas)" >&2; exit 1; }
   [[ "$ALVOS" =~ ^[a-z0-9,-]+$ ]] || { echo "--alvos deve ser [a-z0-9,-]" >&2; exit 1; }
   [[ "$INTERVALO" =~ ^[0-9]+$ ]] || { echo "--intervalo deve ser minutos" >&2; exit 1; }
@@ -268,16 +269,10 @@ manter() {
     exit 1
   fi
   copiar_ferramentas
-  # --relogar (2026-10-05): alvo que cai reloga o gov.br sozinho pelo e-CNPJ (govbr-relogar.mjs).
-  # A chave do 2Captcha sai do .env do projeto e vai só para o ambiente deste processo.
-  [[ "$RELOGAR" =~ ^[a-z0-9,]*$ ]] || { echo "--relogar deve ser [a-z0-9,]" >&2; exit 1; }
-  CHAVE_2C=""
-  if [ -n "$RELOGAR" ]; then
-    CHAVE_2C=$(grep '^TWOCAPTCHA_KEY=' "$(cd "$(dirname "$0")/../../.." && pwd)/.env" | cut -d= -f2- | tr -d "\"'")
-    [ -n "$CHAVE_2C" ] || { echo "--relogar exige TWOCAPTCHA_KEY no .env" >&2; exit 1; }
-  fi
-  docker exec -d -u www-data -w /app -e TWOCAPTCHA_KEY="$CHAVE_2C" "$CONTAINER" sh -c \
-    "node ${DIR_MANTER}/manter.mjs --manter --porta ${PORTA_CDP} --perfil ${DIR_ESTADO}/perfil --alvos ${ALVOS} --intervalo ${INTERVALO}${RELOGAR:+ --relogar ${RELOGAR}} >> ${DIR_MANTER}/manter.log 2>&1"
+  # O relogin por solver (--relogar, 05 a 20/10/2026) foi desativado: `manter` recusa a flag no
+  # início, então nenhuma chave do 2Captcha sai do .env nem vai para o ambiente do processo.
+  docker exec -d -u www-data -w /app "$CONTAINER" sh -c \
+    "node ${DIR_MANTER}/manter.mjs --manter --porta ${PORTA_CDP} --perfil ${DIR_ESTADO}/perfil --alvos ${ALVOS} --intervalo ${INTERVALO} >> ${DIR_MANTER}/manter.log 2>&1"
   sleep 3
   docker exec "$CONTAINER" sh -c "pgrep -f '${PADRAO_MANTER}' >/dev/null" \
     && echo "keep-alive rodando a cada ${INTERVALO} min em: ${ALVOS}; acompanhe com: $0 manter-status --rotulo $ROTULO" >&2 \

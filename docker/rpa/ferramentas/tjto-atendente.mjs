@@ -37,7 +37,7 @@ const raiz='/dados/app/private/rpa/tjto';
  * `DevToolsActivePort` de dentro desse diretório, e errar o caminho viraria `SEM_CHROME` sem causa
  * visível. Preferir um caminho no volume `/estado`: perfil em `/tmp` não sobrevive a restart. */
 export function perfilDoAmbiente(env=process.env){
- if(!Object.hasOwn(env,'TJTO_PERFIL')||env.TJTO_PERFIL===undefined)return '/tmp/login-humano-tjsp-eproc-processos/perfil';
+ if(!Object.hasOwn(env,'TJTO_PERFIL')||env.TJTO_PERFIL===undefined)return '/estado/chromes/eproc-processos/perfil';
  const p=env.TJTO_PERFIL;
  if(typeof p!=='string'||!p.startsWith('/'))throw Error('TJTO_PERFIL precisa ser caminho absoluto');
  return p;
@@ -117,6 +117,35 @@ export async function executar(){
  if(new URL(q.url()).hostname!==`eproc${g}.tjto.jus.br`)throw Error('login humano necessário');
  await esperarSeletor(q,'#cpf',{timeout:10000});
  };
+ // Relogin sem humano (Felipe, 17/11/2026), ligado por RPA_RELOGIN_AUTOMATICO=1: quando o grau cai
+ // em "login humano necessário", segue o broker do tribunal até o Login Único e entra pelo
+ // certificado, com o desafio resolvido na aba (`govbr-relogar-certificado.mjs`; freio e teto de
+ // gasto no livro compartilhado). Fora do teto de 90 s dos pedidos: pode levar minutos.
+ let relogin=null;
+ if(process.env.RPA_RELOGIN_AUTOMATICO==='1'&&process.env.TWOCAPTCHA_KEY){
+  const{criarReloginComFreio}=await import('./govbr-relogar-certificado.mjs');
+  relogin=criarReloginComFreio({dir:'/estado/govbr-manter',chave2c:process.env.TWOCAPTCHA_KEY,grupo:'tjto'});
+ }
+ const relogarGrau=async g=>{const q=await dono.abrir(b);try{return await comTeto((async()=>{
+  const host=async()=>{try{return new URL(String(await q.avaliar('location.href'))).hostname;}catch{return '';}};
+  await q.goto(entrada(g),{timeout:45000});
+  if(await existeSeletor(q,'#cpf'))return{ok:true,motivo:'grau já autenticado'};
+  const href=await q.avaliar('document.querySelector(\'a[href^="https://idp.tjto.jus.br/connect/authorize"]\')?.href ?? null');
+  if(href)await q.goto(String(href),{timeout:45000});
+  let h='';
+  for(let i=0;i<15;i++){
+   await dormir(2000);h=await host();
+   if(h===`eproc${g}.tjto.jus.br`)return{ok:true,motivo:'SSO do tribunal ainda vivo'};
+   if(h==='sso.acesso.gov.br')break;
+   // O IdP do tribunal pode parar numa tela própria com a opção gov.br (não medido até 17/11/2026).
+   if(h==='idp.tjto.jus.br'&&i%3===2)await q.avaliar("(()=>{const e=[...document.querySelectorAll('a,button')].find(e=>/gov\\.br/i.test((e.href||'')+' '+(e.innerText||'')));if(e)e.click();return !!e})()").catch(()=>undefined);
+  }
+  if(h!=='sso.acesso.gov.br')return{ok:false,motivo:`não chegou ao Login Único (parou em ${h||'?'})`};
+  const r=await relogin(q,`tjto-${g}`,b);
+  if(!r.ok)return r;
+  for(let i=0;i<20&&(h=await host())!==`eproc${g}.tjto.jus.br`;i++)await dormir(1500);
+  return{...r,ok:h===`eproc${g}.tjto.jus.br`,motivo:h===`eproc${g}.tjto.jus.br`?r.motivo:`gov.br aceitou, mas a cadeia parou em ${h||'?'}`};
+ })(),600000,'relogin travou');}finally{await fechar(q);}};
  const atender=async p=>{
  if(p.acao==='PREPARAR'){
  if(ocupado(p.grau))throw Error('grau ocupado');
@@ -171,7 +200,9 @@ export async function executar(){
  if(!await dono.fecharTodas(b))registrar('abas_proprias_abertas',`${dono.ids.size} sem fechar`);
  }
  for(const g of[...reservas.keys()])if(!ocupado(g))await liberar(g);
- if(Date.now()-ultimo>120000){const graus={};for(const g of[1,2]){try{const res=reservas.get(g);if(res){graus[g]=!!await comTeto(existeSeletor(res.q,'#cpf'),15000,'aba reservada não respondeu');continue;}await comAba(q=>preparar(q,g),'keep-alive travou');graus[g]=true;}catch(e){registrar('keep_alive',e,{grau:g});graus[g]=false;}}await atomico(join(raiz,'status.json'),{ts:new Date().toISOString(),graus});ultimo=Date.now();}
+ if(Date.now()-ultimo>120000){const graus={};for(const g of[1,2]){try{const res=reservas.get(g);if(res){graus[g]=!!await comTeto(existeSeletor(res.q,'#cpf'),15000,'aba reservada não respondeu');continue;}await comAba(q=>preparar(q,g),'keep-alive travou');graus[g]=true;}catch(e){registrar('keep_alive',e,{grau:g});graus[g]=false;
+  if(relogin&&/login humano/.test(String(e?.message))){try{const r=await relogarGrau(g);console.error(JSON.stringify({ts:new Date().toISOString(),grau:g,tipo:'relogin',ok:r.ok,rodadas:r.rodadas??0,custoBrl:r.custoEstimadoBrl??0,etapa:String(r.motivo??'').slice(0,160)}));if(r.ok){await comAba(q=>preparar(q,g),'keep-alive travou');graus[g]=true;}}catch(e2){registrar('relogin',e2,{grau:g});}}
+ }}await atomico(join(raiz,'status.json'),{ts:new Date().toISOString(),graus});ultimo=Date.now();}
  for(const nome of(await readdir(join(raiz,'pedidos'))).filter(n=>n.endsWith('.json')).sort()){
  const arq=join(raiz,'pedidos',nome),em=arq+'.atendendo';let p;
  try{await rename(arq,em);}catch{continue;}

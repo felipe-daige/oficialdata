@@ -14,7 +14,7 @@ test('vistoria recusa antes de qualquer gasto e diz exatamente o que falta', () 
 });
 
 test('MTE está entre os alvos: é o único destes com fonte consumidora em produção', () => {
-  assert.deepEqual(RELOGAVEIS, ['jucees', 'jucese', 'mte']);
+  assert.deepEqual(RELOGAVEIS, ['jucees', 'jucese', 'mte', 'pdpjprocessos']); // PDPJ desde 19/11/2026
   assert.match(vistoriar({ alvo: 'mte', perfil: '/p', chave2c: 'k' }).entrada, /eprocesso\.sit\.trabalho\.gov\.br/);
 });
 
@@ -70,4 +70,34 @@ test('nenhum caminho usa a API HTTP /json/*: ela é 404 em Chrome sem a porta de
   assert.equal(/127\.0\.0\.1/.test(fonte), false, 'ainda fala com o endpoint HTTP local');
   // E a conexão é pelo perfil, que é a rota consentida por WebSocket.
   assert.match(fonte, /conectarPorPerfil/);
+});
+
+// 20/11/2026: uma aspa sem escape no seletor do "novo desafio" quebrou o JS enviado ao iframe e as
+// seis rodadas falharam com "Expressão CDP falhou". O texto que vai ao navegador precisa compilar.
+test('a leitura do desafio (geo) é JavaScript válido', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const fonte = await readFile(new URL('../ferramentas/govbr-relogar-certificado.mjs', import.meta.url), 'utf8');
+  const m = fonte.match(/const geo = await f\.avaliar\(`([\s\S]*?)`\);/);
+  assert.ok(m, 'expressão geo não encontrada');
+  const js = (0, eval)('`' + m[1] + '`');
+  assert.doesNotThrow(() => new Function(js));
+});
+
+test('captcha recusado pelo gov.br: nova volta com as rodadas que sobraram, sem estourar a reserva', async () => {
+  const { entrarPeloCertificado } = await import('../ferramentas/govbr-relogar-certificado.mjs');
+  const pedidas = [];
+  const respostas = [
+    { ok: false, rodadas: 2, custoEstimadoBrl: 0.04, motivo: 'nenhum desafio visível e ainda no gov.br: Captcha. Tente novamente. (FERL0010000)' },
+    { ok: true, rodadas: 1, custoEstimadoBrl: 0.02, motivo: null },
+  ];
+  const r = await entrarPeloCertificado({ rodadasMax: 6, entrarUmaVez: async (o) => { pedidas.push(o.rodadasMax); return respostas.shift(); } });
+  assert.equal(r.ok, true); assert.equal(r.rodadas, 3); assert.equal(r.custoEstimadoBrl, 0.06);
+  assert.deepEqual(pedidas, [6, 4]);
+});
+
+test('outro erro não repete a volta', async () => {
+  const { entrarPeloCertificado } = await import('../ferramentas/govbr-relogar-certificado.mjs');
+  let n = 0;
+  const r = await entrarPeloCertificado({ entrarUmaVez: async () => { n++; return { ok: false, rodadas: 1, custoEstimadoBrl: 0.02, motivo: 'gov.br não liberou' }; } });
+  assert.equal(n, 1); assert.equal(r.ok, false);
 });

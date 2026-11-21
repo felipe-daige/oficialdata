@@ -13,6 +13,7 @@ import { metadadosPedidoCaptchaSp, respostaCaptchaSp, snapshotSessaoGovSp, metad
 const base = process.argv[2], prefixo = process.argv[3];
 const somenteGovbr = process.argv.includes('--somente-autenticacao-govbr');
 const passivoGovbr = process.argv.includes('--observacao-passiva-govbr');
+const enviarCpfNativo = process.argv.includes('--enviar-cpf-nativo');
 const etapaPermitida = () => autorizarEtapaTransacaoSp(janelaExperimentoSp(), somenteGovbr);
 if (!process.argv.includes('--uma-transacao-sem-emissao') || !/^transacao-nova-\d{8}-\d{4}$/.test(prefixo) || !etapaPermitida().autenticar) throw Error('ESCOPO_OU_JANELA');
 const key = createHash('sha256').update('sefaz-sp-transacao-v1:' + base + ':' + process.env.RPA_TOKEN).digest();let seq = 0;
@@ -33,7 +34,7 @@ await comChromeDedicadoSp({ base, conectar: async url => {
   await salvar(prefixo + '-reserva.json', { iniciado_em: new Date().toISOString(), somente_govbr: somenteGovbr, govbr_sem_interceptacao: passivoGovbr,
     limite_humano_nao_guarda_govbr: passivoGovbr, entrada_max: 1, identificacao_max: 1, captcha_confirmacao_max: 1, certificado_max: 1, emissoes: 0, solver: 0 });
   const page = await browser.newPage(), cdp = await page.createCDPSession(), pendentes = new Set(), urls = new Map(), pedidos = new Map(), extras = new Map();
-  const limites = criarLimitesTransacaoSp();let falhas = 0, terminal, snapshot, clicouCert = false, hcaptcha, gov, pedidoEnviado, govPosts = 0, operacaoEnviada, inicio = Date.now();
+  const limites = criarLimitesTransacaoSp();let falhas = 0, terminal, snapshot, clicouCpf = false, clicouCert = false, hcaptcha, gov, pedidoEnviado, govPosts = 0, operacaoEnviada, inicio = Date.now();
   const guardar = p => { pendentes.add(p);p.catch(() => falhas++).finally(() => pendentes.delete(p)); };
   const registrarExtra = async (id, p) => {
     const url = urls.get(id);
@@ -124,7 +125,11 @@ await comChromeDedicadoSp({ base, conectar: async url => {
     else { snapshot = snapshotSessaoGovSp({ ...antes, cookies: await browser.defaultBrowserContext().cookies() });await reg('SNAPSHOT_INICIAL', snapshot);await page.bringToFront();console.log('SP_TRANSACAO_NOVA_PRONTA_CPF_CONTINUAR_UMA_CONFIRMACAO'); }
     while (!terminal && Date.now() - inicio < 10 * 60000 && etapaPermitida().autenticar) {
       await new Promise(r => setTimeout(r, 500));
-      const d = await page.evaluate(() => ({ url: location.href, csrf: document.querySelector('input[name="_csrf"]')?.value, erros: [...new Set((document.body?.innerText ?? '').match(/ERL\d{7}/g) ?? [])], senha: !!document.querySelector('input[type=password]'), cert: !!document.querySelector('#login-certificate'), formulario: !!document.querySelector('#formEmitir #tipoDocumento'), sair: [...document.querySelectorAll('button')].some(b => b.innerText.trim() === 'Sair'), humano: /verifica.{0,20}duas etapas|segundo fator/i.test(document.body?.innerText ?? '') || !!document.querySelector('#confirmationFormId') })).catch(() => null);
+      const d = await page.evaluate(() => ({ url: location.href, csrf: document.querySelector('input[name="_csrf"]')?.value, erros: [...new Set((document.body?.innerText ?? '').match(/ERL\d{7}/g) ?? [])], senha: !!document.querySelector('input[type=password]'), cert: !!document.querySelector('#login-certificate'), formulario: !!document.querySelector('#formEmitir #tipoDocumento'), sair: [...document.querySelectorAll('button')].some(b => b.innerText.trim() === 'Sair'), humano: /verifica.{0,20}duas etapas|segundo fator/i.test(document.body?.innerText ?? '') || !!document.querySelector('#confirmationFormId'), cpf_pronto: (() => {
+        const input=document.querySelector('input[name="accountId"]'), botao=document.querySelector('#enter-account-id'), qr=document.querySelector('#modal-qrcode');
+        return location.hostname==='sso.acesso.gov.br' && /^\d{11}$/.test((input?.value??'').replace(/\D/g,'')) && input.getBoundingClientRect().width>0
+          && !!botao && !botao.disabled && botao.getBoundingClientRect().width>0 && !(qr && qr.getBoundingClientRect().height>0 && getComputedStyle(qr).display!=='none');
+      })() })).catch(() => null);
       if (!d) continue;
       if (d.url.startsWith('https://sso.acesso.gov.br/login') && d.csrf) {
         // Snapshot DOM da leitura periódica anterior ao envio, sem bloquear a requisição.
@@ -132,6 +137,10 @@ await comChromeDedicadoSp({ base, conectar: async url => {
           authorization_sha256: createHash('sha256').update(new URL(d.url).searchParams.get('authorization_id') ?? '').digest('hex'), observado_em: new Date().toISOString() };
       }
       if (d.erros.length) { await reg('ERRO_DOM', d);terminal = 'RECUSA_NA_TRANSACAO_NOVA'; }
+      else if (enviarCpfNativo && d.cpf_pronto && !clicouCpf && govPosts === 0) {
+        clicouCpf = true;await reg('CPF_CONTINUAR_RESERVADO', { cliques_max: 1, identificador_em_claro: false, instante: new Date().toISOString() });
+        await page.click('#enter-account-id');console.log('SP_CPF_CONTINUAR_ACIONADO_UMA_VEZ_AGUARDAR_CAPTCHA');
+      }
       else if (d.formulario && d.sair) {
         if (!etapaPermitida().conferirSideb) terminal = 'RETORNO_SIDEB_FORA_JANELA_SEM_VALIDAR_EMISSOR';
         else { const r = await sondarBrowserSp(browser);await reg('VALIDACAO_SIDEB', r);terminal = r.estado === 'FORMULARIO_AUTENTICADO' ? 'SIDEB_CONFIRMADO_APOS_EXPERIMENTO' : 'SIDEB_SEM_CONFIRMACAO'; }

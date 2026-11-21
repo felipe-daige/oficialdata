@@ -6,6 +6,8 @@ use App\Services\Consultas\FonteRegistry;
 use App\Services\Consultas\PortalTransparencia\EndpointCgu;
 use App\Services\Consultas\Providers\GeoSampaProvider;
 use App\Services\Consultas\Providers\MptCertidoesProvider;
+use App\Support\Egresso\Egresso;
+use App\Support\Egresso\Saida;
 use App\Support\Monitoramento\TribunalCnj;
 use Illuminate\Support\Facades\Http;
 
@@ -72,14 +74,17 @@ class CanariosHttpPublicos
                 'form_id' => 'alvara', 'tipo' => 'formulario', 'campos' => ['tipoDocumento', 'tipoPessoa', 'nome', 'cpf', 'cnpj'],
                 'regex' => '/gera_alvara\.php/'],
         ];
+        // TRF1: a consulta pública virou SPA (PJe 2.x) em 01/11/2026 e o `.seam` morreu. A porta é a
+        // mesma API do provider, perguntada pelo número zerado — vazio legítimo em 0,1 s (13/11/2026).
+        // Captcha religado no servidor devolve erro sem token, e isso reprova o contrato.
         foreach ([1 => 'primeiro', 2 => 'segundo'] as $grau => $nome) {
-            $alvos['http_trf1_'.$grau.'g'] = ['rotulo' => 'TRF1 · formulário '.$grau.'º grau',
+            $alvos['http_trf1_'.$grau.'g'] = ['rotulo' => 'TRF1 · API da consulta pública '.$grau.'º grau',
                 'provider' => 'trf1_pje', 'config' => 'consultas.providers.trf1_pje.url_'.$nome.'_grau',
                 'habilitado_config' => 'consultas.providers.trf1_pje.habilitado',
-                'caminho' => '/consultapublica/ConsultaPublica/listView.seam', 'ipv4' => true,
-                'campos' => ['fPP', 'fPP:dpDec:documentoParte', 'javax.faces.ViewState'],
-                'form_id' => 'fPP', 'tipo' => 'formulario',
-                'regex' => '/function\s+executarReCaptcha\s*\(\)\s*\{\s*if\s*\(false\)/'];
+                'caminho' => '/consultapublica/api/v1/processos', 'ipv4' => true, 'tipo' => 'json',
+                'query' => ['page' => 0, 'size' => 1, 'numeroProcesso' => '0000000-00.0000.4.01.0000'],
+                'campos_tipados' => ['result' => 'array', 'pageInfo.count' => 'int'],
+                'valores' => ['status' => 'ok', 'result' => [], 'pageInfo.count' => 0]];
         }
         // APIs JSON sem documento (20/10/2026, medidas com `medir()` antes de entrar): desafio de captcha
         // que nunca é resolvido, lista de opções, ou filtro inexistente que devolve vazio. Saída direta.
@@ -239,7 +244,15 @@ class CanariosHttpPublicos
         return $alvos;
     }
 
-    /** A execução de revenda/desligada não mantém expectativa artificial de relato próprio. */
+    /**
+     * A execução de revenda/desligada não mantém expectativa artificial de relato próprio.
+     *
+     * 🔴 Nem a fonte que o produto lê por OUTRA saída. `medir()` sai sempre do datacenter — o
+     * residencial é cobrado por GB e teste automático nunca passa por ele (`VerificacaoManual`) —,
+     * então o veredito do canário só vale para fonte cuja saída efetiva também é direta. Sem este
+     * corte, o 403 do datacenter no PJe 2º do TJBA prendeu a fonte em `fora` de 22/10 a 13/11/2026,
+     * com o produto lendo normalmente pela residencial desde 02/11.
+     */
     public static function fontesPorAlvo(FonteRegistry $registry): array
     {
         $mapa = [];
@@ -251,10 +264,19 @@ class CanariosHttpPublicos
             }
             $mapa[$id] = array_values(array_map(fn ($f) => $f->chave(), array_filter($registry->todas(),
                 fn ($f) => $f->provider() === $spec['provider']
-                    && (! isset($spec['slugs']) || in_array($f->slug(), $spec['slugs'], true)))));
+                    && (! isset($spec['slugs']) || in_array($f->slug(), $spec['slugs'], true))
+                    && self::saiDireto($f->chave()))));
         }
 
         return $mapa;
+    }
+
+    /** O produto lê esta fonte pela mesma saída que o canário usa (direta, sem recusa)? */
+    private static function saiDireto(string $chave): bool
+    {
+        $saida = Egresso::para($chave);
+
+        return $saida->tipo === Saida::DIRETO && ! $saida->recusa();
     }
 
     public function medir(array $spec): array

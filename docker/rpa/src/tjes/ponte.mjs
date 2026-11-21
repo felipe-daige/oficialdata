@@ -25,8 +25,11 @@ export const ehFundoDoChrome = (host) => FUNDO_DO_CHROME.test(String(host ?? '')
 /**
  * Credencial residencial do nó. País e sessão são SUFIXOS DA SENHA no IPRoyal — a sessão fixa por
  * pedido mantém o mesmo IP do `GET` do formulário até o `POST` da emissão.
+ *
+ * `sessao` fixa o IP por fora: o token do AWS WAF (`aws-waf.mjs`) é preso ao IP, e o Laravel usa a
+ * MESMA sessão nas chamadas HTTP que vêm depois. Sem ela, sessão aleatória por pedido.
  */
-export const proxyResidencial = () => {
+export const proxyResidencial = (sessao = null) => {
   const host = (process.env.RPA_TJES_PROXY_HOST ?? '').trim();
   const porta = Number(process.env.RPA_TJES_PROXY_PORTA ?? 0);
   const usuario = (process.env.RPA_TJES_PROXY_USUARIO ?? '').trim();
@@ -39,7 +42,7 @@ export const proxyResidencial = () => {
 
   const sufixos = [
     (process.env.RPA_TJES_PROXY_PAIS ?? 'country-br').trim(),
-    `session-tjes${randomBytes(4).toString('hex')}`,
+    `session-${sessao ?? `tjes${randomBytes(4).toString('hex')}`}`,
     (process.env.RPA_TJES_PROXY_SESSAO_TTL ?? 'lifetime-30m').trim(),
   ].filter(Boolean);
 

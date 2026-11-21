@@ -68,7 +68,7 @@ export async function consultarNoChrome(pedido, {registrar, confirmarAtivo=async
   try {
     if(!UUID.test(pedido.id)||!validarEntrada(pedido,pedido.operacao??'parcelas'))throw Error('PARAMETRO_INVALIDO');
     if(!registrar)throw Error('LEDGER_AUSENTE');
-    porta??=Number((await readFile('/tmp/login-humano-tjsp-eproc-processos/perfil/DevToolsActivePort','utf8')).split('\n')[0]);
+    porta??=Number((await readFile('/estado/chromes/eproc-processos/perfil/DevToolsActivePort','utf8')).split('\n')[0]);
     nav=await conectar({porta,tetoMs:15000});await registrar({evento:'navegador-conectado'});
     const page=(await nav.pages()).find(p=>p.url().startsWith(ORIGEM+'/'))??await nav.newPage();
     const s=page.sessao, ev=expression=>avaliar(s,expression);

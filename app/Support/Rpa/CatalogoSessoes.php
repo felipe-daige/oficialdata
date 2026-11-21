@@ -17,7 +17,7 @@ final class CatalogoSessoes
 {
     private const VNC_EPROC = 'Abrir VNC no display atual do Chrome do eproc (painel de sessões, bloco Chromes) e entrar pelo gov.br; depois `docker/rpa/ferramentas/login-humano-vnc.sh encadear --rotulo tjsp-eproc-processos --alvos ';
 
-    private const RELANCAR_EPROC = 'Se o Chrome do eproc morreu: `docker/rpa/ferramentas/login-humano-vnc.sh abrir --rotulo tjsp-eproc-processos --url https://eproc1g.tjsp.jus.br/` (mesmo perfil; o dispositivo confiável fica no disco).';
+    private const RELANCAR_EPROC = 'Se o Chrome do eproc morreu, o religador o relança no mesmo perfil (`docker/rpa/ferramentas/chrome-perfil.sh /estado/chromes/eproc-processos/perfil`, porta efêmera no loopback); o dispositivo confiável fica no disco.';
 
     /**
      * @return array<string, array{rotulo: string, container: string, perfil: string, cdp: 'porta_dinamica'|'websocket_consentido', conta: string, abrir: string}>
@@ -28,18 +28,21 @@ final class CatalogoSessoes
             'eproc_processos' => [
                 'rotulo' => 'tjsp-eproc-processos',
                 'container' => 'oficialdata-rpa-1',
-                'perfil' => '/tmp/login-humano-tjsp-eproc-processos/perfil',
+                // No volume desde 20/11/2026 (era /tmp/login-humano-tjsp-eproc-processos/perfil).
+                'perfil' => '/estado/chromes/eproc-processos/perfil',
                 'cdp' => 'porta_dinamica',
                 'conta' => 'gov.br PF, dispositivo confiável',
                 'abrir' => self::RELANCAR_EPROC,
             ],
             'ecnpj' => [
-                'rotulo' => 'govbr-diagnostico-20261019',
+                'rotulo' => 'ecnpj',
                 'container' => 'oficialdata-rpa-1',
-                'perfil' => '/tmp/govbr-diagnostico-20261019/perfil',
+                // No volume desde 20/11/2026 (era /tmp/govbr-diagnostico-20261019/perfil, perdido num recreate).
+                'perfil' => '/estado/chromes/ecnpj/perfil',
                 'cdp' => 'websocket_consentido',
                 'conta' => 'e-CNPJ F D D SERVICOS (Jus Postulandi e MTE)',
-                'abrir' => 'Só com o Felipe: relançar no MESMO perfil, subir o `mte-atendente` (`login-humano-vnc.sh atendente --qual mte --browser-ws-perfil /tmp/govbr-diagnostico-20261019/perfil`) e clicar Permitir no VNC.',
+                // 19/11/2026: display :93, relançado no MESMO perfil; o atendente sobe por `docker/rpa/ferramentas/mte-atendente.sh` e o Permitir é clicado pela máquina.
+                'abrir' => 'Relançar no MESMO perfil no display :93 (mesmas flags do :90) e rodar `docker/rpa/ferramentas/mte-atendente.sh`. Login gov.br por certificado e-CNPJ só pede captcha (dispositivo confiável).',
             ],
             // 🔴 Acrescentado em 03/11/2026, e o motivo é uma divergência que custava passo errado:
             // o keep-alive das juntas e do PDPJ (`govbr-manter.mjs`) roda com
@@ -58,25 +61,31 @@ final class CatalogoSessoes
                 'conta' => 'gov.br PF (keep-alive de JUCEMG e PDPJ)',
                 'abrir' => 'Perfil em volume, sobrevive a recreate: abrir VNC no display dele (painel de sessões, bloco Chromes), entrar pelo gov.br e conferir `login-humano-vnc.sh manter-status`. Relançar SEM a porta de automação; a pref já está no perfil. Um clique em "Permitir" POR ORIGEM quando o keep-alive conectar.',
             ],
-            // Acrescentado em 05/11/2026 para a cobertura processual do ES. 🔴 Login por
-            // CERTIFICADO A1, não gov.br: é a escolha que torna o relogin automatizável (sem
-            // captcha e sem 2FA), decisão do Felipe no mesmo dia. A política
-            // `AutoSelectCertificateForUrls` ganhou `pje.tjes.jus.br` (Dockerfile + arquivo do
-            // contêiner), então o modal nativo de escolha de certificado não aparece.
+            // Acrescentado em 05/11/2026 para a cobertura processual do ES e REMEDIDO em 06/11.
+            // 🔴 Login por CERTIFICADO A1, não gov.br: é a escolha que torna o relogin
+            // automatizável, decisão do Felipe em 05/11.
             //
-            // 🔴 Lançado SEM `--remote-debugging-port`, com a pref `devtools.remote_debugging
-            // .user-enabled` no perfil: é a lição de 04/11 — a flag na linha de comando é o que faz
-            // portal recusar login humano, e a pref entrega o mesmo CDP pelo WebSocket consentido.
+            // 🔴 Correção de 06/11: o PJe 2.x NÃO autentica certificado por mTLS de navegador — a
+            // política `AutoSelectCertificateForUrls` não participa do fluxo. Quem assina é o
+            // agente **PJe Office** (Java do CNJ) em `localhost:8800`, e por isso esta sessão
+            // ganhou NÓ PRÓPRIO (`oficialdata-rpa-tjes-1`), com Xvfb `:99`, gerenciador de janelas
+            // (sem ele o diálogo Swing abre em branco) e o A1 em `/var/www/A1.pfx`.
             //
-            // ⚠️ A entrada do PJe do ES tem verificação humana (CloudFront). O primeiro login é do
-            // Felipe no VNC; o solver para as voltas seguintes está autorizado (05/11/2026).
+            // 🔴 Chrome lançado SEM `--remote-debugging-port`, com a pref
+            // `devtools.remote_debugging.user-enabled`: cada conexão CDP nova pede o clique
+            // "Permitir a depuração remota?". Por isso existe a PONTE (`/estado/cdp-ponte.mjs`,
+            // HTTP em `127.0.0.1:9333`), que segura uma conexão consentida e serve piloto, vigia de
+            // 2FA e keep-alive. Script que abrir WebSocket próprio volta a exigir clique.
+            //
+            // ⚠️ A entrada do PJe do ES tem verificação humana da AWS WAF (grade de imagens). É o
+            // único passo que não automatiza: VNC `5907`, humano resolve, o resto segue sozinho.
             'pje_tjes' => [
                 'rotulo' => 'pje-tjes',
-                'container' => 'oficialdata-rpa-1',
-                'perfil' => '/estado/chromes/pje-tjes/perfil',
+                'container' => 'oficialdata-rpa-tjes-1',
+                'perfil' => '/estado/chrome-perfil',
                 'cdp' => 'websocket_consentido',
-                'conta' => 'certificado A1 da PJ (PJe 1º grau do ES)',
-                'abrir' => 'Perfil em VOLUME, sobrevive a recreate. VNC no display :94 (porta 5906 no contêiner; quem abre a porta de entrada é um humano no host). Passar a verificação humana e entrar por certificado digital — a política já seleciona o A1 sozinha. Depois: `login-humano-vnc.sh manter` com o alvo do PJe, para a sessão não cair por inatividade.',
+                'conta' => 'certificado A1 da PJ, assinado pelo PJe Office (PJe 1º grau do ES)',
+                'abrir' => 'Tudo em volume (`rpa_tjes_estado`), sobrevive a recreate. VNC no display :99 (porta 5907, DNAT só do IP do dono): passar a verificação humana da AWS WAF. Daí em diante é automático — `pje-piloto.mjs` clica "Certificado digital", `pje-senha-vigia.sh` digita a senha do A1 (de `/estado/a1-senha.txt`) no diálogo do PJe Office e `pje-2fa-vigia.mjs` conclui o TOTP do Keycloak. Keep-alive: `node /estado/pje-tjes-manter.mjs`.',
             ],
             // 🔴 Acrescentado em 04/11/2026: o TJTO saiu do Chrome do eproc. Enquanto o
             // `sigef-atendente` depender da API HTTP `/json/*`, o `:92` precisa manter a porta de
@@ -92,6 +101,16 @@ final class CatalogoSessoes
                 'conta' => 'gov.br PF (eproc TJTO 1º e 2º grau)',
                 'abrir' => 'Display :96. Abrir VNC nele, entrar pelo gov.br nos DOIS graus do eproc TJTO e só então religar o atendente (`docker/rpa/ferramentas/tjto-atendente.sh`), clicando "Permitir" na primeira conexão. Relançar SEM a porta de automação: a pref já está no perfil.',
             ],
+            // Segunda sessão PDPJ (19/11/2026): mesma fila do atendente, Chrome e login próprios.
+            // Login pelo e-CNPJ (política managed) e relogin pelo freio do livro, sem humano.
+            'pdpj_reserva' => [
+                'rotulo' => 'pdpj-reserva',
+                'container' => 'oficialdata-rpa-1',
+                'perfil' => '/estado/chromes/pdpj-reserva/perfil',
+                'cdp' => 'websocket_consentido',
+                'conta' => 'certificado e-CNPJ via gov.br (reserva da busca processual PDPJ)',
+                'abrir' => 'Display :97, perfil em volume. NÃO religa sozinho se o `rpa-1` reiniciar (igual ao :90): relançar Xvfb :97 + Chrome com as flags do :90 e a URL do portal PDPJ, SEM a porta de automação. O atendente reserva (`docker/rpa/ferramentas/pdpj-atendente.sh reserva`) reloga pelo certificado sob o freio.',
+            ],
         ];
     }
 
@@ -103,12 +122,15 @@ final class CatalogoSessoes
         return [
             'eproc_certidoes' => [
                 'nome' => 'eproc certidões TJSP/TJSC', 'conta' => 'gov.br PF', 'chrome' => null, 'modo' => 'cookie_http',
-                'sinais' => ['eproc_tjsp', 'eproc_tjsc'],
-                'mantem' => '`tjsp-eproc:sessao-manter` */20 + boot do scheduler + laço interno do rpa-1 (20 min)',
-                'teto' => 'janela de 1 h, rolante', 'religa_sozinho' => false, 'experimental' => false,
+                'sinais' => ['eproc_tjsp', 'eproc_tjsc', 'eproc_relogin'],
+                // Relogin automático desde 19/11/2026: `eproc-certidoes-relogar.mjs --vigiar` no Chrome
+                // `govbr-recuperacao` (:90) confere a cada 5 min, reloga pelo certificado sob o freio e
+                // importa o jar pela rota de sempre. Sem saldo no solver, volta a exigir humano.
+                'mantem' => '`tjsp-eproc:sessao-manter` */20 + vigia de relogin no rpa-1 (5 min, Chrome `govbr-recuperacao`)',
+                'teto' => 'janela de 1 h, rolante', 'religa_sozinho' => true, 'experimental' => false,
                 'recuperar' => [
-                    'silencio' => 'Conferir scheduler e rpa-1 (`docker logs --since 1h oficialdata-rpa-1 | grep eproc`); o jar fica preservado em /estado/tjsp-eproc.',
-                    '*' => 'Login humano no Chrome do eproc e `php artisan tjsp-eproc:sessao-importar --tribunal=tjsp` (e `--tribunal=tjsc`).',
+                    'silencio' => 'Conferir scheduler e rpa-1 (`docker logs --since 1h oficialdata-rpa-1 | grep eproc`); o jar fica preservado em /estado/tjsp-eproc. Vigia de relogin: `docker/rpa/ferramentas/eproc-certidoes-relogar.sh` (o religador do host sobe sozinho), log `/tmp/eproc-certidoes-relogar.log`.',
+                    '*' => 'Primeiro o log do vigia (`/tmp/eproc-certidoes-relogar.log`): `FREIO_*` ou solver sem saldo pedem humano. À mão: VNC no Chrome `govbr-recuperacao`, abrir `https://certidoes.tjsp.jus.br/identificarSolicitante`, login gov.br pelo certificado e `node /estado/eproc-relogin/eproc-certidoes-relogar.mjs --uma tjsp` (e `tjsc`) no `rpa-1`.',
                 ],
             ],
             'onr' => [
@@ -124,8 +146,8 @@ final class CatalogoSessoes
             'mte' => [
                 'nome' => 'MTE · certidão de débitos (eProcesso SIT)', 'conta' => 'e-CNPJ', 'chrome' => 'ecnpj', 'modo' => 'aba_fixa',
                 'sinais' => ['mte', 'mte_atendente'],
-                'mantem' => '`mte-atendente` (renova a cada 600 s, batimento 30 s)', 'teto' => 'sessão deslizante de ~1 h',
-                'religa_sozinho' => false, 'experimental' => false,
+                'mantem' => '`mte-atendente` (renova a cada 300 s, batimento 30 s), por WebSocket consentido com clique automático', 'teto' => 'sessão deslizante de ~1 h',
+                'religa_sozinho' => true, 'experimental' => false,
                 'recuperar' => [
                     // 🔴 Medido DUAS vezes em 06/11/2026 (01:25 e 02:59): se a aba estiver na tela de
                     // crash do Chrome ("Ah, não! … código de erro 9"), o diálogo de consentimento NÃO
@@ -133,7 +155,7 @@ final class CatalogoSessoes
                     // para procurá-lo. Recarregar a aba é o que faz o pedido nascer. Nas duas vezes o
                     // F5 resolveu em segundos depois de minutos procurando um diálogo inexistente.
                     'sem_chrome' => 'No VNC do Chrome do e-CNPJ: se a aba mostrar a tela de crash ("Ah, não!"), dar F5 PRIMEIRO — sem isso o diálogo de consentimento não nasce. Depois clicar Permitir (o atendente pede de novo a cada minuto). 🔴 Prazo: o teto é deslizante e quem renova é a conexão, então há de 24 a 55 min entre a queda e a expiração; passou disso, é login gov.br pelo e-CNPJ.',
-                    'processo_parado' => 'Atendente parado: subir com `login-humano-vnc.sh atendente --qual mte --browser-ws-perfil /tmp/govbr-diagnostico-20261019/perfil` e clicar Permitir no VNC.',
+                    'processo_parado' => 'Atendente parado: o religador do host sobe `docker/rpa/ferramentas/mte-atendente.sh` em até 10 min; à mão, o mesmo script.',
                     'caiu' => 'Sessão do eProcesso expirou: login gov.br pelo e-CNPJ no VNC do Chrome do e-CNPJ; o atendente percebe em até 60 s.',
                     '*' => 'Conferir `/estado/mte-atendente/status.json` e o log do atendente; não reiniciar o Chrome do e-CNPJ.',
                 ],
@@ -172,7 +194,9 @@ final class CatalogoSessoes
             // jucemg,pdpjprocessos,pdpjseeu`), não no Chrome do eproc. Conferido no `ps` do `rpa-1`.
             'pdpj' => [
                 'nome' => 'PDPJ (processos e SEEU)', 'conta' => 'gov.br', 'chrome' => 'govbr_recuperacao', 'modo' => 'encadeado_govbr',
-                'sinais' => ['pdpjprocessos', 'pdpjseeu'],
+                // `pdpj_atendente` (18/11/2026): o processo que a busca processual usa (6 cards + reservas).
+                // `pdpj_atendente_reserva` (19/11/2026): a segunda sessão, no Chrome `pdpj_reserva`.
+                'sinais' => ['pdpjprocessos', 'pdpjseeu', 'pdpj_atendente', 'pdpj_atendente_reserva'],
                 // Teto medido TRÊS vezes, com o keep-alive de 5 min rodando o tempo todo e sem que o
                 // ping estendesse nada: 11h54 (login 04/11 04h15 → queda 16h09), 11h26 (login 05/11
                 // 01h09 → queda 12h35) e 11h58m42s/11h59m00s (login 05/11 16h42 → queda 06/11
@@ -183,9 +207,11 @@ final class CatalogoSessoes
                 // (gov.br → sso.cloud.pje.jus.br → portal), visto no inventário de abas de 05/11.
                 'mantem' => '`govbr-manter.mjs` a cada 5 min, no Chrome `govbr-recuperacao`',
                 'teto' => 'fixo: ~11h55 (3 medições, 04 a 06/11/2026; faixa 11h26 a 11h59)',
-                'religa_sozinho' => false, 'experimental' => false,
+                // Relogin pelo certificado sob o freio (`govbr-manter`, 17/11/2026) e reserva no :97 (19/11).
+                'religa_sozinho' => true, 'experimental' => false,
                 'recuperar' => [
                     'silencio' => 'Keep-alive parado: `scripts/rpa/govbr-manter-seguro.sh` (o religador do host sobe sozinho em até 2 min).',
+                    'processo_parado' => 'Atendente da busca processual parado: o religador do host sobe sozinho em até 2 min. À mão: `docker/rpa/ferramentas/pdpj-atendente.sh` (pausar antes o religador com `/var/lib/rpa-religador/pausa-pdpj` se for parar o processo). Log em `/tmp/pdpj-atendente.log` no `rpa-1`. Reserva: `pdpj-atendente.sh reserva` (pausa `pausa-pdpjreserva`, log `/tmp/pdpj-atendente-reserva.log`).',
                     '*' => 'VNC no display do Chrome `govbr-recuperacao` (painel de sessões, bloco Chromes), login gov.br, depois `login-humano-vnc.sh encadear --rotulo govbr-recuperacao --alvos pdpjprocessos,pdpjseeu`.',
                 ],
             ],
@@ -196,14 +222,17 @@ final class CatalogoSessoes
             // ⚠️ `teto` é o da INATIVIDADE do PJe (sessão Seam, ~30 min), não o do gov.br: o login
             // é por certificado A1, e é isso que permite o relogin sem humano.
             'pje_tjes' => [
-                'nome' => 'PJe TJES · 1º grau (acervo e processos do ES)', 'conta' => 'certificado A1',
+                'nome' => 'PJe TJES · 1º grau (acervo e processos do ES)', 'conta' => 'certificado A1 (PJe Office)',
                 'chrome' => 'pje_tjes', 'modo' => 'certificado',
                 'sinais' => ['pjetjes'],
-                'mantem' => 'pendente: alvo do PJe no `login-humano-vnc.sh manter` (keep-alive por inatividade)',
+                'mantem' => '`node /estado/pje-tjes-manter.mjs` no `rpa-tjes-1` (8 min, pela ponte CDP; relata aqui a cada ciclo)',
                 'teto' => 'inatividade do PJe (~30 min); o certificado não impõe teto de janela como o gov.br',
                 'religa_sozinho' => false, 'experimental' => true,
                 'recuperar' => [
-                    '*' => 'VNC no display :94 do `rpa-1` (perfil `/estado/chromes/pje-tjes/perfil`), passar a verificação humana e entrar por certificado. O relogin automático por A1 é a frente aberta; o solver da verificação está autorizado desde 05/11/2026.',
+                    // 🔴 O passo humano é a verificação da AWS WAF, não o login: certificado e TOTP
+                    // já são automáticos (PJe Office + `pje-2fa-vigia.mjs`). Quem for recuperar
+                    // resolve a grade de imagens e sai — não precisa digitar nada.
+                    '*' => 'VNC `5907` (display :99 do `oficialdata-rpa-tjes-1`): resolver a verificação humana da AWS WAF em `pje.tjes.jus.br/pje/login.seam`. O piloto clica "Certificado digital", o PJe Office assina, a senha do A1 é digitada de `/estado/a1-senha.txt` e o TOTP é calculado — tudo sem pessoa. Se faltar aquele arquivo, o login para no diálogo "Informe a senha".',
                 ],
             ],
             // 🔴 Corrigido em 03/11/2026, e aqui o engano era maior: o CCC não roda no `rpa-1`.
@@ -213,12 +242,14 @@ final class CatalogoSessoes
             // fica nulo porque o inventário do painel só vê o `/proc` do `rpa-1`
             // (docs/plataforma/rpa/organizacao-da-frota.md §9.3).
             'ccc' => [
-                'nome' => 'CCC · inscrição estadual (SVRS)', 'conta' => 'gov.br', 'chrome' => null, 'modo' => 'encadeado_govbr',
+                // 19/11/2026: o par sidecar parou em 10/11; o atendente passou para o `rpa-1`, lease na
+                // instância `govbr-recuperacao` (:90) pelo serviço de sessões, clique automático do Permitir.
+                'nome' => 'CCC · inscrição estadual (SVRS)', 'conta' => 'gov.br', 'chrome' => 'govbr_recuperacao', 'modo' => 'encadeado_govbr',
                 'sinais' => ['ccc', 'ccc_atendente'],
-                'mantem' => '`ccc-atendente` no contêiner `rpa-ccc-atendente-central` (sidecar do `rpa-humano-ccc`)', 'teto' => null,
-                'religa_sozinho' => false, 'experimental' => false,
+                'mantem' => '`ccc-atendente` no `rpa-1` (`CCC_SESSAO_CENTRAL=1`, instância `govbr-recuperacao`)', 'teto' => null,
+                'religa_sozinho' => true, 'experimental' => false,
                 'recuperar' => [
-                    'processo_parado' => 'Atendente parado: `scripts/rpa/ccc-atendente-seguro.sh` (o religador do host sobe sozinho em até 2 min, se o perfil adotado estiver vivo).',
+                    'processo_parado' => 'Atendente parado: o religador do host sobe `docker/rpa/ferramentas/ccc-atendente.sh` em até 10 min; se parar com `CCC_SESSAO_NAO_VALIDADA`, a sessão gov.br do :90 caiu (relogin pelo certificado ou VNC).',
                     // 🔴 Medido em 05/11/2026: a queda mais comum do CCC NÃO é logout nem teto, e sim
                     // a conexão CDP caindo — `sessoes.mjs` então grava a pausa humana de propósito
                     // (sem ela, nasceria um diálogo Permitir a cada 2 min). Mandar o operador refazer
@@ -266,6 +297,14 @@ final class CatalogoSessoes
                 'sinais' => [], 'mantem' => 'login por consulta (token de 300 s em cache)', 'teto' => 'token de 300 s',
                 'religa_sozinho' => true, 'experimental' => false,
                 'recuperar' => ['*' => 'Sem sessão para manter: falha aparece na consulta e na validade do A1.'],
+            ],
+            // 20/11/2026: todo relogin gov.br pelo certificado (PDPJ, certidões, CCC, MTE, juntas, TJTO)
+            // passa pelo 2Captcha; sem saldo, toda queda vira captcha humano no VNC.
+            'solver_captcha' => [
+                'nome' => 'Solver de captcha (2Captcha)', 'conta' => '2Captcha', 'chrome' => null, 'modo' => 'sem_navegador',
+                'sinais' => ['solver_2captcha'], 'mantem' => '`rpa:saldo-solver` de hora em hora (só lê o saldo, grátis)', 'teto' => 'freio de R$ 15/mês no livro do relogin',
+                'religa_sozinho' => false, 'experimental' => false,
+                'recuperar' => ['*' => 'Recarregar o 2Captcha (conta em reais). Abaixo de R$ 5 o vigia acusa; com saldo, o próximo ciclo de cada atendente reloga sozinho.'],
             ],
             'certificado_a1' => [
                 'nome' => 'Certificado A1 de sistema', 'conta' => 'F D D SERVICOS', 'chrome' => null, 'modo' => 'sem_navegador',

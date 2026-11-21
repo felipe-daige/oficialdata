@@ -1,0 +1,12 @@
+# Delta sobre o nó TJES + PJe Office: a rota `POST /aws-waf/token` (13/11/2026).
+#
+# O token do AWS WAF do TRT12 sai do Chrome honesto deste nó, pela sessão residencial que o Laravel
+# escolhe, e o `PjeConsultaApiProvider` o usa na mesma sessão — ver `src/tjes/aws-waf.mjs` e
+# docs/provedores/trt12/README.md. Só código: nada de pacote novo, nada de estado.
+#
+# Build (contexto = docker/rpa):
+#   docker build -f docker/rpa/Dockerfile.tjes-waf \
+#     -t felipedaige/oficialdata:rpa-20261113-tjes-waf-a-amd64 docker/rpa
+FROM felipedaige/oficialdata:rpa-20261106-tjes-office-b-amd64
+COPY --chown=www-data:www-data src/tjes/ /app/src/tjes/
+COPY --chown=www-data:www-data testes/tjes.test.mjs /app/testes/tjes.test.mjs

@@ -126,6 +126,55 @@ export async function sondarSessaoMte(page) {
  */
 export const sessaoAposFalhaDeConexao = () => 'SEM_CONEXAO';
 
+/** Uma ativação humana autoriza uma tentativa de conexão, não um laço de diálogos. */
+export const criarConexaoAtendente = ({ conectar, opcoes, arquivoAba, registrarAbas = async () => {} }) => {
+  let browser = null, page = null, tentouConsentimento = false;
+  return {
+    async pagina() {
+      if (browser?.isConnected && !browser.isConnected()) { browser = null; page = null; }
+      if (!browser) {
+        // Com o clique automático do "Permitir" (19/11/2026) reconectar não abre fila de diálogos.
+        if (opcoes.browserWsPerfil && tentouConsentimento && !opcoes.consentimentoAutomatico) {
+          throw new Error('Consentimento pendente: reativação explícita do atendente necessária.');
+        }
+        tentouConsentimento = true;
+        browser = await conectar(opcoes);
+      }
+      if (!page) {
+        page = browser.ownedPage ? await browser.ownedPage(arquivoAba) : await browser.newPage();
+        if (browser.resumoAbas) await registrarAbas(await browser.resumoAbas()).catch(() => undefined);
+      }
+      return page;
+    },
+    async falha() {
+      if (typeof browser?.isConnected === 'function') {
+        // Timeout de navegação não significa perda de conexão: reutilizar a mesma aba.
+        if (browser.isConnected()) {
+          try { if (page?.existe && !await page.existe()) page = null; } catch {}
+          return;
+        }
+      } else if (browser) {
+        // Modo por porta (`cdp-cru` sem perfil): não há sinal de conexão. Fecha a aba que NÓS
+        // abrimos antes de soltar — sem isso cada falha deixava uma aba órfã no Chrome logado e o
+        // próximo `newPage()` abria mais uma.
+        try { await page?.close?.(); } catch {}
+      }
+      try { await browser?.disconnect?.(); } catch {}
+      browser = null; page = null;
+    },
+    /**
+     * Modo perfil que já gastou a ativação humana e ficou sem conexão: só uma reativação explícita
+     * volta (reconectar sozinho abriria um "Permitir" atrás do outro na tela do login). O laço usa
+     * isto para parar de sondar à toa, responder na hora e publicar o pedido de reativação.
+     */
+    /** Navegador atual (para o relogin, que lê iframes do captcha por ele). */
+    navegador() { return browser; },
+    precisaReativacao() {
+      return Boolean(opcoes.browserWsPerfil && !opcoes.consentimentoAutomatico && tentouConsentimento && !browser);
+    },
+  };
+};
+
 const argumento = (argv, nome, padrao = null) => {
   const i = argv.indexOf(`--${nome}`);
   return i >= 0 && argv[i + 1] !== undefined ? argv[i + 1] : padrao;
@@ -214,7 +263,8 @@ export const executar = async (argv) => {
   const porta = Number(argumento(argv, 'porta'));
   const browserWsPerfil = argumento(argv, 'browser-ws-perfil');
   const renovarMs = Math.max(60, Math.min(300, Number(argumento(argv, 'renovar-s', '300')) || 300)) * 1000;
-  if (!Number.isInteger(porta) || porta < 1024 || porta > 65535) throw new Error('--porta CDP inválida');
+  // Modo perfil (websocket consentido) dispensa a porta: os Chromes não a expõem mais (19/11/2026).
+  if (!browserWsPerfil && (!Number.isInteger(porta) || porta < 1024 || porta > 65535)) throw new Error('--porta CDP inválida');
   const dados = argumento(argv, 'dados', '/dados');
   const fila = argumento(argv, 'fila', join(dados, 'app', 'private', 'rpa', 'mte'));
   const dirEstado = argumento(argv, 'saida', '/estado/mte-atendente');
@@ -222,18 +272,32 @@ export const executar = async (argv) => {
   const respostas = join(fila, 'respostas');
   for (const d of [pedidos, respostas, dirEstado]) await mkdir(d, { recursive: true });
   const { conectar } = await import('./cdp-cru.mjs');
+  // Relogin único (20/11/2026): sessão EXPIRADA na sonda → certificado sob o freio, grupo `mte`.
+  const { garantirSessao, reloginDoAmbiente } = await import('./govbr-garantir-sessao.mjs');
+  const relogin = await reloginDoAmbiente('mte');
 
-  let browser = null;
   let page = null;
+  const conexao = criarConexaoAtendente({
+    conectar, opcoes: { porta, tetoMs: 20000, browserWsPerfil, consentimentoAutomatico: process.env.RPA_CONSENTIMENTO_AUTOMATICO === '1' },
+    arquivoAba: join(dirEstado, 'aba-propria.json'),
+    registrarAbas: resumo => gravarAtomico(join(dirEstado, 'abas-resumo.json'), {
+      ts: new Date().toISOString(), ...resumo,
+    }),
+  });
   let sessao = 'DESCONHECIDA';
   let atendidos = 0;
   let ultimoBatimento = 0;
   let ultimaSonda = 0;
   let ultimaSondaOk = null, detalheSonda = null, prazoAnterior = null, renovacoesObservadas = 0;
 
+  let avisouReativacao = false;
+  const MSG_REATIVAR = 'O atendente do MTE precisa ser reativado: a conexão com o Chrome do login caiu e só uma nova ativação humana a refaz.';
+
   for (;;) {
     if (Date.now() - ultimoBatimento > 30000) {
-      const batimento = { ts: new Date().toISOString(), sessao, atendidos };
+      // `reativacao_pendente`: SEM_CONEXAO sozinho não distingue "Chrome fora" de "precisa de alguém
+      // reativar o atendente"; o painel de sessões lê este sinal.
+      const batimento = { ts: new Date().toISOString(), sessao, atendidos, reativacao_pendente: conexao.precisaReativacao() };
       Object.assign(batimento, { ultima_sonda: ultimaSonda ? new Date(ultimaSonda).toISOString() : null,
         ultima_sonda_ok: ultimaSondaOk, motivo_sonda: detalheSonda?.motivo ?? null,
         renovacoes_observadas: renovacoesObservadas });
@@ -249,11 +313,18 @@ export const executar = async (argv) => {
       // mais emitiria e o estado nunca voltaria a VIVA depois do relogin. Sonda a tela a cada 60 s,
       // SEM emitir — só confere se `/Certidao/Emitir` abre logado. Sessão VIVA também é visitada,
       // no ritmo do keep-alive (`deveSondar`), para o prazo deslizante não vencer ocioso.
-      if (deveSondar({ sessao, agora: Date.now(), ultimaSonda, renovarMs })) {
+      if (conexao.precisaReativacao()) {
+        // Sondar não adianta: nenhuma tentativa reconecta sem o humano. Avisa uma vez e espera.
+        if (!avisouReativacao) {
+          console.log(`[mte] ${new Date().toISOString()} ${MSG_REATIVAR}`);
+          avisouReativacao = true;
+          ultimoBatimento = 0;
+        }
+        sessao = sessaoAposFalhaDeConexao();
+      } else if (deveSondar({ sessao, agora: Date.now(), ultimaSonda, renovarMs })) {
         ultimaSonda = Date.now();
         try {
-          if (!browser) browser = await conectar({ porta, tetoMs: 20000, browserWsPerfil });
-          if (!page) page = await browser.newPage();
+          page = await conexao.pagina();
           if (browserWsPerfil) {
             detalheSonda = await sondarSessaoMte(page);
           } else {
@@ -262,6 +333,16 @@ export const executar = async (argv) => {
             detalheSonda = { sessao: CAMINHO_EMITIR.test(new URL(page.url()).pathname) ? 'VIVA' : 'EXPIRADA', motivo: 'SONDA_LEGADA' };
           }
           sessao = detalheSonda.sessao;
+          // Deslogado, o `/Certidao/Emitir` responde 302 → a sonda lê REDIRECIONAMENTO, não EXPIRADA
+          // (medido 20/11/2026 com logout de propósito). O `garantirSessao` confere antes de gastar.
+          if ((sessao === 'EXPIRADA' || ['REDIRECIONAMENTO', 'FORA_DA_ORIGEM'].includes(detalheSonda.motivo)) && relogin) {
+            const { ALVOS } = await import('./govbr-encadear.mjs');
+            const g = await garantirSessao(page, { alvo: ALVOS.mte, relogin, nav: conexao.navegador() ?? page, rotulo: 'MTE eProcesso' });
+            console.log(`[mte] ${new Date().toISOString()} relogin ${JSON.stringify(g)}`);
+            if (g.ok) { detalheSonda = { sessao: 'VIVA', motivo: 'RELOGADA' }; sessao = 'VIVA'; }
+            // Falhou: não deixar a aba parada no gov.br (a sonda leria FORA_DA_ORIGEM para sempre).
+            else await page.goto(ENTRADA, { timeout: 30000 }).catch(() => undefined);
+          }
           if (sessao === 'VIVA') {
             ultimaSondaOk = new Date().toISOString();
             if (Number.isSafeInteger(detalheSonda.prazoBruto)) {
@@ -271,7 +352,7 @@ export const executar = async (argv) => {
           }
           ultimoBatimento = 0; // publica o estado novo já
         } catch {
-          browser = null;
+          await conexao.falha();
           page = null;
           sessao = sessaoAposFalhaDeConexao();
           detalheSonda = { sessao, motivo: 'FALHA_CDP' };
@@ -303,11 +384,14 @@ export const executar = async (argv) => {
         resultado = { status: 'erro', mensagem: pedido.erro };
       } else if (idade > 120000) {
         resultado = { status: 'erro', mensagem: 'pedido expirado antes do atendimento' };
+      } else if (conexao.precisaReativacao()) {
+        // Responde na hora, com o motivo certo, em vez de tentar uma conexão que não vai vir.
+        resultado = { status: 'erro', mensagem: MSG_REATIVAR };
+        sessao = sessaoAposFalhaDeConexao();
       } else {
         let semConexao = false;
         try {
-          if (!browser) browser = await conectar({ porta, tetoMs: 20000, browserWsPerfil });
-          if (!page) page = await browser.newPage();
+          page = await conexao.pagina();
           resultado = await comTeto(emitir(page, pedido), 120000, { status: 'erro', mensagem: 'emissão travou' });
           if (resultado.status === 'sucesso') {
             const { arquivo: pdf, texto } = await gravarPdf(dados, pedido.documento, resultado.pdfBase64);
@@ -315,9 +399,8 @@ export const executar = async (argv) => {
           }
         } catch (e) {
           resultado = { status: 'erro', mensagem: `Chrome do login indisponível (${String(e.message).slice(0, 80)})` };
-          // Aba/conexão pode ter morrido: reabre tudo no próximo pedido (a aba velha, se viva, fecha).
-          await page?.close().catch(() => undefined);
-          browser = null;
+          // Preservar conexão/aba em erro de navegação; não gerar novos consentimentos.
+          await conexao.falha();
           page = null;
           semConexao = true;
         }

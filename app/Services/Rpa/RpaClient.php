@@ -512,6 +512,20 @@ class RpaClient
     }
 
     /**
+     * Consulta processual pública do TJPA (Consulta Unificada), pelo nó próprio `rpa-tjpa`. Leitura
+     * pura (R$ 0 de origem): por número devolve a ficha, por CPF/CNPJ a 1ª página da relação com o
+     * total. O nó faz retry de IP residencial até o F5 soltar um 200 — por isso o timeout é largo.
+     * Devolve `{estado, tipo?, tentativas?, bruto?, codigo?}`.
+     */
+    public function tjpaProcessosConsultar(string $numero, string $documento): array
+    {
+        return $this->chamar('post', '/tjpa-processos/consultar', [
+            'numero' => $numero,
+            'documento' => $documento,
+        ], (int) config('rpa.tjpa_processos.timeout', 300));
+    }
+
+    /**
      * Situação cadastral de CPF direto na Receita, pelo nó `rpa-cadastro-pf`. One-shot: uma chamada
      * abre o navegador, resolve o hCaptcha na aba e lê o resultado. Devolve
      * `{estado, situacao?, nome?, cpf?, data_nascimento?, data_inscricao?, ano_obito?, codigo_controle?, arquivo?, codigo?, mensagem?}`.
@@ -761,6 +775,19 @@ class RpaClient
             'nome_mae' => $nomeMae,
             'nome_pai' => $nomePai,
         ], fn ($v) => $v !== null && $v !== ''), (int) config('rpa.tjes.timeout', 180));
+    }
+
+    /**
+     * Token do AWS WAF de um portal com desafio SILENCIOSO, tirado pelo Chrome honesto do nó TJES na
+     * sessão residencial `$sessao` (13/11/2026, TRT12). O token é preso ao IP: quem o usa sai pela
+     * MESMA sessão. Devolve `{estado, token, expira_em, sessao, segundos}` ou a falha classificada —
+     * `CAPTCHA_VISIVEL` quando a borda pede imagem (TRT3), que repetir não resolve.
+     *
+     * Contrato: `docker/rpa/src/tjes/aws-waf.mjs`.
+     */
+    public function awsWafToken(string $url, string $sessao): array
+    {
+        return $this->chamar('post', '/aws-waf/token', ['url' => $url, 'sessao' => $sessao], (int) config('rpa.tjes.timeout_waf', 90));
     }
 
     /**
@@ -1633,9 +1660,16 @@ class RpaClient
             return (string) config('rpa.ceat.base_url');
         }
 
+        // Consulta processual do TJPA: nó dedicado (`rpa-tjpa`), Chrome honesto + saída residencial
+        // rotativa (o F5 Shape do PA clampa IP). Vazio = cai no `base_url` normal, que não tem a rota.
+        if (str_starts_with($rota, '/tjpa-processos/') && (string) config('rpa.tjpa_processos.base_url', '') !== '') {
+            return (string) config('rpa.tjpa_processos.base_url');
+        }
+
         // Certidão do TJES: nó próprio (`rpa-tjes`), porque o ES exige Chrome honesto MAIS saída
         // residencial e o `rpa-1` não pode ganhar env sem recreate (Chromes de login gov.br).
-        if (str_starts_with($rota, '/tjes/') && (string) config('rpa.tjes.base_url', '') !== '') {
+        // 🔴 O token do AWS WAF (TRT12) também: é o nó com Chrome honesto e a credencial residencial.
+        if ((str_starts_with($rota, '/tjes/') || str_starts_with($rota, '/aws-waf/')) && (string) config('rpa.tjes.base_url', '') !== '') {
             return (string) config('rpa.tjes.base_url');
         }
 

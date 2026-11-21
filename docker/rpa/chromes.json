@@ -1,0 +1,17 @@
+{
+  "_doc": "Manifesto ÚNICO dos Chromes de sessão (20/11/2026). Lido por docker/rpa/ferramentas/chrome-perfil.sh (relançamento) e conferido por teste contra o religador (scripts/rpa/rpa-religador.sh) e o painel (app/Support/Rpa/CatalogoSessoes.php). Chrome novo = 1 entrada aqui + o mesmo id no catálogo do painel. `relanca: false` = ritual próprio, o religador só registra.",
+  "chromes": [
+    { "id": "govbr_recuperacao", "container": "oficialdata-rpa-1", "perfil": "/estado/chromes/govbr-recuperacao/perfil", "display": 90,
+      "url": "https://portaldeservicos.pdpj.jus.br/", "conta": "gov.br por certificado", "relanca": true },
+    { "id": "pdpj_reserva", "container": "oficialdata-rpa-1", "perfil": "/estado/chromes/pdpj-reserva/perfil", "display": 97,
+      "url": "https://portaldeservicos.pdpj.jus.br/", "conta": "gov.br por certificado", "relanca": true },
+    { "id": "ecnpj", "container": "oficialdata-rpa-1", "perfil": "/estado/chromes/ecnpj/perfil", "display": 93,
+      "url": "https://eprocesso.sit.trabalho.gov.br/", "conta": "gov.br por certificado e-CNPJ", "relanca": true },
+    { "id": "eproc_processos", "container": "oficialdata-rpa-1", "perfil": "/estado/chromes/eproc-processos/perfil", "display": 92,
+      "url": "about:blank", "conta": "gov.br PF (SIGEF)", "relanca": true, "cdp": "porta" },
+    { "id": "tjto_humano", "container": "oficialdata-rpa-1", "perfil": "/estado/chromes/tjto-humano/perfil", "display": 96,
+      "url": "https://eproc1.tjto.jus.br/", "conta": "eproc TJTO (gov.br)", "relanca": true },
+    { "id": "pje_tjes", "container": "oficialdata-rpa-tjes-1", "perfil": "/estado/chrome-perfil", "display": 99,
+      "url": null, "conta": "PJe TJES (A1 + TOTP)", "relanca": false, "motivo": "outro nó; piloto próprio" }
+  ]
+}

@@ -8,8 +8,22 @@ export const ATENDENTES = {
   tjto: { script: '/app/tjto-atendente.mjs', status: '/dados/app/private/rpa/tjto/status.json', max: 360 },
   sigef: { script: '/estado/sigef-atendente/src/sigef/atendente.mjs', status: '/dados/app/rpa/sigef/fila/status.json', max: 120 },
   eproc_transporte: { script: '/app/ferramentas/eproc-transporte-atendente.mjs', status: '/dados/app/private/rpa/eproc-transporte/status.json', max: 180 },
-  ccc: { script: '/estado/ccc-atendente/atendente.mjs', status: '/dados/app/private/rpa/ccc/status.json', max: 120 },
+  pje_transporte: { script: '/app/ferramentas/pje-transporte-atendente.mjs', status: '/dados/app/private/rpa/pje-transporte/status.json', max: 180 },
+  ccc: { script: '/estado/ccc-atendente/ccc-atendente.mjs', status: '/dados/app/private/rpa/ccc/status.json', max: 120 },
+  // PDPJ (18/11/2026): busca de processos por documento pela sessão gov.br do :90.
+  // `argv` separa as duas instâncias do MESMO script (19/11/2026): sem ele, principal e reserva
+  // vivas contavam como `duplicado` e nenhuma das duas era recuperada.
+  pdpj: { script: '/app/pdpj-atendente.mjs', argv: ['--executar'], status: '/dados/app/private/rpa/pdpj/status.json', max: 360 },
+  pdpjreserva: { script: '/app/pdpj-atendente.mjs', argv: ['--executar', '--instancia', 'reserva'], status: '/dados/app/private/rpa/pdpj/status-reserva.json', max: 360 },
+  // Vigia do relogin das certidões eproc TJSP/TJSC (19/11/2026): sem fila de pedidos (`semFila`).
+  // Certidão do MTE (19/11/2026): e-CNPJ no Chrome :93, modo perfil.
+  mte: { script: '/estado/mte-atendente/atendente.mjs', status: '/dados/app/private/rpa/mte/status.json', max: 120 },
+  eproc_relogin: { script: '/estado/eproc-relogin/eproc-certidoes-relogar.mjs', argv: ['--vigiar'], status: '/dados/app/private/rpa/eproc-relogin/status.json', max: 900, semFila: true },
 };
+
+/** O processo é DESTE atendente: mesmo script e, quando a spec fixa, exatamente os mesmos argumentos. */
+export const ehDoAtendente = (args, spec) => /(^|\/)node$/.test(args[0] ?? '') && args[1] === spec.script
+  && (!spec.argv || args.slice(2).filter((a) => a !== '').join('\0') === spec.argv.join('\0'));
 
 export function decidirRecuperacao({ idade, max, pids, pendentes, ocupado }) {
   if (idade !== null && idade <= max) return 'recuperado';
@@ -29,10 +43,10 @@ export async function inspecionar(spec, { proc = '/proc', agora = Date.now() } =
   for (const pid of await readdir(proc)) {
     if (!/^\d+$/.test(pid)) continue;
     const args = (await readFile(join(proc, pid, 'cmdline'), 'utf8').catch(() => '')).split('\0');
-    if (/(^|\/)node$/.test(args[0]) && args[1] === spec.script) pids.push(Number(pid));
+    if (ehDoAtendente(args, spec)) pids.push(Number(pid));
   }
   // Diretório inacessível não é fila vazia. Arquivos em atendimento também impedem reinício.
-  const pedidos = await readdir(join(dirname(spec.status), 'pedidos')).catch(e => {
+  const pedidos = spec.semFila ? [] : await readdir(join(dirname(spec.status), 'pedidos')).catch(e => {
     if (e.code === 'ENOENT' && pids.length === 0) return [];
     throw e;
   });

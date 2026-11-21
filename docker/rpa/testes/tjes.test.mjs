@@ -6,7 +6,8 @@ import { connect, createServer } from 'node:net';
 
 import { NATUREZAS_1G, NATUREZAS_2G, classificarRecusa, ehQuedaDeTransporte, extrairCertidao, extrairImpedimento, validarPedido } from '../src/tjes/pedido.mjs';
 import { criarServidor } from '../src/tjes/servidor.mjs';
-import { abrirPonte, ehFundoDoChrome } from '../src/tjes/ponte.mjs';
+import { abrirPonte, ehFundoDoChrome, proxyResidencial } from '../src/tjes/ponte.mjs';
+import { ehCaptchaDeImagem, validarPedidoWaf } from '../src/tjes/aws-waf.mjs';
 
 const PJ = { pessoa: 'PJ', documento: '63.112.970/0001-07', nome: 'F. D. D. SERVICOS LTDA', instancia: '1', natureza: '99' };
 const PF = { pessoa: 'PF', documento: '00000000191', nome: 'Maria Aparecida Souza', nome_mae: 'Joana Souza', instancia: '1', natureza: '1' };
@@ -210,4 +211,50 @@ test('🔴 alvo gigante: a ORIGEM encerra a conexão, e isso não é defeito nos
   assert.equal(ehQuedaDeTransporte('https://sistemas.tjes.jus.br/certidao-negativa/emitir',
     'sistemas.tjes.jus.br encerrou a conexão inesperadamente'), true);
   assert.equal(ehQuedaDeTransporte('https://sistemas.tjes.jus.br/certidao-negativa/resultado', '✓ NADA CONSTA'), false);
+});
+
+// ---- token do AWS WAF (`POST /aws-waf/token`, 13/11/2026) ----
+
+test('aws-waf: só https em *.jus.br e sessão alfanumérica — o nó não navega para qualquer lugar', () => {
+  assert.deepEqual(validarPedidoWaf({ url: 'https://pje.trt12.jus.br/consultaprocessual/', sessao: 'waf1a2b3c4d' }),
+    { url: 'https://pje.trt12.jus.br/consultaprocessual/', sessao: 'waf1a2b3c4d' });
+  assert.equal(validarPedidoWaf({ url: 'http://pje.trt12.jus.br/', sessao: 'waf1a2b3c4d' }), null);
+  assert.equal(validarPedidoWaf({ url: 'https://exemplo.com/', sessao: 'waf1a2b3c4d' }), null);
+  assert.equal(validarPedidoWaf({ url: 'https://jus.br.exemplo.com/', sessao: 'waf1a2b3c4d' }), null);
+  assert.equal(validarPedidoWaf({ url: 'https://pje.trt12.jus.br/', sessao: 'a_b' }), null);
+});
+
+test('aws-waf: página com captcha.js é CAPTCHA de imagem (TRT3); só challenge.js não é (TRT12)', () => {
+  assert.equal(ehCaptchaDeImagem('<div id="captcha-container"></div><script src="https://x.captcha.awswaf.com/a/captcha.js">'), true);
+  assert.equal(ehCaptchaDeImagem('<script src="https://x.token.awswaf.com/a/challenge.js"></script>'), false);
+});
+
+test('aws-waf: a sessão pedida vira o sufixo do proxy — é ela que prende o IP do token', () => {
+  const antes = { ...process.env };
+  Object.assign(process.env, { RPA_TJES_PROXY_HOST: 'h', RPA_TJES_PROXY_PORTA: '1', RPA_TJES_PROXY_USUARIO: 'u', RPA_TJES_PROXY_SENHA: 's' });
+  try {
+    assert.match(proxyResidencial('waf1a2b3c4d').senha, /_session-waf1a2b3c4d_/);
+    assert.match(proxyResidencial().senha, /_session-tjes[0-9a-f]{8}_/);
+  } finally { process.env = antes; }
+});
+
+test('servidor: /aws-waf/token valida, chama o robô e devolve falha classificada', async () => {
+  let recebido = null;
+  const s = criarServidor({ token: 'segredo', emitir: async () => ({}), tokenWaf: async (p) => {
+    recebido = p;
+    if (p.sessao === 'falha123') { const e = new Error('captcha'); e.codigo = 'CAPTCHA_VISIVEL'; e.recuperavel = false; throw e; }
+    return { estado: 'SUCESSO', token: 't', sessao: p.sessao };
+  } });
+  await new Promise((ok) => s.listen(0, '127.0.0.1', ok));
+  const base = `http://127.0.0.1:${s.address().port}`;
+  const post = (corpo) => fetch(`${base}/aws-waf/token`, { method: 'POST', headers: { authorization: 'Bearer segredo' }, body: JSON.stringify(corpo) });
+  try {
+    assert.equal((await post({ url: 'https://exemplo.com/', sessao: 'abc123' })).status, 422);
+    assert.equal(recebido, null);
+    const ok = await (await post({ url: 'https://pje.trt12.jus.br/consultaprocessual/', sessao: 'abc123' })).json();
+    assert.equal(ok.token, 't');
+    const falha = await (await post({ url: 'https://pje.trt12.jus.br/consultaprocessual/', sessao: 'falha123' })).json();
+    assert.equal(falha.codigo, 'CAPTCHA_VISIVEL');
+    assert.equal(falha.recuperavel, false);
+  } finally { await new Promise((ok) => s.close(() => ok())); }
 });

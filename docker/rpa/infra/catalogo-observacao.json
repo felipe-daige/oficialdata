@@ -4,7 +4,7 @@
     {
       "versao": 1, "id": "eproc-legado", "no": "rpa-principal",
       "identidade": "operacao-legada", "modo": "externo", "sessao": "humana",
-      "perfil": "/tmp/login-humano-tjsp-eproc-processos/perfil",
+      "perfil": "/estado/chromes/eproc-processos/perfil",
       "cdp": "loopback", "limite_tarefas": 1, "reinicio_automatico": false
     },
     {

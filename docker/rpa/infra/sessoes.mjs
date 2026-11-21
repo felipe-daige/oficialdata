@@ -35,6 +35,10 @@ export async function criarServicoSessoes({ catalogo, consumidor, tetoMs = 20000
   const conexoes = new Map(), ocupadas = new Set();
   let encerrado = false;
   const comando = (id, acao, lease = '') => comandar([catalogo, id, acao, lease, '', String(process.pid)]);
+  // A pausa existe para não abrir um diálogo novo a cada rodada na cara do humano que vai clicar.
+  // Com o clique dado pela máquina (17/11/2026) não há humano a poupar: a próxima rodada reconecta
+  // sozinha, e se o clique falhar o estado segue saindo como CONSENTIMENTO_PENDENTE, com alerta.
+  const pausarParaHumano = (id) => (process.env.RPA_CONSENTIMENTO_AUTOMATICO === '1' ? undefined : comando(id, 'pausar-humano'));
   async function invalidar(id) {
     const b = conexoes.get(id); conexoes.delete(id);
     if (b) await b.disconnect().catch(() => undefined);
@@ -65,7 +69,7 @@ export async function criarServicoSessoes({ catalogo, consumidor, tetoMs = 20000
             browser = await conectar({ perfil: m.perfil, tetoMs, consentimentoMs });
           } catch (e) {
             // Falha de consentimento não autoriza novas janelas a cada rodada.
-            if (externoAdotado) await comando(instancia, 'pausar-humano');
+            if (externoAdotado) await pausarParaHumano(instancia);
             throw e;
           }
           conexoes.set(instancia, browser);
@@ -92,7 +96,7 @@ export async function criarServicoSessoes({ catalogo, consumidor, tetoMs = 20000
         await writeFile(marcador, JSON.stringify({ pid: process.pid, inicio: new Date().toISOString() }), { mode: 0o600 });
         preparada = true;
         const protegida = {};
-        for (const metodo of ['goto', 'content', 'lerUrl', 'avaliar', 'existe', 'bringToFront', 'clicar']) {
+        for (const metodo of ['goto', 'content', 'lerUrl', 'avaliar', 'existe', 'bringToFront', 'clicar', 'clicarPonto', 'foto']) {
           protegida[metodo] = (...args) => {
             if (!ativa) return Promise.reject(Error('LEASE_INATIVA'));
             if (falha) return Promise.reject(falha);
@@ -108,6 +112,25 @@ export async function criarServicoSessoes({ catalogo, consumidor, tetoMs = 20000
           };
         }
         protegida.url = () => { if (!ativa) throw Error('LEASE_INATIVA'); return page.url(); };
+        // Relogin pelo certificado (17/11/2026) roda DENTRO da lease, pela conexão já consentida.
+        // Leitura durante redirecionamento falha por natureza ("contexto destruído"); isso não é
+        // operação de resultado desconhecido, então só o estouro de teto envenena a lease.
+        protegida.avaliarTolerante = (expressao) => {
+          if (!ativa) return Promise.reject(Error('LEASE_INATIVA'));
+          if (falha) return Promise.reject(falha);
+          let timer;
+          const op = Promise.race([
+            Promise.resolve().then(() => page.avaliar(expressao)),
+            new Promise((_, reject) => { timer = setTimeout(() => { falha = Object.assign(Error('CDP_TIMEOUT'), { code: 'CDP_TIMEOUT', operacao: 'avaliar' }); reject(falha); }, tetoMs); }),
+          ]).catch(e => { if (e.code === 'CDP_TIMEOUT') falha = e; throw e; }).finally(() => { clearTimeout(timer); operacoes.delete(op); });
+          operacoes.add(op);
+          op.catch(() => undefined);
+          return op;
+        };
+        // Nível browser, sem attach em aba: listar alvos e abrir sessão SÓ em iframe (a guarda de
+        // `sessaoDeIframe` recusa qualquer `page`). É o caminho até o desafio do Login Único.
+        protegida.alvos = async () => { if (!ativa) throw Error('LEASE_INATIVA'); return browser.alvos(); };
+        protegida.sessaoDeIframe = async (targetId) => { if (!ativa) throw Error('LEASE_INATIVA'); return browser.sessaoDeIframe(targetId); };
         // Contagem de abas por origem, pela conexão JÁ aberta: nível browser
         // (Target.getTargets), sem attach em aba alheia. Existe para enxergar
         // proliferação de aba sem abrir conexão nova — cada conexão consentida
@@ -131,7 +154,7 @@ export async function criarServicoSessoes({ catalogo, consumidor, tetoMs = 20000
           const invalidarConexao = falha && falha.code !== 'CDP_NAVEGACAO';
           if (invalidarConexao) {
             // Invalidar CDP consentido exige intervenção antes de qualquer reconexão.
-            if (externoAdotado) await comando(instancia, 'pausar-humano');
+            if (externoAdotado) await pausarParaHumano(instancia);
             // Um comando que excedeu o teto pode continuar no renderer. Encerrar apenas
             // nossa aba evita reutilizar uma operação de resultado desconhecido.
             if (page?.close) await page.close().catch(() => undefined);

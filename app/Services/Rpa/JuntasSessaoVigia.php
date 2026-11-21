@@ -42,6 +42,14 @@ class JuntasSessaoVigia
         'mte' => 'MTE · Certidão de Débitos Trabalhistas (eProcesso SIT)',
         'pdpjprocessos' => 'PDPJ · consulta de processos',
         'pdpjseeu' => 'PDPJ · consulta criminal SEEU',
+        // O ATENDENTE que a busca processual usa (18/11/2026): o `pdpjprocessos` acima é o keep-alive
+        // do SSO; este diz se a consulta de fato responde. Caído = PDPJ (6 cards + reservas) fora.
+        'pdpj_atendente' => 'PDPJ · atendente da busca processual',
+        // Segunda sessão gov.br na mesma fila (Chrome :97, 19/11/2026). Só ela caída = PDPJ segue no ar.
+        'pdpj_atendente_reserva' => 'PDPJ · atendente reserva (segunda sessão)',
+        // 20/11/2026: vigia do relogin das certidões TJSP/TJSC e saldo do solver de todo relogin gov.br.
+        'eproc_relogin' => 'Certidões TJSP/TJSC · vigia do relogin',
+        'solver_2captcha' => '2Captcha · saldo para o relogin gov.br',
         'ccc_atendente' => 'CCC · processo atendente',
         'mte_atendente' => 'MTE · processo atendente',
         'sigef_atendente' => 'SIGEF · processo atendente',
@@ -51,6 +59,10 @@ class JuntasSessaoVigia
         'tjto_2g' => 'TJTO · acesso público do 2º grau',
         'certificado_a1' => 'Certificado A1 de sistema',
         'onr' => 'ONR · sessão mantida',
+        // Sessão por CERTIFICADO A1 (PJe Office), não gov.br — ver `CatalogoSessoes`. Inscrita em
+        // 06/11/2026: o ES só tem acervo logado, então a queda desta sessão é a diferença entre
+        // responder e não responder processo do ES.
+        'pjetjes' => 'PJe TJES · acervo e processos do ES',
         'eproc_tjsp' => 'TJSP · sessão de certidões eproc',
         'eproc_tjsc' => 'TJSC · sessão de certidões eproc',
         'eproc_tjms' => 'TJMS · sessão de certidões eproc',
@@ -94,6 +106,12 @@ class JuntasSessaoVigia
         'sigef_atendente' => ['arquivo' => 'rpa/sigef/fila/status.json', 'segundos' => 45, 'raiz_app' => true],
         'eproc_transporte' => ['arquivo' => 'rpa/eproc-transporte/status.json', 'segundos' => 180],
         'tjto_atendente' => ['arquivo' => 'rpa/tjto/status.json', 'segundos' => 360],
+        // Batimento a cada 2 min com sonda no nosso CNPJ; `sessao` é o que a sonda conferiu.
+        'pdpj_atendente' => ['arquivo' => 'rpa/pdpj/status.json', 'segundos' => 300, 'sessao' => true],
+        'pdpj_atendente_reserva' => ['arquivo' => 'rpa/pdpj/status-reserva.json', 'segundos' => 300, 'sessao' => true],
+        'eproc_relogin' => ['arquivo' => 'rpa/eproc-relogin/status.json', 'segundos' => 900],
+        // `rpa:saldo-solver` de hora em hora; `ok` falso = saldo abaixo de R$ 5 ou chave recusada.
+        'solver_2captcha' => ['arquivo' => 'rpa/solver/status.json', 'segundos' => 7200, 'sinal' => 'ok'],
         'tjto_1g' => ['arquivo' => 'rpa/tjto/status.json', 'segundos' => 360, 'sinal' => 'graus.1'],
         'tjto_2g' => ['arquivo' => 'rpa/tjto/status.json', 'segundos' => 360, 'sinal' => 'graus.2'],
     ];

@@ -1,0 +1,46 @@
+# Nó do TJES + **PJe Office**, o assinador local do CNJ.
+#
+# 🔴 Por que o PJe Office existe aqui: o PJe 2.x **não** autentica certificado por mTLS do navegador.
+# A tela chama um agente local em `http://localhost:8800` (contrato capturado em 06/11/2026 no
+# `pjeOffice.js` do próprio Keycloak — ver memory `project-pje-office-protocolo-local` e
+# docs/provedores/tjes/processual.md). Sem o agente, a tela diz "Não foi possível encontrar o PJe
+# Office" e o login por certificado não acontece.
+#
+# 🔴 Mora NESTE nó, nunca no `rpa-1`: lá vivem os Chromes de login gov.br que são dispositivo
+# confiável, e binário de terceiro com auto-atualização não encosta neles. Autorizado pelo Felipe em
+# 06/11/2026 (baixar o pacote oficial e instalar pacote na imagem deste nó).
+#
+# O pacote traz **JRE próprio** (`pjeoffice-pro/jre/bin/java`), então nada de Java por apt.
+# Extração em estágio separado para o `unzip` não sobrar na imagem final.
+#
+# Build (contexto = a pasta que guarda só o zip baixado, FORA do git — binário não entra no repo):
+#   curl -o /root/pjeoffice-baixado/pjeoffice-pro-v2.5.16u-linux_x64.zip \
+#     https://pje-office.pje.jus.br/pro/pjeoffice-pro-v2.5.16u-linux_x64.zip
+#   docker build -f docker/rpa/Dockerfile.tjes-office \
+#     -t felipedaige/oficialdata:rpa-20261106-tjes-office-a-amd64 /root/pjeoffice-baixado
+#
+# sha256 do zip conferido em 06/11/2026: 6087391759c7cba11fb5ef81… (167.505.940 bytes)
+FROM debian:stable-slim AS extrai
+RUN apt-get update -qq && apt-get install -y --no-install-recommends unzip && rm -rf /var/lib/apt/lists/*
+COPY pjeoffice-pro-v2.5.16u-linux_x64.zip /tmp/pjeoffice.zip
+# ⚠️ O zip do CNJ NÃO preserva o bit de execução (o `java` sai `rw-r--r--`): sem este chmod o
+# lançador morre com "Permission denied", que parece pacote corrompido e não é.
+RUN unzip -q /tmp/pjeoffice.zip -d /opt && rm /tmp/pjeoffice.zip \
+ && chmod +x /opt/pjeoffice-pro/jre/bin/* /opt/pjeoffice-pro/pjeoffice-pro.sh \
+ && test -f /opt/pjeoffice-pro/pjeoffice-pro.jar
+
+FROM felipedaige/oficialdata:rpa-20261105-tjes-f-amd64
+USER root
+# x11vnc para o login humano do certificado (uma vez), na imagem em vez de `apt` no contêiner vivo.
+#
+# 🔴 `matchbox-window-manager` não é enfeite: medido em 06/11/2026, **sem WM o diálogo Java do PJe
+# Office abre EM BRANCO** — nenhum arquivo, nenhuma pasta, e o botão de criar pasta sem efeito. O
+# Chrome pinta sozinho e engana: o problema aparece só no Swing, que depende do WM para foco e
+# repaint. Sem esta linha, configurar o certificado pela tela é impossível.
+#
+# `xdotool` entra para responder o diálogo de senha do A1 sem humano (relogin autônomo).
+RUN apt-get update -qq \
+ && apt-get install -y --no-install-recommends x11vnc matchbox-window-manager xdotool \
+ && rm -rf /var/lib/apt/lists/*
+COPY --from=extrai /opt/pjeoffice-pro /opt/pjeoffice-pro
+USER www-data

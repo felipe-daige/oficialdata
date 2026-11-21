@@ -1,0 +1,26 @@
+# Nó dedicado da CONSULTA PROCESSUAL do TJPA (`src/tjpa/processos.js`, rota `/tjpa-processos/*`).
+# 15/11/2026.
+#
+# 🔴 Por que um nó próprio, e não uma rota no `rpa-1`: o portal do PA tem F5 TSPD/Shape e só abre
+# com **Chrome honesto + saída residencial** (igual ES/CAIXA). Dar credencial de proxy residencial
+# ao `rpa-1` exigiria recriá-lo, o que mata os Chromes de login gov.br. Mesma receita do
+# `rpa-tjes`/`rpa-crf`/`rpa-ceat`, roteada por `RpaClient::baseUrlDe()` para `/tjpa-processos/`.
+#
+# Base = a imagem do `rpa-tjes` (traz o Chrome honesto DE VERDADE — `src/navegador-honesto.js` — e
+# o `node_modules` com `puppeteer-core`, além do ENTRYPOINT que sobe o Xvfb :99 para o Chrome
+# headful). Sobre ela, o `src/` INTEIRO da working tree, porque o `servidor.js` atual importa muitos
+# módulos que o delta do TJES não tem — copiar só o arquivo quebraria o boot. Copiar o src todo é
+# auto-consistente: todo import do `servidor.js` resolve para um arquivo que vem junto.
+#
+# 🔴 NÃO tem estado persistente (sem login gov.br, sem certificado): recreate é indolor.
+#
+# Build (contexto = docker/rpa):
+#   docker build -f docker/rpa/Dockerfile.tjpa \
+#     -t felipedaige/oficialdata:rpa-20261115-tjpa-amd64 docker/rpa
+FROM felipedaige/oficialdata:rpa-20261113-tjes-waf-a-amd64
+COPY --chown=www-data:www-data src /app/src
+# 🔴 A imagem do rpa-tjes roda `src/tjes/servidor.mjs` (server TJES-específico, sem as rotas
+# gerais). O nó do PA precisa do server COMPLETO (`src/servidor.js`), que traz a rota
+# `/tjpa-processos/*`. O `node_modules` do base cobre todos os imports dele; o src inteiro acima
+# garante que cada módulo importado esteja presente.
+CMD ["node", "src/servidor.js"]

@@ -1,5 +1,6 @@
 /**
- * Nó delta **TJES** — só a certidão negativa, e só por saída residencial.
+ * Nó delta **TJES** — a certidão negativa e, desde 13/11/2026, o token do AWS WAF dos portais que
+ * o exigem (`POST /aws-waf/token`, ver `aws-waf.mjs`). Os dois pela saída residencial.
  *
  * Existe separado do `rpa-1` por um motivo operacional, não de arquitetura: o ES exige credencial
  * de proxy no `environment`, e dar uma env nova ao `rpa-1` significa recriá-lo, o que mata os
@@ -15,14 +16,17 @@ import { pathToFileURL } from 'node:url';
 
 import { ESTADO } from '../erros.js';
 import { log } from '../log.js';
+import { obterTokenAwsWaf, validarPedidoWaf } from './aws-waf.mjs';
 import { emitirCertidao } from './certidao.mjs';
 import { validarPedido } from './pedido.mjs';
 
-export const criarServidor = ({ token = process.env.RPA_TOKEN, emitir = emitirCertidao } = {}) => {
+export const criarServidor = ({ token = process.env.RPA_TOKEN, emitir = emitirCertidao, tokenWaf = obterTokenAwsWaf } = {}) => {
   if (!token) throw Error('RPA_TOKEN ausente');
 
   const esperado = Buffer.from(`Bearer ${token}`);
   let ocupado = false;
+  // Fila própria do token do WAF: um Chrome por vez (teto de CPU da VPS), sem disputar com a certidão.
+  let ocupadoWaf = false;
 
   const json = (res, http, corpo) => {
     if (res.destroyed) return;
@@ -38,11 +42,15 @@ export const criarServidor = ({ token = process.env.RPA_TOKEN, emitir = emitirCe
       return json(res, 401, { estado: ESTADO.FALHA, codigo: 'NAO_AUTORIZADO' });
     }
 
-    if (req.method !== 'POST' || req.url !== '/tjes/certidao') {
+    const rotaWaf = req.method === 'POST' && req.url === '/aws-waf/token';
+
+    if (!rotaWaf && (req.method !== 'POST' || req.url !== '/tjes/certidao')) {
       return json(res, 404, { estado: ESTADO.FALHA, codigo: 'ROTA_INEXISTENTE' });
     }
 
-    if (ocupado) return json(res, 409, { estado: ESTADO.FALHA, codigo: 'TJES_OCUPADO' });
+    if (rotaWaf ? ocupadoWaf : ocupado) {
+      return json(res, 409, { estado: ESTADO.FALHA, codigo: rotaWaf ? 'WAF_OCUPADO' : 'TJES_OCUPADO' });
+    }
 
     let corpo = '';
     try {
@@ -52,6 +60,27 @@ export const criarServidor = ({ token = process.env.RPA_TOKEN, emitir = emitirCe
       }
     } catch {
       return json(res, 400, { estado: ESTADO.FALHA, codigo: 'CORPO_ILEGIVEL' });
+    }
+
+    if (rotaWaf) {
+      let pedidoWaf = null;
+      try { pedidoWaf = validarPedidoWaf(JSON.parse(corpo)); } catch { /* json inválido cai no 422 */ }
+      if (!pedidoWaf) return json(res, 422, { estado: ESTADO.FALHA, codigo: 'PARAMETRO_INVALIDO' });
+
+      ocupadoWaf = true;
+      try {
+        return json(res, 200, await tokenWaf(pedidoWaf));
+      } catch (e) {
+        log.aviso('aws-waf: token falhou', { codigo: e?.codigo ?? 'DESCONHECIDO', mensagem: e?.message });
+        return json(res, 200, {
+          estado: ESTADO.FALHA,
+          codigo: e?.codigo ?? 'DESCONHECIDO',
+          mensagem: e?.message ?? 'falha sem mensagem',
+          recuperavel: e?.recuperavel ?? true,
+        });
+      } finally {
+        ocupadoWaf = false;
+      }
     }
 
     let pedido = null;

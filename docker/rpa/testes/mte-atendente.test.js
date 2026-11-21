@@ -1,7 +1,71 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-const { validarPedido, interpretar, deveSondar, sessaoAposFalhaDeConexao } = await import('../ferramentas/mte-atendente.mjs');
+const { validarPedido, interpretar, deveSondar, sessaoAposFalhaDeConexao, criarConexaoAtendente } = await import('../ferramentas/mte-atendente.mjs');
+
+test('consentimento sem resposta gera só uma tentativa até reativação explícita', async () => {
+  let tentativas = 0;
+  const c = criarConexaoAtendente({ opcoes: { browserWsPerfil: '/perfil' }, conectar: async () => {
+    tentativas++; throw Error('consentimento expirou');
+  } });
+  for (let i = 0; i < 6; i++) { await assert.rejects(c.pagina()); await c.falha(); }
+  assert.equal(tentativas, 1);
+});
+
+test('falha de navegação preserva conexão e aba; queda real não reconecta sem humano', async () => {
+  let conexoes = 0, abas = 0, viva = true;
+  const pagina = { existe: async () => true };
+  const c = criarConexaoAtendente({ opcoes: { browserWsPerfil: '/perfil' }, arquivoAba: '/estado/aba',
+    conectar: async () => { conexoes++; return {
+      isConnected: () => viva, ownedPage: async () => { abas++; return pagina; },
+      disconnect: async () => {},
+    }; },
+  });
+  assert.equal(await c.pagina(), pagina);
+  for (let i = 0; i < 5; i++) { await c.falha(); assert.equal(await c.pagina(), pagina); }
+  assert.equal(conexoes, 1); assert.equal(abas, 1);
+  viva = false; await c.falha(); await assert.rejects(c.pagina(), /reativação/);
+  assert.equal(conexoes, 1);
+});
+
+test('modo por porta: falha fecha a aba que abrimos antes de soltar — sem aba órfã', async () => {
+  let abertas = 0, fechadas = 0, conexoes = 0;
+  const c = criarConexaoAtendente({ opcoes: { porta: 9222 },
+    conectar: async () => { conexoes++; return {
+      // `cdp-cru` por porta não tem `isConnected`.
+      newPage: async () => { abertas++; return { close: async () => { fechadas++; } }; },
+      disconnect: async () => {},
+    }; },
+  });
+  for (let i = 0; i < 4; i++) { await c.pagina(); await c.falha(); }
+  assert.equal(abertas, 4);
+  assert.equal(fechadas, 4, 'cada aba aberta foi fechada');
+  assert.equal(conexoes, 4);
+  assert.equal(c.precisaReativacao(), false, 'por porta reconecta sozinho');
+});
+
+test('modo perfil: queda depois da ativação acende o pedido de reativação', async () => {
+  let viva = true;
+  const c = criarConexaoAtendente({ opcoes: { browserWsPerfil: '/perfil' },
+    conectar: async () => ({ isConnected: () => viva, ownedPage: async () => ({ existe: async () => true }), disconnect: async () => {} }),
+  });
+  assert.equal(c.precisaReativacao(), false, 'antes de conectar ainda há a tentativa autorizada');
+  await c.pagina();
+  assert.equal(c.precisaReativacao(), false);
+  viva = false; await c.falha();
+  assert.equal(c.precisaReativacao(), true);
+});
+
+test('aba própria fechada é reposta sem pedir nova conexão', async () => {
+  let abas = 0, conexoes = 0;
+  const c = criarConexaoAtendente({ opcoes: { browserWsPerfil: '/perfil' },
+    conectar: async () => { conexoes++; return {
+      isConnected: () => true, ownedPage: async () => { abas++; return { existe: async () => false }; },
+    }; },
+  });
+  await c.pagina(); await c.falha(); await c.pagina();
+  assert.equal(conexoes, 1); assert.equal(abas, 2);
+});
 
 test('pedido: CNPJ vira tipo 0, CPF vira tipo 1; o resto e recusado antes da origem', () => {
   assert.deepEqual(validarPedido({ id: 'abcd-1234', documento: '02.558.157/0001-62' }), { id: 'abcd-1234', documento: '02558157000162', tipo: '0' });
@@ -54,4 +118,19 @@ test('falha de conexao ao Chrome vira SEM_CONEXAO, nunca segue VIVA, e volta a t
   assert.equal(sessaoAposFalhaDeConexao(), 'SEM_CONEXAO');
   assert.equal(deveSondar({ sessao: sessaoAposFalhaDeConexao(), agora: 61000, ultimaSonda: 0, renovarMs: 600000 }), true);
   assert.equal(deveSondar({ sessao: 'VIVA', agora: 61000, ultimaSonda: 0, renovarMs: 600000 }), false);
+});
+
+test('consentimento automático (19/11/2026): queda reconecta sem pedir reativação humana', async () => {
+  let conexoes = 0, viva = true;
+  const pagina = { existe: async () => true };
+  const c = criarConexaoAtendente({ opcoes: { browserWsPerfil: '/perfil', consentimentoAutomatico: true }, arquivoAba: '/estado/aba',
+    conectar: async () => { conexoes++; viva = true; return {
+      isConnected: () => viva, ownedPage: async () => pagina, disconnect: async () => {},
+    }; },
+  });
+  assert.equal(await c.pagina(), pagina);
+  viva = false; await c.falha();
+  assert.equal(c.precisaReativacao(), false);
+  assert.equal(await c.pagina(), pagina);
+  assert.equal(conexoes, 2);
 });

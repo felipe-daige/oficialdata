@@ -120,10 +120,12 @@ export const inventariar = async () => {
 };
 
 // Flag PRÓPRIA: o teste importa este módulo e não pode varrer /proc nem gravar.
-if (process.argv.includes('--gravar')) {
+if (process.argv.includes('--gravar') || process.argv.includes('--ler')) {
   const dados = await inventariar();
-  await mkdir('/dados/app/private/rpa/inventario', { recursive: true });
-  await writeFile(`${SAIDA}.tmp`, JSON.stringify(dados), { mode: 0o644 });
-  await rename(`${SAIDA}.tmp`, SAIDA);
+  if (process.argv.includes('--gravar')) {
+    await mkdir('/dados/app/private/rpa/inventario', { recursive: true });
+    await writeFile(`${SAIDA}.tmp`, JSON.stringify(dados), { mode: 0o644 });
+    await rename(`${SAIDA}.tmp`, SAIDA);
+  }
   console.log(JSON.stringify(dados));
 }

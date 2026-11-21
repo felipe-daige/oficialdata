@@ -34,6 +34,7 @@ import {
   sessoesTjpaEstado,
   varrerSessoesTjpa,
 } from './tjpa/certidao.js';
+import { rotaProcessosTjpa } from './tjpa/processos.js';
 import {
   abrirSessaoTjrj,
   descartarSessaoTjrj,
@@ -836,6 +837,16 @@ const rotas = {
 
     return { estado: ESTADO.SUCESSO, descartada: true };
   },
+
+  /**
+   * Consulta processual pública do TJPA (Consulta Unificada), por número ou CPF/CNPJ — fila própria.
+   *
+   * 🔴 Leitura pura: não emite, não solicita, não gasta taxa. O custo é só de passagem (Chrome +
+   * proxy residencial), R$ 0 de origem. Uma consulta por IP, com retry de IP interno até um 200
+   * limpo do F5. Contrato e medições: docs/provedores/tjpa/processos.md, src/tjpa/processos.js.
+   */
+  'POST /tjpa-processos/consultar': async (corpo) =>
+    emFila('tjpa-processos', 'tjpa-proc', () => rotaProcessosTjpa(corpo)),
 
   /**
    * Certidão judicial do TJRJ pelo CJE — quatro rotas, fila própria.

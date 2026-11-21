@@ -4,7 +4,7 @@
 import {readFileSync,writeFileSync,appendFileSync} from 'node:fs';
 import {conectar} from './cdp-cru.mjs';
 if(process.env.SIGEF_CAPTURE_ONLY!=='1'&&process.env.SIGEF_SMOKE_REGISTRADO!=='1')throw Error('Registrar preparação e teto em docs/provedores/incra/sigef-smokes.md antes do gasto');
-const port=Number(readFileSync('/tmp/login-humano-tjsp-eproc-processos/perfil/DevToolsActivePort','utf8').split('\n')[0]);
+const port=Number(readFileSync('/estado/chromes/eproc-processos/perfil/DevToolsActivePort','utf8').split('\n')[0]);
 const note=d=>{appendFileSync('/tmp/sigef-smoke.jsonl',JSON.stringify({ts:new Date().toISOString(),...d})+'\n',{mode:0o600});console.log(JSON.stringify(d));};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const open=async url=>{const ws=new WebSocket(url);let id=0;const pend=new Map();await new Promise((r,j)=>{ws.onopen=r;ws.onerror=j});ws.onmessage=e=>{const d=JSON.parse(e.data);const p=pend.get(d.id);if(p){pend.delete(d.id);clearTimeout(p.timer);d.error?p.j(d.error):p.r(d.result)}};const cmd=(method,params={})=>new Promise((r,j)=>{const n=++id;const timer=setTimeout(()=>{pend.delete(n);j(Error('teto '+method))},20000);pend.set(n,{r,j,timer});ws.send(JSON.stringify({id:n,method,params}));});return {ws,cmd,eval:async expression=>(await cmd('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true})).result?.value};};

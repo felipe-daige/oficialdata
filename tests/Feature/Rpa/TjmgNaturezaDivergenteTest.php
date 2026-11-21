@@ -228,3 +228,30 @@ it('o bloco entrega o caminho relativo do RPA, nunca o absoluto do container', f
         // E sem PDF não vira linha em `certidoes`, senão o alerta contaria prazo de nada.
         ->and($fonte->blocoCertidao($bloco))->toBe([]);
 });
+
+/*
+ * 🔴 A COMARCA volta na resposta — medido ausente no smoke de 2026-11-09 (protocolo 1093, API da
+ * LM): `comarca_id` era aceito, usado no pedido e no PDF, e a resposta vinha `comarca: null`. A
+ * tela de andamento não repete a comarca, e `andamento()` montava o payload só com o que ela diz;
+ * `normalizar()` lia `$raw['comarca_id']`, que nunca existia. Quem pede uma certidão POR COMARCA
+ * pela API não tinha como saber, pela resposta, qual comarca o documento cobre.
+ */
+it('a comarca pedida volta na resposta do provider', function () {
+    fakeTjmg('Situação: Liberada. CERTIDÃO CÍVEL NEGATIVA. Válida até 25/11/2026');
+
+    $r = consultarTjmg('CIVEL');
+
+    expect($r['dados']['comarca_id'])->toBe(30)
+        ->and(App\Support\ComarcaTjmg::porId(30)['nome'])->not->toBeEmpty();
+});
+
+/* E o bloco que chega ao cliente nomeia a comarca, não só o id. */
+it('o bloco da certidao nomeia a comarca que o documento cobre', function () {
+    fakeTjmg('Situação: Liberada. CERTIDÃO CÍVEL NEGATIVA. Válida até 25/11/2026');
+
+    $bloco = (new App\Services\Consultas\Fontes\Advocacia\CertidaoTjmgCivelFonte)
+        ->normalizar(consultarTjmg('CIVEL')['dados'])['certidao_tjmg_civel'];
+
+    expect($bloco['comarca'])->toBe(App\Support\ComarcaTjmg::porId(30)['nome'])
+        ->and($bloco['mensagem'])->not->toBeNull();
+});

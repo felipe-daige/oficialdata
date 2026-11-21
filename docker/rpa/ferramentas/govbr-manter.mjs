@@ -131,6 +131,15 @@ export const perfilTemChrome = async (perfil, proc = '/proc') => {
   return false;
 };
 
+/**
+ * Relogin automático pelo certificado, ligado por `RPA_RELOGIN_AUTOMATICO=1` (Felipe, 17/11/2026:
+ * "dar um jeito de fazer sozinho, sem eu precisar intervir" — revê a política de 20/10/2026).
+ * `null` = desligado, e o alvo que cai no gov.br segue esperando humano como antes.
+ * Roda na aba da própria visita, dentro da lease: nenhuma conexão nova, nenhum clique humano.
+ */
+let reloginAutomatico = null;
+export const definirRelogin = (f) => { reloginAutomatico = f; };
+
 /** Visita UMA página de manutenção de um alvo e devolve o desfecho. */
 const visitar = async (browser, alvo, url) => {
   if (browser.comPagina) return browser.comPagina(alvo, url,
@@ -139,6 +148,7 @@ const visitar = async (browser, alvo, url) => {
   const tentativas = { broker: 0, entrada: 0, depois: 0 };
   let noGovbrDesde = null;
   let fim = 'INDEFINIDO';
+  let relogin = null;
   try {
     await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 45000 }).catch(() => undefined);
     for (let i = 0; i < 30; i++) {
@@ -146,6 +156,13 @@ const visitar = async (browser, alvo, url) => {
       const html = await comTeto(page.content(), 10000, '');
       const estado = classificar(alvo, { url: page.url(), html });
       noGovbrDesde = estado === 'GOVBR' ? (noGovbrDesde ?? Date.now()) : null;
+      // Parou na tela do Login Único: uma tentativa por visita, e só com as peças da lease.
+      if (estado === 'GOVBR' && reloginAutomatico && !relogin && page.clicarPonto && Date.now() - noGovbrDesde >= 6000) {
+        relogin = await reloginAutomatico(page, alvo.rotulo ?? alvo.host)
+          .catch((e) => { if (e.code === 'CDP_TIMEOUT') throw e; return { ok: false, motivo: String(e.message).slice(0, 120) }; });
+        console.log(`[manter] relogin ${alvo.host}: ${relogin.ok ? 'ACEITO' : 'RECUSADO'} · rodadas ${relogin.rodadas ?? 0} · R$ ${(relogin.custoEstimadoBrl ?? 0).toFixed(2)} · ${relogin.motivo ?? ''}`);
+        if (relogin.ok) { noGovbrDesde = null; continue; }
+      }
       const passo = proximoPasso(alvo, estado, tentativas, noGovbrDesde ? Date.now() - noGovbrDesde : 0, hostDe(page.url()));
       if (passo.fim) { fim = passo.fim; break; }
       if (passo.ir) {
@@ -156,6 +173,7 @@ const visitar = async (browser, alvo, url) => {
     }
     const abas = page.resumoAbas ? await page.resumoAbas().catch(() => null) : null;
     return { estado: fim, reentrou: fim === 'VIVO' && (tentativas.broker + tentativas.entrada) > 0,
+      ...(relogin ? { relogin: relogin.ok ? 'ACEITO' : 'RECUSADO' } : {}),
       onde: caminhoSeguro(page.url()), ...(abas ? { abas } : {}) };
   } finally {
     await comTeto(page.close().catch(() => undefined), 10000, undefined);
@@ -169,9 +187,11 @@ const manterAlvo = async (browser, chave) => {
   for (const url of alvo.manter) {
     // A primeira visita inclui até3min de consentimento humano; não abandoná-la
     // aos2min enquanto o núcleo ainda aguarda o operador e conserva o lease.
-    const tetoVisita = browser.comPagina && process.env.RPA_INFRA_CONSENTIDO === '1' ? 300000 : 120000;
+    // Com relogin ligado a visita pode incluir até 6 rodadas de desafio (~40 s cada).
+    const tetoVisita = reloginAutomatico ? 600000 : browser.comPagina && process.env.RPA_INFRA_CONSENTIDO === '1' ? 300000 : 120000;
     const r = await comTeto(visitar(browser, alvo, url), tetoVisita, { estado: 'TRAVADA', reentrou: false, onde: caminhoSeguro(url) });
     resultado = { estado: r.estado, reentrou: resultado.reentrou || r.reentrou, onde: r.onde,
+      ...(r.relogin ? { relogin: r.relogin } : {}),
       ...(r.abas ? { abas: r.abas } : {}) };
     if (r.estado !== 'VIVO') break;
   }
@@ -216,6 +236,12 @@ export const executar = async (argv) => {
       agruparPorOrigem: process.env.RPA_INFRA_CONSENTIDO === '1',
       consentimentoMs: process.env.RPA_INFRA_CONSENTIDO === '1' ? 180000 : 20000,
     }) : null;
+
+  if (process.env.RPA_RELOGIN_AUTOMATICO === '1' && process.env.TWOCAPTCHA_KEY) {
+    const { criarReloginComFreio } = await import('./govbr-relogar-certificado.mjs');
+    definirRelogin(criarReloginComFreio({ dir, chave2c: process.env.TWOCAPTCHA_KEY, grupo: process.env.RPA_INFRA_INSTANCIA || 'govbr-recuperacao' }));
+    console.log('[manter] relogin automático pelo certificado LIGADO (freio: 1 a cada 30 min, 6 por dia, teto de gasto no livro)');
+  }
 
   // Inscreve todos antes da primeira visita: um alvo travado não esconde os seguintes.
   await relatar(chaves.map((alvo) => ({ alvo, estado: 'INICIANDO', reentrou: false })));

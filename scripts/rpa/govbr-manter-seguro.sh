@@ -44,10 +44,26 @@ docker exec -i -u root "$container" sh -c 'cat > /estado/infra-sessoes/ferrament
   < "$repo/docker/rpa/ferramentas/cdp-browser-ws.mjs"
 docker exec -i -u www-data "$container" sh -c 'cat > /estado/infra-sessoes/infra/sessoes.mjs' \
   < "$repo/docker/rpa/infra/sessoes.mjs"
+# Sessão sem intervenção (Felipe, 17/11/2026): com o marcador abaixo o keep-alive clica "Permitir"
+# pela tela virtual (`x11-toque.mjs`) e reloga pelo certificado quando a sessão cai no gov.br
+# (`govbr-relogar-certificado.mjs`, desafio classificado pelo solver, freio e teto de gasto no
+# livro `/estado/govbr-manter/relogin-livro.jsonl`). Sem o marcador nada muda: chave do solver
+# vazia e os dois comportamentos desligados. Desligar = apagar o marcador e religar o keep-alive.
+docker exec -i -u root "$container" sh -c 'cat > /estado/infra-sessoes/ferramentas/x11-toque.mjs' \
+  < "$repo/docker/rpa/ferramentas/x11-toque.mjs"
+for arquivo in x11-toque.mjs cdp-browser-ws.mjs govbr-relogar-certificado.mjs; do
+  docker exec -i -u www-data "$container" sh -c "cat > /estado/govbr-manter/$arquivo" < "$repo/docker/rpa/ferramentas/$arquivo"
+done
+autonomia=(-e TWOCAPTCHA_KEY=)
+if docker exec "$container" test -f /estado/infra-sessoes/relogin-automatico-adotado; then
+  # A chave do solver não mora no ambiente do contêiner: vem do `.env` da produção, só para este processo.
+  chave="$(sed -n 's/^TWOCAPTCHA_KEY=//p' "$repo/.env" | head -1 | tr -d '"\r')"
+  autonomia=(-e RPA_CONSENTIMENTO_AUTOMATICO=1 -e RPA_RELOGIN_AUTOMATICO=1 -e "TWOCAPTCHA_KEY=$chave")
+fi
 # 🔴 RPA_INFRA_CONSENTIDO=1 troca a janela de consentimento CDP de 20 s para 180 s
 # (`manter.mjs`: `consentimentoMs: RPA_INFRA_CONSENTIDO === '1' ? 180000 : 20000`). Com 20 s o
 # clique humano no VNC chega SEMPRE tarde — foram três cliques perdidos no CCC em 04/11/2026 antes
 # de alguém medir. Sem valor para instância `loopback`, que não pede consentimento; inofensivo lá e
 # indispensável aqui. Ver docs/provedores/sefaz-rs/sintegra.md.
-docker exec -d -u www-data -e TWOCAPTCHA_KEY= -e GOVBR_PERFIL="$perfil" -e RPA_INFRA_CATALOGO="$catalogo" -e RPA_INFRA_CONSENTIDO=1 -e GOVBR_ALVOS="$alvos" -e GOVBR_ESPELHO="$espelho" "$container" sh -c \
+docker exec -d -u www-data "${autonomia[@]}" -e GOVBR_PERFIL="$perfil" -e RPA_INFRA_CATALOGO="$catalogo" -e RPA_INFRA_CONSENTIDO=1 -e GOVBR_ALVOS="$alvos" -e GOVBR_ESPELHO="$espelho" "$container" sh -c \
   'exec node /estado/govbr-manter/manter.mjs --manter --porta 9222 --perfil "$GOVBR_PERFIL" --alvos "$GOVBR_ALVOS" --intervalo 5 --status-compartilhado "$GOVBR_ESPELHO" >> /estado/govbr-manter/manter.log 2>&1'

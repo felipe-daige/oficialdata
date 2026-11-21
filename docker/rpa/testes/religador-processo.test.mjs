@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { decidirRecuperacao, recuperar, inspecionar } from '../ferramentas/religador-processo.mjs';
+import { decidirRecuperacao, recuperar, inspecionar, ehDoAtendente, ATENDENTES } from '../ferramentas/religador-processo.mjs';
 
 const parado = { idade: 900, max: 360, pids: [123], pendentes: 0, ocupado: false };
 test('não interrompe processo saudável, sessão em uso, fila ou duplicação', () => {
@@ -58,4 +58,14 @@ test('ensaio real encerra apenas o Node descartável identificado no /proc', asy
     filho?.kill('SIGTERM');
     await rm(dir, { recursive: true, force: true });
   }
+});
+
+test('duas instâncias do atendente PDPJ: cada spec reconhece só o próprio processo', () => {
+  const principal = ['node', '/app/pdpj-atendente.mjs', '--executar', ''];
+  const reserva = ['node', '/app/pdpj-atendente.mjs', '--executar', '--instancia', 'reserva', ''];
+  assert.equal(ehDoAtendente(principal, ATENDENTES.pdpj), true);
+  assert.equal(ehDoAtendente(reserva, ATENDENTES.pdpj), false);
+  assert.equal(ehDoAtendente(reserva, ATENDENTES.pdpjreserva), true);
+  assert.equal(ehDoAtendente(principal, ATENDENTES.pdpjreserva), false);
+  assert.equal(ehDoAtendente(['node', '/app/tjto-atendente.mjs', '--executar'], ATENDENTES.tjto), true);
 });

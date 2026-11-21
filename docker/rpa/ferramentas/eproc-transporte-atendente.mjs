@@ -6,11 +6,19 @@
  * `eproc2g.trf6.jus.br`; o TJAL entrou em 02/11/2026 para MEDIR se a borda do tribunal (403
  * em todo caminho, inclusive por saída residencial e nos dois nós do balanceador) aceita
  * navegador honesto. Caminho e ação continuam presos ao formulário de consulta pública.
+ *
+ * 🔴 **`eproc1g.trf6.jus.br` entrou em 09/11/2026, e a ausência dele era a causa de a fonte
+ * `trf6_eproc_processos` nunca ter entregado uma linha.** O `config/consultas.php` já declarava
+ * `navegador_honesto` para o 1º grau do TRF6 por causa do F5/Shape, mas esta allowlist recusava o
+ * host: `NavegadorTransporte::requisitar()` devolvia `null`, `EprocProvider::formulario()` virava
+ * `null` e a consulta morria em `retry` ("o eproc não respondeu ao formulário") — um desfecho que
+ * parece origem fora do ar e é trava nossa. Declarar o transporte num lado e esquecer o outro é o
+ * modo de falha desta ponte: host novo entra NOS DOIS no mesmo commit.
  */
 import {mkdir,readdir,readFile,writeFile,rename,rm,stat} from 'node:fs/promises';
 import {join} from 'node:path';
 import {abrirChromeHonesto} from '../src/navegador-honesto.js';
-export const HOSTS_PERMITIDOS = new Set(['eproc2g.trf6.jus.br', 'eproc1g.tjal.jus.br', 'eproc2g.tjal.jus.br']);
+export const HOSTS_PERMITIDOS = new Set(['eproc1g.trf6.jus.br', 'eproc2g.trf6.jus.br', 'eproc1g.tjal.jus.br', 'eproc2g.tjal.jus.br']);
 export const validar = p => {
  if(!/^[a-f0-9-]{36}$/.test(p?.id??'') || !/^[a-zA-Z0-9]{10}$/.test(p?.sessao??'')) throw Error('pedido inválido');
  if(p.metodo==='FECHAR') return p;

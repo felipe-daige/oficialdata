@@ -4,7 +4,18 @@
 import { readFile, writeFile, rename } from 'node:fs/promises';
 import { join } from 'node:path';
 
-export const conectarPorPerfil = async ({ perfil, tetoMs = 20000, consentimentoMs = 180000, WebSocketImpl = globalThis.WebSocket }) => {
+/** Clique da máquina em "Permitir", só enquanto ESTA conexão espera o consentimento.
+ * Ligado por `RPA_CONSENTIMENTO_AUTOMATICO=1` no processo (decisão do Felipe em 17/11/2026: sessão
+ * sem intervenção). Qualquer falha aqui é engolida: sem o clique, a conexão só volta ao que era
+ * antes — espera o humano até `consentimentoMs`. */
+const consentirPelaTela = async (perfil, pendente, tetoMs) => {
+  const { permitirDepuracao, displayDoPerfil } = await import('./x11-toque.mjs');
+  const display = await displayDoPerfil(perfil);
+  if (display) await permitirDepuracao(display, pendente, { tetoMs });
+};
+
+export const conectarPorPerfil = async ({ perfil, tetoMs = 20000, consentimentoMs = 180000, WebSocketImpl = globalThis.WebSocket,
+  consentir = process.env.RPA_CONSENTIMENTO_AUTOMATICO === '1' ? consentirPelaTela : null }) => {
   const [rawPort, caminho] = (await readFile(join(perfil, 'DevToolsActivePort'), 'utf8')).trim().split('\n');
   const porta = Number(rawPort);
   if (!Number.isInteger(porta) || porta < 1024 || porta > 65535 || !/^\/devtools\/browser\/[A-Za-z0-9-]+$/.test(caminho ?? '')) {
@@ -34,6 +45,8 @@ export const conectarPorPerfil = async ({ perfil, tetoMs = 20000, consentimentoM
     pendentes.delete(m.id); clearTimeout(p.timer);
     m.error ? p.reject(new Error(m.error.message)) : p.resolve(m.result);
   };
+  let esperandoConsentimento = true;
+  if (consentir) Promise.resolve().then(() => consentir(perfil, () => esperandoConsentimento, consentimentoMs)).catch(() => undefined);
   await new Promise((resolve, reject) => {
     const timer = setTimeout(() => {
       fecharSocket();
@@ -43,7 +56,7 @@ export const conectarPorPerfil = async ({ perfil, tetoMs = 20000, consentimentoM
     }, consentimentoMs);
     ws.onopen = () => { clearTimeout(timer); resolve(); };
     ws.onerror = () => { clearTimeout(timer); falhar(); fecharSocket(); reject(new Error('Conexão CDP indisponível.')); };
-  });
+  }).finally(() => { esperandoConsentimento = false; });
   const cmd = (method, params = {}, sessionId) => new Promise((resolve, reject) => {
     if (fechada) return reject(new Error('Conexão CDP encerrada.'));
     const numero = ++id;
@@ -83,6 +96,20 @@ export const conectarPorPerfil = async ({ perfil, tetoMs = 20000, consentimentoM
         await page.lerUrl();
       },
       async bringToFront() { await cmd('Page.bringToFront', {}, sessionId); },
+      /** Cookies das URLs pedidas, lidos pela sessão DESTA aba (só aba própria). Existe para importar
+       *  a sessão do portal de certidões eproc no robô HTTP (19/11/2026); quem chama não grava em disco. */
+      async cookiesDe(urls) {
+        if (!propria) throw Error('ABA_ALHEIA');
+        const lista = [].concat(urls).filter((u) => /^https:\/\/[a-z0-9.-]+\//i.test(String(u)));
+        if (!lista.length) throw Error('URL_INVALIDA');
+        return (await cmd('Network.getCookies', { urls: lista }, sessionId)).cookies ?? [];
+      },
+      /** Script que roda em todo documento novo DESTA aba, antes dos scripts da página (só aba própria). */
+      async aoAbrirDocumento(source) {
+        if (!propria) throw Error('ABA_ALHEIA');
+        await cmd('Page.enable', {}, sessionId);
+        await cmd('Page.addScriptToEvaluateOnNewDocument', { source }, sessionId);
+      },
       async clicar(seletor) {
         const ponto = await page.avaliar(`(() => {
           const e = document.querySelector(${JSON.stringify(seletor)});

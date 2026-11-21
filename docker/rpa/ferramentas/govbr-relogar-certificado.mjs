@@ -43,7 +43,7 @@
  * Sem `--autorizado` não gasta nada: faz a vistoria (navegador, perfil, alvo, certificado) e sai.
  * Saída: uma linha JSON `{ ok, alvo, rodadas, custoEstimadoBrl, onde, motivo }`. Fecha a aba que abriu.
  */
-import { mkdir, writeFile } from 'node:fs/promises';
+import { appendFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { conectarPorPerfil } from './cdp-browser-ws.mjs';
 
 const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -58,6 +58,8 @@ const ENTRADAS = {
   jucees: 'https://www.simplifica.es.gov.br/certidao-online/login',
   jucese: 'https://www.agiliza.se.gov.br/certidao-online/login',
   mte: 'https://eprocesso.sit.trabalho.gov.br/Certidao/Emitir',
+  // Segunda sessão PDPJ (Chrome :97, perfil pdpj-reserva), 19/11/2026.
+  pdpjprocessos: 'https://portaldeservicos.pdpj.jus.br/',
 };
 const MAXIMO_RODADAS = 6;
 const CUSTO_RODADA_BRL = 0.02; // GridTask de hCaptcha, preço medido em 05/10/2026.
@@ -111,52 +113,117 @@ export const relogar = async ({
   const nav = await conectarPorPerfil({ perfil });
   const page = await nav.newPage();
   const resultado = { ok: false, alvo, rodadas: 0, custoEstimadoBrl: 0, onde: null, motivo: null };
-
-  const clicar = (x, y) => page.clicarPonto(x, y);
-  const print = (clip) => page.foto(clip ?? null);
-  const guardar = async (nome, b64) => writeFile(`${EVIDENCIA}/${Date.now()}-${nome}.png`, Buffer.from(b64, 'base64')).catch(() => undefined);
-
   try {
     log(`abrindo ${vistoria.entrada}`);
     await page.goto(vistoria.entrada).catch(() => undefined);
-
-    // 1) Esperar a cadeia cair no Login Único (ou já voltar autenticada, se o gov.br estiver vivo).
+    // Esperar a cadeia cair no Login Único (ou já voltar autenticada, se o gov.br estiver vivo).
     let url = '';
     for (let i = 0; i < 30; i++) {
       await dormir(2000);
-      url = page.url();
-      if (/sso\.acesso\.gov\.br\/login/.test(url) && await page.avaliar('!!document.querySelector("#login-certificate")')) break;
+      url = await page.lerUrl().catch(() => url);
+      if (/sso\.acesso\.gov\.br\/login/.test(url)) break;
       if (/^https:\/\//.test(url) && !/acesso\.gov\.br|\/login/.test(url)) {
         resultado.ok = true; resultado.motivo = 'gov.br ainda vivo — SSO fechou sem desafio'; break;
       }
     }
     if (resultado.ok) return resultado;
-    if (!/sso\.acesso\.gov\.br\/login/.test(url)) { resultado.motivo = `não chegou ao Login Único (${url.slice(0, 90)})`; return resultado; }
+    return Object.assign(resultado, await entrarPeloCertificado({ page, nav, chave2c }));
+  } finally {
+    resultado.onde ??= (page.url() ?? '').replace(/\?.*$/, '');
+    await page.close().catch(() => undefined);
+    await nav.disconnect().catch(() => undefined);
+  }
+};
 
-    // 2) Clique REAL no botão do certificado. O Chrome escolhe o e-CNPJ pela política managed.
-    const caixa = await page.avaliar('(()=>{const r=document.querySelector("#login-certificate").getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()');
+/**
+ * O relogin em si, numa aba que JÁ ESTÁ na tela do Login Único: clica "Seu certificado digital"
+ * (o Chrome escolhe o e-CNPJ pela política managed), resolve as rodadas do desafio na própria aba
+ * e espera a cadeia sair do gov.br. Não abre conexão nem aba: quem chama é dono das duas.
+ *
+ * Separado de `relogar()` em 17/11/2026 para o keep-alive poder chamá-lo DENTRO da lease dele,
+ * pela conexão que já tem — é o que tira o humano do relogin (pedido do Felipe naquele dia).
+ *
+ * `page` precisa de `clicarPonto`, `foto` e `avaliar` (ou `avaliarTolerante`, da lease);
+ * `nav` de `alvos` e `sessaoDeIframe` — na lease a própria `page` traz os dois.
+ */
+/**
+ * Resposta do captcha recusada pelo gov.br ("Captcha. Tente novamente", FERL0010000) não encerra o
+ * relogin: a tela volta ao Login Único com o botão do certificado, e uma nova volta usa as rodadas que
+ * sobraram da MESMA reserva do freio (20/11/2026: o solver errou e o MTE esperaria 30 min à toa).
+ */
+export const RECUSA_DO_CAPTCHA = /Captcha\. Tente novamente|FERL0010000/i;
+export const entrarPeloCertificado = async ({ rodadasMax = MAXIMO_RODADAS, entrarUmaVez = entrarPeloCertificadoUmaVez, ...resto }) => {
+  let total = { ok: false, rodadas: 0, custoEstimadoBrl: 0, onde: null, motivo: null };
+  for (let volta = 1; volta <= 3; volta++) {
+    const restantes = rodadasMax - total.rodadas;
+    if (restantes < 1) break;
+    const r = await entrarUmaVez({ ...resto, rodadasMax: restantes });
+    total = { ...r, rodadas: total.rodadas + r.rodadas,
+      custoEstimadoBrl: Number((total.custoEstimadoBrl + (r.custoEstimadoBrl ?? 0)).toFixed(2)) };
+    if (r.ok || !RECUSA_DO_CAPTCHA.test(r.motivo ?? '')) break;
+    log(`gov.br recusou a resposta do captcha (volta ${volta}); tentando de novo com ${rodadasMax - total.rodadas} rodadas`);
+  }
+  return total;
+};
+
+const entrarPeloCertificadoUmaVez = async ({
+  page, nav = page, chave2c, rodadasMax = MAXIMO_RODADAS, classificarGrade = classificar, evidencia = EVIDENCIA,
+}) => {
+  const resultado = { ok: false, rodadas: 0, custoEstimadoBrl: 0, onde: null, motivo: null };
+  // Leitura durante redirecionamento falha por natureza; na lease, a variante tolerante não a envenena.
+  const ler = (expressao) => (page.avaliarTolerante ?? page.avaliar).call(page, expressao);
+  // 🔴 `page.url()` é cache do último `goto`: depois de um clique só `location.href` diz onde a aba está.
+  let url = '';
+  const urlAgora = async () => { url = String(await ler('location.href').catch(() => url)); return url; };
+  const clicar = (x, y) => page.clicarPonto(x, y);
+  const print = (clip) => page.foto(clip ?? null);
+  await mkdir(evidencia, { recursive: true }).catch(() => undefined);
+  const guardar = async (nome, b64) => writeFile(`${evidencia}/${Date.now()}-${nome}.png`, Buffer.from(b64, 'base64')).catch(() => undefined);
+  const erroNaTela = () => ler('document.body.innerText.match(/ERL\\d+[^\\n]*|Captcha[^\\n]*/i)?.[0]||""').catch(() => '');
+
+  try {
+    await urlAgora();
+    if (!/sso\.acesso\.gov\.br\/login/.test(url) || !await ler('!!document.querySelector("#login-certificate")').catch(() => false)) {
+      resultado.motivo = `não está no Login Único com a opção de certificado (${url.slice(0, 90)})`;
+      return resultado;
+    }
+
+    // 🔴 Aba em segundo plano não reage ao clique (17/11/2026: 5 tentativas no keep-alive, tela de
+    // login intacta; a mesma função em aba nova do TJTO entrou). Trazer para frente e conferir.
+    await page.bringToFront?.().catch(() => undefined);
+    let visivel = '';
+    for (let i = 0; i < 10 && visivel !== 'visible'; i++) {
+      visivel = String(await ler('document.visibilityState').catch(() => ''));
+      if (visivel !== 'visible') await dormir(300);
+    }
+    log(`aba ${visivel || 'sem leitura'} antes do clique`);
+
+    // Clique REAL no botão do certificado. O Chrome escolhe o e-CNPJ pela política managed.
+    const caixa = await ler('(()=>{const e=document.querySelector("#login-certificate");e.scrollIntoView({block:"center"});const r=e.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()');
     log(`clicando "Seu certificado digital" em ${Math.round(caixa.x)},${Math.round(caixa.y)}`);
     await clicar(caixa.x, caixa.y);
 
-    // 3) Rodadas do desafio.
     let assinaturaAnterior = '';
-    for (let rodada = 1; rodada <= MAXIMO_RODADAS; rodada++) {
+    for (let rodada = 1; rodada <= rodadasMax; rodada++) {
       let frameAlvo = null;
       for (let i = 0; i < 20 && !frameAlvo; i++) {
         await dormir(1000);
-        url = page.url();
-        if (!/acesso\.gov\.br/.test(url)) break;
-        // Era `/json/list`: 404 em Chrome sem a porta de automação. Agora pela conexão consentida.
-        const candidato = (await nav.alvos()).find((t) => t.type === 'iframe' && /frame=challenge/.test(t.url));
-        if (candidato) {
-          // O iframe existe desde o início, escondido; só conta se estiver VISÍVEL na página.
-          const vis = await page.avaliar('(()=>{const f=[...document.querySelectorAll("iframe")].find(f=>/frame=challenge/.test(f.src));if(!f)return null;const r=f.getBoundingClientRect();const p=f.closest("div");const cs=getComputedStyle(p||f);return r.width>100&&r.height>100&&cs.visibility!=="hidden"&&cs.opacity!=="0"?{x:r.x,y:r.y,w:r.width,h:r.height}:null})()').catch(() => null);
-          if (vis) frameAlvo = { ...candidato, rect: vis };
+        if (!/acesso\.gov\.br/.test(await urlAgora())) break;
+        // O iframe existe desde o início, escondido; só conta se estiver VISÍVEL na NOSSA página.
+        const vis = await ler('(()=>{const f=[...document.querySelectorAll("iframe")].find(f=>/frame=challenge/.test(f.src));if(!f)return null;const r=f.getBoundingClientRect();const p=f.closest("div");const cs=getComputedStyle(p||f);return r.width>100&&r.height>100&&cs.visibility!=="hidden"&&cs.opacity!=="0"?{x:r.x,y:r.y,w:r.width,h:r.height,src:f.src}:null})()').catch(() => null);
+        if (vis) {
+          // 🔴 Casar pelo `src` (o hCaptcha põe `id` único nele), nunca o primeiro `frame=challenge`
+          // do navegador: no keep-alive (17/11/2026) outra aba parada no Login Único, em segundo
+          // plano, tinha o seu — a avaliação lá nunca volta (rAF parado) e as 6 rodadas estouraram.
+          const idDe = (u) => (String(u).match(/[#&?]id=([\w-]+)/) || [])[1] || null;
+          const iframes = (await nav.alvos()).filter((t) => t.type === 'iframe' && /frame=challenge/.test(t.url));
+          const candidato = iframes.find((t) => t.url === vis.src) ?? (idDe(vis.src) && iframes.find((t) => idDe(t.url) === idDe(vis.src)));
+          if (candidato) frameAlvo = { ...candidato, rect: vis };
         }
       }
       if (!/acesso\.gov\.br/.test(url)) break;
       if (!frameAlvo) {
-        const erro = await page.avaliar('document.body.innerText.match(/ERL\\d+[^\\n]*|Captcha[^\\n]*/i)?.[0]||""').catch(() => '');
+        const erro = await erroNaTela();
         resultado.motivo = `nenhum desafio visível e ainda no gov.br${erro ? `: ${erro}` : ''}`;
         await guardar('sem-desafio', await print());
         return resultado;
@@ -168,7 +235,7 @@ export const relogar = async ({
         // morto estoura o teto. Isso é o desfecho FELIZ — sai do laço e lê onde a aba parou.
         // Esperar os 9 ladrilhos PINTADOS (decode), como em src/jucer/desafio.js.
         await f.avaliar(`(async()=>{for(let k=0;k<50;k++){const t=[...document.querySelectorAll(".task-image")];const u=t.map(e=>(getComputedStyle(e.querySelector(".image")||e).backgroundImage.match(/url\\("?([^")]+)"?\\)/)||[])[1]);if(t.length===9&&u.every(x=>x&&/^https?:/.test(x))){await Promise.all(u.map(x=>{const i=new Image();i.src=x;return i.decode().catch(()=>0)}));await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));return true}await new Promise(r=>setTimeout(r,300))}return false})()`);
-        const geo = await f.avaliar(`(()=>{const R=e=>{if(!e)return null;const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height}};return {instrucao:(document.querySelector(".prompt-text")||{}).innerText||"",grade:R(document.querySelector(".task-grid")),ref:R(document.querySelector(".challenge-example .image-wrapper")),tiles:[...document.querySelectorAll(".task-image")].map(R),avancar:R(document.querySelector(".button-submit")),assin:[...document.querySelectorAll(".task-image .image")].map(e=>(getComputedStyle(e).backgroundImage.match(/imgs\\.hcaptcha\\.com\\/([\\w-]{8,})/)||[])[1]||"").join("|")}})()`);
+        const geo = await f.avaliar(`(()=>{const R=e=>{if(!e)return null;const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height}};return {instrucao:(document.querySelector(".prompt-text")||{}).innerText||"",grade:R(document.querySelector(".task-grid")),ref:R(document.querySelector(".challenge-example .image-wrapper")),tiles:[...document.querySelectorAll(".task-image")].map(R),avancar:R(document.querySelector(".button-submit")),novo:R(document.querySelector(".refresh.button,.refresh")),assin:[...document.querySelectorAll(".task-image .image")].map(e=>(getComputedStyle(e).backgroundImage.match(/imgs\\.hcaptcha\\.com\\/([\\w-]{8,})/)||[])[1]||"").join("|")}})()`);
         if (!geo?.grade || geo.tiles?.length !== 9) { resultado.motivo = `desafio de formato inesperado (${geo?.tiles?.length ?? 0} ladrilhos)`; await guardar('formato', await print()); return resultado; }
         if (geo.assin === assinaturaAnterior) { resultado.motivo = 'rodada não avançou'; await guardar('parado', await print()); return resultado; }
         assinaturaAnterior = geo.assin;
@@ -181,7 +248,16 @@ export const relogar = async ({
         const ref = geo.ref ? await print(absol(geo.ref)) : null;
         await guardar(`r${rodada}-grade`, grade);
         log(`rodada ${rodada}: "${geo.instrucao.trim()}" (grade ${Math.round(grade.length * 0.75 / 1024)} kB)`);
-        const cliques = await classificar(chave2c, grade, geo.instrucao.trim(), ref);
+        // `ERROR_CAPTCHA_UNSOLVABLE` não é cobrado e não é fim (20/11/2026: derrubava o relogin do MTE na
+        // 1ª rodada): pede outro desafio pelo botão de recarregar do hCaptcha e segue para a próxima rodada.
+        let cliques;
+        try { cliques = await classificarGrade(chave2c, grade, geo.instrucao.trim(), ref); } catch (e) {
+          if (!/UNSOLVABLE/.test(e.message) || !geo.novo) throw e;
+          log(`rodada ${rodada}: solver não resolveu; pedindo outro desafio`);
+          await clicar(off.x + geo.novo.x + geo.novo.w / 2, off.y + geo.novo.y + geo.novo.h / 2);
+          await dormir(2500);
+          continue;
+        }
         log(`rodada ${rodada}: clicar ${JSON.stringify(cliques)}`);
         for (const n of cliques) {
           const t = geo.tiles[n - 1];
@@ -192,37 +268,74 @@ export const relogar = async ({
         await clicar(off.x + geo.avancar.x + geo.avancar.w / 2, off.y + geo.avancar.y + geo.avancar.h / 2);
         await dormir(2500);
       } catch (e) {
-        if (!/teto|ws|Cannot find context|Target closed|Execution context|Expressão CDP/.test(e.message)) throw e;
+        if (!/teto|ws|Cannot find context|Target closed|Execution context|Expressão CDP|ALVO_AUSENTE/i.test(e.message)) throw e;
         log(`rodada ${rodada}: a aba trocou de página no meio da leitura (${e.message})`);
         await dormir(3000);
-        url = page.url();
-        if (!/acesso\.gov\.br/.test(url)) break;
+        if (!/acesso\.gov\.br/.test(await urlAgora())) break;
       } finally {
         await f.soltar();
       }
     }
 
-    // 4) Desfecho: esperar a cadeia voltar ao alvo.
+    // Desfecho: esperar a cadeia sair do gov.br.
     for (let i = 0; i < 20; i++) {
-      url = page.url();
-      if (!/acesso\.gov\.br/.test(url)) break;
+      if (!/acesso\.gov\.br/.test(await urlAgora())) break;
       await dormir(1500);
     }
-    resultado.onde = url.replace(/\?.*$/, '');
     if (/acesso\.gov\.br/.test(url)) {
-      const erro = await page.avaliar('document.body.innerText.match(/ERL\\d+[^\\n]*|Captcha[^\\n]*/i)?.[0]||""').catch(() => '');
+      const erro = await erroNaTela();
       resultado.motivo = `gov.br não liberou${erro ? `: ${erro}` : ''}`;
-      await guardar('fim-govbr', await print());
+      await guardar('fim-govbr', await print().catch(() => ''));
     } else {
       resultado.ok = true;
-      resultado.motivo = 'Login Único aceitou; cadeia voltou ao alvo';
+      resultado.motivo = 'Login Único aceitou; cadeia saiu do gov.br';
     }
     return resultado;
   } finally {
-    resultado.onde ??= (page.url() ?? '').replace(/\?.*$/, '');
-    await page.close().catch(() => undefined);
-    await nav.disconnect().catch(() => undefined);
+    resultado.onde = url.replace(/\?.*$/, '') || null;
   }
+};
+
+/**
+ * Freio do relogin automático. Puro. O livro é append-only: cada tentativa grava uma linha de
+ * `inicio` com a RESERVA do pior caso e, ao terminar, uma de `fim` com o acerto — assim um processo
+ * que morre no meio conta o gasto máximo, nunca zero.
+ *
+ * Teto de gasto: R$ 2,00 no total, autorizado pelo Felipe em 17/11/2026 para provar o relogin.
+ * Passado o teto o keep-alive volta a esperar o humano; subir o teto é decisão dele.
+ */
+// Mês civil de São Paulo (UTC−3 fixo desde o fim do horário de verão, 2019): o teto vira no dia 1º.
+const mesSp = (ms) => new Date(ms - 3 * 3600000).toISOString().slice(0, 7);
+
+/** Teto MENSAL de gasto (Felipe, 18/11/2026: R$ 15/mês; antes R$ 2 no total desde que ligou). */
+export const freioRelogin = (livro, agora, { tetoBrl = 15, intervaloMin = 30, porDia = 6, reservaBrl = MAXIMO_RODADAS * CUSTO_RODADA_BRL, grupo = null } = {}) => {
+  const mes = mesSp(agora);
+  const gasto = livro.filter((l) => mesSp(Date.parse(l.ts)) === mes).reduce((s, l) => s + (Number(l.custoBrl) || 0), 0);
+  // O gasto é um só para todos; ritmo e limite diário contam por navegador (`grupo`), porque cada
+  // Chrome tem a sua sessão do gov.br e um não pode segurar o relogin do outro.
+  const inicios = livro.filter((l) => l.fase === 'inicio' && (l.grupo ?? null) === grupo);
+  if (gasto + reservaBrl > tetoBrl + 1e-9) return { pode: false, motivo: 'TETO_DE_GASTO', gastoBrl: Number(gasto.toFixed(2)) };
+  const ultima = inicios.at(-1);
+  if (ultima && agora - Date.parse(ultima.ts) < intervaloMin * 60000) return { pode: false, motivo: 'INTERVALO_MINIMO', gastoBrl: Number(gasto.toFixed(2)) };
+  if (inicios.filter((l) => agora - Date.parse(l.ts) < 86400000).length >= porDia) return { pode: false, motivo: 'LIMITE_DIARIO', gastoBrl: Number(gasto.toFixed(2)) };
+  return { pode: true, motivo: null, gastoBrl: Number(gasto.toFixed(2)), reservaBrl };
+};
+
+/** Relogin com freio e livro, pronto para o keep-alive: `(page, rotulo) => resultado`. */
+export const criarReloginComFreio = ({ dir, chave2c, grupo = null, tetoBrl = Number(process.env.RPA_RELOGIN_TETO_BRL) || 15, agora = () => Date.now(), entrar = entrarPeloCertificado }) => {
+  const arquivo = `${dir}/relogin-livro.jsonl`;
+  const lerLivro = async () => (await readFile(arquivo, 'utf8').catch(() => '')).split('\n').filter(Boolean).map((l) => JSON.parse(l));
+  const anotar = (linha) => appendFile(arquivo, `${JSON.stringify({ ts: new Date(agora()).toISOString(), ...linha })}\n`);
+  return async (page, rotulo, nav = page) => {
+    const freio = freioRelogin(await lerLivro(), agora(), { tetoBrl, grupo });
+    if (!freio.pode) return { ok: false, rodadas: 0, custoEstimadoBrl: 0, motivo: `FREIO_${freio.motivo}` };
+    await anotar({ fase: 'inicio', grupo, alvo: rotulo, custoBrl: freio.reservaBrl });
+    let r = { ok: false, rodadas: 0, custoEstimadoBrl: 0, motivo: 'interrompido' };
+    try { r = await entrar({ page, nav, chave2c }); }
+    catch (e) { r = { ...r, motivo: String(e.message).slice(0, 160), custoEstimadoBrl: freio.reservaBrl }; }
+    await anotar({ fase: 'fim', grupo, alvo: rotulo, ok: r.ok, rodadas: r.rodadas, custoBrl: Number((r.custoEstimadoBrl - freio.reservaBrl).toFixed(2)), motivo: r.motivo });
+    return r;
+  };
 };
 
 const direto = import.meta.url === `file://${process.argv[1]}`;
