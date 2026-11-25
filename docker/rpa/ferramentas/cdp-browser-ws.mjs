@@ -169,8 +169,11 @@ export const conectarPorPerfil = async ({ perfil, tetoMs = 20000, consentimentoM
       const { targetInfos } = await cmd('Target.getTargets');
       return Promise.all(targetInfos.filter(t => t.type === 'page').map(t => anexar(t, false)));
     },
-    async newPage() {
-      const { targetId } = await cmd('Target.createTarget', { url: 'about:blank' });
+    /** `segundoPlano`: a aba nasce ATRÁS da que está na frente e o Chrome não a desenha. No Xvfb sem
+     *  placa o desenho é CPU do processo de vídeo: a manutenção de sessão do TJTO, abrindo aba na
+     *  frente a cada 2 min, custava 12% de 1 núcleo (22/11/2026). Padrão: na frente, como sempre. */
+    async newPage({ segundoPlano = false } = {}) {
+      const { targetId } = await cmd('Target.createTarget', { url: 'about:blank', ...(segundoPlano ? { background: true } : {}) });
       try { return await anexar({ targetId, url: 'about:blank' }, true); }
       catch (e) {
         await cmd('Target.closeTarget', { targetId }).catch(() => undefined);

@@ -1,5 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {validarConfirmacaoVm, urlFormularioVm, cartoriosVm} from '../src/onr/ridigital/vm-formulario.js';
+import {readFileSync} from 'node:fs';
+import {validarConfirmacaoVm, urlFormularioVm, cartoriosVm, motivoDaRecusaVm} from '../src/onr/ridigital/vm-formulario.js';
 const alvo={uf:'SP',municipio:'Piraju',cartorio:'1',matricula:'8990',finalidade:'2'};
 const tela={cidade:'PIRAJU',cartorio:'01º',matricula:'8990',saldo:'47,46',emolumento:'23,08',finalidades:['','1','2','3','4'],botao:'btnConcluir',captcha:'6Lf36p0lAAAAAPMFeQUMdI1OnjvxanEXI_jbD9bN'};
 test('confirmação medida valida imóvel, finalidade, emolumento e captcha',()=>{
@@ -9,6 +10,48 @@ test('confirmação medida valida imóvel, finalidade, emolumento e captcha',()=
  assert.throws(()=>validarConfirmacaoVm({...tela,cartorio:'02º'},alvo));
  assert.throws(()=>validarConfirmacaoVm({...tela,botao:'btnSim'},alvo));
  assert.throws(()=>validarConfirmacaoVm(tela,{...alvo,finalidade:'4'}));
+});
+// Lote #1151 (20/11/2026): CPF no campo da matrícula; a recusa dizia só "imóvel divergente" e não se
+// sabia qual dos três campos a confirmação mostrou diferente. O que a TELA mostrou vai no contexto
+// (dado do imóvel, nunca o pedido — o pedido pode trazer CPF), e o log da rota não imprime contexto.
+test('imóvel divergente nomeia os campos e devolve o que a confirmação mostrou',()=>{
+ assert.throws(()=>validarConfirmacaoVm({...tela,matricula:'2733891'},alvo),e=>{
+  assert.equal(e.codigo,'FORMA_INESPERADA');
+  assert.equal(e.message,'LAYOUT_DESCONHECIDO: imóvel divergente (matrícula)');
+  assert.deepEqual(e.contexto,{divergentes:['matrícula'],tela:{cidade:'PIRAJU',cartorio:'01º',matricula:'2733891'}});
+  return true;
+ });
+ assert.throws(()=>validarConfirmacaoVm({...tela,cidade:'AVARE',cartorio:'02º'},alvo),
+  e=>e.message==='LAYOUT_DESCONHECIDO: imóvel divergente (município, cartório)' && !JSON.stringify(e.contexto).includes(alvo.matricula+'x'));
+});
+// Medido em 21/11/2026 (preparo gratuito do #1151): com o CPF como matrícula, o ONR devolve o
+// FORMULÁRIO, não a confirmação — os rótulos vêm vazios. O motivo da origem vem na página devolvida;
+// a do ASP.NET injeta `alert(...)` solto (startup script). Os alert() fixos moram dentro de funções.
+test('motivo da recusa: alerta solto da origem, nunca os fixos das funções',()=>{
+ const solto="<script type=\"text/javascript\">\n//<![CDATA[\nalert('Matr\\u00edcula n\\u00e3o encontrada para o cart\\u00f3rio selecionado.');//]]>\n</script>";
+ assert.equal(motivoDaRecusaVm(`<html><body>${solto}</body></html>`),'Matrícula não encontrada para o cartório selecionado.');
+ assert.equal(motivoDaRecusaVm('<script>function v(){alert(\'Selecione a cidade.\');}</script>'),null);
+ assert.equal(motivoDaRecusaVm('<span id="lblMensagem">N&uacute;mero de matr&iacute;cula inv&aacute;lido</span>'),'Número de matrícula inválido');
+ assert.equal(motivoDaRecusaVm(''),null);
+ const real=readFileSync(new URL('./fixtures/ridigital-vm-formulario-scripts.html',import.meta.url),'utf8');
+ assert.equal(motivoDaRecusaVm(real),null,'formulário real não tem motivo — seus 6 alert() são fixos');
+});
+// A recusa REAL (21/11/2026): o servidor injeta `alert('CNM inválido!')` no MESMO script das funções,
+// logo depois de `marcaMenu(...)`. Quem decide é a profundidade de chaves, não a presença de `function`.
+test('motivo da recusa: alerta solto no meio do script das funções (página real)',()=>{
+ const recusa=readFileSync(new URL('./fixtures/ridigital-vm-recusa-cnm-scripts.html',import.meta.url),'utf8');
+ assert.equal(motivoDaRecusaVm(recusa),'CNM inválido!');
+ assert.equal(motivoDaRecusaVm("<script>function a(){ if(x){ alert('fixo'); } }\nmarcaMenu('m')\nalert('Solto.');\nfunction b(){ alert(\"outro fixo\") }</script>"),'Solto.');
+ assert.equal(motivoDaRecusaVm("<script>var s='}'; function a(){ alert('fixo'); }</script>"),null,'chave dentro de string não fecha função');
+ assert.equal(motivoDaRecusaVm("<script>function a(){ var t=`${x}`; alert('fixo'); }</script>"),null);
+});
+test('confirmação vazia leva o motivo da origem e o arquivo no contexto',()=>{
+ assert.throws(()=>validarConfirmacaoVm({...tela,cidade:'',cartorio:'',matricula:'',motivo:'Matrícula não encontrada.',arquivo:'recusa-x.html'},alvo),e=>{
+  assert.equal(e.message,'LAYOUT_DESCONHECIDO: imóvel divergente (município, cartório, matrícula)');
+  assert.equal(e.contexto.motivo_origem,'Matrícula não encontrada.');
+  assert.equal(e.contexto.arquivo,'recusa-x.html');
+  return true;
+ });
 });
 test('cascata não avalia código da origem nem aceita cartório em manutenção',()=>{
  assert.deepEqual(cartoriosVm("[['','','False'],['305','01°','False']]"),[['','','False'],['305','01°','False']]);

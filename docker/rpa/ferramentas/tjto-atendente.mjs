@@ -55,8 +55,20 @@ const atomico=async(p,d)=>{await writeFile(p+'.tmp',JSON.stringify(d),{mode:0o60
 // Fechar a aba no teto derruba o `goto`/`avaliar` em voo; o `race` já segura a rejeição tardia.
 const comTeto=(promessa,ms,motivo)=>Promise.race([promessa,new Promise((_,n)=>{setTimeout(()=>n(Error(motivo)),ms).unref?.();})]);
 const dormir=ms=>new Promise(r=>setTimeout(r,ms));
+/** PAGINA (23/11/2026): o emissor de certidões `acao=cj_online` passou a exigir login gov.br, e a
+ * aba logada busca a página para o `TjtoCertidoesProvider`. A allowlist é o contrato inteiro: só
+ * o emissor, a consulta local, o verificador e o PDF, relativos à base do grau, sem host nem `#`.
+ * Fora dela a ação viraria um navegador genérico dentro da sessão do tribunal. */
+export const CAMINHO_CERTIDAO=/^externo_controlador\.php\?acao=(?:cj_online|cj_online_off|cj|visualizar_pdf_certidao_judicial)(?:&[A-Za-z_]+=[A-Za-z0-9_]*)*$/;
 export function validar(p){
- if(!/^[a-f0-9-]{36}$/.test(p?.id??'')||![1,2].includes(p.grau)||!['PREPARAR','BUSCAR','FICHA'].includes(p.acao))throw Error('pedido inválido');
+ if(!/^[a-f0-9-]{36}$/.test(p?.id??'')||![1,2].includes(p.grau)||!['PREPARAR','BUSCAR','FICHA','PAGINA'].includes(p.acao))throw Error('pedido inválido');
+ if(p.acao==='PAGINA'){
+  if(!['GET','POST'].includes(p.metodo)||!CAMINHO_CERTIDAO.test(p.caminho??''))throw Error('página fora do emissor de certidões');
+  const c=p.campos??{};
+  if(typeof c!=='object'||c===null||(Array.isArray(c)&&c.length)||Object.keys(c).length>20||Object.values(c).some(v=>typeof v!=='string'||v.length>300))throw Error('campos inválidos');
+
+  if(p.teto_s!==undefined&&(!Number.isInteger(p.teto_s)||p.teto_s<30||p.teto_s>170))throw Error('teto inválido');
+ }
  if(p.acao==='BUSCAR'&&(!Number.isInteger(p.pagina)||p.pagina<1||p.pagina>10000))throw Error('página inválida');
  if(p.acao==='BUSCAR'&&!/^(\d{11}|\d{14})$/.test(p.documento??''))throw Error('documento inválido');
  if(p.acao==='FICHA'&&!/^\d{20}$/.test(p.processo??''))throw Error('processo inválido');
@@ -82,7 +94,7 @@ export async function criarDono(registro=REGISTRO){
  try{for(const id of JSON.parse(await readFile(registro,'utf8')))ids.add(id);}catch{}
  const gravar=()=>atomico(registro,[...ids]);
  return{ids,
-  async abrir(b){const q=await b.newPage();ids.add(q.targetId);await gravar();return q;},
+  async abrir(b,opcoes){const q=await b.newPage(opcoes);ids.add(q.targetId);await gravar();return q;},
   async fechar(b,q){const id=q?.targetId;if(!id||!ids.has(id))return true;if(!await fecharAba(b,id))return false;ids.delete(id);await gravar();return true;},
   async fecharTodas(b){for(const id of[...ids])if(await fecharAba(b,id))ids.delete(id);await gravar();return ids.size===0;},
  };
@@ -92,6 +104,7 @@ export const conectar=(perfilChrome=perfil,{protocolTimeout=PROTOCOLO}={})=>
  comTeto(conectarCru({browserWsPerfil:perfilChrome,tetoMs:protocolTimeout}),ESPERA_CONSENTIMENTO+30000,'conexão travou');
 const entrada=g=>`https://eproc${g}.tjto.jus.br/eprocV2_prod_${g}grau/externo_controlador.php?acao=tjto@md_tjto_consulta_publica/listar`;
 const ficha=(g,n,s)=>`https://eproc${g}.tjto.jus.br/consulta_publica/${g}G/processo/${n}/${s}`;
+const baseCertidao=g=>`https://eproc${g}.tjto.jus.br/eprocV2_prod_${g}grau/`;
 const desligar=async b=>{try{await b?.disconnect();}catch{}};
 const registrar=(tipo,e,p)=>console.error(JSON.stringify({ts:new Date().toISOString(),acao:p?.acao,grau:p?.grau,tipo,etapa:String(e?.message??e).replace(/https?:[^ ]+/g,'[url]').slice(0,160)}));
 /** Falha de consentimento se parece com falha de conexão, mas o conserto é humano e lento. */
@@ -106,7 +119,10 @@ export async function executar(){
  // Chrome que não deixa fechar a aba está em apuros: o id fica no registro e a conexão é refeita.
  const fechar=async q=>{if(!await dono.fechar(b,q)){registrar('aba_nao_fechou','CDP do Chrome sem resposta');suspeita=true;}};
  const liberar=async g=>{const r=reservas.get(g);reservas.delete(g);if(r)await fechar(r.q);};
- const comAba=async(fn,motivo)=>{const q=await dono.abrir(b);try{return await comTeto(fn(q),TETO,motivo);}finally{await fechar(q);}};
+ const comAba=async(fn,motivo,opcoes)=>{const q=await dono.abrir(b,opcoes);try{return await comTeto(fn(q),TETO,motivo);}finally{await fechar(q);}};
+ // Manutenção de sessão em aba de FUNDO: o Chrome não desenha, e no Xvfb desenho é CPU (22/11/2026,
+ // 12% de 1 núcleo na frente). Consulta e relogin seguem na frente (o desafio do relogin exige aba visível).
+ const manter=g=>comAba(q=>preparar(q,g),'keep-alive travou',{segundoPlano:true});
  const preparar=async(q,g)=>{
  await q.goto(entrada(g),{timeout:45000});
  // A aplicação pode expirar apesar de ping. Reentrada somente pelo broker TJTO medido.
@@ -181,6 +197,27 @@ export async function executar(){
  }finally{await liberar(p.grau);}
  }
  if(ocupado(p.grau))throw Error('grau ocupado');
+ // PAGINA: a aba entra pelo `preparar` (logada no eproc do grau, ou erro "login humano") e busca a
+ // página do emissor de certidões DENTRO dela, com o cookie da sessão. O navegador segue o
+ // redirecionamento; a `url` final volta para o PHP reconhecer a página de login.
+ // 🔴 O emissor é lento: em 23/11/2026 o envio do 2º grau e o PDF do 1º passaram de 75 s, que é o
+ // teto do CDP para TODA a conexão. Por isso a busca roda SOLTA na aba e o atendente só consulta o
+ // resultado, com avaliações curtas, até o teto do pedido (`teto_s`, 30 a 170 s, padrão 85).
+ // Enquanto isso o laço não atende outros pedidos: certidão é rara, mas fica fora das janelas de
+ // campanha. Bytes crus SEMPRE, HTML inclusive: o eproc serve Windows-1252 e `r.text()` decodificava
+ // como UTF-8 ("Certid�o"), apagando as frases que o PHP procura; quem decodifica é o PHP.
+ if(p.acao==='PAGINA'){const teto=(p.teto_s??85)*1000,chave='__pagina_'+p.id.replace(/-/g,'');const q=await dono.abrir(b);try{return await comTeto((async()=>{
+  await preparar(q,p.grau);
+  await avaliarFuncao(q,({url,metodo,campos,chave,ms})=>{window[chave]={fim:false};
+   fetch(url,{method:metodo,credentials:'same-origin',redirect:'follow',signal:AbortSignal.timeout(ms),
+    ...(metodo==='POST'?{headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(campos).toString()}:{})})
+   .then(async r=>{const tipo=r.headers.get('content-type')||'';const b=new Uint8Array(await r.arrayBuffer());let s='';
+    for(let i=0;i<b.length;i+=0x8000)s+=String.fromCharCode(...b.subarray(i,i+0x8000));
+    window[chave]={fim:true,res:{http:r.status,url:r.url,tipo,corpo_base64:btoa(s)}};})
+   .catch(e=>{window[chave]={fim:true,erro:String(e?.message??e)};});return true;
+  },{url:baseCertidao(p.grau)+p.caminho,metodo:p.metodo,campos:p.campos??{},chave,ms:Math.max(20000,teto-15000)});
+  for(;;){await dormir(1000);const st=await avaliarFuncao(q,({chave})=>window[chave]?.fim?window[chave]:null,{chave});if(st){if(st.erro)throw Error('emissor: '+st.erro);return st.res;}}
+ })(),teto,'página do emissor travou');}finally{await fechar(q);}}
  // FICHA busca DENTRO da página: o `goto` do canal cru não devolve status, e a ficha depende do 200.
  // Mesma origem do `preparar`, então o cookie da sessão vai no pedido.
  return comAba(async q=>{await preparar(q,p.grau);const r={};for(const s of['informacoes_adicionais','partes','eventos']){const resp=await buscarNaPagina(q,ficha(p.grau,p.processo,s),{timeout:45000});if(resp?.http!==200)throw Error('ficha recusada');r[s]=resp.corpo;}return r;},'ficha travou');
@@ -200,8 +237,8 @@ export async function executar(){
  if(!await dono.fecharTodas(b))registrar('abas_proprias_abertas',`${dono.ids.size} sem fechar`);
  }
  for(const g of[...reservas.keys()])if(!ocupado(g))await liberar(g);
- if(Date.now()-ultimo>120000){const graus={};for(const g of[1,2]){try{const res=reservas.get(g);if(res){graus[g]=!!await comTeto(existeSeletor(res.q,'#cpf'),15000,'aba reservada não respondeu');continue;}await comAba(q=>preparar(q,g),'keep-alive travou');graus[g]=true;}catch(e){registrar('keep_alive',e,{grau:g});graus[g]=false;
-  if(relogin&&/login humano/.test(String(e?.message))){try{const r=await relogarGrau(g);console.error(JSON.stringify({ts:new Date().toISOString(),grau:g,tipo:'relogin',ok:r.ok,rodadas:r.rodadas??0,custoBrl:r.custoEstimadoBrl??0,etapa:String(r.motivo??'').slice(0,160)}));if(r.ok){await comAba(q=>preparar(q,g),'keep-alive travou');graus[g]=true;}}catch(e2){registrar('relogin',e2,{grau:g});}}
+ if(Date.now()-ultimo>120000){const graus={};for(const g of[1,2]){try{const res=reservas.get(g);if(res){graus[g]=!!await comTeto(existeSeletor(res.q,'#cpf'),15000,'aba reservada não respondeu');continue;}await manter(g);graus[g]=true;}catch(e){registrar('keep_alive',e,{grau:g});graus[g]=false;
+  if(relogin&&/login humano/.test(String(e?.message))){try{const r=await relogarGrau(g);console.error(JSON.stringify({ts:new Date().toISOString(),grau:g,tipo:'relogin',ok:r.ok,rodadas:r.rodadas??0,custoBrl:r.custoEstimadoBrl??0,etapa:String(r.motivo??'').slice(0,160)}));if(r.ok){await manter(g);graus[g]=true;}}catch(e2){registrar('relogin',e2,{grau:g});}}
  }}await atomico(join(raiz,'status.json'),{ts:new Date().toISOString(),graus});ultimo=Date.now();}
  for(const nome of(await readdir(join(raiz,'pedidos'))).filter(n=>n.endsWith('.json')).sort()){
  const arq=join(raiz,'pedidos',nome),em=arq+'.atendendo';let p;

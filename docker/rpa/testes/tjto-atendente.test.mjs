@@ -75,6 +75,28 @@ test('aba própria: registrada ao abrir, fechada no fim, alheia intocada e NUNCA
  });
 });
 
+test('aba de manutenção de sessão nasce em segundo plano; a de consulta continua na frente',async()=>{
+ // 22/11/2026: a manutenção abria aba na FRENTE a cada 2 min, por grau, e no Xvfb sem placa o
+ // desenho da página é CPU do processo de vídeo do Chrome (12% de 1 núcleo, pico 92%). Aba de
+ // fundo não é desenhada. A de consulta e a de relogin seguem na frente: o desafio do relogin
+ // pelo certificado exige a aba visível.
+ const perfil=await perfilFalso('tjto-fundo-');
+ const registro=join(perfil,'abas.json');
+ await comSocketFalso([{type:'page',targetId:'humana',url:'https://eproc1.tjto.jus.br/'}],async({enviados})=>{
+  const dono=await criarDono(registro);
+  const b=await conectar(perfil,{protocolTimeout:5000});
+  const consulta=await dono.abrir(b);
+  const manutencao=await dono.abrir(b,{segundoPlano:true});
+  const criacoes=enviados.filter(m=>m.method==='Target.createTarget').map(m=>m.params);
+  assert.equal(criacoes.length,2);
+  assert.equal(criacoes[0].background,undefined,'aba de consulta foi para o fundo');
+  assert.equal(criacoes[1].background,true,'aba de manutenção nasceu na frente');
+  assert.equal(await dono.fechar(b,consulta),true);
+  assert.equal(await dono.fechar(b,manutencao),true);
+  await b.disconnect();
+ });
+});
+
 test('nunca fecha a última aba: abre about:blank antes, e o Chrome continua de pé',async()=>{
  const perfil=await perfilFalso('tjto-ultima-');
  const registro=join(perfil,'abas.json');
@@ -158,4 +180,29 @@ test('perfil do Chrome vem do ambiente, com o caminho atual como padrão',async(
  assert.equal(perfilDoAmbiente({TJTO_PERFIL:'/estado/chromes/tjto-humano/perfil'}),'/estado/chromes/tjto-humano/perfil');
  assert.throws(()=>perfilDoAmbiente({TJTO_PERFIL:'relativo/perfil'}),/TJTO_PERFIL/);
  assert.throws(()=>perfilDoAmbiente({TJTO_PERFIL:''}),/TJTO_PERFIL/);
+});
+
+test('PAGINA (certidões, 23/11/2026) aceita só caminhos do emissor, GET/POST e campos de texto',()=>{
+ // O emissor `acao=cj_online` passou a exigir login gov.br; a aba logada busca a página, e a
+ // allowlist impede que a ação vire um navegador genérico dentro da sessão do tribunal.
+ const id='0123abcd-0123-0123-0123-0123456789ab';
+ const pagina=(caminho,extra={})=>validar({id,grau:1,acao:'PAGINA',metodo:'GET',caminho,campos:{},...extra});
+ for(const c of['externo_controlador.php?acao=cj_online','externo_controlador.php?acao=cj_online&acao_origem=&acao_retorno=cj_online',
+  'externo_controlador.php?acao=cj_online_off&acao_origem=&acao_retorno=cj_online_off','externo_controlador.php?acao=cj&acao_origem=&acao_retorno=cj',
+  'externo_controlador.php?acao=visualizar_pdf_certidao_judicial&idCertidao=965df408&hash=0123456789abcdef0123456789abcdef'])assert.doesNotThrow(()=>pagina(c),c);
+ for(const c of['https://eproc1.tjto.jus.br/eprocV2_prod_1grau/externo_controlador.php?acao=cj_online','externo_controlador.php?acao=usuario_logar',
+  '../externo_controlador.php?acao=cj_online','externo_controlador.php?acao=cj_online#x','externo_controlador.php?acao=cj_onlinex',
+  'externo_controlador.php?acao=cj_online&x=http://evil'])assert.throws(()=>pagina(c),undefined,c);
+ assert.throws(()=>pagina('externo_controlador.php?acao=cj_online',{metodo:'DELETE'}));
+ assert.throws(()=>pagina('externo_controlador.php?acao=cj_online',{metodo:'POST',campos:{txtCpfCnpj:{x:1}}}));
+ assert.doesNotThrow(()=>pagina('externo_controlador.php?acao=cj_online',{metodo:'POST',campos:{txtCpfCnpj:'63112970000107',competencia:'2'}}));
+});
+
+test('PAGINA aceita teto próprio entre 30 e 170 s, e só inteiro',()=>{
+ // O emissor é lento (envio do 2º grau e PDF do 1º passaram de 75 s em 23/11/2026); o teto da ação é
+ // do pedido, e não pode virar um bloqueio sem fim do laço do atendente.
+ const id='0123abcd-0123-0123-0123-0123456789ab';
+ const p=teto_s=>validar({id,grau:2,acao:'PAGINA',metodo:'GET',caminho:'externo_controlador.php?acao=cj_online',campos:{},teto_s});
+ for(const t of[undefined,30,85,170])assert.doesNotThrow(()=>p(t),String(t));
+ for(const t of[29,171,600,1.5,'90'])assert.throws(()=>p(t),undefined,String(t));
 });

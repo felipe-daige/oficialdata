@@ -56,17 +56,41 @@ export const CONTROLES = Object.freeze([
   { documento: '63112970000107', jtr: '813' },
 ]);
 
-/** Sonda os controles em ordem até um responder. Exceção (sessão caída, sem token) sobe ao chamador. */
+/** Sonda os controles em ordem até um responder. Exceção (sessão caída, sem token) sobe ao chamador.
+ *
+ * 🔴 23/11/2026: o `503` é JSON da APLICAÇÃO do CNJ ("Serviço indisponível", com `correlationId`),
+ * devolvido DEPOIS de aceitar o nosso Bearer: prova sessão viva, e o que caiu foi o serviço. Contado
+ * como sessão morta, a instância parava de atender e a sonda gastava 3 pedidos a cada 2 min nas duas
+ * sessões (até ~4 mil por dia, com 82% de `503` no dia 22). `503` sem esse corpo (HTML de
+ * balanceador) não prova autenticação e segue para o próximo controle. */
 export const sondarControles = async (buscar) => {
   let ultimo = null;
   for (const c of CONTROLES) {
     const r = await buscar(c);
     if (r?.http === 404 || r?.http === 200) return { ok: true, motivo: null };
+    if (r?.http === 503 && r?.corpo && typeof r.corpo === 'object') return { ok: true, motivo: null, cnj: 'instavel' };
     ultimo = r?.http;
   }
   return { ok: false, motivo: `sonda respondeu ${ultimo}` };
 };
-const BATIMENTO_MS = 120000;
+/** 5 min (era 2): com o `503` contando como sessão viva, 1 pedido por batimento basta. Não mais
+ *  espaçado que isso: a reserva só se mantém logada pelo batimento, e sessão caída custa relogin com captcha. */
+export const BATIMENTO_MS = 300000;
+/** O status.json prova o PROCESSO vivo e é regravado a cada minuto sem nova sonda: o Laravel
+ *  (`batimento_max_s`) e o vigia dão o atendente por morto com o arquivo acima de 300 s. */
+export const RENOVA_STATUS_MS = 60000;
+export const statusRenovado = (anterior, agora = Date.now()) => (anterior ? { ...anterior, ts: new Date(agora).toISOString() } : null);
+
+/** Linha do log de cada busca. Erro 5xx leva a mensagem e o `correlationId` do CNJ: sem eles, "quem
+ *  respondeu o 503?" ficou sem resposta por 4 dias (19–23/11/2026). */
+export const resumoBusca = (p, r, ms) => {
+  const linha = { jtr: p.jtr, http: r?.http, total: r?.corpo?.total ?? null, ms };
+  if (r?.http >= 500) {
+    linha.erro = String(r?.corpo?.message ?? r?.bruto ?? '').slice(0, 120) || null;
+    linha.cid = r?.corpo?.correlationId ?? null;
+  }
+  return linha;
+};
 const VENCIMENTO_PEDIDO_S = 100;
 
 const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -135,6 +159,8 @@ const executar = async () => {
   let token = null;
   let ultimoBatimento = 0;
   let ultimoOk = false;
+  let ultimoStatus = null;
+  let ultimoStatusEm = 0;
   let relogin = null;
   if (CONFIG.relogaSozinha && process.env.RPA_RELOGIN_AUTOMATICO === '1' && process.env.TWOCAPTCHA_KEY) {
     const { criarReloginComFreio } = await import('./govbr-relogar-certificado.mjs');
@@ -200,11 +226,15 @@ const executar = async () => {
     let ok = false;
     let motivo = null;
     let codigo = null;
+    let cnj = null;
     try {
-      ({ ok, motivo } = await sondarControles(buscar));
+      ({ ok, motivo, cnj = null } = await sondarControles(buscar));
     } catch (e) { motivo = String(e.message).slice(0, 160); codigo = e.code ?? null; }
-    await atomico(join(RAIZ, STATUS), { ts: new Date().toISOString(), instancia: CONFIG.nome, ok, sessao: estadoSessao(ok, codigo), motivo, token_min: token ? minutosRestantes(token) : null });
+    ultimoStatus = { ts: new Date().toISOString(), instancia: CONFIG.nome, ok, sessao: estadoSessao(ok, codigo), motivo, cnj, token_min: token ? minutosRestantes(token) : null };
+    await atomico(join(RAIZ, STATUS), ultimoStatus);
+    ultimoStatusEm = Date.now();
     if (!ok) log('batimento', { motivo });
+    else if (cnj) log('batimento', { motivo: 'CNJ 503, sessão viva' });
     ultimoOk = ok;
     if (!ok && codigo === 'SESSAO_CAIDA' && relogin) {
       if (await relogar().catch((e) => { log('relogin', { ok: false, motivo: String(e.message).slice(0, 160) }); return false; })) ultimoBatimento = 0;
@@ -217,6 +247,10 @@ const executar = async () => {
       try {
         if (!b?.isConnected?.()) { await desligar(); await conectar(); log('conectado'); ultimoBatimento = 0; }
         if (Date.now() - ultimoBatimento > BATIMENTO_MS) { ultimoBatimento = Date.now(); await batimento(); }
+        else if (ultimoStatus && Date.now() - ultimoStatusEm > RENOVA_STATUS_MS) {
+          await atomico(join(RAIZ, STATUS), statusRenovado(ultimoStatus));
+          ultimoStatusEm = Date.now();
+        }
 
         const fila = podeAtender(ultimoOk) ? await readdir(join(RAIZ, 'pedidos')) : [];
         for (const nome of fila.filter((n) => n.endsWith('.json')).sort()) {
@@ -229,7 +263,7 @@ const executar = async () => {
             if (`${p.id}.json` !== nome || Math.abs(Date.now() / 1000 - p.criado_em) > VENCIMENTO_PEDIDO_S) throw Error('vencido');
             const t0 = Date.now();
             const r = await buscar(p);
-            log('busca', { jtr: p.jtr, http: r?.http, total: r?.corpo?.total ?? null, ms: Date.now() - t0 });
+            log('busca', resumoBusca(p, r, Date.now() - t0));
             await atomico(join(RAIZ, 'respostas', nome), r);
           } catch (e) {
             log('pedido_falhou', { motivo: String(e.message).slice(0, 160), codigo: e.code ?? null });
@@ -246,6 +280,7 @@ const executar = async () => {
         // Processo vivo sem alcançar o Chrome (morto ou "Permitir" pendente): o vigia lê SEM_CONEXAO
         // e avisa; apagar o arquivo deixava o painel mudo até o batimento envelhecer.
         ultimoOk = false;
+        ultimoStatus = null; // a renovação nunca regrava um "ok" antigo por cima deste SEM_CONEXAO
         await atomico(join(RAIZ, STATUS), { ts: new Date().toISOString(), instancia: CONFIG.nome, ok: false, sessao: estadoSessao(false, 'SEM_CONEXAO'), motivo: String(e.message).slice(0, 160) }).catch(() => {});
         await desligar();
         // Cada conexão nova custa um "Permitir" (clicado pela máquina com o marcador de autonomia).

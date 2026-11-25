@@ -24,15 +24,15 @@ export const UFS_CERTIDAO = Object.freeze({
   TO: [27, 'Tocantins'],
 });
 
-const normal = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/\s+/g, ' ').trim();
+export const normal = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/\s+/g, ' ').trim();
 const digitos = matriculaCertidao;
-const reais = (s) => {
+export const reais = (s) => {
   const m = String(s ?? '').match(/^\s*R\$\s*(\d{1,3}(?:\.\d{3})*|\d+),(\d{2})\s*$/);
   return m ? Number(`${m[1].replace(/\./g, '')}.${m[2]}`) : NaN;
 };
-const layout = (m) => new FalhaRpa(CODIGO.FORMA_INESPERADA, `LAYOUT_DESCONHECIDO: ${m}`);
+export const layout = (m) => new FalhaRpa(CODIGO.FORMA_INESPERADA, `LAYOUT_DESCONHECIDO: ${m}`);
 
-const texto = (html) => String(html ?? '')
+export const texto = (html) => String(html ?? '')
   .replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ')
   .replace(/<[^>]+>/g, ' ')
   .replace(/&nbsp;/g, ' ').replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
@@ -90,7 +90,7 @@ export function validarConfirmacaoCertidao(tela, alvo, { cartorioEscolhido = nul
 }
 
 /** Roda na página. Passos 1 a 5 do assistente, só até a confirmação: nenhum POST aqui gasta. */
-async function andarAteConfirmacao({ url, uf, alvo }) {
+async function andarAteConfirmacao({ url, uf, alvo, tipo }) {
   const n = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/\s+/g, ' ').trim();
   const ler = async (u, corpo = null) => {
     let r;
@@ -155,16 +155,20 @@ async function andarAteConfirmacao({ url, uf, alvo }) {
     (o) => Number(n(o.textContent).match(/^(\d+)\s*[º°O]?\s*-/)?.[1]) === Number(alvo.cartorio));
   t = await enviar(t, { 'Cartorio:ddlCidade': cidade.getAttribute('value'), 'Cartorio:ddlCartorio': cartorio.getAttribute('value'),
     ...botao(t, 'Cartorio:btnGoNext', 'cartório') });
-  opcao(t, 'TipoCertidao:ddlTipoCertidao', 'tipo', (o) => o.getAttribute('value') === '3' && n(o.textContent) === 'MATRICULA - INTEIRO TEOR');
+  // Tipo que varia por cartório (cadeia dominial, 18): ausência é resposta, não layout quebrado.
+  if (tipo.opcional && ![...exigir(t, 'TipoCertidao:ddlTipoCertidao', 'tipo').querySelectorAll('option')]
+    .some((o) => o.getAttribute('value') === tipo.valor)) throw new Error('TIPO_INDISPONIVEL');
+  opcao(t, 'TipoCertidao:ddlTipoCertidao', 'tipo', (o) => o.getAttribute('value') === tipo.valor && n(o.textContent).startsWith(tipo.rotulo)
+    && (tipo.opcional || n(o.textContent) === tipo.rotulo));
   // "Pedido por" só ganha opções depois do postback do tipo (medido em 2026-10-13); daí a escolha.
-  t = await enviar(t, { 'TipoCertidao:ddlTipoCertidao': '3', __EVENTTARGET: 'TipoCertidao$ddlTipoCertidao', __EVENTARGUMENT: '' });
+  t = await enviar(t, { 'TipoCertidao:ddlTipoCertidao': tipo.valor, __EVENTTARGET: 'TipoCertidao$ddlTipoCertidao', __EVENTARGUMENT: '' });
   opcao(t, 'TipoCertidao:ddlPedidoPor', 'pedido por', (o) => o.getAttribute('value') === '4' && /MATRICULA/.test(n(o.textContent)));
-  t = await enviar(t, { 'TipoCertidao:ddlTipoCertidao': '3', 'TipoCertidao:ddlPedidoPor': '4', __EVENTTARGET: 'TipoCertidao$ddlPedidoPor', __EVENTARGUMENT: '' });
+  t = await enviar(t, { 'TipoCertidao:ddlTipoCertidao': tipo.valor, 'TipoCertidao:ddlPedidoPor': '4', __EVENTTARGET: 'TipoCertidao$ddlPedidoPor', __EVENTARGUMENT: '' });
   const pedidoPor = el(t, 'TipoCertidao:ddlPedidoPor')?.querySelector('option[selected]');
   if (pedidoPor?.getAttribute('value') !== '4' || !/MATRICULA/.test(n(pedidoPor.textContent))) {
     throw new Error('LAYOUT_DESCONHECIDO: pedido por matrícula não ficou selecionado');
   }
-  t = await enviar(t, { 'TipoCertidao:ddlTipoCertidao': '3', 'TipoCertidao:ddlPedidoPor': '4', ...botao(t, 'TipoCertidao:btnGoNext', 'tipo') });
+  t = await enviar(t, { 'TipoCertidao:ddlTipoCertidao': tipo.valor, 'TipoCertidao:ddlPedidoPor': '4', ...botao(t, 'TipoCertidao:btnGoNext', 'tipo') });
   const cns = exigir(t, 'PorMatriculaComComplemento:hdnIDCartorio', 'matrículas').getAttribute('value') ?? '';
   exigir(t, 'hdnTags', 'matrículas');
   t = await enviar(t, { hdnTags: String(alvo.matricula).replace(/\D/g, ''), ...botao(t, 'PorMatriculaComComplemento:btnGoNext', 'matrículas') });
@@ -173,20 +177,28 @@ async function andarAteConfirmacao({ url, uf, alvo }) {
   return { url: t.url, html: t.html, campos: Object.fromEntries(campos(form)), cns, cartorio: cartorio.textContent.trim() };
 }
 
-/** R$ 0: anda até a confirmação e confere o que a tela diz contra o alvo. */
-export async function prepararFormularioCertidao(page, alvo) {
+export const TIPO_INTEIRO_TEOR = Object.freeze({ valor: '3', rotulo: 'MATRICULA - INTEIRO TEOR', opcional: false });
+
+/** R$ 0: os passos 1 a 5 com o tipo pedido; devolve a tela de confirmação crua, sem conferir valores. */
+export async function andarCertidao(page, alvo, tipo = TIPO_INTEIRO_TEOR) {
   const uf = UFS_CERTIDAO[String(alvo.uf ?? '').toUpperCase()];
   if (!uf) throw layout('UF fora do mapa do assistente');
   await page.goto(URL_ASSISTENTE, { waitUntil: 'domcontentloaded', timeout: 60000 });
   let r;
   try { r = await page.evaluate(andarAteConfirmacao, { url: URL_ASSISTENTE, uf, alvo: {
-    municipio: alvo.municipio, cartorio: alvo.cartorio, matricula: alvo.matricula } }); }
+    municipio: alvo.municipio, cartorio: alvo.cartorio, matricula: alvo.matricula }, tipo }); }
   catch (e) {
     const m = String(e?.message ?? e);
     if (/SESSAO_EXPIRADA/.test(m)) throw new FalhaRpa(CODIGO.SESSAO_EXPIRADA, 'assistente de pedido mandou para o login');
     throw new FalhaRpa(/TIMEOUT/.test(m) ? CODIGO.TIMEOUT : CODIGO.FORMA_INESPERADA, m.slice(0, 200));
   }
   if (!/^\d{6}$/.test(r.cns)) throw layout('CNS da serventia ilegível');
+  return r;
+}
+
+/** R$ 0: anda até a confirmação e confere o que a tela diz contra o alvo. */
+export async function prepararFormularioCertidao(page, alvo) {
+  const r = await andarCertidao(page, alvo);
   const valores = validarConfirmacaoCertidao(lerConfirmacaoCertidao(r.html), alvo, { cartorioEscolhido: r.cartorio });
   if (digitos(alvo.matricula).length === 16 && !digitos(alvo.matricula).startsWith(r.cns)) throw layout('CNS divergente do CNM');
   return { ...valores, cns: r.cns, url: r.url, tela: { url: r.url, campos: r.campos, cartorio: r.cartorio, emolumento: valores.emolumento } };

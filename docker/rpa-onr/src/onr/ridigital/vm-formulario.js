@@ -19,12 +19,67 @@ export function cartoriosVm(texto) {
 }
 export function validarConfirmacaoVm(t,alvo) {
  const numero=s=>Number(String(s).replace(/[.]/g,'').replace(',','.'));
- if(normal(t.cidade)!==normal(alvo.municipio) || Number(t.cartorio.match(/^\s*(\d+)/)?.[1])!==Number(alvo.cartorio)
-   || String(t.matricula).replace(/\D/g,'').replace(/^0+/,'')!==String(alvo.matricula).replace(/\D/g,'').replace(/^0+/,'')) erro('imóvel divergente');
+ // Nomeia os campos e devolve o que a TELA mostrou (lote #1151, 20/11/2026: "imóvel divergente" sozinho
+ // não dizia qual). Só dado do imóvel no contexto, nunca o pedido — o pedido pode trazer CPF.
+ const divergentes=[
+  normal(t.cidade)!==normal(alvo.municipio) && 'município',
+  Number(String(t.cartorio).match(/^\s*(\d+)/)?.[1])!==Number(alvo.cartorio) && 'cartório',
+  String(t.matricula).replace(/\D/g,'').replace(/^0+/,'')!==String(alvo.matricula).replace(/\D/g,'').replace(/^0+/,'') && 'matrícula',
+ ].filter(Boolean);
+ if(divergentes.length) throw new FalhaRpa(CODIGO.FORMA_INESPERADA, `LAYOUT_DESCONHECIDO: imóvel divergente (${divergentes.join(', ')})`,
+  {contexto:{divergentes,tela:{cidade:String(t.cidade??''),cartorio:String(t.cartorio??''),matricula:String(t.matricula??'')},
+   ...(t.motivo!==undefined ? {motivo_origem:t.motivo,arquivo:t.arquivo??null} : {})}});
  if(t.botao!=='btnConcluir' || !['1','2','3'].includes(String(alvo.finalidade)) || !t.finalidades.includes(String(alvo.finalidade))) erro('ato/finalidade divergente');
  const saldo=numero(t.saldo),emolumento=numero(t.emolumento);
  if(!String(t.saldo).match(/^\d[\d.]*,\d{2}$/) || !String(t.emolumento).match(/^\d[\d.]*,\d{2}$/) || !Number.isFinite(saldo) || !Number.isFinite(emolumento) || emolumento<=0) erro('valores ilegíveis');
  return {saldo,emolumento,captcha:t.captcha||null};
+}
+
+const ENTIDADES={nbsp:' ',amp:'&',quot:'"',lt:'<',gt:'>',apos:"'",ccedil:'ç',Ccedil:'Ç'};
+for(const [l,a] of Object.entries({a:'áàâã',e:'éèê',i:'íìî',o:'óòôõ',u:'úùû'})) for(const [i,acento] of ['acute','grave','circ','tilde'].entries()) if(a[i]){ENTIDADES[l+acento]=a[i];ENTIDADES[l.toUpperCase()+acento]=a[i].toUpperCase();}
+const deHtml=s=>String(s).replace(/<[^>]*>/g,' ').replace(/&#(\d+);/g,(_,n)=>String.fromCodePoint(Number(n)))
+ .replace(/&#x([0-9a-f]+);/gi,(_,n)=>String.fromCodePoint(parseInt(n,16))).replace(/&([a-z]+);/gi,(m,n)=>ENTIDADES[n]??m).replace(/\s+/g,' ').trim();
+const deJs=s=>String(s).replace(/\\u([0-9a-f]{4})/gi,(_,n)=>String.fromCharCode(parseInt(n,16)))
+ .replace(/\\x([0-9a-f]{2})/gi,(_,n)=>String.fromCharCode(parseInt(n,16))).replace(/\\n/g,' ').replace(/\\(.)/g,'$1');
+
+/**
+ * `alert('…')` em profundidade ZERO de chaves — fora de qualquer função ou bloco. Varre o script
+ * pulando strings (', ", `) e comentários, para que `'}'` ou `${x}` não desalinhem a contagem.
+ * Erro de leitura aqui só pode ESCONDER um motivo (profundidade a mais), nunca inventar um a partir
+ * dos alert() fixos — e os dois fixtures reais do formulário provam isso.
+ */
+function alertasSoltos(js) {
+ const s=String(js), achados=[];
+ let prof=0;
+ for(let i=0;i<s.length;i++){
+  const c=s[i];
+  if(c==='/'&&s[i+1]==='/'){ const f=s.indexOf('\n',i); i=f<0?s.length:f; continue; }
+  if(c==='/'&&s[i+1]==='*'){ const f=s.indexOf('*/',i+2); i=f<0?s.length:f+1; continue; }
+  if(c==='"'||c==="'"||c==='`'){ for(i++;i<s.length&&s[i]!==c;i++) if(s[i]==='\\') i++; continue; }
+  if(c==='{'){ prof++; continue; }
+  if(c==='}'){ prof=Math.max(0,prof-1); continue; }
+  if(prof===0&&s.startsWith('alert(',i)&&!/[\w$.]/.test(s[i-1]??'')){
+   const m=s.slice(i).match(/^alert\(\s*(['"])((?:\\.|(?!\1).)*)\1\s*\)/);
+   if(m){ achados.push(deJs(m[2])); i+=m[0].length-1; }
+  }
+ }
+ return achados;
+}
+
+/**
+ * Motivo que a ORIGEM deu ao devolver o formulário em vez da confirmação (21/11/2026, preparo do #1151:
+ * CPF como matrícula → rótulos vazios → `alert('CNM inválido!')`). Puro, sobre o HTML — nada é executado.
+ *
+ * Duas formas, as do WebForms: `alert('…')` SOLTO (startup script do servidor, injetado no MESMO
+ * script das funções, depois de `marcaMenu(...)`) e rótulo de mensagem. Os alert() fixos do
+ * formulário moram dentro de funções e ficam de fora pela profundidade de chaves.
+ */
+export function motivoDaRecusaVm(html) {
+ const h=String(html??'');
+ const soltos=[...h.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/gi)].flatMap(m=>alertasSoltos(m[1]));
+ const rotulos=[...h.matchAll(/<(span|div|p)[^>]*id=["'][^"']*(?:lblMensagem|lblErro|lblMsg|lblAviso|lblAlerta|ValidationSummary)[^"']*["'][^>]*>([\s\S]*?)<\/\1>/gi)].map(m=>m[2]);
+ const motivos=[...new Set([...soltos,...rotulos].map(deHtml).filter(Boolean))];
+ return motivos.length ? motivos.join(' ').slice(0,300) : null;
 }
 
 /** WebForms no navegador autenticado; scripts do HTML são lidos, nunca executados/eval. R$ 0. */
@@ -59,10 +114,21 @@ export async function prepararFormularioVm(page,alvo) {
   for(const [k,v] of Object.entries({dpdCidade:cidade.value,dpdCartorio:c[1],txtMatricula:matricula,HdpdCartorio:c[1],HdpdCartorioTexto:c[2],HdpdCidadeTexto:cidade.textContent,btnGerar:'   Prosseguir   '}))p.set(k,v);
   t=await ler(t.url,p); // PRIMEIRO Prosseguir é gratuito; finalidade só aparece na confirmação.
   const texto=id=>t.doc.querySelector(id)?.textContent.trim()??'';
-  return {url:t.url,campos:Object.fromEntries(campos(t.doc)),cidade:texto('#lblCidade'),cartorio:texto('#lblCartorio'),matricula:texto('#lblMatricula'),saldo:texto('#lblCreditos'),emolumento:texto('#lblValorTotal'),
+  // Sem os três rótulos a origem devolveu o FORMULÁRIO: a página vai inteira para o Node ler o
+  // motivo e arquivar. Na confirmação normal não volta — é só para a recusa.
+  const recusada=!texto('#lblCidade') && !texto('#lblCartorio') && !texto('#lblMatricula');
+  return {url:t.url,html:recusada?t.doc.documentElement.outerHTML:null,campos:Object.fromEntries(campos(t.doc)),cidade:texto('#lblCidade'),cartorio:texto('#lblCartorio'),matricula:texto('#lblMatricula'),saldo:texto('#lblCreditos'),emolumento:texto('#lblValorTotal'),
    finalidades:[...t.doc.querySelectorAll('#dpdFinalidade option')].map(o=>o.value),botao:t.doc.querySelector('#btnConcluir')?.id,
    captcha:/var\s+_usuarioTeste\s*=\s*true\s*;/.test(t.doc.documentElement.innerHTML)?null:t.doc.querySelector('.g-recaptcha')?.getAttribute('data-sitekey')};
  },{url,municipio:alvo.municipio,cartorio:alvo.cartorio,matricula:alvo.matricula});
+ if(tela.html!==null){
+  tela.motivo=motivoDaRecusaVm(tela.html);
+  // Arquivo REDIGIDO para conferir a leitura do motivo; falha de disco não muda o desfecho.
+  tela.arquivo=`recusa-${new Date().toISOString().replace(/[:.]/g,'-')}.html`;
+  try { await mkdir(`/dados/${PASTA_PEDIDO}`,{recursive:true}); await writeFile(`/dados/${PASTA_PEDIDO}/${tela.arquivo}`,redigir(tela.html)); }
+  catch { tela.arquivo=null; }
+ }
+ delete tela.html;
  const valores=validarConfirmacaoVm(tela,alvo);
  return { ...valores, url, tela };
 }

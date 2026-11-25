@@ -2,7 +2,7 @@ name: oficialdata
 
 services:
   app:
-    image: felipedaige/oficialdata:app-20261023-php8336-amd64  # PHP 8.3.36 (PHP2Shell, CVE-2026-109618/109619), mesma receita de app-20261007-poppler (2026-10-23)
+    image: felipedaige/oficialdata:app-20261123-nginx-amd64  # app-20261023-php8336 (PHP 8.3.36, PHP2Shell) + nginx 1.26.3-3+deb13u11 (nginx2root, CVE-2026-123007); receita docker/app/Dockerfile.nginx20261123 (2026-11-23)
     restart: unless-stopped
     networks:
       - traefik-public
@@ -189,7 +189,7 @@ services:
       - "traefik.http.middlewares.to-oficialdata.redirectregex.permanent=true"
 
   scheduler:
-    image: felipedaige/oficialdata:app-20261023-php8336-amd64  # PHP 8.3.36 (PHP2Shell, CVE-2026-109618/109619), mesma receita de app-20261007-poppler (2026-10-23)
+    image: felipedaige/oficialdata:app-20261123-nginx-amd64  # app-20261023-php8336 (PHP 8.3.36, PHP2Shell) + nginx 1.26.3-3+deb13u11 (nginx2root, CVE-2026-123007); receita docker/app/Dockerfile.nginx20261123 (2026-11-23)
     restart: unless-stopped
     # 🔴 Corrida de recuperação ANTES do `schedule:work`, medida 2026-09-22: a janela de 1h da
     # sessão eproc (tjsp-eproc:sessao-manter, */20) não sobrevive a QUALQUER restart deste
@@ -257,7 +257,7 @@ services:
       - app
 
   worker:
-    image: felipedaige/oficialdata:app-20261023-php8336-amd64  # PHP 8.3.36 (PHP2Shell, CVE-2026-109618/109619), mesma receita de app-20261007-poppler (2026-10-23)
+    image: felipedaige/oficialdata:app-20261123-nginx-amd64  # app-20261023-php8336 (PHP 8.3.36, PHP2Shell) + nginx 1.26.3-3+deb13u11 (nginx2root, CVE-2026-123007); receita docker/app/Dockerfile.nginx20261123 (2026-11-23)
     restart: unless-stopped
     # O app serve os comprovantes como www-data; o worker precisa gravá-los com o mesmo usuário.
     # Em root, a primeira gravação do mês cria a pasta sem leitura para o app e o download vira 404.
@@ -367,11 +367,15 @@ services:
   # turno repetido duplicaria texto para o usuário. Fila sem worker não dá erro: o turno fica
   # "esperando" na tela. Subir sem tocar no app:
   #   docker compose --profile worker up -d --no-deps worker-assistente
-  # Código/config novo: `docker restart oficialdata-worker-assistente-1`.
+  # Código/config novo: `docker restart oficialdata-worker-assistente-1 -2 -3`.
+  # 3 réplicas desde a abertura a todos (21/11/2026): 1 processo = 1 turno por vez (~9 s cada). Um turno
+  # por conversa é garantido no envio (`AssistenteController::mensagem`, 409), não pela fila.
   worker-assistente:
     extends:
       service: worker
     command: php artisan queue:work --queue=assistente --verbose --tries=1 --timeout=300
+    deploy:
+      replicas: 3
     profiles:
       - worker
 
@@ -892,7 +896,7 @@ services:
   # Subir/recriar só ele: `docker compose --profile rpa up -d --no-deps rpa-onr`.
   # docs/provedores/onr/pesquisa-previa-escala.md
   rpa-onr:
-    image: felipedaige/oficialdata:rpa-20261020-onr-zd-amd64
+    image: felipedaige/oficialdata:rpa-20261124-onr-a-amd64
     restart: unless-stopped
     init: true
     mem_limit: 1g
@@ -921,6 +925,8 @@ services:
       RPA_ONR_PAGINAS_PARALELAS: ${RPA_ONR_PAGINAS_PARALELAS:-4}
       RPA_ONR_VM_PERMITIR_PEDIDO: ${RPA_ONR_VM_PERMITIR_PEDIDO:-false}
       RPA_ONR_CERTIDAO_PERMITIR_PEDIDO: ${RPA_ONR_CERTIDAO_PERMITIR_PEDIDO:-false}
+      # Cadeia dominial (tipo 18, BETA): pedido R$ 0, carrinho e quitação. Pagar exige AutorizacaoAtoPago.
+      RPA_ONR_CADEIA_PERMITIR: ${RPA_ONR_CADEIA_PERMITIR:-false}
       # 🔴🔴 Ato pago (certidão, visualização, pesquisa prévia) só com o arquivo de autorização que a
       # PRODUÇÃO grava em /dados/app/private/rpa/atos-autorizados (20/10/2026: testes pagaram R$ 177,04
       # só com o token). Fixo aqui, fora do `.env`; desligar é decisão do Felipe, nunca de agente.

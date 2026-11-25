@@ -19,6 +19,9 @@ x-fiscal: &fiscal
   networks: [oficialdata]
 
 services:
+  # DESLIGADO em 23/11/2026: o contêiner no ar tinha sido criado sem init e travou por zumbis.
+  # Retomar recriando por AQUI (init: true), nunca com docker start no antigo.
+  # Ver docs/provedores/sefaz-sp/README.md#para-retomar
   sp-autonomia:
     <<: *fiscal
     container_name: oficialdata-rpa-sp-autonomia-1

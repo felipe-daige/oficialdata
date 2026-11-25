@@ -1,0 +1,14 @@
+# nginx2root (CVE-2026-123007, CVE-2026-123633 e mais 7 do release 1.30.7), 2026-11-23.
+# Mesma imagem no ar (app-20261023-php8336), trocando só nginx/nginx-common pelo
+# 1.26.3-3+deb13u11 do trixie-security. PHP, extensões, código, vendor e configs não mudam.
+#
+# Build (contexto vazio basta, tudo vem de imagem):
+#   docker build -f docker/app/Dockerfile.nginx20261123 -t felipedaige/oficialdata:app-20261123-nginx-amd64 docker/app
+# Rollback: voltar as 3 linhas image: do docker-compose.yml para app-20261023-php8336-amd64.
+FROM felipedaige/oficialdata:app-20261023-php8336-amd64
+
+RUN apt-get update \
+    && DEBIAN_FRONTEND=noninteractive apt-get install -y --only-upgrade \
+       -o Dpkg::Options::=--force-confold nginx nginx-common \
+    && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' nginx)" ge 1.26.3-3+deb13u11 \
+    && rm -rf /var/lib/apt/lists/*

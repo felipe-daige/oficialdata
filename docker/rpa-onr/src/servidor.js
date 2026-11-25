@@ -53,6 +53,9 @@ import { medirPedidoCertidao, validarPassos as validarPassosMedicao } from './on
 import { prepararFormularioCertidao } from './onr/ridigital/certidao-formulario.js';
 import { pedirCertidao, pedidoCertidaoPermitido } from './onr/ridigital/certidao-pedido.js';
 import { atoAutorizado } from './onr/ridigital/ato-autorizado.js';
+import { cadeiaPermitida, pedirCadeia, prepararCadeia } from './onr/ridigital/cadeia-pedido.js';
+import { orcamentoCadeia } from './onr/ridigital/cadeia-carrinho.js';
+import { quitarCadeia, quitarComGuardas } from './onr/ridigital/cadeia-quitar.js';
 import { estadoCertidao } from './onr/ridigital/certidao-estado.js';
 import { diaDeHoje, lerProtocolosDoDia } from './onr/ridigital/certidao-dia.js';
 import { caiuNoLogin as caiuNoLoginRi, urlDaPagina as urlDaPaginaRi } from './onr/ridigital/paginas.js';
@@ -362,6 +365,51 @@ const rotas = {
       await restaurarSessao(page);
       return pedirCertidao(page, corpo);
     }));
+  },
+
+  // Cadeia dominial (tipo 18): preparo e pedido a R$ 0, e o orçamento que o cartório informa depois.
+  'POST /onr/cadeia/preparar': async (corpo, req) => emFila(contaOnr(), 'ri-cadeia-preparar', () =>
+    seNaoAbandonada(req, 'ri-cadeia-preparar', () => comPagina(async (page) => {
+      await restaurarSessao(page);
+      try {
+        const p = await prazoVm(() => prepararCadeia(page, corpo), 85000);
+        return { estado: 'SUCESSO', cns: p.cns, prazo: p.prazo, finalidades: p.finalidades, pedido_permitido: cadeiaPermitida() };
+      } catch (e) {
+        if (/TIPO_INDISPONIVEL/.test(String(e?.message))) return { estado: 'TIPO_INDISPONIVEL' };
+        throw e;
+      }
+    }))),
+  'POST /onr/cadeia/pedido': async (corpo) => {
+    if (!cadeiaPermitida()) return { estado: 'PROTOCOLO_DESLIGADO' };
+    const aut = await atoAutorizado({ rota: 'cadeia-pedido', chave: corpo.chave_idempotencia, valor: 0 });
+    if (!aut.ok) {
+      log.aviso('pedido RECUSADO: sem autorização da produção', { rota: 'cadeia-pedido', motivo: aut.motivo });
+      return { estado: 'NAO_AUTORIZADO', motivo: aut.motivo };
+    }
+    return emFila(contaOnr(), 'ri-cadeia-pedido', () => comPagina(async (page) => {
+      await restaurarSessao(page);
+      return pedirCadeia(page, corpo);
+    }));
+  },
+  'POST /onr/cadeia/carrinho': async (corpo, req) => emFila(contaOnr(), 'ri-cadeia-carrinho', () =>
+    seNaoAbandonada(req, 'ri-cadeia-carrinho', () => comPagina(async (page) => {
+      await restaurarSessao(page);
+      return prazoVm(() => orcamentoCadeia(page, { protocolo: String(corpo.protocolo ?? ''), matricula: String(corpo.matricula ?? '') }), 150000);
+    }))),
+  // 🔴 O único ato que debita a conta ONR na cadeia dominial: autorização da produção até o valor aprovado.
+  'POST /onr/cadeia/quitar': async (corpo, req) => {
+    if (!cadeiaPermitida()) return { estado: 'PROTOCOLO_DESLIGADO' };
+    const autorizar = () => atoAutorizado({ rota: 'cadeia-quitar', chave: corpo.chave_idempotencia, valor: Number(corpo.valor) });
+    const aut = await autorizar();
+    if (!aut.ok) {
+      log.aviso('quitação RECUSADA: sem autorização da produção', { rota: 'cadeia-quitar', motivo: aut.motivo });
+      return { estado: 'NAO_AUTORIZADO', motivo: aut.motivo };
+    }
+    // Autorização e abandono conferidos DE NOVO dentro da fila, logo antes do ato.
+    return emFila(contaOnr(), 'ri-cadeia-quitar', () => comPagina((page) => quitarComGuardas({
+      abandonada: () => req?.abandonada?.() === true, autorizar,
+      restaurar: () => restaurarSessao(page), quitar: () => quitarCadeia(page, corpo),
+    })));
   },
 
   'POST /onr/vm/listagem': async (corpo, req) => emFila(contaOnr(), 'vm-listagem', () =>
